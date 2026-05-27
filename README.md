@@ -55,17 +55,19 @@ Built by a five-person student team — not a CMS-only website.
 
 # Documentation
 
+Full index: [`docs/DOCS_INDEX.md`](docs/DOCS_INDEX.md)
+
 | Document | Path |
 |---|---|
-| Monorepo layout | `docs/devops/repo-structure.md` |
-| Branching strategy | `docs/devops/branching-strategy.md` |
-| MVP API contract | `docs/api/mvp-api-contract.md` |
-| Postman collection | `docs/postman/Sandras-Art-MVP.postman_collection.json` |
-| Architecture (C4) | `docs/architecture/` |
-| Database (ERD, schema) | `docs/database/` |
-| Azure plan | `docs/devops/azure-resources.md` |
-
-> Add or update paths after files exist on `develop`.
+| Monorepo layout | [`docs/devops/repo-structure.md`](docs/devops/repo-structure.md) |
+| Branching strategy | `docs/devops/branching-strategy.md` *(planned)* |
+| MVP API contract | `docs/api/mvp-api-contract.md` *(planned)* |
+| Postman collection | `docs/api/postman/Sandras-Art-MVP.postman_collection.json` *(planned)* |
+| Architecture (C4, ADRs) | [`docs/architecture/ARCHITECTURE_SCOPE.md`](docs/architecture/ARCHITECTURE_SCOPE.md) |
+| Design & UX | [`docs/design/DESIGN_SCOPE.md`](docs/design/DESIGN_SCOPE.md) |
+| Database (ERD, schema) | [`docs/database/DATABASE_SCOPE.md`](docs/database/DATABASE_SCOPE.md) |
+| Project / milestones | [`docs/project/PROJECT_COORDINATION_SCOPE.md`](docs/project/PROJECT_COORDINATION_SCOPE.md) |
+| Azure plan | `docs/devops/azure-resources.md` *(planned)* |
 
 ---
 
@@ -91,12 +93,18 @@ SEO, forms, and social integrations are planned deliverables and will be documen
 ```text
 sandras-art/
 ├── apps/
-│   ├── frontend/           # Next.js
-│   ├── artwork-service/    # Spring Boot — portfolio API
-│   └── commission-service/ # Spring Boot — planned
-├── docs/                   # API, architecture, database, devops
-├── infra/                  # Deployment
-└── docker-compose.yml      # Local PostgreSQL
+│   ├── frontend/              # Next.js
+│   ├── artwork-service/       # Spring Boot — portfolio API
+│   └── commission-service/    # Spring Boot — planned
+├── docs/
+│   ├── api/                   # Contracts, Postman
+│   ├── architecture/          # C4, ADRs
+│   ├── database/              # ERD, schema
+│   ├── design/                # Site map, tokens
+│   ├── devops/                # Repo layout, Azure, branching
+│   └── project/               # Milestones, PM
+├── infra/                     # Azure / IaC (placeholder)
+└── docker-compose.yml         # Local PostgreSQL (PROJ-35 — not added yet)
 ```
 
 ---
