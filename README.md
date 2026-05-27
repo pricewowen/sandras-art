@@ -1,76 +1,238 @@
-# Sandra’s Art — Local Database Setup
-This project uses Docker Compose to run a local Postgres database for:
-- artwork catalog development
-- commission form testing
-- schema design for the MVP, API
+# Sandra's Wood Mosaic Art
 
-This ensures all developers use the same database environment 
+**Capstone:** PROJ-309-SDB (Spring)  
+**Client:** Sandra's Art *(liaison: Erin Gates)*
 
-## Local Database (Docker Compose)
+Custom portfolio and commission website built with a monorepo architecture using Next.js frontend and Spring Boot microservices deployed on Azure.
 
-Begin From the project root 
+Built by a five-person student team — not a CMS-only website.
 
-Start the database:
+---
 
-    docker compose up -d
+## Goals
 
+- Increase discoverability
+- Showcase craftsmanship
+- Support consistent commission inquiries
 
-Check container is running:
+---
 
-    docker ps
+# Team
 
-Connection details:
+| Name | Role |
+|---|---|
+| Owen Price | Project manager, client liaison, backend (`apps/artwork-service`) |
+| Shiyun | Backend & architecture (API contracts, C4, springdoc) |
+| Anagha | Frontend & UI/UX (prototypes, `apps/frontend`) |
+| Jasmeen | Database (PostgreSQL, Flyway, schema) |
+| Nikitha Kommidi | DevOps & cloud (Azure, CI, monorepo docs) |
 
-    Host: localhost
+### Contact Reference
 
-    Port: 5432
+- Erin / scope → Owen
+- UI → Anagha
+- API → Shiyun
+- DB → Jasmeen
+- Azure / CI → Nikitha
 
-    Database: sandra_art_db
+---
 
-    User: sandra_admin
+# Project Links
 
-    Password:""
+| Resource | Link |
+|---|---|
+| Jira | https://pricewowen.atlassian.net/jira/software/projects/PROJ/summary |
+| GitHub | https://github.com/pricewowen/sandras-art |
+| Shared Drive | https://drive.google.com/drive/folders/16KGpjecI-UVDobFLTDII5H-uHSSBUa1y?usp=drive_link |
+| Design Prototypes | Google Drive → Design folder |
+| Staging Site | TBD |
+| Live Site | TBD |
+| Azure Portal | TBD |
+| Instagram | TBD |
+| Google Business Profile | TBD |
 
+---
 
-If using Psql 
+# Documentation
 
-    psql -h localhost -p 5432 -U sandra_admin -d sandra_art_db
+Full index: [`docs/DOCS_INDEX.md`](docs/DOCS_INDEX.md)
 
-If using Docker
+| Document | Path |
+|---|---|
+| Monorepo layout | [`docs/devops/repo-structure.md`](docs/devops/repo-structure.md) |
+| Branching strategy | `docs/devops/branching-strategy.md` *(planned)* |
+| MVP API contract | `docs/api/mvp-api-contract.md` *(planned)* |
+| Postman collection | `docs/api/postman/Sandras-Art-MVP.postman_collection.json` *(planned)* |
+| Architecture (C4, ADRs) | [`docs/architecture/ARCHITECTURE_SCOPE.md`](docs/architecture/ARCHITECTURE_SCOPE.md) |
+| Design & UX | [`docs/design/DESIGN_SCOPE.md`](docs/design/DESIGN_SCOPE.md) |
+| Database (ERD, schema) | [`docs/database/DATABASE_SCOPE.md`](docs/database/DATABASE_SCOPE.md) |
+| Project / milestones | [`docs/project/PROJECT_COORDINATION_SCOPE.md`](docs/project/PROJECT_COORDINATION_SCOPE.md) |
+| Azure plan | `docs/devops/azure-resources.md` *(planned)* |
 
-    docker exec -it sandra_art_db psql -U sandra_admin -d sandra_art_db
+---
 
+# Tech Stack
 
-Migration Schema to create tables
+| Layer | Technology |
+|---|---|
+| Frontend | Next.js 14+, TypeScript, Tailwind CSS (App Router) |
+| Backend | Java 21, Spring Boot 3.5 |
+| API | REST (`/api/v1/...`) + springdoc |
+| Database | PostgreSQL + Flyway |
+| Cloud | Microsoft Azure |
+| CI/CD | GitHub Actions |
+| Version Control | GitHub (`develop` integration branch) |
+| Project Management | Jira (PROJ) |
 
-    psql -h localhost -p 5432 -U sandra_admin -d sandra_art_db -f database/migrations/v1_initial_schema.sql
+SEO, forms, and social integrations are planned deliverables and will be documented in `docs/`.
 
-To insert into tables
+---
 
-    psql -h localhost -p 5432 -U sandra_admin -d sandra_art_db -f database/seed/seed_file.sql
+# Repository Structure
 
+```text
+sandras-art/
+├── apps/
+│   ├── frontend/              # Next.js
+│   ├── artwork-service/       # Spring Boot — portfolio API
+│   └── commission-service/    # Spring Boot — planned
+├── docs/
+│   ├── api/                   # Contracts, Postman
+│   ├── architecture/          # C4, ADRs
+│   ├── database/              # ERD, schema
+│   ├── design/                # Site map, tokens
+│   ├── devops/                # Repo layout, Azure, branching
+│   └── project/               # Milestones, PM
+├── infra/                     # Azure / IaC (placeholder)
+└── docker-compose.yml         # Local PostgreSQL (PROJ-35 — not added yet)
+```
 
+---
 
-To connect with Postgres
-     
-     psql -h localhost -p 5432 -U sandra_admin -d sandra_art_db
+# Getting Started
 
-    To see tables in Postgress:
-    
-        \dt
+## Prerequisites
 
-    To Exit:
+- Git
+- Node.js (LTS)
+- Java 21 + Maven
+- Docker Desktop
+- Jira access (PROJ board)
 
-        \q
+---
 
-ReStart Database if needed in terminal 
+## Clone Repository
 
-    docker compose down -v
+```bash
+git clone https://github.com/pricewowen/sandras-art.git
+cd sandras-art
+git checkout develop
+git pull origin develop
+```
 
-    docker compose up -d
+---
 
-re-run mitagation command 
+# Frontend Setup
 
-Stop the database:
+```bash
+cd apps/frontend
+npm install
+npm run dev
+```
 
-    docker compose down
+Open:
+
+```text
+http://localhost:3000
+```
+
+---
+
+# Backend Setup
+
+Start PostgreSQL:
+
+```bash
+docker compose up -d
+```
+
+Run backend service:
+
+```bash
+cd apps/artwork-service
+./mvnw spring-boot:run
+```
+
+Swagger UI available locally when `springdoc` is configured.
+
+---
+
+# Environment Variables
+
+- Use `.env` / `.env.local`
+- Never commit secrets
+- Copy from `.env.example` when templates are added
+
+---
+
+# Git Workflow
+
+## Branch Naming
+
+```text
+feature/PROJ-###-short-description
+```
+
+## Commit Format
+
+```text
+PROJ-### Brief description
+```
+
+## Example Workflow
+
+```bash
+git checkout develop
+git pull origin develop
+
+git checkout -b feature/PROJ-48-readme-links
+
+git add .
+git commit -m "PROJ-48 Add project overview and doc links to README"
+
+git push -u origin feature/PROJ-48-readme-links
+```
+
+### Rules
+
+- Branch from `develop`
+- Open PR into `develop`
+- Require one review before merge
+- `main` is protected
+
+See:
+
+```text
+docs/devops/branching-strategy.md
+```
+
+---
+
+# MVP Deliverables
+
+| Deliverable | Status |
+|---|---|
+| Portfolio website with artwork content | In Progress |
+| Commission request flow | Planned |
+| SEO optimization | Planned |
+| Social integrations | Planned |
+| Client training / handoff | Planned |
+
+---
+
+# License
+
+Developed as a PROJ-309-SDB capstone project for client delivery.
+
+Rights to the final product belong to the client.  
+Source code is proprietary and not for redistribution without client approval.

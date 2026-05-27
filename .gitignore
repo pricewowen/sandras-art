@@ -35,3 +35,21 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# monorepo — Node (any app)
+**/node_modules/
+**/.next/
+**/out/
+**/build/
+**/coverage/
+
+# monorepo — Java / Maven
+**/target/
+*.class
+*.jar
+*.war
+
+# IDE
+.idea/
+.vscode/
+*.iml
