@@ -11,24 +11,33 @@ This ensures all developers use the same database environment
 Begin From the project root 
 
 Start the database:
+
     docker compose up -d
 
 
 Check container is running:
+
     docker ps
 
 Connection details:
+
     Host: localhost
+
     Port: 5432
+
     Database: sandra_art_db
+
     User: sandra_admin
+
     Password:""
 
 
 If using Psql 
+
     psql -h localhost -p 5432 -U sandra_admin -d sandra_art_db
 
-If using Docker 
+If using Docker
+
     docker exec -it sandra_art_db psql -U sandra_admin -d sandra_art_db
 
 
@@ -51,13 +60,17 @@ To connect with Postgres
         \dt
 
     To Exit:
+
         \q
 
 ReStart Database if needed in terminal 
 
     docker compose down -v
+
     docker compose up -d
+
 re-run mitagation command 
 
 Stop the database:
+
     docker compose down
