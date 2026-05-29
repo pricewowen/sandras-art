@@ -1,0 +1,34 @@
+const BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080/api/v1'
+
+export async function getArtworks(category?: string) {
+  const params = category && category !== 'All' ? `?category=${category.toLowerCase().replace(' ', '_')}` : ''
+  const res = await fetch(`${BASE}/artworks${params}`)
+  if (!res.ok) throw new Error('Failed to fetch artworks')
+  return res.json()
+}
+
+export async function getArtwork(id: number) {
+  const res = await fetch(`${BASE}/artworks/${id}`)
+  if (!res.ok) throw new Error('Failed to fetch artwork')
+  return res.json()
+}
+
+export async function submitCommission(data: Record<string, string>) {
+  const res = await fetch(`${BASE}/commissions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+  if (!res.ok) throw new Error('Failed to submit commission')
+  return res.json()
+}
+
+export async function login(email: string, password: string) {
+  const res = await fetch(`${BASE}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  })
+  if (!res.ok) throw new Error('Login failed')
+  return res.json()
+}
