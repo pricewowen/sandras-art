@@ -1,46 +1,242 @@
 # Sandra's Art
 
-Portfolio and commission website for Sandra Armstrong — handcrafted wood mosaic artist, Calgary AB.
+**Capstone:** PROJ-309-SDB (Spring)  
+**Client:** Sandra Armstrong _(liaison: Erin Gates)_
 
-**Capstone:** PROJ-309-SDB | **Team:** JASON | **Stack:** Next.js · Spring Boot · PostgreSQL · Azure
+Custom portfolio and commission website built with a monorepo architecture using Next.js frontend and Spring Boot microservices deployed on Azure.
 
-## Structure
-```
+Built by a five-person student team.
+
+---
+
+## Goals
+
+- Increase discoverability
+- Showcase craftsmanship
+- Support consistent commission inquiries
+
+---
+
+# Team
+
+| Name    | Role                                                              |
+| ------- | ----------------------------------------------------------------- |
+| Owen    | Project manager, client liaison, backend (`apps/artwork-service`) |
+| Shiyun  | Backend & architecture (API contracts, C4, springdoc)             |
+| Anagha  | Frontend & UI/UX (prototypes, `apps/frontend`)                    |
+| Jasmeen | Database (PostgreSQL, Flyway, schema)                             |
+| Nikitha | DevOps & cloud (Azure, CI, monorepo docs)                         |
+
+### Contact Reference
+
+- Erin / scope → Owen
+- UI → Anagha
+- API → Shiyun
+- DB → Jasmeen
+- Azure / CI → Nikitha
+
+---
+
+# Project Links
+
+| Resource                | Link                                                                                    |
+| ----------------------- | --------------------------------------------------------------------------------------- |
+| Jira                    | https://pricewowen.atlassian.net/jira/software/projects/PROJ/summary                    |
+| GitHub                  | https://github.com/pricewowen/sandras-art                                               |
+| Shared Drive            | https://drive.google.com/drive/folders/16KGpjecI-UVDobFLTDII5H-uHSSBUa1y?usp=drive_link |
+| Design Prototypes       | Google Drive → Design folder                                                            |
+| Staging Site            | TBD                                                                                     |
+| Live Site               | TBD                                                                                     |
+| Azure Portal            | TBD                                                                                     |
+| Instagram               | TBD                                                                                     |
+| Google Business Profile | TBD                                                                                     |
+
+---
+
+# Documentation
+
+Full index: [`docs/DOCS_INDEX.md`](docs/DOCS_INDEX.md)
+
+| Document                | Path                                                                                       |
+| ----------------------- | ------------------------------------------------------------------------------------------ |
+| Monorepo layout         | [`docs/devops/repo-structure.md`](docs/devops/repo-structure.md)                           |
+| Branching strategy      | `docs/devops/branching-strategy.md` _(planned)_                                            |
+| MVP API contract        | `docs/api/mvp-api-contract.md` _(planned)_                                                 |
+| Postman collection      | `docs/api/postman/Sandras-Art-MVP.postman_collection.json` _(planned)_                     |
+| Architecture (C4, ADRs) | [`docs/architecture/ARCHITECTURE_SCOPE.md`](docs/architecture/ARCHITECTURE_SCOPE.md)       |
+| Design & UX             | [`docs/design/DESIGN_SCOPE.md`](docs/design/DESIGN_SCOPE.md)                               |
+| Database (ERD, schema)  | [`docs/database/DATABASE_SCOPE.md`](docs/database/DATABASE_SCOPE.md)                       |
+| Project / milestones    | [`docs/project/PROJECT_COORDINATION_SCOPE.md`](docs/project/PROJECT_COORDINATION_SCOPE.md) |
+| Azure plan              | `docs/devops/azure-resources.md` _(planned)_                                               |
+
+---
+
+# Tech Stack
+
+| Layer              | Technology                                         |
+| ------------------ | -------------------------------------------------- |
+| Frontend           | Next.js 14+, TypeScript, Tailwind CSS (App Router) |
+| Backend            | Java 21, Spring Boot 3.5                           |
+| API                | REST (`/api/v1/...`) + springdoc                   |
+| Database           | PostgreSQL + Flyway                                |
+| Cloud              | Microsoft Azure                                    |
+| CI/CD              | GitHub Actions                                     |
+| Version Control    | GitHub (`develop` integration branch)              |
+| Project Management | Jira (PROJ)                                        |
+
+SEO, forms, and social integrations are planned deliverables and will be documented in `docs/`.
+
+---
+
+# Repository Structure
+
+```text
 sandras-art/
 ├── apps/
-│   ├── frontend/          # Next.js (Azure Static Web App)
-│   └── artwork-service/   # Spring Boot (Azure App Service :8080)
+│   ├── frontend/              # Next.js
+│   ├── artwork-service/       # Spring Boot — portfolio API
+│   └── commission-service/    # Spring Boot — planned
 ├── docs/
-│   ├── api/               # mvp-api-contract.md, Postman
-│   ├── architecture/      # C4 diagram, adr-auth.md
-│   └── project/           # capstone-milestones.md
-└── docker-compose.yml
+│   ├── api/                   # Contracts, Postman
+│   ├── architecture/          # C4, ADRs
+│   ├── database/              # ERD, schema
+│   ├── design/                # Site map, tokens
+│   ├── devops/                # Repo layout, Azure, branching
+│   └── project/               # Milestones, PM
+├── infra/                     # Azure / IaC (placeholder)
+└── docker-compose.yml         # Local PostgreSQL (host port 5433)
 ```
 
-## Quick Start
+---
+
+# Getting Started
+
+## Prerequisites
+
+- Git
+- Node.js (LTS)
+- Java 21 (Maven wrapper included in `apps/artwork-service`)
+- Docker Desktop
+- Jira access (PROJ board)
+
+---
+
+## Clone Repository
 
 ```bash
-# 1. Database
-docker-compose up -d
+git clone https://github.com/pricewowen/sandras-art.git
+cd sandras-art
+git checkout develop
+git pull origin develop
+```
 
-# 2. Backend
-cd apps/artwork-service 
-brew install maven
-mvn wrapper:wrapper
-./mvnw spring-boot:run
+---
 
-# 3. Frontend
-cd apps/frontend 
-npm install 
+# Frontend Setup
+
+```bash
+cd apps/frontend
+npm install
 npm run dev
 ```
 
-- Frontend: http://localhost:3000
-- Backend:  http://localhost:8080
-- Swagger:  http://localhost:8080/swagger-ui.html
+Open:
 
-## Docs
-- [API Contract](docs/api/mvp-api-contract.md)
-- [Auth ADR](docs/architecture/adr-auth.md)
-- [C4 Diagram](docs/architecture/c4-diagram.png)
-- [Milestones](docs/project/capstone-milestones.md)
+```text
+http://localhost:3000
+```
+
+---
+
+# Backend Setup
+
+Copy [`.env.example`](.env.example) to `.env` at the repo root, then start PostgreSQL:
+
+```bash
+docker compose up -d
+```
+
+Run backend service (loads `POSTGRES_*` from the repo-root `.env` when you run from `apps/artwork-service`):
+
+
+```bash
+cd apps/artwork-service
+./mvnw spring-boot:run
+```
+
+On Windows, use `mvnw.cmd` instead of `./mvnw`.
+
+- Health: http://localhost:8080/api/v1/health
+- Swagger UI: http://localhost:8080/api/v1/swagger-ui.html
+
+---
+
+# Environment Variables
+
+- Copy [`.env.example`](.env.example) to `.env` at the repo root for `docker compose` and `apps/artwork-service` (Spring imports `../../.env` automatically)
+- You can still override `POSTGRES_*` via shell or IDE env vars if needed
+- Never commit secrets (`.env` is gitignored)
+
+---
+
+# Git Workflow
+
+## Branch Naming
+
+```text
+feature/PROJ-###-short-description
+```
+
+## Commit Format
+
+```text
+PROJ-### Brief description
+```
+
+## Example Workflow
+
+```bash
+git checkout develop
+git pull origin develop
+
+git checkout -b feature/PROJ-48-readme-links
+
+git add .
+git commit -m "PROJ-48 Add project overview and doc links to README"
+
+git push -u origin feature/PROJ-48-readme-links
+```
+
+### Rules
+
+- Branch from `develop`
+- Open PR into `develop`
+- Require one review before merge
+- `main` is protected
+
+See:
+
+```text
+docs/devops/branching-strategy.md
+```
+
+---
+
+# MVP Deliverables
+
+| Deliverable                            | Status      |
+| -------------------------------------- | ----------- |
+| Portfolio website with artwork content | In Progress |
+| Commission request flow                | Planned     |
+| SEO optimization                       | Planned     |
+| Social integrations                    | Planned     |
+| Client training / handoff              | Planned     |
+
+---
+
+# License
+
+Developed as a PROJ-309-SDB capstone project for client delivery.
+
+Rights to the final product belong to the client.  
+Source code is proprietary and not for redistribution without client approval.

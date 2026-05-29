@@ -19,7 +19,7 @@ sandras-art/
 │   └── project/               # Milestones, PM notes (Owen)
 ├── infra/                     # Azure / IaC (Nikitha)
 ├── README.md
-└── docker-compose.yml         # Local Postgres (PROJ-35 — not added yet)
+└── docker-compose.yml         # Local Postgres on host port 5433 (PROJ-35)
 ```
 
 ## Applications (`apps/`)
