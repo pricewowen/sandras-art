@@ -9,6 +9,6 @@ Docs are grouped by role and feature in this monorepo.
 | [database/](database/) | Software Architect (Database) - Jasmeen, Nikitha | ERD, schema, local DB notes |
 | [design/](design/) | Frontend (UI/UX) - Anagha | Site map, design tokens, links to Drive prototypes |
 | [devops/](devops/) | Cloud Deployment - Nikitha, Jasmeen | Repo layout, branching, Azure plan |
-| [project/](project/) | PM - Owen | Capstone milestones and meeting pointers |
+| [project/](project/) | PM - Owen | [Business Canvas](project/business-canvas.md) (PROJ-55), milestones, meeting pointers |
 
 See the root [README](../README.md) for links to Jira and shared Drive.
