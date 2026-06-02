@@ -51,3 +51,12 @@ npm run dev
 - [NFR](docs/nfr.md)
 - [Auth ADR](docs/architecture/adr-auth.md)
 - [Postman Collection](docs/postman/Sandras-Art-MVP.postman_collection.json)
+
+## Swagger UI (Local Development)
+
+Once the backend is running, Swagger UI is available at:
+
+- **Swagger UI:** http://localhost:8080/swagger-ui.html
+- **OpenAPI JSON:** http://localhost:8080/api-docs
+
+Powered by springdoc-openapi — auto-generates from Spring controllers.
