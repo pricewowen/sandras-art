@@ -6,4 +6,5 @@ import java.util.List;
 
 public interface ArtworkRepository extends JpaRepository<Artwork, Long> {
     List<Artwork> findByCategory(String category);
+    List<Artwork> findByMedium(String medium);
 }
