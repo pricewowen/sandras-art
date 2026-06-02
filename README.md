@@ -44,3 +44,10 @@ npm run dev
 - [Auth ADR](docs/architecture/adr-auth.md)
 - [C4 Diagram](docs/architecture/c4-diagram.png)
 - [Milestones](docs/project/capstone-milestones.md)
+
+## Docs
+- [Capstone Milestones](docs/project/capstone-milestones.md)
+- [API Contract](docs/api/mvp-api-contract.md)
+- [NFR](docs/nfr.md)
+- [Auth ADR](docs/architecture/adr-auth.md)
+- [Postman Collection](docs/postman/Sandras-Art-MVP.postman_collection.json)
