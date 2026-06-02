@@ -1,0 +1,19 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --cream: #f9f7f4;
+  --bark:  #1a1a1a;
+  --wood:  #8b5e3c;
+  --fog:   #e8e4de;
+  --muted: #888;
+}
+
+body {
+  background: var(--cream);
+  color: var(--bark);
+  font-family: 'Times New Roman', serif;
+}
+
+a { text-decoration: none; }

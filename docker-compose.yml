@@ -1,0 +1,44 @@
+version: "3.9"
+
+# ---------------------------------------------------------
+# Sandra's Art — Local Development Database
+# ---------------------------------------------------------
+# This Docker Compose file provides a consistent Postgres
+# environment for all developers working on the project.
+# Used for:
+#   - API development
+#   - Schema design
+#   - Local testing
+#   - Backend/Frontend integration
+# ---------------------------------------------------------
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: sandra_art_db_postgres
+    restart: unless-stopped
+
+    # Local development credentials NOT for production
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+
+    #Postgres port
+    ports:
+      - "5433:5432"
+
+    # Persist database files between restarts
+    volumes:
+      - sandra_art_pgdata:/var/lib/postgresql/data
+
+    # ensures Postgres is ready
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sandra_admin -d sandra_art_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  sandra_art_pgdata:
+    name: sandra_art_pgdata
