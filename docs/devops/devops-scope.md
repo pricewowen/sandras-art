@@ -10,6 +10,6 @@
 | [commission-service-structure.md](commission-service-structure.md) | Commission service structure note |
 | [infrastructure-scope.md](infrastructure-scope.md) | Infrastructure scope note |
 | `branching-strategy.md` | Planned (PROJ-45) |
-| `azure-resources.md` | Planned (PROJ-50) |
+| [azure-resource-plan.md](azure-resource-plan.md) | Complete (PROJ-50) |
 
 Deployment scripts and IaC live under [`../../infra/`](../../infra/).

@@ -40,7 +40,7 @@ Each backend service uses layered packages under `com.sandrasart`: `controller`,
 |------|--------------|---------|
 | `docs/api` | Backend (API) - Owen, Shiyun | `mvp-api-contract.md`, `postman/Sandras-Art-MVP.postman_collection.json` |
 | `docs/architecture` | Backend (API) - Owen, Shiyun | C4 diagram, `adr-auth.md`, `cms-decision.md`, `nfr.md` |
-| `docs/database` | Software Architect (Database) - Jasmeen, Nikitha | ERD, `schema-v0.1.md` |
+| `docs/database` | Software Architect (Database) - Jasmeen, Nikitha | ERD, `mvp-database-schema-v0.1.md` |
 | `docs/design` | Frontend (UI/UX) - Anagha | In-repo design notes; Figma/PDF on Google Drive |
 | `docs/devops` | Cloud Deployment - Nikitha, Jasmeen | Repo layout, branching, Azure resources |
 | `docs/project` | PM - Owen | Capstone milestones, client pointers |

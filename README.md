@@ -61,13 +61,14 @@ Full index: [`docs/docs-index.md`](docs/docs-index.md)
 | ----------------------- | ------------------------------------------------------------------------------------------ |
 | Monorepo layout         | [`docs/devops/repo-structure.md`](docs/devops/repo-structure.md)                           |
 | Branching strategy      | `docs/devops/branching-strategy.md` _(planned)_                                            |
-| MVP API contract        | `docs/api/mvp-api-contract.md` _(planned)_                                                 |
-| Postman collection      | `docs/api/postman/Sandras-Art-MVP.postman_collection.json` _(planned)_                     |
+| MVP API contract        | [`docs/api/mvp-api-contract.md`](docs/api/mvp-api-contract.md)                             |
+| Postman collection      | [`docs/postman/Sandras-Art-MVP.postman_collection.json`](docs/postman/Sandras-Art-MVP.postman_collection.json) |
 | Architecture (C4, ADRs) | [`docs/architecture/architecture-scope.md`](docs/architecture/architecture-scope.md)       |
 | Design & UX             | [`docs/design/design-scope.md`](docs/design/design-scope.md)                               |
 | Database (ERD, schema)  | [`docs/database/database-scope.md`](docs/database/database-scope.md)                       |
 | Project / milestones    | [`docs/project/project-coordination-scope.md`](docs/project/project-coordination-scope.md) |
-| Azure plan              | `docs/devops/azure-resources.md` _(planned)_                                               |
+| Team & tech stack       | [`docs/project/team-and-tech-stack.md`](docs/project/team-and-tech-stack.md)               |
+| Azure plan              | [`docs/devops/azure-resource-plan.md`](docs/devops/azure-resource-plan.md)                 |
 
 ---
 
