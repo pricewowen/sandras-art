@@ -25,13 +25,12 @@ public class CommissionController {
     public ResponseEntity<ApiResponse<Commission>> submit(
             @Valid @RequestBody CommissionRequest req) {
         Commission c = new Commission();
-        c.setName(req.getName());
-        c.setEmail(req.getEmail());
-        c.setPhone(req.getPhone());
-        c.setCommissionType(req.getCommissionType());
+        c.setCustomerId(req.getCustomerId());
+        c.setDescription(req.getDescription());
+        c.setMedium(req.getMedium());
         c.setDimensions(req.getDimensions());
-        c.setStyleNotes(req.getStyleNotes());
-        c.setBudget(req.getBudget());
+        c.setBudgetRange(req.getBudgetRange());
+        c.setTimeline(req.getTimeline());
         Commission saved = commissionRepository.save(c);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok(saved, "Commission request submitted. Sandra will be in touch soon."));
