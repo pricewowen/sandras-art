@@ -2,7 +2,7 @@ package com.sandrasart.artworkservice.controller;
 
 import com.sandrasart.artworkservice.dto.ApiResponse;
 import com.sandrasart.artworkservice.dto.CommissionRequest;
-import com.sandrasart.artworkservice.model.Commission;
+import com.sandrasart.artworkservice.entity.Commission;
 import com.sandrasart.artworkservice.repository.CommissionRepository;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;

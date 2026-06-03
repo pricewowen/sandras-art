@@ -1,7 +1,7 @@
 package com.sandrasart.artworkservice.controller;
 
 import com.sandrasart.artworkservice.dto.ApiResponse;
-import com.sandrasart.artworkservice.model.Artwork;
+import com.sandrasart.artworkservice.entity.Artwork;
 import com.sandrasart.artworkservice.repository.ArtworkRepository;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
