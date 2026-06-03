@@ -32,12 +32,18 @@
 
 ## Sprint cadence
 
+Four **2-week** sprints; each starts when the prior sprint ends (Sprint 1 is the anchor). See [capstone-milestones.md](capstone-milestones.md) for phase detail.
+
 | Sprint | Dates | Focus |
 |--------|-------|-------|
 | Sprint 1 | May 22 – June 5, 2026 | Discovery, monorepo setup, prototypes, architecture docs, Azure planning |
-| Sprint 2+ | TBD | Build phase — implementation, integration, deployment |
+| Sprint 2 | June 5 – June 19, 2026 | Core build — portfolio API, commission form, JWT, Azure dev |
+| Sprint 3 | June 19 – July 3, 2026 | Admin panel — artwork CRUD UI, commission inbox |
+| Sprint 4 *(final)* | July 3 – July 17, 2026 | RFP completion, production deploy, handover |
 
-Task tracking and sprint board: Jira (PROJ board).
+**Course submission deadline:** August 14, 2026 *(post-sprint — presentation and final deliverables)*.
+
+Task tracking and sprint board: Jira (PROJ board). Detailed Jira specs live in the team `agent/` folder.
 
 ---
 

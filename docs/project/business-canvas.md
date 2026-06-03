@@ -134,20 +134,18 @@ Web and API development, database design (PostgreSQL, Flyway), security (admin a
 
 ---
 
-## Milestones (8-week plan)
+## Milestones (4-sprint plan)
 
-Broad delivery plan for the capstone. **Weeks 1–2** match the current foundation sprint; weeks 3–8 are the planned build, integration, and release phases.
+Delivery plan aligned with Jira sprints (2 weeks each). See [capstone-milestones.md](capstone-milestones.md) for full task lists.
 
-| Week | Dates (approx.) | Focus | Key outcomes |
-|------|-----------------|-------|----------------|
-| **1** | May 22–28 | Discovery & setup | Kickoff, business canvas, site map, low-fi prototypes, ERD, monorepo and local Postgres, Spring service scaffold |
-| **2** | May 29–Jun 4 | Design validation & architecture | High-fi prototypes, Erin mockup review, MVP scope sign-off, API contract draft, C4, CI/Azure planning, Sprint 1 retro |
-| **3** | Jun 5–11 | Core build — portfolio | Portfolio API and gallery UI wired to backend; artwork detail page; seed content |
-| **4** | Jun 12–18 | Core build — commissions | Commission form end-to-end (frontend → API → database); About and Contact pages |
-| **5** | Jun 19–25 | Admin & media | Admin login and inquiry list; artwork CRUD; Azure Blob for images; mobile polish |
-| **6** | Jun 26–Jul 2 | Integration & quality | Full visitor flows tested; error handling; basic SEO (meta, structure); staging deploy |
-| **7** | Jul 3–9 | Deploy & client content | Production/staging on Azure; Sandra’s photos and copy loaded; Google Business Profile setup guidance |
-| **8** | Jul 10–16 | Handoff & demo | Client training doc; final fixes; demo and project close |
+| Sprint | Dates | Focus | Key outcomes |
+|--------|-------|-------|----------------|
+| **1** | May 22 – Jun 5 | Discovery & setup | Kickoff, business canvas, site map, prototypes, ERD, monorepo, local Postgres, Spring scaffold, CI/Azure planning |
+| **2** | Jun 5 – Jun 19 | Core build | Portfolio + commission APIs and UI, JWT admin login, Azure dev deploy |
+| **3** | Jun 19 – Jul 3 | Admin panel | Admin artwork CRUD UI, commission inbox, auth-service scaffold |
+| **4** | Jul 3 – Jul 17 | RFP, production & handover | About/SEO/branding/Instagram, production Azure, QA, admin guide, Postman |
+
+**Post-sprint (Jul 17 – Aug 14):** course presentation and final submission.
 
 ---
 

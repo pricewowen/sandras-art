@@ -8,6 +8,17 @@
 > This document provides a lightweight internal outline of capstone phases and sprints for the team and instructor.  
 > See `docs/project/` for detailed task specs and `mvp-api-contract.md` for API documentation.
 
+**Jira sprint calendar (source of truth for task dates):** four **2-week** sprints, each starting when the prior sprint ends:
+
+| Sprint | Dates |
+|--------|-------|
+| Sprint 1 | May 22 – Jun 5, 2026 |
+| Sprint 2 | Jun 5 – Jun 19, 2026 |
+| Sprint 3 | Jun 19 – Jul 3, 2026 |
+| Sprint 4 *(final)* | Jul 3 – Jul 17, 2026 |
+
+**Course submission deadline:** Aug 14, 2026 *(after Sprint 4 — presentation and final deliverables)*.
+
 ---
 
 ## Project Goal
@@ -20,10 +31,10 @@ Establish a professional, visually compelling digital presence that showcases Sa
 
 | Phase | Period | Focus |
 |---|---|---|
-| **Phase 1 — Discovery** | May 4 – May 30 | Architecture, planning, contracts, infrastructure setup |
-| **Phase 2 — Core Build** | Jun 1 – Jun 27 | Backend API, frontend UI, database, image storage |
-| **Phase 3 — Integration** | Jun 29 – Jul 25 | Feature completion, admin panel, SEO, social media |
-| **Phase 4 — Polish & Deploy** | Jul 27 – Aug 14 | Testing, deployment, documentation, final delivery |
+| **Phase 1 — Discovery** | May 22 – Jun 5 | Architecture, planning, contracts, infrastructure setup *(Sprint 1)* |
+| **Phase 2 — Core Build** | Jun 5 – Jun 19 | Backend API, frontend UI, database, image storage *(Sprint 2)* |
+| **Phase 3 — Integration** | Jun 19 – Jul 17 | Admin panel, RFP features, SEO, social, branding *(Sprints 3–4)* |
+| **Phase 4 — Polish & Deploy** | Jul 3 – Aug 14 | Production deployment, QA, handover, course deliverables *(Sprint 4 + post-sprint to Aug 14)* |
 
 ---
 
@@ -115,7 +126,7 @@ Goal: Implement all MVP features — artwork CRUD, commission form, admin auth, 
 - [ ] Frontend portfolio and commission form connected to backend
 - [ ] Admin login working end-to-end
 
-### Sprint 3 · Jun 19 – Jul 3 *(overlaps Phase 3)*
+### Sprint 3 · Jun 19 – Jul 3
 
 **Admin Panel & Content Management**
 
@@ -125,18 +136,22 @@ Goal: Implement all MVP features — artwork CRUD, commission form, admin auth, 
 | Admin dashboard — artwork edit / delete UI | Anagha / Owen | Admin CRUD working in UI |
 | Admin commission inbox | Anagha | Commission list in admin panel |
 
+**Milestone check — end of Sprint 3 (Jul 3):**
+- [ ] Admin can upload, edit, and delete artwork in UI
+- [ ] Commission inbox available in admin panel
+
 ---
 
 ## Phase 3 — Integration & Content
-**June 29 – July 25, 2026**
+**June 19 – July 17, 2026** *(Sprints 3–4)*
 
-Goal: Complete all RFP requirements — About page, trust signals, SEO, branding, social media, and mobile polish.
+Goal: Complete admin panel, RFP public-site requirements, SEO, branding, social media, and mobile polish.
 
-### Sprint 4 · Jul 3 – Jul 17
+### Sprint 4 · Jul 3 – Jul 17 *(final Jira sprint)*
 
-**RFP Feature Completion**
+**RFP, production, social & handover**
 
-| Task | Owner | RFP Requirement |
+| Task | Owner | RFP / deliverable |
 |---|---|---|
 | About / Artist profile page | Anagha | Trust Signals (#5) |
 | Artist statement section | Anagha | Trust Signals (#5) |
@@ -145,60 +160,51 @@ Goal: Complete all RFP requirements — About page, trust signals, SEO, branding
 | Fast-loading image optimisation | Nikitha / Anagha | Mobile-First Design (#6) |
 | SEO meta tags + search-optimised structure | Anagha / Owen | Search Visibility (#1) |
 | Google Business Profile setup | Owen | Search Visibility (#1) |
-
-### Sprint 5 · Jul 17 – Jul 25
-
-**Social Media & Branding**
-
-| Task | Owner | RFP Requirement |
-|---|---|---|
-| Instagram account setup + initial branding | Anagha | Social Media Integration (#8) |
-| Website ↔ Instagram integration | Anagha | Social Media Integration (#8) |
-| Logo / wordmark finalisation | Anagha | Branding & Visual Identity (#9) |
-| Consistent colour palette applied site-wide | Anagha | Branding & Visual Identity (#9) |
-
-**Milestone check — end of Phase 3 (Jul 25):**
-- [ ] All RFP requirements addressed
-- [ ] Mobile experience verified on real devices
-- [ ] SEO structure reviewed
-- [ ] Social media accounts live
-
----
-
-## Phase 4 — Polish & Deploy
-**July 27 – August 14, 2026**
-
-Goal: Production deployment on Azure, final QA, client handover, and course deliverables.
-
-### Sprint 6 · Jul 27 – Aug 7
-
-**Production Deployment**
-
-| Task | Owner | Deliverable |
-|---|---|---|
+| Instagram account setup + website integration | Anagha | Social Media Integration (#8) |
+| Logo / wordmark + site-wide colour palette | Anagha | Branding & Visual Identity (#9) |
 | Production Azure environment setup | Nikitha / Jasmeen | App live on Azure |
 | Production PostgreSQL provisioning | Jasmeen | DB migrated to production |
 | Production Blob container + CDN | Nikitha | Images served via CDN |
 | Environment variables + secrets management | Owen | `.env` documentation |
 | End-to-end QA on production | Full team | QA sign-off checklist |
+| Admin guide handover documentation | Owen | Sandra can manage artwork independently |
+| Final Postman Collection export | Shiyun | Updated collection in repo |
+| README and docs finalised | Owen / Shiyun | Repo docs complete |
+| Course presentation preparation | Full team | Slide deck outline |
 
-### Sprint 7 · Aug 7 – Aug 14
+**Milestone check — end of Sprint 4 (Jul 17):**
+- [ ] All RFP requirements addressed
+- [ ] Mobile experience verified on real devices
+- [ ] SEO structure reviewed
+- [ ] Social media linked from site
+- [ ] Production site live; Sandra admin walkthrough complete
 
-**Final Delivery**
+---
+
+## Post-sprint — course deliverables
+**July 17 – August 14, 2026**
+
+After Sprint 4 closes, the team completes instructor/course requirements by the **Aug 14** deadline:
 
 | Task | Owner | Deliverable |
 |---|---|---|
-| Client training / handover documentation | Owen | Admin guide for Sandra |
-| Final Postman Collection export | Shiyun | Updated collection in repo |
-| README and docs finalised | Owen / Shiyun | Repo docs complete |
-| Course presentation preparation | Full team | Slide deck |
 | Final demo + submission | Full team | Aug 14 deadline |
+| Course presentation delivered | Full team | Slide deck + live demo |
 
 **Milestone check — final (Aug 14):**
 - [ ] Website live and publicly accessible
 - [ ] Sandra can log in and manage artwork independently
 - [ ] All course deliverables submitted
 - [ ] Presentation delivered
+
+---
+
+## Phase 4 — Polish & Deploy *(Sprint 4 + post-sprint)*
+**July 3 – August 14, 2026**
+
+Goal: Production deployment on Azure, final QA, client handover, and course deliverables. Production and handover work is scheduled in **Sprint 4 (Jul 3 – Jul 17)**; presentation and submission fall in the **post-sprint window through Aug 14**.
+
+*(Former Sprint 5–7 breakdown is consolidated into Sprint 4 above.)*
 
 ---
 
@@ -228,4 +234,4 @@ Goal: Production deployment on Azure, final QA, client handover, and course deli
 
 ---
 
-*Last updated: 2026-05-22 · Author: Shiyun Li · PROJ-34*
+*Last updated: 2026-06-02 · Author: Shiyun Li · PROJ-34*
