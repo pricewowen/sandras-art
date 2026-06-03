@@ -77,6 +77,47 @@ Sandra's Art is an online platform where customers browse artwork and request cu
 | `dateCreated` | TIMESTAMP | DEFAULT now(), NOT NULL |
 | `dateUpdated` | TIMESTAMP | DEFAULT now(), NOT NULL |
 
+**Sprint 2–3 implementation note:** Public commission submissions store contact fields inline on `commission_request` (no customer login). PROJ-92 extends `status` values to **New, In review, Expired, Accepted** and adds `admin_reply` for the admin review flow.
+
+---
+
+## Commission form field mapping (wireframe + RFP → API)
+
+Used by **PROJ-60** (frontend) and **PROJ-70** (commission-service POST). MVP stores flat fields on the request record (guest submit — no `User` account required).
+
+| Wireframe / RFP field | API / DB field | Required |
+|----------------------|----------------|----------|
+| First name | `firstName` | Yes |
+| Last name | `lastName` | Yes |
+| Email address | `email` | Yes |
+| Phone | `phone` | Yes |
+| City / location | `city` | Yes |
+| Type of piece | `pieceType` | Yes |
+| Dimensions (inches) | `dimensions` | Yes |
+| Color preferences | `colorPreferences` | Yes |
+| Style preferences | `stylePreferences` | Yes |
+| Timeline | `timeline` | Yes |
+| Budget range | `budgetRange` | Optional (RFP) |
+| Description | `description` | Yes |
+
+Admin **View Request** (PROJ-91) displays the same fields. **Send Reply** (PROJ-92) emails the address in `email`.
+
+---
+
+## Artwork admin form field mapping (Add Piece wireframe → API)
+
+Used by **PROJ-67/68** (backend), **PROJ-88/89** (admin UI).
+
+| Wireframe field | API / DB field | Notes |
+|-----------------|----------------|-------|
+| Title | `title` | Required |
+| Type of piece | `category` | Wall Art, Tables, etc. |
+| Width + Height | `dimensions` | e.g. `36" x 24"` |
+| Style | `style` | Optional text; may map to `description` if no dedicated column |
+| Status | `status` | e.g. Available — admin list badge (PROJ-87) |
+| Material | `medium` | e.g. Maple |
+| Image upload | `ArtworkImage.imageUrl` | Blob URL after upload |
+
 ---
 
 ## CommissionArtwork (junction table)
