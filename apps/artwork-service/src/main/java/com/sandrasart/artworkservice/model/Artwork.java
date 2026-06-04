@@ -1,0 +1,56 @@
+package com.sandrasart.artworkservice.model;
+
+import jakarta.persistence.*;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "artworks")
+public class Artwork {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, length = 150)
+    private String title;
+
+    private String description;
+
+    @Column(length = 100)
+    private String dimensions;
+
+    @Column(nullable = false)
+    private BigDecimal price;
+
+    @Column(length = 100)
+    private String category;
+
+    @Column(nullable = false, length = 100)
+    private String medium;
+
+    @Column(updatable = false)
+    private LocalDateTime dateCreated = LocalDateTime.now();
+
+    private LocalDateTime dateUpdated = LocalDateTime.now();
+
+    public Long getId() { return id; }
+    public String getTitle() { return title; }
+    public String getDescription() { return description; }
+    public String getDimensions() { return dimensions; }
+    public BigDecimal getPrice() { return price; }
+    public String getCategory() { return category; }
+    public String getMedium() { return medium; }
+    public LocalDateTime getDateCreated() { return dateCreated; }
+    public LocalDateTime getDateUpdated() { return dateUpdated; }
+
+    public void setId(Long id) { this.id = id; }
+    public void setTitle(String title) { this.title = title; }
+    public void setDescription(String description) { this.description = description; }
+    public void setDimensions(String dimensions) { this.dimensions = dimensions; }
+    public void setPrice(BigDecimal price) { this.price = price; }
+    public void setCategory(String category) { this.category = category; }
+    public void setMedium(String medium) { this.medium = medium; }
+    public void setDateCreated(LocalDateTime dateCreated) { this.dateCreated = dateCreated; }
+    public void setDateUpdated(LocalDateTime dateUpdated) { this.dateUpdated = dateUpdated; }
+}
