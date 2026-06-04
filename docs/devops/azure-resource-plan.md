@@ -91,13 +91,13 @@ All resources are tagged for cost tracking and environment filtering.
 |-----|-------|
 | `project` | `sandras-art` |
 | `environment` | `dev` / `staging` / `prod` |
-| `team` | JASON (capstone-group-5) |
+| `team` | JASON  |
 | `owner` | *(assigned per resource)* |
 
 ---
 
 ## Cost considerations
 
-- College App Service Plans for development and staging
+- Basic App Service Plans for development and staging
 - Cost alerts configured to monitor spending
 - Development and staging resources decommissioned after project completion to avoid unnecessary charges
