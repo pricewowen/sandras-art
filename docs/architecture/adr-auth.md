@@ -4,7 +4,7 @@
 **Status:** Accepted  
 **Deciders:** Owen Price, Shiyun Li  
 **Date:** 2026-05-22  
-**PROJ:** PROJ-31  
+**PROJ:** PROJ-31
 
 ---
 
@@ -16,23 +16,24 @@ The system is deployed on Azure using a Next.js frontend and Spring Boot microse
 
 ---
 
-## Decision Drivers
+## Decision drivers
 
 - Sandra is the only admin — no multi-user or role management needed
 - System is deployed on Azure (Azure-native solutions are viable)
 - Team has limited time; implementation complexity must be low
 - No existing Microsoft 365 or organisational identity infrastructure
-- Decision only — no implementation in this sprint
+- Decision only — no implementation in Sprint 1
 
 ---
 
-## Options Considered
+## Options considered
 
 ### Option A: Custom JWT (JSON Web Token)
 
 The backend issues a signed JWT on successful login. The frontend stores the token and attaches it to every request via the `Authorization: Bearer` header. A Spring Security filter validates the token on protected routes.
 
 **Pros**
+
 - Stateless — no server-side session storage required
 - No external service dependency or Azure configuration
 - Standard REST API pattern; easy to test in Postman
@@ -40,23 +41,24 @@ The backend issues a signed JWT on successful login. The frontend stores the tok
 - Low implementation complexity for a single-admin system
 
 **Cons**
+
 - Token cannot be actively revoked once issued (requires a blacklist for logout)
 - Responsibility for secure token generation and storage falls on the team
 - No built-in MFA or advanced access controls
-
----
 
 ### Option B: Microsoft Entra ID (formerly Azure Active Directory)
 
 Sandra logs in via a Microsoft account. The backend validates access tokens issued by Azure Entra using OAuth 2.0 / OIDC. Azure handles identity, session management, and MFA.
 
 **Pros**
+
 - Enterprise-grade security: MFA, conditional access, audit logs
 - Native Azure integration — fits the deployment environment
 - No custom auth logic to maintain
 - Scales easily if more admin users are added in future
 
 **Cons**
+
 - Requires an Azure Active Directory tenant and app registration setup
 - Sandra needs a Microsoft account or organisational identity
 - Significant configuration overhead for a single-admin use case
@@ -80,18 +82,20 @@ Microsoft Entra ID remains a valid upgrade path if the project scales to multipl
 ## Consequences
 
 **Positive**
+
 - Simple implementation with no external service dependency
 - Consistent with the existing API design (`POST /api/v1/auth/login`)
 - Fully testable via Postman using the Bearer token flow
 
-**Negative / Risks**
+**Negative / risks**
+
 - Active token revocation requires additional implementation (blacklist or short expiry)
 - Team is responsible for secure secret management (`JWT_SECRET` in environment variables)
 - No MFA out of the box — acceptable for MVP, revisit if required post-launch
 
 ---
 
-## Implementation Notes (for reference — not in scope this sprint)
+## Implementation notes (for reference — not in scope for Sprint 1)
 
 - Library: `jjwt` (Java JWT) via Spring Security
 - Token expiry: 24 hours
@@ -104,7 +108,7 @@ Microsoft Entra ID remains a valid upgrade path if the project scales to multipl
 ## Links
 
 - `docs/api/mvp-api-contract.md` — Auth endpoint spec (`POST /api/v1/auth/login`)
-- `docs/architecture/c4-diagram.png` — Admin auth service in microservices diagram
+- [sandra-art-c4-microservices-v3.svg](sandra-art-c4-microservices-v3.svg) — Admin auth service in microservices diagram
 - PROJ-31 — Jira story
 
 ---

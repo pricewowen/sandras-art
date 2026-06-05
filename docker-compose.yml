@@ -18,7 +18,6 @@ services:
     container_name: sandra_art_db_postgres
     restart: unless-stopped
 
-   
     # Local development credentials NOT for production
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
@@ -27,7 +26,7 @@ services:
 
     #Postgres port
     ports:
-      - "5432:5432"
+      - "5433:5432"
 
     # Persist database files between restarts
     volumes:
