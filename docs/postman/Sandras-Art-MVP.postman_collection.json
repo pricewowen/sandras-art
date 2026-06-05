@@ -1,0 +1,261 @@
+{
+  "info": {
+    "name": "Sandra's Art — MVP API",
+    "description": "API collection for Sandra's Art capstone project. Stack: Spring Boot 3.5 · Java 21 · PostgreSQL · Azure Blob · JWT. Matches Jasmeen ERD v0.1. See docs/api/mvp-api-contract.md for full spec.",
+    "version": "1.1.0",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080/api/v1", "type": "string" },
+    { "key": "token", "value": "", "type": "string", "description": "JWT token — auto-set after admin login" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Admin Login",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "const res = pm.response.json();",
+                "if (res.success && res.data && res.data.token) {",
+                "  pm.collectionVariables.set('token', res.data.token);",
+                "  console.log('JWT token saved.');",
+                "}"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@sandrasart.ca\",\n  \"password\": \"your_password\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] },
+            "description": "Admin login. JWT token is automatically saved to the token variable."
+          },
+          "response": [
+            {
+              "name": "200 — Login successful",
+              "status": "OK", "code": 200,
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\",\n    \"expiresIn\": \"24h\"\n  },\n  \"message\": \"Login successful\"\n}"
+            },
+            {
+              "name": "401 — Invalid credentials",
+              "status": "Unauthorized", "code": 401,
+              "body": "{\n  \"success\": false,\n  \"data\": null,\n  \"message\": \"Invalid credentials\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Customer Register",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userFirstName\": \"Jane\",\n  \"userLastName\": \"Smith\",\n  \"userEmail\": \"jane@example.com\",\n  \"userPasswordHash\": \"password123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth", "register"] },
+            "description": "Public. Register a new customer account."
+          },
+          "response": [
+            {
+              "name": "201 — Registered",
+              "status": "Created", "code": 201,
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"userId\": 1,\n    \"userEmail\": \"jane@example.com\"\n  },\n  \"message\": \"Account created successfully\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Customer Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userEmail\": \"jane@example.com\",\n  \"userPasswordHash\": \"password123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/customer/login", "host": ["{{baseUrl}}"], "path": ["auth", "customer", "login"] }
+          },
+          "response": [
+            {
+              "name": "200 — Login successful",
+              "status": "OK", "code": 200,
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\",\n    \"expiresIn\": \"24h\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Artworks",
+      "item": [
+        {
+          "name": "Get all artworks",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/artworks?category=wall-art&page=1&limit=12",
+              "host": ["{{baseUrl}}"],
+              "path": ["artworks"],
+              "query": [
+                { "key": "category", "value": "wall-art", "description": "Filter by category" },
+                { "key": "medium", "value": "", "description": "Filter by medium e.g. Acrylic", "disabled": true },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "12" }
+              ]
+            },
+            "description": "Public. Returns paginated artwork list with images."
+          },
+          "response": [
+            {
+              "name": "200 — Artwork list",
+              "status": "OK", "code": 200,
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"artworks\": [\n      {\n        \"artworkId\": 1,\n        \"title\": \"Forest at Dusk\",\n        \"description\": \"Acrylic mural for a local Calgary cafe.\",\n        \"dimensions\": \"8ft x 4ft\",\n        \"price\": 2500.00,\n        \"category\": \"wall-art\",\n        \"medium\": \"Acrylic\",\n        \"dateCreated\": \"2025-11-01T00:00:00Z\",\n        \"images\": [\n          { \"imageId\": 1, \"imageUrl\": \"https://<blob>.blob.core.windows.net/artworks/forest-dusk.jpg\" }\n        ]\n      }\n    ],\n    \"pagination\": {\n      \"total\": 24,\n      \"page\": 1,\n      \"limit\": 12,\n      \"totalPages\": 2\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get artwork by ID",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/artworks/1", "host": ["{{baseUrl}}"], "path": ["artworks", "1"] },
+            "description": "Public. Replace 1 with actual artwork ID."
+          },
+          "response": [
+            {
+              "name": "200 — Artwork detail",
+              "status": "OK", "code": 200,
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"artworkId\": 1,\n    \"title\": \"Forest at Dusk\",\n    \"description\": \"Acrylic mural for a local Calgary cafe.\",\n    \"dimensions\": \"8ft x 4ft\",\n    \"price\": 2500.00,\n    \"category\": \"wall-art\",\n    \"medium\": \"Acrylic\",\n    \"dateCreated\": \"2025-11-01T00:00:00Z\",\n    \"images\": [\n      { \"imageId\": 1, \"imageUrl\": \"https://<blob>.blob.core.windows.net/artworks/forest-dusk.jpg\" }\n    ]\n  }\n}"
+            },
+            {
+              "name": "404 — Not found",
+              "status": "Not Found", "code": 404,
+              "body": "{\n  \"success\": false,\n  \"data\": null,\n  \"message\": \"Artwork not found\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Upload new artwork (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "title", "value": "New Mural", "type": "text" },
+                { "key": "description", "value": "A new piece for the gallery", "type": "text" },
+                { "key": "dimensions", "value": "6ft x 3ft", "type": "text" },
+                { "key": "price", "value": "1800.00", "type": "text" },
+                { "key": "category", "value": "wall-art", "type": "text" },
+                { "key": "medium", "value": "Acrylic", "type": "text" },
+                { "key": "image", "type": "file", "src": "", "description": "JPG or PNG, max 10MB" }
+              ]
+            },
+            "url": { "raw": "{{baseUrl}}/artworks", "host": ["{{baseUrl}}"], "path": ["artworks"] },
+            "description": "Protected. Login first so token is set. Image stored in Azure Blob."
+          },
+          "response": [
+            {
+              "name": "201 — Created",
+              "status": "Created", "code": 201,
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"artworkId\": 25,\n    \"title\": \"New Mural\",\n    \"images\": [{ \"imageId\": 10, \"imageUrl\": \"https://<blob>.blob.core.windows.net/artworks/new-mural.jpg\" }]\n  },\n  \"message\": \"Artwork uploaded successfully\"\n}"
+            },
+            {
+              "name": "401 — Unauthorized",
+              "status": "Unauthorized", "code": 401,
+              "body": "{\n  \"success\": false,\n  \"data\": null,\n  \"message\": \"Unauthorized\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Delete artwork (Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/artworks/1", "host": ["{{baseUrl}}"], "path": ["artworks", "1"] },
+            "description": "Protected. Deletes artwork and all associated Blob images."
+          },
+          "response": [
+            {
+              "name": "200 — Deleted",
+              "status": "OK", "code": 200,
+              "body": "{\n  \"success\": true,\n  \"data\": null,\n  \"message\": \"Artwork deleted successfully\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Commissions",
+      "item": [
+        {
+          "name": "Submit commission request",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": 1,\n  \"description\": \"A nature-themed mural for my living room inspired by the Rockies.\",\n  \"medium\": \"Acrylic\",\n  \"dimensions\": \"6ft x 3ft\",\n  \"budgetRange\": \"$1,000 - $2,500\",\n  \"timeline\": \"3 months\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/commissions", "host": ["{{baseUrl}}"], "path": ["commissions"] },
+            "description": "Public / Customer. Saves commission to DB and triggers email notification to Sandra."
+          },
+          "response": [
+            {
+              "name": "201 — Submitted",
+              "status": "Created", "code": 201,
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"commissionId\": 12,\n    \"status\": \"pending\"\n  },\n  \"message\": \"Commission request submitted. Sandra will be in touch soon.\"\n}"
+            },
+            {
+              "name": "400 — Missing required fields",
+              "status": "Bad Request", "code": 400,
+              "body": "{\n  \"success\": false,\n  \"data\": null,\n  \"message\": \"description, medium, and customerId are required\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get all commissions (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/commissions", "host": ["{{baseUrl}}"], "path": ["commissions"] },
+            "description": "Protected. Admin view of all commission requests."
+          },
+          "response": [
+            {
+              "name": "200 — Commission list",
+              "status": "OK", "code": 200,
+              "body": "{\n  \"success\": true,\n  \"data\": [\n    {\n      \"commissionId\": 12,\n      \"customerId\": 1,\n      \"description\": \"Nature-themed mural\",\n      \"medium\": \"Acrylic\",\n      \"dimensions\": \"6ft x 3ft\",\n      \"budgetRange\": \"$1,000 - $2,500\",\n      \"timeline\": \"3 months\",\n      \"status\": \"pending\",\n      \"dateCreated\": \"2026-06-01T00:00:00Z\"\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health check",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/health", "host": ["{{baseUrl}}"], "path": ["health"] },
+            "description": "Public. Verify the service is running."
+          },
+          "response": [
+            {
+              "name": "200 — UP",
+              "status": "OK", "code": 200,
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"status\": \"UP\",\n    \"service\": \"artwork-service\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

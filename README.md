@@ -55,19 +55,20 @@ Built by a five-person student team.
 
 # Documentation
 
-Full index: [`docs/DOCS_INDEX.md`](docs/DOCS_INDEX.md)
+Full index: [`docs/docs-index.md`](docs/docs-index.md)
 
 | Document                | Path                                                                                       |
 | ----------------------- | ------------------------------------------------------------------------------------------ |
 | Monorepo layout         | [`docs/devops/repo-structure.md`](docs/devops/repo-structure.md)                           |
 | Branching strategy      | `docs/devops/branching-strategy.md` _(planned)_                                            |
-| MVP API contract        | `docs/api/mvp-api-contract.md` _(planned)_                                                 |
-| Postman collection      | `docs/api/postman/Sandras-Art-MVP.postman_collection.json` _(planned)_                     |
-| Architecture (C4, ADRs) | [`docs/architecture/ARCHITECTURE_SCOPE.md`](docs/architecture/ARCHITECTURE_SCOPE.md)       |
-| Design & UX             | [`docs/design/DESIGN_SCOPE.md`](docs/design/DESIGN_SCOPE.md)                               |
-| Database (ERD, schema)  | [`docs/database/DATABASE_SCOPE.md`](docs/database/DATABASE_SCOPE.md)                       |
-| Project / milestones    | [`docs/project/PROJECT_COORDINATION_SCOPE.md`](docs/project/PROJECT_COORDINATION_SCOPE.md) |
-| Azure plan              | `docs/devops/azure-resources.md` _(planned)_                                               |
+| MVP API contract        | [`docs/api/mvp-api-contract.md`](docs/api/mvp-api-contract.md)                             |
+| Postman collection      | [`docs/postman/Sandras-Art-MVP.postman_collection.json`](docs/postman/Sandras-Art-MVP.postman_collection.json) |
+| Architecture (C4, ADRs) | [`docs/architecture/architecture-scope.md`](docs/architecture/architecture-scope.md)       |
+| Design & UX             | [`docs/design/design-scope.md`](docs/design/design-scope.md)                               |
+| Database (ERD, schema)  | [`docs/database/database-scope.md`](docs/database/database-scope.md)                       |
+| Project / milestones    | [`docs/project/project-coordination-scope.md`](docs/project/project-coordination-scope.md) |
+| Team & tech stack       | [`docs/project/team-and-tech-stack.md`](docs/project/team-and-tech-stack.md)               |
+| Azure plan              | [`docs/devops/azure-resource-plan.md`](docs/devops/azure-resource-plan.md)                 |
 
 ---
 

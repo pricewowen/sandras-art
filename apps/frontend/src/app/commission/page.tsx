@@ -1,7 +1,6 @@
 'use client'
 import { useState } from 'react'
 
-type FieldProps = { label: string; children: React.ReactNode }
 const Section = ({ title }: { title: string }) => (
   <h2 style={{ fontSize: '22px', fontWeight: 400, margin: '32px 0 20px' }}>{title}</h2>
 )

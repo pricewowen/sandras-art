@@ -40,12 +40,12 @@ Each backend service uses layered packages under `com.sandrasart`: `controller`,
 |------|--------------|---------|
 | `docs/api` | Backend (API) - Owen, Shiyun | `mvp-api-contract.md`, `postman/Sandras-Art-MVP.postman_collection.json` |
 | `docs/architecture` | Backend (API) - Owen, Shiyun | C4 diagram, `adr-auth.md`, `cms-decision.md`, `nfr.md` |
-| `docs/database` | Software Architect (Database) - Jasmeen, Nikitha | ERD, `schema-v0.1.md` |
+| `docs/database` | Software Architect (Database) - Jasmeen, Nikitha | ERD, `mvp-database-schema-v0.1.md` |
 | `docs/design` | Frontend (UI/UX) - Anagha | In-repo design notes; Figma/PDF on Google Drive |
 | `docs/devops` | Cloud Deployment - Nikitha, Jasmeen | Repo layout, branching, Azure resources |
 | `docs/project` | PM - Owen | Capstone milestones, client pointers |
 
-Index: [docs/DOCS_INDEX.md](../DOCS_INDEX.md).
+Index: [docs/docs-index.md](../docs-index.md).
 
 ## Infrastructure (`infra/`)
 
@@ -58,4 +58,4 @@ Integration branch: **`develop`**. Feature branches: `feature/PROJ-###-short-des
 ## Related
 
 - Root [README.md](../../README.md)
-- [docs/DOCS_INDEX.md](../DOCS_INDEX.md)
+- [docs/docs-index.md](../docs-index.md)
