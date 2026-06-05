@@ -15,13 +15,17 @@ VALUES
    '8ft x 4ft', 2500.00, 'wall-art', 'Oak / Walnut'),
   ('River Table No. 3',
    'A functional dining table featuring a live-edge maple slab inlaid with a mosaic river.',
-   '72in x 36in', 3800.00, 'table', 'Maple / Mixed Woods');
+   '72in x 36in', 3800.00, 'table', 'Maple / Mixed Woods'),
+  ('Mountain Range Commission',
+   NULL,
+   NULL, 3200.00, 'commissions', 'Cedar / Birch');
 
 INSERT INTO artwork_images (artwork_id, image_url)
 VALUES
   (1, 'https://sandrasartdev.blob.core.windows.net/artworks/forest-at-dusk-main.jpg'),
   (1, 'https://sandrasartdev.blob.core.windows.net/artworks/forest-at-dusk-detail.jpg'),
-  (2, 'https://sandrasartdev.blob.core.windows.net/artworks/river-table-no3-main.jpg');
+  (2, 'https://sandrasartdev.blob.core.windows.net/artworks/river-table-no3-main.jpg'),
+  (3, 'https://sandrasartdev.blob.core.windows.net/artworks/mountain-range-commission-main.jpg');
 
 INSERT INTO commissions (customer_id, description, medium, dimensions, budget_range, timeline, status)
 VALUES (1, 'A nature-themed wall panel for my living room, inspired by the Canadian Rockies.',
