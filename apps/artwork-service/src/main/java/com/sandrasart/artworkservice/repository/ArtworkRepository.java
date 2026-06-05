@@ -1,6 +1,6 @@
 package com.sandrasart.artworkservice.repository;
 
-import com.sandrasart.artworkservice.model.Artwork;
+import com.sandrasart.artworkservice.entity.Artwork;
 import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 

@@ -4,7 +4,7 @@
 
 | File | Status |
 |------|--------|
-| `mvp-api-contract.md` | Planned (PROJ-29) |
+| `mvp-api-contract.md` | Complete (PROJ-29) |
 | [postman/](postman/) | Postman collection (PROJ-29) |
 
 REST base path: `/api/v1/...`. Swagger UI is exposed via springdoc once services run locally.
