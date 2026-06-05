@@ -3,7 +3,7 @@
 **Project:** Sandra's Art  
 **Author:** Jasmeen Garcha  
 **Version:** 0.1  
-**Last updated:** 2026-05-28
+**Last updated:** 2026-06-05
 
 Sandra's Art is an online platform where customers browse artwork and request custom commissions. The administrator manages artworks, users, and commission requests. Customers browse the site and submit commissions.
 
@@ -77,13 +77,13 @@ Sandra's Art is an online platform where customers browse artwork and request cu
 | `dateCreated` | TIMESTAMP | DEFAULT now(), NOT NULL |
 | `dateUpdated` | TIMESTAMP | DEFAULT now(), NOT NULL |
 
-**Sprint 2–3 implementation note:** Public commission submissions store contact fields inline on `commission_request` (no customer login). PROJ-92 extends `status` values to **New, In review, Expired, Accepted** and adds `admin_reply` for the admin review flow.
+**Sprint 2–3 implementation note:** Public commission submissions store contact fields inline on `commission_request` (no customer login). PROJ-93 extends `status` values to **New, In review, Expired, Accepted** and adds `admin_reply` for the admin review flow.
 
 ---
 
 ## Commission form field mapping (wireframe + RFP → API)
 
-Used by **PROJ-60** (frontend) and **PROJ-70** (commission-service POST). MVP stores flat fields on the request record (guest submit — no `User` account required).
+Used by **PROJ-61** (frontend) and **PROJ-71** (commission-service POST). MVP stores flat fields on the request record (guest submit — no `users` row required).
 
 | Wireframe / RFP field | API / DB field | Required |
 |----------------------|----------------|----------|
@@ -100,23 +100,23 @@ Used by **PROJ-60** (frontend) and **PROJ-70** (commission-service POST). MVP st
 | Budget range | `budgetRange` | Optional (RFP) |
 | Description | `description` | Yes |
 
-Admin **View Request** (PROJ-91) displays the same fields. **Send Reply** (PROJ-92) emails the address in `email`.
+When persisted to PostgreSQL, commission-service maps API fields to **`snake_case` columns** (e.g. `first_name`, `budget_range`). Admin **View Request** (PROJ-92) displays the same fields. **Send Reply** (PROJ-93) emails the address in `email`.
 
 ---
 
 ## Artwork admin form field mapping (Add Piece wireframe → API)
 
-Used by **PROJ-67/68** (backend), **PROJ-88/89** (admin UI).
+Used by **PROJ-68, 69** (backend), **PROJ-89, 90** (admin UI).
 
-| Wireframe field | API / DB field | Notes |
-|-----------------|----------------|-------|
-| Title | `title` | Required |
-| Type of piece | `category` | Wall Art, Tables, etc. |
-| Width + Height | `dimensions` | e.g. `36" x 24"` |
-| Style | `style` | Optional text; may map to `description` if no dedicated column |
-| Status | `status` | e.g. Available — admin list badge (PROJ-87) |
-| Material | `medium` | e.g. Maple |
-| Image upload | `ArtworkImage.imageUrl` | Blob URL after upload |
+| Wireframe field | API field *(camelCase)* | DB column *(snake_case)* | Notes |
+|-----------------|-------------------------|--------------------------|-------|
+| Title | `title` | `title` | Required |
+| Type of piece | `category` | `category` | Wall Art, Tables, etc. |
+| Width + Height | `dimensions` | `dimensions` | e.g. `36" x 24"` |
+| Style | `style` | — | Optional; may map to `description` if no dedicated column |
+| Status | `status` | — | Sprint 3+ admin badge (PROJ-88); column TBD |
+| Material | `medium` | `medium` | e.g. Maple |
+| Image upload | `imageUrl` | `image_url` on `artwork_images` | Blob URL after upload |
 
 ---
 
