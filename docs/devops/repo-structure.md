@@ -10,6 +10,7 @@ sandras-art/
 │   ├── frontend/              # Next.js (Anagha)
 │   ├── artwork-service/       # Spring Boot — portfolio API (Owen, Shiyun)
 │   └── commission-service/    # Spring Boot — planned (Sprint 2+)
+├── database/                  # README only — Flyway SQL lives in artwork-service
 ├── docs/
 │   ├── api/                   # MVP contract, postman/ (Shiyun)
 │   ├── architecture/          # C4, ADRs, NFR (Shiyun)
@@ -47,13 +48,15 @@ Each backend service uses layered packages under `com.sandrasart`: `controller`,
 
 Index: [docs/docs-index.md](../docs-index.md).
 
+**Flyway migrations:** `apps/artwork-service/src/main/resources/db/migration/` only — see [database/README.md](../../database/README.md).
+
 ## Infrastructure (`infra/`)
 
 Placeholder for Bicep/Terraform/GitHub Actions deploy assets. CI workflows will live under `.github/workflows/` (PROJ-52).
 
 ## Branching
 
-Integration branch: **`develop`**. Feature branches: `feature/PROJ-###-short-description`. See `branching-strategy.md` when added (PROJ-45).
+Integration branch: **`develop`**. Role branches merge to `develop`, then `develop` to `main`. See [branching-strategy.md](branching-strategy.md) (PROJ-45).
 
 ## Related
 

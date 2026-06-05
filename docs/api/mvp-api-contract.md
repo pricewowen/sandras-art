@@ -142,79 +142,81 @@ Token expiry: 24 hours. Secrets stored in Azure Key Vault.
 
 ## PostgreSQL Schema (Jasmeen ERD v0.1)
 
+Physical columns use **`snake_case`** in Flyway (`apps/artwork-service/src/main/resources/db/migration/V1__init_schema.sql`). JSON API responses use **`camelCase`** — see [mvp-database-schema-v0.1.md](../database/mvp-database-schema-v0.1.md) for the full mapping table.
+
 **`admin` table**
 
 | Column | Type | Notes |
 |---|---|---|
-| `adminId` | SERIAL PK | Auto increment |
-| `adminUsername` | VARCHAR(100) | Not null, unique |
-| `adminEmail` | VARCHAR(254) | Not null, unique |
-| `adminPasswordHash` | VARCHAR(255) | Not null |
-| `adminPhone` | VARCHAR(20) | Not null |
+| `id` | BIGSERIAL PK | Auto increment |
+| `admin_username` | VARCHAR(100) | Not null, unique |
+| `admin_email` | VARCHAR(254) | Not null, unique |
+| `admin_password_hash` | VARCHAR(255) | Not null |
+| `admin_phone` | VARCHAR(20) | Not null |
 
 **`users` table**
 
 | Column | Type | Notes |
 |---|---|---|
-| `userId` | SERIAL PK | Auto increment |
-| `userFirstName` | VARCHAR(100) | Not null |
-| `userLastName` | VARCHAR(100) | Not null |
-| `userEmail` | VARCHAR(254) | Not null, unique |
-| `userPasswordHash` | VARCHAR(255) | Not null |
+| `id` | BIGSERIAL PK | Auto increment |
+| `user_first_name` | VARCHAR(100) | Not null |
+| `user_last_name` | VARCHAR(100) | Not null |
+| `user_email` | VARCHAR(254) | Not null, unique |
+| `user_password_hash` | VARCHAR(255) | Not null |
 
 **`artworks` table**
 
 | Column | Type | Notes |
 |---|---|---|
-| `artworkId` | SERIAL PK | Auto increment |
+| `id` | BIGSERIAL PK | Auto increment |
 | `title` | VARCHAR(150) | Not null |
 | `description` | TEXT | Optional |
 | `dimensions` | VARCHAR(100) | Optional |
 | `price` | NUMERIC(10,2) | Not null |
 | `category` | VARCHAR(100) | Optional |
 | `medium` | VARCHAR(100) | Not null |
-| `dateCreated` | TIMESTAMP | Default now() |
-| `dateUpdated` | TIMESTAMP | Default now() |
+| `date_created` | TIMESTAMP | Default now() |
+| `date_updated` | TIMESTAMP | Default now() |
 
 **`artwork_images` table**
 
 | Column | Type | Notes |
 |---|---|---|
-| `imageId` | SERIAL PK | Auto increment |
-| `artworkId` | INTEGER FK | References artworks |
-| `imageUrl` | VARCHAR(500) | Azure Blob URL |
-| `dateCreated` | TIMESTAMP | Default now() |
+| `id` | BIGSERIAL PK | Auto increment |
+| `artwork_id` | BIGINT FK | References artworks(id) |
+| `image_url` | VARCHAR(500) | Azure Blob URL |
+| `date_created` | TIMESTAMP | Default now() |
 
 **`commissions` table**
 
 | Column | Type | Notes |
 |---|---|---|
-| `commissionId` | SERIAL PK | Auto increment |
-| `customerId` | INTEGER FK | References users |
+| `id` | BIGSERIAL PK | Auto increment |
+| `customer_id` | BIGINT FK | References users(id) |
 | `description` | TEXT | Not null |
 | `medium` | VARCHAR(100) | Not null |
 | `dimensions` | VARCHAR(100) | Optional |
-| `budgetRange` | VARCHAR(50) | Optional |
+| `budget_range` | VARCHAR(50) | Optional |
 | `timeline` | VARCHAR(100) | Optional |
 | `status` | VARCHAR(20) | Default 'pending' |
-| `dateCreated` | TIMESTAMP | Default now() |
-| `dateUpdated` | TIMESTAMP | Default now() |
+| `date_created` | TIMESTAMP | Default now() |
+| `date_updated` | TIMESTAMP | Default now() |
 
 **`commission_artwork` table (junction)**
 
 | Column | Type | Notes |
 |---|---|---|
-| `commissionId` | INTEGER PK/FK | References commissions |
-| `artworkId` | INTEGER PK/FK | References artworks |
+| `commission_id` | BIGINT PK/FK | References commissions(id) |
+| `artwork_id` | BIGINT PK/FK | References artworks(id) |
 
 **`commission_images` table**
 
 | Column | Type | Notes |
 |---|---|---|
-| `commissionImageId` | SERIAL PK | Auto increment |
-| `commissionId` | INTEGER FK | References commissions |
-| `imageUrl` | VARCHAR(500) | Customer-uploaded reference image |
-| `dateCreated` | TIMESTAMP | Default now() |
+| `id` | BIGSERIAL PK | Auto increment |
+| `commission_id` | BIGINT FK | References commissions(id) |
+| `image_url` | VARCHAR(500) | Customer-uploaded reference image |
+| `date_created` | TIMESTAMP | Default now() |
 
 ---
 

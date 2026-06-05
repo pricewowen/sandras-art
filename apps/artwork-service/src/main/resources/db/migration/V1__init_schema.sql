@@ -1,5 +1,6 @@
 -- V1: Initial schema for Sandra's Art
 -- Column names use snake_case to match Hibernate default naming strategy
+-- Sole Flyway location: edit here only (see database/README.md)
 
 CREATE TABLE IF NOT EXISTS admin (
     id                  BIGSERIAL PRIMARY KEY,
