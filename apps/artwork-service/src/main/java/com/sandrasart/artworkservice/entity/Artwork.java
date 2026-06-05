@@ -1,4 +1,4 @@
-package com.sandrasart.artworkservice.model;
+package com.sandrasart.artworkservice.entity;
 
 import jakarta.persistence.*;
 import java.math.BigDecimal;

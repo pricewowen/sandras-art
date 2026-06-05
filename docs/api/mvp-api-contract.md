@@ -3,7 +3,7 @@
 **Project:** Capstone Project - Sandra's Art (PROJ-3)  
 **Epic:** Discovery, Architecture & API Planning  
 **Author:** Shiyun Li  
-**Version:** 1.1.0  
+**Version:** 1.2.0  
 **Stack:** Spring Boot 3.5 · Java 21 · PostgreSQL · Flyway · Azure Blob Storage  
 **Sprint:** PROJ Sprint 1 · 2026-05-22 → 2026-06-05  
 
@@ -111,6 +111,20 @@ Token expiry: 24 hours. Secrets stored in Azure Key Vault.
 
 ---
 
+### 7. Health
+
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| GET | `/health` | Public | Service health check |
+
+**GET `/health` — Response Example**
+
+```json
+{"success":true,"data":{"service":"artwork-service","status":"UP"},"message":null}
+```
+
+---
+
 ## Non-Functional Requirements (NFR)
 
 | Requirement | Target |
@@ -214,4 +228,4 @@ See `docs/architecture/adr-auth.md` for full decision record.
 
 ---
 
-*Document version: 1.1.0 · Last updated: 2026-06-02 · Author: Shiyun Li*
+*Document version: 1.2.0 · Last updated: 2026-06-02 · Author: Shiyun Li*
