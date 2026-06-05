@@ -13,7 +13,7 @@
 | **Owen** | PM, client liaison, backend lead | Jira & ceremonies, **all email to Erin**, shared folders, **initial GitHub repo** (PROJ-44), `apps/artwork-service` scaffold |
 | **Shiyun** | Backend & architecture | Microservice boundaries (C4), MVP API contracts + Postman, springdoc/Swagger, auth ADR, NFRs, sample seed data |
 | **Anagha** | UX & frontend | Low-fi → high-fi prototypes, `apps/frontend` (Next.js), placeholder routes |
-| **Jasmeen** | Database | ERD, schema v0.1, Docker Postgres, Flyway migrations, team working agreement |
+| **Jasmeen** | Database | ERD, schema v0.1, Docker Postgres, Flyway migrations (pps/artwork-service/.../db/migration/), team working agreement |
 | **Nikitha** | DevOps & cloud | Monorepo layout doc, Azure planning, Blob storage, path-scoped CI, merge scaffolds on `develop` |
 
 ### Epic leads
@@ -55,7 +55,7 @@ Task tracking and sprint board: Jira (PROJ board). Detailed Jira specs live in t
 | **Backend** | Java 21, Spring Boot 3.5 — separate services (not one monolith) |
 | **API** | REST, `/api/v1/...`, layered packages (controller / service / repository / entity / dto) |
 | **API docs** | `docs/api/mvp-api-contract.md`, Postman collection, springdoc (Swagger UI when running locally) |
-| **Database** | PostgreSQL, Flyway migrations |
+| **Database** | PostgreSQL, Flyway migrations in pps/artwork-service |
 | **Local dev** | Docker Compose (Postgres), per-app run configs |
 | **Hosting** | Microsoft Azure (App Service, Postgres, Blob — planned) |
 | **CI** | GitHub Actions (path-scoped: `apps/frontend/**`, `apps/*-service/**`) |
@@ -71,6 +71,7 @@ sandras-art/
 │   ├── frontend/              # Next.js (Anagha)
 │   ├── artwork-service/       # Spring Boot — portfolio (Owen / Shiyun)
 │   └── commission-service/    # Spring Boot — planned
+├── database/                  # README — Flyway path pointer
 ├── docs/
 │   ├── api/                   # MVP contracts, Postman
 │   ├── architecture/          # C4, ADRs
@@ -88,5 +89,5 @@ sandras-art/
 | Erin / Sandra / MVP scope email | **Owen** |
 | UI, prototypes, frontend | **Anagha** |
 | API design, Spring code patterns | **Shiyun** |
-| Schema, migrations, local DB | **Jasmeen** |
+| Schema, migrations, local DB | **Jasmeen** (Flyway: pps/artwork-service/src/main/resources/db/migration/) |
 | Repo, CI, Azure portal | **Nikitha** (repo creation day one: **Owen**) |

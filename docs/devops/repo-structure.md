@@ -1,4 +1,4 @@
-# Monorepo structure
+﻿# Monorepo structure
 
 **Sandra's Art** (`sandras-art`) — one Git repo, multiple deployable apps, shared documentation.
 
@@ -10,6 +10,7 @@ sandras-art/
 │   ├── frontend/              # Next.js (Anagha)
 │   ├── artwork-service/       # Spring Boot — portfolio API (Owen, Shiyun)
 │   └── commission-service/    # Spring Boot — planned (Sprint 2+)
+├── database/                  # README only — Flyway SQL lives in artwork-service
 ├── docs/
 │   ├── api/                   # MVP contract, postman/ (Shiyun)
 │   ├── architecture/          # C4, ADRs, NFR (Shiyun)
@@ -46,6 +47,8 @@ Each backend service uses layered packages under `com.sandrasart`: `controller`,
 | `docs/project` | PM - Owen | Capstone milestones, client pointers |
 
 Index: [docs/docs-index.md](../docs-index.md).
+
+**Flyway migrations:** `apps/artwork-service/src/main/resources/db/migration/` only — see [database/README.md](../../database/README.md).
 
 ## Infrastructure (`infra/`)
 

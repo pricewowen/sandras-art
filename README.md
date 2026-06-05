@@ -1,4 +1,4 @@
-# Sandra's Art
+﻿# Sandra's Art
 
 **Capstone:** PROJ-309-SDB (Spring)  
 **Client:** Sandra Armstrong _(liaison: Erin Gates)_
@@ -29,11 +29,11 @@ Built by a five-person student team.
 
 ### Contact Reference
 
-- Erin / scope → Owen
-- UI → Anagha
-- API → Shiyun
-- DB → Jasmeen
-- Azure / CI → Nikitha
+- Erin / scope â†’ Owen
+- UI â†’ Anagha
+- API â†’ Shiyun
+- DB â†’ Jasmeen
+- Azure / CI â†’ Nikitha
 
 ---
 
@@ -44,7 +44,7 @@ Built by a five-person student team.
 | Jira                    | https://pricewowen.atlassian.net/jira/software/projects/PROJ/summary                    |
 | GitHub                  | https://github.com/pricewowen/sandras-art                                               |
 | Shared Drive            | https://drive.google.com/drive/folders/16KGpjecI-UVDobFLTDII5H-uHSSBUa1y?usp=drive_link |
-| Design Prototypes       | Google Drive → Design folder                                                            |
+| Design Prototypes       | Google Drive â†’ Design folder                                                            |
 | Staging Site            | TBD                                                                                     |
 | Live Site               | TBD                                                                                     |
 | Azure Portal            | TBD                                                                                     |
@@ -93,19 +93,20 @@ SEO, forms, and social integrations are planned deliverables and will be documen
 
 ```text
 sandras-art/
-├── apps/
-│   ├── frontend/              # Next.js
-│   ├── artwork-service/       # Spring Boot — portfolio API
-│   └── commission-service/    # Spring Boot — planned
-├── docs/
-│   ├── api/                   # Contracts, Postman
-│   ├── architecture/          # C4, ADRs
-│   ├── database/              # ERD, schema
-│   ├── design/                # Site map, tokens
-│   ├── devops/                # Repo layout, Azure, branching
-│   └── project/               # Milestones, PM
-├── infra/                     # Azure / IaC (placeholder)
-└── docker-compose.yml         # Local PostgreSQL (host port 5433)
+â”œâ”€â”€ apps/
+â”‚   â”œâ”€â”€ frontend/              # Next.js
+â”‚   â”œâ”€â”€ artwork-service/       # Spring Boot â€” portfolio API (Flyway migrations here)
+â”‚   â””â”€â”€ commission-service/    # Spring Boot â€” planned
+â”œâ”€â”€ database/                  # README only â€” points to artwork-service Flyway path
+â”œâ”€â”€ docs/
+â”‚   â”œâ”€â”€ api/                   # Contracts, Postman
+â”‚   â”œâ”€â”€ architecture/          # C4, ADRs
+â”‚   â”œâ”€â”€ database/              # ERD, schema
+â”‚   â”œâ”€â”€ design/                # Site map, tokens
+â”‚   â”œâ”€â”€ devops/                # Repo layout, Azure, branching
+â”‚   â””â”€â”€ project/               # Milestones, PM
+â”œâ”€â”€ infra/                     # Azure / IaC (placeholder)
+â””â”€â”€ docker-compose.yml         # Local PostgreSQL (host port 5433)
 ```
 
 ---
@@ -159,13 +160,15 @@ docker compose up -d
 
 Run backend service (loads `POSTGRES_*` from the repo-root `.env` when you run from `apps/artwork-service`):
 
-
 ```bash
 cd apps/artwork-service
 ./mvnw spring-boot:run
 ```
 
 On Windows, use `mvnw.cmd` instead of `./mvnw`.
+
+Flyway runs automatically on startup from `apps/artwork-service/src/main/resources/db/migration/` (`V1__init_schema.sql`, `V2__seed_data.sql`). See [database/README.md](database/README.md).
+
 
 - Health: http://localhost:8080/api/v1/health
 - Swagger UI: http://localhost:8080/api/v1/swagger-ui.html
