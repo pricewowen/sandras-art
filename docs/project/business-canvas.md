@@ -30,7 +30,7 @@ A **professional, mobile-first digital presence** for Sandra's Art that showcase
 
 **Buyers and commissioners need:** portfolio browsing by category (wall art, tables, commissions), project details (materials, dimensions), mobile-friendly viewing, and a clear commission request path.
 
-**Sandra needs:** a simple way to present work professionally, receive organized inquiries, and update listings without coding (approach TBD with Erin: CMS vs custom admin).
+**Sandra needs:** a simple way to present work professionally, receive organized inquiries, and update listings without coding (custom admin panel — see [cms-decision.md](../architecture/cms-decision.md)).
 
 ---
 
@@ -159,7 +159,7 @@ Items are ordered by **sprint** (1, then 2+). Status reflects planning as of the
 |----|--------|------|------------|----------|----------|--------|
 | 1 | 1 | Designer | Complete site map and low-fi prototypes for MVP pages | Flows match client requirements before high-fi/build | High | In progress |
 | 2 | 1 | Developer | Run frontend and artwork-service locally with Postgres | The team can develop and test together | High | In progress |
-| 3 | 1 | Architect | Publish C4, ERD, and API contract draft | Build work aligns on one design | High | In progress |
+| 3 | 1 | Architect | Publish C4, ERD, and API contract | Build work aligns on one design | High | In progress |
 | 4 | 1 | PM | Document scope and track Erin/Sandra discovery | We build the right MVP | High | In progress |
 | 5 | 2+ | Visitor | Browse portfolio by category (wall art, tables, commissions) | I can find work that fits my interest | High | Planned |
 | 6 | 2+ | Commission client | Submit a structured commission request (contact, type, size, style, timeline, budget) | Sandra receives enough detail to respond | High | Planned |

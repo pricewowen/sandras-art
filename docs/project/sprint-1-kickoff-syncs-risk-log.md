@@ -25,7 +25,8 @@ This file tracks Sprint 1 project coordination work:
 - [x] At least 3 actions listed for next sprint
 - [x] Risk log has at least 5 risks, each with mitigation
 - [x] Risk log updated after May 27 sync
-- [ ] Risk log updated after Jun 3 sync
+- [x] Risk log updated after Jun 3 sync
+- [x] Risk log updated after Jun 5 sync (Sprint 1 close)
 
 ## Meeting Records
 
@@ -137,8 +138,35 @@ When listing next sprint tasks:
 - Owner: Team
 - Related: `PROJ-15`
 
+### 8) Customer review system — scope not confirmed
+
+- **Open question for Erin/Sandra:** Do we still want a **customer review system** (e.g. testimonials or post-commission reviews on the site)?
+- Impact: If required for MVP, adds UI, data model, and moderation work not fully scoped in Sprint 2 backlog
+- Mitigation: Owen to confirm in scope sign-off email (`PROJ-7`); default to **out of MVP** until client confirms
+- Owner: Owen
+- Related: `PROJ-6`, `PROJ-7`, `PROJ-14`
+- Status: **Open** — logged 2026-06-05
+
+### 9) Commission request destination — database vs email vs other
+
+- **Open question for Erin/Sandra:** When a customer submits a commission request, does it go into the **database**, **email**, **both**, or **somewhere else**?
+- Impact: Team is building toward PostgreSQL persistence (`commissions` table) and admin inbox; email-only or hybrid flow would change API, notifications, and PROJ-15 documentation
+- Mitigation: Owen to confirm via `PROJ-14` compile doc / MVP scope sign-off; until confirmed, treat **database as primary** with optional email notification in Sprint 2+ (`PROJ-93`)
+- Owner: Owen (confirm) · Jasmeen (document in `docs/database/` once answered)
+- Related: `PROJ-6`, `PROJ-14`, `PROJ-15`, `PROJ-71`
+- Status: **Open** — logged 2026-06-05
+
+## Open client discovery items (tracked as risks 8–9)
+
+| Question | Ask Erin/Sandra | Team assumption until confirmed |
+|----------|-----------------|--------------------------------|
+| Customer review system for MVP? | Yes / No / Later | **Defer** — not in current Sprint 2 plan |
+| Commission submission destination? | DB / email / both / other | **PostgreSQL** (`commissions` table) + admin panel; email notify TBD |
+
 ## Risk Log Update History
 
 - 2026-05-27: Updated in Wednesday online sync
 - 2026-05-30: Updated in Friday planning follow-up
 - 2026-06-01: Tuesday update pushed to main
+- 2026-06-03: Updated after Wednesday sync / retro prep
+- 2026-06-05: Sprint 1 close — added risks 8–9 (customer reviews, commission storage); Jun 3 sync checkbox closed

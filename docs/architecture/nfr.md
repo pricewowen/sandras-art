@@ -1,12 +1,12 @@
 # Non-Functional Requirements (NFR) — Sandra's Art
 
-**Project:** Capstone Project - Sandra's Art (PROJ-3)
-**Author:** Shiyun Li
-**PROJ:** PROJ-33
-**Version:** 1.0 — draft
-**Last updated:** 2026-05-29
+**Project:** Capstone Project - Sandra's Art (PROJ-3)  
+**Author:** Shiyun Li  
+**PROJ:** PROJ-34  
+**Version:** 1.0  
+**Last updated:** 2026-06-05
 
-> **Note:** Items marked **TBD** are pending Erin's replies to discovery questions (PROJ-6). This document will be updated once PROJ-11 compile doc is ready.
+Non-functional requirements for the MVP, derived from the RFP and team architecture planning.
 
 ---
 
@@ -19,7 +19,7 @@
 | Image load time | < 2s per image | RFP — Fast-loading imagery (#6) |
 | Max image upload size | 10MB | Internal — Azure Blob constraint |
 | Lighthouse performance score | ≥ 80 | RFP — Mobile-First Design (#6) |
-| Uptime | ≥ 99.5% | TBD — pending Erin's reply |
+| Uptime | ≥ 99.5% | RFP — production reliability target |
 
 ---
 
@@ -49,7 +49,7 @@ Derived from RFP Section 1 — Search Visibility (Critical).
 | Image alt text | Required on all artwork images |
 | Sitemap | `sitemap.xml` generated and submitted to Google |
 | Robots | `robots.txt` present, no public pages blocked |
-| Google Business Profile | To be set up (RFP #1) — **TBD: Erin to confirm Sandra's address for listing** |
+| Google Business Profile | Set up for Sandra's Art, Calgary AB (Sprint 4) |
 | Structured data | Optional — `LocalBusiness` schema if time permits |
 
 ---
@@ -58,14 +58,14 @@ Derived from RFP Section 1 — Search Visibility (Critical).
 
 | Requirement | Standard | Status |
 |---|---|---|
-| Colour contrast ratio | WCAG AA (4.5:1 for text) | To be verified in design phase |
+| Colour contrast ratio | WCAG AA (4.5:1 for text) | Required — verify in design QA |
 | Keyboard navigation | All interactive elements reachable via keyboard | Required |
 | Screen reader support | Semantic HTML, ARIA labels where needed | Required |
 | Form labels | All form inputs must have associated `<label>` elements | Required |
 | Focus indicators | Visible focus ring on all interactive elements | Required |
 | Alt text on images | All artwork images must have descriptive alt text | Required |
 
-> **TBD:** Erin has not confirmed whether Sandra has specific accessibility requirements beyond standard WCAG AA. Will update after PROJ-11.
+MVP targets **WCAG 2.1 Level AA** unless the client requests additional requirements during handover.
 
 ---
 
@@ -74,7 +74,7 @@ Derived from RFP Section 1 — Search Visibility (Critical).
 | Requirement | Detail |
 |---|---|
 | HTTPS | Required in production (Azure handles TLS) |
-| Auth | JWT — stateless, 24h expiry (see `docs/architecture/adr-auth.md`) |
+| Auth | JWT — stateless, 24h expiry (see [adr-auth.md](adr-auth.md)) |
 | CORS | Allow frontend origin only — no wildcard |
 | Input validation | All form fields validated server-side (Spring `@Valid`) |
 | File upload restriction | Images only (JPG, PNG); enforced server-side |
@@ -88,10 +88,10 @@ Derived from RFP Section 1 — Search Visibility (Critical).
 | Requirement | Detail |
 |---|---|
 | Expected traffic | Low — local artist, word-of-mouth audience initially |
-| Concurrent users | TBD — **pending Erin's reply on expected visitor volume** |
+| Concurrent users | Low (< 50 concurrent) — portfolio and commission site |
 | Admin users | 1 (Sandra only) — no multi-user requirement at MVP |
 | Content volume | < 100 artwork images at launch |
-| Azure tier | TBD — **pending Nikitha's cloud plan (PROJ-50)** |
+| Azure tier | See [azure-resource-plan.md](../devops/azure-resource-plan.md) — Basic B1 (dev/staging), Standard S1 (prod) |
 
 ---
 
@@ -107,25 +107,7 @@ Derived from RFP Section 1 — Search Visibility (Critical).
 
 ---
 
-## 8. Open Items (TBD — pending Erin's replies)
-
-| Item | Waiting on | PROJ |
-|---|---|---|
-| Sandra's exact business address (for Google Business Profile) | Erin | PROJ-6 |
-| Expected monthly visitor volume | Erin | PROJ-6 |
-| Specific accessibility requirements beyond WCAG AA | Erin | PROJ-6 |
-| Uptime SLA expectation | Erin | PROJ-6 |
-| Whether testimonials section is needed at launch | Erin | PROJ-7 |
-
----
-
-*Document version: 1.0 draft · Author: Shiyun Li · PROJ-33*
-*Will be updated after PROJ-11 (Kickoff, syncs, and risk log) compile doc is ready.*
-
-
----
-
-## 9. Azure Infrastructure (Nikitha — AZURE Resource Plan)
+## 8. Azure Infrastructure
 
 | Item | Detail |
 |---|---|
@@ -144,3 +126,7 @@ Derived from RFP Section 1 — Search Visibility (Critical).
 | project | sandras-art |
 | environment | dev / staging / prod |
 | team | JASON (capstone-group-5) |
+
+---
+
+*Document version: 1.0 · Author: Shiyun Li · PROJ-34*

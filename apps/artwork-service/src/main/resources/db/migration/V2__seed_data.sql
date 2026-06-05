@@ -1,4 +1,5 @@
 -- V2: Seed sample data for local development
+-- Sole Flyway location (see database/README.md)
 
 INSERT INTO admin (admin_username, admin_email, admin_password_hash, admin_phone)
 VALUES ('sandra', 'admin@sandrasart.ca', '$2a$10$placeholder_hashed_password', '+1 403 555 0199')

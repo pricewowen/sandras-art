@@ -60,13 +60,14 @@ Full index: [`docs/docs-index.md`](docs/docs-index.md)
 | Document                | Path                                                                                       |
 | ----------------------- | ------------------------------------------------------------------------------------------ |
 | Monorepo layout         | [`docs/devops/repo-structure.md`](docs/devops/repo-structure.md)                           |
-| Branching strategy      | `docs/devops/branching-strategy.md` _(planned)_                                            |
+| Branching strategy      | [`docs/devops/branching-strategy.md`](docs/devops/branching-strategy.md)                   |
 | MVP API contract        | [`docs/api/mvp-api-contract.md`](docs/api/mvp-api-contract.md)                             |
 | Postman collection      | [`docs/postman/Sandras-Art-MVP.postman_collection.json`](docs/postman/Sandras-Art-MVP.postman_collection.json) |
 | Architecture (C4, ADRs) | [`docs/architecture/architecture-scope.md`](docs/architecture/architecture-scope.md)       |
 | Design & UX             | [`docs/design/design-scope.md`](docs/design/design-scope.md)                               |
 | Database (ERD, schema)  | [`docs/database/database-scope.md`](docs/database/database-scope.md)                       |
-| Project / milestones    | [`docs/project/project-coordination-scope.md`](docs/project/project-coordination-scope.md) |
+| Capstone milestones     | [`docs/project/capstone-milestones.md`](docs/project/capstone-milestones.md) _(team verified)_ |
+| Project coordination    | [`docs/project/project-coordination-scope.md`](docs/project/project-coordination-scope.md) |
 | Team & tech stack       | [`docs/project/team-and-tech-stack.md`](docs/project/team-and-tech-stack.md)               |
 | Azure plan              | [`docs/devops/azure-resource-plan.md`](docs/devops/azure-resource-plan.md)                 |
 
@@ -93,19 +94,20 @@ SEO, forms, and social integrations are planned deliverables and will be documen
 
 ```text
 sandras-art/
-├── apps/
-│   ├── frontend/              # Next.js
-│   ├── artwork-service/       # Spring Boot — portfolio API
-│   └── commission-service/    # Spring Boot — planned
-├── docs/
-│   ├── api/                   # Contracts, Postman
-│   ├── architecture/          # C4, ADRs
-│   ├── database/              # ERD, schema
-│   ├── design/                # Site map, tokens
-│   ├── devops/                # Repo layout, Azure, branching
-│   └── project/               # Milestones, PM
-├── infra/                     # Azure / IaC (placeholder)
-└── docker-compose.yml         # Local PostgreSQL (host port 5433)
+â”œâ”€â”€ apps/
+â”‚   â”œâ”€â”€ frontend/              # Next.js
+â”‚   â”œâ”€â”€ artwork-service/       # Spring Boot â€” portfolio API (Flyway migrations here)
+â”‚   â””â”€â”€ commission-service/    # Spring Boot â€” planned
+â”œâ”€â”€ database/                  # README only â€” points to artwork-service Flyway path
+â”œâ”€â”€ docs/
+â”‚   â”œâ”€â”€ api/                   # Contracts, Postman
+â”‚   â”œâ”€â”€ architecture/          # C4, ADRs
+â”‚   â”œâ”€â”€ database/              # ERD, schema
+â”‚   â”œâ”€â”€ design/                # Site map, tokens
+â”‚   â”œâ”€â”€ devops/                # Repo layout, Azure, branching
+â”‚   â””â”€â”€ project/               # Milestones, PM
+â”œâ”€â”€ infra/                     # Azure / IaC (placeholder)
+â””â”€â”€ docker-compose.yml         # Local PostgreSQL (host port 5433)
 ```
 
 ---
@@ -159,13 +161,15 @@ docker compose up -d
 
 Run backend service (loads `POSTGRES_*` from the repo-root `.env` when you run from `apps/artwork-service`):
 
-
 ```bash
 cd apps/artwork-service
 ./mvnw spring-boot:run
 ```
 
 On Windows, use `mvnw.cmd` instead of `./mvnw`.
+
+Flyway runs automatically on startup from `apps/artwork-service/src/main/resources/db/migration/` (`V1__init_schema.sql`, `V2__seed_data.sql`). See [database/README.md](database/README.md).
+
 
 - Health: http://localhost:8080/api/v1/health
 - Swagger UI: http://localhost:8080/api/v1/swagger-ui.html
@@ -210,16 +214,13 @@ git push -u origin feature/PROJ-48-readme-links
 
 ### Rules
 
-- Branch from `develop`
+- Long-lived **role branches** (`frontend`, `backend`, `database`, `devops-cloud`, `dev-cloud`) merge to `develop` via PR
+- Branch from `develop` or your role branch
 - Open PR into `develop`
 - Require one review before merge
 - `main` is protected
 
-See:
-
-```text
-docs/devops/branching-strategy.md
-```
+See [`docs/devops/branching-strategy.md`](docs/devops/branching-strategy.md).
 
 ---
 
@@ -237,7 +238,6 @@ docs/devops/branching-strategy.md
 
 # License
 
-Developed as a PROJ-309-SDB capstone project for client delivery.
+See [LICENSE](LICENSE).
 
-Rights to the final product belong to the client.  
-Source code is proprietary and not for redistribution without client approval.
+Developed as a PROJ-309-SDB capstone project for client delivery. Rights to the final product belong to the client. Source code is proprietary and not for redistribution without client approval.
