@@ -101,3 +101,6 @@ All resources are tagged for cost tracking and environment filtering.
 - Basic App Service Plans for development and staging
 - Cost alerts configured to monitor spending
 - Development and staging resources decommissioned after project completion to avoid unnecessary charges
+
+## Related Documents
+- [Image Storage Plan](image-storage-plan.md)
