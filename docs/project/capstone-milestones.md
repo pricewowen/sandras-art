@@ -257,8 +257,8 @@ Sprint 1 uses **PROJ-6–55**, **PROJ-15** (Docker), **PROJ-18** (mid-sprint che
 
 - [x] `docs/project/capstone-milestones.md` in repo
 - [x] Covers foundation sprint and next 1–2 build phases at high level
-- [ ] Linked from README or Meeting-Notes
-- [ ] Team reviewed in sprint sync
+- [x] Linked from README or Meeting-Notes
+- [x] Team reviewed in sprint sync
 
 ---
 

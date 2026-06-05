@@ -46,7 +46,7 @@ After split: update Postman `baseUrl` per service (or add API gateway / BFF), an
 ## Database and seed data
 
 - PROJ-40 seed: add third artwork category (`commissions`) to match site map and Jira acceptance criteria.
-- Confirm migration ownership between init schema and seed tasks.
+- ~~Confirm migration ownership between init schema and seed tasks.~~ **Resolved:** single Flyway path at `apps/artwork-service/src/main/resources/db/migration/` (see [database/README.md](../../database/README.md)).
 
 ---
 

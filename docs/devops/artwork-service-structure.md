@@ -20,4 +20,11 @@ Implementation uses `com.sandrasart.artworkservice` with `model/` (not `entity/`
 ## Resources
 
 - `src/main/resources/application.properties` — datasource (port **5433**), Flyway, springdoc
-- `src/main/resources/db/migration/` — Flyway scripts (e.g. `V1__init_schema.sql`)
+- `src/main/resources/db/migration/` — **sole** Flyway location for schema and seed (runs on startup)
+
+| Script | Purpose |
+|--------|---------|
+| `V1__init_schema.sql` | Tables and constraints |
+| `V2__seed_data.sql` | Local dev sample data |
+
+See also [database/README.md](../../database/README.md) and [docs/database/database-scope.md](../../docs/database/database-scope.md).

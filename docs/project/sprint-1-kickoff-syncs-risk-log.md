@@ -26,6 +26,7 @@ This file tracks Sprint 1 project coordination work:
 - [x] Risk log has at least 5 risks, each with mitigation
 - [x] Risk log updated after May 27 sync
 - [x] Risk log updated after Jun 3 sync
+- [x] Risk log updated after Jun 5 sync (Sprint 1 close)
 
 ## Meeting Records
 
