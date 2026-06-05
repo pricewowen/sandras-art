@@ -9,6 +9,6 @@ Docs are grouped by role and feature in this monorepo.
 | [database/](database/) | Software Architect (Database) - Jasmeen, Nikitha | [ERD](database/entity-relationship-diagram.svg), [schema v0.1](database/mvp-database-schema-v0.1.md); Flyway SQL in `apps/artwork-service/.../db/migration/` |
 | [design/](design/) | Frontend (UI/UX) - Anagha | [Site map](design/mvp-site-map.md), design tokens, links to Drive prototypes |
 | [devops/](devops/) | Cloud Deployment - Nikitha, Jasmeen | Repo layout, branching, [Azure resource plan](devops/azure-resource-plan.md) |
-| [project/](project/) | PM - Owen | [Business Canvas](project/business-canvas.md) (PROJ-55), [team & tech stack](project/team-and-tech-stack.md), milestones, meeting pointers |
+| [project/](project/) | PM - Owen | [Business Canvas](project/business-canvas.md) (PROJ-55), [team working agreement](project/team-working-agreement.md) (PROJ-9), [capstone milestones](project/capstone-milestones.md) (PROJ-35), [team & tech stack](project/team-and-tech-stack.md), [branching strategy](devops/branching-strategy.md) (PROJ-45) |
 
 See the root [README](../README.md) for links to Jira and shared Drive.

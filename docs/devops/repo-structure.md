@@ -1,4 +1,4 @@
-﻿# Monorepo structure
+# Monorepo structure
 
 **Sandra's Art** (`sandras-art`) — one Git repo, multiple deployable apps, shared documentation.
 
@@ -56,7 +56,7 @@ Placeholder for Bicep/Terraform/GitHub Actions deploy assets. CI workflows will 
 
 ## Branching
 
-Integration branch: **`develop`**. Feature branches: `feature/PROJ-###-short-description`. See `branching-strategy.md` when added (PROJ-45).
+Integration branch: **`develop`**. Role branches merge to `develop`, then `develop` to `main`. See [branching-strategy.md](branching-strategy.md) (PROJ-45).
 
 ## Related
 

@@ -1,4 +1,4 @@
-﻿# Sandra's Art
+# Sandra's Art
 
 **Capstone:** PROJ-309-SDB (Spring)  
 **Client:** Sandra Armstrong _(liaison: Erin Gates)_
@@ -29,11 +29,11 @@ Built by a five-person student team.
 
 ### Contact Reference
 
-- Erin / scope â†’ Owen
-- UI â†’ Anagha
-- API â†’ Shiyun
-- DB â†’ Jasmeen
-- Azure / CI â†’ Nikitha
+- Erin / scope → Owen
+- UI → Anagha
+- API → Shiyun
+- DB → Jasmeen
+- Azure / CI → Nikitha
 
 ---
 
@@ -44,7 +44,7 @@ Built by a five-person student team.
 | Jira                    | https://pricewowen.atlassian.net/jira/software/projects/PROJ/summary                    |
 | GitHub                  | https://github.com/pricewowen/sandras-art                                               |
 | Shared Drive            | https://drive.google.com/drive/folders/16KGpjecI-UVDobFLTDII5H-uHSSBUa1y?usp=drive_link |
-| Design Prototypes       | Google Drive â†’ Design folder                                                            |
+| Design Prototypes       | Google Drive → Design folder                                                            |
 | Staging Site            | TBD                                                                                     |
 | Live Site               | TBD                                                                                     |
 | Azure Portal            | TBD                                                                                     |
@@ -60,13 +60,14 @@ Full index: [`docs/docs-index.md`](docs/docs-index.md)
 | Document                | Path                                                                                       |
 | ----------------------- | ------------------------------------------------------------------------------------------ |
 | Monorepo layout         | [`docs/devops/repo-structure.md`](docs/devops/repo-structure.md)                           |
-| Branching strategy      | `docs/devops/branching-strategy.md` _(planned)_                                            |
+| Branching strategy      | [`docs/devops/branching-strategy.md`](docs/devops/branching-strategy.md)                   |
 | MVP API contract        | [`docs/api/mvp-api-contract.md`](docs/api/mvp-api-contract.md)                             |
 | Postman collection      | [`docs/postman/Sandras-Art-MVP.postman_collection.json`](docs/postman/Sandras-Art-MVP.postman_collection.json) |
 | Architecture (C4, ADRs) | [`docs/architecture/architecture-scope.md`](docs/architecture/architecture-scope.md)       |
 | Design & UX             | [`docs/design/design-scope.md`](docs/design/design-scope.md)                               |
 | Database (ERD, schema)  | [`docs/database/database-scope.md`](docs/database/database-scope.md)                       |
-| Project / milestones    | [`docs/project/project-coordination-scope.md`](docs/project/project-coordination-scope.md) |
+| Capstone milestones     | [`docs/project/capstone-milestones.md`](docs/project/capstone-milestones.md) _(team verified)_ |
+| Project coordination    | [`docs/project/project-coordination-scope.md`](docs/project/project-coordination-scope.md) |
 | Team & tech stack       | [`docs/project/team-and-tech-stack.md`](docs/project/team-and-tech-stack.md)               |
 | Azure plan              | [`docs/devops/azure-resource-plan.md`](docs/devops/azure-resource-plan.md)                 |
 
@@ -213,16 +214,13 @@ git push -u origin feature/PROJ-48-readme-links
 
 ### Rules
 
-- Branch from `develop`
+- Long-lived **role branches** (`frontend`, `backend`, `database`, `devops-cloud`, `dev-cloud`) merge to `develop` via PR
+- Branch from `develop` or your role branch
 - Open PR into `develop`
 - Require one review before merge
 - `main` is protected
 
-See:
-
-```text
-docs/devops/branching-strategy.md
-```
+See [`docs/devops/branching-strategy.md`](docs/devops/branching-strategy.md).
 
 ---
 
@@ -240,7 +238,6 @@ docs/devops/branching-strategy.md
 
 # License
 
-Developed as a PROJ-309-SDB capstone project for client delivery.
+See [LICENSE](LICENSE).
 
-Rights to the final product belong to the client.  
-Source code is proprietary and not for redistribution without client approval.
+Developed as a PROJ-309-SDB capstone project for client delivery. Rights to the final product belong to the client. Source code is proprietary and not for redistribution without client approval.
