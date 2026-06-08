@@ -91,7 +91,6 @@ SEO, forms, and social integrations are planned deliverables and will be documen
 
 # Repository Structure
 
-```text
 sandras-art/
 ├── apps/
 │   ├── frontend/              # Next.js
