@@ -176,6 +176,39 @@ Flyway runs automatically on startup from `apps/artwork-service/src/main/resourc
 
 ---
 
+## Authentication (JWT)
+
+Admin login endpoint returns a Bearer token valid for 24 hours.
+
+**Get a token:**
+
+```bash
+curl -s -X POST http://localhost:8080/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@sandrasart.ca","password":"admin123"}'
+```
+
+**Use the token on protected routes:**
+
+```bash
+curl http://localhost:8080/api/v1/commissions \
+  -H "Authorization: Bearer <your_token_here>"
+```
+
+**Test JWT filter:**
+
+```bash
+# Without token — expect 401
+curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/api/v1/commissions
+
+# With token — expect 200
+curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/api/v1/commissions \
+  -H "Authorization: Bearer <your_token_here>"
+```
+
+Protected routes: all routes except `/health`, `/artworks`, `/artworks/**`, `/auth/login`, and Swagger UI.
+---
+
 # Environment Variables
 
 - Copy [`.env.example`](.env.example) to `.env` at the repo root for `docker compose` and `apps/artwork-service` (Spring imports `../../.env` automatically)
