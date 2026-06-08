@@ -132,19 +132,59 @@ git pull origin develop
 
 ---
 
+
+
 # Frontend Setup
 
+## Prerequisites
+- Node.js LTS (v18 or higher) — download from [nodejs.org](https://nodejs.org)
+- Git
+- Access to the repo (`git clone` or already cloned)
+
+## Steps
+
+1. Make sure you are on the `develop` branch:
+```bash
+git checkout develop
+git pull origin develop
+```
+
+2. Navigate to the frontend folder:
 ```bash
 cd apps/frontend
+```
+
+3. Install dependencies:
+```bash
 npm install
+```
+
+4. Copy the environment file:
+```bash
+cp .env.example .env.local
+```
+
+5. Start the development server:
+```bash
 npm run dev
 ```
 
-Open:
+6. Open in your browser:
+
 
 ```text
 http://localhost:3000
 ```
+## Expected Result
+The Sandra's Art website should load in your browser. If you see the homepage, setup is complete.
+
+## Troubleshooting
+
+| Issue | Fix |
+|---|---|
+| `npm install` fails | Make sure Node.js v18+ is installed |
+| Port 3000 already in use | Run `npm run dev -- --port 3001` |
+| Page not loading | Check terminal for errors |
 
 ---
 
