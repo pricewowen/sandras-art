@@ -13,15 +13,18 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import jakarta.servlet.http.HttpServletResponse;
 @Configuration
 @EnableWebSecurity
+// Configures Spring Security with stateless JWT authentication and route-level access rules
 public class SecurityConfig {
 
     private final JwtFilter jwtFilter;
 
+    // Injects the JWT filter dependency
     public SecurityConfig(JwtFilter jwtFilter) {
         this.jwtFilter = jwtFilter;
     }
 
     @Bean
+    // Defines the HTTP security filter chain: disables CSRF, enforces stateless sessions, and sets route permissions
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
@@ -48,6 +51,7 @@ public class SecurityConfig {
     }
 
     @Bean
+    // Provides a BCrypt password encoder bean for hashing and verifying passwords
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }

@@ -3,7 +3,9 @@ package com.sandrasart.artworkservice.entity;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
+// JPA entity representing an artwork item in the database
 @Entity
 @Table(name = "artworks")
 public class Artwork {
@@ -34,6 +36,10 @@ public class Artwork {
 
     private LocalDateTime dateUpdated = LocalDateTime.now();
 
+    // Transient list of images — populated by service layer, not stored in this table
+    @Transient
+    private List<ArtworkImage> images;
+
     public Long getId() { return id; }
     public String getTitle() { return title; }
     public String getDescription() { return description; }
@@ -43,6 +49,7 @@ public class Artwork {
     public String getMedium() { return medium; }
     public LocalDateTime getDateCreated() { return dateCreated; }
     public LocalDateTime getDateUpdated() { return dateUpdated; }
+    public List<ArtworkImage> getImages() { return images; }
 
     public void setId(Long id) { this.id = id; }
     public void setTitle(String title) { this.title = title; }
@@ -53,4 +60,5 @@ public class Artwork {
     public void setMedium(String medium) { this.medium = medium; }
     public void setDateCreated(LocalDateTime dateCreated) { this.dateCreated = dateCreated; }
     public void setDateUpdated(LocalDateTime dateUpdated) { this.dateUpdated = dateUpdated; }
+    public void setImages(List<ArtworkImage> images) { this.images = images; }
 }

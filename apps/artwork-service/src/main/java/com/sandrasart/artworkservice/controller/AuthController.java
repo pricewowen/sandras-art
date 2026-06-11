@@ -14,6 +14,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/auth")
+// REST controller for admin authentication, exposing a login endpoint
 public class AuthController {
 
     private final JwtUtil jwtUtil;
@@ -25,12 +26,14 @@ public class AuthController {
     @Value("${app.admin.password-hash}")
     private String adminPasswordHash;
 
+    // Injects JWT utility and password encoder
     public AuthController(JwtUtil jwtUtil, PasswordEncoder passwordEncoder) {
         this.jwtUtil = jwtUtil;
         this.passwordEncoder = passwordEncoder;
     }
 
     @PostMapping("/login")
+    // Validates admin credentials and returns a JWT token on successful login
     public ResponseEntity<ApiResponse<Map<String, Object>>> login(
             @Valid @RequestBody LoginRequest req) {
 

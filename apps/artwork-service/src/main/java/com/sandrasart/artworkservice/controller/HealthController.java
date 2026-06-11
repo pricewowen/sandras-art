@@ -9,9 +9,11 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/health")
+// REST controller for the service health check endpoint
 public class HealthController {
 
     @GetMapping
+    // Returns service status information for health monitoring
     public ApiResponse<Map<String, String>> health() {
         return ApiResponse.ok(Map.of(
                 "status", "UP",

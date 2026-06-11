@@ -11,11 +11,13 @@ import java.nio.charset.StandardCharsets;
 import java.util.Date;
 
 @Component
+// Utility for creating, validating, and parsing JWT tokens
 public class JwtUtil {
 
     private final SecretKey key;
     private final long expirationMs;
 
+    // Initializes the HMAC signing key and token expiration duration from application config
     public JwtUtil(
             @Value("${app.jwt.secret}") String secret,
             @Value("${app.jwt.expiration-ms}") long expirationMs) {
@@ -23,6 +25,7 @@ public class JwtUtil {
         this.expirationMs = expirationMs;
     }
 
+    // Generates a signed JWT token with the given subject and a configured expiration time
     public String generateToken(String subject) {
         return Jwts.builder()
                 .subject(subject)
@@ -32,10 +35,12 @@ public class JwtUtil {
                 .compact();
     }
 
+    // Extracts the subject claim from a valid token
     public String extractSubject(String token) {
         return parseClaims(token).getSubject();
     }
 
+    // Returns true if the token signature and expiration are valid
     public boolean isValid(String token) {
         try {
             parseClaims(token);
@@ -45,6 +50,7 @@ public class JwtUtil {
         }
     }
 
+    // Parses and returns the claims payload from a signed JWT token
     private Claims parseClaims(String token) {
         return Jwts.parser()
                 .verifyWith(key)

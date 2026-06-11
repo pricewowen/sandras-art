@@ -8,14 +8,17 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 @Service
+// Service layer providing business logic for commission request handling
 public class CommissionService {
 
     private final CommissionRepository commissionRepository;
 
+    // Injects the commission repository
     public CommissionService(CommissionRepository commissionRepository) {
         this.commissionRepository = commissionRepository;
     }
 
+    // Maps a CommissionRequest DTO to a Commission entity and persists it
     public Commission submit(CommissionRequest req) {
         Commission c = new Commission();
         c.setCustomerId(req.getCustomerId());
@@ -27,6 +30,7 @@ public class CommissionService {
         return commissionRepository.save(c);
     }
 
+    // Returns all commission records from the database
     public List<Commission> getAll() {
         return commissionRepository.findAll();
     }

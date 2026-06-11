@@ -14,15 +14,18 @@ import java.io.IOException;
 import java.util.List;
 
 @Component
+// Servlet filter that validates Bearer JWT tokens and populates the security context
 public class JwtFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
 
+    // Injects the JWT utility for token validation
     public JwtFilter(JwtUtil jwtUtil) {
         this.jwtUtil = jwtUtil;
     }
 
     @Override
+    // Extracts the Bearer token from the Authorization header, validates it, and sets authentication
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
                                     FilterChain filterChain)
