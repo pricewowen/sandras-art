@@ -38,6 +38,7 @@ public class SecurityConfig {
                         })
                 )
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/commissions").permitAll()
                         .requestMatchers(
                                 "/health",
                                 "/artworks", "/artworks/**",
