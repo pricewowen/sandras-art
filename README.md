@@ -175,7 +175,22 @@ Flyway runs automatically on startup from `apps/artwork-service/src/main/resourc
 - Swagger UI: http://localhost:8080/api/v1/swagger-ui.html
 
 ---
+## Commission Service Setup
 
+Run commission service on port 8081 (requires artwork-service DB to be running first):
+
+```bash
+cd apps/commission-service
+./mvnw spring-boot:run
+```
+
+- Commission Service: http://localhost:8081/api/v1
+- Health: http://localhost:8081/api/v1/health
+- Swagger UI: http://localhost:8081/api/v1/swagger-ui.html
+
+> Note: commission-service shares the same PostgreSQL database as artwork-service. Start `docker compose up -d` and artwork-service first before starting commission-service.
+
+---
 ## Authentication (JWT)
 
 Admin login endpoint returns a Bearer token valid for 24 hours.
