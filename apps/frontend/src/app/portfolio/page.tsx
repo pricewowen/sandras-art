@@ -68,16 +68,16 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { getArtworks } from "@/lib/api";
 
-const CATS = ["All", "Wall Art", "Tables"];
+const CATS = ["All", "Wall Art", "Tables", "Commissions"];
 
 const Card = ({
-  name,
-  type,
-  size,
+  title,
+  category,
+  dimensions,
 }: {
-  name: string;
-  type: string;
-  size: string;
+  title: string;
+  category: string;
+  dimensions: string;
 }) => (
   <div style={{ cursor: "pointer" }}>
     <div
@@ -90,9 +90,11 @@ const Card = ({
         justifyContent: "center",
       }}
     />
-    <p style={{ fontSize: "13px", marginBottom: "3px" }}>Name: {name}</p>
-    <p style={{ fontSize: "12px", color: "var(--muted)" }}>Type: {type}</p>
-    <p style={{ fontSize: "12px", color: "var(--muted)" }}>Size: {size}</p>
+    <p style={{ fontSize: "13px", marginBottom: "3px" }}>Name: {title}</p>
+    <p style={{ fontSize: "12px", color: "var(--muted)" }}>Type: {category}</p>
+    <p style={{ fontSize: "12px", color: "var(--muted)" }}>
+      Size: {dimensions ?? "N/A"}
+    </p>
   </div>
 );
 
@@ -104,14 +106,13 @@ export default function PortfolioPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Fetch artworks whenever category or page changes
   useEffect(() => {
     setLoading(true);
     setError("");
 
     getArtworks(active, page)
       .then((data) => {
-        setArtworks(data.content); // backend returns { content, totalPages, ... }
+        setArtworks(data.data); // backend returns { data: [...] }
         setTotalPages(data.totalPages);
         setLoading(false);
       })
@@ -147,7 +148,9 @@ export default function PortfolioPage() {
               cursor: "pointer",
               background: active === cat ? "var(--bark)" : "transparent",
               color: active === cat ? "#fff" : "var(--bark)",
-              border: `1px solid ${active === cat ? "var(--bark)" : "var(--fog)"}`,
+              border: `1px solid ${
+                active === cat ? "var(--bark)" : "var(--fog)"
+              }`,
             }}
           >
             {cat}
@@ -165,7 +168,12 @@ export default function PortfolioPage() {
         }}
       >
         {artworks.map((art) => (
-          <Card key={art.id} name={art.name} type={art.type} size={art.size} />
+          <Card
+            key={art.id}
+            title={art.title}
+            category={art.category}
+            dimensions={art.dimensions}
+          />
         ))}
       </div>
 
@@ -222,3 +230,4 @@ export default function PortfolioPage() {
     </div>
   );
 }
+

@@ -16,12 +16,11 @@ const BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080/api/v1'
 export async function getArtworks(category?: string, page: number = 0, size: number = 9) {
   const params = new URLSearchParams();
 
-  // Category filter (convert "Wall Art" → "wall_art")
+  // Category filter (backend uses "wall art", "table", "commissions")
   if (category && category !== "All") {
-    params.append("category", category.toLowerCase().replace(" ", "_"));
+    params.append("category", category.toLowerCase());
   }
 
-  // Pagination
   params.append("page", page.toString());
   params.append("size", size.toString());
 
@@ -31,7 +30,8 @@ export async function getArtworks(category?: string, page: number = 0, size: num
 
   if (!res.ok) throw new Error("Failed to fetch artworks");
 
-  return res.json(); 
+  const json = await res.json();
+  return json; // contains data, page, size, totalPages, etc.
 }
 
 
