@@ -1,103 +1,45 @@
 version: "3.9"
 
-# ---------------------------------------------------------
-# Sandra's Art — Local Development Database
-# ---------------------------------------------------------
-# This Docker Compose file provides a consistent Postgres
-# environment for all developers working on the project.
-# Used for:
-#   - API development
-#   - Schema design
-#   - Local testing
-#   - Backend/Frontend integration
-# ---------------------------------------------------------
+# Sandra's Art — Local development databases (one Postgres, three logical DBs).
+# Run microservices via mvnw and frontend via npm (see README).
+# Reset after schema split: docker compose down -v && docker compose up -d
 
 services:
-# --------------------------------------------------
-#Java Spring Boot Flyway (for development/testing)
-# ---------------------------------------------------
-  artwork-service:
-    build: ./apps/artwork-service
-    container_name: artwork_service
-    restart: unless-stopped
-
-    # Environment variables 
-    environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/sandra_art_db
-      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
-      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
-      SPRING_JPA_HIBERNATE_DDL_AUTO: none
-      SPRING_FLYWAY_ENABLED: "true"
-
-    # Ensure migration waits for Postgres to be ready before starting
-    depends_on:
-      postgres:
-        condition: service_healthy
-    ports:
-      - "8080:8080"
-
-# -------------------------------------------------------------------------------------------------------
- #Frontend Service (for development/testing)
-# -----------------------------------------------------------------------------------------------------------
-  frontend:
-    build: ./apps/frontend
-    container_name: sandra_art_frontend
-    restart: unless-stopped
-
-    # Map frontend port to host
-    ports:
-      - "3000:3000"
-    depends_on:
-      - artwork-service
-
-# --------------------------------
-# Postgres Database Service
-# --------------------------------
   postgres:
     image: postgres:16
     container_name: sandra_art_db_postgres
     restart: unless-stopped
 
-    # Local development credentials NOT for production
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
 
-    #Postgres port
     ports:
       - "5433:5432"
 
-    # Persist database files between restarts
     volumes:
       - sandra_art_pgdata:/var/lib/postgresql/data
-      # - /apps/artwork-service/src/main/resources/db/migration:/docker-entrypoint-initdb.d
+      - ./database/init:/docker-entrypoint-initdb.d
 
-    # ensures Postgres is ready
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U sandra_admin -d sandra_art_db"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sandra_admin} -d ${POSTGRES_DB:-postgres}"]
       interval: 10s
       timeout: 5s
       retries: 5
 
-# --------------------------------
- #  pgadmin
- # --------------------------------
   pgadmin:
     image: dpage/pgadmin4:latest
     container_name: sandra_art_pgadmin
     restart: unless-stopped
 
-    # Environment variables for pgAdmin
     environment:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
       PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
 
-    # Map pgAdmin port
     ports:
       - "5050:80"
 
-    # Ensure pgAdmin waits for Postgres to be ready before starting
     depends_on:
       postgres:
         condition: service_healthy

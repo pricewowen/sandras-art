@@ -13,8 +13,8 @@
 | **Owen** | PM, client liaison, backend lead | Jira & ceremonies, **all email to Erin**, shared folders, **initial GitHub repo** (PROJ-44), `apps/artwork-service` scaffold |
 | **Shiyun** | Backend & architecture | Microservice boundaries (C4), MVP API contracts + Postman, springdoc/Swagger, auth ADR, NFRs, sample seed data |
 | **Anagha** | UX & frontend | Low-fi → high-fi prototypes, `apps/frontend` (Next.js), placeholder routes |
-| **Jasmeen** | Database | ERD, schema v0.1, Docker Postgres, Flyway migrations (apps/artwork-service/.../db/migration/), [team working agreement](team-working-agreement.md) |
-| **Nikitha** | DevOps & cloud | Monorepo layout doc, Azure planning, Blob storage, path-scoped CI, merge scaffolds on `develop` |
+| **Jasmeen** | Database | ERD, schema v0.1, Docker Postgres (3 DBs), per-service Flyway, [team working agreement](team-working-agreement.md) |
+| **Nikitha** | DevOps & cloud | API gateway, monorepo layout, Azure planning, CI workflows, merge scaffolds on `develop` |
 
 ### Epic leads
 
@@ -23,7 +23,7 @@
 | E1 — Client discovery & team setup | Owen |
 | E2 — Prototypes & frontend | Anagha |
 | E3 — Architecture & API planning | Shiyun |
-| **Jasmeen** | Database | ERD, schema v0.1, Docker Postgres, Flyway migrations (apps/artwork-service/.../db/migration/), [team working agreement](team-working-agreement.md) |
+| E4 — Database & local Postgres | Jasmeen |
 | E5 — Monorepo, CI & Azure | Nikitha |
 
 **Sync:** Wednesdays (online) and Fridays (in-person)
@@ -53,12 +53,12 @@ Task tracking and sprint board: Jira (PROJ board). Detailed Jira specs live in t
 |-------|------------|
 | **Frontend** | Next.js 14+, TypeScript, Tailwind, App Router |
 | **Backend** | Java 21, Spring Boot 3.5 — separate services (not one monolith) |
-| **API** | REST, `/api/v1/...`, layered packages (controller / service / repository / entity / dto) |
-| **API docs** | `docs/api/mvp-api-contract.md`, Postman collection, springdoc (Swagger UI when running locally) |
-| **Database** | PostgreSQL, Flyway migrations in apps/artwork-service |
-| **Local dev** | Docker Compose (Postgres), per-app run configs |
-| **Hosting** | Microsoft Azure (App Service, Postgres, Blob — planned) |
-| **CI** | GitHub Actions (path-scoped: `apps/frontend/**`, `apps/*-service/**`) |
+| **API** | REST, `/api/v1/...` via **API gateway** (port 8082); internal services on 8080/8081/8083 |
+| **API docs** | `docs/api/mvp-api-contract.md`, Postman collection, springdoc per service |
+| **Database** | PostgreSQL — **database-per-service** (`artwork_db`, `commission_db`, `auth_db`), Flyway per app |
+| **Local dev** | Docker Compose (Postgres), `libs/common-security`, Maven per service |
+| **Hosting** | Microsoft Azure (App Service × 5, Postgres flexible server, Blob in artwork-service) |
+| **CI** | GitHub Actions (`libs/common-security`, `apps/*-service`, `apps/api-gateway`, `apps/frontend`) |
 | **PM / docs** | Jira, shared Drive/Teams folders, Markdown in `docs/` |
 
 ---
@@ -69,15 +69,18 @@ Task tracking and sprint board: Jira (PROJ board). Detailed Jira specs live in t
 sandras-art/
 ├── apps/
 │   ├── frontend/              # Next.js (Anagha)
-│   ├── artwork-service/       # Spring Boot — portfolio (Owen / Shiyun)
-│   └── commission-service/    # Spring Boot — planned
-├── database/                  # README — Flyway path pointer
+│   ├── api-gateway/           # Spring Cloud Gateway (Nikitha)
+│   ├── artwork-service/       # Portfolio + blob (Owen / Shiyun)
+│   ├── commission-service/    # Commissions (Owen / Shiyun)
+│   └── auth-service/          # Admin JWT (Owen / Shiyun)
+├── libs/common-security/
+├── database/                  # Docker init + DB docs
 ├── docs/
-│   ├── api/                   # MVP contracts, Postman
-│   ├── architecture/          # C4, ADRs
-│   ├── database/              # ERD, schema
-│   └── devops/                # Repo structure, Azure, branching
-└── infra/                     # Azure / deployment (as added)
+│   ├── api/
+│   ├── architecture/
+│   ├── database/
+│   └── devops/
+└── infra/
 ```
 
 ---
@@ -89,5 +92,5 @@ sandras-art/
 | Erin / Sandra / MVP scope email | **Owen** |
 | UI, prototypes, frontend | **Anagha** |
 | API design, Spring code patterns | **Shiyun** |
-| Schema, migrations, local DB | **Jasmeen** (Flyway: apps/artwork-service/src/main/resources/db/migration/) |
+| Schema, migrations, local DB | **Jasmeen** — per-service Flyway (see [database/README.md](../../database/README.md)) |
 | Repo, CI, Azure portal | **Nikitha** (repo creation day one: **Owen**) |

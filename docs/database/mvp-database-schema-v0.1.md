@@ -2,19 +2,30 @@
 
 **Project:** Sandra's Art  
 **Author:** Jasmeen Garcha  
-**Version:** 0.1  
-**Last updated:** 2026-06-05
+**Version:** 0.2  
+**Last updated:** 2026-06-15
 
-Sandra's Art is an online platform where customers browse artwork and request custom commissions. The administrator manages artworks, users, and commission requests. Customers browse the site and submit commissions.
+Sandra's Art is an online platform where customers browse artwork and request custom commissions. The administrator manages artworks and commission requests.
 
-**ERD:** [entity-relationship-diagram.svg](entity-relationship-diagram.svg) *(logical view; physical column names below match Flyway)*
+**ERD:** [entity-relationship-diagram.svg](entity-relationship-diagram.svg) — physical **database-per-service** view (matches Flyway).
 
-**Source of truth (DDL):** `apps/artwork-service/src/main/resources/db/migration/` — edit migrations there only; no duplicate SQL under repo-root `database/`. See [database/README.md](../../database/README.md).
+## Per-service databases (physical)
 
-| Script | Purpose |
-|--------|---------|
-| [V1__init_schema.sql](../../apps/artwork-service/src/main/resources/db/migration/V1__init_schema.sql) | Schema |
-| [V2__seed_data.sql](../../apps/artwork-service/src/main/resources/db/migration/V2__seed_data.sql) | Seed data |
+| Database | Service | Tables (implemented) |
+|----------|---------|----------------------|
+| `artwork_db` | artwork-service | `artworks`, `artwork_images` |
+| `commission_db` | commission-service | `commission_requests` |
+| `auth_db` | auth-service | `admin` |
+
+**DDL source of truth:** each service's `src/main/resources/db/migration/`. See [database/README.md](../../database/README.md).
+
+| Service | Scripts |
+|---------|---------|
+| artwork-service | [V1](../../apps/artwork-service/src/main/resources/db/migration/V1__init_schema.sql), [V2 seed](../../apps/artwork-service/src/main/resources/db/migration/V2__seed_data.sql) |
+| commission-service | [V1 commission_requests](../../apps/commission-service/src/main/resources/db/migration/V1__commission_requests.sql) |
+| auth-service | [V1 admin](../../apps/auth-service/src/main/resources/db/migration/V1__admin.sql), [V2 seed](../../apps/auth-service/src/main/resources/db/migration/V2__seed_admin.sql) |
+
+> **Legacy tables** below (`users`, `commissions`, `commission_artwork`, `commission_images`) were in the original single-DB design. They are **not** in current Flyway migrations. Guest commissions use `commission_requests` instead.
 
 ---
 
@@ -95,7 +106,32 @@ Spring Boot Hibernate maps entity `camelCase` ↔ database `snake_case` automati
 
 ---
 
-## `commissions`
+## `commission_requests` (implemented — `commission_db`)
+
+Guest commission form submissions. Owned by commission-service.
+
+| Column | Type | Constraints |
+|--------|------|-------------|
+| `id` | BIGSERIAL | PK |
+| `first_name` | VARCHAR(100) | NOT NULL |
+| `last_name` | VARCHAR(100) | NOT NULL |
+| `email` | VARCHAR(254) | NOT NULL |
+| `phone` | VARCHAR(20) | NOT NULL |
+| `city` | VARCHAR(100) | NOT NULL |
+| `piece_type` | VARCHAR(100) | NOT NULL |
+| `dimensions` | VARCHAR(100) | NULL |
+| `color_preferences` | TEXT | NULL |
+| `style_preferences` | TEXT | NULL |
+| `timeline` | VARCHAR(100) | NOT NULL |
+| `budget_range` | VARCHAR(50) | NULL |
+| `description` | TEXT | NOT NULL |
+| `status` | VARCHAR(20) | DEFAULT `'pending'`, NOT NULL |
+| `date_created` | TIMESTAMP | NOT NULL |
+| `date_updated` | TIMESTAMP | NOT NULL |
+
+---
+
+## `commissions` (legacy — not in current migrations)
 
 | Column | Type | Constraints |
 |--------|------|-------------|

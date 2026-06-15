@@ -2,23 +2,24 @@ package com.sandrasart.commissionservice.service;
 
 import com.sandrasart.commissionservice.dto.CommissionRequest;
 import com.sandrasart.commissionservice.entity.Commission;
+import com.sandrasart.commissionservice.notification.NotificationPort;
 import com.sandrasart.commissionservice.repository.CommissionRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
-// Service layer handling commission business logic
 @Service
 public class CommissionService {
 
     private final CommissionRepository commissionRepository;
+    private final NotificationPort notificationPort;
 
-    // Injects the commission repository
-    public CommissionService(CommissionRepository commissionRepository) {
+    public CommissionService(CommissionRepository commissionRepository,
+                             NotificationPort notificationPort) {
         this.commissionRepository = commissionRepository;
+        this.notificationPort = notificationPort;
     }
 
-    // Persists a new commission request from the wireframe field set
     public Commission submit(CommissionRequest req) {
         Commission c = new Commission();
         c.setFirstName(req.getFirstName());
@@ -33,11 +34,11 @@ public class CommissionService {
         c.setTimeline(req.getTimeline());
         c.setBudgetRange(req.getBudgetRange());
         c.setDescription(req.getDescription());
-        // TODO PROJ-96: stub email notification to admin on new request
-        return commissionRepository.save(c);
+        Commission saved = commissionRepository.save(c);
+        notificationPort.notifyAdminNewCommission(saved);
+        return saved;
     }
 
-    // Returns all commission requests for admin view
     public List<Commission> getAll() {
         return commissionRepository.findAll();
     }

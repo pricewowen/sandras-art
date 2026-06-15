@@ -150,7 +150,7 @@ When listing next sprint tasks:
 ### 9) Commission request destination — database vs email vs other
 
 - **Open question for Erin/Sandra:** When a customer submits a commission request, does it go into the **database**, **email**, **both**, or **somewhere else**?
-- Impact: Team is building toward PostgreSQL persistence (`commissions` table) and admin inbox; email-only or hybrid flow would change API, notifications, and PROJ-15 documentation
+- Impact: Team is building toward PostgreSQL persistence (`commission_requests` in `commission_db`) and admin inbox; email-only or hybrid flow would change API, notifications, and PROJ-15 documentation
 - Mitigation: Owen to confirm via `PROJ-14` compile doc / MVP scope sign-off; until confirmed, treat **database as primary** with optional email notification in Sprint 2+ (`PROJ-93`)
 - Owner: Owen (confirm) · Jasmeen (document in `docs/database/` once answered)
 - Related: `PROJ-6`, `PROJ-14`, `PROJ-15`, `PROJ-71`
@@ -161,7 +161,7 @@ When listing next sprint tasks:
 | Question | Ask Erin/Sandra | Team assumption until confirmed |
 |----------|-----------------|--------------------------------|
 | Customer review system for MVP? | Yes / No / Later | **Defer** — not in current Sprint 2 plan |
-| Commission submission destination? | DB / email / both / other | **PostgreSQL** (`commissions` table) + admin panel; email notify TBD |
+| Commission submission destination? | DB / email / both / other | **PostgreSQL** (`commission_requests` in commission-service) + admin panel; email notify TBD |
 
 ## Risk Log Update History
 

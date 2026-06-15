@@ -21,11 +21,11 @@ Built by a five-person student team.
 
 | Name    | Role                                                              |
 | ------- | ----------------------------------------------------------------- |
-| Owen    | Project manager, client liaison, backend (`apps/artwork-service`) |
+| Owen    | Project manager, client liaison, backend lead                     |
 | Shiyun  | Backend & architecture (API contracts, C4, springdoc)             |
 | Anagha  | Frontend & UI/UX (prototypes, `apps/frontend`)                    |
 | Jasmeen | Database (PostgreSQL, Flyway, schema)                             |
-| Nikitha | DevOps & cloud (Azure, CI, monorepo docs)                         |
+| Nikitha | DevOps & cloud (API gateway, Azure, CI)                           |
 
 ### Contact Reference
 
@@ -79,8 +79,8 @@ Full index: [`docs/docs-index.md`](docs/docs-index.md)
 | ------------------ | -------------------------------------------------- |
 | Frontend           | Next.js 14+, TypeScript, Tailwind CSS (App Router) |
 | Backend            | Java 21, Spring Boot 3.5                           |
-| API                | REST (`/api/v1/...`) + springdoc                   |
-| Database           | PostgreSQL + Flyway                                |
+| API                | REST (`/api/v1/...`) via Spring Cloud Gateway (:8082) |
+| Database           | PostgreSQL — database-per-service + Flyway per app      |
 | Cloud              | Microsoft Azure                                    |
 | CI/CD              | GitHub Actions                                     |
 | Version Control    | GitHub (`develop` integration branch)              |
@@ -92,21 +92,26 @@ SEO, forms, and social integrations are planned deliverables and will be documen
 
 # Repository Structure
 
+```text
 sandras-art/
-â”œâ”€â”€ apps/
-â”‚   â”œâ”€â”€ frontend/              # Next.js
-â”‚   â”œâ”€â”€ artwork-service/       # Spring Boot â€” portfolio API (Flyway migrations here)
-â”‚   â””â”€â”€ commission-service/    # Spring Boot â€” planned
-â”œâ”€â”€ database/                  # README only â€” points to artwork-service Flyway path
-â”œâ”€â”€ docs/
-â”‚   â”œâ”€â”€ api/                   # Contracts, Postman
-â”‚   â”œâ”€â”€ architecture/          # C4, ADRs
-â”‚   â”œâ”€â”€ database/              # ERD, schema
-â”‚   â”œâ”€â”€ design/                # Site map, tokens
-â”‚   â”œâ”€â”€ devops/                # Repo layout, Azure, branching
-â”‚   â””â”€â”€ project/               # Milestones, PM
-â”œâ”€â”€ infra/                     # Azure / IaC (placeholder)
-â””â”€â”€ docker-compose.yml         # Local PostgreSQL (host port 5433)
+├── apps/
+│   ├── frontend/              # Next.js
+│   ├── api-gateway/           # Spring Cloud Gateway (public API :8082)
+│   ├── artwork-service/       # Portfolio API + blob storage (:8080)
+│   ├── commission-service/    # Commission API (:8081)
+│   └── auth-service/          # Admin JWT login (:8083)
+├── libs/
+│   └── common-security/       # Shared JWT validation library
+├── database/                  # Docker init scripts + per-service DB docs
+├── docs/
+│   ├── api/                   # Contracts, Postman
+│   ├── architecture/          # C4, ADRs
+│   ├── database/              # ERD, schema
+│   ├── design/                # Site map, tokens
+│   ├── devops/                # Repo layout, Azure, branching
+│   └── project/               # Milestones, PM
+├── infra/                     # Azure / IaC (placeholder)
+└── docker-compose.yml         # Local PostgreSQL (3 databases, port 5433)
 ```
 
 ---
@@ -192,52 +197,55 @@ The Sandra's Art website should load in your browser. If you see the homepage, s
 
 # Backend Setup
 
-Copy [`.env.example`](.env.example) to `.env` at the repo root, then start PostgreSQL:
+Copy [`.env.example`](.env.example) to `.env` at the repo root, then start PostgreSQL (creates `artwork_db`, `commission_db`, and `auth_db`):
 
 ```bash
 docker compose up -d
 ```
 
-Run backend service (loads `POSTGRES_*` from the repo-root `.env` when you run from `apps/artwork-service`):
+**First time or after schema split:** reset the volume so init scripts run:
 
 ```bash
-cd apps/artwork-service
-./mvnw spring-boot:run
+docker compose down -v
+docker compose up -d
 ```
 
-On Windows, use `mvnw.cmd` instead of `./mvnw`.
-
-Flyway runs automatically on startup from `apps/artwork-service/src/main/resources/db/migration/` (`V1__init_schema.sql`, `V2__seed_data.sql`). See [database/README.md](database/README.md).
-
-
-- Health: http://localhost:8080/api/v1/health
-- Swagger UI: http://localhost:8080/api/v1/swagger-ui.html
-
----
-## Commission Service Setup
-
-Run commission service on port 8081 (requires artwork-service DB to be running first):
+Install the shared security library once per machine (or after `libs/common-security` changes):
 
 ```bash
-cd apps/commission-service
-./mvnw spring-boot:run
+cd libs/common-security
+./mvnw install -DskipTests
 ```
 
-- Commission Service: http://localhost:8081/api/v1
-- Health: http://localhost:8081/api/v1/health
-- Swagger UI: http://localhost:8081/api/v1/swagger-ui.html
+Start each microservice (from repo root, use `mvnw.cmd` on Windows):
 
-> Note: commission-service shares the same PostgreSQL database as artwork-service. Start `docker compose up -d` and artwork-service first before starting commission-service.
+```bash
+cd apps/auth-service && ./mvnw spring-boot:run
+cd apps/artwork-service && ./mvnw spring-boot:run
+cd apps/commission-service && ./mvnw spring-boot:run
+cd apps/api-gateway && ./mvnw spring-boot:run
+```
+
+Each service runs Flyway against its own database. See [database/README.md](database/README.md).
+
+| Service | Internal port | Swagger (direct) |
+|---------|---------------|------------------|
+| api-gateway | 8082 | N/A (routes only) |
+| artwork-service | 8080 | http://localhost:8080/api/v1/swagger-ui.html |
+| commission-service | 8081 | http://localhost:8081/api/v1/swagger-ui.html |
+| auth-service | 8083 | http://localhost:8083/api/v1/swagger-ui.html |
+
+**Public API (frontend + Postman):** `http://localhost:8082/api/v1`
 
 ---
 ## Authentication (JWT)
 
-Admin login endpoint returns a Bearer token valid for 24 hours.
+Admin login goes through the API gateway. Token is valid for 24 hours on all protected routes.
 
 **Get a token:**
 
 ```bash
-curl -s -X POST http://localhost:8080/api/v1/auth/login \
+curl -s -X POST http://localhost:8082/api/v1/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"admin@sandrasart.ca","password":"admin123"}'
 ```
@@ -245,7 +253,7 @@ curl -s -X POST http://localhost:8080/api/v1/auth/login \
 **Use the token on protected routes:**
 
 ```bash
-curl http://localhost:8080/api/v1/commissions \
+curl http://localhost:8082/api/v1/commissions \
   -H "Authorization: Bearer <your_token_here>"
 ```
 
@@ -253,19 +261,21 @@ curl http://localhost:8080/api/v1/commissions \
 
 ```bash
 # Without token — expect 401
-curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/api/v1/commissions
+curl -s -o /dev/null -w "%{http_code}" http://localhost:8082/api/v1/commissions
 
 # With token — expect 200
-curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/api/v1/commissions \
+curl -s -o /dev/null -w "%{http_code}" http://localhost:8082/api/v1/commissions \
   -H "Authorization: Bearer <your_token_here>"
 ```
 
-Protected routes: all routes except `/health`, `/artworks`, `/artworks/**`, `/auth/login`, and Swagger UI.
+Protected routes: artwork admin CRUD (future), `GET /commissions`. Public: `GET /artworks`, `POST /commissions`, `POST /auth/login`.
 ---
 
 # Environment Variables
 
-- Copy [`.env.example`](.env.example) to `.env` at the repo root for `docker compose` and `apps/artwork-service` (Spring imports `../../.env` automatically)
+- Copy [`.env.example`](.env.example) to `.env` at the repo root for `docker compose` and all Spring Boot apps
+- Copy [`apps/frontend/.env.example`](apps/frontend/.env.example) to `apps/frontend/.env.local` (`NEXT_PUBLIC_API_URL` points at gateway :8082)
+- Set `JWT_SECRET` once in root `.env` — shared by auth-service (sign) and other services (validate)
 - You can still override `POSTGRES_*` via shell or IDE env vars if needed
 - Never commit secrets (`.env` is gitignored)
 

@@ -74,7 +74,7 @@ Goal: Define architecture, establish team norms, set up infrastructure, and prod
 | Docker Compose Postgres for local dev | Jasmeen | `docker-compose.yml` |
 | Define MVP database schema (v0.1) | Jasmeen | Flyway migration scripts |
 | Scaffold Spring Boot service (`artwork-service`) | Owen / Shiyun | Running Spring Boot app |
-| Layered packages, CORS, springdoc setup | Shiyun | Package structure + Swagger UI |
+| Layered packages, gateway CORS, springdoc setup | Shiyun | Package structure + Swagger UI per service |
 | Add dev health endpoint + Postman | Shiyun | `GET /api/v1/health` documented |
 | Seed sample data for local development | Shiyun | Seed SQL / data loader |
 
@@ -146,7 +146,7 @@ Goal: Implement all MVP features — artwork CRUD, commission form, admin auth, 
 | Commission inbox + reply / accept / reject | PROJ-92 | Anagha | Admin review UI |
 | Commission reply, status, customer email API | PROJ-93 | Shiyun | Backend + email on reply |
 | Admin notification on new request | PROJ-96 | Shiyun | Email to Sandra on submit |
-| auth-service extraction | PROJ-95, 104, 115–116 | Shiyun / Nikitha | Auth microservice + CI |
+| auth-service extraction | PROJ-95, 104, 115–116 | Shiyun / Nikitha | **Done on `develop`** — `apps/auth-service` + `libs/common-security` |
 | Service layers | PROJ-95, 110 | Shiyun | Spring service layer |
 | Multipart upload hardening | PROJ-107 | Owen | Admin upload edge cases |
 | Dev/staging redeploy + admin demo | PROJ-104, 113 | Nikitha | Admin flows on Azure |

@@ -1,0 +1,31 @@
+# API Gateway structure (`apps/api-gateway`)
+
+Spring Cloud Gateway — single public entry point for all backend APIs.
+
+**Team role:** Cloud Deployment - Nikitha  
+**Port:** 8082 (public)  
+**Stack:** Spring Boot 3.5, Spring Cloud Gateway 2025.0.0
+
+## Run locally
+
+1. Ensure auth, artwork, and commission services are running on 8083, 8080, and 8081.
+2. From this directory: `./mvnw spring-boot:run`
+
+Public base URL: `http://localhost:8082/api/v1`
+
+## Routes
+
+| Public path | Upstream |
+|-------------|----------|
+| `/api/v1/artworks/**` | `ARTWORK_SERVICE_URL` (default `http://localhost:8080`) |
+| `/api/v1/commissions/**` | `COMMISSION_SERVICE_URL` (default `http://localhost:8081`) |
+| `/api/v1/auth/**` | `AUTH_SERVICE_URL` (default `http://localhost:8083`) |
+| `/api/v1/health` | artwork-service health |
+
+CORS is configured on the gateway for `http://localhost:3000`. The frontend uses `NEXT_PUBLIC_API_URL=http://localhost:8082/api/v1`.
+
+## Resources
+
+- `src/main/resources/application.properties` — routes, CORS, upstream URLs from `.env`
+
+See [mvp-api-contract.md](../api/mvp-api-contract.md) and root [README.md](../../README.md).

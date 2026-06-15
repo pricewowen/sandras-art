@@ -2,10 +2,10 @@
 
 **Project:** Sandra's Art  
 **Author:** Nikitha Kommidi  
-**Version:** 1.0  
-**Last updated:** 2026-05-28
+**Version:** 1.1  
+**Last updated:** 2026-06-15
 
-This plan aligns cloud infrastructure with the C4 microservices architecture and MVP API contract. The system uses five Spring Boot services, a Next.js frontend, PostgreSQL, and Azure Blob Storage. Authentication is JWT-based (see [`adr-auth.md`](../architecture/adr-auth.md)).
+This plan aligns cloud infrastructure with the microservices architecture and MVP API contract. The system uses **four Spring Boot deployables** (API gateway + three domain services), a Next.js frontend, **three PostgreSQL databases**, and Azure Blob Storage embedded in artwork-service. Authentication is JWT-based (see [`adr-auth.md`](../architecture/adr-auth.md)).
 
 **Architecture reference:** [sandra-art-c4-microservices-v3.svg](../architecture/sandra-art-c4-microservices-v3.svg)
 
@@ -41,33 +41,33 @@ All resources follow `<project>-<environment>-<resource>` for clarity in the Azu
 
 ## Resources
 
-Based on the C4 microservices diagram, each resource group will contain the following.
-
 ### Frontend
 
 - Azure App Service or Static Web App hosting the Next.js frontend
 
-### Backend — 5 Spring Boot microservices
+### Backend — 4 Spring Boot deployables
 
 | Service | Responsibility |
 |---------|----------------|
-| Artwork Service | Artwork listings via `GET`/`POST /api/v1/artworks` |
-| Commission Service | Commission requests via `POST`/`GET /api/v1/commissions` |
-| Auth Service | Admin login and JWT tokens (24-hour expiry) |
-| File Storage Service | Image uploads to Azure Blob Storage |
-| Notification Service | Commission alert emails to Sandra via SendGrid |
+| API Gateway | Single public entry (`/api/v1/*`), routes to internal services, CORS |
+| Artwork Service | Artwork listings, admin CRUD, Azure Blob image URLs |
+| Commission Service | Commission requests; notification adapter (logging / queue / SendGrid) |
+| Auth Service | Admin login and JWT issuance (24-hour expiry) |
+
+**Not separate deployables:** file uploads (artwork-service + Blob), commission emails (commission-service notification adapter).
 
 ### Database
 
-- Azure Database for PostgreSQL — artworks and commissions tables per MVP API contract
+- Azure Database for PostgreSQL Flexible Server with **three databases**: `artwork_db`, `commission_db`, `auth_db`
+- Each service owns its Flyway migrations and connection string
 
 ### Storage
 
-- Azure Blob Storage — `artwork-images` container; image URLs served to the frontend via CDN
+- Azure Blob Storage — `artworks` container; URLs stored in `artwork_images`; served via CDN
 
 ### Security
 
-- Azure Key Vault — stores `JWT_SECRET`, database connection string, and SendGrid API key. No credentials in codebase or version control.
+- Azure Key Vault — `JWT_SECRET`, per-service database connection strings, Blob credentials, SendGrid API key
 
 ---
 
@@ -85,8 +85,6 @@ Azure RBAC follows least privilege. Each team member uses their own Azure accoun
 
 ## Resource tags
 
-All resources are tagged for cost tracking and environment filtering.
-
 | Tag | Value |
 |-----|-------|
 | `project` | `sandras-art` |
@@ -100,7 +98,8 @@ All resources are tagged for cost tracking and environment filtering.
 
 - Basic App Service Plans for development and staging
 - Cost alerts configured to monitor spending
-- Development and staging resources decommissioned after project completion to avoid unnecessary charges
+- Development and staging resources decommissioned after project completion
 
 ## Related Documents
+
 - [Image Storage Plan](image-storage-plan.md)

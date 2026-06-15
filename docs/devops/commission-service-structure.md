@@ -1,8 +1,32 @@
 # Commission service structure (`apps/commission-service`)
 
-Planned Spring Boot microservice for commission request APIs. Folder structure only for now.
+Spring Boot 3.5 microservice for guest commission submissions and admin listing.
 
 **Team roles:** Backend (API) - Owen, Shiyun; Software Architect (Database) - Jasmeen, Nikitha  
-**Status:** Planned for Sprint 2+
+**Status:** Implemented  
+**Port:** 8081 (internal) — public access via api-gateway `:8082`
 
-Uses the same layered package pattern as `apps/artwork-service`.
+## Run locally
+
+1. Copy [`.env.example`](../../.env.example) to `.env` at repo root.
+2. From repo root: `docker compose up -d` (creates `commission_db`).
+3. Install shared library if needed: `cd libs/common-security && ./mvnw install -DskipTests`
+4. From this directory: `./mvnw spring-boot:run` (Windows: `mvnw.cmd spring-boot:run`)
+
+Health (direct): `GET http://localhost:8081/api/v1/health`  
+Public (via gateway): `GET http://localhost:8082/api/v1/commissions`
+
+## Package layout
+
+`com.sandrasart.commissionservice` — `controller`, `dto`, `entity`, `repository`, `service`, `notification`, `config`
+
+## Resources
+
+- `src/main/resources/application.properties` — datasource (`commission_db` on port **5433**), Flyway enabled
+- `src/main/resources/db/migration/V1__commission_requests.sql` — owns `commission_requests` table
+
+## Notifications
+
+`NotificationPort` with `LoggingNotificationAdapter` (default) and `QueueNotificationAdapter` stub. Set `NOTIFICATION_MODE=logging|sendgrid|queue`.
+
+See [database/README.md](../../database/README.md) and [docs/database/database-scope.md](../database/database-scope.md).

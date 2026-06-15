@@ -95,22 +95,24 @@ Microsoft Entra ID remains a valid upgrade path if the project scales to multipl
 
 ---
 
-## Implementation notes (for reference — not in scope for Sprint 1)
+## Implementation notes
 
-- Library: `jjwt` (Java JWT) via Spring Security
+- **Service:** `apps/auth-service` — `POST /api/v1/auth/login` (public via gateway)
+- **Library:** `libs/common-security` — `JwtTokenService` (sign), `JwtValidator` + `JwtAuthFilter` (validate in artwork + commission)
 - Token expiry: 24 hours
-- Secret: stored in Azure Key Vault / environment variable, never hardcoded
-- Protected routes: all `/api/v1/admin/**` endpoints require valid Bearer token
+- Secret: `JWT_SECRET` in root `.env` / Azure Key Vault — same value for sign and validate in MVP
+- Protected routes: `GET /commissions`, future admin CRUD on artworks
 - Logout: client discards token; server-side blacklist optional for MVP
 
 ---
 
 ## Links
 
-- `docs/api/mvp-api-contract.md` — Auth endpoint spec (`POST /api/v1/auth/login`)
-- [sandra-art-c4-microservices-v3.svg](sandra-art-c4-microservices-v3.svg) — Admin auth service in microservices diagram
+- `docs/api/mvp-api-contract.md` — Auth endpoint via gateway (`POST /api/v1/auth/login`)
+- [auth-service-structure.md](../devops/auth-service-structure.md) — Auth service layout
+- [sandra-art-c4-microservices-v3.svg](sandra-art-c4-microservices-v3.svg) — Architecture diagram (see [architecture-scope.md](architecture-scope.md) for implemented vs aspirational)
 - PROJ-31 — Jira story
 
 ---
 
-*ADR-001 · Last updated: 2026-05-22 · Author: Shiyun Li*
+*ADR-001 · Last updated: 2026-06-15 · Author: Shiyun Li*
