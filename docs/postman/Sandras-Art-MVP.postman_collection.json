@@ -1,94 +1,133 @@
 {
   "info": {
-    "name": "Sandra's Art — MVP API",
-    "description": "API collection for Sandra's Art capstone project. Stack: Spring Boot 3.5 · Java 21 · PostgreSQL · Azure Blob · JWT. Matches Jasmeen ERD v0.1. See docs/api/mvp-api-contract.md for full spec.",
-    "version": "1.1.0",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    "_postman_id": "dc77ffb8-ca72-42a5-8adf-39d822a796d2",
+    "name": "Sandra's Art \u2014 MVP API",
+    "description": "API collection for Sandra's Art capstone project. Stack: Spring Boot 3.5 \u00b7 Java 21 \u00b7 PostgreSQL \u00b7 Azure Blob \u00b7 JWT. See docs/api/mvp-api-contract.md for full spec.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "48821047",
+    "_collection_link": "https://go.postman.co/collection/48821047-dc77ffb8-ca72-42a5-8adf-39d822a796d2?source=collection_link"
   },
-  "variable": [
-    { "key": "baseUrl", "value": "http://localhost:8080/api/v1", "type": "string" },
-    { "key": "token", "value": "", "type": "string", "description": "JWT token — auto-set after admin login" }
-  ],
   "item": [
     {
       "name": "Auth",
       "item": [
         {
-          "name": "Admin Login",
-          "event": [{
-            "listen": "test",
-            "script": {
-              "exec": [
-                "const res = pm.response.json();",
-                "if (res.success && res.data && res.data.token) {",
-                "  pm.collectionVariables.set('token', res.data.token);",
-                "  console.log('JWT token saved.');",
-                "}"
+          "name": "Admin Login - 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.success && res.data && res.data.token) {",
+                  "  pm.collectionVariables.set('token', res.data.token);",
+                  "  console.log('JWT token saved.');",
+                  "}",
+                  "pm.test('Login successful', () => pm.response.to.have.status(200));",
+                  "pm.test('Token returned', () => pm.expect(res.data.token).to.be.a('string'));"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@sandrasart.ca\",\n  \"password\": \"admin123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8080/api/v1/auth/login",
+              "protocol": "http",
+              "host": [
+                "localhost"
               ],
-              "type": "text/javascript"
+              "port": "8080",
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
             }
-          }],
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"admin@sandrasart.ca\",\n  \"password\": \"your_password\"\n}"
-            },
-            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] },
-            "description": "Admin login. JWT token is automatically saved to the token variable."
           },
-          "response": [
-            {
-              "name": "200 — Login successful",
-              "status": "OK", "code": 200,
-              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\",\n    \"expiresIn\": \"24h\"\n  },\n  \"message\": \"Login successful\"\n}"
-            },
-            {
-              "name": "401 — Invalid credentials",
-              "status": "Unauthorized", "code": 401,
-              "body": "{\n  \"success\": false,\n  \"data\": null,\n  \"message\": \"Invalid credentials\"\n}"
-            }
-          ]
+          "response": []
         },
         {
-          "name": "Customer Register",
+          "name": "Admin Login - 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.success && res.data && res.data.token) {",
+                  "  pm.collectionVariables.set('token', res.data.token);",
+                  "  console.log('JWT token saved.');",
+                  "}",
+                  "pm.test('Login successful', () => pm.response.to.have.status(200));",
+                  "pm.test('Token returned', () => pm.expect(res.data.token).to.be.a('string'));"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"userFirstName\": \"Jane\",\n  \"userLastName\": \"Smith\",\n  \"userEmail\": \"jane@example.com\",\n  \"userPasswordHash\": \"password123\"\n}"
+              "raw": "{\n  \"email\": \"admin@sandrasart.ca\",\n  \"password\": \"wrongpassword\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
-            "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth", "register"] },
-            "description": "Public. Register a new customer account."
-          },
-          "response": [
-            {
-              "name": "201 — Registered",
-              "status": "Created", "code": 201,
-              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"userId\": 1,\n    \"userEmail\": \"jane@example.com\"\n  },\n  \"message\": \"Account created successfully\"\n}"
+            "url": {
+              "raw": "http://localhost:8080/api/v1/auth/login",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
             }
-          ]
-        },
-        {
-          "name": "Customer Login",
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"userEmail\": \"jane@example.com\",\n  \"userPasswordHash\": \"password123\"\n}"
-            },
-            "url": { "raw": "{{baseUrl}}/auth/customer/login", "host": ["{{baseUrl}}"], "path": ["auth", "customer", "login"] }
           },
-          "response": [
-            {
-              "name": "200 — Login successful",
-              "status": "OK", "code": 200,
-              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\",\n    \"expiresIn\": \"24h\"\n  }\n}"
-            }
-          ]
+          "response": []
         }
       ]
     },
@@ -96,98 +135,192 @@
       "name": "Artworks",
       "item": [
         {
-          "name": "Get all artworks",
+          "name": "Get Artworks by Category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('All items match category', () => {",
+                  "  res.data.items.forEach(item => pm.expect(item.category).to.equal('wall-art'));",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
           "request": {
             "method": "GET",
+            "header": [],
             "url": {
-              "raw": "{{baseUrl}}/artworks?category=wall-art&page=1&limit=12",
-              "host": ["{{baseUrl}}"],
-              "path": ["artworks"],
+              "raw": "http://localhost:8080/api/v1/artworks?category=wall-art&page=0&size=12",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "v1",
+                "artworks"
+              ],
               "query": [
-                { "key": "category", "value": "wall-art", "description": "Filter by category" },
-                { "key": "medium", "value": "", "description": "Filter by medium e.g. Acrylic", "disabled": true },
-                { "key": "page", "value": "1" },
-                { "key": "limit", "value": "12" }
+                {
+                  "key": "category",
+                  "value": "wall-art"
+                },
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "12"
+                }
               ]
             },
-            "description": "Public. Returns paginated artwork list with images."
+            "description": "Public. Filter artworks by category."
           },
-          "response": [
-            {
-              "name": "200 — Artwork list",
-              "status": "OK", "code": 200,
-              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"artworks\": [\n      {\n        \"artworkId\": 1,\n        \"title\": \"Forest at Dusk\",\n        \"description\": \"Acrylic mural for a local Calgary cafe.\",\n        \"dimensions\": \"8ft x 4ft\",\n        \"price\": 2500.00,\n        \"category\": \"wall-art\",\n        \"medium\": \"Acrylic\",\n        \"dateCreated\": \"2025-11-01T00:00:00Z\",\n        \"images\": [\n          { \"imageId\": 1, \"imageUrl\": \"https://<blob>.blob.core.windows.net/artworks/forest-dusk.jpg\" }\n        ]\n      }\n    ],\n    \"pagination\": {\n      \"total\": 24,\n      \"page\": 1,\n      \"limit\": 12,\n      \"totalPages\": 2\n    }\n  }\n}"
-            }
-          ]
+          "response": []
         },
         {
           "name": "Get artwork by ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('Success true', () => pm.expect(res.success).to.be.true);",
+                  "pm.test('Has id', () => pm.expect(res.data.id).to.equal(1));",
+                  "pm.test('Has images array', () => pm.expect(res.data.images).to.be.an('array'));"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
           "request": {
             "method": "GET",
-            "url": { "raw": "{{baseUrl}}/artworks/1", "host": ["{{baseUrl}}"], "path": ["artworks", "1"] },
-            "description": "Public. Replace 1 with actual artwork ID."
-          },
-          "response": [
-            {
-              "name": "200 — Artwork detail",
-              "status": "OK", "code": 200,
-              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"artworkId\": 1,\n    \"title\": \"Forest at Dusk\",\n    \"description\": \"Acrylic mural for a local Calgary cafe.\",\n    \"dimensions\": \"8ft x 4ft\",\n    \"price\": 2500.00,\n    \"category\": \"wall-art\",\n    \"medium\": \"Acrylic\",\n    \"dateCreated\": \"2025-11-01T00:00:00Z\",\n    \"images\": [\n      { \"imageId\": 1, \"imageUrl\": \"https://<blob>.blob.core.windows.net/artworks/forest-dusk.jpg\" }\n    ]\n  }\n}"
-            },
-            {
-              "name": "404 — Not found",
-              "status": "Not Found", "code": 404,
-              "body": "{\n  \"success\": false,\n  \"data\": null,\n  \"message\": \"Artwork not found\"\n}"
-            }
-          ]
-        },
-        {
-          "name": "Upload new artwork (Admin)",
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
-            "body": {
-              "mode": "formdata",
-              "formdata": [
-                { "key": "title", "value": "New Mural", "type": "text" },
-                { "key": "description", "value": "A new piece for the gallery", "type": "text" },
-                { "key": "dimensions", "value": "6ft x 3ft", "type": "text" },
-                { "key": "price", "value": "1800.00", "type": "text" },
-                { "key": "category", "value": "wall-art", "type": "text" },
-                { "key": "medium", "value": "Acrylic", "type": "text" },
-                { "key": "image", "type": "file", "src": "", "description": "JPG or PNG, max 10MB" }
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/v1/artworks/1",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "v1",
+                "artworks",
+                "1"
               ]
             },
-            "url": { "raw": "{{baseUrl}}/artworks", "host": ["{{baseUrl}}"], "path": ["artworks"] },
-            "description": "Protected. Login first so token is set. Image stored in Azure Blob."
+            "description": "Public. Returns single artwork with nested images array."
           },
-          "response": [
-            {
-              "name": "201 — Created",
-              "status": "Created", "code": 201,
-              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"artworkId\": 25,\n    \"title\": \"New Mural\",\n    \"images\": [{ \"imageId\": 10, \"imageUrl\": \"https://<blob>.blob.core.windows.net/artworks/new-mural.jpg\" }]\n  },\n  \"message\": \"Artwork uploaded successfully\"\n}"
-            },
-            {
-              "name": "401 — Unauthorized",
-              "status": "Unauthorized", "code": 401,
-              "body": "{\n  \"success\": false,\n  \"data\": null,\n  \"message\": \"Unauthorized\"\n}"
-            }
-          ]
+          "response": []
         },
         {
-          "name": "Delete artwork (Admin)",
-          "request": {
-            "method": "DELETE",
-            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
-            "url": { "raw": "{{baseUrl}}/artworks/1", "host": ["{{baseUrl}}"], "path": ["artworks", "1"] },
-            "description": "Protected. Deletes artwork and all associated Blob images."
-          },
-          "response": [
+          "name": "Get artwork by ID \u2014 404",
+          "event": [
             {
-              "name": "200 — Deleted",
-              "status": "OK", "code": 200,
-              "body": "{\n  \"success\": true,\n  \"data\": null,\n  \"message\": \"Artwork deleted successfully\"\n}"
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
             }
-          ]
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/v1/artworks/9999",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "v1",
+                "artworks",
+                "9999"
+              ]
+            },
+            "description": "Public. Unknown ID should return 404."
+          },
+          "response": []
+        },
+        {
+          "name": "Get all artworks",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('Success true', () => pm.expect(res.success).to.be.true);",
+                  "pm.test('Has items array', () => pm.expect(res.data.items).to.be.an('array'));",
+                  "pm.test('Has pagination fields', () => {",
+                  "  pm.expect(res.data.page).to.be.a('number');",
+                  "  pm.expect(res.data.size).to.be.a('number');",
+                  "  pm.expect(res.data.totalItems).to.be.a('number');",
+                  "  pm.expect(res.data.totalPages).to.be.a('number');",
+                  "});",
+                  "pm.test('Each item has images array', () => {",
+                  "  res.data.items.forEach(item => pm.expect(item.images).to.be.an('array'));",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/v1/artworks?page=0&size=12",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "v1",
+                "artworks"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "12"
+                }
+              ]
+            }
+          },
+          "response": []
         }
       ]
     },
@@ -195,45 +328,226 @@
       "name": "Commissions",
       "item": [
         {
-          "name": "Submit commission request",
+          "name": "Submit commission request - artwork",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const res = pm.response.json();",
+                  "pm.test('Success true', () => pm.expect(res.success).to.be.true);"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"customerId\": 1,\n  \"description\": \"A nature-themed mural for my living room inspired by the Rockies.\",\n  \"medium\": \"Acrylic\",\n  \"dimensions\": \"6ft x 3ft\",\n  \"budgetRange\": \"$1,000 - $2,500\",\n  \"timeline\": \"3 months\"\n}"
+              "raw": "{\n  \"firstName\": \"Jane\",\n  \"lastName\": \"Smith\",\n  \"email\": \"jane@example.com\",\n  \"phone\": \"403-555-0100\",\n  \"city\": \"Calgary\",\n  \"pieceType\": \"Mural / Wall Art\",\n  \"dimensions\": \"6ft x 3ft\",\n  \"colorPreferences\": \"Earthy tones\",\n  \"stylePreferences\": \"Natural / Organic\",\n  \"timeline\": \"3 months\",\n  \"budgetRange\": \"$1,000 - $2,500\",\n  \"description\": \"Rocky Mountain inspired wall panel\"\n}"
             },
-            "url": { "raw": "{{baseUrl}}/commissions", "host": ["{{baseUrl}}"], "path": ["commissions"] },
-            "description": "Public / Customer. Saves commission to DB and triggers email notification to Sandra."
+            "url": {
+              "raw": "http://localhost:8081/api/v1/commissions",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8081",
+              "path": [
+                "api",
+                "v1",
+                "commissions"
+              ]
+            },
+            "description": "Public. Submit a commission request."
           },
-          "response": [
-            {
-              "name": "201 — Submitted",
-              "status": "Created", "code": 201,
-              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"commissionId\": 12,\n    \"status\": \"pending\"\n  },\n  \"message\": \"Commission request submitted. Sandra will be in touch soon.\"\n}"
-            },
-            {
-              "name": "400 — Missing required fields",
-              "status": "Bad Request", "code": 400,
-              "body": "{\n  \"success\": false,\n  \"data\": null,\n  \"message\": \"description, medium, and customerId are required\"\n}"
-            }
-          ]
+          "response": []
         },
         {
           "name": "Get all commissions (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('Success true', () => pm.expect(res.success).to.be.true);",
+                  "pm.test('Data is array', () => pm.expect(res.data).to.be.an('array'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
-            "url": { "raw": "{{baseUrl}}/commissions", "host": ["{{baseUrl}}"], "path": ["commissions"] },
-            "description": "Protected. Admin view of all commission requests."
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/commissions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "commissions"
+              ]
+            },
+            "description": "Protected. Run Admin Login first to set token."
           },
-          "response": [
+          "response": []
+        },
+        {
+          "name": "Get commissions \u2014 401 no token",
+          "event": [
             {
-              "name": "200 — Commission list",
-              "status": "OK", "code": 200,
-              "body": "{\n  \"success\": true,\n  \"data\": [\n    {\n      \"commissionId\": 12,\n      \"customerId\": 1,\n      \"description\": \"Nature-themed mural\",\n      \"medium\": \"Acrylic\",\n      \"dimensions\": \"6ft x 3ft\",\n      \"budgetRange\": \"$1,000 - $2,500\",\n      \"timeline\": \"3 months\",\n      \"status\": \"pending\",\n      \"dateCreated\": \"2026-06-01T00:00:00Z\"\n    }\n  ]\n}"
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 401', () => pm.response.to.have.status(401));"
+                ],
+                "type": "text/javascript"
+              }
             }
-          ]
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/commissions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "commissions"
+              ]
+            },
+            "description": "No token \u2014 should return 401."
+          },
+          "response": []
+        },
+        {
+          "name": "Submit Commission - commission",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Jane\",\n  \"lastName\": \"Smith\",\n  \"email\": \"jane@example.com\",\n  \"phone\": \"403-555-0100\",\n  \"city\": \"Calgary\",\n  \"pieceType\": \"Mural / Wall Art\",\n  \"dimensions\": \"6ft x 3ft\",\n  \"colorPreferences\": \"Earthy tones\",\n  \"stylePreferences\": \"Natural / Organic\",\n  \"timeline\": \"3 months\",\n  \"budgetRange\": \"$1,000 - $2,500\",\n  \"description\": \"Rocky Mountain inspired wall panel\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8081/api/v1/commissions",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8081",
+              "path": [
+                "api",
+                "v1",
+                "commissions"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get all commissions (Admin) - commission-service",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('Success true', () => pm.expect(res.success).to.be.true);",
+                  "pm.test('Data is array', () => pm.expect(res.data).to.be.an('array'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8081/api/v1/commissions",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8081",
+              "path": [
+                "api",
+                "v1",
+                "commissions"
+              ]
+            },
+            "description": "Protected. commission-service port 8081. Run Admin Login first."
+          },
+          "response": []
+        },
+        {
+          "name": "Get commissions \u2014 401 no token - commission-service",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 401', () => pm.response.to.have.status(401));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8081/api/v1/commissions",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8081",
+              "path": [
+                "api",
+                "v1",
+                "commissions"
+              ]
+            },
+            "description": "No token \u2014 should return 401. commission-service port 8081."
+          },
+          "response": []
         }
       ]
     },
@@ -242,20 +556,76 @@
       "item": [
         {
           "name": "Health check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('Service is UP', () => pm.expect(res.data.status).to.equal('UP'));"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/v1/health",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "v1",
+                "health"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Health Check - commission-service",
           "request": {
             "method": "GET",
-            "url": { "raw": "{{baseUrl}}/health", "host": ["{{baseUrl}}"], "path": ["health"] },
-            "description": "Public. Verify the service is running."
-          },
-          "response": [
-            {
-              "name": "200 — UP",
-              "status": "OK", "code": 200,
-              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"status\": \"UP\",\n    \"service\": \"artwork-service\"\n  }\n}"
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8081/api/v1/health",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8081",
+              "path": [
+                "api",
+                "v1",
+                "health"
+              ]
             }
-          ]
+          },
+          "response": []
         }
       ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080/api/v1"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "description": "JWT token \u2014 auto-set after admin login"
     }
   ]
 }

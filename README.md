@@ -214,6 +214,54 @@ Flyway runs automatically on startup from `apps/artwork-service/src/main/resourc
 - Swagger UI: http://localhost:8080/api/v1/swagger-ui.html
 
 ---
+## Commission Service Setup
+
+Run commission service on port 8081 (requires artwork-service DB to be running first):
+
+```bash
+cd apps/commission-service
+./mvnw spring-boot:run
+```
+
+- Commission Service: http://localhost:8081/api/v1
+- Health: http://localhost:8081/api/v1/health
+- Swagger UI: http://localhost:8081/api/v1/swagger-ui.html
+
+> Note: commission-service shares the same PostgreSQL database as artwork-service. Start `docker compose up -d` and artwork-service first before starting commission-service.
+
+---
+## Authentication (JWT)
+
+Admin login endpoint returns a Bearer token valid for 24 hours.
+
+**Get a token:**
+
+```bash
+curl -s -X POST http://localhost:8080/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@sandrasart.ca","password":"admin123"}'
+```
+
+**Use the token on protected routes:**
+
+```bash
+curl http://localhost:8080/api/v1/commissions \
+  -H "Authorization: Bearer <your_token_here>"
+```
+
+**Test JWT filter:**
+
+```bash
+# Without token — expect 401
+curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/api/v1/commissions
+
+# With token — expect 200
+curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/api/v1/commissions \
+  -H "Authorization: Bearer <your_token_here>"
+```
+
+Protected routes: all routes except `/health`, `/artworks`, `/artworks/**`, `/auth/login`, and Swagger UI.
+---
 
 # Environment Variables
 

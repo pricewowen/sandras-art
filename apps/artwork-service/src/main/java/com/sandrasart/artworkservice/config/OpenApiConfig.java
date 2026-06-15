@@ -10,9 +10,10 @@ import org.springframework.context.annotation.Configuration;
 import java.util.List;
 
 @Configuration
+// Configures OpenAPI/Swagger documentation with API metadata and server info
 public class OpenApiConfig {
-
     @Bean
+    // Builds the OpenAPI bean describing the API title, version, contact, and server URLs
     public OpenAPI openAPI() {
         return new OpenAPI()
             .info(new Info()

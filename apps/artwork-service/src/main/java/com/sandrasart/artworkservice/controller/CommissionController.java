@@ -13,15 +13,18 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/commissions")
+// REST controller for submitting and listing commission requests
 public class CommissionController {
 
     private final CommissionService commissionService;
 
+    // Injects the commission service
     public CommissionController(CommissionService commissionService) {
         this.commissionService = commissionService;
     }
 
     @PostMapping
+    // Accepts a new commission request and saves it, returning 201 on success
     public ResponseEntity<ApiResponse<Commission>> submit(
             @Valid @RequestBody CommissionRequest req) {
         Commission saved = commissionService.submit(req);
@@ -30,6 +33,7 @@ public class CommissionController {
     }
 
     @GetMapping
+    // Returns all commission requests (admin-protected)
     public ApiResponse<List<Commission>> getAll() {
         return ApiResponse.ok(commissionService.getAll());
     }
