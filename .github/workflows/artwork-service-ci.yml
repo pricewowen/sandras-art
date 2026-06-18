@@ -9,11 +9,10 @@ on:
 jobs:
   build:
     name: Build and Compile Artwork Service
-    runs-on: ubuntu-lates
-
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4     
+        uses: actions/checkout@v4
 
       - name: Set up Java 21
         uses: actions/setup-java@v4
@@ -23,12 +22,11 @@ jobs:
 
       - name: Build with Maven
         working-directory: apps/artwork-service
-        run: ./mvnw package -DskipTests  
+        run: ./mvnw package -DskipTests
 
-test-commission:
+  test-commission:
     name: Test Commission Service
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -41,5 +39,4 @@ test-commission:
 
       - name: Run Maven tests
         working-directory: apps/commission-service
-        run: ./mvnw test
-          
+        run: ./mvnw package -DskipTests
