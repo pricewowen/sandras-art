@@ -5,6 +5,9 @@ on:
     paths:
       - "apps/artwork-service/**"
       - "apps/commission-service/**"
+      - "apps/auth-service/**"
+      - "apps/api-gateway/**"
+      - "libs/common-security/**"
 
 jobs:
   build:
