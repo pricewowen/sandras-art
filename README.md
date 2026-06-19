@@ -338,3 +338,49 @@ See [`docs/devops/branching-strategy.md`](docs/devops/branching-strategy.md).
 See [LICENSE](LICENSE).
 
 Developed as a PROJ-309-SDB capstone project for client delivery. Rights to the final product belong to the client. Source code is proprietary and not for redistribution without client approval.
+
+---
+
+# Local Development
+
+## Prerequisites
+- Docker Desktop running
+- Java 21+
+- Maven wrapper (`mvnw`) in each service
+
+## 1. Start Database
+```bash
+docker-compose up -d
+```
+
+## 2. Build Shared Library
+```bash
+cd libs/common-security
+chmod +x mvnw && ./mvnw install -DskipTests
+cd ../..
+```
+
+## 3. Start Services (each in a separate terminal)
+```bash
+# Terminal 1 — Auth Service (port 8083)
+cd apps/auth-service
+./mvnw spring-boot:run
+
+# Terminal 2 — Artwork Service (port 8080)
+cd apps/artwork-service
+./mvnw spring-boot:run
+
+# Terminal 3 — Commission Service (port 8081)
+cd apps/commission-service
+./mvnw spring-boot:run
+
+# Terminal 4 — API Gateway (port 8082)
+cd apps/api-gateway
+./mvnw spring-boot:run
+```
+
+## 4. All traffic goes through the gateway
+- Base URL: `http://localhost:8082/api/v1`
+- Login: `POST /auth/login` → `{"email":"admin@sandrasart.ca","password":"admin123"}`
+- Artworks: `GET /artworks`
+- Commissions: `POST /commissions` (public) / `GET /commissions` (JWT required)
