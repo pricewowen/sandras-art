@@ -1,4 +1,4 @@
-name: Artwork Service CI
+name: Backend Services CI
 
 on:
   pull_request:
@@ -16,30 +16,71 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-
       - name: Set up Java 21
         uses: actions/setup-java@v4
         with:
           java-version: "21"
           distribution: "temurin"
-
       - name: Build with Maven
         working-directory: apps/artwork-service
         run: ./mvnw package -DskipTests
 
-  test-commission:
-    name: Test Commission Service
+  build-commission:
+    name: Build Commission Service
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-
       - name: Set up Java 21
         uses: actions/setup-java@v4
         with:
           java-version: "21"
           distribution: "temurin"
-
-      - name: Run Maven tests
+      - name: Build with Maven
         working-directory: apps/commission-service
+        run: ./mvnw package -DskipTests
+
+  build-auth:
+    name: Build Auth Service
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: "temurin"
+      - name: Build with Maven
+        working-directory: apps/auth-service
+        run: ./mvnw package -DskipTests
+
+  build-gateway:
+    name: Build API Gateway
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: "temurin"
+      - name: Build with Maven
+        working-directory: apps/api-gateway
+        run: ./mvnw package -DskipTests
+
+  build-common-security:
+    name: Build Common Security
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: "temurin"
+      - name: Build with Maven
+        working-directory: libs/common-security
         run: ./mvnw package -DskipTests
