@@ -1,31 +1,33 @@
 package com.sandrasart.artworkservice.config;
 
-import com.sandrasart.artworkservice.security.JwtFilter;
+import com.sandrasart.security.JwtAuthFilter;
+import com.sandrasart.security.JwtValidator;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import jakarta.servlet.http.HttpServletResponse;
+
 @Configuration
 @EnableWebSecurity
-// Configures Spring Security with stateless JWT authentication and route-level access rules
 public class SecurityConfig {
 
-    private final JwtFilter jwtFilter;
-
-    // Injects the JWT filter dependency
-    public SecurityConfig(JwtFilter jwtFilter) {
-        this.jwtFilter = jwtFilter;
+    @Bean
+    public JwtValidator jwtValidator(@Value("${app.jwt.secret}") String secret) {
+        return new JwtValidator(secret);
     }
 
     @Bean
-    // Defines the HTTP security filter chain: disables CSRF, enforces stateless sessions, and sets route permissions
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public JwtAuthFilter jwtAuthFilter(JwtValidator jwtValidator) {
+        return new JwtAuthFilter(jwtValidator);
+    }
+
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http, JwtAuthFilter jwtAuthFilter) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session ->
@@ -38,22 +40,14 @@ public class SecurityConfig {
                         })
                 )
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/commissions").permitAll()
                         .requestMatchers(
                                 "/health",
                                 "/artworks", "/artworks/**",
-                                "/auth/login",
                                 "/swagger-ui.html", "/swagger-ui/**", "/api-docs/**"
                         ).permitAll()
                         .anyRequest().authenticated()
                 )
-                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
-    }
-
-    @Bean
-    // Provides a BCrypt password encoder bean for hashing and verifying passwords
-    public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
     }
 }

@@ -1,27 +1,61 @@
+export interface ArtworkImage {
+  id: number
+  imageUrl: string
+}
+
 export interface Artwork {
   id: number
   title: string
-  category: 'mural' | 'desktop' | 'commission'
+  category: 'wall-art' | 'table' | 'commissions'
   description?: string
-  imageUrl: string
   dimensions?: string
-  medium?: string
-  year?: number
-  createdAt: string
+  price: number
+  medium: string
+  dateCreated?: string
+  dateUpdated?: string
+  images?: ArtworkImage[]
+}
+
+export interface PagedResponse<T> {
+  items: T[]
+  page: number
+  size: number
+  totalItems: number
+  totalPages: number
 }
 
 export interface Commission {
   id: number
-  name: string
+  firstName: string
+  lastName: string
   email: string
   phone?: string
-  commissionType: 'mural' | 'desktop' | 'other'
+  city?: string
+  pieceType: string
   dimensions?: string
-  styleNotes?: string
-  timeline?: string
-  budget?: number
-  status: 'received' | 'in_progress' | 'completed'
-  createdAt: string
+  colorPreferences?: string
+  stylePreferences?: string
+  timeline: string
+  budgetRange?: string
+  description: string
+  status: string
+  dateCreated?: string
+  dateUpdated?: string
+}
+
+export interface CommissionRequest {
+  firstName: string
+  lastName: string
+  email: string
+  phone: string
+  city: string
+  pieceType: string
+  dimensions: string
+  colorPreferences?: string
+  stylePreferences?: string
+  timeline: string
+  budgetRange?: string
+  description: string
 }
 
 export interface ApiResponse<T> {

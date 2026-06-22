@@ -1,0 +1,34 @@
+package com.sandrasart.artworkservice.storage;
+
+import com.azure.storage.blob.BlobClient;
+import com.azure.storage.blob.BlobContainerClient;
+import com.azure.storage.blob.BlobServiceClient;
+import com.azure.storage.blob.BlobServiceClientBuilder;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Service;
+
+import java.io.InputStream;
+
+@Service
+@ConditionalOnProperty(name = "azure.storage.enabled", havingValue = "true")
+public class AzureBlobStorageService implements BlobStorageService {
+
+    private final BlobContainerClient containerClient;
+
+    public AzureBlobStorageService(
+            @Value("${azure.storage.connection-string}") String connectionString,
+            @Value("${azure.storage.container-name}") String containerName) {
+        BlobServiceClient client = new BlobServiceClientBuilder()
+                .connectionString(connectionString)
+                .buildClient();
+        this.containerClient = client.getBlobContainerClient(containerName);
+    }
+
+    @Override
+    public String upload(String blobName, InputStream data, long length, String contentType) {
+        BlobClient blobClient = containerClient.getBlobClient(blobName);
+        blobClient.upload(data, length, true);
+        return blobClient.getBlobUrl();
+    }
+}
