@@ -151,7 +151,7 @@ When listing next sprint tasks:
 
 - **Open question for Erin/Sandra:** When a customer submits a commission request, does it go into the **database**, **email**, **both**, or **somewhere else**?
 - Impact: Team is building toward PostgreSQL persistence (`commission_requests` in `commission_db`) and admin inbox; email-only or hybrid flow would change API, notifications, and PROJ-15 documentation
-- Mitigation: Owen to confirm via `PROJ-14` compile doc / MVP scope sign-off; until confirmed, treat **database as primary** with optional email notification in Sprint 2+ (`PROJ-93`)
+- Mitigation: Owen to confirm via `PROJ-14` compile doc / MVP scope sign-off; until confirmed, treat **database as primary** with optional email notification in Sprint 2+ (`PROJ-TBD`)
 - Owner: Owen (confirm) · Jasmeen (document in `docs/database/` once answered)
 - Related: `PROJ-6`, `PROJ-14`, `PROJ-15`, `PROJ-71`
 - Status: **Open** — logged 2026-06-05

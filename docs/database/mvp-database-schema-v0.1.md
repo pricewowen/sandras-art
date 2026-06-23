@@ -146,7 +146,7 @@ Guest commission form submissions. Owned by commission-service.
 | `date_created` | TIMESTAMP | DEFAULT now(), NOT NULL |
 | `date_updated` | TIMESTAMP | DEFAULT now(), NOT NULL |
 
-**Sprint 2–3 implementation note:** Public commission submissions store contact fields inline on `commission_request` (no customer login). PROJ-93 extends `status` values to **New, In review, Expired, Accepted** and adds `admin_reply` for the admin review flow.
+**Sprint 2–3 implementation note:** Public commission submissions store contact fields inline on `commission_request` (no customer login). PROJ-TBD extends `status` values to **New, In review, Expired, Accepted** and adds `admin_reply` for the admin review flow.
 
 ---
 
@@ -169,13 +169,13 @@ Used by **PROJ-61** (frontend) and **PROJ-71** (commission-service POST). MVP st
 | Budget range | `budgetRange` | Optional (RFP) |
 | Description | `description` | Yes |
 
-When persisted to PostgreSQL, commission-service maps API fields to **`snake_case` columns** (e.g. `first_name`, `budget_range`). Admin **View Request** (PROJ-92) displays the same fields. **Send Reply** (PROJ-93) emails the address in `email`.
+When persisted to PostgreSQL, commission-service maps API fields to **`snake_case` columns** (e.g. `first_name`, `budget_range`). Admin **View Request** (PROJ-TBD) displays the same fields. **Send Reply** (PROJ-TBD) emails the address in `email`.
 
 ---
 
 ## Artwork admin form field mapping (Add Piece wireframe → API)
 
-Used by **PROJ-68, 69** (backend), **PROJ-89, 90** (admin UI).
+Used by **PROJ-68, 69** (backend), **PROJ-TBD** (admin UI).
 
 | Wireframe field | API field *(camelCase)* | DB column *(snake_case)* | Notes |
 |-----------------|-------------------------|--------------------------|-------|
@@ -183,7 +183,7 @@ Used by **PROJ-68, 69** (backend), **PROJ-89, 90** (admin UI).
 | Type of piece | `category` | `category` | Wall Art, Tables, etc. |
 | Width + Height | `dimensions` | `dimensions` | e.g. `36" x 24"` |
 | Style | `style` | — | Optional; may map to `description` if no dedicated column |
-| Status | `status` | — | Sprint 3+ admin badge (PROJ-88); column TBD |
+| Status | `status` | — | Sprint 3+ admin badge (PROJ-TBD); column TBD |
 | Material | `medium` | `medium` | e.g. Maple |
 | Image upload | `imageUrl` | `image_url` on `artwork_images` | Blob URL after upload |
 

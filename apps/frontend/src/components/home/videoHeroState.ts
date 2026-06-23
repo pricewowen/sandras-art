@@ -1,0 +1,101 @@
+type PlaybackListener = (paused: boolean) => void
+
+let heroVideoEl: HTMLVideoElement | null = null
+let heroVideoRevealed = false
+let heroVideoRevealPending = false
+let heroVideoDetachTimer: ReturnType<typeof setTimeout> | null = null
+const playbackListeners = new Set<PlaybackListener>()
+
+function notifyPlayback(paused: boolean) {
+  playbackListeners.forEach((listener) => listener(paused))
+}
+
+function syncPlayback(event: Event) {
+  const video = event.currentTarget as HTMLVideoElement
+  notifyPlayback(video.paused)
+}
+
+function detachPlaybackListeners(video: HTMLVideoElement) {
+  video.removeEventListener('pause', syncPlayback)
+  video.removeEventListener('play', syncPlayback)
+  video.removeEventListener('playing', syncPlayback)
+}
+
+function attachPlaybackListeners(video: HTMLVideoElement) {
+  detachPlaybackListeners(video)
+  video.addEventListener('pause', syncPlayback)
+  video.addEventListener('play', syncPlayback)
+  video.addEventListener('playing', syncPlayback)
+  notifyPlayback(video.paused)
+}
+
+export function getHeroVideoElement() {
+  return heroVideoEl
+}
+
+export function getOrCreateHeroVideoElement() {
+  if (!heroVideoEl) {
+    heroVideoEl = document.createElement('video')
+  }
+  return heroVideoEl
+}
+
+export function subscribeHeroVideoPlayback(listener: PlaybackListener) {
+  if (heroVideoEl) {
+    listener(heroVideoEl.paused)
+  }
+
+  playbackListeners.add(listener)
+  return () => {
+    playbackListeners.delete(listener)
+  }
+}
+
+export function registerHeroVideo(video: HTMLVideoElement) {
+  if (heroVideoEl && heroVideoEl !== video) {
+    detachPlaybackListeners(heroVideoEl)
+  }
+
+  heroVideoEl = video
+  attachPlaybackListeners(video)
+}
+
+export function unregisterHeroVideo() {
+  if (heroVideoEl) {
+    detachPlaybackListeners(heroVideoEl)
+  }
+  heroVideoEl = null
+  notifyPlayback(true)
+}
+
+export function getHeroVideoRevealed() {
+  return heroVideoRevealed
+}
+
+export function setHeroVideoRevealed(revealed: boolean) {
+  heroVideoRevealed = revealed
+}
+
+export function getHeroVideoRevealPending() {
+  return heroVideoRevealPending
+}
+
+export function setHeroVideoRevealPending(pending: boolean) {
+  heroVideoRevealPending = pending
+}
+
+export function getHeroVideoDetachTimer() {
+  return heroVideoDetachTimer
+}
+
+export function setHeroVideoDetachTimer(timer: ReturnType<typeof setTimeout> | null) {
+  heroVideoDetachTimer = timer
+}
+
+export function resetHeroVideoState() {
+  heroVideoEl = null
+  heroVideoRevealed = false
+  heroVideoRevealPending = false
+  heroVideoDetachTimer = null
+  notifyPlayback(true)
+}

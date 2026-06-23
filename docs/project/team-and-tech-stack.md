@@ -41,7 +41,15 @@ Four **2-week** sprints; each starts when the prior sprint ends (Sprint 1 is the
 | Sprint 3 | June 19 – July 3, 2026 | Admin panel — artwork CRUD UI, commission inbox |
 | Sprint 4 *(final)* | July 3 – July 17, 2026 | RFP completion, production deploy, handover |
 
-**Course submission deadline:** August 14, 2026 *(post-sprint — presentation and final deliverables)*.
+**Course submission deadline:** **July 31, 2026** *(post-sprint — technical review + final deliverables; Sprint 4 Jira sprint ends Jul 17)*.
+
+**Course presentations** *(not sprint scope extensions)*:
+
+| Milestone | Date |
+|-----------|------|
+| Design review presentation | **Jun 19, 2026** *(Sprint 2 close)* |
+| Technical review presentation | **TBD** *(confirm with instructor)* |
+| Final submission | **Jul 31, 2026** |
 
 Task tracking and sprint board: Jira (PROJ board). Detailed Jira specs live in the team `agent/` folder.
 

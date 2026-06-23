@@ -1,0 +1,250 @@
+# UI/UX Best Practices (Agent Guide)
+
+**Purpose:** Rules for agents and developers when designing or implementing Sandra's Art frontend.  
+**Audience:** Coding agents, frontend (Anagha), reviewers.  
+**Standards target:** WCAG **2.2 Level AA** where applicable; platform guidance (Apple HIG, Material) for touch targets.
+
+---
+
+## Core principles
+
+### 60-30-10 rule (color and visual weight)
+
+The industry-standard **60-30-10 rule** balances layout and color:
+
+| Share | Role | Examples |
+|-------|------|----------|
+| **~60%** | Dominant / neutral | `#F8EDE1` background (light) or `#A58158` (dark) |
+| **~30%** | Secondary | Same palette — sections via spacing or subtle opacity, not new colors |
+| **~10%** | Accent | Buttons, active nav, focus — the **non-background** color of the pair |
+
+These are **visual weight** guides, not exact pixel math. They should sum to 100%.
+
+Do not let accents compete with each other. **One primary action per section.**
+
+*(Note: Some teams say "80-20" for dominant vs rest, or misuse "80/40/10" — that split exceeds 100% and is not a standard rule.)*
+
+### Scalable typography
+
+Use font sizes and spacing on a **2 / 4 / 8 scale** (increments divisible by 2, 4, or 8) to keep rhythm and alignment across the UI.
+
+- Example type steps: **12, 14, 16, 18, 20, 24, 32, 40** (px or rem). Prefer values that fit the 2/4/8 grid (16, 24, 32 are ideal anchors)
+- You may also use a **modular ratio** (e.g. 1.25) as long as final sizes snap to the 2/4/8 scale where possible
+- **Form inputs:** **16px minimum** font-size on inputs (below 16px, iOS Safari often zooms on focus)
+- **Body text:** **16px** is the usual default; **14px** only if contrast still passes WCAG AA
+- Line length: **~45–75 characters** per line for body copy. In CSS use **`max-width: 60–65ch`**
+
+### Typography consistency
+
+- **Serif** for display headings and quotes only (project choice)
+- **Sans** for nav, forms, and body
+- Same font family, weight, and style rules on every page
+- Do not mix unrelated typefaces (e.g. serif logo on one page, sans on another)
+- Limit loaded families (2 is a practical max for performance)
+
+### Keyboard accessibility
+
+- All interactive elements reachable by **Tab** (logical DOM order, not just visual left-to-right)
+- Visible **focus indicators** on links, inputs, buttons, filters, menu (WCAG 2.4.7; do not remove outline without a visible replacement)
+- Use semantic controls (`button`, `a`, `input`, `select`)
+- **Skip link** to main content (WCAG 2.4.1 Level A when nav/header repeats)
+- Avoid **`tabindex` > 0**; rely on logical DOM order
+- Keyboard shortcuts are optional for MVP; basic tab navigation is required
+
+### Minimal text colors
+
+**Use as few text colors as possible.** Most UI text should use **one color per surface** (black on white, white on black), not separate greys for body, captions, and metadata.
+
+| Role | Light surfaces | Dark surfaces |
+|------|----------------|---------------|
+| **Background** | `#FFFFFF` | `#000000` |
+| **Text (all body, headings, nav, captions)** | `#000000` | `#FFFFFF` |
+
+- Create hierarchy with **font size, weight, and spacing** — not extra text colors.
+- **Do not add** `text-secondary`, `text-muted`, or grey body copy unless contrast fails (then adjust opacity of the main text color first).
+- **Semantic colors only** for errors, warnings, success, and disabled states (see Color semantics).
+- Single `logo.png` in the header on all pages.
+
+### Accessible contrast
+
+**WCAG 2.2 Level AA (text):**
+
+| Text type | Minimum contrast |
+|-----------|------------------|
+| Normal text (< 18pt / 24px regular) | **4.5:1** |
+| Large text (≥ 18pt / 24px regular, or ≥ 14pt / ~18.67px bold) | **3:1** |
+
+Also check:
+
+- **No dark on dark, no light on light:** do not put dark text on a dark background or light text on a light background. Text and icons must stay readable on white and black surfaces
+- **UI components and graphics** (icons, input borders): **3:1** against adjacent colors (WCAG 1.4.11)
+- Do not rely on **color alone** for meaning (WCAG 1.4.1). Add text, icons, or patterns for errors, links, and states
+- Placeholder text must not replace visible labels
+- **Disabled controls** are exempt from text contrast requirements (WCAG 1.4.3), but must still use `disabled` / `aria-disabled` and look inactive (grey is conventional)
+
+### Theme
+
+**Single theme:** white and black only — no light/dark mode toggle.
+
+| Surface | Background | Text |
+|---------|------------|------|
+| **Page / light home bands** | `#FFFFFF` (white) | `#000000` (black) |
+| **Home alternate bands** | `#EFEFEF` | `#000000` (black) |
+| **Header, footer** | `#000000` (black) | `#FFFFFF` (white) |
+
+- **Surfaces** (cards, inputs): white background with black borders at reduced opacity
+- **Primary buttons:** black background, white label on light surfaces
+- **Borders / dividers:** black at reduced opacity on light surfaces; white at reduced opacity on dark surfaces
+- Artwork photos stay full color; UI chrome follows the white/black palette
+
+### Color semantics
+
+Users bring expectations from the web. Use color **by meaning**, not decoration.
+
+| Color | Usual meaning | Use for |
+|-------|---------------|---------|
+| **Blue** | Link (convention) | Often used for text links, but **WCAG does not require blue**. Links must be distinguishable **without color alone** (underline, icon, or bold). **Not** primary buttons (those use black/white) |
+| **Red** | Error, danger, destructive | Validation errors, failed submit, destructive confirms. **Not** neutral controls (e.g. password show/hide) |
+| **Yellow / amber** | Warning, caution | Non-blocking alerts, unsaved changes. Include clear text; yellow on white often **fails contrast** — test or use amber/dark text |
+| **Green** | Success (convention) | Confirmations, success messages. Not a WCAG requirement — always include text |
+| **Grey** | Inactive, disabled, muted | Disabled controls only. Prefer **`opacity` on the main text color** before adding grey. Use **`disabled` / `aria-disabled`**. **Not** for body copy or active nav |
+
+**Brand colors (this project):** **`#FFFFFF`** (white) and **`#000000`** (black).
+
+**Rules:**
+- Primary buttons use **black/white pair**, not blue.
+- Red only for errors and destructive actions.
+- Grey only for inactive/disabled — not for CTAs or selected states.
+- Yellow/amber only for warnings, with text (not color alone).
+- Body links: **underline or other non-color cue** (WCAG 1.4.1). Color can match brand if the cue is clear.
+
+Always pair semantic color with **text or an icon** for errors, warnings, and success.
+
+### Dynamic visual elements
+
+Animations and micro-interactions can help when used sparingly:
+
+- Respect **`prefers-reduced-motion: reduce`** (reduce or remove non-essential animation)
+- Prefer subtle hover/focus over motion-heavy UI
+- **Carousels:** avoid autoplay; provide pause/stop and manual controls; carousels often hurt accessibility and engagement — use only when necessary
+- Art/gallery sites: lazy-load images; lightbox on detail is optional (future)
+
+### Clear section separation
+
+Separate sections with one or more of:
+
+- Vertical spacing (48–64px desktop, 32–48px mobile)
+- Typography (H2/H3 hierarchy)
+- Background tint (e.g. off-white block)
+- Dividers only when spacing alone is not enough
+
+### Consistent spacing
+
+- Use a **2 / 4 / 8 spacing scale** for padding, margins, and gaps (e.g. 4, 8, 12, 16, 24, 32, 48, 64px)
+- **8px** is the main step; **4px** for fine tuning; **16px+** for section gaps
+- Same card padding and grid gutters across pages
+- Align related elements to a shared column grid
+
+### Design system consistency
+
+- Reuse components: buttons, inputs, cards, nav, footer
+- One active-state pattern (nav, filters, tabs)
+- Document tokens: colors, type scale, spacing, radius (PROJ-19)
+- Same header, footer, and logo treatment on every public page
+
+### Mobile responsiveness
+
+- **Breakpoints (team convention):** mobile `<768px`, tablet `768–1023px`, desktop `≥1024px` (align with your CSS framework if different)
+- Mobile-first: stack columns; collapse nav (e.g. hamburger or drawer) when links do not fit
+- **Touch targets:** aim for **44×44px** (Apple HIG) or **48×48px** (Material) on primary controls. WCAG 2.2 **2.5.8** allows **24×24px** minimum with exceptions (inline text links, native controls, essential layout) — do not treat 24px as the goal for buttons, nav, or filters
+- Forms: single column on narrow screens; full-width primary submit is common
+
+### User feedback
+
+Every async or destructive action needs feedback:
+
+| Action | Feedback |
+|--------|----------|
+| Button click | Hover, focus, active, disabled states (`disabled` or `aria-disabled`) |
+| Form submit | Loading state (`aria-busy` where helpful), then success or inline errors |
+| API fetch | Skeleton or spinner; empty and error states |
+| Dynamic status | Use **`aria-live="polite"`** (or role="status") for toasts and inline success/error so screen readers announce updates |
+| Filter with no results | Message + suggested next step |
+
+Required for Sprint 2: portfolio loading/empty (PROJ-59), commission success/errors (PROJ-61), detail error for invalid ID (PROJ-60).
+
+### Minimal cognitive load
+
+- One primary task per screen
+- Progressive disclosure: show detail on demand, not all at once
+- Reduce caption density on cards (title + one line, not three)
+- Remove placeholder content that looks final (fake testimonials, duplicate rows)
+
+### Clear navigation
+
+- Users should know **where they are** (active nav, one main **H1**, back link on detail)
+- Primary nav: Home, Portfolio, Commission, Contact, About
+- Utility actions (Sign in) visually distinct from main nav when possible
+- Consistent labels ("Sign in" vs "LOGIN")
+
+---
+
+## Additional guidelines (recommended)
+
+### Forms
+
+- Visible **labels** above fields; placeholders are hints only (WCAG 3.3.2)
+- Mark **required** fields; match schema/API
+- Inline validation messages near the field; associate errors with `aria-describedby` / `aria-invalid` where appropriate
+- Correct `type`, `autocomplete`, and `for`/`id` label pairing
+- Group related fields (e.g. Style + Color Preferences)
+
+### Affordance and interaction
+
+- **`button`** for actions (submit, toggle, open menu). **`a` / `Link`** for navigation (change URL or in-page anchor). Do not use `div` click handlers for primary actions
+- Clickable cards and links should look clickable (hover, cursor, focus)
+- Entire portfolio card links to detail where possible (one link per card; avoid nested interactive elements)
+- Contact email, phone, Instagram use `mailto:`, `tel:`, and external links with `rel="noopener noreferrer"` when opening new tabs
+
+### Images and performance
+
+- Responsive images with fixed **aspect-ratio** to prevent layout shift (CLS)
+- **Alt text:** decorative images `alt=""`; informative images get meaningful description (title + medium for artwork)
+- Lazy-load below-the-fold; WebP/AVIF with fallbacks in production (Sprint 4)
+- Compress hero and gallery assets; size images to displayed dimensions
+
+### Error prevention and recovery
+
+- Confirm before delete (admin)
+- Disable submit while loading to prevent double submit
+- Friendly copy for 404 and invalid artwork ID
+- Do not show flows not in MVP (Sign Up, Forgot password) unless built
+
+### Content and hierarchy
+
+- **One main H1 per page** for document structure (best practice; do not skip heading levels)
+- Title case for artwork titles; avoid unnecessary ALL CAPS
+- Social proof needs attribution (name/source) or remove until real
+
+### Elevation and borders
+
+- One rule for cards: same shadow/border everywhere, or flat everywhere
+- Input borders visible enough to meet **3:1** non-text contrast; clear focus state
+
+---
+
+## Agent checklist (before shipping UI)
+
+- [ ] 60-30-10 visual weight: one clear primary action per section
+- [ ] Type scale uses **2 / 4 / 8** steps; **16px+ font-size on form inputs**
+- [ ] Focus visible on all interactive elements
+- [ ] **Two-color system:** light = `#F8EDE1` bg + `#A58158` text; dark = swapped
+- [ ] **One main text color** per theme (hierarchy via size/weight, not extra greys)
+- [ ] **`prefers-color-scheme`** implemented
+- [ ] Color semantics: red = errors; yellow = warnings; grey/opacity = disabled only; links need non-color cue
+- [ ] Spacing follows **2 / 4 / 8** scale; sections clearly separated
+- [ ] Same nav, footer, logo, and active-state pattern on all pages
+- [ ] Mobile: responsive nav, stacked layouts, ~44–48px touch targets on primary controls
+- [ ] Loading, empty, error, and success states implemented
+- [ ] Forms: labels, required markers, inline errors
+- [ ] Images: appropriate alt text, aspect-ratio, lazy-load where appropriate

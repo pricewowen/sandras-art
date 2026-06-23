@@ -2,20 +2,35 @@ import type { Config } from 'tailwindcss'
 
 const config: Config = {
   content: ['./src/**/*.{js,ts,jsx,tsx,mdx}'],
+  safelist: ['home-band--light', 'home-band--dark', 'home-band--black'],
   theme: {
     extend: {
       colors: {
-        wood: {
-          50: '#faf6f1', 100: '#f0e6d6', 200: '#dcc8a8',
-          300: '#c8a87a', 400: '#b4884c', 500: '#8b6635',
-          600: '#6e4f28', 700: '#51391c', 800: '#342310',
-        },
+        bg: 'var(--color-bg)',
+        header: 'var(--color-header-bg)',
+        'header-text': 'var(--color-header-text)',
+        text: 'var(--color-text)',
+        accent: 'var(--color-text-on-accent)',
+        border: 'var(--color-border)',
+        'border-strong': 'var(--color-border-strong)',
+        error: 'var(--color-error)',
+        'error-bg': 'var(--color-error-bg)',
+        success: 'var(--color-success)',
+        'success-bg': 'var(--color-success-bg)',
       },
       fontFamily: {
-        serif: ['Georgia', 'serif'],
+        display: ['var(--font-display)', 'Georgia', 'serif'],
+        sans: ['var(--font-ui)', 'system-ui', 'sans-serif'],
+      },
+      borderRadius: {
+        md: 'var(--radius-md)',
+      },
+      maxWidth: {
+        page: 'var(--container-max)',
       },
     },
   },
   plugins: [],
 }
+
 export default config

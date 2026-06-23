@@ -1,19 +1,35 @@
 import type { Metadata } from 'next'
-import '../globals.css'
-import Navbar from '@/components/layout/Navbar'
+import { Lora, Source_Sans_3 } from 'next/font/google'
 import Footer from '@/components/layout/Footer'
+import Header from '@/components/layout/Header'
+import SkipLink from '@/components/layout/SkipLink'
+import '../globals.css'
+
+const lora = Lora({ subsets: ['latin'], variable: '--font-display', display: 'swap' })
+const sourceSans = Source_Sans_3({ subsets: ['latin'], variable: '--font-ui', display: 'swap' })
 
 export const metadata: Metadata = {
-  title: "Sandra's Art",
-  description: 'Handcrafted wood mosaic artwork by Sandra Armstrong. Calgary, AB.',
+  title: {
+    default: 'Sandra Armstrong',
+    template: '%s | Sandra Armstrong',
+  },
+  description:
+    'Bespoke wall panels, tabletops, and custom wood mosaic installations by Sandra Armstrong in Calgary, Alberta.',
+  icons: {
+    icon: '/images/brand/favicon.png',
+    apple: '/images/brand/favicon.png',
+  },
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-        <Navbar />
-        <main style={{ flex: 1 }}>{children}</main>
+    <html lang="en" className={`${lora.variable} ${sourceSans.variable}`}>
+      <body className="flex min-h-screen flex-col">
+        <SkipLink />
+        <Header />
+        <main id="main" className="main-content flex-1">
+          {children}
+        </main>
         <Footer />
       </body>
     </html>
