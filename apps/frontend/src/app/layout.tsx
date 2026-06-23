@@ -3,6 +3,7 @@ import { Lora, Source_Sans_3 } from 'next/font/google'
 import Footer from '@/components/layout/Footer'
 import Header from '@/components/layout/Header'
 import SkipLink from '@/components/layout/SkipLink'
+import ThemeScript from '@/components/theme/ThemeScript'
 import '../globals.css'
 
 const lora = Lora({ subsets: ['latin'], variable: '--font-display', display: 'swap' })
@@ -23,7 +24,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${lora.variable} ${sourceSans.variable}`}>
+    <html lang="en" className={`${lora.variable} ${sourceSans.variable}`} suppressHydrationWarning>
+      <head>
+        <ThemeScript />
+      </head>
       <body className="flex min-h-screen flex-col">
         <SkipLink />
         <Header />

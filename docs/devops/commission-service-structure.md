@@ -2,7 +2,7 @@
 
 Spring Boot 3.5 microservice for guest commission submissions and admin listing.
 
-**Team roles:** Backend (API) - Owen, Shiyun; Software Architect (Database) - Jasmeen, Nikitha  
+**Team roles:** Backend (API) — Shiyun (Owen / Anagha assistance); Software Architect (Database) - Jasmeen, Nikitha  
 **Status:** Implemented  
 **Port:** 8081 (internal) — public access via api-gateway `:8082`
 

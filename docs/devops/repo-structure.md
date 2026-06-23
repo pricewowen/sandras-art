@@ -7,11 +7,11 @@
 ```text
 sandras-art/
 ├── apps/
-│   ├── frontend/              # Next.js (Anagha)
+│   ├── frontend/              # Next.js (Owen; Anagha assistance)
 │   ├── api-gateway/           # Spring Cloud Gateway — public API :8082 (Nikitha)
-│   ├── artwork-service/       # Portfolio API + blob storage :8080 (Owen, Shiyun)
-│   ├── commission-service/    # Commission API :8081 (Owen, Shiyun)
-│   └── auth-service/          # Admin JWT login :8083 (Owen, Shiyun)
+│   ├── artwork-service/       # Portfolio API + blob storage :8080 (Shiyun; Owen / Anagha assistance)
+│   ├── commission-service/    # Commission API :8081 (Shiyun; Owen / Anagha assistance)
+│   └── auth-service/          # Admin JWT login :8083 (Shiyun; Owen / Anagha assistance)
 ├── libs/
 │   └── common-security/       # Shared JWT validation library
 ├── database/                  # Docker init scripts + per-service DB docs
@@ -19,7 +19,7 @@ sandras-art/
 │   ├── api/                   # MVP contract, postman/ (Shiyun)
 │   ├── architecture/          # C4, ADRs, NFR (Shiyun)
 │   ├── database/              # ERD, schema (Jasmeen)
-│   ├── design/                # Site map, tokens; Drive prototypes (Anagha)
+│   ├── design/                # Site map, tokens; Drive prototypes (Owen; Anagha assistance)
 │   ├── devops/                # This file, branching, Azure (Nikitha)
 │   └── project/               # Milestones, PM notes (Owen)
 ├── infra/                     # Azure / IaC (Nikitha)
@@ -31,11 +31,11 @@ sandras-art/
 
 | Path | Stack | Port | Team role(s) | Jira (examples) |
 |------|-------|------|--------------|-----------------|
-| `apps/frontend` | Next.js 14+, TypeScript, Tailwind | 3000 | Frontend (UI/UX) - Anagha | PROJ-24, PROJ-25, PROJ-27 |
+| `apps/frontend` | Next.js 14+, TypeScript, Tailwind | 3000 | Frontend — Owen (Anagha assistance) | PROJ-24, PROJ-25, PROJ-27 |
 | `apps/api-gateway` | Spring Cloud Gateway 2025 | 8082 | Cloud Deployment - Nikitha | PROJ-52 |
-| `apps/artwork-service` | Java 21, Spring Boot 3.5, Flyway | 8080 | Backend (API) - Owen, Shiyun | PROJ-41, PROJ-42, PROJ-43 |
-| `apps/commission-service` | Same as artwork-service | 8081 | Backend (API) - Owen, Shiyun | PROJ-71 |
-| `apps/auth-service` | Same as artwork-service | 8083 | Backend (API) - Owen, Shiyun | PROJ-31 |
+| `apps/artwork-service` | Java 21, Spring Boot 3.5, Flyway | 8080 | Backend (API) — Shiyun (Owen / Anagha assistance) | PROJ-41, PROJ-42, PROJ-43 |
+| `apps/commission-service` | Same as artwork-service | 8081 | Backend (API) — Shiyun (Owen / Anagha assistance) | PROJ-71 |
+| `apps/auth-service` | Same as artwork-service | 8083 | Backend (API) — Shiyun (Owen / Anagha assistance) | PROJ-31 |
 
 Each backend service uses layered packages under `com.sandrasart`: `controller`, `dto`, `entity`, `repository`, `service`.
 
@@ -51,10 +51,10 @@ Each backend service uses layered packages under `com.sandrasart`: `controller`,
 
 | Path | Team role(s) | Purpose |
 |------|--------------|---------|
-| `docs/api` | Backend (API) - Owen, Shiyun | `mvp-api-contract.md`, Postman collection |
-| `docs/architecture` | Backend (API) - Owen, Shiyun | C4 diagram, `adr-auth.md`, `cms-decision.md`, `nfr.md` |
+| `docs/api` | Backend (API) — Shiyun (Owen / Anagha assistance) | `mvp-api-contract.md`, Postman collection |
+| `docs/architecture` | Backend (API) — Shiyun (Owen / Anagha assistance) | C4 diagram, `adr-auth.md`, `cms-decision.md`, `nfr.md` |
 | `docs/database` | Software Architect (Database) - Jasmeen, Nikitha | ERD, `mvp-database-schema-v0.1.md` |
-| `docs/design` | Frontend (UI/UX) - Anagha | In-repo design notes; Figma/PDF on Google Drive |
+| `docs/design` | Frontend — Owen (Anagha assistance) | In-repo design notes; Figma/PDF on Google Drive |
 | `docs/devops` | Cloud Deployment - Nikitha, Jasmeen | Repo layout, branching, Azure resources |
 | `docs/project` | PM - Owen | Capstone milestones, client pointers |
 

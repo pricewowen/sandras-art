@@ -1,6 +1,6 @@
 # Design scope
 
-**Team role:** Frontend (UI/UX) - Anagha
+**Team role:** Frontend — Owen (Anagha assistance)
 
 | Item | Location |
 |------|----------|

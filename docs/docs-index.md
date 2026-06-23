@@ -4,10 +4,10 @@ Docs are grouped by role and feature in this monorepo.
 
 | Folder | Team role(s) | Contents |
 |--------|--------------|----------|
-| [api/](api/) | Backend (API) - Owen, Shiyun | MVP REST contract (gateway base URL), Postman collection |
-| [architecture/](architecture/) | Backend (API) - Owen, Shiyun | C4 diagram (v3), [adr-auth.md](architecture/adr-auth.md), NFR, CMS decision |
+| [api/](api/) | Backend (API) — Shiyun (Owen / Anagha assistance) | MVP REST contract (gateway base URL), Postman collection |
+| [architecture/](architecture/) | Backend (API) — Shiyun (Owen / Anagha assistance) | C4 diagram (v3), [adr-auth.md](architecture/adr-auth.md), NFR, CMS decision |
 | [database/](database/) | Software Architect (Database) - Jasmeen, Nikitha | [ERD](database/entity-relationship-diagram.svg), [schema v0.1](database/mvp-database-schema-v0.1.md); Flyway SQL per service (see [database/README.md](../database/README.md)) |
-| [design/](design/) | Frontend (UI/UX) - Anagha | [Site map](design/mvp-site-map.md), design tokens, links to Drive prototypes |
+| [design/](design/) | Frontend — Owen (Anagha assistance) | [Site map](design/mvp-site-map.md), design tokens, links to Drive prototypes |
 | [devops/](devops/) | Cloud Deployment - Nikitha, Jasmeen | Repo layout, branching, [Azure resource plan](devops/azure-resource-plan.md), service structure notes |
 | [project/](project/) | PM - Owen | [Business Canvas](project/business-canvas.md) (PROJ-55), [team working agreement](project/team-working-agreement.md) (PROJ-9), [capstone milestones](project/capstone-milestones.md) (PROJ-35), [team & tech stack](project/team-and-tech-stack.md), [branching strategy](devops/branching-strategy.md) (PROJ-45) |
 

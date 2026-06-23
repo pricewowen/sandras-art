@@ -1,6 +1,6 @@
 # Architecture scope
 
-**Team role:** Backend (API) - Owen, Shiyun
+**Team role:** Backend (API) — Shiyun (Owen / Anagha assistance)
 
 | File | Status |
 |------|--------|

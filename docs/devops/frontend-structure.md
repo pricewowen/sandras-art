@@ -2,7 +2,7 @@
 
 Next.js 14 App Router application. Public UI migrated from the `CAPSTONE/demo` prototype (2026-06-18). All future API calls go through the **API gateway** (`NEXT_PUBLIC_API_URL`).
 
-**Team role:** Frontend (UI/UX) — Anagha  
+**Team role:** Frontend — Owen (Anagha assistance)  
 **Related Jira:** PROJ-24, PROJ-25, PROJ-27
 
 ## Layout

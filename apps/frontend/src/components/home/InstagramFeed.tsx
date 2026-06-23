@@ -56,7 +56,7 @@ export default function InstagramFeed({ band }: { band: HomeBand }) {
               href={contactInfo.instagramUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn-pill btn-pill--dark instafeed-follow-btn"
+              className="btn-pill btn-pill--primary instafeed-follow-btn"
             >
               Follow us
             </a>

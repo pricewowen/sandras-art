@@ -5,6 +5,8 @@
 **Course Duration:** May 4, 2026 – July 31, 2026  
 **Project:** Digital presence for Sandra Armstrong — handcrafted wood mosaic artist (Calgary)
 
+> **Team roles (effective 2026-06-18):** Owen — frontend (backend assistance); Anagha — frontend assistance, backend assistance; Shiyun — backend & architecture lead. Sprint task assignees below reflect Jira at time of planning; see [team-and-tech-stack.md](team-and-tech-stack.md) for current ownership.
+
 > This document provides a lightweight internal outline of capstone phases and sprints for the team and instructor.  
 > See `docs/project/` for detailed task specs and `mvp-api-contract.md` for API documentation.
 
@@ -257,15 +259,15 @@ Goal: Production deployment on Azure, final QA, client handover, and course deli
 
 | RFP Requirement | Phase | Primary Owner |
 |---|---|---|
-| Search Visibility & SEO | Phase 3 | Anagha / Owen |
-| Portfolio (artwork gallery) | Phase 2 | Anagha / Shiyun |
-| Service Clarity (commissions info) | Phase 2 | Anagha |
-| Lead Capture (commission form) | Phase 2 | Anagha / Shiyun |
-| Trust Signals (About, testimonials) | Phase 3 | Anagha |
-| Mobile-First Design | Phase 3 | Anagha |
-| Admin Capability (artwork CRUD) | Phase 2–3 | Owen / Shiyun |
-| Social Media Integration | Phase 3 | Anagha |
-| Branding & Visual Identity | Phase 3 | Anagha |
+| Search Visibility & SEO | Phase 3 | Owen / Anagha |
+| Portfolio (artwork gallery) | Phase 2 | Owen / Shiyun |
+| Service Clarity (commissions info) | Phase 2 | Owen (Anagha assistance) |
+| Lead Capture (commission form) | Phase 2 | Owen / Shiyun |
+| Trust Signals (About, testimonials) | Phase 3 | Owen (Anagha assistance) |
+| Mobile-First Design | Phase 3 | Owen (Anagha assistance) |
+| Admin Capability (artwork CRUD) | Phase 2–3 | Shiyun (Owen / Anagha assistance) |
+| Social Media Integration | Phase 3 | Owen (Anagha assistance) |
+| Branding & Visual Identity | Phase 3 | Owen (Anagha assistance) |
 | Deployment & Documentation | Phase 4 | Nikitha / Jasmeen / Owen |
 
 ---

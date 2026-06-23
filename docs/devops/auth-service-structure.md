@@ -2,7 +2,7 @@
 
 Spring Boot 3.5 microservice for admin login and JWT issuance.
 
-**Team role:** Backend (API) - Owen, Shiyun  
+**Team role:** Backend (API) — Shiyun (Owen / Anagha assistance)  
 **Related Jira:** PROJ-31 (ADR-001)  
 **Port:** 8083 (internal) — public access via api-gateway `:8082`
 

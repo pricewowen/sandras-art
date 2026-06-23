@@ -2,7 +2,7 @@
 
 Spring Boot 3.5 microservice for portfolio listing, artwork detail, and Azure Blob image URLs.
 
-**Team role:** Backend (API) - Owen, Shiyun  
+**Team role:** Backend (API) — Shiyun (Owen / Anagha assistance)  
 **Related Jira:** PROJ-41, PROJ-42, PROJ-43  
 **Port:** 8080 (internal) — public access via api-gateway `:8082`
 

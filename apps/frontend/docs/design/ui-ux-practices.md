@@ -1,7 +1,7 @@
 # UI/UX Best Practices (Agent Guide)
 
 **Purpose:** Rules for agents and developers when designing or implementing Sandra's Art frontend.  
-**Audience:** Coding agents, frontend (Anagha), reviewers.  
+**Audience:** Coding agents, frontend — Owen (Anagha assistance), reviewers.  
 **Standards target:** WCAG **2.2 Level AA** where applicable; platform guidance (Apple HIG, Material) for touch targets.
 
 ---

@@ -21,16 +21,16 @@ Built by a five-person student team.
 
 | Name    | Role                                                              |
 | ------- | ----------------------------------------------------------------- |
-| Owen    | Project manager, client liaison, backend lead                     |
+| Owen    | Project manager, client liaison, frontend                       |
 | Shiyun  | Backend & architecture (API contracts, C4, springdoc)             |
-| Anagha  | Frontend & UI/UX (prototypes, `apps/frontend`)                    |
+| Anagha  | Frontend & backend (general support)                            |
 | Jasmeen | Database (PostgreSQL, Flyway, schema)                             |
 | Nikitha | DevOps & cloud (API gateway, Azure, CI)                           |
 
 ### Contact Reference
 
-- Erin / scope → Owen
-- UI → Anagha
+- Client / frontend → Owen
+- General frontend & backend → Anagha
 - API → Shiyun
 - DB → Jasmeen
 - Azure / CI → Nikitha

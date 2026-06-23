@@ -87,8 +87,8 @@ Example: `PROJ-71 Per-service Flyway and commission_requests schema`
 
 | Branch | Primary owner(s) | Typical paths |
 |--------|------------------|---------------|
-| `frontend` | Anagha | `apps/frontend/`, `docs/design/` |
-| `backend` | Owen, Shiyun | `apps/*-service/`, `docs/api/`, `docs/architecture/` |
+| `frontend` | Owen (Anagha assistance) | `apps/frontend/`, `docs/design/` |
+| `backend` | Shiyun (Owen / Anagha assistance) | `apps/*-service/`, `docs/api/`, `docs/architecture/` |
 | `database` | Jasmeen | Per-service Flyway in `apps/*/src/main/resources/db/migration/`, `docs/database/`, `database/init/` |
 | `devops-cloud` | Nikitha | `docs/devops/`, `.github/`, `infra/` |
 | `dev-cloud` | Nikitha, Jasmeen | Docker, env, shared dev tooling |

@@ -1,5 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
+import ThemeToggle from '@/components/theme/ThemeToggle'
 import { contactInfo } from '@/lib/data/contact'
 import { footerExploreLinks, footerLegalLinks } from '@/lib/data/siteNav'
 
@@ -109,7 +110,9 @@ export default function Footer() {
           <p className="site-footer__copyright">
             © {year} Sandra Armstrong. All rights reserved.
           </p>
-          <nav className="site-footer__legal" aria-label="Legal">
+          <div className="site-footer__bar-actions">
+            <ThemeToggle />
+            <nav className="site-footer__legal" aria-label="Legal">
             <ul className="site-footer__legal-list">
               {footerLegalLinks.map((link) => (
                 <li key={link.href}>
@@ -120,6 +123,7 @@ export default function Footer() {
               ))}
             </ul>
           </nav>
+          </div>
         </div>
       </div>
     </footer>

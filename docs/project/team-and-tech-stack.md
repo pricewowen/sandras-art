@@ -10,9 +10,9 @@
 
 | Person | Primary role | Owns |
 |--------|--------------|------|
-| **Owen** | PM, client liaison, backend lead | Jira & ceremonies, **all email to Erin**, shared folders, **initial GitHub repo** (PROJ-44), `apps/artwork-service` scaffold |
+| **Owen** | PM, client liaison, frontend (backend assistance) | Jira & ceremonies, **all email to Erin**, shared folders, **initial GitHub repo** (PROJ-44), `apps/frontend` (Next.js) |
 | **Shiyun** | Backend & architecture | Microservice boundaries (C4), MVP API contracts + Postman, springdoc/Swagger, auth ADR, NFRs, sample seed data |
-| **Anagha** | UX & frontend | Low-fi → high-fi prototypes, `apps/frontend` (Next.js), placeholder routes |
+| **Anagha** | Frontend assistance, backend assistance | Frontend support on `apps/frontend`, backend support on Spring services |
 | **Jasmeen** | Database | ERD, schema v0.1, Docker Postgres (3 DBs), per-service Flyway, [team working agreement](team-working-agreement.md) |
 | **Nikitha** | DevOps & cloud | API gateway, monorepo layout, Azure planning, CI workflows, merge scaffolds on `develop` |
 
@@ -21,7 +21,7 @@
 | Epic | Lead |
 |------|------|
 | E1 — Client discovery & team setup | Owen |
-| E2 — Prototypes & frontend | Anagha |
+| E2 — Prototypes & frontend | Owen (Anagha assistance) |
 | E3 — Architecture & API planning | Shiyun |
 | E4 — Database & local Postgres | Jasmeen |
 | E5 — Monorepo, CI & Azure | Nikitha |
@@ -76,11 +76,11 @@ Task tracking and sprint board: Jira (PROJ board). Detailed Jira specs live in t
 ```text
 sandras-art/
 ├── apps/
-│   ├── frontend/              # Next.js (Anagha)
+│   ├── frontend/              # Next.js (Owen; Anagha assistance)
 │   ├── api-gateway/           # Spring Cloud Gateway (Nikitha)
-│   ├── artwork-service/       # Portfolio + blob (Owen / Shiyun)
-│   ├── commission-service/    # Commissions (Owen / Shiyun)
-│   └── auth-service/          # Admin JWT (Owen / Shiyun)
+│   ├── artwork-service/       # Portfolio + blob (Shiyun; Owen / Anagha assistance)
+│   ├── commission-service/    # Commissions (Shiyun; Owen / Anagha assistance)
+│   └── auth-service/          # Admin JWT (Shiyun; Owen / Anagha assistance)
 ├── libs/common-security/
 ├── database/                  # Docker init + DB docs
 ├── docs/
@@ -98,7 +98,7 @@ sandras-art/
 | Topic | Ask |
 |-------|-----|
 | Erin / Sandra / MVP scope email | **Owen** |
-| UI, prototypes, frontend | **Anagha** |
-| API design, Spring code patterns | **Shiyun** |
+| UI, prototypes, frontend | **Owen** (Anagha assistance) |
+| API design, Spring code patterns | **Shiyun** (Owen / Anagha assistance) |
 | Schema, migrations, local DB | **Jasmeen** — per-service Flyway (see [database/README.md](../../database/README.md)) |
 | Repo, CI, Azure portal | **Nikitha** (repo creation day one: **Owen**) |
