@@ -10,6 +10,7 @@ Docs are grouped by role and feature in this monorepo.
 | [design/](design/) | Frontend — Owen (Anagha assistance) | [Site map](design/mvp-site-map.md), design tokens, links to Drive prototypes |
 | [devops/](devops/) | Cloud Deployment - Nikitha, Jasmeen | Repo layout, branching, [Azure resource plan](devops/azure-resource-plan.md), [cleanup plan](devops/cleanup-plan.md), service structure notes |
 | [project/](project/) | PM - Owen | Business Canvas on [shared Drive](https://drive.google.com/drive/folders/16KGpjecI-UVDobFLTDII5H-uHSSBUa1y) (PROJ-55), [team working agreement](project/team-working-agreement.md) (PROJ-9), [capstone milestones](project/capstone-milestones.md) (PROJ-35), [team & tech stack](project/team-and-tech-stack.md), [branching strategy](devops/branching-strategy.md) (PROJ-45) |
+| [agents/](../agents/) | AI assistants | Onboarding, best practices, implementation status — start at [agents/README.md](../agents/README.md) or root [AGENTS.md](../AGENTS.md) |
 
 ## Architecture quick reference
 

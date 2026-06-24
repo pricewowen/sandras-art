@@ -23,6 +23,7 @@ sandras-art/
 │   ├── devops/                # This file, branching, Azure (Nikitha)
 │   └── project/               # Milestones, PM notes (Owen)
 ├── infra/                     # Azure / IaC (Nikitha)
+├── agents/                    # AI assistant onboarding (agents/README.md)
 ├── .run/                      # Shared IntelliJ run configurations
 ├── pom.xml                    # Maven aggregator (all backend modules)
 ├── README.md

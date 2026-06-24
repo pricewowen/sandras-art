@@ -70,6 +70,7 @@ Full index: [`docs/docs-index.md`](docs/docs-index.md)
 | Project coordination    | [`docs/project/project-coordination-scope.md`](docs/project/project-coordination-scope.md) |
 | Team & tech stack       | [`docs/project/team-and-tech-stack.md`](docs/project/team-and-tech-stack.md)               |
 | Azure plan              | [`docs/devops/azure-resource-plan.md`](docs/devops/azure-resource-plan.md)                 |
+| **AI agent onboarding** | [`agents/README.md`](agents/README.md) · [`AGENTS.md`](AGENTS.md) |
 
 ---
 
@@ -111,6 +112,7 @@ sandras-art/
 │   ├── devops/                # Repo layout, Azure, branching
 │   └── project/               # Milestones, PM
 ├── infra/                     # Azure / IaC (placeholder)
+├── agents/                    # AI assistant onboarding & best practices
 ├── .run/                      # Shared IntelliJ run configurations (see Local Development)
 └── docker-compose.yml         # Local PostgreSQL (3 databases, port 5433)
 ```
