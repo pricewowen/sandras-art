@@ -23,6 +23,8 @@ sandras-art/
 │   ├── devops/                # This file, branching, Azure (Nikitha)
 │   └── project/               # Milestones, PM notes (Owen)
 ├── infra/                     # Azure / IaC (Nikitha)
+├── .run/                      # Shared IntelliJ run configurations
+├── pom.xml                    # Maven aggregator (all backend modules)
 ├── README.md
 └── docker-compose.yml         # Local Postgres (3 DBs) on host port 5433
 ```
@@ -73,6 +75,25 @@ Each microservice owns its database and migrations. See [database/README.md](../
 ## Infrastructure (`infra/`)
 
 Placeholder for Bicep/Terraform. CI workflows live under `.github/workflows/`.
+
+## IntelliJ run configs (`.run/`)
+
+Committed under [`.run/`](../../.run/). Postgres is started **manually in a terminal** — not by IntelliJ. Full workflow: root [README.md](../../README.md) → Local Development.
+
+| File | Purpose |
+|------|---------|
+| `artwork-service.run.xml` | Build + run artwork-service |
+| `auth-service.run.xml` | Build + run auth-service |
+| `commission-service.run.xml` | Build + run commission-service |
+| `api-gateway.run.xml` | Build + run api-gateway |
+| `frontend.run.xml` | `npm run dev` |
+| `Start All Services.run.xml` | Compound: backends → gateway → frontend |
+
+**Terminal (repo root), before any Spring Boot run:**
+
+```bash
+docker compose up -d postgres
+```
 
 ## Branching
 

@@ -20,7 +20,7 @@ Each microservice owns its schema. There is no shared migration path.
 | commission-service | `commission_db` | `apps/commission-service/src/main/resources/db/migration/` |
 | auth-service | `auth_db` | `apps/auth-service/src/main/resources/db/migration/` |
 
-Docker init script `database/init/01-create-databases.sh` creates all three databases on first `docker compose up`.
+Docker init script `database/init/01-create-databases.sql` creates all three databases on first `docker compose up`.
 
 **After schema changes:** run `docker compose down -v && docker compose up -d`, then start each service so Flyway runs.
 

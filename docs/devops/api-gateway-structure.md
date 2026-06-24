@@ -8,8 +8,15 @@ Spring Cloud Gateway — single public entry point for all backend APIs.
 
 ## Run locally
 
-1. Ensure auth, artwork, and commission services are running on 8083, 8080, and 8081.
-2. From this directory: `./mvnw spring-boot:run`
+**Recommended:** IntelliJ **api-gateway** or **Start All Services** (`.run/` — see root [README.md](../../README.md)). No database — Postgres is started separately in a terminal if you are running backends too.
+
+**Quick check (gateway only):** `GET http://localhost:8082/actuator/health`
+
+**Maven fallback:**
+
+```bash
+cd apps/api-gateway && ./mvnw spring-boot:run
+```
 
 Public base URL: `http://localhost:8082/api/v1`
 

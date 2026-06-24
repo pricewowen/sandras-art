@@ -1,6 +1,6 @@
 # Frontend structure (`apps/frontend`)
 
-Next.js 14 App Router application. Public UI migrated from the `CAPSTONE/demo` prototype (2026-06-18). All future API calls go through the **API gateway** (`NEXT_PUBLIC_API_URL`).
+Next.js 14 App Router application. Public UI migrated from a local demo prototype (2026-06-18). All future API calls go through the **API gateway** (`NEXT_PUBLIC_API_URL`).
 
 **Team role:** Frontend — Owen (Anagha assistance)  
 **Related Jira:** PROJ-24, PROJ-25, PROJ-27
@@ -82,9 +82,13 @@ NEXT_PUBLIC_API_URL=http://localhost:8082/api/v1
 
 ## Backup
 
-Pre-migration snapshots: `CAPSTONE/backups/2026-06-18-frontend-migration/` (old frontend + demo).
+Pre-migration snapshots are kept outside this repo in the PM workspace backup folder (2026-06-18 frontend migration).
 
 ## Local dev
+
+Use IntelliJ **frontend** or **Start All Services** (`.run/` — see root [README.md](../../README.md)).
+
+**Terminal fallback:**
 
 ```bash
 cd apps/frontend

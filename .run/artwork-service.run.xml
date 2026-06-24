@@ -1,0 +1,12 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="artwork-service" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot">
+    <option name="ALTERNATIVE_JRE_PATH" value="25" />
+    <option name="INCLUDE_PROVIDED_SCOPE" value="false" />
+    <module name="artwork-service" />
+    <option name="SPRING_BOOT_MAIN_CLASS" value="com.sandrasart.artworkservice.ArtworkServiceApplication" />
+    <option name="WORKING_DIRECTORY" value="file://$PROJECT_DIR$/apps/artwork-service" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

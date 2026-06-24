@@ -1,13 +1,18 @@
-name: API Gateway CI
+name: Backend CI
 
 on:
   pull_request:
     paths:
+      - "pom.xml"
+      - "libs/common-security/**"
+      - "apps/artwork-service/**"
+      - "apps/commission-service/**"
+      - "apps/auth-service/**"
       - "apps/api-gateway/**"
 
 jobs:
   build:
-    name: Build API Gateway
+    name: Build Backend Services
     runs-on: ubuntu-latest
 
     steps:
@@ -20,6 +25,5 @@ jobs:
           java-version: "21"
           distribution: "temurin"
 
-      - name: Build api-gateway
-        working-directory: apps/api-gateway
-        run: ./mvnw package -DskipTests
+      - name: Build all backend modules
+        run: ./apps/artwork-service/mvnw -f pom.xml install -DskipTests

@@ -64,9 +64,9 @@ Task tracking and sprint board: Jira (PROJ board). Detailed Jira specs live in t
 | **API** | REST, `/api/v1/...` via **API gateway** (port 8082); internal services on 8080/8081/8083 |
 | **API docs** | `docs/api/mvp-api-contract.md`, Postman collection, springdoc per service |
 | **Database** | PostgreSQL — **database-per-service** (`artwork_db`, `commission_db`, `auth_db`), Flyway per app |
-| **Local dev** | Docker Compose (Postgres), `libs/common-security`, Maven per service |
+| **Local dev** | Terminal: `docker compose up -d postgres`; IntelliJ `.run/` (**Start All Services**); root `pom.xml` Maven reactor; Project SDK Java 21 |
 | **Hosting** | Microsoft Azure (App Service × 5, Postgres flexible server, Blob in artwork-service) |
-| **CI** | GitHub Actions (`libs/common-security`, `apps/*-service`, `apps/api-gateway`, `apps/frontend`) |
+| **CI** | GitHub Actions (`backend-ci.yml`, `frontend-ci.yml`) |
 | **PM / docs** | Jira, shared Drive/Teams folders, Markdown in `docs/` |
 
 ---
@@ -83,6 +83,7 @@ sandras-art/
 │   └── auth-service/          # Admin JWT (Shiyun; Owen / Anagha assistance)
 ├── libs/common-security/
 ├── database/                  # Docker init + DB docs
+├── .run/                      # IntelliJ run configurations
 ├── docs/
 │   ├── api/
 │   ├── architecture/
