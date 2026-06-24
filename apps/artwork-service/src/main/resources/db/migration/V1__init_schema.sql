@@ -1,6 +1,6 @@
 -- V1: Artwork service schema (artwork_db only)
 
-CREATE TABLE IF NOT EXISTS artworks (
+CREATE TABLE artworks (
     id           BIGSERIAL PRIMARY KEY,
     title        VARCHAR(150)  NOT NULL,
     description  TEXT,
@@ -14,9 +14,10 @@ CREATE TABLE IF NOT EXISTS artworks (
     date_updated TIMESTAMP     DEFAULT now() NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS artwork_images (
+CREATE TABLE artwork_images (
     id           BIGSERIAL PRIMARY KEY,
     artwork_id   BIGINT       NOT NULL REFERENCES artworks(id) ON DELETE CASCADE,
     image_url    VARCHAR(500)  NOT NULL,
-    date_created TIMESTAMP     DEFAULT now() NOT NULL
+    date_created TIMESTAMP     DEFAULT now() NOT NULL,
+    date_updated TIMESTAMP     DEFAULT now() NOT NULL
 );
