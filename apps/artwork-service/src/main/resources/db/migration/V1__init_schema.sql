@@ -8,6 +8,8 @@ CREATE TABLE IF NOT EXISTS artworks (
     price        NUMERIC(10,2) NOT NULL,
     category     VARCHAR(100),
     medium       VARCHAR(100)  NOT NULL,
+    status       VARCHAR(50) DEFAULT 'ACTIVE',
+    is_available BOOLEAN DEFAULT TRUE,
     date_created TIMESTAMP     DEFAULT now() NOT NULL,
     date_updated TIMESTAMP     DEFAULT now() NOT NULL
 );
