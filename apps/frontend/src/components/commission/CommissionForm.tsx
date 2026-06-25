@@ -10,6 +10,8 @@ import {
   hasErrors,
   validateCommissionForm,
 } from '@/lib/validation/commission'
+import { submitCommission } from '@/lib/api'
+import { mapCommissionFormToApi } from '@/lib/mappers/commission'
 import { FormEvent, useState } from 'react'
 
 const initialForm: CommissionFormData = {
@@ -46,9 +48,11 @@ export default function CommissionForm() {
   const [errors, setErrors] = useState<CommissionFormErrors>({})
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
 
   function updateField<K extends keyof CommissionFormData>(key: K, value: string) {
     setForm((prev) => ({ ...prev, [key]: value }))
+    setSubmitError(null)
     setErrors((prev) => {
       const next = { ...prev }
       delete next[key]
@@ -65,9 +69,16 @@ export default function CommissionForm() {
     }
 
     setLoading(true)
-    await new Promise((resolve) => setTimeout(resolve, 800))
-    setLoading(false)
-    setSuccess(true)
+    setSubmitError(null)
+
+    try {
+      await submitCommission(mapCommissionFormToApi(form))
+      setSuccess(true)
+    } catch {
+      setSubmitError("Couldn't submit your request. Check that the API is running and try again.")
+    } finally {
+      setLoading(false)
+    }
   }
 
   if (success) {
@@ -88,7 +99,13 @@ export default function CommissionForm() {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-12" aria-busy={loading}>
-      <fieldset className="space-y-6">
+      {submitError ? (
+        <div className="card-border border-red-600/30 p-4" role="alert">
+          <p className="text-base">{submitError}</p>
+        </div>
+      ) : null}
+
+      <fieldset className="space-y-6" disabled={loading}>
         <legend className="font-display text-2xl">Contact Information</legend>
         <div className="grid gap-6 md:grid-cols-2">
           <Input
@@ -144,7 +161,7 @@ export default function CommissionForm() {
         />
       </fieldset>
 
-      <fieldset className="space-y-6">
+      <fieldset className="space-y-6" disabled={loading}>
         <legend className="font-display text-2xl">Work Details</legend>
         <Select
           name="pieceType"
@@ -159,6 +176,7 @@ export default function CommissionForm() {
         <Input
           name="dimensions"
           label="Dimensions"
+          required
           value={form.dimensions}
           onChange={(e) => updateField('dimensions', e.target.value)}
           error={errors.dimensions}

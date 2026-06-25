@@ -65,6 +65,8 @@ export async function submitCommission(data: CommissionRequest) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
+    credentials: 'omit',
+    mode: 'cors',
   })
   if (!res.ok) throw new Error('Failed to submit commission')
   return res.json()

@@ -33,6 +33,7 @@ export function validateCommissionForm(data: CommissionFormData): CommissionForm
 
   if (!data.city.trim()) errors.city = 'City / location is required.'
   if (!data.pieceType.trim()) errors.pieceType = 'Type of piece is required.'
+  if (!data.dimensions.trim()) errors.dimensions = 'Dimensions are required.'
   if (!data.timeline.trim()) errors.timeline = 'Timeline is required.'
 
   if (!data.description.trim()) {
