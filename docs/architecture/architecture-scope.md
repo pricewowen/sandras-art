@@ -14,8 +14,8 @@
 
 | Route | Backend |
 |-------|---------|
-| `/portfolio`, `/portfolio/[id]` | `artwork-service` — `GET /artworks`, `GET /artworks/:id` |
-| `/shop`, `/shop/[id]` | Same catalog; frontend filters available pieces only |
+| `/portfolio`, `/portfolio/[id]` | `artwork-service` — `GET /artworks?listing=portfolio` |
+| `/shop`, `/shop/[id]` | `artwork-service` — `GET /artworks?listing=shop&shopStatus=available` |
 | `/admin/*` | Next.js + JWT; admin CRUD on artwork, commission inbox APIs |
 | `/commission` | `commission-service` — `POST /commissions` (guest, no login) |
 

@@ -77,7 +77,7 @@ These were audit findings but are **features or larger refactors**, not cleanup:
 - Wire frontend `api.ts` / replace mocks
 - Implement missing API contract endpoints (artwork admin CRUD, commission status, auth routes)
 - Wire auth login to `admin` table in DB
-- Extract shared `ApiResponse` / `CorsConfig` into `libs/`
+- Extract shared `ApiResponse` into `libs/` (CORS stays gateway-only; no shared CorsConfig)
 - Add automated tests
 - Gateway routes for all service health checks / aggregated Swagger
 - `scripts/dev.ps1` (superseded by committed `.run/` configs)

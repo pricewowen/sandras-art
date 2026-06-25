@@ -13,8 +13,9 @@ apps/frontend/
 │   ├── app/                    # App Router pages
 │   ├── components/             # UI components (home, portfolio, shop, layout, etc.)
 │   ├── lib/
-│   │   ├── api.ts              # Dormant API client (not wired yet)
+│   │   ├── api.ts              # API client (portfolio wired)
 │   │   ├── data/               # Mock data (artworks, contact, instagram, nav)
+│   │   ├── mappers/            # API DTO → UI type mapping
 │   │   └── validation/         # Client-side form validation
 │   ├── types/
 │   │   ├── artwork.ts          # UI mock types (in use)
@@ -46,10 +47,11 @@ apps/frontend/
 
 | Source | Path | Status |
 |--------|------|--------|
-| Mock artworks | `src/lib/data/artworks.ts` | **In use** |
+| Mock artworks | `src/lib/data/artworks.ts` | **In use** (shop, home, detail pages) |
 | Mock contact / nav / Instagram | `src/lib/data/contact.ts`, `siteNav.ts`, `instagramPosts.ts` | **In use** |
-| API client | `src/lib/api.ts` | **Dormant** — preserved from old frontend |
-| Backend DTOs | `src/types/index.ts` | **Dormant** — for future API mapping |
+| API client | `src/lib/api.ts` | **In use** — portfolio listing |
+| Artwork mapper | `src/lib/mappers/artwork.ts` | **In use** — portfolio listing |
+| Backend DTOs | `src/types/index.ts` | **In use** — portfolio listing |
 | UI types | `src/types/artwork.ts` | **In use** — mock data shape |
 
 ## Environment
@@ -66,16 +68,15 @@ NEXT_PUBLIC_API_URL=http://localhost:8082/api/v1
 
 | Feature | UI | API helper | Wired |
 |---------|-----|------------|-------|
-| Portfolio listing | Complete (mock) | `getArtworks()` | No |
-| Portfolio detail | Complete (mock) | — | No |
-| Shop listing / detail | Complete (mock) | — | No |
+| Portfolio listing | Complete | `getArtworks()` | Yes (`listing=portfolio`) |
+| Shop listing | Complete | `getArtworks()` | Yes (`listing=shop`) |
 | Commission submit | Complete (mock delay) | `submitCommission()` | No |
 | Admin sign-in | Complete (mock delay) | `login()` | No |
 | Admin CMS | Not started | — | No |
 
 ## Post-migration gaps (future work)
 
-1. **Wire artworks** — Map API `Artwork` DTOs (`id: number`, `images[]`, `wall-art` categories) to UI components. High effort due to type mismatch with mock `artwork.ts`.
+1. **Wire artwork detail pages** — Reuse `lib/mappers/artwork.ts` for `/portfolio/[id]` and `/shop/[id]`.
 2. **Wire commission form** — Replace mock submit with `POST /commissions`. Medium effort; field names largely align.
 3. **Wire admin auth** — JWT storage, protected routes, middleware. Medium effort.
 4. **Build admin CMS** — Dashboard, portfolio management, commission requests. Not in demo scope; old frontend had placeholders only.

@@ -21,8 +21,11 @@ Rules for working safely and usefully in this repo.
 
 - REST paths live under `/api/v1` on each service (`server.servlet.context-path=/api/v1`).
 - Browser traffic goes through **api-gateway** only.
+- **CORS on api-gateway only** — do not add `CorsFilter` to microservices; duplicate headers break browser `fetch`.
 - JWT: issued by `auth-service`, validated via `libs/common-security` on protected routes.
 - Each service owns its **Flyway** migrations — never put DDL in `database/init/` (init creates DBs only).
+- **Never edit an applied migration** (`V1__`, `V2__`, …). If schema or seed data must change, add the next versioned file (`V3__`, `V4__`, …) with `UPDATE`/`ALTER` as needed. Editing shipped migrations breaks Flyway checksums on existing databases.
+- **Never delete a committed migration file** — even if a later version supersedes it. Flyway history on teammate machines may still reference it.
 - Database-per-service: `artwork_db`, `commission_db`, `auth_db` — do not share tables across services.
 
 ## Frontend rules
@@ -30,7 +33,7 @@ Rules for working safely and usefully in this repo.
 - All API calls use `src/lib/api.ts` (extend it; do not scatter `fetch` URLs).
 - Base URL from `NEXT_PUBLIC_API_URL` — default gateway `:8082`.
 - Mock types (`types/artwork.ts`) ≠ API DTOs (`types/index.ts`) — use a mapper layer.
-- Shop and portfolio share artwork data; filter in UI (available vs all).
+- Shop and portfolio use the same artwork service with different `listing` query params — not a shared catalog filter.
 - Admin routes `/admin/*` were removed during migration — build fresh when auth + APIs are ready.
 - Images: local `public/` for mock; production uses Azure Blob URLs (`next.config.js` `remotePatterns`).
 
@@ -62,4 +65,4 @@ Rules for working safely and usefully in this repo.
 | Monolith merge of services | Microservices are intentional |
 | `git commit --amend` on pushed commits | Team rule |
 | Editing `.idea/` for shared workflow | Use committed `.run/` + README |
-| Python scripts in repo | One-off scripts belong in PM workspace `tools/` |
+| Editing or deleting existing Flyway `V*.sql` files | Breaks checksums / history — add `V{n+1}__*.sql` instead; never remove old files |

@@ -38,6 +38,10 @@ Configured in `apps/api-gateway/src/main/resources/application.properties`:
 
 Gateway health (not proxied): `GET /actuator/health` on `:8082`.
 
+## CORS (local dev)
+
+Browser CORS is configured **only on api-gateway** (`apps/api-gateway`). Microservices (`:8080`–`:8083`) are internal — no `CorsFilter`. Frontend calls gateway via `NEXT_PUBLIC_API_URL`.
+
 ## Authentication (ADR-001)
 
 - **Choice:** Custom JWT (not Entra ID for MVP).

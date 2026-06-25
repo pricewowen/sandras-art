@@ -29,7 +29,7 @@ Public base URL: `http://localhost:8082/api/v1`
 | `/api/v1/auth/**` | `AUTH_SERVICE_URL` (default `http://localhost:8083`) |
 | `/api/v1/health` | artwork-service health |
 
-CORS is configured on the gateway for `http://localhost:3000`. The frontend uses `NEXT_PUBLIC_API_URL=http://localhost:8082/api/v1`.
+CORS is configured **only on the api-gateway** for local dev (`localhost` / `127.0.0.1` on port 3000). Microservices do not set CORS — browser traffic must use the gateway. The frontend uses `NEXT_PUBLIC_API_URL=http://localhost:8082/api/v1`.
 
 ## Resources
 

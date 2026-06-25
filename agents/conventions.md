@@ -29,7 +29,7 @@ Example: `PROJ-70 Update Postman collection for commission endpoints`
 - Package root: `com.sandrasart.<servicename>`.
 - Layers: `controller` → `service` → `repository` → `entity` / `dto`.
 - Responses: `ApiResponse<T>` wrapper (per service).
-- Migrations: `src/main/resources/db/migration/V*.sql` only in owning service.
+- Migrations: `src/main/resources/db/migration/V*.sql` only in owning service. **Never modify or delete a migration that has already been committed or applied** — add a new `V{n+1}__*.sql` instead.
 
 ## TypeScript (frontend)
 

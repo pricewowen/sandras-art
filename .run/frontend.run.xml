@@ -6,7 +6,9 @@
       <script value="dev" />
     </scripts>
     <node-interpreter value="project" />
-    <envs />
+    <envs>
+      <env name="NEXT_PUBLIC_API_URL" value="http://localhost:8082/api/v1" />
+    </envs>
     <method v="2" />
   </configuration>
 </component>

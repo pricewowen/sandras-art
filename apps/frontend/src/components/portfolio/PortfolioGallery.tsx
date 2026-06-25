@@ -3,36 +3,56 @@
 import ArtworkGrid from '@/components/portfolio/ArtworkGrid'
 import Pagination from '@/components/portfolio/Pagination'
 import FilterPills from '@/components/ui/FilterPills'
-import { artworks as allArtworks } from '@/lib/data/artworks'
-import type { PortfolioFilter } from '@/types/artwork'
+import { getArtworks } from '@/lib/api'
+import { mapArtworksToUi } from '@/lib/mappers/artwork'
+import type { Artwork, PortfolioFilter } from '@/types/artwork'
 import Link from 'next/link'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 const PAGE_SIZE = 4
-
-function filterArtworks(filter: PortfolioFilter) {
-  if (filter === 'All') return allArtworks
-  return allArtworks.filter((artwork) => artwork.category === filter)
-}
 
 export default function PortfolioGallery() {
   const [filter, setFilter] = useState<PortfolioFilter>('All')
   const [page, setPage] = useState(1)
-  const [loading, setLoading] = useState(false)
-
-  const filtered = useMemo(() => filterArtworks(filter), [filter])
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
-  const currentPage = Math.min(page, totalPages)
-  const pageItems = useMemo(
-    () => filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE),
-    [filtered, currentPage]
-  )
+  const [artworks, setArtworks] = useState<Artwork[]>([])
+  const [totalPages, setTotalPages] = useState(1)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [retryCount, setRetryCount] = useState(0)
 
   useEffect(() => {
-    setLoading(true)
-    const timer = window.setTimeout(() => setLoading(false), 300)
-    return () => window.clearTimeout(timer)
-  }, [filter, currentPage])
+    let cancelled = false
+
+    async function load() {
+      setLoading(true)
+      setError(null)
+
+      try {
+        const res = await getArtworks(filter, page - 1, PAGE_SIZE, 'portfolio')
+        if (cancelled) return
+        setArtworks(mapArtworksToUi(res.data.items))
+        setTotalPages(Math.max(1, res.data.totalPages))
+      } catch {
+        if (!cancelled) {
+          setArtworks([])
+          setError("Couldn't load portfolio. Check that the API is running.")
+        }
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+
+    void load().catch(() => {
+      if (!cancelled) {
+        setArtworks([])
+        setError("Couldn't load portfolio. Check that the API is running.")
+        setLoading(false)
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [filter, page, retryCount])
 
   function handleFilterChange(next: PortfolioFilter) {
     setFilter(next)
@@ -57,7 +77,18 @@ export default function PortfolioGallery() {
             </li>
           ))}
         </ul>
-      ) : filtered.length === 0 ? (
+      ) : error ? (
+        <div className="mt-12" role="alert">
+          <p className="font-display text-xl">{error}</p>
+          <button
+            type="button"
+            className="mt-6 inline-flex min-h-[44px] items-center font-semibold underline underline-offset-2"
+            onClick={() => setRetryCount((count) => count + 1)}
+          >
+            Try again
+          </button>
+        </div>
+      ) : artworks.length === 0 ? (
         <div className="mt-12">
           <p className="font-display text-xl">No pieces in this category yet.</p>
           <p className="mt-2 max-w-md text-base">
@@ -73,13 +104,9 @@ export default function PortfolioGallery() {
       ) : (
         <>
           <div className="mt-8">
-            <ArtworkGrid artworks={pageItems} />
+            <ArtworkGrid artworks={artworks} />
           </div>
-          <Pagination
-            page={currentPage}
-            totalPages={totalPages}
-            onPageChange={setPage}
-          />
+          <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
         </>
       )}
     </>

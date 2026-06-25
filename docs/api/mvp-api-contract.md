@@ -82,7 +82,9 @@ Token expiry: 24 hours. Secrets stored in Azure Key Vault.
 
 | Param | Description |
 |---|---|
-| `category` | Filter by category |
+| `category` | Filter by category (`wall-art`, `table`, …) |
+| `listing` | Filter by channel: `portfolio` or `shop` |
+| `shopStatus` | Filter shop inventory: `available` or `sold` (use with `listing=shop`) |
 | `medium` | Filter by medium (e.g. Acrylic, Walnut) |
 | `page` | Page number |
 | `limit` | Items per page |

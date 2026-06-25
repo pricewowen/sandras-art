@@ -11,6 +11,7 @@ AI assistants: **start at [`agents/README.md`](agents/README.md)** for onboardin
 - **Frontend:** public UI is mostly **mock data**; check [`agents/implementation-status.md`](agents/implementation-status.md) before assuming APIs are wired
 - **Secrets:** never commit `.env` files
 - **Scope:** minimal diffs; do not commit unless the user asks
+- **Flyway:** never edit or delete existing `V*.sql` migrations — add a new versioned file for any schema or seed change
 
 ## Quick links
 

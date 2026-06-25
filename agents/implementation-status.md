@@ -9,7 +9,8 @@ Use this before saying a feature "works end-to-end."
 | Feature | UI | API helper | Wired to backend |
 |---------|----|------------|------------------|
 | Home, about, contact | Done | — | N/A (static/mock) |
-| Portfolio / shop galleries | Done | `getArtworks()` | **No** — mock `lib/data/artworks.ts` |
+| Portfolio gallery (`/portfolio`) | Done | `getArtworks()` | **Yes** — via gateway + `lib/mappers/artwork.ts` |
+| Shop gallery (`/shop`) | Done | `getArtworks()` | **Yes** — `listing=shop`, `shopStatus=available` |
 | Artwork detail pages | Done | — | **No** |
 | Commission form | Done | `submitCommission()` | **No** — mock delay |
 | Sign-in | Done | `login()` | **No** — shows demo message |
@@ -20,7 +21,7 @@ Use this before saying a feature "works end-to-end."
 
 1. Commission form (quick win)
 2. Admin JWT + route guard
-3. Artworks list/detail (needs `lib/mappers/artwork.ts`)
+3. Artwork detail pages (mapper exists; portfolio + shop lists wired)
 4. Admin CMS (depends on backend CRUD + auth)
 
 ## Backend APIs
@@ -56,7 +57,7 @@ Use this before saying a feature "works end-to-end."
 |------------------------------|-------------------------|
 | `id: string` | `id: number` |
 | `category: 'Wall Art'` | `category: 'wall-art'` |
-| `image: string` (local path) | `images?: ArtworkImage[]` (Blob URLs) |
-| `status: 'Available' \| 'Sold'` | Derive from API fields |
+| `image: string` (local path) | `images?: ArtworkImage[]` (local paths or Blob URLs) |
+| `status: 'Available' \| 'Sold'` | Derive from API fields (portfolio defaults to Available) |
 
-Do not change every component — add a mapper and keep mock data as optional dev fallback.
+Mapper: `src/lib/mappers/artwork.ts`. Portfolio uses API; shop/home still use mock data.
