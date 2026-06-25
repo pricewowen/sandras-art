@@ -1,7 +1,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import MediaHoverExplore from '@/components/ui/MediaHoverExplore'
-import { formatPrice } from '@/lib/data/artworks'
+import { formatPrice } from '@/lib/formatPrice'
 import type { Artwork } from '@/types/artwork'
 
 interface ArtworkCardProps {

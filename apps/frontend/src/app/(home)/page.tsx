@@ -1,12 +1,9 @@
 import VideoHero from '@/components/home/VideoHero'
 import HomeHero from '@/components/home/HomeHero'
 import FeatureRow from '@/components/home/FeatureRow'
-import CollectionSection from '@/components/home/CollectionSection'
+import AvailableNowSection from '@/components/home/AvailableNowSection'
 import CategoryCollections from '@/components/home/CategoryCollections'
 import InstagramFeed from '@/components/home/InstagramFeed'
-import { getNewestAvailable } from '@/lib/data/artworks'
-
-const availableArtworks = getNewestAvailable(10)
 
 export default function HomePage() {
   return (
@@ -42,7 +39,7 @@ export default function HomePage() {
         </p>
       </FeatureRow>
 
-      <CollectionSection band="light" title="Available Now" artworks={availableArtworks} />
+      <AvailableNowSection />
 
       <FeatureRow
         band="dark"

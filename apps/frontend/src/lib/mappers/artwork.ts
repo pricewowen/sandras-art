@@ -1,8 +1,10 @@
 import type { Artwork as ApiArtwork } from '@/types'
 import type { Artwork as UiArtwork, ArtworkCategory, ArtworkStatus } from '@/types/artwork'
 
-const PORTFOLIO_PLACEHOLDER = '/images/portfolio/boreal-wall-panel.png'
-const SHOP_PLACEHOLDER = '/images/shop/amber-grove-panel.png'
+const PORTFOLIO_PLACEHOLDER =
+  'https://sandraartdevstorage.blob.core.windows.net/artworks/portfolio.png'
+const SHOP_PLACEHOLDER =
+  'https://sandraartdevstorage.blob.core.windows.net/artworks/shop.png'
 
 function mapCategory(category: ApiArtwork['category']): ArtworkCategory {
   if (category === 'table') return 'Tables'
@@ -24,6 +26,9 @@ function placeholderFor(api: ApiArtwork): string {
 }
 
 export function mapArtworkToUi(api: ApiArtwork): UiArtwork {
+  const placeholder = placeholderFor(api)
+  const imageUrls = api.images?.map((img) => img.imageUrl).filter(Boolean) ?? []
+
   return {
     id: String(api.id),
     title: api.title,
@@ -32,7 +37,9 @@ export function mapArtworkToUi(api: ApiArtwork): UiArtwork {
     medium: api.medium,
     price: api.price,
     status: mapStatus(api),
-    image: api.images?.[0]?.imageUrl ?? placeholderFor(api),
+    image: imageUrls[0] ?? placeholder,
+    images: imageUrls.length > 0 ? imageUrls : [placeholder],
+    listingType: api.listingType ?? 'portfolio',
     description: api.description ?? '',
     listedAt: mapListedAt(api.dateCreated),
   }

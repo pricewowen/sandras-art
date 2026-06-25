@@ -46,6 +46,20 @@ export async function getArtworks(
   return res.json()
 }
 
+export async function getArtworkById(id: string): Promise<Artwork | null> {
+  const res = await fetch(`${BASE}/artworks/${encodeURIComponent(id)}`, {
+    cache: 'no-store',
+    credentials: 'omit',
+    mode: 'cors',
+  })
+
+  if (res.status === 404) return null
+  if (!res.ok) throw new Error('Failed to fetch artwork')
+
+  const json: ApiResponse<Artwork> = await res.json()
+  return json.data
+}
+
 export async function submitCommission(data: CommissionRequest) {
   const res = await fetch(`${BASE}/commissions`, {
     method: 'POST',
