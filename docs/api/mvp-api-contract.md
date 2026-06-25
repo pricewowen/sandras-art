@@ -3,7 +3,7 @@
 **Project:** Capstone Project - Sandra's Art (PROJ-3)  
 **Epic:** Discovery, Architecture & API Planning  
 **Author:** Shiyun Li  
-**Version:** 1.3.0  
+**Version:** 1.5.0  
 **Stack:** Spring Boot 3.5 · Java 21 · PostgreSQL · Flyway · Azure Blob Storage  
 **Sprint:** PROJ Sprint 1 · 2026-05-22 → 2026-06-05  
 
@@ -15,6 +15,7 @@
 > |---|---|---|
 > | ERD finalization | Jasmeen | Request/response field names |
 > | Blob storage (Azure) | Nikitha | `POST /artworks` image upload |
+> | Payment ADR + Helcim stub (S4) | Shiyun | `POST /artworks/:id/checkout`, `POST /commissions/:id/payment` — PROJ-236 |
 
 ---
 
@@ -46,6 +47,9 @@ JWT confirmed (ADR-001). Protected routes require:
 Authorization: Bearer <JWT_TOKEN>
 ```
 
+- **Issuance:** `auth-service` signs tokens via `libs/common-security` on `POST /auth/login`.
+- **Validation:** API gateway rejects invalid or missing tokens on protected routes; `artwork-service` and `commission-service` also validate via the shared library on admin endpoints.
+
 Token expiry: 24 hours. Secrets stored in Azure Key Vault.
 
 ---
@@ -58,8 +62,8 @@ Token expiry: 24 hours. Secrets stored in Azure Key Vault.
 |---|---|---|---|
 | POST | `/auth/login` | Public | Admin login, returns JWT token |
 | POST | `/auth/logout` | Protected | Logout, invalidates token |
-| POST | `/auth/register` | Public | Customer registration |
-| POST | `/auth/customer/login` | Public | Customer login |
+| POST | `/auth/register` | Public | Customer registration — **out of MVP scope** |
+| POST | `/auth/customer/login` | Public | Customer login — **out of MVP scope** |
 
 ---
 
@@ -72,6 +76,7 @@ Token expiry: 24 hours. Secrets stored in Azure Key Vault.
 | POST | `/artworks` | Protected (Admin) | Upload new artwork + images to Azure Blob |
 | PUT | `/artworks/:id` | Protected (Admin) | Update artwork details |
 | DELETE | `/artworks/:id` | Protected (Admin) | Delete artwork and Blob images |
+| POST | `/artworks/:id/checkout` | Public | Initiate Helcim checkout for shop purchase — **planned S4** (PROJ-325) |
 
 **GET `/artworks` — Query Parameters**
 
@@ -101,6 +106,7 @@ Token expiry: 24 hours. Secrets stored in Azure Key Vault.
 | GET | `/commissions` | Protected (Admin) | Get all commission requests |
 | GET | `/commissions/:id` | Protected (Admin) | Get single commission detail |
 | PUT | `/commissions/:id/status` | Protected (Admin) | Update commission status |
+| POST | `/commissions/:id/payment` | Public | Initiate Helcim deposit after admin accepts — **planned S4** (PROJ-328) |
 
 ---
 
@@ -112,12 +118,14 @@ Token expiry: 24 hours. Secrets stored in Azure Key Vault.
 
 ---
 
-### 6. Users (Customers)
+### 6. Users (Customers) — *out of MVP scope*
+
+Guest commissions do not require customer accounts. Endpoints retained for future scope only.
 
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
-| GET | `/users/:id` | Protected (Admin) | Get customer profile |
-| GET | `/users` | Protected (Admin) | List all customers |
+| GET | `/users/:id` | Protected (Admin) | Get customer profile — **deferred** |
+| GET | `/users` | Protected (Admin) | List all customers — **deferred** |
 
 ---
 
@@ -261,4 +269,4 @@ See `docs/architecture/adr-auth.md` for full decision record.
 
 ---
 
-*Document version: 1.3.0 · Last updated: 2026-06-15 · Author: Shiyun Li*
+*Document version: 1.5.0 · Last updated: 2026-06-23 · Author: Shiyun Li*
