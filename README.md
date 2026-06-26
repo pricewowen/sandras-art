@@ -133,8 +133,8 @@ sandras-art/
 ```bash
 git clone https://github.com/pricewowen/sandras-art.git
 cd sandras-art
-git checkout develop
-git pull origin develop
+git checkout microservices
+git pull origin microservices
 ```
 
 ---
@@ -152,8 +152,8 @@ git pull origin develop
 
 1. Make sure you are on the `develop` branch:
 ```bash
-git checkout develop
-git pull origin develop
+git checkout microservices
+git pull origin microservices
 ```
 
 2. Navigate to the frontend folder:
@@ -298,15 +298,15 @@ PROJ-### Brief description
 ## Example Workflow
 
 ```bash
-git checkout develop
-git pull origin develop
+git checkout microservices
+git pull origin microservices
 
-git checkout -b feature/PROJ-48-readme-links
+git checkout microservices
 
 git add .
 git commit -m "PROJ-48 Add project overview and doc links to README"
 
-git push -u origin feature/PROJ-48-readme-links
+git push origin microservices
 ```
 
 ### Rules
