@@ -150,6 +150,37 @@ Guest commission form submissions. Owned by commission-service.
 
 ---
 
+## `customer_reviews` (Sprint 5 — PROJ-367)
+
+**Service:** artwork-service · **Database:** `artwork_db`
+
+Customer-submitted reviews for the public About page. **Only registered customers** (`CUSTOMER` role) may create a row via `POST /api/v1/reviews`. One review per **commission** or **shop purchase** (not one total per customer).
+
+| Column | Type | Notes |
+|--------|------|--------|
+| `id` | UUID | PK |
+| `customer_id` | UUID | NOT NULL — auth-service user id |
+| `review_type` | VARCHAR(20) | NOT NULL — `COMMISSION` or `SHOP` |
+| `commission_id` | BIGINT | NULL — FK when reviewing a commission |
+| `artwork_id` | BIGINT | NULL — FK when reviewing a shop purchase |
+| `rating` | SMALLINT | NOT NULL, CHECK 1–5 |
+| `review_text` | TEXT | NOT NULL |
+| `status` | VARCHAR(20) | DEFAULT `'pending'` — `pending`, `published`, `rejected` |
+| `created_at` | TIMESTAMP | NOT NULL |
+| `updated_at` | TIMESTAMP | NOT NULL |
+
+**Constraints:** Exactly one of `commission_id` or `artwork_id` set. UNIQUE (`customer_id`, `commission_id`) and UNIQUE (`customer_id`, `artwork_id`).
+
+**Eligibility:** Customer must own an **Accepted** (or completed) commission linked to their account, or have completed checkout for the shop artwork.
+
+**Public API display:** `GET /api/v1/reviews` returns only `published` rows. `reviewerDisplayName` is **`{firstName} {lastNameInitial}.`** (e.g. `Jordan M.`) — never full last name or email. Includes `reviewType` and optional `subjectLabel`.
+
+**AI (PROJ-371):** **Only AI feature** — reads submitted review text and blocks or holds reviews with **offensive language**, **spam**, **irrelevant/off-topic** content, or **low quality** before they appear on the About page (Business Canvas #20).
+
+**UI (PROJ-369/370):** Submit from commission history or shop detail; About **table** — Reviewer, Rating, Date, Review, Type.
+
+---
+
 ## Commission form field mapping (wireframe + RFP → API)
 
 Used by **PROJ-61** (frontend) and **PROJ-71** (commission-service POST). MVP stores flat fields on the request record (guest submit — no `users` row required).

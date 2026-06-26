@@ -5,29 +5,29 @@
 **Course Duration:** May 4, 2026 – July 31, 2026  
 **Project:** Digital presence for Sandra Armstrong — handcrafted wood mosaic artist (Calgary)
 
-> **Team roles (effective 2026-06-18):** Owen — frontend (backend assistance); Anagha — frontend assistance, backend assistance; Shiyun — backend & architecture lead. Sprint task assignees below reflect Jira at time of planning; see [team-and-tech-stack.md](team-and-tech-stack.md) for current ownership.
+> **Team roles (effective 2026-06-18):** Owen — **frontend lead**, PM, backend assistance; Anagha — frontend assistance, backend assistance (no microservices); Shiyun — backend & architecture lead. Sprint task assignees below reflect Jira; see [team-and-tech-stack.md](team-and-tech-stack.md) for current ownership.
 
 > This document provides a lightweight internal outline of capstone phases and sprints for the team and instructor.  
 > See `docs/project/` for detailed task specs and `mvp-api-contract.md` for API documentation.
 
-**Jira sprint calendar (source of truth for task dates):** four **2-week** sprints, each starting when the prior sprint ends:
+**Jira sprint calendar (source of truth for task dates):** five chained sprints (Sprint 2 is **3 weeks**; Sprints 3–4 are **2 weeks** each; Sprint 5 runs **Jul 24–31**):
 
 | Sprint | Dates |
 |--------|-------|
 | Sprint 1 | May 22 – Jun 5, 2026 |
-| Sprint 2 | Jun 5 – Jun 19, 2026 |
-| Sprint 3 | Jun 19 – Jul 3, 2026 |
-| Sprint 4 *(final Jira sprint)* | Jul 3 – Jul 17, 2026 |
+| Sprint 2 | Jun 5 – Jun 26 |
+| Sprint 3 | Jun 26 – Jul 10 |
+| Sprint 4 | Jul 10 – Jul 24 |
+| **Sprint 5** *(final)* | **Jul 24 – Jul 31** |
 
-**Course presentations & submission** *(outside sprint boundaries — track in Meeting-Notes or ad-hoc Jira)*:
+**Course presentations & submission:**
 
-| Milestone | Date | Notes |
-|-----------|------|-------|
-| **Design review presentation** | **Jun 19, 2026** | Aligns with Sprint 2 close (PROJ-58 demo / checkpoint) |
-| **Technical review presentation** | **TBD** *(confirm with instructor)* | After Sprint 3 build; **not** a Sprint 4 scope extension |
-| **Final submission deadline** | **Jul 31, 2026** | All course deliverables due |
-
-**Post-sprint window (after Sprint 4 closes):** Jul 17 – Jul 31 — technical review (if scheduled), presentation polish, and final submission. **Do not extend Sprint 4 Jira dates to Jul 31.**
+| Milestone | Date | Sprint |
+|-----------|------|--------|
+| **Design review presentation** | **Jun 26, 2026** | Sprint 2 (PROJ-58) |
+| **Sprint 4 production demo** | **Jul 24, 2026** | Sprint 4 (PROJ-247) |
+| **Technical review presentation** | **Jul 28–31, 2026** *(confirm with instructor)* | Sprint 5 (PROJ-395) |
+| **Final submission deadline** | **Jul 31, 2026** | Sprint 5 (PROJ-395) |
 
 ---
 
@@ -42,9 +42,9 @@ Establish a professional, visually compelling digital presence that showcases Sa
 | Phase | Period | Focus |
 |---|---|---|
 | **Phase 1 — Discovery** | May 22 – Jun 5 | Architecture, planning, contracts, infrastructure setup *(Sprint 1)* |
-| **Phase 2 — Core Build** | Jun 5 – Jun 19 | Backend API, frontend UI, database, image storage *(Sprint 2)* |
-| **Phase 3 — Integration** | Jun 19 – Jul 17 | Admin panel, RFP features, SEO, social, branding *(Sprints 3–4)* |
-| **Phase 4 — Polish & Deploy** | Jul 3 – Jul 31 | Production deployment, QA, handover *(Sprint 4 Jul 3–17)*; post-sprint presentations + **final submission Jul 31** |
+| **Phase 2 — Core Build** | Jun 5 – Jun 26 | Backend API, frontend UI, database, image storage *(Sprint 2)* |
+| **Phase 3 — Integration** | Jun 26 – Jul 24 | Admin panel, production deploy, RFP public site *(Sprints 3–4)* |
+| **Phase 4 — Accounts, reviews & handover** | Jul 24 – Jul 31 | Customer accounts, **customer reviews (commissions + shop) + AI moderation**, presentations, **final submission** *(Sprint 5)* |
 
 ---
 
@@ -101,7 +101,7 @@ Goal: Define architecture, establish team norms, set up infrastructure, and prod
 
 Goal: Implement all MVP features — artwork CRUD, commission form, admin auth, image upload, and portfolio frontend.
 
-### Sprint 2 · Jun 5 – Jun 19 *(PROJ-57 – PROJ-131)*
+### Sprint 2 · Jun 5 – Jun 26 *(PROJ-57 – PROJ-131)*
 
 **Backend — Artwork API**
 
@@ -140,102 +140,114 @@ Goal: Implement all MVP features — artwork CRUD, commission form, admin auth, 
 | Postman / contract Sprint 2 | PROJ-70 | Owen | Collection updated |
 | Integration tests | PROJ-73 | Jasmeen | API tests in CI |
 
-**Milestone check — end of Sprint 2 (Jun 19) — design review presentation:**
-- [ ] **Design review presentation** delivered Jun 19 (PROJ-58)
+**Milestone check — end of Sprint 2 (Jun 26) — design review presentation:**
+- [ ] **Design review presentation** delivered Jun 26 (PROJ-58)
 - [ ] All MVP API endpoints implemented and Postman-tested (PROJ-70)
 - [ ] Frontend portfolio, detail, commission form, service clarity wired (PROJ-60–61, 63)
 - [ ] Admin login + read-only commission list (PROJ-62, 63)
 
-### Sprint 3 · Jun 19 – Jul 3 *(PROJ-132–241)*
+### Sprint 3 · Jun 26 – Jul 10 *(PROJ-132–241)*
 
 **Admin Panel & Content Management**
 
 | Task | PROJ | Owner | Deliverable |
 |---|---|---|---|
-| Admin dashboard + Manage Portfolio list | PROJ-140 | Anagha | Filter, +Add, edit/delete per wireframe |
-| Add Piece / edit / delete artwork UI | PROJ-143 | Anagha | Admin CRUD in UI |
-| Commission inbox + reply / accept / reject | PROJ-152 | Anagha | Admin review UI |
+| Admin dashboard + Manage Portfolio list | PROJ-140 | Owen | Filter, +Add, edit/delete per wireframe |
+| Add Piece / edit / delete artwork UI | PROJ-143 | Owen | Admin CRUD in UI |
+| Commission inbox + reply / accept / reject | PROJ-152 | Owen | Admin review UI |
 | Commission reply, status, customer email API | PROJ-155 | Shiyun | Backend + email on reply |
 | Admin notification on new request | PROJ-164 | Shiyun | Email to Sandra on submit |
 | auth-service extraction | PROJ-161 | Shiyun / Nikitha | **Done on `develop`** — `apps/auth-service` + `libs/common-security` |
 | Service layers | PROJ-158 | Shiyun | Spring service layer |
-| Multipart upload hardening | PROJ-176 | Owen | Admin upload edge cases |
+| Multipart upload hardening | PROJ-176 | Anagha | Admin upload edge cases |
 | Dev/staging redeploy + admin demo | PROJ-197 | Nikitha | Admin flows on Azure |
-| Postman admin flows | PROJ-173 | Owen | Collection updated |
-| **Public artwork pricing on portfolio** | PROJ-218 | Anagha | Client: pricing public |
-| **Super admin role + user management** | PROJ-227 | Shiyun / Anagha | ADMIN vs SUPER_ADMIN |
-| **AI-assisted commission review (API + UI)** | PROJ-221 | Shiyun / Anagha | Automated review assist |
+| Postman admin flows | PROJ-173 | Shiyun | Collection updated |
+| **Public artwork pricing on portfolio** | PROJ-218 | Anagha | Client: pricing public (misc UI) |
+| **Super admin role + user management** | PROJ-227 | Shiyun | ADMIN vs SUPER_ADMIN; UI PROJ-224 → Anagha |
 | **Payment ADR + Helcim-ready stub** | PROJ-236 | Shiyun | Future Helcim; fees to client |
 | **Client doc: custom admin + commission storage** | PROJ-215 | Owen | Erin Q&A |
 
-**Milestone check — end of Sprint 3 (Jul 3):**
+**Milestone check — end of Sprint 3 (Jul 10):**
 - [ ] Manage Portfolio list + Add/Edit/Delete artwork in admin UI (PROJ-140, PROJ-143, PROJ-146, PROJ-149)
 - [ ] Commission inbox with reply, Accept, Reject; customer receives reply email (PROJ-152, PROJ-155)
-- [ ] **AI review suggestions** in inbox; Sandra edits before send (PROJ-221, PROJ-233)
 - [ ] **Super admin** can manage admin users (PROJ-227, PROJ-230, PROJ-224)
 
 ---
 
 ## Phase 3 — Integration & Content
-**June 19 – July 17, 2026** *(Sprints 3–4)*
+**June 26 – July 24, 2026** *(Sprints 3–4)*
 
 Goal: Complete admin panel, RFP public-site requirements, SEO, branding, social media, and mobile polish.
 
-### Sprint 4 · Jul 3 – Jul 17 *(PROJ-242–363)*
+### Sprint 4 · Jul 10 – Jul 24 *(PROJ-242–420 features)*
 
-**RFP, production, social & handover**
+**RFP, production, customer accounts & reviews — feature build only**
 
-| Task | PROJ | Owner | RFP / deliverable |
+| Task | PROJ | Owner | Deliverable |
 |---|---|---|---|
-| Home page hero section | PROJ-280 | Anagha | Branding & Visual Identity (#9) |
-| About page — artist, process, clients | PROJ-271 | Anagha | Trust Signals (#5) |
-| Artist statement + testimonials *(extends About)* | PROJ-277 | Anagha | Trust Signals (#5) |
-| Contact page | PROJ-274 | Anagha | Site map / client contact |
-| Mobile-first responsive polish | PROJ-283 | Anagha | Mobile-First Design (#6) |
-| Fast-loading image optimisation | PROJ-355 | Nikitha | Mobile-First Design (#6) |
+| Home page hero section | PROJ-280 | Owen | Branding & Visual Identity (#9) |
+| About page — artist, process, clients | PROJ-271 | Owen | Trust Signals (#5) |
+| Artist statement on About | PROJ-277 | Anagha | Trust Signals (#5) |
+| Contact page | PROJ-274 | Owen | Site map / client contact |
+| Mobile-first responsive polish | PROJ-283 | Owen | Mobile-First Design (#6) |
 | SEO meta tags + sitemap | PROJ-286 | Anagha / Shiyun | Search Visibility (#1) |
-| Google Business Profile setup + maintenance notes | PROJ-250 | Owen | Search Visibility (#1) |
+| Google Business Profile setup | PROJ-250 | Owen | Search Visibility (#1) |
 | Instagram account + footer social links | PROJ-298 | Anagha | Social Media Integration (#8) |
 | Instagram feed on home page | PROJ-301 | Jasmeen | Social Media Integration (#8) |
-| Instagram posting guidance for Sandra | PROJ-259 | Owen | Social Media Integration (#8) |
-| Logo / wordmark + site-wide colour palette | PROJ-289 | Anagha | Branding & Visual Identity (#9) |
-| **Branding recommendations for Sandra** | PROJ-292 | Anagha | Client has no branding yet |
-| **Helcim payment checkout (available pieces)** | PROJ-325 | Shiyun | Online payments option |
-| **Pay online UI on artwork detail** | PROJ-295 | Anagha | Helcim checkout |
-| **Commission deposit on accept** | PROJ-328 | Shiyun | Payments after inquiry |
-| **Custom domain + DNS** | PROJ-361 | Nikitha | Client requested domain setup |
-| **Payments + AI review handover guides** | PROJ-265, PROJ-268 | Owen | Client maintenance docs |
+| Helcim payment checkout | PROJ-325 | Shiyun | Online payments |
+| Pay online UI on artwork detail | PROJ-295 | Owen | Helcim checkout |
 | Production Azure + Blob/CDN + CI/CD | PROJ-349 | Nikitha | App live on Azure |
 | Production PostgreSQL | PROJ-331 | Jasmeen | DB migrated to production |
-| End-to-end QA on production | PROJ-334 | Jasmeen | QA sign-off checklist |
-| Admin + site maintenance guide for Sandra | PROJ-253 | Owen | Portfolio/commissions in admin; **About/Home/Contact = dev team** |
+| **Customer register + login** | PROJ-364–366 | Shiyun / Owen | Customer accounts |
+| **Customer reviews + AI moderation** | PROJ-368–371 | Shiyun | Business Canvas #20 |
+| **Reviews table on About** | PROJ-370 | Owen | Trust signals |
+| **Commission history** | PROJ-373 | Owen | Customer account |
 | Production content load with client | PROJ-262 | Owen | Portfolio with initial content |
-| Final Postman Collection export | PROJ-310 | Shiyun | API handover |
-| README and docs finalised | PROJ-319 | Shiyun | Repo docs complete |
-| Sprint demo + Sandra walkthrough | PROJ-247 | Owen | Client handover |
-| Course presentation prep *(draft in Sprint 4; deliver post-sprint)* | PROJ-256 | Team | Technical review + **Jul 31** final submission |
 
-**Milestone check — end of Sprint 4 (Jul 17):**
-- [ ] All RFP requirements addressed
-- [ ] Mobile experience verified on real devices
-- [ ] SEO structure reviewed
-- [ ] Social media linked from site; **Instagram feed visible on home page**
-- [ ] Production site live; Sandra admin walkthrough complete
-- [ ] Handover doc states what Sandra can edit in admin vs. what requires a dev deploy (PROJ-253)
-- [ ] **Online payments** documented; Helcim sandbox demo or signed deferral (PROJ-265)
-- [ ] **Custom domain** configured or DNS handoff complete (PROJ-361)
+*Sprint 5 (Jul 24–31):* **handover docs**, Sandra walkthrough, presentations, **Jul 31 submission** — see [Jira_Sprint5_Instructions.md](../../../../agent/Jira_Sprint5_Instructions.md)
+
+**Milestone check — end of Sprint 4 (Jul 24):**
+- [ ] All RFP requirements addressed on production
+- [ ] **Customer auth + reviews + AI** live on production
+- [ ] Production site live; all features verified internally
+- [ ] **No handover docs yet** — Sprint 5
 
 ---
 
-## Post-sprint — course deliverables
-**July 17 – July 31, 2026**
+### Sprint 5 · Jul 24 – Jul 31 *(handover & submission)*
 
-After Sprint 4 closes **Jul 17**, the team completes instructor/course requirements by **Jul 31**:
+**Client handover, QA sign-off, presentations, Jul 31 submission**
+
+| Task | PROJ | Owner | Deliverable |
+|---|---|---|---|
+| Admin guide for Sandra | PROJ-253 | Owen | Portfolio/commissions; can/cannot edit |
+| Payments handover guide | PROJ-265 | Owen | Helcim + fee policy |
+| Instagram posting guidance | PROJ-259 | Owen | Social maintenance |
+| Customer accounts + reviews guide | PROJ-398 | Owen | Sign-up + reviews + AI |
+| Production support guide | PROJ-268 | Owen | Escalation paths |
+| **Sandra walkthrough on production** | PROJ-247 | Owen | Client handover |
+| Production QA sign-off (all flows) | PROJ-397 | Jasmeen | QA appendix |
+| Final Postman + README | PROJ-310, 319 | Shiyun | API handover |
+| Technical review + **Jul 31 submission** | PROJ-395, 412, 415, 418 | Team | Course deliverables |
+
+**Milestone check — final (Jul 31):**
+- [ ] Website live and publicly accessible
+- [ ] Sandra can use admin **and** customer flows independently
+- [ ] **Handover package** delivered to Erin/Sandra
+- [ ] **Technical review presentation** completed
+- [ ] All course deliverables submitted by **Jul 31**
+
+---
+
+## Sprint 5 — handover, walkthrough & submission
+**July 24 – July 31, 2026**
+
+After Sprint 4 closes **Jul 24** (all features on production), the team delivers handover docs, Sandra walkthrough, and course submission by **Jul 31**:
 
 | Task | When | Owner | Deliverable |
 |---|---|---|---|
 | **Technical review presentation** | TBD *(confirm with instructor)* | Full team | Architecture + implementation demo |
-| Presentation polish + rehearsal | Jul 17 – Jul 31 | Full team | Slide deck + live demo ready |
+| Presentation polish + rehearsal | Jul 24 – Jul 31 | Full team | Slide deck + live demo ready |
 | **Final submission** | **Jul 31, 2026** | Full team | All course deliverables submitted |
 
 **Milestone check — final (Jul 31):**
@@ -246,10 +258,10 @@ After Sprint 4 closes **Jul 17**, the team completes instructor/course requireme
 
 ---
 
-## Phase 4 — Polish & Deploy *(Sprint 4 + post-sprint)*
-**July 3 – July 31, 2026**
+## Phase 4 — Accounts, reviews & handover *(Sprint 5)*
+**July 10 – July 31, 2026**
 
-Goal: Production deployment on Azure, final QA, client handover, and course deliverables. Production and handover work is scheduled in **Sprint 4 (Jul 3 – Jul 17)**; **technical review** (date TBD) and **final submission (Jul 31)** fall in the **post-sprint window Jul 17 – Jul 31** — not inside the Sprint 4 Jira sprint.
+Goal: Customer accounts, reviews, AI moderation, course presentations, and **final submission Jul 31** — scheduled in **Sprint 5 (Jul 24 – Jul 31)**.
 
 *(Former Sprint 5–7 breakdown is consolidated into Sprint 4 above.)*
 

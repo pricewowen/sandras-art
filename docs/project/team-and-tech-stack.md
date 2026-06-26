@@ -21,7 +21,7 @@
 | Epic | Lead |
 |------|------|
 | E1 — Client discovery & team setup | Owen |
-| E2 — Prototypes & frontend | Owen (Anagha assistance) |
+| E2 — Prototypes & frontend | **Owen** (lead; Anagha assistance) |
 | E3 — Architecture & API planning | Shiyun |
 | E4 — Database & local Postgres | Jasmeen |
 | E5 — Monorepo, CI & Azure | Nikitha |
@@ -37,9 +37,9 @@ Four **2-week** sprints; each starts when the prior sprint ends (Sprint 1 is the
 | Sprint | Dates | Focus |
 |--------|-------|-------|
 | Sprint 1 | May 22 – June 5, 2026 | Discovery, monorepo setup, prototypes, architecture docs, Azure planning |
-| Sprint 2 | June 5 – June 19, 2026 | Core build — portfolio API, commission form, JWT, Azure dev |
-| Sprint 3 | June 19 – July 3, 2026 | Admin panel — artwork CRUD UI, commission inbox |
-| Sprint 4 *(final)* | July 3 – July 17, 2026 | RFP completion, production deploy, handover |
+| Sprint 2 | June 5 – June 26, 2026 | Core build — portfolio API, commission form, JWT, Azure dev |
+| Sprint 3 | June 26 – July 10, 2026 | Admin panel — artwork CRUD UI, commission inbox |
+| Sprint 4)* | July 10 – July 24, 2026 | RFP completion, production deploy, handover |
 
 **Course submission deadline:** **July 31, 2026** *(post-sprint — technical review + final deliverables; Sprint 4 Jira sprint ends Jul 17)*.
 
@@ -47,7 +47,7 @@ Four **2-week** sprints; each starts when the prior sprint ends (Sprint 1 is the
 
 | Milestone | Date |
 |-----------|------|
-| Design review presentation | **Jun 19, 2026** *(Sprint 2 close)* |
+| Design review presentation | **Jun 26, 2026** *(Sprint 2 close)* |
 | Technical review presentation | **TBD** *(confirm with instructor)* |
 | Final submission | **Jul 31, 2026** |
 
