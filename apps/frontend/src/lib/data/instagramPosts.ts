@@ -68,7 +68,7 @@ export const instagramPosts: InstagramPost[] = [
     type: 'video',
     video: '/videos/instagram/workshop-loop.mp4',
     poster: '/images/instagram/ig-workshop-05-storage-bins.png',
-    alt: 'Workshop video — sanding in the studio',
+    alt: 'Workshop video of sanding in the studio',
     timeAgo: '2 weeks ago',
   },
   {

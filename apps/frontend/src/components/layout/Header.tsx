@@ -170,7 +170,7 @@ function HeaderLogo() {
     <Link
       href="/"
       className="header-brand shrink-0"
-      aria-label="Sandra Armstrong — Home"
+      aria-label="Sandra Armstrong home"
       aria-current={onHome ? 'page' : undefined}
     >
       <Image

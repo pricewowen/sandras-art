@@ -26,7 +26,7 @@ export default function PrivacyPage() {
           <h2 className="font-display text-xl">Information we collect</h2>
           <p>
             When you contact the studio by email, phone, or through forms on this site, we receive
-            the details you choose to share — such as your name, email address, phone number, and
+            the details you choose to share, such as your name, email address, phone number, and
             project information.
           </p>
           <p>
@@ -44,7 +44,7 @@ export default function PrivacyPage() {
 
           <h2 className="font-display text-xl">Third-party services</h2>
           <p>
-            Links to external services — such as Instagram — are governed by those platforms&apos;
+            Links to external services, such as Instagram, are governed by those platforms&apos;
             own privacy policies. Please review their terms when you leave this site.
           </p>
 

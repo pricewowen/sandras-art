@@ -35,7 +35,7 @@ export default function HomePage() {
         </p>
         <p>
           Share your vision and Sandra will guide you from wood selection through
-          final finish — each piece built one slice at a time in the studio.
+          final finish. Each piece is built one slice at a time in the studio.
         </p>
       </FeatureRow>
 
@@ -54,7 +54,7 @@ export default function HomePage() {
         imagePosition="right"
       >
         <p>
-          Sandra creates wood mosaic art from tree-ring cross-sections — wall
+          Sandra creates wood mosaic art from tree-ring cross-sections: wall
           panels, furniture inlays, and custom installations rooted in Calgary.
         </p>
         <p>

@@ -1,15 +1,24 @@
+import { homeSectionAttrs } from '@/components/home/homeBand'
 import PortfolioGallery from '@/components/portfolio/PortfolioGallery'
-import SectionHeader from '@/components/ui/SectionHeader'
+import ScrollReveal from '@/components/ui/ScrollReveal'
 
 export default function PortfolioPage() {
+  const { className: bandClass } = homeSectionAttrs('dark')
+
   return (
-    <section className="section-gap">
+    <section className={`${bandClass} portfolio-page`}>
       <div className="container-page">
-        <SectionHeader
-          titleAs="h1"
-          title="Portfolio"
-          description="A selection of past wall panels, tables, and installations — examples of Sandra's work and craft."
-        />
+        <ScrollReveal variant="fade-up">
+          <header className="portfolio-intro">
+            <p className="subheading">Selected works</p>
+            <h1 className="portfolio-intro__title font-display">Portfolio</h1>
+            <p className="portfolio-intro__lede">
+              A curated exhibition of past wall panels, tables, and installations. Each piece is
+              an archive of Sandra&apos;s craft, material study, and studio practice.
+            </p>
+          </header>
+        </ScrollReveal>
+
         <PortfolioGallery />
       </div>
     </section>

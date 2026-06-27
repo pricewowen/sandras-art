@@ -1,105 +1,191 @@
 'use client'
 
-import Image from 'next/image'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
-import { FormEvent, useState } from 'react'
+import { PasswordInput } from '@/components/ui/PasswordInput'
+import {
+  type SignInFormData,
+  type SignInFormErrors,
+  hasSignInErrors,
+  signInFieldLabels,
+  validateSignInField,
+  validateSignInForm,
+} from '@/lib/validation/signIn'
+import { FormEvent, useEffect, useRef, useState } from 'react'
+
+const initialForm: SignInFormData = {
+  email: '',
+  password: '',
+}
 
 export default function SignInForm() {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
+  const [form, setForm] = useState<SignInFormData>(initialForm)
+  const [errors, setErrors] = useState<SignInFormErrors>({})
+  const [touched, setTouched] = useState<Partial<Record<keyof SignInFormData, boolean>>>({})
+  const [submitted, setSubmitted] = useState(false)
+  const [rememberMe, setRememberMe] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [message, setMessage] = useState('')
-  const [error, setError] = useState('')
+  const [successMessage, setSuccessMessage] = useState('')
+  const summaryRef = useRef<HTMLDivElement>(null)
+
+  const errorEntries = Object.entries(errors) as [keyof SignInFormData, string][]
+  const showSummary = submitted && errorEntries.length > 0
+
+  useEffect(() => {
+    if (showSummary && summaryRef.current) {
+      summaryRef.current.focus()
+    }
+  }, [showSummary])
+
+  function updateField(key: keyof SignInFormData, value: string) {
+    setForm((previous) => ({ ...previous, [key]: value }))
+    setSuccessMessage('')
+
+    if (touched[key] || submitted) {
+      const fieldError = validateSignInField(key, value)
+      setErrors((previous) => {
+        const next = { ...previous }
+        if (fieldError) next[key] = fieldError
+        else delete next[key]
+        return next
+      })
+    }
+  }
+
+  function handleBlur(key: keyof SignInFormData) {
+    setTouched((previous) => ({ ...previous, [key]: true }))
+    const fieldError = validateSignInField(key, form[key])
+    setErrors((previous) => {
+      const next = { ...previous }
+      if (fieldError) next[key] = fieldError
+      else delete next[key]
+      return next
+    })
+  }
+
+  function focusField(key: keyof SignInFormData) {
+    const element = document.getElementById(key)
+    element?.focus()
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setError('')
-    setMessage('')
+    setSubmitted(true)
+    setSuccessMessage('')
 
-    if (!email.trim() || !password.trim()) {
-      setError('Email and password are required.')
+    const validationErrors = validateSignInForm(form)
+    if (hasSignInErrors(validationErrors)) {
+      setErrors(validationErrors)
       return
     }
 
     setLoading(true)
     await new Promise((resolve) => setTimeout(resolve, 600))
     setLoading(false)
-    setMessage('Admin area is not available in this demo.')
+    setSuccessMessage('Sign-in is not available in this demo yet.')
+    setErrors({})
+    setSubmitted(false)
   }
 
   return (
-    <div className="grid gap-0 md:grid-cols-2 md:gap-8 lg:gap-12">
-      <div className="card-border p-8 md:p-10">
-        <h1 className="font-display text-3xl">Sign in</h1>
-        <p className="mt-2 text-base">Admin access for Sandra and the team.</p>
+    <div className="sign-in-card">
+      <header className="sign-in-card__header">
+        <p className="subheading">Account</p>
+        <h1 className="sign-in-card__title font-display">Sign in</h1>
+        <p className="sign-in-card__lede">
+          Sign in to access your account.
+        </p>
+      </header>
 
-        <form onSubmit={handleSubmit} className="mt-8 space-y-6" noValidate>
+      <form onSubmit={handleSubmit} className="sign-in-form" noValidate aria-busy={loading}>
+        {showSummary ? (
+          <div
+            ref={summaryRef}
+            className="sign-in-error-summary"
+            role="alert"
+            tabIndex={-1}
+          >
+            <p className="sign-in-error-summary__title">Please fix the following:</p>
+            <ul className="sign-in-error-summary__list">
+              {errorEntries.map(([field, message]) => (
+                <li key={field}>
+                  <button
+                    type="button"
+                    className="sign-in-error-summary__link field-control"
+                    onClick={() => focusField(field)}
+                  >
+                    <span className="sign-in-error-summary__field">{signInFieldLabels[field]}:</span>{' '}
+                    {message}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
+        {successMessage ? (
+          <p className="sign-in-success" role="status" aria-live="polite">
+            {successMessage}
+          </p>
+        ) : null}
+
+        <fieldset className="sign-in-form__fields" disabled={loading}>
           <Input
+            id="email"
             name="email"
             type="email"
             label="Email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            required
+            value={form.email}
+            onChange={(event) => updateField('email', event.target.value)}
+            onBlur={() => handleBlur('email')}
+            error={errors.email}
             autoComplete="email"
+            inputMode="email"
             placeholder="you@example.com"
           />
 
-          <div className="flex flex-col gap-2">
-            <label htmlFor="password" className="text-sm font-medium">
-              Password
-            </label>
-            <div className="relative">
+          <PasswordInput
+            id="password"
+            name="password"
+            label="Password"
+            required
+            value={form.password}
+            onChange={(event) => updateField('password', event.target.value)}
+            onBlur={() => handleBlur('password')}
+            error={errors.password}
+            autoComplete="current-password"
+            placeholder="Enter your password"
+          />
+
+          <div className="sign-in-form__utilities">
+            <label className="sign-in-remember field-control">
               <input
-                id="password"
-                name="password"
-                type={showPassword ? 'text' : 'password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete="current-password"
-                aria-invalid={error ? true : undefined}
-                aria-describedby={error ? 'sign-in-error' : undefined}
-                className="min-h-[44px] w-full rounded-md border border-border bg-bg px-4 pr-12 text-base text-text focus:border-border-strong"
+                type="checkbox"
+                name="remember"
+                checked={rememberMe}
+                onChange={(event) => setRememberMe(event.target.checked)}
+                className="sign-in-remember__checkbox"
               />
-              <button
-                type="button"
-                className="absolute right-0 top-0 flex min-h-[44px] min-w-[44px] items-center justify-center text-sm opacity-70"
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-                onClick={() => setShowPassword((show) => !show)}
-              >
-                {showPassword ? 'Hide' : 'Show'}
-              </button>
-            </div>
+              <span>Remember me</span>
+            </label>
+            <button type="button" className="sign-in-link field-control">
+              Forgot your password?
+            </button>
           </div>
 
-          {error && (
-            <p id="sign-in-error" className="text-sm text-error" role="alert">
-              {error}
-            </p>
-          )}
-
-          {message && (
-            <p className="rounded-md bg-success-bg p-4 text-sm text-success" role="status" aria-live="polite">
-              {message}
-            </p>
-          )}
-
-          <Button type="submit" disabled={loading} className="w-full">
+          <Button type="submit" disabled={loading} className="sign-in-form__submit w-full">
             {loading ? 'Signing in…' : 'Sign in'}
           </Button>
-        </form>
-      </div>
+        </fieldset>
+      </form>
 
-      <div className="relative hidden min-h-[320px] overflow-hidden rounded-md md:block">
-        <Image
-          src="/images/textures/wood-grain-subtle.png"
-          alt=""
-          fill
-          className="object-cover"
-          sizes="50vw"
-        />
-      </div>
+      <p className="sign-in-card__footer">
+        Don&apos;t have an account?{' '}
+        <button type="button" className="sign-in-link sign-in-link--emphasis field-control">
+          Sign up
+        </button>
+      </p>
     </div>
   )
 }

@@ -4,49 +4,61 @@ interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   label: string
   error?: string
   required?: boolean
+  hint?: string
   options: { value: string; label: string }[]
   placeholder?: string
 }
 
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(
-  ({ label, error, required, id, options, placeholder, className = '', ...props }, ref) => {
+  ({ label, error, required, hint, id, options, placeholder, className = '', ...props }, ref) => {
     const selectId = id ?? props.name
+    const errorId = selectId ? `${selectId}-error` : undefined
+    const hintId = hint && selectId ? `${selectId}-hint` : undefined
+    const describedBy = [error ? errorId : null, hint ? hintId : null].filter(Boolean).join(' ') || undefined
 
     return (
-      <div className="flex flex-col gap-2">
-        <label htmlFor={selectId} className="text-sm font-medium">
+      <div className="form-field">
+        <label htmlFor={selectId} className="form-field__label">
           {label}
-          {required && (
-            <span className="ml-1" aria-hidden>
+          {required ? (
+            <span className="form-field__required" aria-hidden>
               *
             </span>
-          )}
+          ) : null}
         </label>
+        {hint ? (
+          <p id={hintId} className="form-field__hint">
+            {hint}
+          </p>
+        ) : null}
         <select
           ref={ref}
           id={selectId}
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${selectId}-error` : undefined}
-          className={`min-h-[44px] rounded-md border border-border bg-bg px-4 text-base text-text focus:border-border-strong ${className}`}
+          aria-describedby={describedBy}
+          className={`field-control form-field__input form-field__input--select ${
+            error ? 'field-control--invalid' : ''
+          } ${className}`}
           {...props}
         >
-          {placeholder && (
-            <option value="">{placeholder}</option>
-          )}
+          {placeholder ? <option value="">{placeholder}</option> : null}
           {options.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
             </option>
           ))}
         </select>
-        {error && (
-          <p id={`${selectId}-error`} className="text-sm text-error" role="alert">
+        {error ? (
+          <p id={errorId} className="form-field-error" aria-live="polite">
+            <span className="form-field-error__icon" aria-hidden>
+              !
+            </span>
             {error}
           </p>
-        )}
+        ) : null}
       </div>
     )
-  }
+  },
 )
 
 Select.displayName = 'Select'

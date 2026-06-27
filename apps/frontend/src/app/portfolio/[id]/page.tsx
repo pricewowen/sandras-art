@@ -1,5 +1,5 @@
-import ArtworkDetailView from '@/components/artwork/ArtworkDetailView'
 import ArtworkNotFound from '@/components/artwork/ArtworkNotFound'
+import PortfolioDetailView from '@/components/portfolio/PortfolioDetailView'
 import { getArtworkById } from '@/lib/api'
 import { mapArtworkToUi } from '@/lib/mappers/artwork'
 
@@ -34,5 +34,5 @@ export default async function ArtworkDetailPage({ params }: ArtworkDetailPagePro
     )
   }
 
-  return <ArtworkDetailView artwork={mapArtworkToUi(apiArtwork)} variant="portfolio" />
+  return <PortfolioDetailView artwork={mapArtworkToUi(apiArtwork)} />
 }

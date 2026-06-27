@@ -41,7 +41,7 @@ export default function InstagramFeed({ band }: { band: HomeBand }) {
             <div className="instafeed-header__text">
               <h2 className="instafeed-header__title font-display">Latest on Instagram</h2>
               <p className="instafeed-header__meta">
-                {instagramPosts.length} posts ·{' '}
+                {instagramPosts.length} posts,{' '}
                 <a
                   href={contactInfo.instagramUrl}
                   target="_blank"

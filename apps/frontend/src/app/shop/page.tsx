@@ -1,15 +1,23 @@
+import { homeSectionAttrs } from '@/components/home/homeBand'
 import ShopGallery from '@/components/shop/ShopGallery'
-import SectionHeader from '@/components/ui/SectionHeader'
+import ScrollReveal from '@/components/ui/ScrollReveal'
 
 export default function ShopPage() {
+  const { className: bandClass } = homeSectionAttrs('light')
+
   return (
-    <section className="section-gap">
+    <section className={`${bandClass} shop-page`}>
       <div className="container-page">
-        <SectionHeader
-          titleAs="h1"
-          title="Shop"
-          description="Ready-made wall panels and furniture pieces available to purchase from the studio."
-        />
+        <ScrollReveal variant="fade-up">
+          <header className="page-intro">
+            <p className="subheading">Available now</p>
+            <h1 className="page-intro__title font-display">Shop</h1>
+            <p className="page-intro__lede">
+              Ready-made wall panels and furniture pieces available to purchase from the studio.
+            </p>
+          </header>
+        </ScrollReveal>
+
         <ShopGallery />
       </div>
     </section>

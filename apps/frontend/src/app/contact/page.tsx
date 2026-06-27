@@ -44,7 +44,7 @@ export default function ContactPage() {
           titleAs="h1"
           eyebrow="Get in touch"
           title="Contact Sandra"
-          description="Questions about a piece, a commission, or studio visits — reach out by email, phone, or Instagram."
+          description="Questions about a piece, a commission, or studio visits? Reach out by email, phone, or Instagram."
         />
 
         <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

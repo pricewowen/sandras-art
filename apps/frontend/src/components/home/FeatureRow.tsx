@@ -8,6 +8,7 @@ import ScrollReveal from '@/components/ui/ScrollReveal'
 interface FeatureRowProps {
   subheading: string
   title: string
+  titleAs?: 'h1' | 'h2'
   image: string
   imageAlt: string
   imageHref?: string
@@ -22,6 +23,7 @@ interface FeatureRowProps {
 export default function FeatureRow({
   subheading,
   title,
+  titleAs: TitleTag = 'h2',
   image,
   imageAlt,
   imageHref,
@@ -66,7 +68,7 @@ export default function FeatureRow({
   const textBlock = (
     <div className="feature-row__text feature-row__text--left text-left">
       <p className="subheading">{subheading}</p>
-      <h2 className="feature-row__title font-display">{title}</h2>
+      <TitleTag className="feature-row__title font-display">{title}</TitleTag>
       <div className="rte">{children}</div>
       <div className="feature-row__cta">
         <Link href={href} className="btn-pill btn-pill--primary">

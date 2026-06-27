@@ -30,7 +30,7 @@ export default function Footer() {
       <div className="site-footer__main">
         <div className="container-page site-footer__grid">
           <div className="site-footer__brand">
-            <Link href="/" className="site-footer__logo-link" aria-label="Sandra Armstrong — Home">
+            <Link href="/" className="site-footer__logo-link" aria-label="Sandra Armstrong home">
               <Image
                 src="/images/brand/logo.png"
                 alt=""

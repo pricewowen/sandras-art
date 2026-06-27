@@ -5,5 +5,5 @@ export const contactInfo = {
   instagramUrl: 'https://instagram.com/sandraarmstrong',
   instagramHandle: '@sandraarmstrong',
   location: 'Calgary, Alberta, Canada',
-  hours: 'Mon – Fri, 10 AM – 5 PM · By appointment',
+  hours: 'Mon to Fri, 10 AM to 5 PM. By appointment.',
 }

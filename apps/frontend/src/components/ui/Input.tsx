@@ -4,38 +4,52 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string
   error?: string
   required?: boolean
+  hint?: string
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ label, error, required, id, className = '', ...props }, ref) => {
+  ({ label, error, required, hint, id, className = '', ...props }, ref) => {
     const inputId = id ?? props.name
+    const errorId = inputId ? `${inputId}-error` : undefined
+    const hintId = hint && inputId ? `${inputId}-hint` : undefined
+    const describedBy = [error ? errorId : null, hint ? hintId : null].filter(Boolean).join(' ') || undefined
 
     return (
-      <div className="flex flex-col gap-2">
-        <label htmlFor={inputId} className="text-sm font-medium">
+      <div className="form-field">
+        <label htmlFor={inputId} className="form-field__label">
           {label}
-          {required && (
-            <span className="ml-1" aria-hidden>
+          {required ? (
+            <span className="form-field__required" aria-hidden>
               *
             </span>
-          )}
+          ) : null}
         </label>
+        {hint ? (
+          <p id={hintId} className="form-field__hint">
+            {hint}
+          </p>
+        ) : null}
         <input
           ref={ref}
           id={inputId}
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${inputId}-error` : undefined}
-          className={`min-h-[44px] rounded-md border border-border bg-bg px-4 text-base text-text focus:border-border-strong ${className}`}
+          aria-describedby={describedBy}
+          className={`field-control form-field__input ${
+            error ? 'field-control--invalid' : ''
+          } ${className}`}
           {...props}
         />
-        {error && (
-          <p id={`${inputId}-error`} className="text-sm text-error" role="alert">
+        {error ? (
+          <p id={errorId} className="form-field-error" aria-live="polite">
+            <span className="form-field-error__icon" aria-hidden>
+              !
+            </span>
             {error}
           </p>
-        )}
+        ) : null}
       </div>
     )
-  }
+  },
 )
 
 Input.displayName = 'Input'

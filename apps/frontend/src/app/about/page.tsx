@@ -1,39 +1,35 @@
-import Image from 'next/image'
-import SectionHeader from '@/components/ui/SectionHeader'
+import type { Metadata } from 'next'
+import AboutPersonSchema from '@/components/about/AboutPersonSchema'
+import AboutProcessSection from '@/components/about/AboutProcessSection'
+import FeatureRow from '@/components/home/FeatureRow'
+import { homeSectionAttrs } from '@/components/home/homeBand'
+import ScrollReveal from '@/components/ui/ScrollReveal'
+import Link from 'next/link'
 
-const processSteps = [
-  {
-    title: 'Select the wood',
-    copy: 'Each tree cookie is chosen for grain, tone, and size to fit the overall composition.',
-    image: '/images/process/wood-selection.png',
-    alt: 'Hands sorting tree-ring wood slices on a workbench',
+export const metadata: Metadata = {
+  title: 'About Sandra Armstrong',
+  description:
+    'Meet Sandra Armstrong, a Calgary wood mosaic artist. Learn about her studio process, materials, and bespoke wall panels, furniture inlays, and installations across Alberta.',
+  openGraph: {
+    title: 'About Sandra Armstrong | Wood Mosaic Artist in Calgary',
+    description:
+      'Calgary-based artist creating bespoke wood mosaic wall panels and custom installations from natural tree-ring cross-sections.',
+    type: 'profile',
   },
-  {
-    title: 'Assemble the mosaic',
-    copy: 'Slices are arranged by hand into the final pattern before gaps are filled and secured.',
-    image: '/images/process/mosaic-assembly.png',
-    alt: 'Close-up of hands placing wood slices into a mosaic panel',
-  },
-  {
-    title: 'Finish and polish',
-    copy: 'The surface is sanded smooth and sealed for durability, bringing out the natural rings.',
-    image: '/images/process/surface-finishing.png',
-    alt: 'Sanding a finished wood mosaic panel in the studio',
-  },
-]
+}
 
 const clientBlocks = [
   {
-    title: 'Species',
-    copy: 'Homeowners, designers, and businesses seeking one-of-a-kind wood art.',
+    title: 'Homeowners',
+    copy: 'Residential clients seeking one-of-a-kind wall art and furniture accents for living spaces.',
   },
   {
-    title: 'Origin',
-    copy: 'Calgary and across Alberta — local studio visits welcome by appointment.',
+    title: 'Designers & businesses',
+    copy: 'Interior designers, offices, and hospitality spaces across Calgary and Alberta.',
   },
   {
-    title: 'Character',
-    copy: 'Clients who value natural materials, craft, and pieces with a story.',
+    title: 'Collectors',
+    copy: 'Clients who value natural materials, handcraft, and pieces with a story behind them.',
   },
 ]
 
@@ -44,118 +40,158 @@ const materials = [
 ]
 
 export default function AboutPage() {
-  return (
-    <>
-      <section className="section-gap">
-        <div className="container-page">
-          <div className="feature-row">
-            <div className="feature-row__text">
-              <p className="subheading">About</p>
-              <h1 className="font-display text-4xl">Sandra Armstrong</h1>
-              <p className="mt-6 max-w-prose text-base leading-relaxed">
-                Sandra Armstrong creates wood mosaic art from tree-ring cross-sections —
-                wall panels, furniture inlays, and custom installations rooted in Calgary.
-              </p>
-              <p className="mt-4 max-w-prose text-base leading-relaxed">
-                Each piece begins with salvaged and sustainably sourced wood, shaped by
-                hand into patterns that celebrate growth, texture, and the warmth of
-                natural materials.
-              </p>
-            </div>
-            <div className="feature-row__images">
-              <div className="relative aspect-[4/5] w-full overflow-hidden rounded-md">
-                <Image
-                  src="/images/studio/artist-workbench.png"
-                  alt="Sandra Armstrong working with wood mosaic pieces in her studio"
-                  fill
-                  className="object-cover"
-                  priority
-                  sizes="(max-width: 768px) 100vw, 50vw"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+  const lightBand = homeSectionAttrs('light').className
+  const darkBand = homeSectionAttrs('dark').className
 
-      <section className="section-gap section-alt">
+  return (
+    <div className="about-page">
+      <AboutPersonSchema />
+
+      <FeatureRow
+        band="light"
+        subheading="About"
+        titleAs="h1"
+        title="Sandra Armstrong"
+        image="/images/studio/artist-workbench.png"
+        imageAlt="Sandra Armstrong working with wood mosaic pieces in her Calgary studio"
+        imageHref="/portfolio"
+        hoverLabel="View work"
+        href="/commission"
+        ctaLabel="Request a commission"
+        imagePosition="right"
+      >
+        <p>
+          Sandra Armstrong is a Calgary wood mosaic artist who creates wall panels, furniture
+          inlays, and custom installations from tree-ring cross-sections. Each piece is shaped by
+          hand in her studio.
+        </p>
+        <p>
+          Her work celebrates growth, texture, and the warmth of natural wood, using salvaged and
+          sustainably sourced materials arranged into patterns that honour the tree&apos;s story.
+        </p>
+      </FeatureRow>
+
+      <AboutProcessSection />
+
+      <section
+        className={`${lightBand} about-audience`}
+        aria-labelledby="about-audience-heading"
+      >
         <div className="container-page">
-          <SectionHeader title="How a Piece is Made" />
-          <ol className="space-y-12">
-            {processSteps.map((step, index) => (
-              <li key={step.title} className="feature-row">
-                <div className={`feature-row__images${index % 2 === 1 ? ' md:order-2' : ''}`}>
-                  <div className="relative aspect-[4/3] overflow-hidden rounded-md">
-                    <Image
-                      src={step.image}
-                      alt={step.alt}
-                      fill
-                      className="object-cover"
-                      sizes="(max-width: 768px) 100vw, 50vw"
-                    />
-                  </div>
-                </div>
-                <div className={`feature-row__text${index % 2 === 1 ? ' md:order-1' : ''}`}>
-                  <p className="subheading">Step {index + 1}</p>
-                  <h3 className="mt-2 font-display text-2xl font-semibold">{step.title}</h3>
-                  <p className="mt-3 max-w-prose text-base">{step.copy}</p>
-                </div>
+          <ScrollReveal variant="fade-up">
+            <header className="about-section-header">
+              <p className="subheading">Collaborations</p>
+              <h2 id="about-audience-heading" className="about-section-header__title font-display">
+                Who Sandra works with
+              </h2>
+              <p className="about-section-header__lede">
+                Bespoke wood mosaic work for clients across Calgary and Alberta, from private
+                homes to commercial spaces.
+              </p>
+            </header>
+          </ScrollReveal>
+
+          <ul className="about-audience-grid">
+            {clientBlocks.map((block, index) => (
+              <li key={block.title}>
+                <ScrollReveal variant="fade-up" delay={index * 80} once>
+                  <article className="about-audience-card">
+                    <h3 className="about-audience-card__title font-display">{block.title}</h3>
+                    <p className="about-audience-card__copy">{block.copy}</p>
+                  </article>
+                </ScrollReveal>
               </li>
             ))}
-          </ol>
+          </ul>
         </div>
       </section>
 
-      <section className="section-gap">
+      <section
+        className={`${darkBand} about-materials`}
+        aria-labelledby="about-materials-heading"
+      >
         <div className="container-page">
-          <SectionHeader title="Who Sandra Works With" />
-          <div className="grid gap-6 md:grid-cols-3">
-            {clientBlocks.map((block) => (
-              <div key={block.title} className="card-border p-6 text-center">
-                <h3 className="font-display text-xl font-semibold">{block.title}</h3>
-                <p className="mt-3 text-base leading-relaxed">{block.copy}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+          <ScrollReveal variant="fade-up">
+            <header className="about-section-header">
+              <p className="subheading">Sourcing</p>
+              <h2 id="about-materials-heading" className="about-section-header__title font-display">
+                Materials &amp; finishes
+              </h2>
+              <p className="about-section-header__lede">
+                Salvaged and sustainably sourced wood, finished for durability and indoor display.
+              </p>
+            </header>
+          </ScrollReveal>
 
-      <section className="section-gap section-alt">
-        <div className="container-page">
-          <SectionHeader title="Materials" />
-
-          <div className="hidden overflow-hidden rounded-md border border-border md:block">
-            <table className="w-full text-left text-base">
-              <thead>
-                <tr className="border-b border-border">
-                  <th className="p-4 font-semibold">Material</th>
-                  <th className="p-4 font-semibold">Source</th>
-                  <th className="p-4 font-semibold">Finish</th>
-                </tr>
-              </thead>
-              <tbody>
-                {materials.map((row) => (
-                  <tr key={row.material} className="border-b border-border last:border-0">
-                    <td className="p-4">{row.material}</td>
-                    <td className="p-4">{row.source}</td>
-                    <td className="p-4">{row.finish}</td>
+          <ScrollReveal variant="fade-up" delay={100}>
+            <div className="about-materials-table-wrap hidden md:block">
+              <table className="about-materials-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Material</th>
+                    <th scope="col">Source</th>
+                    <th scope="col">Finish</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {materials.map((row) => (
+                    <tr key={row.material}>
+                      <td>{row.material}</td>
+                      <td>{row.source}</td>
+                      <td>{row.finish}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
-          <div className="space-y-4 md:hidden">
-            {materials.map((row) => (
-              <div key={row.material} className="card-border p-4">
-                <p className="font-semibold">{row.material}</p>
-                <p className="mt-2 text-base">Source: {row.source}</p>
-                <p className="mt-1 text-base">Finish: {row.finish}</p>
-              </div>
-            ))}
-          </div>
+            <ul className="about-materials-cards md:hidden">
+              {materials.map((row) => (
+                <li key={row.material}>
+                  <article className="about-materials-card">
+                    <h3 className="about-materials-card__title font-display">{row.material}</h3>
+                    <dl className="about-materials-card__details">
+                      <div>
+                        <dt>Source</dt>
+                        <dd>{row.source}</dd>
+                      </div>
+                      <div>
+                        <dt>Finish</dt>
+                        <dd>{row.finish}</dd>
+                      </div>
+                    </dl>
+                  </article>
+                </li>
+              ))}
+            </ul>
+          </ScrollReveal>
         </div>
       </section>
-    </>
+
+      <section className={`${lightBand} about-cta`} aria-labelledby="about-cta-heading">
+        <div className="container-page">
+          <ScrollReveal variant="fade-up">
+            <div className="about-cta__inner">
+              <p className="subheading">Get in touch</p>
+              <h2 id="about-cta-heading" className="about-cta__title font-display">
+                Start a conversation
+              </h2>
+              <p className="about-cta__lede">
+                Explore past work or discuss a custom commission. Studio visits in Calgary are
+                welcome by appointment.
+              </p>
+              <div className="about-cta__actions">
+                <Link href="/portfolio" className="btn-pill btn-pill--primary field-control">
+                  View portfolio
+                </Link>
+                <Link href="/commission" className="btn-pill about-cta__btn--secondary field-control">
+                  Request a commission
+                </Link>
+              </div>
+            </div>
+          </ScrollReveal>
+        </div>
+      </section>
+    </div>
   )
 }

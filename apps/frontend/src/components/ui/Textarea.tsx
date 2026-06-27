@@ -4,38 +4,79 @@ interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   label: string
   error?: string
   required?: boolean
+  hint?: string
+  showCount?: boolean
+  maxLength?: number
 }
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
-  ({ label, error, required, id, className = '', ...props }, ref) => {
+  (
+    {
+      label,
+      error,
+      required,
+      hint,
+      showCount,
+      maxLength,
+      id,
+      className = '',
+      value,
+      ...props
+    },
+    ref,
+  ) => {
     const textareaId = id ?? props.name
+    const errorId = textareaId ? `${textareaId}-error` : undefined
+    const hintId = hint && textareaId ? `${textareaId}-hint` : undefined
+    const describedBy = [error ? errorId : null, hint ? hintId : null].filter(Boolean).join(' ') || undefined
+    const currentLength = typeof value === 'string' ? value.length : 0
 
     return (
-      <div className="flex flex-col gap-2">
-        <label htmlFor={textareaId} className="text-sm font-medium">
-          {label}
-          {required && (
-            <span className="ml-1" aria-hidden>
-              *
+      <div className="form-field">
+        <div className="form-field__label-row">
+          <label htmlFor={textareaId} className="form-field__label">
+            {label}
+            {required ? (
+              <span className="form-field__required" aria-hidden>
+                *
+              </span>
+            ) : null}
+          </label>
+          {showCount ? (
+            <span className="form-field__count" aria-live="polite">
+              {currentLength}
+              {maxLength ? ` / ${maxLength}` : ''}
             </span>
-          )}
-        </label>
+          ) : null}
+        </div>
+        {hint ? (
+          <p id={hintId} className="form-field__hint">
+            {hint}
+          </p>
+        ) : null}
         <textarea
           ref={ref}
           id={textareaId}
+          value={value}
+          maxLength={maxLength}
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${textareaId}-error` : undefined}
-          className={`min-h-[120px] rounded-md border border-border bg-bg px-4 py-3 text-base text-text focus:border-border-strong ${className}`}
+          aria-describedby={describedBy}
+          className={`field-control form-field__input form-field__input--textarea ${
+            error ? 'field-control--invalid' : ''
+          } ${className}`}
           {...props}
         />
-        {error && (
-          <p id={`${textareaId}-error`} className="text-sm text-error" role="alert">
+        {error ? (
+          <p id={errorId} className="form-field-error" aria-live="polite">
+            <span className="form-field-error__icon" aria-hidden>
+              !
+            </span>
             {error}
           </p>
-        )}
+        ) : null}
       </div>
     )
-  }
+  },
 )
 
 Textarea.displayName = 'Textarea'
