@@ -2,7 +2,7 @@
   <configuration default="false" name="auth-service" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot">
     <module name="auth-service" />
     <option name="SPRING_BOOT_MAIN_CLASS" value="com.sandrasart.authservice.AuthServiceApplication" />
-    <option name="WORKING_DIRECTORY" value="file://$PROJECT_DIR$/apps/auth-service" />
+    <option name="WORKING_DIRECTORY" value="file://$PROJECT_DIR$/sandras-art/apps/auth-service" />
     <method v="2">
       <option name="Make" enabled="true" />
     </method>

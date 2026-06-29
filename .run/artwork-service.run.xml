@@ -4,7 +4,7 @@
     <option name="INCLUDE_PROVIDED_SCOPE" value="false" />
     <module name="artwork-service" />
     <option name="SPRING_BOOT_MAIN_CLASS" value="com.sandrasart.artworkservice.ArtworkServiceApplication" />
-    <option name="WORKING_DIRECTORY" value="file://$PROJECT_DIR$/apps/artwork-service" />
+    <option name="WORKING_DIRECTORY" value="file://$PROJECT_DIR$/sandras-art/apps/artwork-service" />
     <method v="2">
       <option name="Make" enabled="true" />
     </method>
