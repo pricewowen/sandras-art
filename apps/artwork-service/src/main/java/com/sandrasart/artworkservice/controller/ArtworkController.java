@@ -6,6 +6,8 @@ import com.sandrasart.artworkservice.entity.Artwork;
 import com.sandrasart.artworkservice.service.ArtworkService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import com.sandrasart.artworkservice.dto.ArtworkCreateRequest;
+import org.springframework.web.bind.annotation.ModelAttribute;
 
 // REST controller for public artwork listing and detail endpoints
 @RestController
@@ -34,5 +36,12 @@ public class ArtworkController {
         return artworkService.getById(id)
                 .map(a -> ResponseEntity.ok(ApiResponse.ok(a)))
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    // Admin-only: creates a new artwork with image upload to Blob storage
+    @PostMapping(consumes = "multipart/form-data")
+    public ResponseEntity<ApiResponse<Artwork>> create(@ModelAttribute ArtworkCreateRequest request) {
+        Artwork created = artworkService.create(request);
+        return ResponseEntity.ok(ApiResponse.ok(created));
     }
 }

@@ -8,6 +8,13 @@ import com.sandrasart.artworkservice.repository.ArtworkRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import com.sandrasart.artworkservice.dto.ArtworkCreateRequest;
+import com.sandrasart.artworkservice.storage.BlobStorageService;
+import org.springframework.web.multipart.MultipartFile;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.ArrayList;
+import java.util.UUID;
 
 import java.util.List;
 import java.util.Optional;
@@ -18,12 +25,14 @@ public class ArtworkService {
 
     private final ArtworkRepository artworkRepository;
     private final ArtworkImageRepository artworkImageRepository;
+    private final BlobStorageService blobStorageService;
 
     // Injects artwork and image repositories
     public ArtworkService(ArtworkRepository artworkRepository,
-                          ArtworkImageRepository artworkImageRepository) {
+                          ArtworkImageRepository artworkImageRepository, BlobStorageService blobStorageService) {
         this.artworkRepository = artworkRepository;
         this.artworkImageRepository = artworkImageRepository;
+        this.blobStorageService = blobStorageService;
     }
 
     // Returns a paginated list of artworks, optionally filtered by category
@@ -51,4 +60,49 @@ public class ArtworkService {
             return a;
         });
     }
+
+    // Creates a new artwork, uploads its images to Blob storage, and saves image URLs
+    public Artwork create(ArtworkCreateRequest request) {
+        Artwork artwork = new Artwork();
+        artwork.setTitle(request.getTitle());
+        artwork.setCategory(request.getType());
+        artwork.setDimensions(request.getWidth() + " x " + request.getHeight());
+        artwork.setStyle(request.getStyle());
+        artwork.setStatus(request.getStatus() != null ? request.getStatus() : "Available");
+        artwork.setMedium(request.getMedium());
+        artwork.setDescription(request.getDescription());
+        artwork.setPrice(request.getPrice());
+
+        Artwork saved = artworkRepository.save(artwork);
+
+        List<ArtworkImage> savedImages = new ArrayList<>();
+        if (request.getImages() != null) {
+            for (MultipartFile file : request.getImages()) {
+                if (file == null || file.isEmpty()) continue;
+
+                String blobName = UUID.randomUUID() + "-" + file.getOriginalFilename();
+                String url;
+                try {
+                    url = blobStorageService.upload(
+                            blobName,
+                            file.getInputStream(),
+                            file.getSize(),
+                            file.getContentType()
+                    );
+                } catch (IOException e) {
+                    throw new UncheckedIOException("Failed to read uploaded image", e);
+                }
+
+                ArtworkImage image = new ArtworkImage();
+                image.setArtworkId(saved.getId());
+                image.setImageUrl(url);
+                savedImages.add(artworkImageRepository.save(image));
+            }
+        }
+
+        saved.setImages(savedImages);
+        return saved;
+    }
+
+
 }

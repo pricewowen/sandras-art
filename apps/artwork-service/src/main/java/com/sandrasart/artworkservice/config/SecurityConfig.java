@@ -42,9 +42,13 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/health",
-                                "/artworks", "/artworks/**",
                                 "/swagger-ui.html", "/swagger-ui/**", "/api-docs/**"
                         ).permitAll()
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/artworks", "/artworks/**").permitAll()
+                        // TODO (blocked by PROJ-65): once JWT includes a role claim,
+                        // change the line below to require ADMIN specifically, e.g.:
+                        // .requestMatchers(org.springframework.http.HttpMethod.POST, "/artworks").hasRole("ADMIN")
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/artworks").authenticated()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
