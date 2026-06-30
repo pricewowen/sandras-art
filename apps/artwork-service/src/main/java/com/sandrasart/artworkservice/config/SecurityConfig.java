@@ -49,6 +49,8 @@ public class SecurityConfig {
                         // change the line below to require ADMIN specifically, e.g.:
                         // .requestMatchers(org.springframework.http.HttpMethod.POST, "/artworks").hasRole("ADMIN")
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/artworks").authenticated()
+                        .requestMatchers(org.springframework.http.HttpMethod.PUT, "/artworks/**").authenticated()
+                        .requestMatchers(org.springframework.http.HttpMethod.DELETE, "/artworks/**").authenticated()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);

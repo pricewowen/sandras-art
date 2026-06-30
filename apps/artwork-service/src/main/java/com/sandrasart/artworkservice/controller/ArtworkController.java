@@ -44,4 +44,17 @@ public class ArtworkController {
         Artwork created = artworkService.create(request);
         return ResponseEntity.ok(ApiResponse.ok(created));
     }
+
+    @PutMapping(value = "/{id}", consumes = "multipart/form-data")
+    public ResponseEntity<ApiResponse<Artwork>> update(@PathVariable Long id, @ModelAttribute ArtworkCreateRequest request) {
+        return artworkService.update(id, request)
+                .map(a -> ResponseEntity.ok(ApiResponse.ok(a)))
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Long id) {
+        if (!artworkService.delete(id)) return ResponseEntity.notFound().build();
+        return ResponseEntity.ok(ApiResponse.ok(null));
+    }
 }

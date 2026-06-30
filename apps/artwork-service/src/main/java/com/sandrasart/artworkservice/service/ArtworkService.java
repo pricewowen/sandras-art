@@ -8,6 +8,7 @@ import com.sandrasart.artworkservice.repository.ArtworkRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import com.sandrasart.artworkservice.dto.ArtworkCreateRequest;
 import com.sandrasart.artworkservice.storage.BlobStorageService;
 import org.springframework.web.multipart.MultipartFile;
@@ -102,6 +103,65 @@ public class ArtworkService {
 
         saved.setImages(savedImages);
         return saved;
+    }
+
+    public Optional<Artwork> update(Long id, ArtworkCreateRequest request) {
+        Optional<Artwork> existingOpt = artworkRepository.findById(id);
+        if (existingOpt.isEmpty()) return Optional.empty();
+
+        Artwork artwork = existingOpt.get();
+        artwork.setTitle(request.getTitle());
+        artwork.setCategory(request.getType());
+        artwork.setDimensions(request.getWidth() + " x " + request.getHeight());
+        artwork.setStyle(request.getStyle());
+        artwork.setStatus(request.getStatus() != null ? request.getStatus() : artwork.getStatus());
+        artwork.setMedium(request.getMedium());
+        artwork.setDescription(request.getDescription());
+        artwork.setPrice(request.getPrice());
+        artwork.setDateUpdated(java.time.LocalDateTime.now());
+
+        Artwork saved = artworkRepository.save(artwork);
+
+        boolean hasNewImages = request.getImages() != null
+                && java.util.Arrays.stream(request.getImages()).anyMatch(f -> f != null && !f.isEmpty());
+
+        if (hasNewImages) {
+            // wipe old blobs + rows, replace w/ new upload
+            List<ArtworkImage> oldImages = artworkImageRepository.findByArtworkId(id);
+            oldImages.forEach(img -> blobStorageService.delete(img.getImageUrl()));
+            artworkImageRepository.deleteByArtworkId(id);
+
+            List<ArtworkImage> newImages = new ArrayList<>();
+            for (MultipartFile file : request.getImages()) {
+                if (file == null || file.isEmpty()) continue;
+                String blobName = UUID.randomUUID() + "-" + file.getOriginalFilename();
+                String url;
+                try {
+                    url = blobStorageService.upload(blobName, file.getInputStream(), file.getSize(), file.getContentType());
+                } catch (IOException e) {
+                    throw new UncheckedIOException("Failed to read uploaded image", e);
+                }
+                ArtworkImage image = new ArtworkImage();
+                image.setArtworkId(id);
+                image.setImageUrl(url);
+                newImages.add(artworkImageRepository.save(image));
+            }
+            saved.setImages(newImages);
+        } else {
+            saved.setImages(artworkImageRepository.findByArtworkId(id));
+        }
+
+        return Optional.of(saved);
+    }
+
+    public boolean delete(Long id) {
+        if (artworkRepository.findById(id).isEmpty()) return false;
+
+        List<ArtworkImage> images = artworkImageRepository.findByArtworkId(id);
+        images.forEach(img -> blobStorageService.delete(img.getImageUrl()));
+        artworkImageRepository.deleteByArtworkId(id);
+        artworkRepository.deleteById(id);
+        return true;
     }
 
 
