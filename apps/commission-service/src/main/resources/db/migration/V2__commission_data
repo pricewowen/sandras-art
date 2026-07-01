@@ -1,0 +1,99 @@
+-- V2: Seed sample resin/wood table commission data for local development
+
+INSERT INTO commission_requests (
+    first_name,
+    last_name,
+    email,
+    phone,
+    city,
+    piece_type,
+    dimensions,
+    height,
+    width,
+    length,
+    color_preferences,
+    style_preferences,
+    timeline,
+    start_date,
+    end_date,
+    budget_range,
+    description,
+    additional_notes,
+    status
+)
+VALUES
+-- Commission #1: Live-edge walnut river dining table
+(
+    'Sarah',
+    'Thompson',
+    'sarah.thompson@example.com',
+    '403-555-1122',
+    'Calgary',
+    'River Table',
+    '72in x 36in',
+    30.0,
+    36.0,
+    72.0,
+    'Deep blue resin, natural walnut tones',
+    'Modern rustic, matte finish',
+    '6–8 weeks',
+    '2026-07-01',
+    '2026-08-20',
+    '$3500 - $4500',
+    'A custom live-edge walnut dining table with a deep blue epoxy river running through the center.',
+    'Prefer a matte finish. Delivery to NW Calgary. Can provide reference photos.',
+    'pending'
+),
+
+-- Commission #2: Coffee table with emerald resin inlay
+(
+    'Michael',
+    'Reyes',
+    'michael.reyes@example.com',
+    '587-555-4411',
+    'Edmonton',
+    'Coffee Table',
+    '40in x 20in',
+    18.0,
+    20.0,
+    40.0,
+    'Emerald green resin',
+    'Minimalist, clean edges',
+    '3–4 weeks',
+    '2026-06-10',
+    '2026-07-05',
+    '$800 - $1200',
+    'A rectangular coffee table using maple wood with an emerald resin inlay along one edge.',
+    'Would like rounded corners. No glossy finish.',
+    'pending'
+),
+
+-- Commission #3: Large conference table with clear epoxy fill
+(
+    'Dana',
+    'Williams',
+    'dana.williams@example.com',
+    '403-555-7788',
+    'Banff',
+    'Conference Table',
+    '96in x 40in',
+    30.0,
+    40.0,
+    96.0,
+    'Clear resin, natural grain',
+    'Industrial, black steel legs',
+    '8–10 weeks',
+    '2026-08-01',
+    '2026-10-15',
+    '$5000 - $7000',
+    'A large conference table using a single live-edge slab with clear epoxy used to stabilize cracks and voids.',
+    'Needs cable passthrough holes. Delivery to commercial building.',
+    'pending'
+);
+
+INSERT INTO commission_image (commission_id, image_url)
+VALUES
+  (1, 'https://sandrasartdev.blob.core.windows.net/commissions/walnut-river-reference.jpg'),
+  (1, 'https://sandrasartdev.blob.core.windows.net/commissions/walnut-slab.jpg'),
+  (2, 'https://sandrasartdev.blob.core.windows.net/commissions/emerald-resin-inspiration.jpg'),
+  (3, 'https://sandrasartdev.blob.core.windows.net/commissions/live-edge-conference-slab.jpg');
