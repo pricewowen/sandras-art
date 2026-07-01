@@ -132,7 +132,7 @@ jobs:
 
       - name: Install common-security
         working-directory: libs/common-security
-        run: ./mvnw package -DskipTests
+        run: ./mvnw install -DskipTests
 
       - name: Build JAR
         working-directory: apps/api-gateway
