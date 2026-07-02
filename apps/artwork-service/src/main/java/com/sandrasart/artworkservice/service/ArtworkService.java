@@ -2,6 +2,7 @@ package com.sandrasart.artworkservice.service;
 
 import com.sandrasart.artworkservice.dto.PagedResponse;
 import com.sandrasart.artworkservice.entity.Artwork;
+import com.sandrasart.artworkservice.entity.ArtworkImage;
 import com.sandrasart.artworkservice.repository.ArtworkImageRepository;
 import com.sandrasart.artworkservice.repository.ArtworkRepository;
 import org.springframework.data.domain.Page;

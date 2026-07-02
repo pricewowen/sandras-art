@@ -1,4 +1,8 @@
-export default function CommissionDetailPage({ params }: any) {
+type CommissionDetailPageProps = {
+  params: { id: string }
+}
+
+export default function CommissionDetailPage({ params }: CommissionDetailPageProps) {
     return (
         <div className="p-6">
             <h1 className="text-2xl font-semibold mb-4">
