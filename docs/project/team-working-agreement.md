@@ -14,11 +14,11 @@ Team contract outlining communication norms, meeting expectations, and how the t
 
 | Name | Primary role(s) |
 |------|-----------------|
-| Owen Price | PM, Backend (API) |
+| Owen Price | PM, Frontend (backend assistance) |
 | Nikitha Kommidi | Software Architect (Database), Cloud Deployment |
 | Shiyun Li | Backend (API) |
 | Jasmeen Garcha | Software Architect (Database), Cloud Deployment |
-| Anagha Roy | Frontend (UI/UX) |
+| Anagha Roy | Frontend assistance, backend assistance |
 
 Regardless of assigned roles, everyone is expected to help each other and work as a team.
 
@@ -27,9 +27,9 @@ Regardless of assigned roles, everyone is expected to help each other and work a
 | Area | Owner(s) |
 |------|----------|
 | PM | Owen |
-| Frontend (UI/UX) | Anagha |
+| Frontend | Owen (Anagha assistance) |
 | Software Architect (Database) | Jasmeen, Nikitha |
-| Backend (API) | Owen, Shiyun |
+| Backend (API) | Shiyun (Owen / Anagha assistance) |
 | Cloud Deployment | Nikitha, Jasmeen |
 
 See also [team-and-tech-stack.md](team-and-tech-stack.md) for repo and sprint detail.

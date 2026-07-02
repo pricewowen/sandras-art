@@ -1,0 +1,38 @@
+# AI agent guide — Sandra's Art
+
+**Start here** if you are an AI assistant working in this repo.
+
+Sandra's Art is a capstone e-commerce/portfolio site for independent wood-mosaic artist **Sandra Armstrong** (client liaison: **Erin Gates**). Five-person student team (JASON), course **PROJ-309-SDB**.
+
+## Read order
+
+| # | File | When to read |
+|---|------|----------------|
+| 1 | [onboarding.md](onboarding.md) | First session — goals, layout, pitfalls |
+| 2 | [best-practices.md](best-practices.md) | Before writing or editing code |
+| 3 | [architecture.md](architecture.md) | Backend, gateway, or API work |
+| 4 | [implementation-status.md](implementation-status.md) | Before assuming a feature works end-to-end |
+| 5 | [conventions.md](conventions.md) | Before commits or PRs |
+| 6 | [local-development.md](local-development.md) | Before running or testing locally |
+
+## Human docs (source of truth)
+
+| Topic | Path |
+|-------|------|
+| Full doc index | [`docs/docs-index.md`](../docs/docs-index.md) |
+| Local setup (team) | [`README.md`](../README.md) |
+| API contract | [`docs/api/mvp-api-contract.md`](../docs/api/mvp-api-contract.md) |
+| Milestones & sprints | [`docs/project/capstone-milestones.md`](../docs/project/capstone-milestones.md) |
+| Branching & commits | [`docs/devops/branching-strategy.md`](../docs/devops/branching-strategy.md) |
+| Frontend detail | [`docs/devops/frontend-structure.md`](../docs/devops/frontend-structure.md) |
+
+Detailed Jira ticket specs and sprint guides live in the PM's workspace outside this repo — do not invent PROJ numbers; check Jira or ask Owen.
+
+**Tooling entry point:** root [`AGENTS.md`](../AGENTS.md) (short) → this folder (full).
+
+## Quick facts
+
+- **Integration branch:** `develop` (not `main` for day-to-day work)
+- **Public API base:** `http://localhost:8082/api/v1` (gateway only — frontend never calls `:8080`–`:8083` directly)
+- **Frontend:** UI is largely complete on **mock data**; API wiring is the main open work
+- **Postgres:** start manually — `docker compose up -d postgres` from repo root (not via IntelliJ)
