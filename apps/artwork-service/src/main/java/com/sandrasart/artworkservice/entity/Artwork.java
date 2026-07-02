@@ -31,6 +31,12 @@ public class Artwork {
     @Column(nullable = false, length = 100)
     private String medium;
 
+    @Column(length = 100)
+    private String style;
+
+    @Column(nullable = false, length = 50)
+    private String status = "Available";
+
     @Column(updatable = false)
     private LocalDateTime dateCreated = LocalDateTime.now();
 
@@ -47,6 +53,10 @@ public class Artwork {
     public BigDecimal getPrice() { return price; }
     public String getCategory() { return category; }
     public String getMedium() { return medium; }
+    public String getStyle() { return style; }
+    public void setStyle(String style) { this.style = style; }
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
     public LocalDateTime getDateCreated() { return dateCreated; }
     public LocalDateTime getDateUpdated() { return dateUpdated; }
     public List<ArtworkImage> getImages() { return images; }

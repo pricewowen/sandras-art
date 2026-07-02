@@ -31,4 +31,10 @@ public class AzureBlobStorageService implements BlobStorageService {
         blobClient.upload(data, length, true);
         return blobClient.getBlobUrl();
     }
+
+    @Override
+    public void delete(String blobUrl) {
+        String blobName = blobUrl.substring(blobUrl.lastIndexOf('/') + 1);
+        containerClient.getBlobClient(blobName).deleteIfExists();
+    }
 }

@@ -65,45 +65,46 @@ Token expiry: 24 hours. Secrets stored in Azure Key Vault.
 
 ### 2. Artworks
 
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| GET | `/artworks` | Public | Get artwork list with category filter and pagination |
-| GET | `/artworks/:id` | Public | Get single artwork with images |
-| POST | `/artworks` | Protected (Admin) | Upload new artwork + images to Azure Blob |
-| PUT | `/artworks/:id` | Protected (Admin) | Update artwork details |
-| DELETE | `/artworks/:id` | Protected (Admin) | Delete artwork and Blob images |
+| Method | Endpoint | Access | Description                                                               |
+|---|---|---|---------------------------------------------------------------------------|
+| GET | `/artworks` | Public | Get artwork list with category filter and pagination                      |
+| GET | `/artworks/:id` | Public | Get single artwork with images                                            |
+| POST | `/artworks` | Protected (Admin) | Create new artwork + upload images to Azure Blob                          |
+| PUT | `/artworks/:id` | Protected (Admin) | Update artwork metadata; optional new image replaces existing Blob images |
+| DELETE | `/artworks/:id` | Protected (Admin) | Delete artwork, its DB rows, and Blob images                              |
 
 **GET `/artworks` — Query Parameters**
 
-| Param | Description |
-|---|---|
-| `category` | Filter by category |
-| `medium` | Filter by medium (e.g. Acrylic, Walnut) |
-| `page` | Page number |
-| `limit` | Items per page |
+| Param      | Description                             |
+|------------|-----------------------------------------|
+| `category` | Filter by category                      |
+| `medium`   | Filter by medium (e.g. Acrylic, Walnut) |
+| `page`     | Page number (default 0)                 |
+| `size`     | Items per page                          |
 
 ---
 
 ### 3. Artwork Images
 
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| POST | `/artworks/:id/images` | Protected (Admin) | Upload additional image for an artwork |
-| DELETE | `/artworks/:id/images/:imageId` | Protected (Admin) | Delete a specific artwork image |
-
----
+| Method | Endpoint        | Description                                                      |
+|------|-----------------|------------------------------------------------------------------|
+| POST | `/artworks`     | Accepts image files alongside metadata, uploads to Azure Blob    |
+| PUT  | `/artworks/:id` | Optional new image replaces all existing images for that artwork |
+| DELETE | `/artworks/:id` | Cascades to delete all associated image rows and Blob objects    |
+**Note:** Images are not a separate resource. They are handled inline:
 
 ### 4. Commissions
 
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| POST | `/commissions` | Public / Customer | Submit a commission request |
-| GET | `/commissions` | Protected (Admin) | Get all commission requests |
-| GET | `/commissions/:id` | Protected (Admin) | Get single commission detail |
-| PUT | `/commissions/:id/status` | Protected (Admin) | Update commission status |
+| Method | Endpoint | Access | Description | Status |
+|---|---|---|---|---|
+| POST | `/commissions` | Public | Submit a commission request | Implemented |
+| GET | `/commissions` | Protected (Admin) | Get all commission requests | Implemented |
+| GET | `/commissions/:id` | Protected (Admin) | Get single commission detail | Not yet Implemented |
+| PUT | `/commissions/:id/status` | Protected (Admin) | Update commission status | Not yet implemented |
 
 ---
 
+Not yet implemented. Planned for a future sprint.
 ### 5. Commission Images
 
 | Method | Endpoint | Access | Description |
@@ -112,6 +113,7 @@ Token expiry: 24 hours. Secrets stored in Azure Key Vault.
 
 ---
 
+Not yet implemented. No user-service exists yet. Planned for a future sprint.
 ### 6. Users (Customers)
 
 | Method | Endpoint | Access | Description |
@@ -158,17 +160,19 @@ Physical columns use **`snake_case`** in each service's Flyway scripts. JSON API
 
 **`artworks` table**
 
-| Column | Type | Notes |
-|---|---|---|
-| `id` | BIGSERIAL PK | Auto increment |
-| `title` | VARCHAR(150) | Not null |
-| `description` | TEXT | Optional |
-| `dimensions` | VARCHAR(100) | Optional |
-| `price` | NUMERIC(10,2) | Not null |
-| `category` | VARCHAR(100) | Optional |
-| `medium` | VARCHAR(100) | Not null |
-| `date_created` | TIMESTAMP | Default now() |
-| `date_updated` | TIMESTAMP | Default now() |
+| Column         | Type          | Notes              |
+|----------------|---------------|--------------------|
+| `id`           | BIGSERIAL PK  | Auto increment     |
+| `title`        | VARCHAR(150)  | Not null           |
+| `description`  | TEXT          | Optional           |
+| `dimensions`   | VARCHAR(100)  | Optional           |
+| `price`        | NUMERIC(10,2) | Not null           |
+| `category`     | VARCHAR(100)  | Optional           |
+| `medium`       | VARCHAR(100)  | Not null           |
+| `style`        | VARCHAR(100)  | Optional           |
+| `status`       | VARCHAR(50)   | Default 'Available' |
+| `date_created` | TIMESTAMP     | Default now()      |
+| `date_updated` | TIMESTAMP     | Default now()      |
 
 **`artwork_images` table**
 

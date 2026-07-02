@@ -18,4 +18,9 @@ public class NoOpBlobStorageService implements BlobStorageService {
         log.warn("Blob upload skipped (azure.storage.enabled=false): {}", blobName);
         return "https://placeholder.local/" + blobName;
     }
+
+    @Override
+    public void delete(String blobUrl) {
+        log.warn("Blob delete skipped (azure.storage.enabled=false): {}", blobUrl);
+    }
 }
