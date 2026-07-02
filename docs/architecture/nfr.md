@@ -75,7 +75,7 @@ MVP targets **WCAG 2.1 Level AA** unless the client requests additional requirem
 |---|---|
 | HTTPS | Required in production (Azure handles TLS) |
 | Auth | JWT — stateless, 24h expiry (see [adr-auth.md](adr-auth.md)) |
-| CORS | Allow frontend origin only — no wildcard |
+| CORS | Allow frontend origin only — configured on **API gateway** (not per-service in MVP) |
 | Input validation | All form fields validated server-side (Spring `@Valid`) |
 | File upload restriction | Images only (JPG, PNG); enforced server-side |
 | Commission rate limiting | 5 requests / IP / hour to prevent spam |

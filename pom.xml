@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>com.sandrasart</groupId>
+  <artifactId>sandras-art</artifactId>
+  <version>0.0.1-SNAPSHOT</version>
+  <packaging>pom</packaging>
+  <name>sandras-art</name>
+  <description>Sandra's Art — monorepo aggregator</description>
+
+  <modules>
+    <module>libs/common-security</module>
+    <module>apps/auth-service</module>
+    <module>apps/artwork-service</module>
+    <module>apps/commission-service</module>
+    <module>apps/api-gateway</module>
+  </modules>
+</project>

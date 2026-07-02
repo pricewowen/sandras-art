@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="100%" viewBox="0 0 960 724" role="img" xmlns="http://www.w3.org/2000/svg">
+  <title>Sandra&apos;s Art C4 slide diagram</title>
+  <desc>Simplified container diagram for design review slides.</desc>
+
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#444444" stroke-width="1.8" stroke-linecap="round"/>
+    </marker>
+  </defs>
+
+  <!-- Layer 1: Azure background -->
+  <rect x="48" y="80" width="864" height="440" rx="16" fill="#fcfcfb"/>
+
+  <!-- Layer 2: Connectors (behind all pills) -->
+  <g id="connectors" stroke="#444444" stroke-width="2" fill="none">
+    <line x1="480" y1="172" x2="480" y2="192" marker-end="url(#arr)"/>
+    <line x1="480" y1="252" x2="480" y2="258"/>
+    <line x1="184" y1="258" x2="776" y2="258"/>
+    <line x1="184" y1="258" x2="184" y2="272" marker-end="url(#arr)"/>
+    <line x1="480" y1="258" x2="480" y2="272" marker-end="url(#arr)"/>
+    <line x1="776" y1="258" x2="776" y2="272" marker-end="url(#arr)"/>
+    <line x1="184" y1="372" x2="184" y2="392" marker-end="url(#arr)"/>
+    <line x1="480" y1="372" x2="480" y2="392" marker-end="url(#arr)"/>
+    <line x1="776" y1="372" x2="776" y2="392" marker-end="url(#arr)"/>
+    <line x1="184" y1="436" x2="184" y2="460" marker-end="url(#arr)"/>
+  </g>
+
+  <!-- Layer 3: Azure boundary -->
+  <rect x="48" y="80" width="864" height="440" rx="16" fill="none" stroke="#bbbbbb" stroke-width="1.5" stroke-dasharray="8 5"/>
+  <text x="72" y="106" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="600" fill="#777777">Azure</text>
+
+  <!-- Actor arrows over Azure border -->
+  <g id="actor-connectors" stroke="#444444" stroke-width="2" fill="none">
+    <line x1="333" y1="64" x2="400" y2="112" marker-end="url(#arr)"/>
+    <line x1="627" y1="64" x2="560" y2="112" marker-end="url(#arr)"/>
+  </g>
+
+  <!-- Layer 4: Components inside Azure -->
+  <g id="actors">
+    <rect x="268" y="20" width="130" height="44" rx="8" fill="#fff8ef" stroke="#8a6914" stroke-width="1.2"/>
+    <text x="333" y="48" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="15" font-weight="600" fill="#222222">Visitor</text>
+    <rect x="562" y="20" width="130" height="44" rx="8" fill="#fff8ef" stroke="#8a6914" stroke-width="1.2"/>
+    <text x="627" y="48" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="15" font-weight="600" fill="#222222">Sandra (admin)</text>
+  </g>
+
+  <g id="frontend">
+    <rect x="288" y="112" width="384" height="60" rx="10" fill="#ecebff" stroke="#534ab7" stroke-width="1.5"/>
+    <text x="480" y="136" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="17" font-weight="600" fill="#3c3489">Next.js frontend</text>
+    <text x="480" y="156" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="11" fill="#534ab7">:3000 | portfolio | shop | admin | commission</text>
+  </g>
+
+  <g id="gateway">
+    <rect x="298" y="192" width="364" height="58" rx="10" fill="#e8e6e0" stroke="#444444" stroke-width="1.5"/>
+    <text x="480" y="214" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="17" font-weight="600" fill="#222222">API gateway</text>
+    <text x="480" y="232" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="11" fill="#555555">:8082 | routes /api/v1/* | JWT validate</text>
+    <text x="480" y="246" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="8" font-weight="600" fill="#777777">Owns: routing only — no database</text>
+  </g>
+
+  <g id="services">
+    <rect x="96" y="272" width="176" height="100" rx="10" fill="#dff5ec" stroke="#0a6b52" stroke-width="1.5"/>
+    <text x="184" y="294" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="15" font-weight="600" fill="#085041">Artwork service</text>
+    <text x="184" y="310" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="11" fill="#0f6e56">:8080</text>
+    <text x="184" y="326" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="10" font-weight="600" fill="#085041">GET /artworks (public)</text>
+    <text x="184" y="340" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="10" font-weight="600" fill="#085041">POST/PUT/DELETE (admin)</text>
+    <text x="184" y="354" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="9" font-weight="600" fill="#0f6e56">POST /artworks/:id/checkout (S4)</text>
+    <text x="184" y="366" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="8" font-weight="600" fill="#555555">Owns: portfolio + images</text>
+
+    <rect x="392" y="272" width="176" height="100" rx="10" fill="#dff5ec" stroke="#0a6b52" stroke-width="1.5"/>
+    <text x="480" y="294" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="15" font-weight="600" fill="#085041">Commission service</text>
+    <text x="480" y="310" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="11" fill="#0f6e56">:8081</text>
+    <text x="480" y="326" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="10" font-weight="600" fill="#085041">POST /commissions (public)</text>
+    <text x="480" y="340" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="10" font-weight="600" fill="#085041">GET /commissions (admin)</text>
+    <text x="480" y="354" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="9" font-weight="600" fill="#0f6e56">POST /commissions/:id/payment (S4)</text>
+    <text x="480" y="366" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="8" font-weight="600" fill="#555555">Owns: commission leads only</text>
+
+    <rect x="688" y="272" width="176" height="100" rx="10" fill="#dff5ec" stroke="#0a6b52" stroke-width="1.5"/>
+    <text x="776" y="294" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="15" font-weight="600" fill="#085041">Auth service</text>
+    <text x="776" y="310" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="11" fill="#0f6e56">:8083</text>
+    <text x="776" y="326" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="10" font-weight="600" fill="#085041">POST /auth/login</text>
+    <text x="776" y="342" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="10" fill="#0f6e56">JWT issuance</text>
+    <text x="776" y="366" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="8" font-weight="600" fill="#555555">Owns: admin login + JWT</text>
+  </g>
+
+  <g id="databases">
+    <rect x="96" y="392" width="176" height="56" rx="10" fill="#dceaf8" stroke="#185fa5" stroke-width="1.5"/>
+    <text x="184" y="412" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="600" fill="#0c447c">artwork_db</text>
+    <text x="184" y="428" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="10" fill="#185fa5">PostgreSQL</text>
+    <text x="184" y="440" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#555555">artworks · artwork_images</text>
+
+    <rect x="392" y="392" width="176" height="56" rx="10" fill="#dceaf8" stroke="#185fa5" stroke-width="1.5"/>
+    <text x="480" y="412" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="600" fill="#0c447c">commission_db</text>
+    <text x="480" y="428" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="10" fill="#185fa5">PostgreSQL</text>
+    <text x="480" y="440" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#555555">commission_requests</text>
+
+    <rect x="688" y="392" width="176" height="56" rx="10" fill="#dceaf8" stroke="#185fa5" stroke-width="1.5"/>
+    <text x="776" y="412" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="600" fill="#0c447c">auth_db</text>
+    <text x="776" y="428" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="10" fill="#185fa5">PostgreSQL</text>
+    <text x="776" y="440" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#555555">admin · customers (S4)</text>
+  </g>
+
+  <g id="azure-storage">
+    <rect x="96" y="460" width="176" height="38" rx="19" fill="#faeeda" stroke="#a66b12" stroke-width="1.5"/>
+    <text x="184" y="478" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12" font-weight="600" fill="#633806">Azure Blob</text>
+    <text x="184" y="490" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="9" fill="#854f0b">artwork images · artwork-service</text>
+  </g>
+
+  <!-- External APIs (outside Azure — no connector lines) -->
+  <text x="72" y="532" font-family="Segoe UI, system-ui, sans-serif" font-size="12" font-weight="600" fill="#777777">External APIs</text>
+
+  <g id="external-apis">
+    <rect x="96" y="540" width="176" height="38" rx="19" fill="#faece7" stroke="#993c1d" stroke-width="1.5" stroke-dasharray="5 3"/>
+    <text x="184" y="556" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="600" fill="#712b13">Helcim</text>
+    <text x="184" y="570" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="10" fill="#993c1d">online payments (S4)</text>
+
+    <rect x="392" y="540" width="176" height="38" rx="19" fill="#faece7" stroke="#993c1d" stroke-width="1.5" stroke-dasharray="5 3"/>
+    <text x="480" y="556" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="600" fill="#712b13">SendGrid</text>
+    <text x="480" y="570" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="10" fill="#993c1d">commission notifications (S3)</text>
+
+    <rect x="688" y="540" width="176" height="38" rx="19" fill="#faece7" stroke="#993c1d" stroke-width="1.5" stroke-dasharray="5 3"/>
+    <text x="776" y="556" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="600" fill="#712b13">OpenRouter</text>
+    <text x="776" y="570" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="10" fill="#993c1d">review moderation (S4)</text>
+  </g>
+
+  <!-- Service ownership summary -->
+  <g id="service-ownership">
+    <rect x="48" y="592" width="864" height="64" rx="10" fill="#f5f5f4" stroke="#cccccc" stroke-width="1"/>
+    <text x="64" y="612" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="600" fill="#444444">Service ownership</text>
+
+    <rect x="64" y="622" width="200" height="28" rx="14" fill="#ffffff" stroke="#444444" stroke-width="1"/>
+    <text x="164" y="636" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="9" fill="#444444">Gateway → route + JWT · no data store</text>
+
+    <rect x="276" y="622" width="200" height="28" rx="14" fill="#ffffff" stroke="#0a6b52" stroke-width="1"/>
+    <text x="376" y="640" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="9" fill="#085041">Artwork → artwork_db + Blob</text>
+
+    <rect x="488" y="622" width="200" height="28" rx="14" fill="#ffffff" stroke="#0a6b52" stroke-width="1"/>
+    <text x="588" y="640" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="9" fill="#085041">Commission → commission_db only</text>
+
+    <rect x="700" y="622" width="200" height="28" rx="14" fill="#ffffff" stroke="#0a6b52" stroke-width="1"/>
+    <text x="800" y="640" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="9" fill="#085041">Auth → auth_db + JWT issue</text>
+  </g>
+
+  <!-- Legend -->
+  <g id="legend">
+    <rect x="48" y="668" width="864" height="52" rx="8" fill="#fafaf9" stroke="#cccccc" stroke-width="1"/>
+    <text x="64" y="688" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="600" fill="#444444">Legend</text>
+
+    <rect x="118" y="678" width="14" height="14" rx="3" fill="#ecebff" stroke="#534ab7" stroke-width="1.2"/>
+    <text x="138" y="689" font-family="Segoe UI, system-ui, sans-serif" font-size="10" fill="#444444">Frontend</text>
+
+    <rect x="208" y="678" width="14" height="14" rx="3" fill="#e8e6e0" stroke="#444444" stroke-width="1.2"/>
+    <text x="228" y="689" font-family="Segoe UI, system-ui, sans-serif" font-size="10" fill="#444444">Gateway</text>
+
+    <rect x="298" y="678" width="14" height="14" rx="3" fill="#dff5ec" stroke="#0a6b52" stroke-width="1.2"/>
+    <text x="318" y="689" font-family="Segoe UI, system-ui, sans-serif" font-size="10" fill="#444444">Service</text>
+
+    <rect x="378" y="678" width="14" height="14" rx="3" fill="#dceaf8" stroke="#185fa5" stroke-width="1.2"/>
+    <text x="398" y="689" font-family="Segoe UI, system-ui, sans-serif" font-size="10" fill="#444444">Database</text>
+
+    <rect x="468" y="678" width="14" height="14" rx="3" fill="#faeeda" stroke="#a66b12" stroke-width="1.2"/>
+    <text x="488" y="689" font-family="Segoe UI, system-ui, sans-serif" font-size="10" fill="#444444">Blob storage</text>
+
+    <rect x="568" y="678" width="14" height="14" rx="7" fill="#faece7" stroke="#993c1d" stroke-width="1.2" stroke-dasharray="4 2"/>
+    <text x="588" y="689" font-family="Segoe UI, system-ui, sans-serif" font-size="10" fill="#444444">External API (planned)</text>
+
+    <rect x="728" y="678" width="14" height="14" rx="3" fill="#fff8ef" stroke="#8a6914" stroke-width="1.2"/>
+    <text x="748" y="689" font-family="Segoe UI, system-ui, sans-serif" font-size="10" fill="#444444">Actor</text>
+
+    <text x="118" y="709" font-family="Segoe UI, system-ui, sans-serif" font-size="10" font-weight="600" fill="#993c1d">(S#)</text>
+    <text x="140" y="709" font-family="Segoe UI, system-ui, sans-serif" font-size="10" fill="#444444">Planned route</text>
+
+    <line x1="248" y1="705" x2="262" y2="705" stroke="#444444" stroke-width="2"/>
+    <path d="M262 702 L268 705 L262 708" fill="none" stroke="#444444" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="274" y="709" font-family="Segoe UI, system-ui, sans-serif" font-size="10" fill="#444444">Flow</text>
+  </g>
+</svg>
