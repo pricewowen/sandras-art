@@ -5,8 +5,5 @@ CREATE TABLE IF NOT EXISTS admin (
     admin_username      VARCHAR(100) NOT NULL UNIQUE,
     admin_email         VARCHAR(254) NOT NULL UNIQUE,
     admin_password_hash VARCHAR(255) NOT NULL,
-    admin_phone         VARCHAR(20)  NOT NULL,
-    created_at          TIMESTAMP DEFAULT NOW(),
-    updated_at          TIMESTAMP DEFAULT NOW()
+    admin_phone         VARCHAR(20)  NOT NULL
 );
-
