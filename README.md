@@ -209,7 +209,7 @@ Shared run configs live in [`.run/`](.run/). After opening the project, they app
 
 | Config | What it does |
 |--------|----------------|
-| **Start All Services** | Compound: 3 backends → api-gateway → frontend |
+| **Start All Services** | Compound: 4 backends → api-gateway → frontend |
 | **frontend** | `npm run dev` → http://localhost:3000 |
 | **api-gateway** | Spring Cloud Gateway → port **8082** |
 | **artwork-service** | Portfolio API → port **8080** |
@@ -286,7 +286,7 @@ Running **api-gateway** alone is enough to verify the gateway process (`/actuato
 | Connection refused on port 5433 | Docker Desktop not running, or Postgres not started — from repo root: `docker compose up -d postgres` |
 | Password authentication failed | Root `.env` password does not match the Docker volume — `docker compose down -v` then `docker compose up -d postgres` (wipes local DB data) |
 | `database "auth_db" does not exist` | Postgres volume created before init scripts — `docker compose down -v`, then `docker compose up -d postgres`, then restart Spring services |
-| Spring service won’t start | Confirm **Working directory** is `apps/<service>`; import root `pom.xml`; run `mvnw -f pom.xml install -DskipTests` |
+| Spring service won’t start | Import root `pom.xml`; run `mvnw -f pom.xml install -DskipTests`; confirm Project SDK is Java 21 |
 | `npm` / frontend missing in run list | Enable the **JavaScript and TypeScript** plugin; run `npm install` in `apps/frontend` |
 | Port already in use | Stop the old process or change the port in that service’s `application.properties` |
 | Gateway exits with code 130 | Usually IntelliJ stopped the process (compound re-run, Stop All) — not a gateway crash |
@@ -297,6 +297,7 @@ Running **api-gateway** alone is enough to verify the gateway process (`/actuato
 See also [database/README.md](database/README.md) for database details.
 
 ---
+
 ## Authentication (JWT)
 
 Admin login goes through the API gateway. Token is valid for 24 hours on all protected routes.
@@ -328,6 +329,7 @@ curl -s -o /dev/null -w "%{http_code}" http://localhost:8082/api/v1/commissions 
 ```
 
 Protected routes: artwork admin CRUD (future), `GET /commissions`. Public: `GET /artworks`, `POST /commissions`, `POST /auth/login`.
+
 ---
 
 # Environment Variables
@@ -360,13 +362,10 @@ PROJ-### Brief description
 ```bash
 git checkout develop
 git pull origin develop
-
-git checkout -b feature/PROJ-48-readme-links
-
+git checkout -b feature/PROJ-48-readme-update
 git add .
 git commit -m "PROJ-48 Add project overview and doc links to README"
-
-git push -u origin feature/PROJ-48-readme-links
+git push origin feature/PROJ-48-readme-update
 ```
 
 ### Rules

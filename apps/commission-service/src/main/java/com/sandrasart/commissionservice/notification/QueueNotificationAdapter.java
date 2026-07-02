@@ -15,7 +15,11 @@ public class QueueNotificationAdapter implements NotificationPort {
 
     @Override
     public void notifyAdminNewCommission(Commission commission) {
-        // TODO: publish event to queue; consumer sends email via SendGrid
         log.info("Queue notification stub for commission #{}", commission.getId());
+    }
+
+    @Override
+    public void notifyCustomerReply(Commission commission) {
+        log.info("Queue reply stub for commission #{} to <{}>", commission.getId(), commission.getEmail());
     }
 }
