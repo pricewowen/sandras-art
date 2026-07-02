@@ -27,4 +27,4 @@ The RFP asked whether Sandra should manage content through a hosted CMS (Squares
 ## Related
 
 - [mvp-api-contract.md](../api/mvp-api-contract.md)
-- [business-canvas.md](../project/business-canvas.md)
+- Business Canvas on [Google Drive](https://drive.google.com/drive/folders/16KGpjecI-UVDobFLTDII5H-uHSSBUa1y?usp=drive_link)

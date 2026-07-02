@@ -3,7 +3,7 @@
 **Project:** Capstone Project - Sandra's Art (PROJ-3)  
 **Epic:** Discovery, Architecture & API Planning  
 **Author:** Shiyun Li  
-**Version:** 1.3.0  
+**Version:** 1.5.0  
 **Stack:** Spring Boot 3.5 · Java 21 · PostgreSQL · Flyway · Azure Blob Storage  
 **Sprint:** PROJ Sprint 1 · 2026-05-22 → 2026-06-05  
 
@@ -15,6 +15,7 @@
 > |---|---|---|
 > | ERD finalization | Jasmeen | Request/response field names |
 > | Blob storage (Azure) | Nikitha | `POST /artworks` image upload |
+> | Payment ADR + Helcim stub (S4) | Shiyun | `POST /artworks/:id/checkout`, `POST /commissions/:id/payment` — PROJ-236 |
 
 ---
 
@@ -46,6 +47,9 @@ JWT confirmed (ADR-001). Protected routes require:
 Authorization: Bearer <JWT_TOKEN>
 ```
 
+- **Issuance:** `auth-service` signs tokens via `libs/common-security` on `POST /auth/login`.
+- **Validation:** API gateway rejects invalid or missing tokens on protected routes; `artwork-service` and `commission-service` also validate via the shared library on admin endpoints.
+
 Token expiry: 24 hours. Secrets stored in Azure Key Vault.
 
 ---
@@ -58,40 +62,46 @@ Token expiry: 24 hours. Secrets stored in Azure Key Vault.
 |---|---|---|---|
 | POST | `/auth/login` | Public | Admin login, returns JWT token |
 | POST | `/auth/logout` | Protected | Logout, invalidates token |
-| POST | `/auth/register` | Public | Customer registration |
-| POST | `/auth/customer/login` | Public | Customer login |
+| POST | `/auth/register` | Public | Customer registration — **out of MVP scope** |
+| POST | `/auth/customer/login` | Public | Customer login — **out of MVP scope** |
 
 ---
 
 ### 2. Artworks
 
-| Method | Endpoint | Access | Description                                                               |
-|---|---|---|---------------------------------------------------------------------------|
-| GET | `/artworks` | Public | Get artwork list with category filter and pagination                      |
-| GET | `/artworks/:id` | Public | Get single artwork with images                                            |
-| POST | `/artworks` | Protected (Admin) | Create new artwork + upload images to Azure Blob                          |
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| GET | `/artworks` | Public | Get artwork list with category filter and pagination |
+| GET | `/artworks/:id` | Public | Get single artwork with images |
+| POST | `/artworks` | Protected (Admin) | Create new artwork + upload images to Azure Blob |
 | PUT | `/artworks/:id` | Protected (Admin) | Update artwork metadata; optional new image replaces existing Blob images |
-| DELETE | `/artworks/:id` | Protected (Admin) | Delete artwork, its DB rows, and Blob images                              |
+| DELETE | `/artworks/:id` | Protected (Admin) | Delete artwork, its DB rows, and Blob images |
+| POST | `/artworks/:id/checkout` | Public | Initiate Helcim checkout for shop purchase — **planned S4** (PROJ-325) |
 
 **GET `/artworks` — Query Parameters**
 
-| Param      | Description                             |
-|------------|-----------------------------------------|
-| `category` | Filter by category                      |
-| `medium`   | Filter by medium (e.g. Acrylic, Walnut) |
-| `page`     | Page number (default 0)                 |
-| `size`     | Items per page                          |
+| Param | Description |
+|---|---|
+| `category` | Filter by category (`wall-art`, `table`, …) |
+| `listing` | Filter by channel: `portfolio` or `shop` |
+| `shopStatus` | Filter shop inventory: `available` or `sold` (use with `listing=shop`) |
+| `medium` | Filter by medium (e.g. Acrylic, Walnut) |
+| `page` | Page number (default 0) |
+| `size` | Items per page (default 12) |
 
 ---
 
 ### 3. Artwork Images
 
-| Method | Endpoint        | Description                                                      |
-|------|-----------------|------------------------------------------------------------------|
-| POST | `/artworks`     | Accepts image files alongside metadata, uploads to Azure Blob    |
-| PUT  | `/artworks/:id` | Optional new image replaces all existing images for that artwork |
-| DELETE | `/artworks/:id` | Cascades to delete all associated image rows and Blob objects    |
-**Note:** Images are not a separate resource. They are handled inline:
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/artworks` | Accepts image files alongside metadata, uploads to Azure Blob |
+| PUT | `/artworks/:id` | Optional new image replaces all existing images for that artwork |
+| DELETE | `/artworks/:id` | Cascades to delete all associated image rows and Blob objects |
+
+**Note:** Images are not a separate resource. They are handled inline.
+
+---
 
 ### 4. Commissions
 
@@ -99,13 +109,15 @@ Token expiry: 24 hours. Secrets stored in Azure Key Vault.
 |---|---|---|---|---|
 | POST | `/commissions` | Public | Submit a commission request | Implemented |
 | GET | `/commissions` | Protected (Admin) | Get all commission requests | Implemented |
-| GET | `/commissions/:id` | Protected (Admin) | Get single commission detail | Not yet Implemented |
+| GET | `/commissions/:id` | Protected (Admin) | Get single commission detail | Not yet implemented |
 | PUT | `/commissions/:id/status` | Protected (Admin) | Update commission status | Not yet implemented |
+| POST | `/commissions/:id/payment` | Public | Initiate Helcim deposit after admin accepts — **planned S4** (PROJ-328) | Planned |
 
 ---
 
-Not yet implemented. Planned for a future sprint.
 ### 5. Commission Images
+
+Not yet implemented. Planned for a future sprint.
 
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
@@ -113,13 +125,14 @@ Not yet implemented. Planned for a future sprint.
 
 ---
 
-Not yet implemented. No user-service exists yet. Planned for a future sprint.
-### 6. Users (Customers)
+### 6. Users (Customers) — *out of MVP scope*
+
+Guest commissions do not require customer accounts. No user-service exists yet. Endpoints retained for future scope only.
 
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
-| GET | `/users/:id` | Protected (Admin) | Get customer profile |
-| GET | `/users` | Protected (Admin) | List all customers |
+| GET | `/users/:id` | Protected (Admin) | Get customer profile — **deferred** |
+| GET | `/users` | Protected (Admin) | List all customers — **deferred** |
 
 ---
 
@@ -160,19 +173,21 @@ Physical columns use **`snake_case`** in each service's Flyway scripts. JSON API
 
 **`artworks` table**
 
-| Column         | Type          | Notes              |
-|----------------|---------------|--------------------|
-| `id`           | BIGSERIAL PK  | Auto increment     |
-| `title`        | VARCHAR(150)  | Not null           |
-| `description`  | TEXT          | Optional           |
-| `dimensions`   | VARCHAR(100)  | Optional           |
-| `price`        | NUMERIC(10,2) | Not null           |
-| `category`     | VARCHAR(100)  | Optional           |
-| `medium`       | VARCHAR(100)  | Not null           |
-| `style`        | VARCHAR(100)  | Optional           |
-| `status`       | VARCHAR(50)   | Default 'Available' |
-| `date_created` | TIMESTAMP     | Default now()      |
-| `date_updated` | TIMESTAMP     | Default now()      |
+| Column | Type | Notes |
+|---|---|---|
+| `id` | BIGSERIAL PK | Auto increment |
+| `title` | VARCHAR(150) | Not null |
+| `description` | TEXT | Optional |
+| `dimensions` | VARCHAR(100) | Optional |
+| `price` | NUMERIC(10,2) | Not null |
+| `category` | VARCHAR(100) | Optional |
+| `medium` | VARCHAR(100) | Not null |
+| `listing_type` | VARCHAR(20) | Default `portfolio` — `portfolio` or `shop` |
+| `shop_status` | VARCHAR(20) | Optional — `available` or `sold` (shop listings) |
+| `style` | VARCHAR(100) | Optional |
+| `status` | VARCHAR(50) | Default `Available` |
+| `date_created` | TIMESTAMP | Default now() |
+| `date_updated` | TIMESTAMP | Default now() |
 
 **`artwork_images` table**
 
@@ -265,4 +280,4 @@ See `docs/architecture/adr-auth.md` for full decision record.
 
 ---
 
-*Document version: 1.3.0 · Last updated: 2026-06-15 · Author: Shiyun Li*
+*Document version: 1.5.0 · Last updated: 2026-06-23 · Author: Shiyun Li*

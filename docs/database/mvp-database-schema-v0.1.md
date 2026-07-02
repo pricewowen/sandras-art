@@ -146,7 +146,38 @@ Guest commission form submissions. Owned by commission-service.
 | `date_created` | TIMESTAMP | DEFAULT now(), NOT NULL |
 | `date_updated` | TIMESTAMP | DEFAULT now(), NOT NULL |
 
-**Sprint 2–3 implementation note:** Public commission submissions store contact fields inline on `commission_request` (no customer login). PROJ-93 extends `status` values to **New, In review, Expired, Accepted** and adds `admin_reply` for the admin review flow.
+**Sprint 2–3 implementation note:** Public commission submissions store contact fields inline on `commission_request` (no customer login). PROJ-TBD extends `status` values to **New, In review, Expired, Accepted** and adds `admin_reply` for the admin review flow.
+
+---
+
+## `customer_reviews` (Sprint 5 — PROJ-367)
+
+**Service:** artwork-service · **Database:** `artwork_db`
+
+Customer-submitted reviews for the public About page. **Only registered customers** (`CUSTOMER` role) may create a row via `POST /api/v1/reviews`. One review per **commission** or **shop purchase** (not one total per customer).
+
+| Column | Type | Notes |
+|--------|------|--------|
+| `id` | UUID | PK |
+| `customer_id` | UUID | NOT NULL — auth-service user id |
+| `review_type` | VARCHAR(20) | NOT NULL — `COMMISSION` or `SHOP` |
+| `commission_id` | BIGINT | NULL — FK when reviewing a commission |
+| `artwork_id` | BIGINT | NULL — FK when reviewing a shop purchase |
+| `rating` | SMALLINT | NOT NULL, CHECK 1–5 |
+| `review_text` | TEXT | NOT NULL |
+| `status` | VARCHAR(20) | DEFAULT `'pending'` — `pending`, `published`, `rejected` |
+| `created_at` | TIMESTAMP | NOT NULL |
+| `updated_at` | TIMESTAMP | NOT NULL |
+
+**Constraints:** Exactly one of `commission_id` or `artwork_id` set. UNIQUE (`customer_id`, `commission_id`) and UNIQUE (`customer_id`, `artwork_id`).
+
+**Eligibility:** Customer must own an **Accepted** (or completed) commission linked to their account, or have completed checkout for the shop artwork.
+
+**Public API display:** `GET /api/v1/reviews` returns only `published` rows. `reviewerDisplayName` is **`{firstName} {lastNameInitial}.`** (e.g. `Jordan M.`) — never full last name or email. Includes `reviewType` and optional `subjectLabel`.
+
+**AI (PROJ-371):** **Only AI feature** — reads submitted review text and blocks or holds reviews with **offensive language**, **spam**, **irrelevant/off-topic** content, or **low quality** before they appear on the About page (Business Canvas #20).
+
+**UI (PROJ-369/370):** Submit from commission history or shop detail; About **table** — Reviewer, Rating, Date, Review, Type.
 
 ---
 
@@ -169,13 +200,13 @@ Used by **PROJ-61** (frontend) and **PROJ-71** (commission-service POST). MVP st
 | Budget range | `budgetRange` | Optional (RFP) |
 | Description | `description` | Yes |
 
-When persisted to PostgreSQL, commission-service maps API fields to **`snake_case` columns** (e.g. `first_name`, `budget_range`). Admin **View Request** (PROJ-92) displays the same fields. **Send Reply** (PROJ-93) emails the address in `email`.
+When persisted to PostgreSQL, commission-service maps API fields to **`snake_case` columns** (e.g. `first_name`, `budget_range`). Admin **View Request** (PROJ-TBD) displays the same fields. **Send Reply** (PROJ-TBD) emails the address in `email`.
 
 ---
 
 ## Artwork admin form field mapping (Add Piece wireframe → API)
 
-Used by **PROJ-68, 69** (backend), **PROJ-89, 90** (admin UI).
+Used by **PROJ-68, 69** (backend), **PROJ-TBD** (admin UI).
 
 | Wireframe field | API field *(camelCase)* | DB column *(snake_case)* | Notes |
 |-----------------|-------------------------|--------------------------|-------|
@@ -183,7 +214,7 @@ Used by **PROJ-68, 69** (backend), **PROJ-89, 90** (admin UI).
 | Type of piece | `category` | `category` | Wall Art, Tables, etc. |
 | Width + Height | `dimensions` | `dimensions` | e.g. `36" x 24"` |
 | Style | `style` | — | Optional; may map to `description` if no dedicated column |
-| Status | `status` | — | Sprint 3+ admin badge (PROJ-88); column TBD |
+| Status | `status` | — | Sprint 3+ admin badge (PROJ-TBD); column TBD |
 | Material | `medium` | `medium` | e.g. Maple |
 | Image upload | `imageUrl` | `image_url` on `artwork_images` | Blob URL after upload |
 

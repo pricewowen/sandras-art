@@ -2,16 +2,20 @@
 
 Spring Boot 3.5 microservice for guest commission submissions and admin listing.
 
-**Team roles:** Backend (API) - Owen, Shiyun; Software Architect (Database) - Jasmeen, Nikitha  
+**Team roles:** Backend (API) — Shiyun (Owen / Anagha assistance); Software Architect (Database) - Jasmeen, Nikitha  
 **Status:** Implemented  
 **Port:** 8081 (internal) — public access via api-gateway `:8082`
 
 ## Run locally
 
-1. Copy [`.env.example`](../../.env.example) to `.env` at repo root.
-2. From repo root: `docker compose up -d` (creates `commission_db`).
-3. Install shared library if needed: `cd libs/common-security && ./mvnw install -DskipTests`
-4. From this directory: `./mvnw spring-boot:run` (Windows: `mvnw.cmd spring-boot:run`)
+**Recommended:** IntelliJ **commission-service** or **Start All Services** (`.run/` — see root [README.md](../../README.md)). Run `docker compose up -d postgres` from repo root first.
+
+**Maven fallback:**
+
+```bash
+./apps/artwork-service/mvnw -f pom.xml install -DskipTests
+cd apps/commission-service && ./mvnw spring-boot:run
+```
 
 Health (direct): `GET http://localhost:8081/api/v1/health`  
 Public (via gateway): `GET http://localhost:8082/api/v1/commissions`

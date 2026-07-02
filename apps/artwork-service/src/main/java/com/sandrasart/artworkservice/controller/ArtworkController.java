@@ -25,9 +25,11 @@ public class ArtworkController {
     @GetMapping
     public ApiResponse<PagedResponse<Artwork>> getAll(
             @RequestParam(required = false) String category,
+            @RequestParam(required = false) String listing,
+            @RequestParam(required = false) String shopStatus,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "12") int size) {
-        return ApiResponse.ok(artworkService.getAll(category, page, size));
+        return ApiResponse.ok(artworkService.getAll(category, listing, shopStatus, page, size));
     }
 
     // Returns a single artwork by ID including nested images, or 404 if not found

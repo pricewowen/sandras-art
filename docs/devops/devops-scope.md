@@ -15,4 +15,4 @@
 | [azure-resource-plan.md](azure-resource-plan.md) | Complete (PROJ-50) |
 | [azure-services-mvp.md](azure-services-mvp.md) | Azure services list |
 
-Deployment scripts and IaC live under [`../../infra/`](../../infra/). CI: `.github/workflows/` (frontend, backend services, api-gateway).
+Deployment scripts and IaC live under [`../../infra/`](../../infra/). CI: `.github/workflows/` (`frontend-ci.yml`, `backend-ci.yml` for all Spring modules). Local dev: committed [`.run/`](../../.run/) — see root [README.md](../../README.md).

@@ -2,16 +2,20 @@
 
 Spring Boot 3.5 microservice for admin login and JWT issuance.
 
-**Team role:** Backend (API) - Owen, Shiyun  
+**Team role:** Backend (API) — Shiyun (Owen / Anagha assistance)  
 **Related Jira:** PROJ-31 (ADR-001)  
 **Port:** 8083 (internal) — public access via api-gateway `:8082`
 
 ## Run locally
 
-1. Copy [`.env.example`](../../.env.example) to `.env` at repo root (set `JWT_SECRET`, `AUTH_DB_NAME`).
-2. From repo root: `docker compose up -d`
-3. Install shared library if needed: `cd libs/common-security && ./mvnw install -DskipTests`
-4. From this directory: `./mvnw spring-boot:run`
+**Recommended:** IntelliJ **auth-service** or **Start All Services** (`.run/` — see root [README.md](../../README.md)). Run `docker compose up -d postgres` from repo root first.
+
+**Maven fallback:**
+
+```bash
+./apps/artwork-service/mvnw -f pom.xml install -DskipTests
+cd apps/auth-service && ./mvnw spring-boot:run
+```
 
 Login (via gateway): `POST http://localhost:8082/api/v1/auth/login`  
 Health (direct): `GET http://localhost:8083/api/v1/health`

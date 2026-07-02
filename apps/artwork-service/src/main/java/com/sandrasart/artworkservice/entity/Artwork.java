@@ -5,7 +5,6 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
-// JPA entity representing an artwork item in the database
 @Entity
 @Table(name = "artworks")
 public class Artwork {
@@ -31,6 +30,12 @@ public class Artwork {
     @Column(nullable = false, length = 100)
     private String medium;
 
+    @Column(name = "listing_type", nullable = false, length = 20)
+    private String listingType = "portfolio";
+
+    @Column(name = "shop_status", length = 20)
+    private String shopStatus;
+
     @Column(length = 100)
     private String style;
 
@@ -42,7 +47,6 @@ public class Artwork {
 
     private LocalDateTime dateUpdated = LocalDateTime.now();
 
-    // Transient list of images — populated by service layer, not stored in this table
     @Transient
     private List<ArtworkImage> images;
 
@@ -53,10 +57,10 @@ public class Artwork {
     public BigDecimal getPrice() { return price; }
     public String getCategory() { return category; }
     public String getMedium() { return medium; }
+    public String getListingType() { return listingType; }
+    public String getShopStatus() { return shopStatus; }
     public String getStyle() { return style; }
-    public void setStyle(String style) { this.style = style; }
     public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
     public LocalDateTime getDateCreated() { return dateCreated; }
     public LocalDateTime getDateUpdated() { return dateUpdated; }
     public List<ArtworkImage> getImages() { return images; }
@@ -68,6 +72,10 @@ public class Artwork {
     public void setPrice(BigDecimal price) { this.price = price; }
     public void setCategory(String category) { this.category = category; }
     public void setMedium(String medium) { this.medium = medium; }
+    public void setListingType(String listingType) { this.listingType = listingType; }
+    public void setShopStatus(String shopStatus) { this.shopStatus = shopStatus; }
+    public void setStyle(String style) { this.style = style; }
+    public void setStatus(String status) { this.status = status; }
     public void setDateCreated(LocalDateTime dateCreated) { this.dateCreated = dateCreated; }
     public void setDateUpdated(LocalDateTime dateUpdated) { this.dateUpdated = dateUpdated; }
     public void setImages(List<ArtworkImage> images) { this.images = images; }
