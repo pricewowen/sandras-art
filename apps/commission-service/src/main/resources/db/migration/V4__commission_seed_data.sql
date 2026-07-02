@@ -1,4 +1,4 @@
--- V2: Seed sample resin/wood table commission data for local development
+-- V4: Seed sample resin/wood table commission data for local development
 
 INSERT INTO commission_requests (
     first_name,
@@ -22,7 +22,6 @@ INSERT INTO commission_requests (
     status
 )
 VALUES
--- Commission #1: Live-edge walnut river dining table
 (
     'Sarah',
     'Thompson',
@@ -42,10 +41,8 @@ VALUES
     '$3500 - $4500',
     'A custom live-edge walnut dining table with a deep blue epoxy river running through the center.',
     'Prefer a matte finish. Delivery to NW Calgary. Can provide reference photos.',
-    'pending'
+    'New'
 ),
-
--- Commission #2: Coffee table with emerald resin inlay
 (
     'Michael',
     'Reyes',
@@ -65,10 +62,8 @@ VALUES
     '$800 - $1200',
     'A rectangular coffee table using maple wood with an emerald resin inlay along one edge.',
     'Would like rounded corners. No glossy finish.',
-    'pending'
+    'New'
 ),
-
--- Commission #3: Large conference table with clear epoxy fill
 (
     'Dana',
     'Williams',
@@ -88,12 +83,5 @@ VALUES
     '$5000 - $7000',
     'A large conference table using a single live-edge slab with clear epoxy used to stabilize cracks and voids.',
     'Needs cable passthrough holes. Delivery to commercial building.',
-    'pending'
+    'New'
 );
-
-INSERT INTO commission_image (commission_id, image_url)
-VALUES
-  (1, 'https://sandrasartdev.blob.core.windows.net/commissions/walnut-river-reference.jpg'),
-  (1, 'https://sandrasartdev.blob.core.windows.net/commissions/walnut-slab.jpg'),
-  (2, 'https://sandrasartdev.blob.core.windows.net/commissions/emerald-resin-inspiration.jpg'),
-  (3, 'https://sandrasartdev.blob.core.windows.net/commissions/live-edge-conference-slab.jpg');
