@@ -1,30 +1,30 @@
 # CMS vs Custom Admin Decision Log
 
-## Task
+**Project:** Sandra's Art (PROJ-309-SDB)  
+**PROJ:** PROJ-8  
+**Status:** Accepted  
+**Last updated:** 2026-06-05
 
-**Task name:** CMS vs custom admin decision log  
-**Status:** To Do (drafted; pending client confirmation)  
-**Related stories:** PROJ-6 (client discovery), CMS vs custom admin decision item
+## Context
 
-## Improve Story
+The RFP asked whether Sandra should manage content through a hosted CMS (Squarespace, Wix) or a custom-built admin experience tied to the capstone architecture.
 
-Document custom admin vs Squarespace/Wix; finalize after PROJ-6.  
-Until then, this draft is based on RFP and current team direction.
+## Decision
 
-## Decision (Current Draft)
+**Custom admin panel** for MVP — not Squarespace/Wix.
 
-- **Chosen direction for MVP (pending confirmation):** Build a **custom admin view**.
-- **Not chosen for MVP:** Squarespace/Wix.
-- **Reasoning from RFP and team scope:** Need structured commission intake and controlled admin workflows aligned to the capstone architecture.
+| Option | MVP choice | Reason |
+|--------|------------|--------|
+| **Custom admin view** | Selected | Structured commission intake, artwork CRUD, and workflows aligned to our Spring Boot + Next.js microservice architecture |
+| Squarespace / Wix | Not selected | Does not support the commission form, admin inbox, and API-driven portfolio model defined in the MVP scope |
 
-## Client Response Status
+## Consequences
 
-We have **not received final word back from the client yet**.  
-Because of sprint timing, the team is proceeding with a **pending decision** to use the custom admin view, and will confirm/update this log after client reply (post PROJ-6).
+- Admin UI is built in `apps/frontend` (Sprint 3+) with JWT auth per [adr-auth.md](adr-auth.md)
+- Portfolio images use Azure Blob Storage ([image-storage-plan.md](../devops/image-storage-plan.md))
+- Sandra manages content through the custom admin — no third-party CMS subscription for MVP
 
-## MVP Scope Email Reference Note
+## Related
 
-Include the following note in the MVP scope email:
-
-> We are proceeding with the **custom admin view** (not Squarespace/Wix) for the MVP.  
-> This is currently marked **pending client confirmation**, since we have not received final client response yet.
+- [mvp-api-contract.md](../api/mvp-api-contract.md)
+- Business Canvas on [Google Drive](https://drive.google.com/drive/folders/16KGpjecI-UVDobFLTDII5H-uHSSBUa1y?usp=drive_link)

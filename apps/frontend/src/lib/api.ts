@@ -1,32 +1,72 @@
-const BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080/api/v1'
+import type { ApiResponse, CommissionRequest, PagedResponse, Artwork, ArtworkListing, ShopStatus } from '@/types'
 
-export async function getArtworks(category?: string, page: number = 0, size: number = 9) {
-  const params = new URLSearchParams();
+const BASE =
+  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '') ||
+  'http://localhost:8082/api/v1'
 
-  // Category filter (backend uses "wall art", "table", "commissions")
-  if (category && category !== "All") {
-    params.append("category", category.toLowerCase());
-  }
-
-  params.append("page", page.toString());
-  params.append("size", size.toString());
-
-  const res = await fetch(`${BASE}/artworks?${params.toString()}`, {
-    cache: "no-store",
-  });
-
-  if (!res.ok) throw new Error("Failed to fetch artworks");
-
-  const json = await res.json();
-  return json; // contains data, page, size, totalPages, etc.
+const CATEGORY_PARAM: Record<string, string> = {
+  'Wall Art': 'wall-art',
+  'Tables': 'table',
+  'Commissions': 'commissions',
 }
 
+export async function getArtworks(
+  category?: string,
+  page: number = 0,
+  size: number = 9,
+  listing?: ArtworkListing,
+  shopStatus?: ShopStatus
+): Promise<ApiResponse<PagedResponse<Artwork>>> {
+  const params = new URLSearchParams()
 
-export async function submitCommission(data: Record<string, string>) {
+  if (category && category !== 'All') {
+    const param = CATEGORY_PARAM[category] ?? category.toLowerCase()
+    params.append('category', param)
+  }
+
+  if (listing) {
+    params.append('listing', listing)
+  }
+
+  if (shopStatus) {
+    params.append('shopStatus', shopStatus)
+  }
+
+  params.append('page', page.toString())
+  params.append('size', size.toString())
+
+  const res = await fetch(`${BASE}/artworks?${params.toString()}`, {
+    cache: 'no-store',
+    credentials: 'omit',
+    mode: 'cors',
+  })
+
+  if (!res.ok) throw new Error('Failed to fetch artworks')
+
+  return res.json()
+}
+
+export async function getArtworkById(id: string): Promise<Artwork | null> {
+  const res = await fetch(`${BASE}/artworks/${encodeURIComponent(id)}`, {
+    cache: 'no-store',
+    credentials: 'omit',
+    mode: 'cors',
+  })
+
+  if (res.status === 404) return null
+  if (!res.ok) throw new Error('Failed to fetch artwork')
+
+  const json: ApiResponse<Artwork> = await res.json()
+  return json.data
+}
+
+export async function submitCommission(data: CommissionRequest) {
   const res = await fetch(`${BASE}/commissions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
+    credentials: 'omit',
+    mode: 'cors',
   })
   if (!res.ok) throw new Error('Failed to submit commission')
   return res.json()

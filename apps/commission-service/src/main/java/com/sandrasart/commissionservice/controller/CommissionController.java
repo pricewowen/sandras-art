@@ -1,0 +1,64 @@
+package com.sandrasart.commissionservice.controller;
+
+import com.sandrasart.commissionservice.dto.ApiResponse;
+import com.sandrasart.commissionservice.dto.CommissionReplyRequest;
+import com.sandrasart.commissionservice.dto.CommissionRequest;
+import com.sandrasart.commissionservice.dto.CommissionStatusRequest;
+import com.sandrasart.commissionservice.entity.Commission;
+import com.sandrasart.commissionservice.service.CommissionService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+// REST controller for commission submission and admin review flow
+@RestController
+@RequestMapping("/commissions")
+public class CommissionController {
+
+    private final CommissionService commissionService;
+
+    // Injects the commission service
+    public CommissionController(CommissionService commissionService) {
+        this.commissionService = commissionService;
+    }
+
+    // Public endpoint — accepts commission form submission
+    @PostMapping
+    public ResponseEntity<ApiResponse<Commission>> submit(
+            @Valid @RequestBody CommissionRequest req) {
+        Commission saved = commissionService.submit(req);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.ok(saved, "Commission request submitted. Sandra will be in touch soon."));
+    }
+
+    // Protected endpoint — returns all commissions for admin inbox (JWT required)
+    @GetMapping
+    public ApiResponse<List<Commission>> getAll() {
+        return ApiResponse.ok(commissionService.getAll());
+    }
+
+    // Protected endpoint — fetch single commission; transitions New -> In review on first open (JWT required)
+    @GetMapping("/{id}")
+    public ApiResponse<Commission> getById(@PathVariable Long id) {
+        return ApiResponse.ok(commissionService.getById(id));
+    }
+
+    // Protected endpoint — persist admin reply and email customer (JWT required)
+    @PostMapping("/{id}/reply")
+    public ApiResponse<Commission> reply(
+            @PathVariable Long id,
+            @Valid @RequestBody CommissionReplyRequest req) {
+        return ApiResponse.ok(commissionService.reply(id, req), "Reply sent to customer.");
+    }
+
+    // Protected endpoint — Accept -> Accepted or Reject -> Expired (JWT required)
+    @PatchMapping("/{id}/status")
+    public ApiResponse<Commission> updateStatus(
+            @PathVariable Long id,
+            @Valid @RequestBody CommissionStatusRequest req) {
+        return ApiResponse.ok(commissionService.updateStatus(id, req), "Status updated.");
+    }
+}

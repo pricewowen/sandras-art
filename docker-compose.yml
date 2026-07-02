@@ -1,16 +1,6 @@
-version: "3.9"
-
-# ---------------------------------------------------------
-# Sandra's Art — Local Development Database
-# ---------------------------------------------------------
-# This Docker Compose file provides a consistent Postgres
-# environment for all developers working on the project.
-# Used for:
-#   - API development
-#   - Schema design
-#   - Local testing
-#   - Backend/Frontend integration
-# ---------------------------------------------------------
+# Sandra's Art — Local development databases (one Postgres, three logical DBs).
+# Run microservices via IntelliJ (.run/) or Maven; see README.
+# Reset after schema split: docker compose down -v && docker compose up -d postgres
 
 services:
   postgres:
@@ -18,26 +8,39 @@ services:
     container_name: sandra_art_db_postgres
     restart: unless-stopped
 
-    # Local development credentials NOT for production
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
 
-    #Postgres port
     ports:
       - "5433:5432"
 
-    # Persist database files between restarts
     volumes:
       - sandra_art_pgdata:/var/lib/postgresql/data
+      - ./database/init:/docker-entrypoint-initdb.d
 
-    # ensures Postgres is ready
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U sandra_admin -d sandra_art_db"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sandra_admin} -d ${POSTGRES_DB:-postgres}"]
       interval: 10s
       timeout: 5s
       retries: 5
+
+  pgadmin:
+    image: dpage/pgadmin4:8.14
+    container_name: sandra_art_pgadmin
+    restart: unless-stopped
+
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
+
+    ports:
+      - "5050:80"
+
+    depends_on:
+      postgres:
+        condition: service_healthy
 
 volumes:
   sandra_art_pgdata:
