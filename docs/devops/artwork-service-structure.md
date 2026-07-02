@@ -1,30 +1,52 @@
 # Artwork service structure (`apps/artwork-service`)
 
-Spring Boot 3.5 microservice (PROJ-41): Maven wrapper, Flyway migrations, health endpoint.
+Spring Boot 3.5 microservice for portfolio listing, artwork detail, and Azure Blob image URLs.
 
-**Team role:** Backend (API) - Owen, Shiyun  
-**Related Jira:** PROJ-41, PROJ-42, PROJ-43
+**Team role:** Backend (API) — Shiyun (Owen / Anagha assistance)  
+**Related Jira:** PROJ-41, PROJ-42, PROJ-43  
+**Port:** 8080 (internal) — public access via api-gateway `:8082`
 
 ## Run locally
 
-1. Copy [`.env.example`](../../.env.example) to `.env` at repo root and set `POSTGRES_*` values.
-2. From repo root: `docker compose up -d`
-3. From this directory: `./mvnw spring-boot:run` (Windows: `mvnw.cmd spring-boot:run`) — Spring loads `../../.env` automatically.
+**Recommended:** Open the repo in IntelliJ and use the shared `.run/` configs (see root [README.md](../../README.md)).
 
-Health: `GET http://localhost:8080/api/v1/health`
+**First:** from repo root in a terminal:
 
-## Current package layout
+```bash
+docker compose up -d postgres
+```
 
-Implementation uses `com.sandrasart.artworkservice` with `model/` (not `entity/`). PROJ-42 may align packages to the shared `com.sandrasart.*` layout documented in [repo-structure.md](../../docs/devops/repo-structure.md).
+- **Start All Services** — all backends + gateway + frontend
+- **artwork-service** — this service only (Postgres must already be running)
+
+**Prerequisites:** Docker Desktop running, root `.env` from [`.env.example`](../../.env.example), one-time `npm install` in `apps/frontend` if using the compound config.
+
+**Maven fallback** (from repo root after `docker compose up -d postgres`):
+
+```bash
+./apps/artwork-service/mvnw -f pom.xml install -DskipTests
+cd apps/artwork-service && ./mvnw spring-boot:run
+```
+
+Health (direct): `GET http://localhost:8080/api/v1/health`  
+Public (via gateway): `GET http://localhost:8082/api/v1/artworks`
+
+## Package layout
+
+`com.sandrasart.artworkservice` — `controller`, `dto`, `entity`, `repository`, `service`, `storage`, `config`
 
 ## Resources
 
-- `src/main/resources/application.properties` — datasource (port **5433**), Flyway, springdoc
-- `src/main/resources/db/migration/` — **sole** Flyway location for schema and seed (runs on startup)
+- `src/main/resources/application.properties` — datasource (`artwork_db` on port **5433**), Flyway, blob storage flags
+- `src/main/resources/db/migration/` — artwork schema and seed only
 
 | Script | Purpose |
 |--------|---------|
-| `V1__init_schema.sql` | Tables and constraints |
+| `V1__init_schema.sql` | `artworks`, `artwork_images` |
 | `V2__seed_data.sql` | Local dev sample data |
 
-See also [database/README.md](../../database/README.md) and [docs/database/database-scope.md](../../docs/database/database-scope.md).
+## Blob storage
+
+`BlobStorageService` in artwork-service (not a separate microservice). Local dev uses `azure.storage.enabled=false` (no-op). Enable Azure upload in deployed environments.
+
+See [database/README.md](../../database/README.md), [image-storage-plan.md](image-storage-plan.md), and [docs/database/database-scope.md](../database/database-scope.md).

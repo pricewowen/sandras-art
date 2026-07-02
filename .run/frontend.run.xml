@@ -1,0 +1,14 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="frontend" type="js.build_tools.npm">
+    <package-json value="$PROJECT_DIR$/apps/frontend/package.json" />
+    <command value="run" />
+    <scripts>
+      <script value="dev" />
+    </scripts>
+    <node-interpreter value="project" />
+    <envs>
+      <env name="NEXT_PUBLIC_API_URL" value="http://localhost:8082/api/v1" />
+    </envs>
+    <method v="2" />
+  </configuration>
+</component>

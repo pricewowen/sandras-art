@@ -138,20 +138,18 @@ When listing next sprint tasks:
 - Owner: Team
 - Related: `PROJ-15`
 
-### 8) Customer review system — scope not confirmed
+### 8) Customer review system — scope confirmed (Sprint 5)
 
-- **Open question for Erin/Sandra:** Do we still want a **customer review system** (e.g. testimonials or post-commission reviews on the site)?
-- Impact: If required for MVP, adds UI, data model, and moderation work not fully scoped in Sprint 2 backlog
-- Mitigation: Owen to confirm in scope sign-off email (`PROJ-7`); default to **out of MVP** until client confirms
-- Owner: Owen
-- Related: `PROJ-6`, `PROJ-7`, `PROJ-14`
-- Status: **Open** — logged 2026-06-05
+- **Decision:** **Yes** — customer-submitted reviews on About page (**Sprint 5 PROJ-364–420**, required scope).
+- **Rules:** Only **registered customers** (CUSTOMER JWT) may submit. Reviews are for **commissions they received** or **shop pieces they purchased**. Public table shows **First L.**, **1–5 stars**, **date**, review text, and type.
+- **Data:** `customer_reviews` table (`PROJ-367`); API `PROJ-368`; UI `PROJ-369–370`; **AI review moderation** `PROJ-371` (**only AI feature**).
+- Status: **Closed** — scheduled Sprint 5 (Jul 24 – Jul 31)
 
 ### 9) Commission request destination — database vs email vs other
 
 - **Open question for Erin/Sandra:** When a customer submits a commission request, does it go into the **database**, **email**, **both**, or **somewhere else**?
-- Impact: Team is building toward PostgreSQL persistence (`commissions` table) and admin inbox; email-only or hybrid flow would change API, notifications, and PROJ-15 documentation
-- Mitigation: Owen to confirm via `PROJ-14` compile doc / MVP scope sign-off; until confirmed, treat **database as primary** with optional email notification in Sprint 2+ (`PROJ-93`)
+- Impact: Team is building toward PostgreSQL persistence (`commission_requests` in `commission_db`) and admin inbox; email-only or hybrid flow would change API, notifications, and PROJ-15 documentation
+- Mitigation: Owen to confirm via `PROJ-14` compile doc / MVP scope sign-off; until confirmed, treat **database as primary** with optional email notification in Sprint 2+ (`PROJ-TBD`)
 - Owner: Owen (confirm) · Jasmeen (document in `docs/database/` once answered)
 - Related: `PROJ-6`, `PROJ-14`, `PROJ-15`, `PROJ-71`
 - Status: **Open** — logged 2026-06-05
@@ -160,8 +158,8 @@ When listing next sprint tasks:
 
 | Question | Ask Erin/Sandra | Team assumption until confirmed |
 |----------|-----------------|--------------------------------|
-| Customer review system for MVP? | Yes / No / Later | **Defer** — not in current Sprint 2 plan |
-| Commission submission destination? | DB / email / both / other | **PostgreSQL** (`commissions` table) + admin panel; email notify TBD |
+| Customer review system for MVP? | Yes / No / Later | **Yes — Sprint 5 (PROJ-364–420)** |
+| Commission submission destination? | DB / email / both / other | **PostgreSQL** (`commission_requests` in commission-service) + admin panel; email notify TBD |
 
 ## Risk Log Update History
 

@@ -1,0 +1,316 @@
+'use client'
+
+import { useCallback, useEffect, useMemo, useRef } from 'react'
+import ArtworkCard from '@/components/portfolio/ArtworkCard'
+import ScrollReveal from '@/components/ui/ScrollReveal'
+import type { Artwork } from '@/types/artwork'
+
+interface ArtworkStripProps {
+  artworks: Artwork[]
+  title: string
+  detailPath?: string
+}
+
+const LOOP_COPIES = 3
+const AUTO_SCROLL_MS = 2000
+const SCROLL_END_FALLBACK_MS = 450
+
+function hasLeftContainer(
+  container: HTMLElement,
+  relatedTarget: EventTarget | null,
+) {
+  if (!relatedTarget || !(relatedTarget instanceof Node)) {
+    return true
+  }
+
+  return !container.contains(relatedTarget)
+}
+
+export default function ArtworkStrip({
+  artworks,
+  title,
+  detailPath = '/shop',
+}: ArtworkStripProps) {
+  const scrollerRef = useRef<HTMLUListElement>(null)
+  const setWidthRef = useRef(0)
+  const isAdjustingRef = useRef(false)
+  const isSmoothScrollingRef = useRef(false)
+  const autoScrollPausedRef = useRef(false)
+  const scrollEndTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const pointerRef = useRef<{ x: number; y: number } | null>(null)
+
+  const loopedItems = useMemo(
+    () =>
+      Array.from({ length: LOOP_COPIES }, (_, setIndex) =>
+        artworks.map((artwork, itemIndex) => ({
+          artwork,
+          key: `${artwork.id}-${setIndex}-${itemIndex}`,
+        })),
+      ).flat(),
+    [artworks],
+  )
+
+  const measureSetWidth = useCallback(() => {
+    const el = scrollerRef.current
+    if (!el || artworks.length === 0) return 0
+
+    const items = el.querySelectorAll<HTMLElement>('.artwork-strip__item')
+    if (items.length < artworks.length * 2) return 0
+
+    return items[artworks.length].offsetLeft - items[0].offsetLeft
+  }, [artworks.length])
+
+  const getCardStep = useCallback(() => {
+    const el = scrollerRef.current
+    if (!el) return 0
+
+    const firstItem = el.querySelector<HTMLElement>('.artwork-strip__item')
+    if (!firstItem) return 0
+
+    const gap =
+      Number.parseFloat(getComputedStyle(el).columnGap || getComputedStyle(el).gap) || 16
+
+    return firstItem.offsetWidth + gap
+  }, [])
+
+  const jumpScroll = useCallback((nextLeft: number) => {
+    const el = scrollerRef.current
+    if (!el) return
+
+    isAdjustingRef.current = true
+    const previousSnap = el.style.scrollSnapType
+    const previousBehavior = el.style.scrollBehavior
+
+    el.style.scrollSnapType = 'none'
+    el.style.scrollBehavior = 'auto'
+    el.scrollLeft = nextLeft
+    el.style.scrollBehavior = previousBehavior
+    el.style.scrollSnapType = previousSnap || ''
+    isAdjustingRef.current = false
+  }, [])
+
+  /**
+   * Three identical sets: [copy 0][copy 1][copy 2]
+   * We start in copy 1. Only jump when entering copy 0 or copy 2 — not when
+   * still within copy 1 (scrollLeft between ~0.5× and ~2.5× setWidth).
+   */
+  const normalizeScroll = useCallback(() => {
+    const el = scrollerRef.current
+    const setWidth = setWidthRef.current
+    if (!el || !setWidth || isAdjustingRef.current) return
+
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth)
+    const leftEdge = setWidth * 0.5
+    const rightEdge = Math.min(setWidth * 2.5, maxScroll - 1)
+
+    if (el.scrollLeft <= 2 || el.scrollLeft < leftEdge) {
+      jumpScroll(el.scrollLeft + setWidth)
+      return
+    }
+
+    if (el.scrollLeft >= rightEdge) {
+      jumpScroll(el.scrollLeft - setWidth)
+    }
+  }, [jumpScroll])
+
+  const scrollToMiddleSet = useCallback(() => {
+    const el = scrollerRef.current
+    const setWidth = measureSetWidth()
+    if (!el || !setWidth) return
+
+    setWidthRef.current = setWidth
+    jumpScroll(setWidth)
+  }, [measureSetWidth, jumpScroll])
+
+  const scheduleNormalizeAfterScroll = useCallback(() => {
+    if (scrollEndTimerRef.current) {
+      clearTimeout(scrollEndTimerRef.current)
+    }
+
+    scrollEndTimerRef.current = setTimeout(() => {
+      scrollEndTimerRef.current = null
+      isSmoothScrollingRef.current = false
+      normalizeScroll()
+    }, SCROLL_END_FALLBACK_MS)
+  }, [normalizeScroll])
+
+  const scrollByCard = useCallback(
+    (direction: -1 | 1, behavior: ScrollBehavior = 'smooth') => {
+      const el = scrollerRef.current
+      const step = getCardStep()
+      if (!el || !step) return
+
+      isSmoothScrollingRef.current = behavior === 'smooth'
+      el.scrollBy({ left: direction * step, behavior })
+
+      if (behavior === 'smooth') {
+        scheduleNormalizeAfterScroll()
+      } else {
+        requestAnimationFrame(() => normalizeScroll())
+      }
+    },
+    [getCardStep, normalizeScroll, scheduleNormalizeAfterScroll],
+  )
+
+  const pauseAutoScroll = useCallback(() => {
+    autoScrollPausedRef.current = true
+  }, [])
+
+  const resumeAutoScroll = useCallback(() => {
+    autoScrollPausedRef.current = false
+  }, [])
+
+  const isPointerOverStrip = useCallback(() => {
+    const scroller = scrollerRef.current
+    const pointer = pointerRef.current
+    if (!scroller || !pointer) return false
+
+    const hit = document.elementFromPoint(pointer.x, pointer.y)
+    if (!hit) return false
+
+    return Boolean(
+      hit.closest('.artwork-strip__item, .artwork-strip__btn, .artwork-strip__scroller'),
+    )
+  }, [])
+
+  const shouldPauseAutoScroll = useCallback(() => {
+    return autoScrollPausedRef.current || isPointerOverStrip()
+  }, [isPointerOverStrip])
+
+  useEffect(() => {
+    const el = scrollerRef.current
+    if (!el) return
+
+    const init = () => scrollToMiddleSet()
+    init()
+
+    const resizeObserver = new ResizeObserver(init)
+    resizeObserver.observe(el)
+    window.addEventListener('resize', init)
+
+    return () => {
+      resizeObserver.disconnect()
+      window.removeEventListener('resize', init)
+    }
+  }, [scrollToMiddleSet, loopedItems])
+
+  useEffect(() => {
+    const onPointerMove = (event: PointerEvent) => {
+      pointerRef.current = { x: event.clientX, y: event.clientY }
+    }
+
+    window.addEventListener('pointermove', onPointerMove, { passive: true })
+    return () => window.removeEventListener('pointermove', onPointerMove)
+  }, [])
+
+  useEffect(() => {
+    const el = scrollerRef.current
+    if (!el) return
+
+    const onScroll = () => {
+      if (isAdjustingRef.current || isSmoothScrollingRef.current) return
+      normalizeScroll()
+    }
+
+    const onScrollEnd = () => {
+      isSmoothScrollingRef.current = false
+      if (scrollEndTimerRef.current) {
+        clearTimeout(scrollEndTimerRef.current)
+        scrollEndTimerRef.current = null
+      }
+      normalizeScroll()
+    }
+
+    el.addEventListener('scroll', onScroll, { passive: true })
+    el.addEventListener('scrollend', onScrollEnd)
+
+    return () => {
+      el.removeEventListener('scroll', onScroll)
+      el.removeEventListener('scrollend', onScrollEnd)
+      if (scrollEndTimerRef.current) {
+        clearTimeout(scrollEndTimerRef.current)
+      }
+    }
+  }, [normalizeScroll, loopedItems])
+
+  useEffect(() => {
+    if (artworks.length === 0) return
+
+    const id = window.setInterval(() => {
+      if (
+        shouldPauseAutoScroll() ||
+        isAdjustingRef.current ||
+        isSmoothScrollingRef.current
+      ) {
+        return
+      }
+      scrollByCard(1, 'smooth')
+    }, AUTO_SCROLL_MS)
+
+    return () => window.clearInterval(id)
+  }, [artworks.length, scrollByCard, shouldPauseAutoScroll])
+
+  const handleManualScroll = (direction: -1 | 1) => {
+    pauseAutoScroll()
+    scrollByCard(direction, 'smooth')
+    window.setTimeout(resumeAutoScroll, AUTO_SCROLL_MS * 3)
+  }
+
+  return (
+    <div className="artwork-strip">
+      <ScrollReveal variant="fade-up">
+        <div className="artwork-strip__header">
+          <h2 className="artwork-strip__title font-display">{title}</h2>
+        </div>
+      </ScrollReveal>
+
+      <ScrollReveal variant="fade-up" delay={120}>
+        <div
+          className="artwork-strip__row"
+          onPointerEnter={pauseAutoScroll}
+          onPointerLeave={(event) => {
+            if (hasLeftContainer(event.currentTarget, event.relatedTarget)) {
+              resumeAutoScroll()
+            }
+          }}
+          onFocusCapture={pauseAutoScroll}
+          onBlurCapture={(event) => {
+            if (hasLeftContainer(event.currentTarget, event.relatedTarget)) {
+              resumeAutoScroll()
+            }
+          }}
+        >
+          <button
+            type="button"
+            className="artwork-strip__btn filter-pill"
+            aria-label={`Show previous ${title} item`}
+            onClick={() => handleManualScroll(-1)}
+          >
+            ←
+          </button>
+
+          <ul
+            ref={scrollerRef}
+            className="artwork-strip__scroller"
+            aria-label={`${title} artworks`}
+          >
+            {loopedItems.map(({ artwork, key }) => (
+              <li key={key} className="artwork-strip__item">
+                <ArtworkCard artwork={artwork} variant="grid-product" detailPath={detailPath} />
+              </li>
+            ))}
+          </ul>
+
+          <button
+            type="button"
+            className="artwork-strip__btn filter-pill"
+            aria-label={`Show next ${title} item`}
+            onClick={() => handleManualScroll(1)}
+          >
+            →
+          </button>
+        </div>
+      </ScrollReveal>
+    </div>
+  )
+}

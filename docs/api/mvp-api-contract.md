@@ -3,28 +3,39 @@
 **Project:** Capstone Project - Sandra's Art (PROJ-3)  
 **Epic:** Discovery, Architecture & API Planning  
 **Author:** Shiyun Li  
-**Version:** 1.2.0  
+**Version:** 1.5.0  
 **Stack:** Spring Boot 3.5 · Java 21 · PostgreSQL · Flyway · Azure Blob Storage  
 **Sprint:** PROJ Sprint 1 · 2026-05-22 → 2026-06-05  
 
 ---
 
-> **⚠️ Document Status: Draft — Updated to match Jasmeen's ERD v0.1 and Nikitha's Azure Resource Plan**
+> **Document status:** Draft — aligned with database-per-service architecture and API gateway entry (`:8082`).
 >
 > | Pending Item | Owner | Affected Endpoints |
 > |---|---|---|
-> | ERD finalization | Jasmeen | All request / response fields |
-> | Blob storage setup | Nikitha | `POST /artworks` |
-> | Auth method confirmed | Team | JWT (ADR-001) |
+> | ERD finalization | Jasmeen | Request/response field names |
+> | Blob storage (Azure) | Nikitha | `POST /artworks` image upload |
+> | Payment ADR + Helcim stub (S4) | Shiyun | `POST /artworks/:id/checkout`, `POST /commissions/:id/payment` — PROJ-236 |
 
 ---
 
 ## Base URL
 
+All browser and client traffic goes through the **API gateway**. Internal services are not called directly from the frontend.
+
 | Environment | URL |
 |---|---|
-| Local Dev | `http://localhost:8080/api/v1` |
-| Production (Azure — Canada Central) | `https://<app-name>.azurewebsites.net/api/v1` |
+| Local Dev | `http://localhost:8082/api/v1` |
+| Production (Azure — Canada Central) | `https://<gateway-app>.azurewebsites.net/api/v1` |
+
+### Gateway routing (local)
+
+| Path prefix | Internal service | Port |
+|---|---|---|
+| `/api/v1/artworks/**` | artwork-service | 8080 |
+| `/api/v1/commissions/**` | commission-service | 8081 |
+| `/api/v1/auth/**` | auth-service | 8083 |
+| `/api/v1/health` | artwork-service (health) | 8080 |
 
 ---
 
@@ -35,6 +46,9 @@ JWT confirmed (ADR-001). Protected routes require:
 ```
 Authorization: Bearer <JWT_TOKEN>
 ```
+
+- **Issuance:** `auth-service` signs tokens via `libs/common-security` on `POST /auth/login`.
+- **Validation:** API gateway rejects invalid or missing tokens on protected routes; `artwork-service` and `commission-service` also validate via the shared library on admin endpoints.
 
 Token expiry: 24 hours. Secrets stored in Azure Key Vault.
 
@@ -48,8 +62,8 @@ Token expiry: 24 hours. Secrets stored in Azure Key Vault.
 |---|---|---|---|
 | POST | `/auth/login` | Public | Admin login, returns JWT token |
 | POST | `/auth/logout` | Protected | Logout, invalidates token |
-| POST | `/auth/register` | Public | Customer registration |
-| POST | `/auth/customer/login` | Public | Customer login |
+| POST | `/auth/register` | Public | Customer registration — **out of MVP scope** |
+| POST | `/auth/customer/login` | Public | Customer login — **out of MVP scope** |
 
 ---
 
@@ -59,42 +73,51 @@ Token expiry: 24 hours. Secrets stored in Azure Key Vault.
 |---|---|---|---|
 | GET | `/artworks` | Public | Get artwork list with category filter and pagination |
 | GET | `/artworks/:id` | Public | Get single artwork with images |
-| POST | `/artworks` | Protected (Admin) | Upload new artwork + images to Azure Blob |
-| PUT | `/artworks/:id` | Protected (Admin) | Update artwork details |
-| DELETE | `/artworks/:id` | Protected (Admin) | Delete artwork and Blob images |
+| POST | `/artworks` | Protected (Admin) | Create new artwork + upload images to Azure Blob |
+| PUT | `/artworks/:id` | Protected (Admin) | Update artwork metadata; optional new image replaces existing Blob images |
+| DELETE | `/artworks/:id` | Protected (Admin) | Delete artwork, its DB rows, and Blob images |
+| POST | `/artworks/:id/checkout` | Public | Initiate Helcim checkout for shop purchase — **planned S4** (PROJ-325) |
 
 **GET `/artworks` — Query Parameters**
 
 | Param | Description |
 |---|---|
-| `category` | Filter by category |
+| `category` | Filter by category (`wall-art`, `table`, …) |
+| `listing` | Filter by channel: `portfolio` or `shop` |
+| `shopStatus` | Filter shop inventory: `available` or `sold` (use with `listing=shop`) |
 | `medium` | Filter by medium (e.g. Acrylic, Walnut) |
-| `page` | Page number |
-| `limit` | Items per page |
+| `page` | Page number (default 0) |
+| `size` | Items per page (default 12) |
 
 ---
 
 ### 3. Artwork Images
 
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| POST | `/artworks/:id/images` | Protected (Admin) | Upload additional image for an artwork |
-| DELETE | `/artworks/:id/images/:imageId` | Protected (Admin) | Delete a specific artwork image |
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/artworks` | Accepts image files alongside metadata, uploads to Azure Blob |
+| PUT | `/artworks/:id` | Optional new image replaces all existing images for that artwork |
+| DELETE | `/artworks/:id` | Cascades to delete all associated image rows and Blob objects |
+
+**Note:** Images are not a separate resource. They are handled inline.
 
 ---
 
 ### 4. Commissions
 
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| POST | `/commissions` | Public / Customer | Submit a commission request |
-| GET | `/commissions` | Protected (Admin) | Get all commission requests |
-| GET | `/commissions/:id` | Protected (Admin) | Get single commission detail |
-| PUT | `/commissions/:id/status` | Protected (Admin) | Update commission status |
+| Method | Endpoint | Access | Description | Status |
+|---|---|---|---|---|
+| POST | `/commissions` | Public | Submit a commission request | Implemented |
+| GET | `/commissions` | Protected (Admin) | Get all commission requests | Implemented |
+| GET | `/commissions/:id` | Protected (Admin) | Get single commission detail | Not yet implemented |
+| PUT | `/commissions/:id/status` | Protected (Admin) | Update commission status | Not yet implemented |
+| POST | `/commissions/:id/payment` | Public | Initiate Helcim deposit after admin accepts — **planned S4** (PROJ-328) | Planned |
 
 ---
 
 ### 5. Commission Images
+
+Not yet implemented. Planned for a future sprint.
 
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
@@ -102,12 +125,14 @@ Token expiry: 24 hours. Secrets stored in Azure Key Vault.
 
 ---
 
-### 6. Users (Customers)
+### 6. Users (Customers) — *out of MVP scope*
+
+Guest commissions do not require customer accounts. No user-service exists yet. Endpoints retained for future scope only.
 
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
-| GET | `/users/:id` | Protected (Admin) | Get customer profile |
-| GET | `/users` | Protected (Admin) | List all customers |
+| GET | `/users/:id` | Protected (Admin) | Get customer profile — **deferred** |
+| GET | `/users` | Protected (Admin) | List all customers — **deferred** |
 
 ---
 
@@ -131,7 +156,7 @@ Token expiry: 24 hours. Secrets stored in Azure Key Vault.
 |---|---|
 | API response time (p95) | < 500ms |
 | Max image upload size | 10MB |
-| CORS | Frontend origin only |
+| CORS | Frontend origin only — API gateway (`apps/api-gateway`) |
 | HTTPS | Required in production (Azure TLS) |
 | Commission rate limiting | 5 requests / IP / hour |
 | JWT token expiry | 24 hours |
@@ -140,29 +165,11 @@ Token expiry: 24 hours. Secrets stored in Azure Key Vault.
 
 ---
 
-## PostgreSQL Schema (Jasmeen ERD v0.1)
+## PostgreSQL Schema (database-per-service)
 
-Physical columns use **`snake_case`** in Flyway (`apps/artwork-service/src/main/resources/db/migration/V1__init_schema.sql`). JSON API responses use **`camelCase`** — see [mvp-database-schema-v0.1.md](../database/mvp-database-schema-v0.1.md) for the full mapping table.
+Physical columns use **`snake_case`** in each service's Flyway scripts. JSON API responses use **`camelCase`** — see [mvp-database-schema-v0.1.md](../database/mvp-database-schema-v0.1.md).
 
-**`admin` table**
-
-| Column | Type | Notes |
-|---|---|---|
-| `id` | BIGSERIAL PK | Auto increment |
-| `admin_username` | VARCHAR(100) | Not null, unique |
-| `admin_email` | VARCHAR(254) | Not null, unique |
-| `admin_password_hash` | VARCHAR(255) | Not null |
-| `admin_phone` | VARCHAR(20) | Not null |
-
-**`users` table**
-
-| Column | Type | Notes |
-|---|---|---|
-| `id` | BIGSERIAL PK | Auto increment |
-| `user_first_name` | VARCHAR(100) | Not null |
-| `user_last_name` | VARCHAR(100) | Not null |
-| `user_email` | VARCHAR(254) | Not null, unique |
-| `user_password_hash` | VARCHAR(255) | Not null |
+### `artwork_db` (artwork-service)
 
 **`artworks` table**
 
@@ -175,6 +182,10 @@ Physical columns use **`snake_case`** in Flyway (`apps/artwork-service/src/main/
 | `price` | NUMERIC(10,2) | Not null |
 | `category` | VARCHAR(100) | Optional |
 | `medium` | VARCHAR(100) | Not null |
+| `listing_type` | VARCHAR(20) | Default `portfolio` — `portfolio` or `shop` |
+| `shop_status` | VARCHAR(20) | Optional — `available` or `sold` (shop listings) |
+| `style` | VARCHAR(100) | Optional |
+| `status` | VARCHAR(50) | Default `Available` |
 | `date_created` | TIMESTAMP | Default now() |
 | `date_updated` | TIMESTAMP | Default now() |
 
@@ -187,7 +198,46 @@ Physical columns use **`snake_case`** in Flyway (`apps/artwork-service/src/main/
 | `image_url` | VARCHAR(500) | Azure Blob URL |
 | `date_created` | TIMESTAMP | Default now() |
 
-**`commissions` table**
+### `commission_db` (commission-service)
+
+**`commission_requests` table** *(guest commission form)*
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | BIGSERIAL PK | Auto increment |
+| `first_name` | VARCHAR(100) | Not null |
+| `last_name` | VARCHAR(100) | Not null |
+| `email` | VARCHAR(254) | Not null |
+| `phone` | VARCHAR(20) | Not null |
+| `city` | VARCHAR(100) | Not null |
+| `piece_type` | VARCHAR(100) | Not null |
+| `dimensions` | VARCHAR(100) | Optional |
+| `color_preferences` | TEXT | Optional |
+| `style_preferences` | TEXT | Optional |
+| `timeline` | VARCHAR(100) | Not null |
+| `budget_range` | VARCHAR(50) | Optional |
+| `description` | TEXT | Not null |
+| `status` | VARCHAR(20) | Default `pending` |
+| `date_created` | TIMESTAMP | Not null |
+| `date_updated` | TIMESTAMP | Not null |
+
+### `auth_db` (auth-service)
+
+**`admin` table**
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | BIGSERIAL PK | Auto increment |
+| `admin_username` | VARCHAR(100) | Not null, unique |
+| `admin_email` | VARCHAR(254) | Not null, unique |
+| `admin_password_hash` | VARCHAR(255) | Not null |
+| `admin_phone` | VARCHAR(20) | Not null |
+
+### Legacy ERD tables *(not in current Flyway)*
+
+The original single-DB ERD included `users`, `commissions`, `commission_artwork`, and `commission_images`. MVP guest commissions use `commission_requests` instead.
+
+**`commissions` table** *(legacy)*
 
 | Column | Type | Notes |
 |---|---|---|
@@ -230,4 +280,4 @@ See `docs/architecture/adr-auth.md` for full decision record.
 
 ---
 
-*Document version: 1.2.0 · Last updated: 2026-06-02 · Author: Shiyun Li*
+*Document version: 1.5.0 · Last updated: 2026-06-23 · Author: Shiyun Li*

@@ -1,0 +1,83 @@
+'use client'
+
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+
+export type ScrollRevealVariant =
+  | 'fade-up'
+  | 'fade-down'
+  | 'fade'
+  | 'slide-left'
+  | 'slide-right'
+  | 'scale'
+
+interface ScrollRevealProps {
+  children: ReactNode
+  className?: string
+  variant?: ScrollRevealVariant
+  delay?: number
+  once?: boolean
+  threshold?: number
+  rootMargin?: string
+}
+
+export default function ScrollReveal({
+  children,
+  className = '',
+  variant = 'fade-up',
+  delay = 0,
+  once = false,
+  threshold = 0.18,
+  rootMargin = '0px 0px -6% 0px',
+}: ScrollRevealProps) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [visible, setVisible] = useState(false)
+  const [reduceMotion, setReduceMotion] = useState(false)
+
+  useEffect(() => {
+    setReduceMotion(window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  }, [])
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+
+    if (reduceMotion) {
+      setVisible(true)
+      return
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVisible(true)
+          if (once) observer.disconnect()
+        } else if (!once) {
+          setVisible(false)
+        }
+      },
+      { threshold, rootMargin },
+    )
+
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [once, threshold, rootMargin, reduceMotion])
+
+  const style: CSSProperties | undefined = delay
+    ? ({ '--scroll-reveal-delay': `${delay}ms` } as CSSProperties)
+    : undefined
+
+  const classes = [
+    'scroll-reveal',
+    `scroll-reveal--${variant}`,
+    visible ? 'scroll-reveal--visible' : '',
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ')
+
+  return (
+    <div ref={ref} className={classes} style={style}>
+      {children}
+    </div>
+  )
+}

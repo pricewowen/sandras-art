@@ -1,0 +1,78 @@
+import Image from 'next/image'
+import Link from 'next/link'
+import MediaHoverExplore from '@/components/ui/MediaHoverExplore'
+import type { HomeBand } from '@/components/home/homeBand'
+import { homeSectionAttrs } from '@/components/home/homeBand'
+import ScrollReveal from '@/components/ui/ScrollReveal'
+
+const collections = [
+  {
+    title: 'Portfolio',
+    eyebrow: 'Past studio work',
+    description: 'Finished pieces and installations',
+    hoverLabel: 'View Gallery',
+    href: '/portfolio',
+    image: '/images/explore/explore-portfolio.png',
+    alt: 'Multiple tree-ring wood mosaic panels on a gallery wall',
+  },
+  {
+    title: 'Shop',
+    eyebrow: 'Ready to ship',
+    description: 'Available pieces from the studio',
+    hoverLabel: 'Shop Pieces',
+    href: '/shop',
+    image: '/images/explore/explore-shop.png',
+    alt: 'Finished wood mosaic panels displayed on a studio shelf',
+  },
+  {
+    title: 'Commissions',
+    eyebrow: 'Built with you',
+    description: 'Custom panels and installations',
+    hoverLabel: 'Start Custom',
+    href: '/commission',
+    image: '/images/explore/explore-commissions.png',
+    alt: 'Empty custom backing board on an easel ready for a commission',
+  },
+]
+
+export default function CategoryCollections({ band }: { band: HomeBand }) {
+  return (
+    <section {...homeSectionAttrs(band)}>
+      <div className="container-page">
+        <ScrollReveal variant="fade-up">
+          <div className="section-header">
+            <h2 className="section-header__title font-display">Explore the Work</h2>
+            <p className="section-header__description">
+              Browse past projects, shop available pieces, or start a custom commission.
+            </p>
+          </div>
+        </ScrollReveal>
+        <ul className="collection-grid">
+          {collections.map((item, index) => (
+            <li key={item.title}>
+              <ScrollReveal variant="fade-up" delay={index * 120}>
+                <Link href={item.href} className="collection-item">
+                  <div className="collection-item__image media-hover">
+                    <Image
+                      src={item.image}
+                      alt={item.alt}
+                      fill
+                      className="object-cover"
+                      sizes="(min-width: 769px) 33vw, 50vw"
+                    />
+                    <MediaHoverExplore label={item.hoverLabel} />
+                  </div>
+                  <span className="collection-item__meta">
+                    <span className="collection-item__eyebrow">{item.eyebrow}</span>
+                    <span className="collection-item__title font-display">{item.title}</span>
+                    <span className="collection-item__description">{item.description}</span>
+                  </span>
+                </Link>
+              </ScrollReveal>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
