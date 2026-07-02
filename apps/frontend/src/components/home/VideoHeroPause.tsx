@@ -1,0 +1,62 @@
+'use client'
+
+import { useCallback, useEffect, useState } from 'react'
+import { getHeroVideoElement, subscribeHeroVideoPlayback } from '@/components/home/videoHeroState'
+
+function PauseIcon() {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+      className="video-hero__pause-icon"
+    >
+      <rect x="6" y="5" width="4" height="14" rx="0.75" />
+      <rect x="14" y="5" width="4" height="14" rx="0.75" />
+    </svg>
+  )
+}
+
+function PlayIcon() {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+      className="video-hero__pause-icon"
+    >
+      <path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l10.2-6.86a1 1 0 0 0 0-1.72L9.5 4.28A1 1 0 0 0 8 5.14Z" />
+    </svg>
+  )
+}
+
+export default function VideoHeroPause() {
+  const [paused, setPaused] = useState(true)
+
+  useEffect(() => subscribeHeroVideoPlayback(setPaused), [])
+
+  const togglePlayback = useCallback(() => {
+    const video = getHeroVideoElement()
+    if (!video) return
+
+    if (video.paused) {
+      void video.play()
+    } else {
+      video.pause()
+    }
+  }, [])
+
+  return (
+    <button
+      type="button"
+      className="video-hero__pause"
+      onClick={togglePlayback}
+      aria-label={paused ? 'Play background video' : 'Pause background video'}
+      aria-pressed={!paused}
+    >
+      {paused ? <PlayIcon /> : <PauseIcon />}
+    </button>
+  )
+}

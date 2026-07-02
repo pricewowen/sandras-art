@@ -1,21 +1,38 @@
-import Link from 'next/link'
+import ArtworkNotFound from '@/components/artwork/ArtworkNotFound'
+import PortfolioDetailView from '@/components/portfolio/PortfolioDetailView'
+import { getArtworkById } from '@/lib/api'
+import { mapArtworkToUi } from '@/lib/mappers/artwork'
 
-export default function ArtworkDetailPage({
-  params,
-}: {
+interface ArtworkDetailPageProps {
   params: { id: string }
-}) {
-  return (
-    <div style={{ padding: '48px 32px' }}>
-      <h1 style={{ fontSize: '36px', fontWeight: 400, marginBottom: '16px' }}>
-        Artwork Detail
-      </h1>
-      <p style={{ color: 'var(--muted)', marginBottom: '24px' }}>
-        Detail view for artwork #{params.id} is not implemented yet.
-      </p>
-      <Link href="/portfolio" style={{ color: 'var(--bark)' }}>
-        Back to Portfolio
-      </Link>
-    </div>
-  )
+}
+
+export default async function ArtworkDetailPage({ params }: ArtworkDetailPageProps) {
+  let apiArtwork
+
+  try {
+    apiArtwork = await getArtworkById(params.id)
+  } catch {
+    return (
+      <ArtworkNotFound
+        title="Couldn't load artwork"
+        message="Check that the API is running, then try again from the portfolio."
+        backHref="/portfolio"
+        backLabel="Back to Portfolio"
+      />
+    )
+  }
+
+  if (!apiArtwork || apiArtwork.listingType !== 'portfolio') {
+    return (
+      <ArtworkNotFound
+        title="Artwork not found"
+        message="This piece may have been removed or the link is incorrect."
+        backHref="/portfolio"
+        backLabel="Back to Portfolio"
+      />
+    )
+  }
+
+  return <PortfolioDetailView artwork={mapArtworkToUi(apiArtwork)} />
 }

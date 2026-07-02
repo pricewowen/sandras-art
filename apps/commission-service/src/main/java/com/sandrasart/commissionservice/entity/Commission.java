@@ -3,7 +3,7 @@ package com.sandrasart.commissionservice.entity;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
-// JPA entity representing a commission request with all wireframe fields
+// JPA entity representing a commission request with admin review fields
 @Entity
 @Table(name = "commission_requests")
 public class Commission {
@@ -22,10 +22,10 @@ public class Commission {
     @Column(nullable = false, length = 254)
     private String email;
 
-    @Column(length = 20)
+    @Column(nullable = false, length = 20)
     private String phone;
 
-    @Column(length = 100)
+    @Column(nullable = false, length = 100)
     private String city;
 
     // Work detail fields
@@ -50,9 +50,13 @@ public class Commission {
     @Column(nullable = false)
     private String description;
 
-    // Status tracking
+    // Status: New | In review | Accepted | Expired
     @Column(length = 20)
-    private String status = "pending";
+    private String status = "New";
+
+    // Admin reply text persisted for customer email and audit
+    @Column(name = "admin_reply")
+    private String adminReply;
 
     @Column(name = "date_created", updatable = false)
     private LocalDateTime dateCreated = LocalDateTime.now();
@@ -74,6 +78,7 @@ public class Commission {
     public String getBudgetRange() { return budgetRange; }
     public String getDescription() { return description; }
     public String getStatus() { return status; }
+    public String getAdminReply() { return adminReply; }
     public LocalDateTime getDateCreated() { return dateCreated; }
     public LocalDateTime getDateUpdated() { return dateUpdated; }
 
@@ -91,6 +96,7 @@ public class Commission {
     public void setBudgetRange(String budgetRange) { this.budgetRange = budgetRange; }
     public void setDescription(String description) { this.description = description; }
     public void setStatus(String status) { this.status = status; }
+    public void setAdminReply(String adminReply) { this.adminReply = adminReply; }
     public void setDateCreated(LocalDateTime dateCreated) { this.dateCreated = dateCreated; }
     public void setDateUpdated(LocalDateTime dateUpdated) { this.dateUpdated = dateUpdated; }
 }

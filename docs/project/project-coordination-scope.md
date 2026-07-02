@@ -4,7 +4,7 @@
 
 | File | Status |
 |------|--------|
-| [business-canvas.md](business-canvas.md) + [business-canvas.png](business-canvas.png) | Complete (PROJ-55) |
+| Business Canvas (PROJ-55) | On [Google Drive](https://drive.google.com/drive/folders/16KGpjecI-UVDobFLTDII5H-uHSSBUa1y?usp=drive_link) — not stored in this repo |
 | [team-and-tech-stack.md](team-and-tech-stack.md) | Complete |
 | [team-working-agreement.md](team-working-agreement.md) | Complete (PROJ-9) |
 | [capstone-milestones.md](capstone-milestones.md) | Complete (PROJ-35) — team verified |

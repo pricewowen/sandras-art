@@ -1,0 +1,256 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="100%" viewBox="0 0 1200 680" role="img" xmlns="http://www.w3.org/2000/svg">
+  <title>Sandra&apos;s Art - Entity Relationship Diagram</title>
+  <desc>Physical ERD with data lifecycle: Flyway V1 tables, planned S3/S4 items, create/read/update/store/protect operations.</desc>
+
+  <defs>
+    <marker id="erd-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#185fa5" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+    <marker id="erd-arr-planned" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#993c1d" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+
+  <!-- artwork_db: wider — customer_reviews right of artworks stack -->
+  <g id="artwork-db">
+    <rect x="20" y="16" width="556" height="438" rx="14" fill="#fcfcfb" stroke="#cccccc" stroke-width="1.2" stroke-dasharray="8 5"/>
+    <rect x="206" y="28" width="184" height="26" rx="13" fill="#dceaf8" stroke="#185fa5" stroke-width="1.2"/>
+    <text x="298" y="46" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="13" font-weight="600" fill="#0c447c">artwork_db</text>
+    <text x="298" y="62" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="10" fill="#777777">artwork-service</text>
+
+    <g id="table-artworks" transform="translate(36, 72)">
+      <rect x="0" y="0" width="260" height="212" rx="10" fill="#ffffff" stroke="#bbbbbb" stroke-width="1.2"/>
+      <rect x="62" y="8" width="136" height="24" rx="12" fill="#dceaf8" stroke="#185fa5" stroke-width="1.2"/>
+      <text x="130" y="24" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12" font-weight="600" fill="#0c447c">artworks</text>
+      <line x1="12" y1="38" x2="248" y2="38" stroke="#e8e6e0"/>
+      <text x="16" y="54" font-family="Consolas, monospace" font-size="9" fill="#333333"><tspan fill="#0c447c" font-weight="700">+</tspan> id</text>
+      <text x="120" y="54" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">BIGSERIAL</text>
+      <text x="16" y="68" font-family="Consolas, monospace" font-size="9" fill="#333333">title</text>
+      <text x="120" y="68" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">VARCHAR(150)</text>
+      <text x="16" y="82" font-family="Consolas, monospace" font-size="9" fill="#333333">description</text>
+      <text x="120" y="82" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">TEXT</text>
+      <text x="16" y="96" font-family="Consolas, monospace" font-size="9" fill="#333333">price</text>
+      <text x="120" y="96" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">NUMERIC(10,2)</text>
+      <text x="16" y="110" font-family="Consolas, monospace" font-size="9" fill="#333333">category</text>
+      <text x="120" y="110" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">VARCHAR(100)</text>
+      <text x="16" y="124" font-family="Consolas, monospace" font-size="9" fill="#333333">medium</text>
+      <text x="120" y="124" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">VARCHAR(100)</text>
+      <text x="16" y="138" font-family="Consolas, monospace" font-size="9" fill="#333333">dimensions</text>
+      <text x="120" y="138" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">VARCHAR(100)</text>
+      <text x="16" y="152" font-family="Consolas, monospace" font-size="9" fill="#333333">date_created</text>
+      <text x="120" y="152" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">TIMESTAMP</text>
+      <text x="16" y="166" font-family="Consolas, monospace" font-size="9" fill="#333333">date_updated</text>
+      <text x="120" y="166" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">TIMESTAMP</text>
+      <line x1="12" y1="176" x2="248" y2="176" stroke="#e8d8d0" stroke-dasharray="4 2"/>
+      <text x="16" y="190" font-family="Consolas, monospace" font-size="9" fill="#993c1d">listing_type</text>
+      <text x="120" y="190" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#993c1d">VARCHAR(20) (S4)</text>
+      <text x="16" y="204" font-family="Consolas, monospace" font-size="9" fill="#993c1d">shop_status</text>
+      <text x="120" y="204" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#993c1d">VARCHAR(20) (S4)</text>
+    </g>
+
+    <g id="table-artwork-images" transform="translate(36, 304)">
+      <rect x="0" y="0" width="260" height="114" rx="10" fill="#ffffff" stroke="#bbbbbb" stroke-width="1.2"/>
+      <rect x="62" y="8" width="136" height="24" rx="12" fill="#dceaf8" stroke="#185fa5" stroke-width="1.2"/>
+      <text x="130" y="24" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="600" fill="#0c447c">artwork_images</text>
+      <line x1="12" y1="38" x2="248" y2="38" stroke="#e8e6e0"/>
+      <text x="16" y="54" font-family="Consolas, monospace" font-size="9" fill="#333333"><tspan fill="#0c447c" font-weight="700">+</tspan> id</text>
+      <text x="120" y="54" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">BIGSERIAL</text>
+      <text x="16" y="68" font-family="Consolas, monospace" font-size="9" fill="#333333"><tspan fill="#a66b12" font-weight="700">#</tspan> artwork_id</text>
+      <text x="120" y="68" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">BIGINT FK</text>
+      <text x="16" y="82" font-family="Consolas, monospace" font-size="9" fill="#333333">image_url</text>
+      <text x="120" y="82" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">VARCHAR(500)</text>
+      <text x="16" y="96" font-family="Consolas, monospace" font-size="9" fill="#333333">date_created</text>
+      <text x="120" y="96" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">TIMESTAMP</text>
+    </g>
+
+    <g id="table-customer-reviews" transform="translate(320, 72)">
+      <rect x="0" y="0" width="240" height="176" rx="10" fill="#fffaf8" stroke="#993c1d" stroke-width="1.2" stroke-dasharray="5 3"/>
+      <rect x="28" y="8" width="184" height="24" rx="12" fill="#faece7" stroke="#993c1d" stroke-width="1.2" stroke-dasharray="4 2"/>
+      <text x="120" y="24" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="10" font-weight="600" fill="#712b13">customer_reviews (S4)</text>
+      <line x1="12" y1="38" x2="228" y2="38" stroke="#e8d8d0"/>
+      <text x="16" y="54" font-family="Consolas, monospace" font-size="9" fill="#333333"><tspan fill="#0c447c" font-weight="700">+</tspan> id</text>
+      <text x="120" y="54" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">UUID</text>
+      <text x="16" y="68" font-family="Consolas, monospace" font-size="9" fill="#333333">customer_id</text>
+      <text x="120" y="68" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">UUID ref</text>
+      <text x="16" y="82" font-family="Consolas, monospace" font-size="9" fill="#333333">review_type</text>
+      <text x="120" y="82" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">VARCHAR(20)</text>
+      <text x="16" y="96" font-family="Consolas, monospace" font-size="9" fill="#333333">commission_id</text>
+      <text x="120" y="96" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">BIGINT ref</text>
+      <text x="16" y="110" font-family="Consolas, monospace" font-size="9" fill="#333333"><tspan fill="#a66b12" font-weight="700">#</tspan> artwork_id</text>
+      <text x="120" y="110" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">BIGINT FK</text>
+      <text x="16" y="124" font-family="Consolas, monospace" font-size="9" fill="#333333">rating</text>
+      <text x="120" y="124" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">SMALLINT 1-5</text>
+      <text x="16" y="138" font-family="Consolas, monospace" font-size="9" fill="#333333">review_text</text>
+      <text x="120" y="138" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">TEXT</text>
+      <text x="16" y="152" font-family="Consolas, monospace" font-size="9" fill="#333333">status</text>
+      <text x="120" y="152" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">VARCHAR(20)</text>
+    </g>
+
+    <g id="relationships">
+      <!-- artworks +id → artwork_images #artwork_id — left rail -->
+      <path d="M 36 126 L 22 126 L 22 372 L 36 372" fill="none" stroke="#185fa5" stroke-width="1.5" marker-end="url(#erd-arr)"/>
+      <circle cx="36" cy="126" r="3" fill="#185fa5"/>
+      <circle cx="36" cy="372" r="3" fill="#185fa5"/>
+      <text x="6" y="254" font-family="Segoe UI, system-ui, sans-serif" font-size="8" font-weight="600" fill="#185fa5">1:N</text>
+
+      <!-- artworks +id → customer_reviews #artwork_id — horizontal rail (planned) -->
+      <path d="M 296 126 L 308 126 L 308 182 L 320 182" fill="none" stroke="#993c1d" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#erd-arr-planned)"/>
+      <circle cx="296" cy="126" r="3" fill="#993c1d"/>
+      <circle cx="320" cy="182" r="3" fill="#993c1d"/>
+      <text x="302" y="118" font-family="Segoe UI, system-ui, sans-serif" font-size="8" font-weight="600" fill="#993c1d">1:N (S4)</text>
+    </g>
+  </g>
+
+  <!-- commission_db -->
+  <g id="commission-db">
+    <rect x="592" y="16" width="276" height="438" rx="14" fill="#fcfcfb" stroke="#cccccc" stroke-width="1.2" stroke-dasharray="8 5"/>
+    <rect x="630" y="28" width="200" height="26" rx="13" fill="#dceaf8" stroke="#185fa5" stroke-width="1.2"/>
+    <text x="730" y="46" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="13" font-weight="600" fill="#0c447c">commission_db</text>
+    <text x="730" y="62" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="10" fill="#777777">commission-service</text>
+
+    <g id="table-commission-requests" transform="translate(606, 72)">
+      <rect x="0" y="0" width="248" height="332" rx="10" fill="#ffffff" stroke="#bbbbbb" stroke-width="1.2"/>
+      <rect x="24" y="8" width="200" height="24" rx="12" fill="#dceaf8" stroke="#185fa5" stroke-width="1.2"/>
+      <text x="124" y="24" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="600" fill="#0c447c">commission_requests</text>
+      <line x1="12" y1="38" x2="236" y2="38" stroke="#e8e6e0"/>
+      <text x="16" y="54" font-family="Consolas, monospace" font-size="9" fill="#333333"><tspan fill="#0c447c" font-weight="700">+</tspan> id</text>
+      <text x="128" y="54" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">BIGSERIAL</text>
+      <text x="16" y="68" font-family="Consolas, monospace" font-size="9" fill="#333333">first_name</text>
+      <text x="128" y="68" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">VARCHAR(100)</text>
+      <text x="16" y="82" font-family="Consolas, monospace" font-size="9" fill="#333333">last_name</text>
+      <text x="128" y="82" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">VARCHAR(100)</text>
+      <text x="16" y="96" font-family="Consolas, monospace" font-size="9" fill="#333333">email</text>
+      <text x="128" y="96" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">VARCHAR(254)</text>
+      <text x="16" y="110" font-family="Consolas, monospace" font-size="9" fill="#333333">phone</text>
+      <text x="128" y="110" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">VARCHAR(20)</text>
+      <text x="16" y="124" font-family="Consolas, monospace" font-size="9" fill="#333333">city</text>
+      <text x="128" y="124" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">VARCHAR(100)</text>
+      <text x="16" y="138" font-family="Consolas, monospace" font-size="9" fill="#333333">piece_type</text>
+      <text x="128" y="138" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">VARCHAR(100)</text>
+      <text x="16" y="152" font-family="Consolas, monospace" font-size="9" fill="#333333">dimensions</text>
+      <text x="128" y="152" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">VARCHAR(100)</text>
+      <text x="16" y="166" font-family="Consolas, monospace" font-size="9" fill="#333333">color_preferences</text>
+      <text x="128" y="166" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">TEXT</text>
+      <text x="16" y="180" font-family="Consolas, monospace" font-size="9" fill="#333333">style_preferences</text>
+      <text x="128" y="180" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">TEXT</text>
+      <text x="16" y="194" font-family="Consolas, monospace" font-size="9" fill="#333333">timeline</text>
+      <text x="128" y="194" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">VARCHAR(100)</text>
+      <text x="16" y="208" font-family="Consolas, monospace" font-size="9" fill="#333333">budget_range</text>
+      <text x="128" y="208" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">VARCHAR(50)</text>
+      <text x="16" y="222" font-family="Consolas, monospace" font-size="9" fill="#333333">description</text>
+      <text x="128" y="222" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">TEXT</text>
+      <text x="16" y="236" font-family="Consolas, monospace" font-size="9" fill="#333333">status</text>
+      <text x="128" y="236" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">VARCHAR(20)</text>
+      <text x="16" y="250" font-family="Consolas, monospace" font-size="9" fill="#333333">date_created</text>
+      <text x="128" y="250" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">TIMESTAMP</text>
+      <text x="16" y="264" font-family="Consolas, monospace" font-size="9" fill="#333333">date_updated</text>
+      <text x="128" y="264" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">TIMESTAMP</text>
+      <line x1="12" y1="274" x2="236" y2="274" stroke="#e8d8d0" stroke-dasharray="4 2"/>
+      <text x="16" y="288" font-family="Consolas, monospace" font-size="9" fill="#993c1d">admin_reply</text>
+      <text x="128" y="288" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#993c1d">TEXT (S3)</text>
+      <text x="16" y="302" font-family="Consolas, monospace" font-size="9" fill="#993c1d">customer_id</text>
+      <text x="128" y="302" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#993c1d">UUID ref (S4)</text>
+    </g>
+  </g>
+
+  <!-- auth_db: customers beside admin -->
+  <g id="auth-db">
+    <rect x="884" y="16" width="296" height="438" rx="14" fill="#fcfcfb" stroke="#cccccc" stroke-width="1.2" stroke-dasharray="8 5"/>
+    <rect x="960" y="28" width="144" height="26" rx="13" fill="#dceaf8" stroke="#185fa5" stroke-width="1.2"/>
+    <text x="1032" y="46" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="13" font-weight="600" fill="#0c447c">auth_db</text>
+    <text x="1032" y="62" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="10" fill="#777777">auth-service</text>
+
+    <g id="table-admin" transform="translate(900, 72)">
+      <rect x="0" y="0" width="220" height="162" rx="10" fill="#ffffff" stroke="#bbbbbb" stroke-width="1.2"/>
+      <rect x="70" y="8" width="80" height="24" rx="12" fill="#dceaf8" stroke="#185fa5" stroke-width="1.2"/>
+      <text x="110" y="24" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12" font-weight="600" fill="#0c447c">admin</text>
+      <line x1="12" y1="38" x2="208" y2="38" stroke="#e8e6e0"/>
+      <text x="16" y="54" font-family="Consolas, monospace" font-size="9" fill="#333333"><tspan fill="#0c447c" font-weight="700">+</tspan> id</text>
+      <text x="120" y="54" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">BIGSERIAL</text>
+      <text x="16" y="68" font-family="Consolas, monospace" font-size="9" fill="#333333">admin_username</text>
+      <text x="120" y="68" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">VARCHAR(100)</text>
+      <text x="16" y="82" font-family="Consolas, monospace" font-size="9" fill="#333333">admin_email</text>
+      <text x="120" y="82" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">VARCHAR(254)</text>
+      <text x="16" y="96" font-family="Consolas, monospace" font-size="9" fill="#333333">admin_password_hash</text>
+      <text x="120" y="96" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">VARCHAR(255)</text>
+      <text x="16" y="110" font-family="Consolas, monospace" font-size="9" fill="#333333">admin_phone</text>
+      <text x="120" y="110" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">VARCHAR(20)</text>
+      <line x1="12" y1="120" x2="208" y2="120" stroke="#e8d8d0" stroke-dasharray="4 2"/>
+      <text x="16" y="134" font-family="Consolas, monospace" font-size="9" fill="#993c1d">role</text>
+      <text x="120" y="134" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#993c1d">VARCHAR (S3)</text>
+      <text x="120" y="148" font-family="Segoe UI, system-ui, sans-serif" font-size="7" fill="#993c1d">ADMIN / SUPER_ADMIN</text>
+    </g>
+
+    <g id="table-customers" transform="translate(900, 254)">
+      <rect x="0" y="0" width="220" height="148" rx="10" fill="#fffaf8" stroke="#993c1d" stroke-width="1.2" stroke-dasharray="5 3"/>
+      <rect x="40" y="8" width="140" height="24" rx="12" fill="#faece7" stroke="#993c1d" stroke-width="1.2" stroke-dasharray="4 2"/>
+      <text x="110" y="24" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="10" font-weight="600" fill="#712b13">customers (S4)</text>
+      <line x1="12" y1="38" x2="208" y2="38" stroke="#e8d8d0"/>
+      <text x="16" y="54" font-family="Consolas, monospace" font-size="9" fill="#333333"><tspan fill="#0c447c" font-weight="700">+</tspan> id</text>
+      <text x="120" y="54" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">UUID</text>
+      <text x="16" y="68" font-family="Consolas, monospace" font-size="9" fill="#333333">first_name</text>
+      <text x="120" y="68" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">VARCHAR(100)</text>
+      <text x="16" y="82" font-family="Consolas, monospace" font-size="9" fill="#333333">last_name</text>
+      <text x="120" y="82" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">VARCHAR(100)</text>
+      <text x="16" y="96" font-family="Consolas, monospace" font-size="9" fill="#333333">email</text>
+      <text x="120" y="96" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">VARCHAR(254)</text>
+      <text x="16" y="110" font-family="Consolas, monospace" font-size="9" fill="#333333">password_hash</text>
+      <text x="120" y="110" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">VARCHAR(255)</text>
+      <text x="16" y="124" font-family="Consolas, monospace" font-size="9" fill="#333333">role</text>
+      <text x="120" y="124" font-family="Segoe UI, system-ui, sans-serif" font-size="8" fill="#777777">CUSTOMER</text>
+    </g>
+  </g>
+
+  <g id="data-lifecycle">
+    <rect x="20" y="468" width="1160" height="48" rx="10" fill="#fafaf9" stroke="#cccccc" stroke-width="1"/>
+    <text x="36" y="488" font-family="Segoe UI, system-ui, sans-serif" font-size="10" font-weight="600" fill="#444444">Data lifecycle</text>
+
+    <rect x="128" y="478" width="142" height="28" rx="14" fill="#f5f9fd" stroke="#185fa5" stroke-width="1"/>
+    <text x="138" y="496" font-family="Segoe UI, system-ui, sans-serif" font-size="9" fill="#333333"><tspan font-weight="600" fill="#185fa5">Create:</tspan> commission POST</text>
+
+    <rect x="278" y="478" width="128" height="28" rx="14" fill="#f3faf7" stroke="#0c6e56" stroke-width="1"/>
+    <text x="288" y="496" font-family="Segoe UI, system-ui, sans-serif" font-size="9" fill="#333333"><tspan font-weight="600" fill="#0c6e56">Read:</tspan> portfolio GET</text>
+
+    <rect x="414" y="478" width="128" height="28" rx="14" fill="#fffaf3" stroke="#a66b12" stroke-width="1"/>
+    <text x="424" y="496" font-family="Segoe UI, system-ui, sans-serif" font-size="9" fill="#333333"><tspan font-weight="600" fill="#a66b12">Update:</tspan> admin status</text>
+
+    <rect x="550" y="478" width="118" height="28" rx="14" fill="#faf6f0" stroke="#633806" stroke-width="1"/>
+    <text x="560" y="496" font-family="Segoe UI, system-ui, sans-serif" font-size="9" fill="#333333"><tspan font-weight="600" fill="#633806">Store:</tspan> Blob images</text>
+
+    <rect x="676" y="478" width="284" height="28" rx="14" fill="#fffaf8" stroke="#993c1d" stroke-width="1"/>
+    <text x="686" y="496" font-family="Segoe UI, system-ui, sans-serif" font-size="9" fill="#333333"><tspan font-weight="600" fill="#993c1d">Protect:</tspan> PIPEDA / no cross-DB FK</text>
+  </g>
+
+  <g id="legend">
+    <rect x="20" y="532" width="1160" height="108" rx="8" fill="#fafaf9" stroke="#cccccc" stroke-width="1"/>
+    <text x="36" y="554" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="600" fill="#444444">Legend</text>
+
+    <rect x="100" y="544" width="14" height="14" rx="7" fill="#dceaf8" stroke="#185fa5" stroke-width="1.2"/>
+    <text x="120" y="555" font-family="Segoe UI, system-ui, sans-serif" font-size="10" fill="#444444">Table (implemented)</text>
+
+    <rect x="230" y="544" width="14" height="14" rx="7" fill="#faece7" stroke="#993c1d" stroke-width="1.2" stroke-dasharray="4 2"/>
+    <text x="250" y="555" font-family="Segoe UI, system-ui, sans-serif" font-size="10" fill="#444444">Table (planned)</text>
+
+    <text x="360" y="555" font-family="Consolas, monospace" font-size="9" fill="#993c1d">column</text>
+    <text x="400" y="555" font-family="Segoe UI, system-ui, sans-serif" font-size="10" fill="#444444">Planned column</text>
+
+    <text x="510" y="555" font-family="Consolas, monospace" font-size="10" fill="#0c447c" font-weight="700">+</text>
+    <text x="522" y="555" font-family="Segoe UI, system-ui, sans-serif" font-size="10" fill="#444444">PK</text>
+    <text x="550" y="555" font-family="Consolas, monospace" font-size="10" fill="#a66b12" font-weight="700">#</text>
+    <text x="562" y="555" font-family="Segoe UI, system-ui, sans-serif" font-size="10" fill="#444444">FK</text>
+
+    <line x1="100" y1="579" x2="124" y2="579" stroke="#185fa5" stroke-width="1.5" marker-end="url(#erd-arr)"/>
+    <text x="132" y="583" font-family="Segoe UI, system-ui, sans-serif" font-size="10" fill="#444444">1:N implemented</text>
+    <line x1="240" y1="579" x2="264" y2="579" stroke="#993c1d" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#erd-arr-planned)"/>
+    <text x="272" y="583" font-family="Segoe UI, system-ui, sans-serif" font-size="10" fill="#444444">1:N planned</text>
+
+    <rect x="370" y="572" width="14" height="14" rx="3" fill="none" stroke="#cccccc" stroke-width="1.2" stroke-dasharray="4 2"/>
+    <text x="390" y="583" font-family="Segoe UI, system-ui, sans-serif" font-size="10" fill="#444444">Database boundary</text>
+
+    <text x="510" y="583" font-family="Segoe UI, system-ui, sans-serif" font-size="10" font-weight="600" fill="#993c1d">(S#)</text>
+    <text x="532" y="583" font-family="Segoe UI, system-ui, sans-serif" font-size="10" fill="#444444">Planned</text>
+
+    <text x="36" y="624" font-family="Segoe UI, system-ui, sans-serif" font-size="9" fill="#777777">NN = NOT NULL | ref = cross-service ID (no DB FK)</text>
+  </g>
+</svg>

@@ -3,6 +3,10 @@ export interface ArtworkImage {
   imageUrl: string
 }
 
+export type ArtworkListing = 'portfolio' | 'shop'
+
+export type ShopStatus = 'available' | 'sold'
+
 export interface Artwork {
   id: number
   title: string
@@ -11,6 +15,8 @@ export interface Artwork {
   dimensions?: string
   price: number
   medium: string
+  listingType?: ArtworkListing
+  shopStatus?: ShopStatus | null
   dateCreated?: string
   dateUpdated?: string
   images?: ArtworkImage[]
