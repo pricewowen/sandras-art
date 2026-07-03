@@ -28,6 +28,7 @@ Public (via gateway): `GET http://localhost:8082/api/v1/commissions`
 
 - `src/main/resources/application.properties` — datasource (`commission_db` on port **5433**), Flyway enabled
 - `src/main/resources/db/migration/V1__commission_requests.sql` — owns `commission_requests` table
+- `src/main/resources/db/migration/V2__commission_status_and_reply.sql` — status enum, `admin_reply`, index
 
 ## Notifications
 

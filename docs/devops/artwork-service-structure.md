@@ -44,6 +44,9 @@ Public (via gateway): `GET http://localhost:8082/api/v1/artworks`
 |--------|---------|
 | `V1__init_schema.sql` | `artworks`, `artwork_images` |
 | `V2__seed_data.sql` | Local dev sample data |
+| `V3`–`V7` | Style, listing/shop status, local image paths, shop seed, catalog fixes |
+
+See `src/main/resources/db/migration/` for the full chain.
 
 ## Blob storage
 

@@ -8,10 +8,12 @@ What the Sandra's Art frontend demo covers for layout, pages, and user interacti
 |------|--------|
 | Home | `/` |
 | Portfolio | `/portfolio`, `/portfolio/[id]` |
+| Shop | `/shop`, `/shop/[id]` |
 | Commission | `/commission` |
 | About | `/about` |
 | Contact | `/contact` |
-| Sign in | `/sign-in` |
+| Public sign-in | `/sign-in` (demo) |
+| Admin | `/admin/login`, `/admin/commissions` (partial) |
 
 ## Shared layout
 
@@ -26,9 +28,9 @@ Every public page uses the same:
 
 - Static **Instagram** section on Home — mock image grid with links to the profile (not a live API feed)
 
-## Out of scope for this demo pass
+## Out of scope for this pass
 
-- Admin dashboard (`/admin/*`) — later sprint
+- Admin portfolio CMS — in progress (`/admin/login` wired; inbox mock)
 - Checkout / pay online — later sprint
 - Instagram **live** API feed — later sprint
 - Customer sign-up — not in MVP
