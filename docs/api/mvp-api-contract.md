@@ -46,7 +46,7 @@ JWT confirmed (ADR-001). Protected routes require:
 Authorization: Bearer <JWT_TOKEN>
 ```
 
-- **Issuance:** `auth-service` signs tokens via `libs/common-security` on `POST /auth/login`.
+- **Issuance:** `auth-service` signs tokens via `libs/common-security` on `POST /auth/login` (shared UI at frontend `/sign-in` for admin and customer; role claim in JWT).
 - **Validation:** API gateway rejects invalid or missing tokens on protected routes; `artwork-service` and `commission-service` also validate via the shared library on admin endpoints.
 
 Token expiry: 24 hours. Secrets stored in Azure Key Vault.
@@ -59,10 +59,10 @@ Token expiry: 24 hours. Secrets stored in Azure Key Vault.
 
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
-| POST | `/auth/login` | Public | Admin login, returns JWT token |
+| POST | `/auth/login` | Public | Login (admin or customer); returns JWT with role claim |
 | POST | `/auth/logout` | Protected | Logout, invalidates token |
-| POST | `/auth/register` | Public | Customer registration — **out of MVP scope** |
-| POST | `/auth/customer/login` | Public | Customer login — **out of MVP scope** |
+| POST | `/auth/register` | Public | Customer registration — **Sprint 5** (separate from sign-in UI) |
+| POST | `/auth/customer/login` | Public | **Deprecated path** — use shared `POST /auth/login` + role claim if single endpoint |
 
 ---
 

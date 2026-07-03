@@ -29,7 +29,7 @@ export default function HomeHero({
 }: HomeHeroProps) {
   return (
     <section
-      className={`index-section index-section--hero index-section--flush${height === '450' ? ' index-section--hero-short' : ''}`}
+      className="page-hero page-hero--flush"
     >
       <div className={`hero-block hero-block--${height}`}>
         <div className="hero-block__media">

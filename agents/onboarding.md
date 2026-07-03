@@ -60,7 +60,7 @@ Do not email the client unless the user is Owen or explicitly authorized.
 1. Wire admin commissions list → `GET /commissions` (replace mock data)
 2. Build admin commission detail → reply + status endpoints
 3. Build admin portfolio CMS → artwork CRUD UI
-4. Replace public `/sign-in` demo or redirect to `/admin/login`
+4. Sign-in is at `/sign-in` for admin and customer; `/admin/*` routes are layout-protected
 
 See [implementation-status.md](implementation-status.md) for current truth.
 

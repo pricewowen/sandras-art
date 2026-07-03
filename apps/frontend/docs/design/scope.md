@@ -12,8 +12,9 @@ What the Sandra's Art frontend demo covers for layout, pages, and user interacti
 | Commission | `/commission` |
 | About | `/about` |
 | Contact | `/contact` |
-| Public sign-in | `/sign-in` (demo) |
-| Admin | `/admin/login`, `/admin/commissions` (partial) |
+| Public sign-in | `/sign-in` (shared admin + customer) |
+| Customer account | `/account` (placeholder; Sprint 5) |
+| Admin | `/admin/commissions`, `/admin/commissions/[id]` (partial) |
 
 ## Shared layout
 
@@ -30,10 +31,10 @@ Every public page uses the same:
 
 ## Out of scope for this pass
 
-- Admin portfolio CMS — in progress (`/admin/login` wired; inbox mock)
+- Admin portfolio CMS — in progress (sign-in at `/sign-in` wired; commission inbox wired)
 - Checkout / pay online — later sprint
 - Instagram **live** API feed — later sprint
-- Customer sign-up — not in MVP
+- Customer registration — Sprint 5 (sign-in reuses `/sign-in`)
 
 ## Assets
 

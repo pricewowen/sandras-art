@@ -36,7 +36,7 @@ Layout follows the E J Wood Fine Art reference pattern (Impulse theme): full-wid
 11. **Category collections** (white band) — 3 square collection cards with divider above.
 12. **Footer**
 
-**Scroll behavior:** Normal document scroll (no snap). Section spacing uses reference-style `index-section` margins.
+**Scroll behavior:** Normal document scroll (no snap). Section spacing uses full-bleed `home-band` backgrounds with internal padding (bands stack flush; no inter-section margins).
 
 ### User interaction
 
@@ -196,6 +196,8 @@ Required fields marked with `*`. Labels above inputs; placeholders are hints onl
 
 ## Sign in (`/sign-in`)
 
+Shared sign-in for **admin** (Sandra) and **customer** accounts. Same page, same header link; JWT role determines where the user lands after login.
+
 ### Sections
 
 1. **Same header/footer** as public pages
@@ -206,11 +208,12 @@ Required fields marked with `*`. Labels above inputs; placeholders are hints onl
 
 | Action | Result |
 |--------|--------|
-| Submit valid credentials | Redirect to `/admin/commissions` (via `/admin/login`) |
+| Submit valid admin credentials | Redirect to `/admin/commissions` |
+| Submit valid customer credentials | Redirect to prior page or account/reviews *(Sprint 5)* |
 | Submit invalid | Inline error |
 | Password show/hide | Toggle icon (neutral color, not red) |
 
-**Not in MVP:** Sign up, forgot password.
+**Not in MVP:** Customer registration UI (Sprint 5), forgot password.
 
 ### Responsive
 

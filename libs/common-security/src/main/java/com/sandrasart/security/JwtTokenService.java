@@ -19,11 +19,19 @@ public class JwtTokenService {
     }
 
     public String generateToken(String subject) {
-        return Jwts.builder()
+        return generateToken(subject, null);
+    }
+
+    public String generateToken(String subject, String role) {
+        var builder = Jwts.builder()
                 .subject(subject)
                 .issuedAt(new Date())
-                .expiration(new Date(System.currentTimeMillis() + expirationMs))
-                .signWith(key)
-                .compact();
+                .expiration(new Date(System.currentTimeMillis() + expirationMs));
+
+        if (role != null && !role.isBlank()) {
+            builder.claim("role", role);
+        }
+
+        return builder.signWith(key).compact();
     }
 }

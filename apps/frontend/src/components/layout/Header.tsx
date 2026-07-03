@@ -2,9 +2,11 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
+import { useAuth } from '@/hooks/useAuth';
+import { ADMIN_POST_LOGIN_PATH, CUSTOMER_POST_LOGIN_PATH, isAdminRole } from '@/lib/auth';
 import { mainNavLinks } from '@/lib/data/siteNav';
 
 const navLinks = mainNavLinks;
@@ -45,7 +47,7 @@ export default function Header() {
         <div className="header-bar md:hidden">
           <HeaderLogo />
           <div className="header-mobile-actions">
-            <SignInLink />
+            <HeaderAuthActions onNavigate={() => setOpen(false)} />
             <button
               type="button"
               className="header-menu-btn"
@@ -74,6 +76,7 @@ export default function Header() {
                 onNavigate={() => setOpen(false)}
               />
             ))}
+            <HeaderAuthNavLinks onNavigate={() => setOpen(false)} />
           </nav>
         )}
 
@@ -89,7 +92,7 @@ export default function Header() {
               />
             ))}
           </nav>
-          <SignInLink className="header-desktop-sign-in" />
+          <HeaderAuthActions className="header-desktop-sign-in" />
         </div>
       </div>
     </header>
@@ -117,6 +120,79 @@ function NavLink({
       {label}
     </Link>
   );
+}
+
+function HeaderAuthNavLinks({ onNavigate }: { onNavigate?: () => void }) {
+  const pathname = usePathname();
+  const { authenticated, role } = useAuth();
+
+  if (!authenticated || !role) return null;
+
+  if (isAdminRole(role)) {
+    return (
+      <NavLink
+        href={ADMIN_POST_LOGIN_PATH}
+        label="Commissions"
+        active={pathname.startsWith('/admin')}
+        onNavigate={onNavigate}
+      />
+    );
+  }
+
+  return (
+    <NavLink
+      href={CUSTOMER_POST_LOGIN_PATH}
+      label="Account"
+      active={pathname.startsWith('/account')}
+      onNavigate={onNavigate}
+    />
+  );
+}
+
+function HeaderAuthActions({
+  className = '',
+  onNavigate,
+}: {
+  className?: string;
+  onNavigate?: () => void;
+}) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { authenticated, role, signOut } = useAuth();
+
+  if (authenticated && role) {
+    const accountHref = isAdminRole(role) ? ADMIN_POST_LOGIN_PATH : CUSTOMER_POST_LOGIN_PATH;
+    const accountLabel = isAdminRole(role) ? 'Commissions' : 'Account';
+    const accountActive = isAdminRole(role)
+      ? pathname.startsWith('/admin')
+      : pathname.startsWith('/account');
+
+    return (
+      <div className={`header-auth-actions ${className}`.trim()}>
+        <Link
+          href={accountHref}
+          className="header-nav-link header-auth-link hidden md:inline-flex"
+          aria-current={accountActive ? 'page' : undefined}
+          onClick={onNavigate}
+        >
+          {accountLabel}
+        </Link>
+        <button
+          type="button"
+          className="header-sign-out-btn"
+          onClick={() => {
+            signOut();
+            onNavigate?.();
+            router.push('/');
+          }}
+        >
+          Sign out
+        </button>
+      </div>
+    );
+  }
+
+  return <SignInLink className={className} onClick={onNavigate} />;
 }
 
 function SignInLink({

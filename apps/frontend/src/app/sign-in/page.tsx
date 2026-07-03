@@ -30,7 +30,7 @@ export default function SignInPage() {
 
   return (
 
-    <section className={`${bandClass} index-section--flush sign-in-page`}>
+    <section className={`${bandClass} sign-in-page`}>
 
       <div className="sign-in-layout">
 

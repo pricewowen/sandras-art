@@ -26,7 +26,7 @@ export default function VideoHero({
   titleAs: TitleTag = 'h1',
 }: VideoHeroProps) {
   return (
-    <section className="index-section index-section--hero index-section--flush video-hero" aria-label="Featured">
+    <section className="page-hero page-hero--flush video-hero" aria-label="Featured">
       <VideoHeroMedia src={videoSrc} />
       <VideoHeroPause />
 

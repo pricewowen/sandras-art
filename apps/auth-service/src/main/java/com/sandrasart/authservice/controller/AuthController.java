@@ -40,9 +40,9 @@ public class AuthController {
                     .body(ApiResponse.error("Invalid email or password"));
         }
 
-        String token = jwtTokenService.generateToken(req.getEmail());
+        String token = jwtTokenService.generateToken(req.getEmail(), "ADMIN");
         return ResponseEntity.ok(ApiResponse.ok(
-                Map.of("token", token, "expiresIn", "24h"),
+                Map.of("token", token, "expiresIn", "24h", "role", "ADMIN"),
                 "Login successful"
         ));
     }

@@ -34,5 +34,5 @@ Detailed Jira ticket specs and sprint guides live in the PM's workspace outside 
 
 - **Integration branch:** `develop` (not `main` for day-to-day work)
 - **Public API base:** `http://localhost:8082/api/v1` (gateway only — frontend never calls `:8080`–`:8083` directly)
-- **Frontend:** catalog, commission, and admin login are **API-wired**; admin CMS inbox/detail and public sign-in still partial — see [implementation-status.md](implementation-status.md)
+- **Frontend:** catalog, commission, and shared `/sign-in` are **API-wired**; admin CMS inbox/detail still partial — see [implementation-status.md](implementation-status.md)
 - **Postgres:** start manually — `docker compose up -d postgres` from repo root (not via IntelliJ)

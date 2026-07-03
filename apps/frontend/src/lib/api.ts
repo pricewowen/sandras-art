@@ -1,4 +1,19 @@
-import type { ApiResponse, CommissionRequest, PagedResponse, Artwork, ArtworkListing, ShopStatus } from '@/types'
+import type {
+  ApiResponse,
+  Commission,
+  CommissionRequest,
+  PagedResponse,
+  Artwork,
+  ArtworkListing,
+  ShopStatus,
+} from '@/types'
+import type { UserRole } from '@/lib/auth'
+
+export interface LoginResponse {
+  token: string
+  expiresIn: string
+  role?: UserRole
+}
 
 const BASE =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '') ||
@@ -72,12 +87,31 @@ export async function submitCommission(data: CommissionRequest) {
   return res.json()
 }
 
-export async function login(email: string, password: string) {
+export async function login(
+  email: string,
+  password: string
+): Promise<ApiResponse<LoginResponse>> {
   const res = await fetch(`${BASE}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password }),
+    credentials: 'omit',
+    mode: 'cors',
   })
   if (!res.ok) throw new Error('Login failed')
+  return res.json()
+}
+
+export async function getCommissions(
+  token: string
+): Promise<ApiResponse<Commission[]>> {
+  const res = await fetch(`${BASE}/commissions`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: 'no-store',
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  if (res.status === 401 || res.status === 403) throw new Error('Unauthorized')
+  if (!res.ok) throw new Error('Failed to fetch commissions')
   return res.json()
 }

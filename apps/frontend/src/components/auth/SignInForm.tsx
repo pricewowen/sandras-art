@@ -11,6 +11,14 @@ import {
   validateSignInField,
   validateSignInForm,
 } from '@/lib/validation/signIn'
+import { login } from '@/lib/api'
+import {
+  getJwtToken,
+  getPostLoginPath,
+  getUserRole,
+  setJwtToken,
+} from '@/lib/auth'
+import { useRouter } from 'next/navigation'
 import { FormEvent, useEffect, useRef, useState } from 'react'
 
 const initialForm: SignInFormData = {
@@ -19,6 +27,7 @@ const initialForm: SignInFormData = {
 }
 
 export default function SignInForm() {
+  const router = useRouter()
   const [form, setForm] = useState<SignInFormData>(initialForm)
   const [errors, setErrors] = useState<SignInFormErrors>({})
   const [touched, setTouched] = useState<Partial<Record<keyof SignInFormData, boolean>>>({})
@@ -30,6 +39,13 @@ export default function SignInForm() {
 
   const errorEntries = Object.entries(errors) as [keyof SignInFormData, string][]
   const showSummary = submitted && errorEntries.length > 0
+
+  useEffect(() => {
+    const token = getJwtToken()
+    if (token) {
+      router.replace(getPostLoginPath(getUserRole(token)))
+    }
+  }, [router])
 
   useEffect(() => {
     if (showSummary && summaryRef.current) {
@@ -80,11 +96,17 @@ export default function SignInForm() {
     }
 
     setLoading(true)
-    await new Promise((resolve) => setTimeout(resolve, 600))
-    setLoading(false)
-    setSuccessMessage('Sign-in is not available in this demo yet.')
-    setErrors({})
-    setSubmitted(false)
+
+    try {
+      const response = await login(form.email, form.password)
+      setJwtToken(response.data.token, rememberMe)
+      const role = response.data.role ?? getUserRole(response.data.token)
+      router.push(getPostLoginPath(role))
+    } catch {
+      setErrors({ email: 'Invalid email or password.' })
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (

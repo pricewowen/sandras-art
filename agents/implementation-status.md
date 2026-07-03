@@ -14,20 +14,21 @@ Use this before saying a feature "works end-to-end."
 | Shop gallery (`/shop`) | Done | `getArtworks()` | **Yes** — `listing=shop`, `shopStatus=available` |
 | Artwork detail (`/portfolio/[id]`, `/shop/[id]`) | Done | `getArtworkById()` | **Yes** |
 | Commission form | Done | `submitCommission()` | **Yes** — `POST /commissions` |
-| Public sign-in (`/sign-in`) | Done | `login()` | **No** — demo delay + "not available" message |
-| Admin login (`/admin/login`) | Done | direct `fetch` | **Yes** — JWT stored in `localStorage` |
-| Admin commissions list | Done | — | **Partial** — auth guard; list uses mock data |
-| Admin commission detail | Placeholder | — | **No** |
+| Sign-in (`/sign-in`) | Done | `login()` | **Yes** — shared admin + customer; JWT `role` → admin `/admin/commissions`, customer `/account` |
+| Customer account (`/account`) | Placeholder | — | **Partial** — layout guard; reviews/history Sprint 5 |
+| Admin commissions list | Done | `getCommissions()` | **Yes** — JWT; protected by `/admin` layout |
+| Admin commission detail | Placeholder | — | **Partial** — protected by `/admin` layout; no API yet |
 | Admin portfolio CMS | Not started | — | — |
 | Theme toggle | Done | — | N/A |
 | Instagram feed, category cards | Done | — | Static/mock data |
 
 **Remaining frontend work:**
 
-1. Wire admin commissions list → `GET /commissions` (JWT)
-2. Build admin commission detail → `GET /commissions/:id`, reply, status
-3. Build admin portfolio CMS → artwork CRUD endpoints
-4. Replace public `/sign-in` demo or redirect to `/admin/login`
+1. Build admin commission detail → `GET /commissions/:id`, reply, status
+2. Build admin portfolio CMS → artwork CRUD endpoints
+3. Admin dashboard layout with nav tabs (Sprint 3 — PROJ-140)
+
+**Auth:** Single **`/sign-in`** for admin and customer (header Sign in link). Login response and JWT include `role` (`ADMIN` | `CUSTOMER`). Post-login: admin → `/admin/commissions`, customer → `/account`. `/admin/*` requires admin role; `/account` requires customer role. Legacy `/admin/login` redirects to `/sign-in`.
 
 ## Backend APIs
 

@@ -1,9 +1,9 @@
 export type HomeBand = 'light' | 'dark' | 'black'
 
 const BAND_BASE: Record<HomeBand, string> = {
-  light: 'index-section home-band home-band--light',
-  dark: 'index-section home-band home-band--dark',
-  black: 'index-section home-band home-band--black',
+  light: 'home-band home-band--light',
+  dark: 'home-band home-band--dark',
+  black: 'home-band home-band--black',
 }
 
 export function homeBandClass(
