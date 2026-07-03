@@ -21,8 +21,8 @@ Sandra's Art is an online platform where customers browse artwork and request cu
 
 | Service | Scripts |
 |---------|---------|
-| artwork-service | [V1](../../apps/artwork-service/src/main/resources/db/migration/V1__init_schema.sql), [V2 seed](../../apps/artwork-service/src/main/resources/db/migration/V2__seed_data.sql) |
-| commission-service | [V1 commission_requests](../../apps/commission-service/src/main/resources/db/migration/V1__commission_requests.sql) |
+| artwork-service | V1–V7 in `apps/artwork-service/src/main/resources/db/migration/` |
+| commission-service | [V1](../../apps/commission-service/src/main/resources/db/migration/V1__commission_requests.sql), [V2 status/reply](../../apps/commission-service/src/main/resources/db/migration/V2__commission_status_and_reply.sql) |
 | auth-service | [V1 admin](../../apps/auth-service/src/main/resources/db/migration/V1__admin.sql), [V2 seed](../../apps/auth-service/src/main/resources/db/migration/V2__seed_admin.sql) |
 
 > **Legacy tables** below (`users`, `commissions`, `commission_artwork`, `commission_images`) were in the original single-DB design. They are **not** in current Flyway migrations. Guest commissions use `commission_requests` instead.
@@ -214,7 +214,7 @@ Used by **PROJ-68, 69** (backend), **PROJ-TBD** (admin UI).
 | Type of piece | `category` | `category` | Wall Art, Tables, etc. |
 | Width + Height | `dimensions` | `dimensions` | e.g. `36" x 24"` |
 | Style | `style` | — | Optional; may map to `description` if no dedicated column |
-| Status | `status` | — | Sprint 3+ admin badge (PROJ-TBD); column TBD |
+| Status | `status` | — | `New`, `In review`, `Accepted`, `Expired` (Flyway V2) |
 | Material | `medium` | `medium` | e.g. Maple |
 | Image upload | `imageUrl` | `image_url` on `artwork_images` | Blob URL after upload |
 

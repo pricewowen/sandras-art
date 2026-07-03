@@ -3,19 +3,18 @@
 **Project:** Capstone Project - Sandra's Art (PROJ-3)  
 **Epic:** Discovery, Architecture & API Planning  
 **Author:** Shiyun Li  
-**Version:** 1.5.0  
+**Version:** 1.6.0  
 **Stack:** Spring Boot 3.5 · Java 21 · PostgreSQL · Flyway · Azure Blob Storage  
-**Sprint:** PROJ Sprint 1 · 2026-05-22 → 2026-06-05  
+**Last updated:** 2026-07-02  
 
 ---
 
-> **Document status:** Draft — aligned with database-per-service architecture and API gateway entry (`:8082`).
+> **Document status:** Aligned with database-per-service architecture and API gateway entry (`:8082`).
 >
 > | Pending Item | Owner | Affected Endpoints |
 > |---|---|---|
-> | ERD finalization | Jasmeen | Request/response field names |
-> | Blob storage (Azure) | Nikitha | `POST /artworks` image upload |
 > | Payment ADR + Helcim stub (S4) | Shiyun | `POST /artworks/:id/checkout`, `POST /commissions/:id/payment` — PROJ-236 |
+> | SendGrid email delivery | Nikitha | Commission reply notifications |
 
 ---
 
@@ -26,7 +25,7 @@ All browser and client traffic goes through the **API gateway**. Internal servic
 | Environment | URL |
 |---|---|
 | Local Dev | `http://localhost:8082/api/v1` |
-| Production (Azure — Canada Central) | `https://<gateway-app>.azurewebsites.net/api/v1` |
+| Azure Dev (Canada Central) | `https://sandras-art-dev-gateway-d7aqgrg2f2awhwfn.canadacentral-01.azurewebsites.net/api/v1` |
 
 ### Gateway routing (local)
 
@@ -109,8 +108,9 @@ Token expiry: 24 hours. Secrets stored in Azure Key Vault.
 |---|---|---|---|---|
 | POST | `/commissions` | Public | Submit a commission request | Implemented |
 | GET | `/commissions` | Protected (Admin) | Get all commission requests | Implemented |
-| GET | `/commissions/:id` | Protected (Admin) | Get single commission detail | Not yet implemented |
-| PUT | `/commissions/:id/status` | Protected (Admin) | Update commission status | Not yet implemented |
+| GET | `/commissions/:id` | Protected (Admin) | Get single commission detail | Implemented |
+| POST | `/commissions/:id/reply` | Protected (Admin) | Persist admin reply and notify customer | Implemented |
+| PATCH | `/commissions/:id/status` | Protected (Admin) | Accept → `Accepted` or Reject → `Expired` | Implemented |
 | POST | `/commissions/:id/payment` | Public | Initiate Helcim deposit after admin accepts — **planned S4** (PROJ-328) | Planned |
 
 ---
@@ -217,7 +217,8 @@ Physical columns use **`snake_case`** in each service's Flyway scripts. JSON API
 | `timeline` | VARCHAR(100) | Not null |
 | `budget_range` | VARCHAR(50) | Optional |
 | `description` | TEXT | Not null |
-| `status` | VARCHAR(20) | Default `pending` |
+| `status` | VARCHAR(20) | Default `New` — allowed: `New`, `In review`, `Accepted`, `Expired` |
+| `admin_reply` | TEXT | Optional — admin response text |
 | `date_created` | TIMESTAMP | Not null |
 | `date_updated` | TIMESTAMP | Not null |
 

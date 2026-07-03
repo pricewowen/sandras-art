@@ -3,7 +3,7 @@
 **Project:** Sandra's Art  
 **Author:** Anagha Roy  
 **Version:** 0.1  
-**Last updated:** 2026-05-28
+**Last updated:** 2026-07-02
 
 **Diagram:** [mvp-site-map-diagram.svg](mvp-site-map-diagram.svg)
 
@@ -17,6 +17,7 @@ Main landing page with links to:
 
 - About
 - Portfolio
+- Shop
 - Contact
 - Commission Form
 
@@ -31,6 +32,10 @@ Main gallery with categories:
 - Wall Art
 - Tables
 - Commissions
+
+### Shop
+
+Available pieces for purchase inquiry (separate from portfolio gallery).
 
 ### Commission Form
 
@@ -78,9 +83,4 @@ Home → Contact → Instagram / Email
 
 ### Admin
 
-Admin Login → Admin Dashboard:
-
-- Manage portfolio (add / edit / delete artwork)
-- Manage categories
-- View commission requests (reply via email / mark resolved)
-- Update About page
+`/admin/login` (JWT, wired) → `/admin/commissions` inbox (partial — mock list). Portfolio CMS and commission detail in progress.

@@ -34,7 +34,7 @@ Rules for working safely and usefully in this repo.
 - Base URL from `NEXT_PUBLIC_API_URL` — default gateway `:8082`.
 - Mock types (`types/artwork.ts`) ≠ API DTOs (`types/index.ts`) — use a mapper layer.
 - Shop and portfolio use the same artwork service with different `listing` query params — not a shared catalog filter.
-- Admin routes `/admin/*` were removed during migration — build fresh when auth + APIs are ready.
+- Admin routes `/admin/*` exist incrementally — login wired; commissions list uses mock data; CMS not built.
 - Images: local `public/` for mock; production uses Azure Blob URLs (`next.config.js` `remotePatterns`).
 
 ## Git and Jira

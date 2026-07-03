@@ -206,7 +206,7 @@ Required fields marked with `*`. Labels above inputs; placeholders are hints onl
 
 | Action | Result |
 |--------|--------|
-| Submit valid credentials | Redirect to admin (future) |
+| Submit valid credentials | Redirect to `/admin/commissions` (via `/admin/login`) |
 | Submit invalid | Inline error |
 | Password show/hide | Toggle icon (neutral color, not red) |
 

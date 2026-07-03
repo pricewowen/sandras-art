@@ -32,16 +32,17 @@
 
 ## Sprint cadence
 
-Four **2-week** sprints; each starts when the prior sprint ends (Sprint 1 is the anchor). See [capstone-milestones.md](capstone-milestones.md) for phase detail.
+Five chained sprints (Sprint 2 is **3 weeks**; Sprints 3–4 are **2 weeks** each; Sprint 5 runs **Jul 24–31**). See [capstone-milestones.md](capstone-milestones.md) for phase detail.
 
 | Sprint | Dates | Focus |
 |--------|-------|-------|
 | Sprint 1 | May 22 – June 5, 2026 | Discovery, monorepo setup, prototypes, architecture docs, Azure planning |
 | Sprint 2 | June 5 – June 26, 2026 | Core build — portfolio API, commission form, JWT, Azure dev |
 | Sprint 3 | June 26 – July 10, 2026 | Admin panel — artwork CRUD UI, commission inbox |
-| Sprint 4)* | July 10 – July 24, 2026 | RFP completion, production deploy, handover |
+| Sprint 4 | July 10 – July 24, 2026 | RFP completion, production deploy |
+| Sprint 5 | July 24 – July 31, 2026 | Customer accounts, reviews, presentations, final submission |
 
-**Course submission deadline:** **July 31, 2026** *(post-sprint — technical review + final deliverables; Sprint 4 Jira sprint ends Jul 17)*.
+**Course submission deadline:** **July 31, 2026** *(Sprint 5 — technical review + final deliverables)*.
 
 **Course presentations** *(not sprint scope extensions)*:
 
@@ -59,14 +60,14 @@ Task tracking and sprint board: Jira (PROJ board). Detailed Jira specs live in t
 
 | Layer | Technology |
 |-------|------------|
-| **Frontend** | Next.js 14+, TypeScript, Tailwind, App Router |
+| **Frontend** | Next.js 16, TypeScript, Tailwind, App Router |
 | **Backend** | Java 21, Spring Boot 3.5 — separate services (not one monolith) |
 | **API** | REST, `/api/v1/...` via **API gateway** (port 8082); internal services on 8080/8081/8083 |
 | **API docs** | `docs/api/mvp-api-contract.md`, Postman collection, springdoc per service |
 | **Database** | PostgreSQL — **database-per-service** (`artwork_db`, `commission_db`, `auth_db`), Flyway per app |
 | **Local dev** | Terminal: `docker compose up -d postgres`; IntelliJ `.run/` (**Start All Services**); root `pom.xml` Maven reactor; Project SDK Java 21 |
 | **Hosting** | Microsoft Azure (App Service × 5, Postgres flexible server, Blob in artwork-service) |
-| **CI** | GitHub Actions (`backend-ci.yml`, `frontend-ci.yml`) |
+| **CI/CD** | GitHub Actions (`backend-ci.yml`, `frontend-ci.yml`, `azure-deploy.yml` on push to `develop`) |
 | **PM / docs** | Jira, shared Drive/Teams folders, Markdown in `docs/` |
 
 ---

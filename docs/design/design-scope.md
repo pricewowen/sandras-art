@@ -4,7 +4,6 @@
 
 | Item | Location |
 |------|----------|
-| Low-fi / high-fi prototypes | Google Drive -> Design folder (see root README) |
 | [mvp-site-map.md](mvp-site-map.md) + [mvp-site-map-diagram.svg](mvp-site-map-diagram.svg) | Complete (PROJ-17) |
 | Design tokens | Planned in-repo (PROJ-19) |
 

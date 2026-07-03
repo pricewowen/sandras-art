@@ -21,13 +21,13 @@ Architecture restructure (database-per-service, auth-service, API gateway) is **
 
 | Item | Notes |
 |------|-------|
-| Wire commission form in frontend | `submitCommission` in `api.ts`; page still mock |
-| Admin CRUD for artworks | `POST/PUT/DELETE /artworks` |
+| Admin commissions inbox API wiring | Replace mock list in `/admin/commissions` |
+| Admin portfolio CMS UI | Backend CRUD exists; admin UI not built |
 | SendGrid email | Set `notification.mode=sendgrid` when ready |
 | Async queue notifications | Set `notification.mode=queue`; implement `QueueNotificationAdapter` |
 | Azure Blob in production | Set `azure.storage.enabled=true` on artwork-service |
 | JWKS endpoint | Replace shared `JWT_SECRET` with auth-service public key |
-| Azure deployment / Key Vault | Per [azure-resource-plan.md](../devops/azure-resource-plan.md) |
+| Production Key Vault / IaC | Per [azure-resource-plan.md](../devops/azure-resource-plan.md); dev deploy via `azure-deploy.yml` |
 
 ---
 
