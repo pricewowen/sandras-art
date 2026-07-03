@@ -14,7 +14,7 @@ Portfolio images are stored and served using **Azure Blob Storage inside artwork
 
 | Setting | Value |
 |---|---|
-| Storage Account | sandrasartprodstorage (prod) / sandrasartdevstorage (dev) |
+| Storage Account | sandrasartprodstorage (prod) / sandraartdevstorage (dev) |
 | Container Name | artworks |
 | Access Level | Blob (public read — images are publicly viewable) |
 | Region | Canada Central |
