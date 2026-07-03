@@ -37,7 +37,7 @@ This document lists Azure services required for the Sandra's Art MVP. The archit
 | Detail | Value |
 |---|---|
 | Purpose | Portfolio artwork images (uploaded by artwork-service) |
-| Account Name | sandrasartprodstorage (prod) / sandrasartdevstorage (dev) |
+| Account Name | sandrasartprodstorage (prod) / sandraartdevstorage (dev) |
 | Container | artworks |
 | Access Level | Blob (public read) |
 | Redundancy | LRS |
