@@ -2,7 +2,7 @@
 
 Azure deployment automation and environment templates for Sandra's Art.
 
-**Status:** Placeholder — add scripts here as Azure provisioning work lands (PROJ-49, PROJ-50).
+**Status:** Placeholder for Bicep/Terraform — App Services deploy via GitHub Actions [`azure-deploy.yml`](../.github/workflows/azure-deploy.yml) on push to `develop`.
 
 ## What belongs here
 

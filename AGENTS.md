@@ -8,7 +8,7 @@ AI assistants: **start at [`agents/README.md`](agents/README.md)** for onboardin
 - **Public API:** browser and frontend use gateway only — `http://localhost:8082/api/v1` (`NEXT_PUBLIC_API_URL`)
 - **Postgres:** start manually from repo root — `docker compose up -d postgres` (IntelliJ `.run/` configs do not start Docker)
 - **Java 21** — not Java 25
-- **Frontend:** public UI is mostly **mock data**; check [`agents/implementation-status.md`](agents/implementation-status.md) before assuming APIs are wired
+- **Frontend:** catalog, commission form, and admin login use the **real API**; admin CMS and public `/sign-in` are still partial/mock — check [`agents/implementation-status.md`](agents/implementation-status.md) before assuming a feature works end-to-end
 - **Secrets:** never commit `.env` files
 - **Scope:** minimal diffs; do not commit unless the user asks
 - **Flyway:** never edit or delete existing `V*.sql` migrations — add a new versioned file for any schema or seed change

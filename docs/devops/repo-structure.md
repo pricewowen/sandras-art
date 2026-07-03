@@ -19,7 +19,7 @@ sandras-art/
 │   ├── api/                   # MVP contract, postman/ (Shiyun)
 │   ├── architecture/          # C4, ADRs, NFR (Shiyun)
 │   ├── database/              # ERD, schema (Jasmeen)
-│   ├── design/                # Site map, tokens; Drive prototypes (Owen; Anagha assistance)
+│   ├── design/                # Site map, tokens (Owen; Anagha assistance)
 │   ├── devops/                # This file, branching, Azure (Nikitha)
 │   └── project/               # Milestones, PM notes (Owen)
 ├── infra/                     # Azure / IaC (Nikitha)
@@ -34,7 +34,7 @@ sandras-art/
 
 | Path | Stack | Port | Team role(s) | Jira (examples) |
 |------|-------|------|--------------|-----------------|
-| `apps/frontend` | Next.js 14+, TypeScript, Tailwind | 3000 | Frontend — Owen (Anagha assistance) | PROJ-24, PROJ-25, PROJ-27 |
+| `apps/frontend` | Next.js 16, TypeScript, Tailwind | 3000 | Frontend — Owen (Anagha assistance) | PROJ-24, PROJ-25, PROJ-27 |
 | `apps/api-gateway` | Spring Cloud Gateway 2025 | 8082 | Cloud Deployment - Nikitha | PROJ-52 |
 | `apps/artwork-service` | Java 21, Spring Boot 3.5, Flyway | 8080 | Backend (API) — Shiyun (Owen / Anagha assistance) | PROJ-41, PROJ-42, PROJ-43 |
 | `apps/commission-service` | Same as artwork-service | 8081 | Backend (API) — Shiyun (Owen / Anagha assistance) | PROJ-71 |

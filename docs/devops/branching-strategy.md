@@ -16,7 +16,7 @@ This document describes how the JASON team branches in the `sandras-art` monorep
 | **`main`** | Stable, demo-ready code. Protected. | Yes (GitHub default) |
 | **`develop`** | Integration branch — all role branches merge here first | No |
 | **`frontend`** | Next.js work (`apps/frontend`) | No |
-| **`backend`** | Spring Boot API work (`apps/artwork-service`, future services) | No |
+| **`backend`** | Spring Boot API work (artwork, commission, auth services + api-gateway) | No |
 | **`database`** | Schema, Flyway, ERD, database docs | No |
 | **`devops-cloud`** | CI, Azure, repo/devops docs | No |
 | **`dev-cloud`** | Shared cloud/dev environment experiments | No |

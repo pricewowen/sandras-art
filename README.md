@@ -44,10 +44,14 @@ Built by a five-person student team.
 | Jira                    | https://pricewowen.atlassian.net/jira/software/projects/PROJ/summary                    |
 | GitHub                  | https://github.com/pricewowen/sandras-art                                               |
 | Shared Drive            | https://drive.google.com/drive/folders/16KGpjecI-UVDobFLTDII5H-uHSSBUa1y?usp=drive_link |
-| Design Prototypes       | Google Drive → Design folder                                                            |
-| Staging Site            | TBD                                                                                     |
-| Live Site               | TBD                                                                                     |
-| Azure Portal            | TBD                                                                                     |
+| Dev Site (Frontend)     | https://sandras-art-dev-frontend-f6cydma5gagubgbf.canadacentral-01.azurewebsites.net      |
+| Dev API (Gateway)       | https://sandras-art-dev-gateway-d7aqgrg2f2awhwfn.canadacentral-01.azurewebsites.net/api/v1 |
+| Dev Artwork Service     | https://sandras-art-dev-artwork-hwf2fpggehgwhmg7.canadacentral-01.azurewebsites.net     |
+| Dev Commission Service  | https://sandras-art-dev-commission-cmbwadasd2aqgbdh.canadacentral-01.azurewebsites.net    |
+| Dev Auth Service        | https://sandras-art-dev-auth-bdfhb9bcdqb0d5ad.canadacentral-01.azurewebsites.net          |
+| Azure Portal (dev RG)   | https://portal.azure.com/#@sait.ca/resource/subscriptions/b99788b2-2271-4f67-a49a-666ae895568b/resourceGroups/sandras-art-dev-rg |
+| Azure Storage (dev)     | https://portal.azure.com/#@sait.ca/resource/subscriptions/b99788b2-2271-4f67-a49a-666ae895568b/resourceGroups/sandras-art-dev-rg/providers/Microsoft.Storage/storageAccounts/sandraartdevstorage/overview |
+| Live Site               | TBD (production)                                                                        |
 | Instagram               | TBD                                                                                     |
 | Google Business Profile | TBD                                                                                     |
 
@@ -78,7 +82,7 @@ Full index: [`docs/docs-index.md`](docs/docs-index.md)
 
 | Layer              | Technology                                         |
 | ------------------ | -------------------------------------------------- |
-| Frontend           | Next.js 14+, TypeScript, Tailwind CSS (App Router) |
+| Frontend           | Next.js 16, TypeScript, Tailwind CSS (App Router) |
 | Backend            | Java 21, Spring Boot 3.5                           |
 | API                | REST (`/api/v1/...`) via Spring Cloud Gateway (:8082) |
 | Database           | PostgreSQL — database-per-service + Flyway per app      |
@@ -126,7 +130,7 @@ sandras-art/
 - Git
 - **IntelliJ IDEA** (Ultimate recommended — Java + JavaScript/npm support)
 - **Docker Desktop** — must be installed and **running before you start the app**
-- Node.js LTS (v18+) — [nodejs.org](https://nodejs.org)
+- Node.js 20 LTS — [nodejs.org](https://nodejs.org)
 - Java 21 (Maven wrapper included in each service; use Java 21 in IntelliJ if possible)
 - Jira access (PROJ board)
 
@@ -384,8 +388,8 @@ See [`docs/devops/branching-strategy.md`](docs/devops/branching-strategy.md).
 
 | Deliverable                            | Status      |
 | -------------------------------------- | ----------- |
-| Portfolio website with artwork content | In Progress |
-| Commission request flow                | Planned     |
+| Portfolio website with artwork content | In Progress — public catalog wired to API |
+| Commission request flow                | In Progress — public form wired; admin inbox partial |
 | SEO optimization                       | Planned     |
 | Social integrations                    | Planned     |
 | Client training / handoff              | Planned     |
