@@ -28,8 +28,8 @@ Docker init script `database/init/01-create-databases.sql` creates all three dat
 
 | Service | Scripts | Tables |
 |---------|---------|--------|
-| artwork-service | `V1`–`V6` (see service `db/migration/`) | `artworks`, `artwork_images` |
-| commission-service | `V1__commission_requests.sql` | `commission_requests` |
+| artwork-service | `V1`–`V7` (see service `db/migration/`) | `artworks`, `artwork_images` |
+| commission-service | `V1__commission_requests.sql`, `V2__commission_status_and_reply.sql` | `commission_requests` |
 | auth-service | `V1__admin.sql`, `V2__seed_admin.sql` | `admin` |
 
 **Naming:** PostgreSQL columns are **`snake_case`**; Java entities and JSON API use **`camelCase`**. Update [mvp-database-schema-v0.1.md](mvp-database-schema-v0.1.md) when DDL changes.

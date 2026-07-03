@@ -1,9 +1,9 @@
 # Site map
 
 **Project:** Sandra's Art  
-**Version:** 0.2 (demo)
+**Version:** 0.3
 
-Visual diagram: `mvp-site-map-diagram.svg` (original site structure; some admin and filter items are future).
+Visual diagram: `mvp-site-map-diagram.svg` (original site structure; admin inbox is partial).
 
 ---
 
@@ -14,12 +14,16 @@ Visual diagram: `mvp-site-map-diagram.svg` (original site structure; some admin 
 | `/` | Home |
 | `/portfolio` | Portfolio gallery |
 | `/portfolio/[id]` | Artwork detail |
+| `/shop` | Shop gallery (available pieces) |
+| `/shop/[id]` | Shop detail |
 | `/commission` | Commission form |
 | `/about` | About |
 | `/contact` | Contact |
-| `/sign-in` | Admin sign in |
+| `/sign-in` | Public sign-in (demo — not wired) |
+| `/admin/login` | Admin JWT login |
+| `/admin/commissions` | Admin commission inbox (mock list) |
 
-**Primary nav (left to right):** Home · Portfolio · Commission · Contact · About  
+**Primary nav (left to right):** Home · Portfolio · Shop · Commission · Contact · About  
 **Utility:** Sign in (visually separate from primary nav)
 
 ---
@@ -48,9 +52,9 @@ Home → About → read artist story, process steps, and materials
 
 Home → Contact → tap email (`mailto:`), phone (`tel:`), or Instagram (new tab)
 
-### Admin (future — not in demo UI)
+### Admin (partial)
 
-Sign in → Admin dashboard (manage portfolio, view commissions)
+`/admin/login` → JWT login (wired). `/admin/commissions` → inbox with mock data. Portfolio CMS and commission detail still in progress.
 
 ---
 

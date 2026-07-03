@@ -8,7 +8,7 @@ Azure Blob Storage dev container for portfolio artwork images. Upload logic live
 
 | Setting | Value |
 |---|---|
-| Storage Account | sandrasartdevstorage |
+| Storage Account | sandraartdevstorage |
 | Container Name | artworks |
 | Resource Group | sandras-art-dev-rg |
 | Region | Canada Central |
@@ -31,7 +31,7 @@ And in artwork-service `application.properties` or env: `azure.storage.enabled=t
 ## How to Get the Connection Key
 
 1. Go to portal.azure.com
-2. Navigate to sandrasartdevstorage storage account
+2. Navigate to sandraartdevstorage storage account
 3. Under Security + networking → Access keys
 4. Copy key1 or the Connection string
 5. Paste into your local `.env` file

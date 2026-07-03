@@ -6,7 +6,7 @@ How to run and test. Team-facing duplicate: [`README.md`](../README.md).
 
 - Docker Desktop (running)
 - Java **21** (IntelliJ Project SDK)
-- Node 18+ (`apps/frontend`)
+- Node **20** LTS (`apps/frontend`)
 - Root `.env` from `.env.example`
 - `apps/frontend/.env.local` from `.env.example`
 

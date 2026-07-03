@@ -17,7 +17,7 @@ A custom website for Sandra to:
 ```text
 sandras-art/
 ├── apps/
-│   ├── frontend/           Next.js 14 — public site + future admin
+│   ├── frontend/           Next.js 16 — public site + admin scaffold
 │   ├── api-gateway/        Single public API entry (:8082)
 │   ├── artwork-service/    Portfolio + Blob images (:8080)
 │   ├── commission-service/ Commission CRUD (:8081)
@@ -46,21 +46,21 @@ Do not email the client unless the user is Owen or explicitly authorized.
 
 ## Common mistakes (avoid these)
 
-1. **Assuming the frontend calls the API** — most pages still use mock data in `src/lib/data/`.
+1. **Assuming nothing is wired** — portfolio, shop, detail pages, commission form, and admin login use the real API; admin commissions list and CMS are still partial.
 2. **Calling backend services directly from the browser** — always gateway `:8082`.
 3. **Adding Postgres to IntelliJ run configs** — team runs `docker compose up -d postgres` in terminal first.
 4. **Using Java 25** — project targets **Java 21**.
-5. **Implementing artwork POST/PUT/DELETE without checking** — GET works; admin CRUD endpoints may still be missing.
+5. **Assuming artwork CRUD is missing** — POST/PUT/DELETE exist on backend; admin CMS UI is not built yet.
 6. **Hardcoding absolute paths** (`C:\Users\...`) — use repo-relative paths only.
 7. **Committing `.env`** — secrets stay local; use `.env.example` as template.
 8. **Large unrelated refactors** — capstone deadline; minimal focused diffs.
 
 ## Suggested first tasks (typical priorities)
 
-1. Wire commission form → `POST /commissions`
-2. Wire admin login → `POST /auth/login` + JWT storage
-3. Add artwork mapper + wire portfolio/shop to `GET /artworks`
-4. Implement missing admin artwork CRUD on backend, then `/admin/*` UI
+1. Wire admin commissions list → `GET /commissions` (replace mock data)
+2. Build admin commission detail → reply + status endpoints
+3. Build admin portfolio CMS → artwork CRUD UI
+4. Replace public `/sign-in` demo or redirect to `/admin/login`
 
 See [implementation-status.md](implementation-status.md) for current truth.
 

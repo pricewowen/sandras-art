@@ -59,12 +59,12 @@ Goal: Define architecture, establish team norms, set up infrastructure, and prod
 
 | Task | Owner | Deliverable |
 |---|---|---|
-| C4 diagram — microservices on Azure | Shiyun | `docs/architecture/c4-diagram.png` |
+| C4 diagram — microservices on Azure | Shiyun | `docs/architecture/sandra-art-c4-microservices-v3.svg` |
 | Draft MVP REST API contracts | Shiyun | `docs/api/mvp-api-contract.md` + Postman Collection |
 | Plan admin authentication (ADR) | Shiyun | Auth ADR in API contract |
 | Document MVP non-functional requirements | Shiyun | NFR section in API contract |
 | Internal capstone milestone outline | Shiyun | `docs/project/capstone-milestones.md` |
-| Draft ERD for MVP database | Jasmeen | `docs/db/erd-v1.png` |
+| Draft ERD for MVP database | Jasmeen | `docs/database/entity-relationship-diagram.svg` |
 | Plan image storage on Azure Blob | Nikitha | Blob storage plan doc |
 
 **Foundation: Monorepo, CI & Azure (PROJ-5)**

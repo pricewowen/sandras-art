@@ -8,7 +8,7 @@ Git, code, and collaboration rules. Full detail: [`docs/devops/branching-strateg
 |--------|-----|
 | `develop` | Integration — target most PRs here |
 | `main` | Protected; demo-ready releases |
-| `frontend`, `backend`, `database`, `devops-cloud` | Long-lived role lanes |
+| `frontend`, `backend`, `database`, `devops-cloud`, `dev-cloud` | Long-lived role lanes |
 
 ```text
 feature/PROJ-###-short-description
@@ -33,7 +33,7 @@ Example: `PROJ-70 Update Postman collection for commission endpoints`
 
 ## TypeScript (frontend)
 
-- Next.js 14 App Router, TypeScript strict, Tailwind.
+- Next.js 16 App Router, TypeScript strict, Tailwind.
 - Components under `src/components/` by feature (`home`, `portfolio`, `commission`, …).
 - Client components: `'use client'` when using hooks/events.
 - Prefer existing UI primitives in `src/components/ui/`.
