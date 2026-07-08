@@ -3,9 +3,13 @@ package com.sandrasart.commissionservice.service;
 import com.sandrasart.commissionservice.dto.CommissionRequest;
 import com.sandrasart.commissionservice.dto.CommissionReplyRequest;
 import com.sandrasart.commissionservice.dto.CommissionStatusRequest;
+import com.sandrasart.commissionservice.dto.PagedResponse;
 import com.sandrasart.commissionservice.entity.Commission;
 import com.sandrasart.commissionservice.notification.NotificationPort;
 import com.sandrasart.commissionservice.repository.CommissionRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -20,6 +24,7 @@ public class CommissionService {
     private final CommissionRepository commissionRepository;
     private final NotificationPort notificationPort;
 
+    // Injects commission repository and notification port
     public CommissionService(CommissionRepository commissionRepository,
                              NotificationPort notificationPort) {
         this.commissionRepository = commissionRepository;
@@ -46,9 +51,16 @@ public class CommissionService {
         return saved;
     }
 
-    // Return all commissions for admin inbox
-    public List<Commission> getAll() {
-        return commissionRepository.findAll();
+    // Return paginated commissions, optionally filtered by status; sorted by date_created desc
+    public PagedResponse<Commission> getAll(String status, int page, int size) {
+        PageRequest pageRequest = PageRequest.of(page, size, Sort.by("dateCreated").descending());
+        Page<Commission> result;
+        if (status != null && !status.isBlank()) {
+            result = commissionRepository.findByStatus(status, pageRequest);
+        } else {
+            result = commissionRepository.findAll(pageRequest);
+        }
+        return new PagedResponse<>(result.getContent(), page, size, result.getTotalElements());
     }
 
     // Fetch a single commission by id; transition New -> In review on first open
