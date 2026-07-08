@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "3c1f386f-5a44-4885-aa5a-79576aba72cf",
-    "name": "Sandra's Art — MVP API",
-    "description": "API collection for Sandra's Art capstone project. Stack: Spring Boot 3.5 · Java 21 · PostgreSQL · Azure Blob · JWT. See docs/api/mvp-api-contract.md for full spec.",
+    "name": "Sandra's Art \u2014 MVP API",
+    "description": "API collection for Sandra's Art capstone project. Stack: Spring Boot 3.5 \u00b7 Java 21 \u00b7 PostgreSQL \u00b7 Azure Blob \u00b7 JWT. See docs/api/mvp-api-contract.md for full spec.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "_exporter_id": "48821047",
     "_collection_link": "https://go.postman.co/collection/48821047-3c1f386f-5a44-4885-aa5a-79576aba72cf?source=collection_link"
@@ -18,17 +18,15 @@
               "listen": "test",
               "script": {
                 "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
                   "const res = pm.response.json();",
-                  "if (res.success && res.data && res.data.token) {",
-                  "  pm.collectionVariables.set('token', res.data.token);",
-                  "  console.log('JWT token saved.');",
-                  "}",
-                  "pm.test('Login successful', () => pm.response.to.have.status(200));",
-                  "pm.test('Token returned', () => pm.expect(res.data.token).to.be.a('string'));"
+                  "pm.test('Success true', () => pm.expect(res.success).to.be.true);",
+                  "pm.test('Token present', () => pm.expect(res.data.token).to.be.a('string'));",
+                  "pm.test('Role present', () => pm.expect(res.data.role).to.be.oneOf(['ADMIN', 'SUPER_ADMIN']));",
+                  "pm.collectionVariables.set('token', res.data.token);",
+                  "pm.collectionVariables.set('role', res.data.role);"
                 ],
-                "type": "text/javascript",
-                "packages": {},
-                "requests": {}
+                "type": "text/javascript"
               }
             }
           ],
@@ -290,7 +288,7 @@
               "response": []
             },
             {
-              "name": "Get artwork by ID — 404",
+              "name": "Get artwork by ID \u2014 404",
               "event": [
                 {
                   "listen": "test",
@@ -557,7 +555,7 @@
           "name": "Public",
           "item": [
             {
-              "name": "POST submit commission — 201",
+              "name": "POST submit commission \u2014 201",
               "event": [
                 {
                   "listen": "test",
@@ -610,7 +608,7 @@
           ]
         },
         {
-          "name": "Admin — List",
+          "name": "Admin \u2014 List",
           "item": [
             {
               "name": "GET all commissions",
@@ -691,7 +689,7 @@
               "response": []
             },
             {
-              "name": "Get commissions — 401 no token",
+              "name": "Get commissions \u2014 401 no token",
               "event": [
                 {
                   "listen": "test",
@@ -715,17 +713,17 @@
                     "commissions"
                   ]
                 },
-                "description": "No token — should return 401."
+                "description": "No token \u2014 should return 401."
               },
               "response": []
             }
           ]
         },
         {
-          "name": "Admin — Detail & Review",
+          "name": "Admin \u2014 Detail & Review",
           "item": [
             {
-              "name": "GET commission by ID — 200 (New → In review)",
+              "name": "GET commission by ID \u2014 200 (New \u2192 In review)",
               "event": [
                 {
                   "listen": "test",
@@ -767,7 +765,7 @@
               "response": []
             },
             {
-              "name": "POST reply — 200 (logs stub email)",
+              "name": "POST reply \u2014 200 (logs stub email)",
               "event": [
                 {
                   "listen": "test",
@@ -825,7 +823,7 @@
               "response": []
             },
             {
-              "name": "PATCH status — Accept",
+              "name": "PATCH status \u2014 Accept",
               "event": [
                 {
                   "listen": "test",
@@ -882,7 +880,7 @@
               "response": []
             },
             {
-              "name": "PATCH status — Reject",
+              "name": "PATCH status \u2014 Reject",
               "event": [
                 {
                   "listen": "test",
@@ -1016,7 +1014,7 @@
     {
       "key": "token",
       "value": "",
-      "description": "JWT token — auto-set after admin login"
+      "description": "JWT token \u2014 auto-set after admin login"
     }
   ]
 }
