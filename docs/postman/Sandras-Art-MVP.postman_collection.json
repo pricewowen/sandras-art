@@ -326,6 +326,271 @@
               "response": []
             }
           ]
+        },
+        {
+          "name": "Admin",
+          "item": [
+            {
+              "name": "POST upload artwork \u2014 200",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "title",
+                      "value": "Test Artwork",
+                      "type": "text"
+                    },
+                    {
+                      "key": "type",
+                      "value": "wall-art",
+                      "type": "text"
+                    },
+                    {
+                      "key": "medium",
+                      "value": "Walnut, oak",
+                      "type": "text"
+                    },
+                    {
+                      "key": "description",
+                      "value": "A test wood mosaic panel.",
+                      "type": "text"
+                    },
+                    {
+                      "key": "price",
+                      "value": "1200.00",
+                      "type": "text"
+                    },
+                    {
+                      "key": "width",
+                      "value": "24",
+                      "type": "text"
+                    },
+                    {
+                      "key": "height",
+                      "value": "36",
+                      "type": "text"
+                    },
+                    {
+                      "key": "style",
+                      "value": "Modern",
+                      "type": "text"
+                    },
+                    {
+                      "key": "status",
+                      "value": "Available",
+                      "type": "text"
+                    },
+                    {
+                      "key": "images",
+                      "type": "file",
+                      "src": ""
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "http://localhost:8082/api/v1/artworks",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8082",
+                  "path": [
+                    "api",
+                    "v1",
+                    "artworks"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('Success true', () => pm.expect(res.success).to.be.true);",
+                      "pm.collectionVariables.set('artworkId', res.data.id);"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "PUT edit artwork \u2014 200",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "title",
+                      "value": "Updated Artwork Title",
+                      "type": "text"
+                    },
+                    {
+                      "key": "type",
+                      "value": "wall-art",
+                      "type": "text"
+                    },
+                    {
+                      "key": "medium",
+                      "value": "Walnut, maple",
+                      "type": "text"
+                    },
+                    {
+                      "key": "description",
+                      "value": "Updated description.",
+                      "type": "text"
+                    },
+                    {
+                      "key": "price",
+                      "value": "1500.00",
+                      "type": "text"
+                    },
+                    {
+                      "key": "width",
+                      "value": "24",
+                      "type": "text"
+                    },
+                    {
+                      "key": "height",
+                      "value": "36",
+                      "type": "text"
+                    },
+                    {
+                      "key": "style",
+                      "value": "Rustic",
+                      "type": "text"
+                    },
+                    {
+                      "key": "status",
+                      "value": "Available",
+                      "type": "text"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "http://localhost:8082/api/v1/artworks/{{artworkId}}",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8082",
+                  "path": [
+                    "api",
+                    "v1",
+                    "artworks",
+                    "{{artworkId}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('Success true', () => pm.expect(res.success).to.be.true);",
+                      "pm.test('Title updated', () => pm.expect(res.data.title).to.equal('Updated Artwork Title'));"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "DELETE artwork \u2014 200",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://localhost:8082/api/v1/artworks/{{artworkId}}",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8082",
+                  "path": [
+                    "api",
+                    "v1",
+                    "artworks",
+                    "{{artworkId}}"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('Success true', () => pm.expect(res.success).to.be.true);"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "DELETE artwork \u2014 404",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "http://localhost:8082/api/v1/artworks/99999",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8082",
+                  "path": [
+                    "api",
+                    "v1",
+                    "artworks",
+                    "99999"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status 404', () => pm.response.to.have.status(404));"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ]
+            }
+          ]
         }
       ]
     },

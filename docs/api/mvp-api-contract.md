@@ -3,9 +3,10 @@
 **Project:** Capstone Project - Sandra's Art (PROJ-3)  
 **Epic:** Discovery, Architecture & API Planning  
 **Author:** Shiyun Li  
-**Version:** 1.6.0  
+**Version:** 1.7.0  
 **Stack:** Spring Boot 3.5 · Java 21 · PostgreSQL · Flyway · Azure Blob Storage  
-**Last updated:** 2026-07-02  
+**Last updated:** 2026-07-07  
+**Postman Collection:** [`docs/postman/Sandras-Art-MVP.postman_collection.json`](../postman/Sandras-Art-MVP.postman_collection.json)
 
 ---
 
@@ -107,11 +108,19 @@ Token expiry: 24 hours. Secrets stored in Azure Key Vault.
 | Method | Endpoint | Access | Description | Status |
 |---|---|---|---|---|
 | POST | `/commissions` | Public | Submit a commission request | Implemented |
-| GET | `/commissions` | Protected (Admin) | Get all commission requests | Implemented |
-| GET | `/commissions/:id` | Protected (Admin) | Get single commission detail | Implemented |
+| GET | `/commissions` | Protected (Admin) | Get all commission requests with pagination and status filter | Implemented |
+| GET | `/commissions/:id` | Protected (Admin) | Get single commission detail; transitions New → In review | Implemented |
 | POST | `/commissions/:id/reply` | Protected (Admin) | Persist admin reply and notify customer | Implemented |
 | PATCH | `/commissions/:id/status` | Protected (Admin) | Accept → `Accepted` or Reject → `Expired` | Implemented |
 | POST | `/commissions/:id/payment` | Public | Initiate Helcim deposit after admin accepts — **planned S4** (PROJ-328) | Planned |
+
+**GET `/commissions` — Query Parameters**
+
+| Param | Description |
+|---|---|
+| `status` | Filter by status: `New`, `In review`, `Accepted`, `Expired` |
+| `page` | Page number (default 0) |
+| `size` | Items per page (default 20) |
 
 ---
 
@@ -234,41 +243,6 @@ Physical columns use **`snake_case`** in each service's Flyway scripts. JSON API
 | `admin_password_hash` | VARCHAR(255) | Not null |
 | `admin_phone` | VARCHAR(20) | Not null |
 
-### Legacy ERD tables *(not in current Flyway)*
-
-The original single-DB ERD included `users`, `commissions`, `commission_artwork`, and `commission_images`. MVP guest commissions use `commission_requests` instead.
-
-**`commissions` table** *(legacy)*
-
-| Column | Type | Notes |
-|---|---|---|
-| `id` | BIGSERIAL PK | Auto increment |
-| `customer_id` | BIGINT FK | References users(id) |
-| `description` | TEXT | Not null |
-| `medium` | VARCHAR(100) | Not null |
-| `dimensions` | VARCHAR(100) | Optional |
-| `budget_range` | VARCHAR(50) | Optional |
-| `timeline` | VARCHAR(100) | Optional |
-| `status` | VARCHAR(20) | Default 'pending' |
-| `date_created` | TIMESTAMP | Default now() |
-| `date_updated` | TIMESTAMP | Default now() |
-
-**`commission_artwork` table (junction)**
-
-| Column | Type | Notes |
-|---|---|---|
-| `commission_id` | BIGINT PK/FK | References commissions(id) |
-| `artwork_id` | BIGINT PK/FK | References artworks(id) |
-
-**`commission_images` table**
-
-| Column | Type | Notes |
-|---|---|---|
-| `id` | BIGSERIAL PK | Auto increment |
-| `commission_id` | BIGINT FK | References commissions(id) |
-| `image_url` | VARCHAR(500) | Customer-uploaded reference image |
-| `date_created` | TIMESTAMP | Default now() |
-
 ---
 
 ## Auth ADR — Decision: JWT
@@ -281,4 +255,4 @@ See `docs/architecture/adr-auth.md` for full decision record.
 
 ---
 
-*Document version: 1.5.0 · Last updated: 2026-06-23 · Author: Shiyun Li*
+*Document version: 1.7.0 · Last updated: 2026-07-07 · Author: Shiyun Li*
