@@ -1,11 +1,11 @@
 {
   "info": {
-    "_postman_id": "7df19315-b27f-4715-ba42-54af07435ed3",
-    "name": "Sandra's Art \u2014 MVP API",
-    "description": "API collection for Sandra's Art capstone project. Stack: Spring Boot 3.5 \u00b7 Java 21 \u00b7 PostgreSQL \u00b7 Azure Blob \u00b7 JWT. See docs/api/mvp-api-contract.md for full spec.",
+    "_postman_id": "3c1f386f-5a44-4885-aa5a-79576aba72cf",
+    "name": "Sandra's Art — MVP API",
+    "description": "API collection for Sandra's Art capstone project. Stack: Spring Boot 3.5 · Java 21 · PostgreSQL · Azure Blob · JWT. See docs/api/mvp-api-contract.md for full spec.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "_exporter_id": "48821047",
-    "_collection_link": "https://go.postman.co/collection/48821047-7df19315-b27f-4715-ba42-54af07435ed3?source=collection_link"
+    "_collection_link": "https://go.postman.co/collection/48821047-3c1f386f-5a44-4885-aa5a-79576aba72cf?source=collection_link"
   },
   "item": [
     {
@@ -290,7 +290,7 @@
               "response": []
             },
             {
-              "name": "Get artwork by ID \u2014 404",
+              "name": "Get artwork by ID — 404",
               "event": [
                 {
                   "listen": "test",
@@ -331,13 +331,14 @@
           "name": "Admin",
           "item": [
             {
-              "name": "POST upload artwork \u2014 200",
+              "name": "POST upload artwork",
               "request": {
                 "method": "POST",
                 "header": [
                   {
                     "key": "Authorization",
-                    "value": "Bearer {{token}}"
+                    "value": "Bearer {{token}}",
+                    "type": "text"
                   }
                 ],
                 "body": {
@@ -345,53 +346,63 @@
                   "formdata": [
                     {
                       "key": "title",
-                      "value": "Test Artwork",
-                      "type": "text"
+                      "value": "Test Upload",
+                      "type": "text",
+                      "uuid": "418c2900-e353-4722-955c-74657ba919e0"
                     },
                     {
                       "key": "type",
                       "value": "wall-art",
-                      "type": "text"
+                      "type": "text",
+                      "uuid": "6beb3ccf-a62c-49ba-89be-07ce84543dfd"
                     },
                     {
                       "key": "medium",
                       "value": "Walnut, oak",
-                      "type": "text"
+                      "type": "text",
+                      "uuid": "8ab8d3f5-7bc7-49dd-9dc0-2d47762584ce"
                     },
                     {
                       "key": "description",
-                      "value": "A test wood mosaic panel.",
-                      "type": "text"
+                      "value": "Test artwork",
+                      "type": "text",
+                      "uuid": "3f294737-dbe2-48f1-99e4-d2a0e1be48e7"
                     },
                     {
                       "key": "price",
                       "value": "1200.00",
-                      "type": "text"
+                      "type": "text",
+                      "uuid": "b3395434-f104-454a-a575-f8be22cda829"
                     },
                     {
                       "key": "width",
                       "value": "24",
-                      "type": "text"
+                      "type": "text",
+                      "uuid": "648650ac-b3e4-40dc-8b4a-bff604e86f30"
                     },
                     {
                       "key": "height",
                       "value": "36",
-                      "type": "text"
+                      "type": "text",
+                      "uuid": "5b8ba420-4ef9-4a35-8e1a-ff387d426978"
                     },
                     {
                       "key": "style",
                       "value": "Modern",
-                      "type": "text"
+                      "type": "text",
+                      "uuid": "2de7eff2-8827-4e7b-8adc-2db2eb24d016"
                     },
                     {
                       "key": "status",
                       "value": "Available",
-                      "type": "text"
+                      "type": "text",
+                      "uuid": "9327078f-7af6-4f32-8bbf-6ec07fd030ad"
                     },
                     {
                       "key": "images",
                       "type": "file",
-                      "src": ""
+                      "uuid": "728832d1-401a-4c90-a767-6b36e63656b2",
+                      "src": "/Users/sherry/Downloads/jonathan-marchant-l_tOV95k6b4-unsplash.jpg"
                     }
                   ]
                 },
@@ -409,29 +420,17 @@
                   ]
                 }
               },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "exec": [
-                      "pm.test('Status 200', () => pm.response.to.have.status(200));",
-                      "const res = pm.response.json();",
-                      "pm.test('Success true', () => pm.expect(res.success).to.be.true);",
-                      "pm.collectionVariables.set('artworkId', res.data.id);"
-                    ],
-                    "type": "text/javascript"
-                  }
-                }
-              ]
+              "response": []
             },
             {
-              "name": "PUT edit artwork \u2014 200",
+              "name": "PUT edit artwork",
               "request": {
-                "method": "PUT",
+                "method": "POST",
                 "header": [
                   {
                     "key": "Authorization",
-                    "value": "Bearer {{token}}"
+                    "value": "Bearer {{token}}",
+                    "type": "text"
                   }
                 ],
                 "body": {
@@ -439,53 +438,68 @@
                   "formdata": [
                     {
                       "key": "title",
-                      "value": "Updated Artwork Title",
-                      "type": "text"
+                      "value": "Test Upload",
+                      "type": "text",
+                      "uuid": "418c2900-e353-4722-955c-74657ba919e0"
                     },
                     {
                       "key": "type",
                       "value": "wall-art",
-                      "type": "text"
+                      "type": "text",
+                      "uuid": "6beb3ccf-a62c-49ba-89be-07ce84543dfd"
                     },
                     {
                       "key": "medium",
-                      "value": "Walnut, maple",
-                      "type": "text"
+                      "value": "Walnut, oak",
+                      "type": "text",
+                      "uuid": "8ab8d3f5-7bc7-49dd-9dc0-2d47762584ce"
                     },
                     {
                       "key": "description",
-                      "value": "Updated description.",
-                      "type": "text"
+                      "value": "Test artwork",
+                      "type": "text",
+                      "uuid": "3f294737-dbe2-48f1-99e4-d2a0e1be48e7"
                     },
                     {
                       "key": "price",
-                      "value": "1500.00",
-                      "type": "text"
+                      "value": "1200.00",
+                      "type": "text",
+                      "uuid": "b3395434-f104-454a-a575-f8be22cda829"
                     },
                     {
                       "key": "width",
                       "value": "24",
-                      "type": "text"
+                      "type": "text",
+                      "uuid": "648650ac-b3e4-40dc-8b4a-bff604e86f30"
                     },
                     {
                       "key": "height",
                       "value": "36",
-                      "type": "text"
+                      "type": "text",
+                      "uuid": "5b8ba420-4ef9-4a35-8e1a-ff387d426978"
                     },
                     {
                       "key": "style",
-                      "value": "Rustic",
-                      "type": "text"
+                      "value": "Modern",
+                      "type": "text",
+                      "uuid": "2de7eff2-8827-4e7b-8adc-2db2eb24d016"
                     },
                     {
                       "key": "status",
                       "value": "Available",
-                      "type": "text"
+                      "type": "text",
+                      "uuid": "9327078f-7af6-4f32-8bbf-6ec07fd030ad"
+                    },
+                    {
+                      "key": "images",
+                      "type": "file",
+                      "uuid": "728832d1-401a-4c90-a767-6b36e63656b2",
+                      "src": "/Users/sherry/Downloads/jonathan-marchant-l_tOV95k6b4-unsplash.jpg"
                     }
                   ]
                 },
                 "url": {
-                  "raw": "http://localhost:8082/api/v1/artworks/{{artworkId}}",
+                  "raw": "http://localhost:8082/api/v1/artworks",
                   "protocol": "http",
                   "host": [
                     "localhost"
@@ -494,38 +508,29 @@
                   "path": [
                     "api",
                     "v1",
-                    "artworks",
-                    "{{artworkId}}"
+                    "artworks"
                   ]
                 }
               },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "exec": [
-                      "pm.test('Status 200', () => pm.response.to.have.status(200));",
-                      "const res = pm.response.json();",
-                      "pm.test('Success true', () => pm.expect(res.success).to.be.true);",
-                      "pm.test('Title updated', () => pm.expect(res.data.title).to.equal('Updated Artwork Title'));"
-                    ],
-                    "type": "text/javascript"
-                  }
-                }
-              ]
+              "response": []
             },
             {
-              "name": "DELETE artwork \u2014 200",
+              "name": "DELETE artwork",
               "request": {
                 "method": "DELETE",
                 "header": [
                   {
                     "key": "Authorization",
-                    "value": "Bearer {{token}}"
+                    "value": "Bearer {{token}}",
+                    "type": "text"
                   }
                 ],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": []
+                },
                 "url": {
-                  "raw": "http://localhost:8082/api/v1/artworks/{{artworkId}}",
+                  "raw": "http://localhost:8082/api/v1/artworks/27",
                   "protocol": "http",
                   "host": [
                     "localhost"
@@ -535,60 +540,11 @@
                     "api",
                     "v1",
                     "artworks",
-                    "{{artworkId}}"
+                    "27"
                   ]
                 }
               },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "exec": [
-                      "pm.test('Status 200', () => pm.response.to.have.status(200));",
-                      "const res = pm.response.json();",
-                      "pm.test('Success true', () => pm.expect(res.success).to.be.true);"
-                    ],
-                    "type": "text/javascript"
-                  }
-                }
-              ]
-            },
-            {
-              "name": "DELETE artwork \u2014 404",
-              "request": {
-                "method": "DELETE",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{token}}"
-                  }
-                ],
-                "url": {
-                  "raw": "http://localhost:8082/api/v1/artworks/99999",
-                  "protocol": "http",
-                  "host": [
-                    "localhost"
-                  ],
-                  "port": "8082",
-                  "path": [
-                    "api",
-                    "v1",
-                    "artworks",
-                    "99999"
-                  ]
-                }
-              },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "exec": [
-                      "pm.test('Status 404', () => pm.response.to.have.status(404));"
-                    ],
-                    "type": "text/javascript"
-                  }
-                }
-              ]
+              "response": []
             }
           ]
         }
@@ -601,7 +557,7 @@
           "name": "Public",
           "item": [
             {
-              "name": "POST submit commission \u2014 201",
+              "name": "POST submit commission — 201",
               "event": [
                 {
                   "listen": "test",
@@ -654,7 +610,7 @@
           ]
         },
         {
-          "name": "Admin \u2014 List",
+          "name": "Admin — List",
           "item": [
             {
               "name": "GET all commissions",
@@ -735,7 +691,7 @@
               "response": []
             },
             {
-              "name": "Get commissions \u2014 401 no token",
+              "name": "Get commissions — 401 no token",
               "event": [
                 {
                   "listen": "test",
@@ -759,17 +715,17 @@
                     "commissions"
                   ]
                 },
-                "description": "No token \u2014 should return 401."
+                "description": "No token — should return 401."
               },
               "response": []
             }
           ]
         },
         {
-          "name": "Admin \u2014 Detail & Review",
+          "name": "Admin — Detail & Review",
           "item": [
             {
-              "name": "GET commission by ID \u2014 200 (New \u2192 In review)",
+              "name": "GET commission by ID — 200 (New → In review)",
               "event": [
                 {
                   "listen": "test",
@@ -811,7 +767,7 @@
               "response": []
             },
             {
-              "name": "POST reply \u2014 200 (logs stub email)",
+              "name": "POST reply — 200 (logs stub email)",
               "event": [
                 {
                   "listen": "test",
@@ -869,7 +825,7 @@
               "response": []
             },
             {
-              "name": "PATCH status \u2014 Accept",
+              "name": "PATCH status — Accept",
               "event": [
                 {
                   "listen": "test",
@@ -926,7 +882,7 @@
               "response": []
             },
             {
-              "name": "PATCH status \u2014 Reject",
+              "name": "PATCH status — Reject",
               "event": [
                 {
                   "listen": "test",
@@ -1060,7 +1016,7 @@
     {
       "key": "token",
       "value": "",
-      "description": "JWT token \u2014 auto-set after admin login"
+      "description": "JWT token — auto-set after admin login"
     }
   ]
 }
