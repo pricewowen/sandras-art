@@ -403,7 +403,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "http://localhost:8082/api/v1/commissions",
+                  "raw": "http://localhost:8082/api/v1/commissions?page=0&size=20",
                   "protocol": "http",
                   "host": [
                     "localhost"
@@ -413,6 +413,16 @@
                     "api",
                     "v1",
                     "commissions"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "0"
+                    },
+                    {
+                      "key": "size",
+                      "value": "20"
+                    }
                   ]
                 }
               },
