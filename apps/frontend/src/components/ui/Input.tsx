@@ -12,7 +12,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     const inputId = id ?? props.name
     const errorId = inputId ? `${inputId}-error` : undefined
     const hintId = hint && inputId ? `${inputId}-hint` : undefined
-    const describedBy = [error ? errorId : null, hint ? hintId : null].filter(Boolean).join(' ') || undefined
+    const describedBy =
+      [error ? errorId : null, hintId].filter(Boolean).join(' ') || undefined
 
     return (
       <div className="form-field">

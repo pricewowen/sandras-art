@@ -8,17 +8,17 @@ import ScrollReveal from '@/components/ui/ScrollReveal'
 const collections = [
   {
     title: 'Portfolio',
-    eyebrow: 'Past studio work',
-    description: 'Finished pieces and installations',
-    hoverLabel: 'View Gallery',
+    eyebrow: 'Studio archive',
+    description: 'Past pieces and installations',
+    hoverLabel: 'View Portfolio',
     href: '/portfolio',
     image: '/images/explore/explore-portfolio.png',
     alt: 'Multiple tree-ring wood mosaic panels on a gallery wall',
   },
   {
     title: 'Shop',
-    eyebrow: 'Ready to ship',
-    description: 'Available pieces from the studio',
+    eyebrow: 'Ready to purchase',
+    description: 'Originals available from the studio',
     hoverLabel: 'Shop Pieces',
     href: '/shop',
     image: '/images/explore/explore-shop.png',
@@ -43,7 +43,7 @@ export default function CategoryCollections({ band }: { band: HomeBand }) {
           <div className="section-header">
             <h2 className="section-header__title font-display">Explore the Work</h2>
             <p className="section-header__description">
-              Browse past projects, shop available pieces, or start a custom commission.
+              Jump into Portfolio or Shop, or start a custom commission.
             </p>
           </div>
         </ScrollReveal>
@@ -59,6 +59,7 @@ export default function CategoryCollections({ band }: { band: HomeBand }) {
                       fill
                       className="object-cover"
                       sizes="(min-width: 769px) 33vw, 50vw"
+                      unoptimized
                     />
                     <MediaHoverExplore label={item.hoverLabel} />
                   </div>

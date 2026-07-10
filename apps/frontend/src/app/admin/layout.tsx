@@ -1,5 +1,6 @@
 'use client'
 
+import AdminShell from '@/components/admin/AdminShell'
 import { useRequireAdmin } from '@/hooks/useRequireAdmin'
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -13,5 +14,5 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     )
   }
 
-  return children
+  return <AdminShell>{children}</AdminShell>
 }

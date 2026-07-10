@@ -1,32 +1,34 @@
 import ArtworkNotFound from '@/components/artwork/ArtworkNotFound'
-import PortfolioDetailView from '@/components/portfolio/PortfolioDetailView'
+import BrowseDetailView from '@/components/browse/BrowseDetailView'
 import { getArtworkById } from '@/lib/api'
 import { mapArtworkToUi } from '@/lib/mappers/artwork'
+import { redirect } from 'next/navigation'
 
-interface ArtworkDetailPageProps {
-  params: { id: string }
+interface PortfolioDetailPageProps {
+  params: Promise<{ id: string }>
 }
 
-export default async function ArtworkDetailPage({ params }: ArtworkDetailPageProps) {
+export default async function PortfolioDetailPage({ params }: PortfolioDetailPageProps) {
+  const { id } = await params
   let apiArtwork
 
   try {
-    apiArtwork = await getArtworkById(params.id)
+    apiArtwork = await getArtworkById(id)
   } catch {
     return (
       <ArtworkNotFound
-        title="Couldn't load artwork"
-        message="Check that the API is running, then try again from the portfolio."
+        title="Couldn't load piece"
+        message="Check that the API is running, then try again from Portfolio."
         backHref="/portfolio"
         backLabel="Back to Portfolio"
       />
     )
   }
 
-  if (!apiArtwork || apiArtwork.listingType !== 'portfolio') {
+  if (!apiArtwork) {
     return (
       <ArtworkNotFound
-        title="Artwork not found"
+        title="Piece not found"
         message="This piece may have been removed or the link is incorrect."
         backHref="/portfolio"
         backLabel="Back to Portfolio"
@@ -34,5 +36,10 @@ export default async function ArtworkDetailPage({ params }: ArtworkDetailPagePro
     )
   }
 
-  return <PortfolioDetailView artwork={mapArtworkToUi(apiArtwork)} />
+  const artwork = mapArtworkToUi(apiArtwork)
+  if (artwork.listingType === 'shop') {
+    redirect(`/shop/${id}`)
+  }
+
+  return <BrowseDetailView artwork={artwork} />
 }

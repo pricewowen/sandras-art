@@ -1,0 +1,245 @@
+'use client'
+
+import ArtworkCard from '@/components/portfolio/ArtworkCard'
+import BrowseFiltersSidebar from '@/components/browse/BrowseFiltersSidebar'
+import CatalogPagination from '@/components/browse/CatalogPagination'
+import ScrollReveal from '@/components/ui/ScrollReveal'
+import {
+  browseQueriesEqual,
+  browseQueryStringFromFilters,
+  catalogHref,
+  emptyBrowseFilters,
+  filtersFromBrowseSearchParams,
+  filtersHaveActive,
+  type BrowseFilters,
+  type CatalogMode,
+} from '@/lib/browse/browseQuery'
+import { collectCreatedDateBounds, filterArtworks } from '@/lib/browse/matchArtwork'
+import { loadListingCatalog } from '@/lib/search/catalog'
+import type { Artwork } from '@/types/artwork'
+import Link from 'next/link'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+
+const PAGE_SIZE = 9
+
+function pageFromSearchParams(params: URLSearchParams): number {
+  const raw = Number(params.get('page'))
+  if (!Number.isFinite(raw) || raw < 1) return 1
+  return Math.floor(raw)
+}
+
+function hrefWithPage(pathname: string, filters: BrowseFilters, mode: CatalogMode, page: number) {
+  const filterQuery = browseQueryStringFromFilters(filters, mode)
+  const params = new URLSearchParams(filterQuery.startsWith('?') ? filterQuery.slice(1) : filterQuery)
+  if (page > 1) params.set('page', String(page))
+  const query = params.toString()
+  return `${pathname}${query ? `?${query}` : ''}`
+}
+
+interface CatalogGalleryProps {
+  mode: CatalogMode
+}
+
+export default function BrowseGallery({ mode }: CatalogGalleryProps) {
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const searchKey = searchParams.toString()
+  const detailPath = mode === 'shop' ? '/shop' : '/portfolio'
+  const resultsTopRef = useRef<HTMLDivElement>(null)
+
+  const filters = useMemo(
+    () => filtersFromBrowseSearchParams(new URLSearchParams(searchKey), mode),
+    [searchKey, mode],
+  )
+  const requestedPage = useMemo(
+    () => pageFromSearchParams(new URLSearchParams(searchKey)),
+    [searchKey],
+  )
+
+  const [catalog, setCatalog] = useState<Artwork[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [retryCount, setRetryCount] = useState(0)
+
+  const commitFilters = useCallback(
+    (next: BrowseFilters) => {
+      const nextQuery = browseQueryStringFromFilters(next, mode)
+      const currentParams = new URLSearchParams(searchKey)
+      currentParams.delete('page')
+      const currentQuery = currentParams.toString() ? `?${currentParams.toString()}` : ''
+      if (browseQueriesEqual(nextQuery, currentQuery, mode)) {
+        if (requestedPage > 1) {
+          router.replace(`${pathname}${nextQuery}`, { scroll: false })
+        }
+        return
+      }
+      router.replace(`${pathname}${nextQuery}`, { scroll: false })
+    },
+    [mode, pathname, requestedPage, router, searchKey],
+  )
+
+  const goToPage = useCallback(
+    (page: number) => {
+      const nextHref = hrefWithPage(pathname, filters, mode, page)
+      const currentHref = `${pathname}${searchKey ? `?${searchKey}` : ''}`
+      if (nextHref === currentHref) return
+      router.replace(nextHref, { scroll: false })
+      resultsTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    },
+    [filters, mode, pathname, router, searchKey],
+  )
+
+  useEffect(() => {
+    let cancelled = false
+
+    async function load() {
+      setLoading(true)
+      setError(null)
+
+      try {
+        const items = await loadListingCatalog(mode)
+        if (!cancelled) setCatalog(items)
+      } catch {
+        if (!cancelled) {
+          setCatalog([])
+          setError("Couldn't load pieces. Check that the API is running.")
+        }
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+
+    void load()
+    return () => {
+      cancelled = true
+    }
+  }, [mode, retryCount])
+
+  const filtered = useMemo(() => filterArtworks(catalog, filters, mode), [catalog, filters, mode])
+  const dateBounds = useMemo(() => collectCreatedDateBounds(catalog), [catalog])
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const page = Math.min(requestedPage, totalPages)
+  const pageStart = (page - 1) * PAGE_SIZE
+  const visibleArtworks = filtered.slice(pageStart, pageStart + PAGE_SIZE)
+
+  useEffect(() => {
+    if (loading || filtered.length === 0) return
+    if (requestedPage === page) return
+    router.replace(hrefWithPage(pathname, filters, mode, page), { scroll: false })
+  }, [filtered.length, filters, loading, mode, page, pathname, requestedPage, router])
+
+  if (loading) {
+    return (
+      <div className="browse-layout">
+        <div className="browse-sidebar browse-sidebar--skeleton" aria-hidden>
+          <div className="skeleton h-64 w-full rounded-md" />
+        </div>
+        <ul className="product-grid product-grid--uniform browse-grid-wrap">
+          {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((key) => (
+            <li key={key}>
+              <div className="card-border overflow-hidden">
+                <div className="skeleton aspect-square" />
+                <div className="space-y-2 p-4">
+                  <div className="skeleton h-5 w-2/3 rounded-md" />
+                  <div className="skeleton h-4 w-1/3 rounded-md" />
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="browse-empty" role="alert">
+        <p className="font-display text-2xl">{error}</p>
+        <button
+          type="button"
+          className="mt-6 inline-flex min-h-[44px] items-center font-semibold underline underline-offset-2"
+          onClick={() => setRetryCount((count) => count + 1)}
+        >
+          Try again
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="browse-layout">
+      <BrowseFiltersSidebar
+        mode={mode}
+        filters={filters}
+        resultCount={filtered.length}
+        dateBounds={dateBounds}
+        onChange={commitFilters}
+        onClear={() => commitFilters(emptyBrowseFilters())}
+      />
+
+      <div className="browse-results" ref={resultsTopRef}>
+        {filters.queries.length > 0 ? (
+          <p className="browse-results__query">
+            Results for {filters.queries.map((query) => `"${query}"`).join(', ')}
+          </p>
+        ) : null}
+
+        {filtered.length === 0 ? (
+          <div className="browse-empty">
+            <p className="font-display text-2xl">No pieces match these filters.</p>
+            <p className="mt-3 max-w-md text-base leading-relaxed opacity-80">
+              Try clearing a filter, or discuss a custom commission with Sandra.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-4">
+              {filtersHaveActive(filters, mode) ? (
+                <button
+                  type="button"
+                  className="inline-flex min-h-[44px] items-center font-semibold underline underline-offset-2"
+                  onClick={() => commitFilters(emptyBrowseFilters())}
+                >
+                  Clear filters
+                </button>
+              ) : null}
+              <Link
+                href="/commission"
+                className="inline-flex min-h-[44px] items-center font-semibold underline underline-offset-2"
+              >
+                Request a commission
+              </Link>
+              <Link
+                href={catalogHref(mode)}
+                className="inline-flex min-h-[44px] items-center font-semibold underline underline-offset-2"
+              >
+                View all {mode === 'shop' ? 'shop' : 'portfolio'} pieces
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <div className="browse-grid-wrap">
+            <p className="browse-results__range">
+              Showing {pageStart + 1}–{Math.min(pageStart + PAGE_SIZE, filtered.length)} of{' '}
+              {filtered.length}
+            </p>
+
+            <ul className="product-grid product-grid--uniform">
+              {visibleArtworks.map((artwork, index) => (
+                <li key={artwork.id}>
+                  <ScrollReveal variant="fade-up" delay={Math.min(index % 3, 2) * 80} once>
+                    <ArtworkCard
+                      artwork={artwork}
+                      detailPath={detailPath}
+                    />
+                  </ScrollReveal>
+                </li>
+              ))}
+            </ul>
+
+            <CatalogPagination page={page} totalPages={totalPages} onPageChange={goToPage} />
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

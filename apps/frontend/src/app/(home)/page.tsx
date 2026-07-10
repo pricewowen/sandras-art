@@ -11,10 +11,11 @@ export default function HomePage() {
       <VideoHero
         videoSrc="/videos/hero/hero-home-loop.mp4"
         title="Handcrafted Wood Mosaic Art"
-        subtitle="Natural tree-ring cross-sections, hand-arranged into patterns that celebrate growth, texture, and the warmth of wood."
+        subtitle="One of a kind wall panels and custom installations, handmade in Calgary. Shop originals or commission a piece for your space."
         primaryCta={{ href: '/portfolio', label: 'View portfolio' }}
-        secondaryCta={{ href: '/commission', label: 'Request a commission' }}
+        secondaryCta={{ href: '/shop', label: 'Shop originals' }}
         titleAs="h1"
+        titleLogo
       />
 
       <FeatureRow
@@ -82,7 +83,7 @@ export default function HomePage() {
         image="/images/portfolio/boreal-wall-panel.png"
         imageAlt="Boreal wood mosaic wall panel"
         imageHref="/shop"
-        hoverLabel="Browse Shop"
+        hoverLabel="Shop Pieces"
         href="/shop"
         ctaLabel="Shop originals"
         imagePosition="left"

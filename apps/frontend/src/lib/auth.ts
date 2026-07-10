@@ -3,7 +3,7 @@ const JWT_PREFIX = `${JWT_COOKIE}=`
 
 export type UserRole = 'ADMIN' | 'CUSTOMER' | 'SUPER_ADMIN'
 
-export const ADMIN_POST_LOGIN_PATH = '/admin/commissions'
+export const ADMIN_POST_LOGIN_PATH = '/admin/dashboard'
 export const CUSTOMER_POST_LOGIN_PATH = '/account'
 
 /** Matches auth-service JWT lifetime (24h). */

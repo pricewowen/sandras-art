@@ -5,12 +5,12 @@ import { formatPrice } from '@/lib/formatPrice'
 import type { Artwork } from '@/types/artwork'
 import { useEffect, useState } from 'react'
 
-interface ShopDetailStickyBarProps {
+interface BrowseDetailStickyBarProps {
   artwork: Artwork
   observeId: string
 }
 
-export default function ShopDetailStickyBar({ artwork, observeId }: ShopDetailStickyBarProps) {
+export default function BrowseDetailStickyBar({ artwork, observeId }: BrowseDetailStickyBarProps) {
   const [showBar, setShowBar] = useState(false)
 
   useEffect(() => {

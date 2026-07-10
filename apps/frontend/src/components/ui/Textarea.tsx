@@ -28,7 +28,8 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
     const textareaId = id ?? props.name
     const errorId = textareaId ? `${textareaId}-error` : undefined
     const hintId = hint && textareaId ? `${textareaId}-hint` : undefined
-    const describedBy = [error ? errorId : null, hint ? hintId : null].filter(Boolean).join(' ') || undefined
+    const describedBy =
+      [error ? errorId : null, hintId].filter(Boolean).join(' ') || undefined
     const currentLength = typeof value === 'string' ? value.length : 0
 
     return (

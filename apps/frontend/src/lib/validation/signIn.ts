@@ -37,8 +37,3 @@ export function validateSignInForm(data: SignInFormData): SignInFormErrors {
 export function hasSignInErrors(errors: SignInFormErrors): boolean {
   return Object.keys(errors).length > 0
 }
-
-export const signInFieldLabels: Record<keyof SignInFormData, string> = {
-  email: 'Email',
-  password: 'Password',
-}

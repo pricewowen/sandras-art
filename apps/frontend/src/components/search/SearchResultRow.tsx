@@ -1,0 +1,77 @@
+import SearchHighlight from '@/components/search/SearchHighlight'
+import type { SearchResult } from '@/lib/search/types'
+
+interface SearchResultRowProps {
+  result: SearchResult
+  query: string
+}
+
+export default function SearchResultRow({ result, query }: SearchResultRowProps) {
+  const isArtwork = Boolean(result.medium || result.dimensions)
+  const isShopArtwork = isArtwork && result.type === 'Shop'
+
+  if (isArtwork) {
+    return (
+      <>
+        <span className="header-search__result-name header-search__result-name--primary">
+          <SearchHighlight text={result.title} query={query} />
+        </span>
+        <div className="header-search__result-specs">
+          {result.medium ? (
+            <span className="header-search__result-spec header-search__result-spec--truncate">
+              <SearchHighlight text={result.medium} query={query} />
+            </span>
+          ) : null}
+          {result.medium && result.dimensions ? (
+            <span className="header-search__result-spec-divider" aria-hidden="true" />
+          ) : null}
+          {result.dimensions ? (
+            <span className="header-search__result-spec header-search__result-spec--fixed">
+              <SearchHighlight text={result.dimensions} query={query} />
+            </span>
+          ) : null}
+        </div>
+        <div className="header-search__result-summary">
+          {isShopArtwork && result.priceLabel ? (
+            <>
+              <span className="header-search__result-price header-search__result-price--shop">
+                <SearchHighlight text={result.priceLabel} query={query} />
+              </span>
+              {result.category ? (
+                <span className="header-search__result-spec-divider" aria-hidden="true" />
+              ) : null}
+            </>
+          ) : null}
+          {result.category ? (
+            <span className="header-search__result-detail">
+              <SearchHighlight text={result.category} query={query} />
+            </span>
+          ) : null}
+        </div>
+      </>
+    )
+  }
+
+  return (
+    <>
+      <span className="header-search__result-name header-search__result-name--primary">
+        <SearchHighlight text={result.title} query={query} />
+      </span>
+      <div className="header-search__result-context">
+        <span
+          className={`header-search__result-source header-search__result-source--${result.type.toLowerCase()}`}
+        >
+          <SearchHighlight text={result.type} query={query} />
+        </span>
+        {result.subtitle ? (
+          <>
+            <span className="header-search__result-spec-divider" aria-hidden="true" />
+            <span className="header-search__result-detail">
+              <SearchHighlight text={result.subtitle} query={query} />
+            </span>
+          </>
+        ) : null}
+      </div>
+    </>
+  )
+}

@@ -1,0 +1,120 @@
+import { formatPrice } from '@/lib/formatPrice'
+import { staticSearchEntries } from '@/lib/search/staticEntries'
+import type { SearchResult, SearchResults } from '@/lib/search/types'
+import type { Artwork } from '@/types/artwork'
+
+const PREVIEW_LIMIT = 5
+
+function normalize(value: string) {
+  return value.trim().toLowerCase()
+}
+
+function scoreField(field: string, query: string): number {
+  const haystack = normalize(field)
+  const needle = normalize(query)
+  if (!needle || !haystack) return 0
+  if (haystack === needle) return 100
+  if (haystack.startsWith(needle)) return 80
+  if (haystack.includes(needle)) return 60
+  return 0
+}
+
+function scoreText(fields: string[], query: string): number {
+  return fields.reduce((best, field) => Math.max(best, scoreField(field, query)), 0)
+}
+
+function artworkToResult(artwork: Artwork): SearchResult {
+  const isShop = artwork.listingType === 'shop'
+
+  return {
+    id: `artwork-${artwork.id}`,
+    title: artwork.title,
+    subtitle: artwork.category,
+    href: isShop ? `/shop/${artwork.id}` : `/portfolio/${artwork.id}`,
+    type: isShop ? 'Shop' : 'Portfolio',
+    image: artwork.image,
+    score: 0,
+    medium: artwork.medium,
+    category: artwork.category,
+    dimensions: artwork.dimensions,
+    priceLabel: isShop && artwork.price > 0 ? formatPrice(artwork.price) : undefined,
+    matchText: [
+      artwork.title,
+      artwork.category,
+      artwork.medium,
+      artwork.dimensions,
+      artwork.description,
+      isShop ? 'shop artworks artwork' : 'portfolio artworks artwork',
+    ]
+      .join(' ')
+      .toLowerCase(),
+  }
+}
+
+function staticToResult(entry: (typeof staticSearchEntries)[number]): SearchResult {
+  return {
+    id: entry.id,
+    title: entry.title,
+    subtitle: entry.subtitle,
+    href: entry.href,
+    type: entry.type,
+    image: entry.image,
+    score: 0,
+    matchText: [entry.title, entry.subtitle, entry.keywords, entry.type]
+      .join(' ')
+      .toLowerCase(),
+  }
+}
+
+function scoreResult(result: SearchResult, query: string): number {
+  return Math.max(
+    scoreField(result.title, query) * 1.2,
+    scoreText(
+      [
+        result.subtitle,
+        result.medium ?? '',
+        result.dimensions ?? '',
+        result.priceLabel ?? '',
+        result.matchText,
+      ],
+      query,
+    ),
+  )
+}
+
+function buildCatalog(catalog: Artwork[]): SearchResult[] {
+  const artworkResults = catalog.map(artworkToResult)
+  const staticResults = staticSearchEntries.map(staticToResult)
+
+  const deduped: SearchResult[] = []
+  const seen = new Set<string>()
+
+  for (const result of [...artworkResults, ...staticResults]) {
+    const key = `${result.href}:${result.title}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    deduped.push(result)
+  }
+
+  return deduped
+}
+
+export function searchSite(query: string, catalog: Artwork[]): SearchResults {
+  const draft = query.trim()
+  if (!draft) {
+    return { preview: [], totalCount: 0 }
+  }
+
+  const results = buildCatalog(catalog)
+    .map((result) => ({ ...result, score: scoreResult(result, draft) }))
+    .filter((result) => result.score > 0)
+    .sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score
+      return a.title.localeCompare(b.title)
+    })
+
+  return {
+    preview: results.slice(0, PREVIEW_LIMIT),
+    totalCount: results.length,
+  }
+}

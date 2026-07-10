@@ -296,7 +296,7 @@ export default function ArtworkStrip({
           >
             {loopedItems.map(({ artwork, key }) => (
               <li key={key} className="artwork-strip__item">
-                <ArtworkCard artwork={artwork} variant="grid-product" detailPath={detailPath} />
+                <ArtworkCard artwork={artwork} detailPath={detailPath} />
               </li>
             ))}
           </ul>

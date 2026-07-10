@@ -1,53 +1,61 @@
-'use client';
+'use client'
 
-import Image from 'next/image';
-import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import Image from 'next/image'
+import Link from 'next/link'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useEffect, useState } from 'react'
 
-import { useAuth } from '@/hooks/useAuth';
-import { ADMIN_POST_LOGIN_PATH, CUSTOMER_POST_LOGIN_PATH, isAdminRole } from '@/lib/auth';
-import { mainNavLinks } from '@/lib/data/siteNav';
+import HeaderSearch from '@/components/layout/HeaderSearch'
+import { useAuth } from '@/hooks/useAuth'
+import { ADMIN_POST_LOGIN_PATH, CUSTOMER_POST_LOGIN_PATH, isAdminRole } from '@/lib/auth'
+import { headerNavLinks } from '@/lib/data/siteNav'
 
-const navLinks = mainNavLinks;
+const navLinks = headerNavLinks
 
-function isActive(pathname: string, href: string) {
-  return href === '/' ? pathname === '/' : pathname.startsWith(href);
+function isActive(pathname: string, search: string, href: string) {
+  if (href === '/') return pathname === '/'
+  return pathname === href || pathname.startsWith(`${href}/`)
 }
 
 export default function Header() {
-  const pathname = usePathname();
-  const [open, setOpen] = useState(false);
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const search = searchParams.toString()
+  const [open, setOpen] = useState(false)
 
   useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
+    setOpen(false)
+  }, [pathname, search])
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) return
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
+      if (event.key === 'Escape') setOpen(false)
+    }
 
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [open]);
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [open])
 
   useEffect(() => {
-    document.body.style.overflow = open ? 'hidden' : '';
+    document.body.style.overflow = open ? 'hidden' : ''
     return () => {
-      document.body.style.overflow = '';
-    };
-  }, [open]);
+      document.body.style.overflow = ''
+    }
+  }, [open])
 
   return (
     <header className="site-header" aria-label="Site header">
       <div className="container-page header-inner">
-        <div className="header-bar md:hidden">
-          <HeaderLogo />
+        <div className="header-bar lg:hidden">
+          <HeaderLogo variant="favicon" />
+          <HeaderSearch
+            id="header-search-mobile"
+            className="header-search--mobile-bar"
+          />
           <div className="header-mobile-actions">
-            <HeaderAuthActions onNavigate={() => setOpen(false)} />
+            <HeaderUserButton onNavigate={() => setOpen(false)} />
             <button
               type="button"
               className="header-menu-btn"
@@ -56,7 +64,7 @@ export default function Header() {
               aria-label={open ? 'Close menu' : 'Open menu'}
               onClick={() => setOpen((value) => !value)}
             >
-              <span aria-hidden="true">{open ? 'Close' : 'Menu'}</span>
+              {open ? <CloseMenuIcon /> : <HamburgerMenuIcon />}
             </button>
           </div>
         </div>
@@ -64,7 +72,7 @@ export default function Header() {
         {open && (
           <nav
             id="mobile-nav"
-            className="header-mobile-nav md:hidden"
+            className="header-mobile-nav lg:hidden"
             aria-label="Main navigation"
           >
             {navLinks.map((link) => (
@@ -72,31 +80,38 @@ export default function Header() {
                 key={link.href}
                 href={link.href}
                 label={link.label}
-                active={isActive(pathname, link.href)}
+                active={isActive(pathname, search, link.href)}
                 onNavigate={() => setOpen(false)}
               />
             ))}
             <HeaderAuthNavLinks onNavigate={() => setOpen(false)} />
+            <HeaderMobileSignOut onNavigate={() => setOpen(false)} />
           </nav>
         )}
 
-        <div className="header-desktop hidden md:flex">
+        <div className="header-desktop hidden lg:flex">
           <HeaderLogo />
-          <nav className="header-main-nav" aria-label="Main navigation">
-            {navLinks.map((link) => (
-              <NavLink
-                key={link.href}
-                href={link.href}
-                label={link.label}
-                active={isActive(pathname, link.href)}
-              />
-            ))}
-          </nav>
-          <HeaderAuthActions className="header-desktop-sign-in" />
+          <HeaderSearch
+            id="header-search-desktop"
+            className="header-search--desktop"
+          />
+          <div className="header-desktop-end">
+            <nav className="header-main-nav" aria-label="Main navigation">
+              {navLinks.map((link) => (
+                <NavLink
+                  key={link.href}
+                  href={link.href}
+                  label={link.label}
+                  active={isActive(pathname, search, link.href)}
+                />
+              ))}
+            </nav>
+            <HeaderAuthActions />
+          </div>
         </div>
       </div>
     </header>
-  );
+  )
 }
 
 function NavLink({
@@ -105,10 +120,10 @@ function NavLink({
   active,
   onNavigate,
 }: {
-  href: string;
-  label: string;
-  active: boolean;
-  onNavigate?: () => void;
+  href: string
+  label: string
+  active: boolean
+  onNavigate?: () => void
 }) {
   return (
     <Link
@@ -119,24 +134,24 @@ function NavLink({
     >
       {label}
     </Link>
-  );
+  )
 }
 
 function HeaderAuthNavLinks({ onNavigate }: { onNavigate?: () => void }) {
-  const pathname = usePathname();
-  const { authenticated, role } = useAuth();
+  const pathname = usePathname()
+  const { authenticated, role } = useAuth()
 
-  if (!authenticated || !role) return null;
+  if (!authenticated || !role) return null
 
   if (isAdminRole(role)) {
     return (
       <NavLink
         href={ADMIN_POST_LOGIN_PATH}
-        label="Commissions"
+        label="Admin"
         active={pathname.startsWith('/admin')}
         onNavigate={onNavigate}
       />
-    );
+    )
   }
 
   return (
@@ -146,80 +161,117 @@ function HeaderAuthNavLinks({ onNavigate }: { onNavigate?: () => void }) {
       active={pathname.startsWith('/account')}
       onNavigate={onNavigate}
     />
-  );
+  )
 }
 
 function HeaderAuthActions({
   className = '',
   onNavigate,
 }: {
-  className?: string;
-  onNavigate?: () => void;
+  className?: string
+  onNavigate?: () => void
 }) {
-  const pathname = usePathname();
-  const router = useRouter();
-  const { authenticated, role, signOut } = useAuth();
+  const pathname = usePathname()
+  const router = useRouter()
+  const { authenticated, role, signOut } = useAuth()
 
   if (authenticated && role) {
-    const accountHref = isAdminRole(role) ? ADMIN_POST_LOGIN_PATH : CUSTOMER_POST_LOGIN_PATH;
-    const accountLabel = isAdminRole(role) ? 'Commissions' : 'Account';
-    const accountActive = isAdminRole(role)
-      ? pathname.startsWith('/admin')
-      : pathname.startsWith('/account');
+    const accountHref = isAdminRole(role) ? ADMIN_POST_LOGIN_PATH : CUSTOMER_POST_LOGIN_PATH
+    const accountLabel = isAdminRole(role) ? 'Admin' : 'Account'
 
     return (
       <div className={`header-auth-actions ${className}`.trim()}>
         <Link
           href={accountHref}
-          className="header-nav-link header-auth-link hidden md:inline-flex"
-          aria-current={accountActive ? 'page' : undefined}
+          className="btn-pill btn-pill--light"
           onClick={onNavigate}
         >
           {accountLabel}
         </Link>
         <button
           type="button"
-          className="header-sign-out-btn"
+          className="btn-pill btn-pill--light"
           onClick={() => {
-            signOut();
-            onNavigate?.();
-            router.push('/');
+            signOut()
+            onNavigate?.()
+            router.push('/')
           }}
         >
           Sign out
         </button>
       </div>
-    );
+    )
   }
 
-  return <SignInLink className={className} onClick={onNavigate} />;
+  return (
+    <div className={`header-auth-actions ${className}`.trim()}>
+      <Link
+        href="/sign-in"
+        className="btn-pill btn-pill--light"
+        aria-current={pathname === '/sign-in' ? 'page' : undefined}
+        onClick={onNavigate}
+      >
+        Log in
+      </Link>
+      <Link
+        href="/sign-in"
+        className="btn-pill btn-pill--light"
+        onClick={onNavigate}
+      >
+        Sign up
+      </Link>
+    </div>
+  )
 }
 
-function SignInLink({
-  className = '',
-  onClick,
-}: {
-  className?: string;
-  onClick?: () => void;
-}) {
-  const pathname = usePathname();
-  const active = pathname === '/sign-in';
+function HeaderMobileSignOut({ onNavigate }: { onNavigate?: () => void }) {
+  const router = useRouter()
+  const { authenticated, signOut } = useAuth()
+
+  if (!authenticated) return null
+
+  return (
+    <button
+      type="button"
+      className="header-nav-link header-mobile-sign-out"
+      onClick={() => {
+        signOut()
+        onNavigate?.()
+        router.push('/')
+      }}
+    >
+      Sign out
+    </button>
+  )
+}
+
+function HeaderUserButton({ onNavigate }: { onNavigate?: () => void }) {
+  const pathname = usePathname()
+  const { authenticated, role } = useAuth()
+
+  const href =
+    authenticated && role
+      ? isAdminRole(role)
+        ? ADMIN_POST_LOGIN_PATH
+        : CUSTOMER_POST_LOGIN_PATH
+      : '/sign-in'
+  const label =
+    authenticated && role ? (isAdminRole(role) ? 'Admin' : 'Account') : 'Log in'
 
   return (
     <Link
-      href="/sign-in"
-      className={`header-sign-in-link ${className}`.trim()}
-      aria-label="Sign in"
-      aria-current={active ? 'page' : undefined}
-      onClick={onClick}
+      href={href}
+      className="header-sign-in-link"
+      aria-label={label}
+      aria-current={!authenticated && pathname === '/sign-in' ? 'page' : undefined}
+      onClick={onNavigate}
     >
-      <SignInIcon />
-      <span className="sr-only">Sign in</span>
+      <UserIcon />
     </Link>
-  );
+  )
 }
 
-function SignInIcon() {
+function UserIcon() {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -227,38 +279,69 @@ function SignInIcon() {
       fill="none"
       stroke="currentColor"
       strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
       aria-hidden="true"
       className="header-sign-in-icon"
     >
-      <circle cx="12" cy="8" r="4" />
-      <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />
+      <circle cx="12" cy="8" r="3.5" />
+      <path d="M5.5 19.5c0-3.5 2.9-6 6.5-6s6.5 2.5 6.5 6" />
     </svg>
-  );
+  )
 }
 
-function HeaderLogo() {
-  const pathname = usePathname();
-  const onHome = pathname === '/';
+function HamburgerMenuIcon() {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      aria-hidden="true"
+      className="header-menu-icon"
+    >
+      <path d="M4 7h16M4 12h16M4 17h16" />
+    </svg>
+  )
+}
+
+function CloseMenuIcon() {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      aria-hidden="true"
+      className="header-menu-icon"
+    >
+      <path d="M6 6l12 12M18 6 6 18" />
+    </svg>
+  )
+}
+
+function HeaderLogo({ variant = 'mark' }: { variant?: 'mark' | 'favicon' }) {
+  const pathname = usePathname()
+  const onHome = pathname === '/'
+  const isFavicon = variant === 'favicon'
 
   return (
     <Link
       href="/"
-      className="header-brand shrink-0"
+      className={`header-brand shrink-0${isFavicon ? ' header-brand--favicon' : ''}`}
       aria-label="Sandra Armstrong home"
       aria-current={onHome ? 'page' : undefined}
     >
       <Image
-        src="/images/brand/logo.png"
+        src={isFavicon ? '/images/brand/favicon.png' : '/images/brand/logo.png'}
         alt=""
-        width={1442}
-        height={521}
-        className="header-logo"
+        width={isFavicon ? 64 : 1442}
+        height={isFavicon ? 64 : 521}
+        className={isFavicon ? 'header-logo-favicon' : 'header-logo-mark'}
         priority
         aria-hidden
       />
       <span className="sr-only">Sandra Armstrong</span>
     </Link>
-  );
+  )
 }

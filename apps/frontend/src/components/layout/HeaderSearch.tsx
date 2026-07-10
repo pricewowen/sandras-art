@@ -1,0 +1,153 @@
+'use client'
+
+import SearchPreviewDropdown from '@/components/search/SearchPreviewDropdown'
+import { browseHrefFromQuery } from '@/lib/browse/browseQuery'
+import { useSiteSearch } from '@/lib/search/useSiteSearch'
+import { useRouter } from 'next/navigation'
+import { FormEvent, useEffect, useId, useRef, useState } from 'react'
+
+export const HEADER_SEARCH_PLACEHOLDER = 'Search artwork, pages, and more…'
+
+export default function HeaderSearch({
+  id = 'header-search',
+  className = '',
+  placeholder = HEADER_SEARCH_PLACEHOLDER,
+  showSearchIcon = true,
+  onNavigate,
+}: {
+  id?: string
+  className?: string
+  placeholder?: string
+  showSearchIcon?: boolean
+  onNavigate?: () => void
+}) {
+  const router = useRouter()
+  const listboxId = useId()
+  const rootRef = useRef<HTMLFormElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [query, setQuery] = useState('')
+  const [open, setOpen] = useState(false)
+  const { results, loading } = useSiteSearch(query)
+
+  const trimmed = query.trim()
+  const hasActiveSearch = trimmed.length > 0
+  const showDropdown = open
+
+  useEffect(() => {
+    function handlePointerDown(event: MouseEvent) {
+      if (!rootRef.current?.contains(event.target as Node)) {
+        setOpen(false)
+      }
+    }
+
+    document.addEventListener('mousedown', handlePointerDown)
+    return () => document.removeEventListener('mousedown', handlePointerDown)
+  }, [])
+
+  function goToBrowse() {
+    if (!trimmed) {
+      router.push('/shop')
+    } else {
+      router.push(browseHrefFromQuery(trimmed))
+    }
+    setQuery('')
+    setOpen(false)
+    onNavigate?.()
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    goToBrowse()
+  }
+
+  function clearSearch() {
+    setQuery('')
+    setOpen(false)
+    inputRef.current?.focus()
+  }
+
+  function handleResultSelect() {
+    setQuery('')
+    setOpen(false)
+  }
+
+  return (
+    <form
+      ref={rootRef}
+      className={`header-search${showDropdown ? ' header-search--open' : ''} ${className}`.trim()}
+      onSubmit={handleSubmit}
+      role="search"
+    >
+      <label htmlFor={id} className="sr-only">
+        Search artwork, pages, and more
+      </label>
+
+      <div className="header-search__control">
+        <div className="header-search__field">
+          <input
+            ref={inputRef}
+            id={id}
+            type="search"
+            className="header-search__input"
+            placeholder={placeholder}
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value)
+              setOpen(true)
+            }}
+            onFocus={() => setOpen(true)}
+            autoComplete="off"
+            role="combobox"
+            aria-expanded={showDropdown}
+            aria-controls={showDropdown ? listboxId : undefined}
+            aria-autocomplete="list"
+          />
+        </div>
+
+        {showDropdown ? (
+          <SearchPreviewDropdown
+            id={listboxId}
+            query={query}
+            results={results}
+            loading={loading}
+            hasActiveSearch={hasActiveSearch}
+            onNavigate={onNavigate}
+            onResultSelect={handleResultSelect}
+            onViewAll={handleResultSelect}
+          />
+        ) : null}
+      </div>
+
+      {hasActiveSearch ? (
+        <button
+          type="button"
+          className="header-search__clear"
+          onClick={clearSearch}
+          aria-label="Clear search"
+        >
+          ×
+        </button>
+      ) : showSearchIcon ? (
+        <span className="header-search__icon" aria-hidden="true">
+          <SearchIcon />
+        </span>
+      ) : null}
+    </form>
+  )
+}
+
+function SearchIcon() {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      aria-hidden="true"
+    >
+      <circle cx="11" cy="11" r="6" />
+      <path d="M16 16l4.5 4.5" />
+    </svg>
+  )
+}

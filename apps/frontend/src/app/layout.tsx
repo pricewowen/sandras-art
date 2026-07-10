@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { Lora, Source_Sans_3 } from 'next/font/google'
+import { Suspense } from 'react'
 import Footer from '@/components/layout/Footer'
 import Header from '@/components/layout/Header'
 import SkipLink from '@/components/layout/SkipLink'
@@ -30,7 +31,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="flex min-h-screen flex-col">
         <SkipLink />
-        <Header />
+        <Suspense fallback={<header className="site-header" aria-label="Site header" />}>
+          <Header />
+        </Suspense>
         <main id="main" className="main-content flex-1">
           {children}
         </main>

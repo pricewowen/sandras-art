@@ -1,25 +1,24 @@
 type CommissionDetailPageProps = {
-  params: { id: string }
+  params: Promise<{ id: string }>
 }
 
-export default function CommissionDetailPage({ params }: CommissionDetailPageProps) {
-    return (
-        <div className="p-6">
-            <h1 className="text-2xl font-semibold mb-4">
-                Commission #{params.id}
-            </h1>
+export default async function CommissionDetailPage({ params }: CommissionDetailPageProps) {
+  const { id } = await params
 
-            <div className="space-y-2">
-                <p className="text-gray-700">
-                    This is a placeholder detail view for Sprint 3.
-                </p>
+  return (
+    <div>
+      <h1 className="admin-page-title">Commission #{id}</h1>
 
-                <p className="text-gray-500">
-                    In Sprint 3, this page will show full commission details,
-                    including client info, artwork description, size, budget,
-                    and status updates.
-                </p>
-            </div>
-        </div>
-    );
+      <div>
+        <p className="admin-empty">
+          This is a placeholder detail view for Sprint 3.
+        </p>
+
+        <p className="admin-empty">
+          In Sprint 3, this page will show full commission details, including client
+          info, artwork description, size, budget, and status updates.
+        </p>
+      </div>
+    </div>
+  )
 }

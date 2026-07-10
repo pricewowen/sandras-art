@@ -1,24 +1,51 @@
+import { Suspense } from 'react'
 import { homeSectionAttrs } from '@/components/home/homeBand'
-import ShopGallery from '@/components/shop/ShopGallery'
+import BrowseGallery from '@/components/browse/BrowseGallery'
 import ScrollReveal from '@/components/ui/ScrollReveal'
+
+function GalleryFallback() {
+  return (
+    <div className="browse-layout">
+      <div className="browse-sidebar browse-sidebar--skeleton" aria-hidden>
+        <div className="skeleton h-64 w-full rounded-md" />
+      </div>
+      <ul className="product-grid product-grid--uniform browse-grid-wrap">
+        {[1, 2, 3, 4].map((key) => (
+          <li key={key}>
+            <div className="card-border overflow-hidden">
+              <div className="skeleton aspect-square" />
+              <div className="space-y-2 p-4">
+                <div className="skeleton h-5 w-2/3 rounded-md" />
+                <div className="skeleton h-4 w-1/3 rounded-md" />
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
 
 export default function ShopPage() {
   const { className: bandClass } = homeSectionAttrs('light')
 
   return (
-    <section className={`${bandClass} shop-page`}>
+    <section className={`${bandClass} browse-page`}>
       <div className="container-page">
         <ScrollReveal variant="fade-up">
           <header className="page-intro">
             <p className="subheading">Available now</p>
             <h1 className="page-intro__title font-display">Shop</h1>
             <p className="page-intro__lede">
-              Ready-made wall panels and furniture pieces available to purchase from the studio.
+              Originals ready for purchase from the studio. Filter by price, size, category, or
+              material.
             </p>
           </header>
         </ScrollReveal>
 
-        <ShopGallery />
+        <Suspense fallback={<GalleryFallback />}>
+          <BrowseGallery mode="shop" />
+        </Suspense>
       </div>
     </section>
   )

@@ -39,39 +39,39 @@ export default function AdminCommissionsPage() {
     }, [router]);
 
     if (loading) {
-        return <p className="p-6">Loading...</p>;
+        return <p className="admin-empty">Loading...</p>;
     }
 
     return (
-        <div className="p-6">
-            <h1 className="text-2xl font-semibold mb-6">
+        <div>
+            <h1 className="admin-page-title">
                 Commission Requests
             </h1>
 
-            {error && <p className="text-red-600 mb-4">{error}</p>}
+            {error && <p className="admin-error">{error}</p>}
 
-            <div className="space-y-4">
+            <div className="admin-portfolio-list">
                 {commissions.map((c) => (
                     <Link
                         key={c.id}
                         href={`/admin/commissions/${c.id}`}
-                        className="flex justify-between items-center p-4 border rounded hover:bg-gray-50 transition"
+                        className="admin-commission-row"
                     >
                         <div>
-                            <p className="font-medium">
+                            <p className="admin-portfolio-row__title">
                                 {c.firstName} {c.lastName}
                             </p>
-                            <p className="text-sm text-gray-600">{c.email}</p>
+                            <p className="admin-portfolio-row__detail">{c.email}</p>
                         </div>
 
-                        <span className="px-3 py-1 text-sm rounded-full bg-yellow-100 text-yellow-800">
+                        <span className="admin-status-badge admin-status-badge--available">
                             {c.status ?? "Pending"}
                         </span>
                     </Link>
                 ))}
 
                 {commissions.length === 0 && !error && (
-                    <p className="text-gray-600">No commission requests found.</p>
+                    <p className="admin-empty">No commission requests found.</p>
                 )}
             </div>
         </div>

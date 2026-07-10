@@ -55,7 +55,7 @@ export default function AboutPage() {
         image="/images/studio/artist-workbench.png"
         imageAlt="Sandra Armstrong working with wood mosaic pieces in her Calgary studio"
         imageHref="/portfolio"
-        hoverLabel="View work"
+        hoverLabel="View portfolio"
         href="/commission"
         ctaLabel="Request a commission"
         imagePosition="right"
@@ -177,15 +177,21 @@ export default function AboutPage() {
                 Start a conversation
               </h2>
               <p className="about-cta__lede">
-                Explore past work or discuss a custom commission. Studio visits in Calgary are
+                Explore the shop or discuss a custom commission. Studio visits in Calgary are
                 welcome by appointment.
               </p>
               <div className="about-cta__actions">
-                <Link href="/portfolio" className="btn-pill btn-pill--primary field-control">
+                <Link
+                  href="/portfolio"
+                  className="btn-pill btn-pill--primary field-control"
+                >
                   View portfolio
                 </Link>
-                <Link href="/commission" className="btn-pill about-cta__btn--secondary field-control">
-                  Request a commission
+                <Link
+                  href="/shop"
+                  className="btn-pill btn-pill--dark field-control"
+                >
+                  Shop originals
                 </Link>
               </div>
             </div>

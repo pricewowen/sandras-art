@@ -14,7 +14,8 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
     const selectId = id ?? props.name
     const errorId = selectId ? `${selectId}-error` : undefined
     const hintId = hint && selectId ? `${selectId}-hint` : undefined
-    const describedBy = [error ? errorId : null, hint ? hintId : null].filter(Boolean).join(' ') || undefined
+    const describedBy =
+      [error ? errorId : null, hintId].filter(Boolean).join(' ') || undefined
 
     return (
       <div className="form-field">

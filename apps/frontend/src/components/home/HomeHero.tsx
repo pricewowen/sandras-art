@@ -53,7 +53,7 @@ export default function HomeHero({
                   <div className="hero-block__link">
                     <Link
                       href={href}
-                      className={`btn-pill${inverse ? ' btn-pill--outline-light' : ' btn-pill--light'}`}
+                      className="btn-pill btn-pill--light"
                     >
                       {ctaLabel}
                     </Link>
