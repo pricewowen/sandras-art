@@ -68,6 +68,7 @@ export default function ArtworkCard({ artwork, detailPath, hoverLabel }: Artwork
             dimensions={artwork.dimensions}
             dateLabel={formatCreatedDate(artwork.listedAt)}
             category={artwork.category}
+            priceLabel={formatPrice(artwork.price)}
           />
         )}
       </div>

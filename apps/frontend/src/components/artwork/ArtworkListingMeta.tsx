@@ -64,6 +64,16 @@ export default function ArtworkListingMeta({
     <div className={rootClass}>
       <h3 className="artwork-listing-meta__title font-display">{title}</h3>
 
+        {priceLabel ? (
+            <p
+                className={`artwork-listing-meta__price${
+                    sold ? ' artwork-listing-meta__price--sold' : ''
+                }`}
+            >
+                {priceLabel}
+            </p>
+        ) : null}
+
       <div className="artwork-listing-meta__specs">
         {medium ? (
           <span className="artwork-listing-meta__spec artwork-listing-meta__spec--truncate">
