@@ -53,6 +53,23 @@ Authorization: Bearer <JWT_TOKEN>
 Token expiry: 24 hours. Secrets stored in Azure Key Vault.
 
 ---
+---
+
+## Error Responses
+
+All admin/protected endpoints return errors in the standard `ApiResponse` shape:
+
+```json
+{"success": false, "data": null, "message": "<description>"}
+```
+
+| Status | When | Example message |
+|---|---|---|
+| 400 | Validation failure (missing/invalid required field) | `"title: Title is required"` |
+| 401 | Missing or invalid JWT | `"Unauthorized"` |
+| 404 | Resource not found | `"Artwork not found"` |
+
+---
 
 ## Endpoints
 
