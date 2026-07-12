@@ -34,11 +34,11 @@ export default function BrowseDetailStickyBar({ artwork, observeId }: BrowseDeta
     <div className="shop-detail-sticky" role="region" aria-label="Quick purchase">
       <div className="shop-detail-sticky__inner">
         <div className="shop-detail-sticky__summary">
-          <p className="shop-detail-sticky__title">{artwork.title}</p>
+          <p className="shop-detail-sticky__title">{artwork.medium}</p>
           <p className="shop-detail-sticky__price font-display">{formatPrice(artwork.price)}</p>
         </div>
         <Button type="button" className="shop-detail-sticky__cta">
-          Buy it now
+          Purchase
         </Button>
       </div>
     </div>

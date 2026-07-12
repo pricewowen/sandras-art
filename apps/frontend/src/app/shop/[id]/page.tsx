@@ -1,6 +1,7 @@
 import ArtworkNotFound from '@/components/artwork/ArtworkNotFound'
 import BrowseDetailView from '@/components/browse/BrowseDetailView'
 import { getArtworkById } from '@/lib/api'
+import { getSimilarArtworks } from '@/lib/browse/relatedArtworks'
 import { mapArtworkToUi } from '@/lib/mappers/artwork'
 import { redirect } from 'next/navigation'
 
@@ -41,5 +42,7 @@ export default async function ShopDetailPage({ params }: ShopDetailPageProps) {
     redirect(`/portfolio/${id}`)
   }
 
-  return <BrowseDetailView artwork={artwork} />
+  const relatedArtworks = await getSimilarArtworks(artwork, 10)
+
+  return <BrowseDetailView artwork={artwork} relatedArtworks={relatedArtworks} />
 }

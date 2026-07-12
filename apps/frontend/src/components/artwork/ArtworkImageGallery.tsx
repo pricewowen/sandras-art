@@ -17,7 +17,7 @@ interface ArtworkImageGalleryProps {
 }
 
 const ZOOM_SCALE = 2.75
-const THUMB_SLOTS = 3
+const THUMB_SLOTS = 6
 
 export default function ArtworkImageGallery({ images, alt }: ArtworkImageGalleryProps) {
   const [activeIndex, setActiveIndex] = useState(0)
@@ -85,17 +85,17 @@ export default function ArtworkImageGallery({ images, alt }: ArtworkImageGallery
   if (!activeImage) return null
 
   return (
-    <div className="ux-photos ux-photos--multi">
-      <ul className="ux-photos__thumbs" aria-label="Item images">
+    <div className="browse-gallery browse-gallery--multi">
+      <ul className="browse-gallery__thumbs" aria-label="Item images">
         {thumbSlots.map((src, index) => (
           <li key={`thumb-slot-${index}`}>
             {src ? (
               <button
                 type="button"
-                className={`ux-photos__thumb field-control${
-                  index === activeIndex ? ' ux-photos__thumb--active' : ''
+                className={`browse-gallery__thumb field-control${
+                  index === activeIndex ? ' browse-gallery__thumb--active' : ''
                 }`}
-                aria-label={`Image ${index + 1}${galleryImages.length > 1 ? ` of ${galleryImages.length}` : ''}`}
+                aria-label={`Image ${index + 1}${hasMultiple ? ` of ${galleryImages.length}` : ''}`}
                 aria-pressed={index === activeIndex}
                 onClick={() => setActiveIndex(index)}
                 onKeyDown={(event) => handleThumbKeyDown(event, index)}
@@ -105,12 +105,12 @@ export default function ArtworkImageGallery({ images, alt }: ArtworkImageGallery
                   alt=""
                   fill
                   className="object-cover"
-                  sizes="64px"
+                  sizes="72px"
                   unoptimized={src.startsWith('/')}
                 />
               </button>
             ) : (
-              <div className="ux-photos__thumb ux-photos__thumb--empty" aria-hidden />
+              <div className="browse-gallery__thumb browse-gallery__thumb--empty" aria-hidden />
             )}
           </li>
         ))}
@@ -118,7 +118,7 @@ export default function ArtworkImageGallery({ images, alt }: ArtworkImageGallery
 
       <div
         ref={stageRef}
-        className={`ux-image-carousel-container${canDesktopZoom ? ' ux-image-carousel-container--zoom' : ''}${
+        className={`browse-gallery__stage${canDesktopZoom ? ' browse-gallery__stage--zoom' : ''}${
           zoomActive ? ' is-zooming' : ''
         }`}
         role={canDesktopZoom ? 'button' : undefined}
@@ -141,13 +141,13 @@ export default function ArtworkImageGallery({ images, alt }: ArtworkImageGallery
           setZoomActive((active) => !active)
         }}
       >
-        <div className="ux-image-carousel">
-          <div className={`ux-image-carousel-item${zoomActive ? ' zoom' : ''}`}>
+        <div className="browse-gallery__frame">
+          <div className={`browse-gallery__image${zoomActive ? ' zoom' : ''}`}>
             <Image
               src={activeImage}
               alt={alt}
               fill
-              className="ux-image-carousel-item__img"
+              className="browse-gallery__img"
               style={
                 zoomActive
                   ? {
@@ -168,7 +168,7 @@ export default function ArtworkImageGallery({ images, alt }: ArtworkImageGallery
           <>
             <button
               type="button"
-              className="ux-image-carousel__btn ux-image-carousel__btn--prev field-control"
+              className="browse-gallery__nav browse-gallery__nav--prev field-control"
               aria-label="Previous image"
               onClick={() =>
                 setActiveIndex((i) => (i - 1 + galleryImages.length) % galleryImages.length)
@@ -178,7 +178,7 @@ export default function ArtworkImageGallery({ images, alt }: ArtworkImageGallery
             </button>
             <button
               type="button"
-              className="ux-image-carousel__btn ux-image-carousel__btn--next field-control"
+              className="browse-gallery__nav browse-gallery__nav--next field-control"
               aria-label="Next image"
               onClick={() => setActiveIndex((i) => (i + 1) % galleryImages.length)}
             >
