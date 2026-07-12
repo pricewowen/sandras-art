@@ -124,12 +124,6 @@ export default function BrowseDetailView({
                     Request a similar piece
                   </ButtonLink>
                 </div>
-
-                {isShopListing && !isSold ? (
-                  <p className="browse-detail__shipping-note">
-                    Calgary studio pickup available. Delivery or shipping arranged after purchase.
-                  </p>
-                ) : null}
               </div>
             </aside>
           </div>
