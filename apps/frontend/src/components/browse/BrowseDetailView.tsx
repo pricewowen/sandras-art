@@ -138,8 +138,8 @@ export default function BrowseDetailView({
       <FeatureRow
         subheading="Commissions"
         title="Request a similar piece"
-        image="/images/process/mosaic-assembly.png"
-        imageAlt="Hands placing wood slices into a mosaic panel"
+        image="/images/explore/explore-commissions.png"
+        imageAlt="Empty custom backing board on an easel ready for a commission"
         href="/commission"
         ctaLabel="Start a commission"
         imagePosition="right"
