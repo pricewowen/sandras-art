@@ -5,16 +5,17 @@ import { formatPrice } from '@/lib/formatPrice'
 import type { Artwork } from '@/types/artwork'
 import { useEffect, useState } from 'react'
 
+const CTA_OBSERVE_ID = 'browse-detail-cta'
+
 interface BrowseDetailStickyBarProps {
   artwork: Artwork
-  observeId: string
 }
 
-export default function BrowseDetailStickyBar({ artwork, observeId }: BrowseDetailStickyBarProps) {
+export default function BrowseDetailStickyBar({ artwork }: BrowseDetailStickyBarProps) {
   const [showBar, setShowBar] = useState(false)
 
   useEffect(() => {
-    const target = document.getElementById(observeId)
+    const target = document.getElementById(CTA_OBSERVE_ID)
     if (!target) return
 
     const observer = new IntersectionObserver(
@@ -26,18 +27,18 @@ export default function BrowseDetailStickyBar({ artwork, observeId }: BrowseDeta
 
     observer.observe(target)
     return () => observer.disconnect()
-  }, [observeId])
+  }, [])
 
   if (!showBar) return null
 
   return (
-    <div className="shop-detail-sticky" role="region" aria-label="Quick purchase">
-      <div className="shop-detail-sticky__inner">
-        <div className="shop-detail-sticky__summary">
-          <p className="shop-detail-sticky__title">{artwork.medium}</p>
-          <p className="shop-detail-sticky__price font-display">{formatPrice(artwork.price)}</p>
+    <div className="browse-detail-sticky" role="region" aria-label="Quick purchase">
+      <div className="browse-detail-sticky__inner">
+        <div className="browse-detail-sticky__summary">
+          <p className="browse-detail-sticky__title">{artwork.medium}</p>
+          <p className="browse-detail-sticky__price font-display">{formatPrice(artwork.price)}</p>
         </div>
-        <Button type="button" className="shop-detail-sticky__cta">
+        <Button type="button" className="browse-detail-sticky__cta">
           Purchase
         </Button>
       </div>

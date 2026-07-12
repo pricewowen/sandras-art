@@ -14,8 +14,7 @@ interface SearchPreviewDropdownProps {
   loading: boolean
   hasActiveSearch: boolean
   onNavigate?: () => void
-  onResultSelect?: () => void
-  onViewAll?: () => void
+  onSelect?: () => void
 }
 
 export default function SearchPreviewDropdown({
@@ -25,11 +24,15 @@ export default function SearchPreviewDropdown({
   loading,
   hasActiveSearch,
   onNavigate,
-  onResultSelect,
-  onViewAll,
+  onSelect,
 }: SearchPreviewDropdownProps) {
   const trimmed = query.trim()
   const viewAllHref = browseHrefFromQuery(trimmed)
+
+  function handleSelect() {
+    onSelect?.()
+    onNavigate?.()
+  }
 
   return (
     <div
@@ -53,10 +56,7 @@ export default function SearchPreviewDropdown({
                   href={result.href}
                   className="header-search__result"
                   role="option"
-                  onClick={() => {
-                    onResultSelect?.()
-                    onNavigate?.()
-                  }}
+                  onClick={handleSelect}
                 >
                   <span className="header-search__result-thumb">
                     {result.image ? (
@@ -94,16 +94,8 @@ export default function SearchPreviewDropdown({
 
       {hasActiveSearch ? (
         <div className="header-search__dropdown-footer">
-          <Link
-            href={viewAllHref}
-            className="header-search__view-all"
-            onClick={() => {
-              onViewAll?.()
-              onNavigate?.()
-            }}
-          >
-            See full results for{' '}
-            <SearchHighlight text={trimmed} query={trimmed} />
+          <Link href={viewAllHref} className="header-search__view-all" onClick={handleSelect}>
+            See full results for <SearchHighlight text={trimmed} query={trimmed} />
             <span className="header-search__view-all-chevron" aria-hidden>
               ›
             </span>

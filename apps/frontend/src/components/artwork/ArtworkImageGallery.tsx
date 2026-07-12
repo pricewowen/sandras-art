@@ -142,7 +142,7 @@ export default function ArtworkImageGallery({ images, alt }: ArtworkImageGallery
         }}
       >
         <div className="browse-gallery__frame">
-          <div className={`browse-gallery__image${zoomActive ? ' zoom' : ''}`}>
+          <div className="browse-gallery__image">
             <Image
               src={activeImage}
               alt={alt}

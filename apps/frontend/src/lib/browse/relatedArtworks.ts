@@ -37,7 +37,7 @@ function dimensionArea(dimensions: string): number | null {
 }
 
 /** Rank primarily by shared tags; price/size as light tie-breakers. */
-export function similarityScore(seed: Artwork, candidate: Artwork): number {
+function similarityScore(seed: Artwork, candidate: Artwork): number {
   let score = sharedTagCount(seed, candidate) * 100
 
   if (seed.price > 0 && candidate.price > 0) {

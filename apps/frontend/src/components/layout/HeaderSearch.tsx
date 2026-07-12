@@ -6,19 +6,15 @@ import { useSiteSearch } from '@/lib/search/useSiteSearch'
 import { useRouter } from 'next/navigation'
 import { FormEvent, useEffect, useId, useRef, useState } from 'react'
 
-export const HEADER_SEARCH_PLACEHOLDER = 'Search artwork, pages, and more…'
+const PLACEHOLDER = 'Search artwork, pages, and more…'
 
 export default function HeaderSearch({
   id = 'header-search',
   className = '',
-  placeholder = HEADER_SEARCH_PLACEHOLDER,
-  showSearchIcon = true,
   onNavigate,
 }: {
   id?: string
   className?: string
-  placeholder?: string
-  showSearchIcon?: boolean
   onNavigate?: () => void
 }) {
   const router = useRouter()
@@ -66,7 +62,7 @@ export default function HeaderSearch({
     inputRef.current?.focus()
   }
 
-  function handleResultSelect() {
+  function handleSelect() {
     setQuery('')
     setOpen(false)
   }
@@ -89,7 +85,7 @@ export default function HeaderSearch({
             id={id}
             type="search"
             className="header-search__input"
-            placeholder={placeholder}
+            placeholder={PLACEHOLDER}
             value={query}
             onChange={(event) => {
               setQuery(event.target.value)
@@ -112,8 +108,7 @@ export default function HeaderSearch({
             loading={loading}
             hasActiveSearch={hasActiveSearch}
             onNavigate={onNavigate}
-            onResultSelect={handleResultSelect}
-            onViewAll={handleResultSelect}
+            onSelect={handleSelect}
           />
         ) : null}
       </div>
@@ -127,11 +122,11 @@ export default function HeaderSearch({
         >
           ×
         </button>
-      ) : showSearchIcon ? (
+      ) : (
         <span className="header-search__icon" aria-hidden="true">
           <SearchIcon />
         </span>
-      ) : null}
+      )}
     </form>
   )
 }

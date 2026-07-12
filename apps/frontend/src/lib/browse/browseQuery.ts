@@ -119,7 +119,7 @@ function parseOptionalInt(value: string | null): number | undefined {
 }
 
 /** Accepts YYYY-MM-DD only. */
-export function parseDateParam(value: string | null): string | undefined {
+function parseDateParam(value: string | null): string | undefined {
   if (!value) return undefined
   const trimmed = value.trim()
   if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return undefined
@@ -132,7 +132,7 @@ function uniqueSorted(values: string[]) {
   return Array.from(new Set(values)).sort()
 }
 
-export function catalogBasePath(mode: CatalogMode): string {
+function catalogBasePath(mode: CatalogMode): string {
   return mode === 'shop' ? '/shop' : '/portfolio'
 }
 

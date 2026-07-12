@@ -1,7 +1,7 @@
 'use client'
 
 import ArtworkStrip from '@/components/home/ArtworkStrip'
-import { homeSectionAttrs } from '@/components/home/homeBand'
+import { homeSectionAttrs, type HomeBand } from '@/components/home/homeBand'
 import { getArtworks } from '@/lib/api'
 import { mapArtworksToUi } from '@/lib/mappers/artwork'
 import type { Artwork } from '@/types/artwork'
@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react'
 
 const LIMIT = 10
 
-export default function AvailableNowSection() {
+export default function AvailableNowSection({ band }: { band: HomeBand }) {
   const [artworks, setArtworks] = useState<Artwork[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -42,7 +42,7 @@ export default function AvailableNowSection() {
   }
 
   return (
-    <section {...homeSectionAttrs('light')}>
+    <section {...homeSectionAttrs(band)}>
       <div className="container-page">
         {loading ? (
           <div className="artwork-strip">

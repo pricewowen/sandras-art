@@ -9,18 +9,17 @@ import type { Artwork } from '@/types/artwork'
 interface ArtworkCardProps {
   artwork: Artwork
   detailPath?: string
-  hoverLabel?: string
 }
 
 function isLocalImage(src: string) {
   return src.startsWith('/')
 }
 
-export default function ArtworkCard({ artwork, detailPath, hoverLabel }: ArtworkCardProps) {
+export default function ArtworkCard({ artwork, detailPath }: ArtworkCardProps) {
   const isShopListing = artwork.listingType === 'shop'
   const resolvedDetailPath = detailPath ?? (isShopListing ? '/shop' : '/portfolio')
   const href = `${resolvedDetailPath}/${artwork.id}`
-  const resolvedHoverLabel = hoverLabel ?? (isShopListing ? 'View Piece' : 'View Work')
+  const hoverLabel = isShopListing ? 'View Piece' : 'View Work'
   const imageSrc = artwork.image
   const isSold = isShopListing && artwork.status === 'Sold'
 
@@ -44,7 +43,7 @@ export default function ArtworkCard({ artwork, detailPath, hoverLabel }: Artwork
               unoptimized={isLocalImage(imageSrc)}
             />
           </div>
-          {!isSold ? <MediaHoverExplore label={resolvedHoverLabel} /> : null}
+          {!isSold ? <MediaHoverExplore label={hoverLabel} /> : null}
         </div>
         {isShopListing ? (
           <ArtworkListingMeta

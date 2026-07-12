@@ -7,10 +7,10 @@ export const ADMIN_POST_LOGIN_PATH = '/admin/dashboard'
 export const CUSTOMER_POST_LOGIN_PATH = '/account'
 
 /** Matches auth-service JWT lifetime (24h). */
-export const JWT_MAX_AGE_DEFAULT = 60 * 60 * 24
+const JWT_MAX_AGE_DEFAULT = 60 * 60 * 24
 
 /** Long-lived cookie when "Remember me" is checked. */
-export const JWT_MAX_AGE_REMEMBER = 60 * 60 * 24 * 30
+const JWT_MAX_AGE_REMEMBER = 60 * 60 * 24 * 30
 
 function notifyAuthChange() {
   if (typeof window !== 'undefined') {

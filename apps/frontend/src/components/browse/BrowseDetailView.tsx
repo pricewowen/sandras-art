@@ -2,7 +2,7 @@ import ArtworkImageGallery from '@/components/artwork/ArtworkImageGallery'
 import BrowseDetailStickyBar from '@/components/browse/BrowseDetailStickyBar'
 import ArtworkStrip from '@/components/home/ArtworkStrip'
 import FeatureRow from '@/components/home/FeatureRow'
-import { Button, ButtonLink } from '@/components/ui/Button'
+import { Button } from '@/components/ui/Button'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import { formatCreatedDate } from '@/lib/browse/browseQuery'
 import { formatArtworkTitle } from '@/lib/formatArtworkTitle'
@@ -24,6 +24,7 @@ export default function BrowseDetailView({
   const isSold = isShopListing && artwork.status === 'Sold'
   const createdLabel = formatCreatedDate(artwork.listedAt) ?? null
   const dimensionsLabel = artwork.dimensions?.trim() || null
+  const hasRelated = relatedArtworks.length > 0
 
   const descriptionCopy = hasDescription
     ? artwork.description
@@ -37,21 +38,11 @@ export default function BrowseDetailView({
       ? 'Available'
       : 'Portfolio piece'
 
-  // Alternating bands: light → dark → light → dark
-  let bandIndex = 0
-  const nextBand = (): 'light' | 'dark' => {
-    const band = bandIndex % 2 === 0 ? 'light' : 'dark'
-    bandIndex += 1
-    return band
-  }
-
-  const heroBand = nextBand()
-  const relatedBand = relatedArtworks.length > 0 ? nextBand() : null
-  const commissionBand = nextBand()
+  const commissionBand = hasRelated ? 'light' : 'dark'
 
   return (
     <>
-      <section className={`${homeSectionAttrs(heroBand).className} browse-detail`}>
+      <section className={`${homeSectionAttrs('light').className} browse-detail`}>
         <div className="container-page browse-detail__inner">
           <div className="browse-detail__main">
             <div className="browse-detail__gallery">
@@ -116,26 +107,24 @@ export default function BrowseDetailView({
                       Purchase
                     </Button>
                   ) : null}
-                  <ButtonLink
+                  <Button
                     href="/commission"
                     variant={isShopListing && !isSold ? 'secondary' : 'primary'}
                     className="w-full"
                   >
                     Request a similar piece
-                  </ButtonLink>
+                  </Button>
                 </div>
               </div>
             </aside>
           </div>
         </div>
 
-        {isShopListing && !isSold ? (
-          <BrowseDetailStickyBar artwork={artwork} observeId="browse-detail-cta" />
-        ) : null}
+        {isShopListing && !isSold ? <BrowseDetailStickyBar artwork={artwork} /> : null}
       </section>
 
-      {relatedArtworks.length > 0 && relatedBand ? (
-        <section className={`${homeSectionAttrs(relatedBand).className} browse-detail-related`}>
+      {hasRelated ? (
+        <section className={`${homeSectionAttrs('dark').className} browse-detail-related`}>
           <div className="container-page">
             <ArtworkStrip
               artworks={relatedArtworks}

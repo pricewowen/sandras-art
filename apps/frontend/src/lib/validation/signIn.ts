@@ -7,7 +7,7 @@ export type SignInFormErrors = Partial<Record<keyof SignInFormData, string>>
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-export function validateSignInField(
+function validateSignInField(
   field: keyof SignInFormData,
   value: string,
 ): string | undefined {

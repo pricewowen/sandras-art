@@ -19,7 +19,7 @@ export default function HomePage() {
       />
 
       <FeatureRow
-        band="dark"
+        band="light"
         subheading="Custom work"
         title="Commissions & Installations"
         image="/images/process/mosaic-assembly.png"
@@ -40,10 +40,10 @@ export default function HomePage() {
         </p>
       </FeatureRow>
 
-      <AvailableNowSection />
+      <AvailableNowSection band="dark" />
 
       <FeatureRow
-        band="dark"
+        band="light"
         subheading="About"
         title="Sandra Armstrong"
         image="/images/studio/artist-workbench.png"
@@ -77,7 +77,7 @@ export default function HomePage() {
       />
 
       <FeatureRow
-        band="light"
+        band="dark"
         subheading="Available now"
         title="Original artworks"
         image="https://sandraartdevstorage.blob.core.windows.net/artworks/shop.png"
@@ -94,9 +94,9 @@ export default function HomePage() {
         </p>
       </FeatureRow>
 
-      <InstagramFeed band="dark" />
+      <InstagramFeed band="light" />
 
-      <CategoryCollections band="light" />
+      <CategoryCollections band="dark" />
     </div>
   )
 }

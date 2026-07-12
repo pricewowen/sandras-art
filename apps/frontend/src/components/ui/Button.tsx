@@ -40,21 +40,3 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 )
 
 Button.displayName = 'Button'
-
-export function ButtonLink({
-  href,
-  variant = 'primary',
-  className = '',
-  children,
-}: {
-  href: string
-  variant?: ButtonVariant
-  className?: string
-  children: React.ReactNode
-}) {
-  return (
-    <Link href={href} className={buttonClassName(variant, className)}>
-      {children}
-    </Link>
-  )
-}

@@ -22,7 +22,6 @@ const BASE =
 const CATEGORY_PARAM: Record<string, string> = {
   'Wall Art': 'wall-art',
   'Tables': 'table',
-  'Commissions': 'commissions',
 }
 
 export async function getArtworks(
