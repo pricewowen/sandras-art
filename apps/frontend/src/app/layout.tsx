@@ -1,8 +1,10 @@
 import type { Metadata } from 'next'
 import { Lora, Source_Sans_3 } from 'next/font/google'
 import { Suspense } from 'react'
+import AuthModalRoot from '@/components/auth/AuthModalRoot'
 import Footer from '@/components/layout/Footer'
 import Header from '@/components/layout/Header'
+import ProtectMedia from '@/components/layout/ProtectMedia'
 import SkipLink from '@/components/layout/SkipLink'
 import ThemeScript from '@/components/theme/ThemeScript'
 import '../globals.css'
@@ -31,14 +33,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ThemeScript />
       </head>
       <body className="flex min-h-screen flex-col">
-        <SkipLink />
-        <Suspense fallback={<header className="site-header" aria-label="Site header" />}>
-          <Header />
-        </Suspense>
-        <main id="main" className="main-content flex-1">
-          {children}
-        </main>
-        <Footer />
+        <AuthModalRoot>
+          <ProtectMedia />
+          <SkipLink />
+          <Suspense fallback={<header className="site-header" aria-label="Site header" />}>
+            <Header />
+          </Suspense>
+          <main id="main" className="main-content flex-1">
+            {children}
+          </main>
+          <Footer />
+        </AuthModalRoot>
       </body>
     </html>
   )

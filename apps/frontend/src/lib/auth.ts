@@ -77,10 +77,6 @@ export function getJwtToken(): string | null {
   }
 }
 
-export function isAuthenticated(): boolean {
-  return getJwtToken() !== null
-}
-
 export function setJwtToken(token: string, remember = false): void {
   const maxAge = remember ? JWT_MAX_AGE_REMEMBER : JWT_MAX_AGE_DEFAULT
   document.cookie = `${JWT_COOKIE}=${encodeURIComponent(token)}; path=/; SameSite=Lax; max-age=${maxAge}`

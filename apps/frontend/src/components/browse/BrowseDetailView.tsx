@@ -1,28 +1,14 @@
 import ArtworkImageGallery from '@/components/artwork/ArtworkImageGallery'
 import BrowseDetailStickyBar from '@/components/browse/BrowseDetailStickyBar'
-import ScrollReveal from '@/components/ui/ScrollReveal'
-import { ButtonLink } from '@/components/ui/Button'
+import { Button, ButtonLink } from '@/components/ui/Button'
 import { homeSectionAttrs } from '@/components/home/homeBand'
-import { catalogHref, formatCreatedDate } from '@/lib/browse/browseQuery'
+import { formatCreatedDate } from '@/lib/browse/browseQuery'
 import { formatPrice } from '@/lib/formatPrice'
 import type { Artwork } from '@/types/artwork'
-import Link from 'next/link'
 
 interface BrowseDetailViewProps {
   artwork: Artwork
 }
-
-const shopTrustPoints = [
-  'Handcrafted in Calgary',
-  'One-of-a-kind original',
-  'Studio pickup or shipping arranged',
-]
-
-const portfolioTrustPoints = [
-  'Handcrafted in Calgary',
-  'One-of-a-kind original',
-  'Similar commissions available',
-]
 
 export default function BrowseDetailView({ artwork }: BrowseDetailViewProps) {
   const { className: bandClass } = homeSectionAttrs('light')
@@ -31,169 +17,140 @@ export default function BrowseDetailView({ artwork }: BrowseDetailViewProps) {
   const isShopListing = artwork.listingType === 'shop'
   const isSold = isShopListing && artwork.status === 'Sold'
   const createdLabel = formatCreatedDate(artwork.listedAt) ?? null
-  const trustPoints = isShopListing ? shopTrustPoints : portfolioTrustPoints
-  const catalogLabel = isShopListing ? 'Shop' : 'Portfolio'
-  const backHref = catalogHref(isShopListing ? 'shop' : 'portfolio')
+
+  const specifics = [
+    { label: 'Category', value: artwork.category },
+    { label: 'Medium', value: artwork.medium },
+    { label: 'Dimensions', value: artwork.dimensions || 'Not listed' },
+    { label: 'Listing', value: isShopListing ? (isSold ? 'Sold' : 'Available') : 'Portfolio' },
+    ...(createdLabel
+      ? [{ label: isShopListing ? 'Listed' : 'Date made', value: createdLabel }]
+      : []),
+    { label: 'Type', value: 'Original wood mosaic' },
+  ]
+
+  const descriptionCopy = hasDescription
+    ? artwork.description
+    : isShopListing
+      ? 'A one-of-a-kind wood mosaic from the studio. Reach out for more photos, details, or to reserve this piece.'
+      : 'Archived studio work. If this piece speaks to you, request a similar commission and we can talk through size, wood, and finish.'
 
   return (
-    <section className={`${bandClass} shop-detail-page`}>
-      <div className="container-page">
-        <ScrollReveal variant="fade-up">
-          <nav className="shop-detail-breadcrumb" aria-label="Breadcrumb">
-            <Link href="/">Home</Link>
-            <span className="shop-detail-breadcrumb__sep" aria-hidden>
-              /
-            </span>
-            <Link href={backHref}>{catalogLabel}</Link>
-            <span className="shop-detail-breadcrumb__sep" aria-hidden>
-              /
-            </span>
-            <span className="shop-detail-breadcrumb__current" aria-current="page">
-              {artwork.title}
-            </span>
-          </nav>
-        </ScrollReveal>
-
-        <div className="shop-detail-grid">
-          <ScrollReveal variant="fade-up" className="shop-detail-gallery">
+    <section className={`${bandClass} browse-detail`}>
+      <div className="container-page browse-detail__inner">
+        <div className="browse-detail__main">
+          <div className="browse-detail__gallery">
             <ArtworkImageGallery images={artwork.images} alt={imageAlt} />
-          </ScrollReveal>
-
-          <div className="shop-detail-panel">
-            <ScrollReveal variant="fade-up" delay={80}>
-              <p className="subheading">
-                {isShopListing ? artwork.category : `Portfolio · ${artwork.category}`}
-              </p>
-              <h1 className="shop-detail-title font-display">{artwork.title}</h1>
-
-              <div className="shop-detail-price-block">
-                {isShopListing ? (
-                  <>
-                    <p className="shop-detail-price">
-                      {isSold ? 'Sold out' : formatPrice(artwork.price)}
-                    </p>
-                    {!isSold ? (
-                      <p className="shop-detail-price-note">CAD. Includes studio consultation.</p>
-                    ) : (
-                      <p className="shop-detail-price-note">
-                        This piece has sold. Browse other work or request a similar commission.
-                      </p>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    <p className="shop-detail-price">Studio archive</p>
-                    <p className="shop-detail-price-note">
-                      Past work from the studio. Request a similar commission if you love this
-                      piece.
-                    </p>
-                  </>
-                )}
-              </div>
-
-              {!isSold ? (
-                <ul className="shop-detail-trust" aria-label="Piece details">
-                  {trustPoints.map((point) => (
-                    <li key={point}>{point}</li>
-                  ))}
-                </ul>
-              ) : null}
-
-              <div id="browse-detail-cta" className="shop-detail-actions">
-                {isShopListing && !isSold ? (
-                  <ButtonLink href="/contact" className="w-full">
-                    Contact to purchase
-                  </ButtonLink>
-                ) : null}
-                <ButtonLink
-                  href="/commission"
-                  variant={isShopListing && !isSold ? 'secondary' : 'primary'}
-                  className="w-full"
-                >
-                  {isShopListing ? 'Request something custom' : 'Request something similar'}
-                </ButtonLink>
-                <ButtonLink href={backHref} variant="secondary" className="w-full">
-                  {isShopListing ? 'Back to Shop' : 'Back to Portfolio'}
-                </ButtonLink>
-              </div>
-
-              <dl className="shop-detail-specs">
-                <div className="shop-detail-spec">
-                  <dt>Dimensions</dt>
-                  <dd>{artwork.dimensions || 'Not listed'}</dd>
-                </div>
-                <div className="shop-detail-spec">
-                  <dt>Medium</dt>
-                  <dd>{artwork.medium}</dd>
-                </div>
-                <div className="shop-detail-spec">
-                  <dt>Category</dt>
-                  <dd>{artwork.category}</dd>
-                </div>
-                {createdLabel ? (
-                  <div className="shop-detail-spec">
-                    <dt>{isShopListing ? 'Listed' : 'Date made'}</dt>
-                    <dd>{createdLabel}</dd>
-                  </div>
-                ) : null}
-              </dl>
-            </ScrollReveal>
           </div>
-        </div>
 
-        <ScrollReveal variant="fade-up" className="shop-detail-details">
-          <div className="shop-detail-accordion">
-            {hasDescription ? (
-              <details className="shop-detail-accordion__item" open>
-                <summary className="shop-detail-accordion__summary field-control">
-                  About this piece
-                </summary>
-                <div className="shop-detail-accordion__body">
-                  <p>{artwork.description}</p>
-                </div>
-              </details>
-            ) : null}
+          <aside className="browse-detail__sidebar">
+            <p className="subheading">{artwork.category}</p>
+            <h1 className="browse-detail__title font-display">{artwork.title}</h1>
 
-            {isShopListing ? (
-              <details className="shop-detail-accordion__item" open={!hasDescription}>
-                <summary className="shop-detail-accordion__summary field-control">
-                  Shipping &amp; pickup
-                </summary>
-                <div className="shop-detail-accordion__body">
-                  <p>
-                    Available for studio pickup in Calgary or delivery arranged after purchase.
-                    Contact Sandra to confirm timing, packaging, and shipping options for your
-                    location.
-                  </p>
-                </div>
-              </details>
-            ) : null}
+            <div className="browse-detail__price-block">
+              {isShopListing ? (
+                <p className="browse-detail__price font-display">
+                  {isSold ? 'Sold out' : formatPrice(artwork.price)}
+                </p>
+              ) : (
+                <p className="browse-detail__price font-display">Studio archive</p>
+              )}
+              {isShopListing && !isSold ? (
+                <p className="browse-detail__price-meta">One of a kind</p>
+              ) : null}
+              {!isShopListing ? (
+                <p className="browse-detail__price-meta">Past work · Similar commissions available</p>
+              ) : null}
+              {isSold ? <p className="browse-detail__price-meta">This piece has sold</p> : null}
+            </div>
 
-            <details
-              className="shop-detail-accordion__item"
-              open={!hasDescription && !isShopListing}
-            >
-              <summary className="shop-detail-accordion__summary field-control">
-                Care &amp; materials
-              </summary>
-              <div className="shop-detail-accordion__body">
-                <p>
-                  Finished with a durable seal suited to indoor display. Avoid prolonged direct
-                  sunlight and excessive moisture. Each slice is natural wood, so grain and tone
-                  vary slightly from the photos.
+            <div className="browse-detail__availability">
+              <span className="browse-detail__availability-label">Availability</span>
+              <span className="browse-detail__availability-value">
+                {isSold ? 'Sold' : isShopListing ? '1 available' : 'Portfolio piece'}
+              </span>
+            </div>
+
+            <div id="browse-detail-cta" className="browse-detail__actions">
+              {isShopListing && !isSold ? (
+                <Button type="button" className="w-full">
+                  Buy it now
+                </Button>
+              ) : null}
+              <ButtonLink
+                href="/commission"
+                variant={isShopListing && !isSold ? 'secondary' : 'primary'}
+                className="w-full"
+              >
+                {isShopListing ? 'Request a custom piece' : 'Request something similar'}
+              </ButtonLink>
+            </div>
+
+            {isShopListing && !isSold ? (
+              <div className="browse-detail__shipping">
+                <h2 className="browse-detail__shipping-title">Shipping</h2>
+                <p className="browse-detail__shipping-copy">
+                  Calgary studio pickup available. Delivery or shipping arranged after purchase.
                 </p>
               </div>
-            </details>
-          </div>
-        </ScrollReveal>
+            ) : null}
+          </aside>
+        </div>
 
-        <div className="shop-detail-back">
-          <Link
-            href={backHref}
-            className="shop-detail-back__link field-control inline-flex min-h-[44px] items-center text-base font-semibold underline underline-offset-2"
-          >
-            ← Back to {catalogLabel}
-          </Link>
+        <div className="browse-detail__about">
+          <div className="browse-detail__tabs" role="tablist" aria-label="About this item">
+            <button
+              type="button"
+              className="browse-detail__tab browse-detail__tab--active"
+              role="tab"
+              aria-selected="true"
+            >
+              About this item
+            </button>
+          </div>
+
+          <section className="browse-detail__section" aria-labelledby="item-specifics-title">
+            <h2 id="item-specifics-title" className="browse-detail__section-title font-display">
+              Item specifics
+            </h2>
+            <dl className="browse-detail__specifics">
+              {specifics.map((row) => (
+                <div key={row.label} className="browse-detail__specifics-row">
+                  <dt>{row.label}</dt>
+                  <dd>{row.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          <section className="browse-detail__section" aria-labelledby="item-description-title">
+            <h2 id="item-description-title" className="browse-detail__section-title font-display">
+              Item description
+            </h2>
+            <h3 className="browse-detail__section-subtitle">{artwork.title}</h3>
+            <p className="browse-detail__section-copy">{descriptionCopy}</p>
+            <p className="browse-detail__section-included">Included</p>
+            <ul className="browse-detail__section-list">
+              <li>Original handcrafted wood mosaic</li>
+              <li>{artwork.medium}</li>
+              <li>
+                {isShopListing
+                  ? 'Studio pickup or shipping arranged after purchase'
+                  : 'Option to request a similar commissioned piece'}
+              </li>
+            </ul>
+          </section>
+
+          <section className="browse-detail__section" aria-labelledby="care-title">
+            <h2 id="care-title" className="browse-detail__section-title font-display">
+              Care &amp; materials
+            </h2>
+            <p className="browse-detail__section-copy">
+              Finished with a durable seal suited to indoor display. Avoid prolonged direct
+              sunlight and excessive moisture. Each slice is natural wood, so grain and tone vary
+              slightly from the photos.
+            </p>
+          </section>
         </div>
       </div>
 

@@ -56,11 +56,14 @@ export default function VideoHero({
         <ScrollReveal variant="fade-up" delay={220}>
           <div className="video-hero__actions">
             {secondaryCta ? (
-              <Link href={secondaryCta.href} className="btn-pill btn-pill--light">
+              <Link
+                href={secondaryCta.href}
+                className="btn-pill btn-pill--primary video-hero__cta"
+              >
                 {secondaryCta.label}
               </Link>
             ) : null}
-            <Link href={primaryCta.href} className="btn-pill btn-pill--light">
+            <Link href={primaryCta.href} className="btn-pill btn-pill--secondary video-hero__cta">
               {primaryCta.label}
             </Link>
           </div>

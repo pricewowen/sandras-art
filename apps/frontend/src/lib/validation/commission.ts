@@ -172,7 +172,7 @@ export const commissionSteps: CommissionStep[] = [
   {
     id: 'contact',
     title: 'Contact',
-    description: 'How Sandra can reach you about your project.',
+    description: 'How I can reach you about your project.',
     fields: ['firstName', 'lastName', 'email', 'phone', 'city', 'province'],
   },
   {

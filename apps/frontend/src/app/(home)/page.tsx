@@ -35,7 +35,7 @@ export default function HomePage() {
           offices, and hospitality spaces across Calgary and Alberta.
         </p>
         <p>
-          Share your vision and Sandra will guide you from wood selection through
+          Share your vision and I&apos;ll guide you from wood selection through
           final finish. Each piece is built one slice at a time in the studio.
         </p>
       </FeatureRow>
@@ -55,8 +55,8 @@ export default function HomePage() {
         imagePosition="right"
       >
         <p>
-          Sandra creates wood mosaic art from tree-ring cross-sections: wall
-          panels, furniture inlays, and custom installations rooted in Calgary.
+          I create wood mosaic art from tree-ring cross-sections: wall panels,
+          furniture inlays, and custom installations rooted in Calgary.
         </p>
         <p>
           Each piece begins with salvaged and sustainably sourced wood, shaped by
@@ -73,7 +73,7 @@ export default function HomePage() {
         ctaLabel="Learn more"
         height="450"
         align="center"
-        inverse
+        titleAs="h2"
       />
 
       <FeatureRow

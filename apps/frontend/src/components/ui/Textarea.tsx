@@ -3,6 +3,8 @@ import { TextareaHTMLAttributes, forwardRef } from 'react'
 interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   label: string
   error?: string
+  /** Reserve error-row height without showing or announcing a message (layout sizers). */
+  reserveErrorSpace?: boolean
   required?: boolean
   hint?: string
   showCount?: boolean
@@ -14,6 +16,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
     {
       label,
       error,
+      reserveErrorSpace = false,
       required,
       hint,
       showCount,
@@ -31,6 +34,8 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
     const describedBy =
       [error ? errorId : null, hintId].filter(Boolean).join(' ') || undefined
     const currentLength = typeof value === 'string' ? value.length : 0
+    const showErrorMessage = Boolean(error)
+    const showErrorRow = showErrorMessage || reserveErrorSpace
 
     return (
       <div className="form-field">
@@ -60,19 +65,28 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           id={textareaId}
           value={value}
           maxLength={maxLength}
-          aria-invalid={error ? true : undefined}
+          aria-invalid={showErrorMessage ? true : undefined}
           aria-describedby={describedBy}
           className={`field-control form-field__input form-field__input--textarea ${
-            error ? 'field-control--invalid' : ''
+            showErrorMessage ? 'field-control--invalid' : ''
           } ${className}`}
           {...props}
         />
-        {error ? (
-          <p id={errorId} className="form-field-error" aria-live="polite">
-            <span className="form-field-error__icon" aria-hidden>
-              !
-            </span>
-            {error}
+        {showErrorRow ? (
+          <p
+            id={showErrorMessage ? errorId : undefined}
+            className={`form-field-error${reserveErrorSpace && !showErrorMessage ? ' form-field-error--space' : ''}`}
+            aria-live={showErrorMessage ? 'polite' : undefined}
+            aria-hidden={reserveErrorSpace && !showErrorMessage ? true : undefined}
+          >
+            {showErrorMessage ? (
+              <>
+                <span className="form-field-error__icon" aria-hidden>
+                  !
+                </span>
+                {error}
+              </>
+            ) : null}
           </p>
         ) : null}
       </div>

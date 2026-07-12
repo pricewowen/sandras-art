@@ -41,7 +41,6 @@ const spacingPx: Record<string, string> = {
 
 const config: Config = {
   content: ['./src/**/*.{js,ts,jsx,tsx,mdx}'],
-  safelist: ['home-band--light', 'home-band--dark', 'home-band--black'],
   theme: {
     spacing: spacingPx,
     extend: {
@@ -50,7 +49,12 @@ const config: Config = {
         header: 'var(--color-header-bg)',
         'header-text': 'var(--color-header-text)',
         text: 'var(--color-text)',
-        accent: 'var(--color-text-on-accent)',
+        accent: 'var(--color-accent)',
+        'accent-soft': 'var(--color-accent-soft)',
+        umber: 'var(--color-umber)',
+        ochre: 'var(--color-ochre)',
+        'surface-alt': 'var(--color-surface-alt)',
+        'surface-warm': 'var(--color-surface-warm)',
         border: 'var(--color-border)',
         'border-strong': 'var(--color-border-strong)',
         error: 'var(--color-error)',

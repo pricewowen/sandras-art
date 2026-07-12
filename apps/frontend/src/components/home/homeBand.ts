@@ -1,25 +1,14 @@
-export type HomeBand = 'light' | 'dark' | 'black'
+export type HomeBand = 'light' | 'dark'
 
 const BAND_BASE: Record<HomeBand, string> = {
   light: 'home-band home-band--light',
   dark: 'home-band home-band--dark',
-  black: 'home-band home-band--black',
 }
 
-export function homeBandClass(
-  band: HomeBand,
-  options?: { small?: boolean; flush?: boolean; headerOffset?: boolean },
-) {
-  const classes = [BAND_BASE[band]]
-  if (options?.small) classes.push('home-band--small')
-  if (options?.flush) classes.push('home-band--flush')
-  if (band === 'black' && options?.headerOffset) classes.push('home-band--black-offset')
-  return classes.join(' ')
+function homeBandClass(band: HomeBand) {
+  return BAND_BASE[band]
 }
 
-export function homeSectionAttrs(
-  band: HomeBand,
-  options?: { small?: boolean; flush?: boolean; headerOffset?: boolean },
-) {
-  return { className: homeBandClass(band, options) }
+export function homeSectionAttrs(band: HomeBand) {
+  return { className: homeBandClass(band) }
 }

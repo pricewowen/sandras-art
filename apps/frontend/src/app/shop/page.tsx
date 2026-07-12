@@ -6,7 +6,7 @@ import ScrollReveal from '@/components/ui/ScrollReveal'
 function GalleryFallback() {
   return (
     <div className="browse-layout">
-      <div className="browse-sidebar browse-sidebar--skeleton" aria-hidden>
+      <div className="browse-sidebar" aria-hidden>
         <div className="skeleton h-64 w-full rounded-md" />
       </div>
       <ul className="product-grid product-grid--uniform browse-grid-wrap">
@@ -37,8 +37,7 @@ export default function ShopPage() {
             <p className="subheading">Available now</p>
             <h1 className="page-intro__title font-display">Shop</h1>
             <p className="page-intro__lede">
-              Originals ready for purchase from the studio. Filter by price, size, category, or
-              material.
+              Original pieces ready to buy from the studio.
             </p>
           </header>
         </ScrollReveal>

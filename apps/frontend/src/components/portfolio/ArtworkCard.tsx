@@ -27,9 +27,7 @@ export default function ArtworkCard({ artwork, detailPath, hoverLabel }: Artwork
   return (
     <Link
       href={href}
-      className={`grid-product block${isSold ? ' grid-product--sold' : ''}${
-        isShopListing ? ' grid-product--shop' : ' grid-product--portfolio'
-      }`}
+      className={`grid-product block${isSold ? ' grid-product--sold' : ''}`}
     >
       <div className="grid-product__content">
         <div className="grid-product__image-wrap media-hover">

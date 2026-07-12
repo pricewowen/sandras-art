@@ -272,7 +272,7 @@ export default function BrowseFiltersSidebar({
             Price
           </h3>
           <p className="browse-sidebar__price-current">
-            {formatPrice(rangeMin)} – {formatPrice(rangeMax)}
+            {formatPrice(rangeMin)} to {formatPrice(rangeMax)}
             {rangeMax >= BROWSE_PRICE_CEILING ? '+' : ''}
           </p>
           <div
@@ -386,7 +386,6 @@ export default function BrowseFiltersSidebar({
             ))}
           </select>
         </div>
-        <p className="browse-sidebar__dim-hint">Shows pieces that fit within this size.</p>
       </section>
 
       <section className="browse-sidebar__section" aria-labelledby="browse-filter-medium">

@@ -16,12 +16,12 @@ export default function CommissionPage() {
     <section className={bandClass}>
       <div className="container-page">
         <ScrollReveal variant="fade-up">
-          <header className="commission-page__header">
+          <header className="page-intro">
             <p className="subheading">Custom work</p>
-            <h1 className="commission-page__title font-display">Request a commission</h1>
-            <p className="commission-page__lede">
-              Tell Sandra about the piece you have in mind. A few short steps is all it takes to
-              get the conversation started.
+            <h1 className="page-intro__title font-display">Request a commission</h1>
+            <p className="page-intro__lede">
+              Tell me about the piece you have in mind. A few short steps is all it takes to get
+              the conversation started.
             </p>
           </header>
         </ScrollReveal>

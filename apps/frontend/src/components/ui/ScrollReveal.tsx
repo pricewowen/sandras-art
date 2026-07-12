@@ -4,8 +4,6 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 
 export type ScrollRevealVariant =
   | 'fade-up'
-  | 'fade-down'
-  | 'fade'
   | 'slide-left'
   | 'slide-right'
   | 'scale'

@@ -27,7 +27,7 @@ export default function AboutProcessSection() {
   const { className: bandClass } = homeSectionAttrs('dark')
 
   return (
-    <section className={`${bandClass} about-process`} aria-labelledby="about-process-heading">
+    <section className={bandClass} aria-labelledby="about-process-heading">
       <div className="container-page">
         <ScrollReveal variant="fade-up">
           <header className="about-section-header">
@@ -37,7 +37,7 @@ export default function AboutProcessSection() {
             </h2>
             <p className="about-section-header__lede">
               From salvaged tree-ring cross-sections to a finished panel, each work is built by
-              hand in Sandra&apos;s Calgary studio.
+              hand in my Calgary studio.
             </p>
           </header>
         </ScrollReveal>
@@ -65,7 +65,7 @@ export default function AboutProcessSection() {
             )
 
             const textBlock = (
-              <div className="feature-row__text feature-row__text--left text-left">
+              <div className="feature-row__text text-left">
                 <p className="subheading">Step {index + 1}</p>
                 <h3 className="about-process-step__title font-display">{step.title}</h3>
                 <p className="about-process-step__copy">{step.copy}</p>

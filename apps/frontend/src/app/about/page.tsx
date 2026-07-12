@@ -44,7 +44,7 @@ export default function AboutPage() {
   const darkBand = homeSectionAttrs('dark').className
 
   return (
-    <div className="about-page">
+    <div>
       <AboutPersonSchema />
 
       <FeatureRow
@@ -61,12 +61,11 @@ export default function AboutPage() {
         imagePosition="right"
       >
         <p>
-          Sandra Armstrong is a Calgary wood mosaic artist who creates wall panels, furniture
-          inlays, and custom installations from tree-ring cross-sections. Each piece is shaped by
-          hand in her studio.
+          I&apos;m a Calgary wood mosaic artist. I create wall panels, furniture inlays, and custom
+          installations from tree-ring cross-sections, each shaped by hand in my studio.
         </p>
         <p>
-          Her work celebrates growth, texture, and the warmth of natural wood, using salvaged and
+          My work celebrates growth, texture, and the warmth of natural wood, using salvaged and
           sustainably sourced materials arranged into patterns that honour the tree&apos;s story.
         </p>
       </FeatureRow>
@@ -74,7 +73,7 @@ export default function AboutPage() {
       <AboutProcessSection />
 
       <section
-        className={`${lightBand} about-audience`}
+        className={lightBand}
         aria-labelledby="about-audience-heading"
       >
         <div className="container-page">
@@ -82,7 +81,7 @@ export default function AboutPage() {
             <header className="about-section-header">
               <p className="subheading">Collaborations</p>
               <h2 id="about-audience-heading" className="about-section-header__title font-display">
-                Who Sandra works with
+                Who I work with
               </h2>
               <p className="about-section-header__lede">
                 Bespoke wood mosaic work for clients across Calgary and Alberta, from private
@@ -107,7 +106,7 @@ export default function AboutPage() {
       </section>
 
       <section
-        className={`${darkBand} about-materials`}
+        className={darkBand}
         aria-labelledby="about-materials-heading"
       >
         <div className="container-page">
@@ -168,7 +167,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <section className={`${lightBand} about-cta`} aria-labelledby="about-cta-heading">
+      <section className={lightBand} aria-labelledby="about-cta-heading">
         <div className="container-page">
           <ScrollReveal variant="fade-up">
             <div className="about-cta__inner">
@@ -189,7 +188,7 @@ export default function AboutPage() {
                 </Link>
                 <Link
                   href="/shop"
-                  className="btn-pill btn-pill--dark field-control"
+                  className="btn-pill btn-pill--secondary field-control"
                 >
                   Shop originals
                 </Link>

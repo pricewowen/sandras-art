@@ -9,7 +9,7 @@ const collections = [
   {
     title: 'Portfolio',
     eyebrow: 'Studio archive',
-    description: 'Past pieces and installations',
+    description: 'Past pieces & installs',
     hoverLabel: 'View Portfolio',
     href: '/portfolio',
     image: '/images/explore/explore-portfolio.png',
@@ -18,7 +18,7 @@ const collections = [
   {
     title: 'Shop',
     eyebrow: 'Ready to purchase',
-    description: 'Originals available from the studio',
+    description: 'Available originals',
     hoverLabel: 'Shop Pieces',
     href: '/shop',
     image: '/images/explore/explore-shop.png',
@@ -27,7 +27,7 @@ const collections = [
   {
     title: 'Commissions',
     eyebrow: 'Built with you',
-    description: 'Custom panels and installations',
+    description: 'Custom work to order',
     hoverLabel: 'Start Custom',
     href: '/commission',
     image: '/images/explore/explore-commissions.png',

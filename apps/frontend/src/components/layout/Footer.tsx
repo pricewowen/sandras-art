@@ -1,24 +1,36 @@
+'use client'
+
 import Image from 'next/image'
 import Link from 'next/link'
 import ThemeToggle from '@/components/theme/ThemeToggle'
+import { useAuthModal } from '@/components/auth/AuthModalContext'
+import InstagramIcon from '@/components/ui/InstagramIcon'
 import { contactInfo } from '@/lib/data/contact'
 import { footerExploreLinks, footerLegalLinks } from '@/lib/data/siteNav'
 
-function InstagramIcon() {
+function FooterExploreLink({ href, label }: { href: string; label: string }) {
+  const { open } = useAuthModal()
+
+  if (href === '/sign-in') {
+    return (
+      <button type="button" className="site-footer__link" onClick={() => open('sign-in')}>
+        {label}
+      </button>
+    )
+  }
+
+  if (href === '/sign-up') {
+    return (
+      <button type="button" className="site-footer__link" onClick={() => open('sign-up')}>
+        {label}
+      </button>
+    )
+  }
+
   return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      aria-hidden="true"
-      className="site-footer__social-icon"
-    >
-      <rect x="3" y="3" width="18" height="18" rx="5" />
-      <circle cx="12" cy="12" r="4" />
-      <circle cx="17.25" cy="6.75" r="0.75" fill="currentColor" stroke="none" />
-    </svg>
+    <Link href={href} className="site-footer__link">
+      {label}
+    </Link>
   )
 }
 
@@ -53,9 +65,7 @@ export default function Footer() {
             <ul className="site-footer__links">
               {footerExploreLinks.map((link) => (
                 <li key={link.href}>
-                  <Link href={link.href} className="site-footer__link">
-                    {link.label}
-                  </Link>
+                  <FooterExploreLink href={link.href} label={link.label} />
                 </li>
               ))}
             </ul>
@@ -90,7 +100,7 @@ export default function Footer() {
           <div className="site-footer__column site-footer__connect">
             <h2 className="site-footer__heading">Connect</h2>
             <p className="site-footer__connect-copy">
-              Follow studio updates on Instagram or start a conversation about a commission.
+              Follow along on Instagram or start a conversation about a commission.
             </p>
             <a
               href={contactInfo.instagramUrl}
@@ -98,7 +108,7 @@ export default function Footer() {
               rel="noopener noreferrer"
               className="site-footer__social-link"
             >
-              <InstagramIcon />
+              <InstagramIcon className="site-footer__social-icon" />
               <span>{contactInfo.instagramHandle}</span>
             </a>
           </div>
@@ -113,16 +123,16 @@ export default function Footer() {
           <div className="site-footer__bar-actions">
             <ThemeToggle />
             <nav className="site-footer__legal" aria-label="Legal">
-            <ul className="site-footer__legal-list">
-              {footerLegalLinks.map((link) => (
-                <li key={link.href}>
-                  <Link href={link.href} className="site-footer__legal-link">
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
+              <ul className="site-footer__legal-list">
+                {footerLegalLinks.map((link) => (
+                  <li key={link.href}>
+                    <Link href={link.href} className="site-footer__legal-link">
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
           </div>
         </div>
       </div>

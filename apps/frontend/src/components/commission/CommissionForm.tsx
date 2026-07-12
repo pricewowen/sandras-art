@@ -1,6 +1,7 @@
 'use client'
 
 import { Button } from '@/components/ui/Button'
+import FormStableBody from '@/components/ui/FormStableBody'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
@@ -54,6 +55,8 @@ const initialForm: CommissionFormData = {
   description: '',
 }
 
+const BRIEF_SIZE_ATTACHMENT_ERROR = 'Attachments must be PNG or JPEG images.'
+
 function FormReveal({ open, children }: { open: boolean; children: ReactNode }) {
   return (
     <div
@@ -71,6 +74,524 @@ function FormReveal({ open, children }: { open: boolean; children: ReactNode }) 
   )
 }
 
+type CommissionStepId = (typeof commissionSteps)[number]['id']
+
+type CommissionStepFieldsProps = {
+  stepId: CommissionStepId
+  form: CommissionFormData
+  errors: CommissionFormErrors
+  attachmentError?: string
+  attachments: File[]
+  attachmentsInputId: string
+  minTimelineDate: string
+  sizing?: boolean
+  onFieldChange?: (key: keyof CommissionFormData, value: string) => void
+  onAttachmentsChange?: (event: ChangeEvent<HTMLInputElement>) => void
+  onRemoveAttachment?: (index: number) => void
+}
+
+function CommissionStepFields({
+  stepId,
+  form,
+  errors,
+  attachmentError,
+  attachments,
+  attachmentsInputId,
+  minTimelineDate,
+  sizing = false,
+  onFieldChange,
+  onAttachmentsChange,
+  onRemoveAttachment,
+}: CommissionStepFieldsProps) {
+  const id = (base: string) => (sizing ? `commission-sizer-${base}` : base)
+  const fieldProps = sizing
+    ? { readOnly: true as const, tabIndex: -1 as const }
+    : {}
+  const noopChange = () => undefined
+  const change = (key: keyof CommissionFormData) =>
+    sizing || !onFieldChange
+      ? noopChange
+      : (event: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
+          onFieldChange(key, event.target.value)
+
+  // Reveals follow live form choices; closed subgroups do not reserve height.
+  const pieceTypeOpen = form.pieceType === 'other'
+  const rectangleOpen = form.shape === 'rectangle'
+  const circleOpen = form.shape === 'circle'
+  const timelineOpen = form.timeline === 'specific-date'
+
+  // Sizer reserves error-row height without showing/announcing messages.
+  const errProps = (key: keyof CommissionFormData) =>
+    sizing
+      ? { reserveErrorSpace: Boolean(errors[key]) }
+      : { error: errors[key] }
+
+  return (
+    <>
+      {stepId === 'contact' ? (
+        <>
+          <div className="commission-form__grid commission-form__grid--2">
+            <Input
+              id={id('firstName')}
+              name={sizing ? undefined : 'firstName'}
+              label="First name"
+              required
+              value={form.firstName}
+              onChange={change('firstName')}
+              {...errProps('firstName')}
+              autoComplete={sizing ? 'off' : 'given-name'}
+              maxLength={commissionFieldMaxLength.firstName}
+              {...fieldProps}
+            />
+            <Input
+              id={id('lastName')}
+              name={sizing ? undefined : 'lastName'}
+              label="Last name"
+              required
+              value={form.lastName}
+              onChange={change('lastName')}
+              {...errProps('lastName')}
+              autoComplete={sizing ? 'off' : 'family-name'}
+              maxLength={commissionFieldMaxLength.lastName}
+              {...fieldProps}
+            />
+          </div>
+
+          <div className="commission-form__grid commission-form__grid--2">
+            <Input
+              id={id('email')}
+              name={sizing ? undefined : 'email'}
+              type="email"
+              label="Email"
+              required
+              value={form.email}
+              onChange={change('email')}
+              {...errProps('email')}
+              autoComplete={sizing ? 'off' : 'email'}
+              inputMode="email"
+              placeholder="you@example.com"
+              maxLength={commissionFieldMaxLength.email}
+              hint="Primary contact for quotes and project updates."
+              {...fieldProps}
+            />
+            <Input
+              id={id('phone')}
+              name={sizing ? undefined : 'phone'}
+              type="tel"
+              label="Phone"
+              value={form.phone}
+              onChange={change('phone')}
+              {...errProps('phone')}
+              autoComplete={sizing ? 'off' : 'tel'}
+              placeholder="(403) 555-1234"
+              maxLength={commissionFieldMaxLength.phone}
+              hint="Optional. If included, this will be used instead."
+              {...fieldProps}
+            />
+          </div>
+
+          <div className="commission-form__grid commission-form__grid--2">
+            <Input
+              id={id('city')}
+              name={sizing ? undefined : 'city'}
+              label="City"
+              required
+              value={form.city}
+              onChange={change('city')}
+              {...errProps('city')}
+              autoComplete={sizing ? 'off' : 'address-level2'}
+              placeholder="Calgary"
+              maxLength={commissionFieldMaxLength.city}
+              {...fieldProps}
+            />
+            <Select
+              id={id('province')}
+              name={sizing ? undefined : 'province'}
+              label="Province / territory"
+              required
+              value={form.province}
+              onChange={change('province')}
+              {...errProps('province')}
+              placeholder="Select a province"
+              options={canadianProvinceOptions}
+              tabIndex={sizing ? -1 : undefined}
+            />
+          </div>
+        </>
+      ) : null}
+
+      {stepId === 'project' ? (
+        <>
+          <div className="commission-form__group">
+            <Select
+              id={id('pieceType')}
+              name={sizing ? undefined : 'pieceType'}
+              label="Type of piece"
+              required
+              value={form.pieceType}
+              onChange={change('pieceType')}
+              {...errProps('pieceType')}
+              placeholder="Select a type"
+              options={pieceTypeOptions}
+              hint="Choose the closest match for your project."
+              tabIndex={sizing ? -1 : undefined}
+            />
+
+            <FormReveal open={pieceTypeOpen}>
+              <Input
+                id={id('pieceTypeOther')}
+                name={sizing ? undefined : 'pieceTypeOther'}
+                label="Describe the piece"
+                required
+                value={form.pieceTypeOther}
+                onChange={change('pieceTypeOther')}
+                {...errProps('pieceTypeOther')}
+                placeholder="e.g. bench, shelf, custom furniture"
+                maxLength={commissionFieldMaxLength.pieceTypeOther}
+                {...fieldProps}
+              />
+            </FormReveal>
+          </div>
+
+          <div className="commission-form__grid commission-form__grid--2">
+            <Select
+              id={id('environment')}
+              name={sizing ? undefined : 'environment'}
+              label="Environment"
+              required
+              value={form.environment}
+              onChange={change('environment')}
+              {...errProps('environment')}
+              placeholder="Select an environment"
+              options={environmentOptions}
+              hint="Indoor or outdoor use affects materials."
+              tabIndex={sizing ? -1 : undefined}
+            />
+            <Select
+              id={id('mounting')}
+              name={sizing ? undefined : 'mounting'}
+              label="Mounting"
+              required
+              value={form.mounting}
+              onChange={change('mounting')}
+              {...errProps('mounting')}
+              placeholder="Select a preference"
+              options={mountingOptions}
+              hint="How the piece will sit or hang."
+              tabIndex={sizing ? -1 : undefined}
+            />
+          </div>
+
+          <div className="commission-form__group">
+            <Select
+              id={id('shape')}
+              name={sizing ? undefined : 'shape'}
+              label="Shape"
+              required
+              value={form.shape}
+              onChange={change('shape')}
+              {...errProps('shape')}
+              placeholder="Select a shape"
+              options={shapeOptions}
+              hint="Approximate size is fine if you are unsure."
+              tabIndex={sizing ? -1 : undefined}
+            />
+
+            <FormReveal open={rectangleOpen}>
+              <div className="commission-form__grid commission-form__grid--dims">
+                <Input
+                  id={id('width')}
+                  name={sizing ? undefined : 'width'}
+                  type="number"
+                  inputMode="decimal"
+                  label="Width"
+                  required
+                  value={form.width}
+                  onChange={change('width')}
+                  {...errProps('width')}
+                  placeholder="24"
+                  min={0}
+                  step="any"
+                  maxLength={commissionFieldMaxLength.width}
+                  {...fieldProps}
+                />
+                <Input
+                  id={id('height')}
+                  name={sizing ? undefined : 'height'}
+                  type="number"
+                  inputMode="decimal"
+                  label="Height"
+                  required
+                  value={form.height}
+                  onChange={change('height')}
+                  {...errProps('height')}
+                  placeholder="36"
+                  min={0}
+                  step="any"
+                  maxLength={commissionFieldMaxLength.height}
+                  {...fieldProps}
+                />
+                <Select
+                  id={id('dimUnit')}
+                  name={sizing ? undefined : 'dimUnit'}
+                  label="Unit"
+                  required
+                  value={form.dimUnit}
+                  onChange={change('dimUnit')}
+                  options={dimUnitOptions}
+                  tabIndex={sizing ? -1 : undefined}
+                />
+              </div>
+            </FormReveal>
+
+            <FormReveal open={circleOpen}>
+              <div className="commission-form__grid commission-form__grid--dims-circle">
+                <Input
+                  id={id('diameter')}
+                  name={sizing ? undefined : 'diameter'}
+                  type="number"
+                  inputMode="decimal"
+                  label="Diameter"
+                  required
+                  value={form.diameter}
+                  onChange={change('diameter')}
+                  {...errProps('diameter')}
+                  placeholder="48"
+                  min={0}
+                  step="any"
+                  maxLength={commissionFieldMaxLength.diameter}
+                  {...fieldProps}
+                />
+                <Select
+                  id={id('dimUnit-circle')}
+                  name={sizing ? undefined : 'dimUnit'}
+                  label="Unit"
+                  required
+                  value={form.dimUnit}
+                  onChange={change('dimUnit')}
+                  options={dimUnitOptions}
+                  tabIndex={sizing ? -1 : undefined}
+                />
+              </div>
+            </FormReveal>
+          </div>
+
+          <div className="commission-form__group">
+            <Select
+              id={id('timeline')}
+              name={sizing ? undefined : 'timeline'}
+              label="Timeline"
+              required
+              value={form.timeline}
+              onChange={change('timeline')}
+              {...errProps('timeline')}
+              placeholder="Select a timeline"
+              options={timelineOptions}
+              hint="When you need the finished piece."
+              tabIndex={sizing ? -1 : undefined}
+            />
+
+            <FormReveal open={timelineOpen}>
+              <Input
+                id={id('timelineDate')}
+                name={sizing ? undefined : 'timelineDate'}
+                type="date"
+                label="Needed by"
+                required
+                value={form.timelineDate}
+                min={minTimelineDate}
+                onChange={change('timelineDate')}
+                {...errProps('timelineDate')}
+                hint="Choose the latest date that still works."
+                {...fieldProps}
+              />
+            </FormReveal>
+          </div>
+
+          <Select
+            id={id('budgetRange')}
+            name={sizing ? undefined : 'budgetRange'}
+            label="Budget range"
+            value={form.budgetRange}
+            onChange={change('budgetRange')}
+            options={budgetOptions}
+            hint="Optional. Helps me suggest options in range."
+            tabIndex={sizing ? -1 : undefined}
+          />
+        </>
+      ) : null}
+
+      {stepId === 'brief' ? (
+        <>
+          <Textarea
+            id={id('inspiration')}
+            name={sizing ? undefined : 'inspiration'}
+            label="Inspiration"
+            value={form.inspiration}
+            onChange={change('inspiration')}
+            {...errProps('inspiration')}
+            placeholder="Warm wood tones, calm river-like epoxy, something quiet for the living room…"
+            maxLength={commissionFieldMaxLength.inspiration}
+            hint="Optional. Describe moods, styles, or pieces you like."
+            {...fieldProps}
+          />
+
+          <div className="form-field">
+            <label htmlFor={attachmentsInputId} className="form-field__label">
+              Attachments
+            </label>
+            <p id={`${attachmentsInputId}-hint`} className="form-field__hint">
+              Optional. PNG or JPEG images only, up to {commissionFieldMaxLength.attachments}{' '}
+              files.
+            </p>
+            <input
+              id={attachmentsInputId}
+              name={sizing ? undefined : 'attachments'}
+              type="file"
+              accept={commissionAttachmentAccept}
+              multiple
+              onChange={sizing ? noopChange : onAttachmentsChange}
+              tabIndex={sizing ? -1 : undefined}
+              aria-invalid={attachmentError ? true : undefined}
+              aria-describedby={`${attachmentsInputId}-hint${
+                attachmentError ? ` ${attachmentsInputId}-error` : ''
+              }`}
+              className={`field-control form-field__input form-field__input--file ${
+                attachmentError ? 'field-control--invalid' : ''
+              }`}
+            />
+            {attachments.length > 0 ? (
+              <ul className="commission-form__attachments" aria-label="Selected attachments">
+                {attachments.map((file, index) => (
+                  <li key={`${file.name}-${file.size}-${index}`} className="commission-form__attachment">
+                    <span className="commission-form__attachment-name">{file.name}</span>
+                    {sizing ? (
+                      <span className="commission-form__attachment-remove field-control">Remove</span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="commission-form__attachment-remove field-control"
+                        onClick={() => onRemoveAttachment?.(index)}
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {attachmentError ? (
+              <p id={`${attachmentsInputId}-error`} className="form-field-error" role="alert">
+                <span className="form-field-error__icon" aria-hidden>
+                  !
+                </span>
+                {attachmentError}
+              </p>
+            ) : null}
+          </div>
+
+          <Textarea
+            id={id('constraints')}
+            name={sizing ? undefined : 'constraints'}
+            label="Must-haves & avoid"
+            value={form.constraints}
+            onChange={change('constraints')}
+            {...errProps('constraints')}
+            placeholder="Wood tones to keep or avoid, epoxy yes/no, natural cracks, etc."
+            maxLength={commissionFieldMaxLength.constraints}
+            hint="Optional. Note materials, colors, or details to include or avoid."
+            {...fieldProps}
+          />
+          <Textarea
+            id={id('description')}
+            name={sizing ? undefined : 'description'}
+            label="Project vision"
+            required
+            value={form.description}
+            onChange={change('description')}
+            {...errProps('description')}
+            placeholder="Tell me about the space, purpose, and the feeling you want the piece to evoke."
+            showCount
+            maxLength={commissionFieldMaxLength.description}
+            hint="Describe the space, purpose, and feeling you want."
+            {...fieldProps}
+          />
+        </>
+      ) : null}
+    </>
+  )
+}
+
+function CommissionFormActions({
+  currentStep,
+  isLastStep,
+  loading,
+  sizing = false,
+  onBack,
+  onContinue,
+  onSubmit,
+}: {
+  currentStep: number
+  isLastStep: boolean
+  loading?: boolean
+  sizing?: boolean
+  onBack?: () => void
+  onContinue?: () => void
+  onSubmit?: () => void
+}) {
+  const showBack = currentStep > 0
+  const primaryLabel = isLastStep
+    ? loading && !sizing
+      ? 'Submitting…'
+      : 'Submit request'
+    : 'Continue →'
+
+  return (
+    <div className="commission-form__actions">
+      {showBack ? (
+        sizing ? (
+          <div className="btn-pill btn-pill--secondary commission-form__back" aria-hidden>
+            ← Back
+          </div>
+        ) : (
+          <Button
+            type="button"
+            variant="secondary"
+            className="commission-form__back"
+            onClick={onBack}
+            disabled={loading}
+          >
+            ← Back
+          </Button>
+        )
+      ) : (
+        <span className="commission-form__actions-spacer" aria-hidden />
+      )}
+
+      {sizing ? (
+        <div
+          className={`btn-pill btn-pill--primary ${
+            isLastStep ? 'commission-form__submit' : 'commission-form__continue'
+          }`}
+          aria-hidden
+        >
+          {primaryLabel}
+        </div>
+      ) : (
+        // Keep type="button" so Continue→Submit re-render cannot submit mid-click.
+        <Button
+          type="button"
+          className={isLastStep ? 'commission-form__submit' : 'commission-form__continue'}
+          onClick={isLastStep ? onSubmit : onContinue}
+          disabled={loading}
+        >
+          {primaryLabel}
+        </Button>
+      )}
+    </div>
+  )
+}
+
 export default function CommissionForm() {
   const [form, setForm] = useState<CommissionFormData>(initialForm)
   const [attachments, setAttachments] = useState<File[]>([])
@@ -81,12 +602,26 @@ export default function CommissionForm() {
   const [success, setSuccess] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const attachmentsInputId = useId()
+  const sizerAttachmentsInputId = useId()
   const stepTitleId = 'commission-step-title'
 
   const activeStep = commissionSteps[currentStep]
   const isLastStep = currentStep === commissionSteps.length - 1
   const progressPercent = ((currentStep + 1) / commissionSteps.length) * 100
   const minTimelineDate = todayDateInputValue()
+
+  // Empty field values so the sizer always reserves error slots for visible fields.
+  // Reveal drivers mirror the live form so closed subgroups do not add height.
+  const sizeForm: CommissionFormData = {
+    ...initialForm,
+    pieceType: form.pieceType,
+    shape: form.shape,
+    timeline: form.timeline,
+    dimUnit: form.dimUnit || 'in',
+  }
+  const sizeErrors = validateCommissionStep(currentStep, sizeForm)
+  const sizeAttachmentError =
+    activeStep.id === 'brief' ? BRIEF_SIZE_ATTACHMENT_ERROR : undefined
 
   function focusStepTitle() {
     window.requestAnimationFrame(() => {
@@ -228,21 +763,25 @@ export default function CommissionForm() {
     const tagName = (event.target as HTMLElement).tagName
     if (tagName === 'TEXTAREA' || tagName === 'BUTTON') return
 
-    // Keep Enter from submitting early steps (and focusing later fields after remount).
-    if (!isLastStep) {
-      event.preventDefault()
+    // No type="submit" control — Enter must advance or submit explicitly.
+    event.preventDefault()
+    if (isLastStep) {
+      void handleFinalSubmit()
+    } else {
       handleContinue()
     }
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-
     if (!isLastStep) {
       handleContinue()
       return
     }
+    void handleFinalSubmit()
+  }
 
+  async function handleFinalSubmit() {
     if (!validateCurrentStep()) return
 
     const validationErrors = validateCommissionForm(form)
@@ -289,11 +828,16 @@ export default function CommissionForm() {
         </div>
         <h2 className="commission-success__title font-display">Request received</h2>
         <p className="commission-success__copy">
-          Thank you for your commission brief. Sandra will review your project details and
-          respond within a few business days.
+          Thank you for your commission brief. I&apos;ll review your project details and respond
+          within a few business days.
         </p>
       </div>
     )
+  }
+
+  const stepFieldsShared = {
+    stepId: activeStep.id,
+    minTimelineDate,
   }
 
   return (
@@ -353,402 +897,50 @@ export default function CommissionForm() {
           </div>
         ) : null}
 
-        <fieldset className="commission-form__fields" disabled={loading}>
-          {activeStep.id === 'contact' ? (
+        <FormStableBody
+          sizer={
             <>
-              <div className="commission-form__grid commission-form__grid--2">
-                <Input
-                  id="firstName"
-                  name="firstName"
-                  label="First name"
-                  required
-                  value={form.firstName}
-                  onChange={(event) => updateField('firstName', event.target.value)}
-                  error={errors.firstName}
-                  autoComplete="given-name"
-                  maxLength={commissionFieldMaxLength.firstName}
-                />
-                <Input
-                  id="lastName"
-                  name="lastName"
-                  label="Last name"
-                  required
-                  value={form.lastName}
-                  onChange={(event) => updateField('lastName', event.target.value)}
-                  error={errors.lastName}
-                  autoComplete="family-name"
-                  maxLength={commissionFieldMaxLength.lastName}
+              <div className="commission-form__fields">
+                <CommissionStepFields
+                  {...stepFieldsShared}
+                  form={sizeForm}
+                  errors={sizeErrors}
+                  attachmentError={sizeAttachmentError}
+                  attachments={[]}
+                  attachmentsInputId={sizerAttachmentsInputId}
+                  sizing
                 />
               </div>
-
-              <div className="commission-form__grid commission-form__grid--2">
-                <Input
-                  id="email"
-                  name="email"
-                  type="email"
-                  label="Email"
-                  required
-                  value={form.email}
-                  onChange={(event) => updateField('email', event.target.value)}
-                  error={errors.email}
-                  autoComplete="email"
-                  inputMode="email"
-                  placeholder="you@example.com"
-                  maxLength={commissionFieldMaxLength.email}
-                  hint="Primary contact for quotes and project updates."
-                />
-                <Input
-                  id="phone"
-                  name="phone"
-                  type="tel"
-                  label="Phone"
-                  value={form.phone}
-                  onChange={(event) => updateField('phone', event.target.value)}
-                  error={errors.phone}
-                  autoComplete="tel"
-                  placeholder="(403) 555-1234"
-                  maxLength={commissionFieldMaxLength.phone}
-                  hint="Optional. If included, this will be used instead."
-                />
-              </div>
-
-              <div className="commission-form__grid commission-form__grid--2">
-                <Input
-                  id="city"
-                  name="city"
-                  label="City"
-                  required
-                  value={form.city}
-                  onChange={(event) => updateField('city', event.target.value)}
-                  error={errors.city}
-                  autoComplete="address-level2"
-                  placeholder="Calgary"
-                  maxLength={commissionFieldMaxLength.city}
-                />
-                <Select
-                  id="province"
-                  name="province"
-                  label="Province / territory"
-                  required
-                  value={form.province}
-                  onChange={(event) => updateField('province', event.target.value)}
-                  error={errors.province}
-                  placeholder="Select a province"
-                  options={canadianProvinceOptions}
-                />
-              </div>
-            </>
-          ) : null}
-
-          {activeStep.id === 'project' ? (
-            <>
-              <div className="commission-form__group">
-                <Select
-                  id="pieceType"
-                  name="pieceType"
-                  label="Type of piece"
-                  required
-                  value={form.pieceType}
-                  onChange={(event) => updateField('pieceType', event.target.value)}
-                  error={errors.pieceType}
-                  placeholder="Select a type"
-                  options={pieceTypeOptions}
-                  hint="Choose the closest match for your project."
-                />
-
-                <FormReveal open={form.pieceType === 'other'}>
-                  <Input
-                    id="pieceTypeOther"
-                    name="pieceTypeOther"
-                    label="Describe the piece"
-                    required
-                    value={form.pieceTypeOther}
-                    onChange={(event) => updateField('pieceTypeOther', event.target.value)}
-                    error={errors.pieceTypeOther}
-                    placeholder="e.g. bench, shelf, custom furniture"
-                    maxLength={commissionFieldMaxLength.pieceTypeOther}
-                  />
-                </FormReveal>
-              </div>
-
-              <div className="commission-form__grid commission-form__grid--2">
-                <Select
-                  id="environment"
-                  name="environment"
-                  label="Environment"
-                  required
-                  value={form.environment}
-                  onChange={(event) => updateField('environment', event.target.value)}
-                  error={errors.environment}
-                  placeholder="Select an environment"
-                  options={environmentOptions}
-                  hint="Indoor or outdoor use affects materials."
-                />
-                <Select
-                  id="mounting"
-                  name="mounting"
-                  label="Mounting"
-                  required
-                  value={form.mounting}
-                  onChange={(event) => updateField('mounting', event.target.value)}
-                  error={errors.mounting}
-                  placeholder="Select a preference"
-                  options={mountingOptions}
-                  hint="How the piece will sit or hang."
-                />
-              </div>
-
-              <div className="commission-form__group">
-                <Select
-                  id="shape"
-                  name="shape"
-                  label="Shape"
-                  required
-                  value={form.shape}
-                  onChange={(event) => updateField('shape', event.target.value)}
-                  error={errors.shape}
-                  placeholder="Select a shape"
-                  options={shapeOptions}
-                  hint="Approximate size is fine if you are unsure."
-                />
-
-                <FormReveal open={form.shape === 'rectangle'}>
-                  <div className="commission-form__grid commission-form__grid--dims">
-                    <Input
-                      id="width"
-                      name="width"
-                      type="number"
-                      inputMode="decimal"
-                      label="Width"
-                      required
-                      value={form.width}
-                      onChange={(event) => updateField('width', event.target.value)}
-                      error={errors.width}
-                      placeholder="24"
-                      min={0}
-                      step="any"
-                      maxLength={commissionFieldMaxLength.width}
-                    />
-                    <Input
-                      id="height"
-                      name="height"
-                      type="number"
-                      inputMode="decimal"
-                      label="Height"
-                      required
-                      value={form.height}
-                      onChange={(event) => updateField('height', event.target.value)}
-                      error={errors.height}
-                      placeholder="36"
-                      min={0}
-                      step="any"
-                      maxLength={commissionFieldMaxLength.height}
-                    />
-                    <Select
-                      id="dimUnit"
-                      name="dimUnit"
-                      label="Unit"
-                      required
-                      value={form.dimUnit}
-                      onChange={(event) => updateField('dimUnit', event.target.value)}
-                      options={dimUnitOptions}
-                    />
-                  </div>
-                </FormReveal>
-
-                <FormReveal open={form.shape === 'circle'}>
-                  <div className="commission-form__grid commission-form__grid--dims-circle">
-                    <Input
-                      id="diameter"
-                      name="diameter"
-                      type="number"
-                      inputMode="decimal"
-                      label="Diameter"
-                      required
-                      value={form.diameter}
-                      onChange={(event) => updateField('diameter', event.target.value)}
-                      error={errors.diameter}
-                      placeholder="48"
-                      min={0}
-                      step="any"
-                      maxLength={commissionFieldMaxLength.diameter}
-                    />
-                    <Select
-                      id="dimUnit-circle"
-                      name="dimUnit"
-                      label="Unit"
-                      required
-                      value={form.dimUnit}
-                      onChange={(event) => updateField('dimUnit', event.target.value)}
-                      options={dimUnitOptions}
-                    />
-                  </div>
-                </FormReveal>
-              </div>
-
-              <div className="commission-form__group">
-                <Select
-                  id="timeline"
-                  name="timeline"
-                  label="Timeline"
-                  required
-                  value={form.timeline}
-                  onChange={(event) => updateField('timeline', event.target.value)}
-                  error={errors.timeline}
-                  placeholder="Select a timeline"
-                  options={timelineOptions}
-                  hint="When you need the finished piece."
-                />
-
-                <FormReveal open={form.timeline === 'specific-date'}>
-                  <Input
-                    id="timelineDate"
-                    name="timelineDate"
-                    type="date"
-                    label="Needed by"
-                    required
-                    value={form.timelineDate}
-                    min={minTimelineDate}
-                    onChange={(event) => updateField('timelineDate', event.target.value)}
-                    error={errors.timelineDate}
-                    hint="Choose the latest date that still works."
-                  />
-                </FormReveal>
-              </div>
-
-              <Select
-                id="budgetRange"
-                name="budgetRange"
-                label="Budget range"
-                value={form.budgetRange}
-                onChange={(event) => updateField('budgetRange', event.target.value)}
-                options={budgetOptions}
-                hint="Optional. Helps Sandra suggest options in range."
+              <CommissionFormActions
+                currentStep={currentStep}
+                isLastStep={isLastStep}
+                sizing
               />
             </>
-          ) : null}
-
-          {activeStep.id === 'brief' ? (
-            <>
-              <Textarea
-                id="inspiration"
-                name="inspiration"
-                label="Inspiration"
-                value={form.inspiration}
-                onChange={(event) => updateField('inspiration', event.target.value)}
-                error={errors.inspiration}
-                placeholder="Warm wood tones, calm river-like epoxy, something quiet for the living room…"
-                maxLength={commissionFieldMaxLength.inspiration}
-                hint="Optional. Describe moods, styles, or pieces you like."
-              />
-
-              <div className="form-field">
-                <label htmlFor={attachmentsInputId} className="form-field__label">
-                  Attachments
-                </label>
-                <p id={`${attachmentsInputId}-hint`} className="form-field__hint">
-                  Optional. PNG or JPEG images only, up to {commissionFieldMaxLength.attachments}{' '}
-                  files.
-                </p>
-                <input
-                  id={attachmentsInputId}
-                  name="attachments"
-                  type="file"
-                  accept={commissionAttachmentAccept}
-                  multiple
-                  onChange={handleAttachmentsChange}
-                  aria-invalid={attachmentError ? true : undefined}
-                  aria-describedby={`${attachmentsInputId}-hint${
-                    attachmentError ? ` ${attachmentsInputId}-error` : ''
-                  }`}
-                  className={`field-control form-field__input form-field__input--file ${
-                    attachmentError ? 'field-control--invalid' : ''
-                  }`}
-                />
-                {attachments.length > 0 ? (
-                  <ul className="commission-form__attachments" aria-label="Selected attachments">
-                    {attachments.map((file, index) => (
-                      <li key={`${file.name}-${file.size}-${index}`} className="commission-form__attachment">
-                        <span className="commission-form__attachment-name">{file.name}</span>
-                        <button
-                          type="button"
-                          className="commission-form__attachment-remove field-control"
-                          onClick={() => removeAttachment(index)}
-                        >
-                          Remove
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-                {attachmentError ? (
-                  <p id={`${attachmentsInputId}-error`} className="form-field-error" role="alert">
-                    <span className="form-field-error__icon" aria-hidden>
-                      !
-                    </span>
-                    {attachmentError}
-                  </p>
-                ) : null}
-              </div>
-
-              <Textarea
-                id="constraints"
-                name="constraints"
-                label="Must-haves & avoid"
-                value={form.constraints}
-                onChange={(event) => updateField('constraints', event.target.value)}
-                error={errors.constraints}
-                placeholder="Wood tones to keep or avoid, epoxy yes/no, natural cracks, etc."
-                maxLength={commissionFieldMaxLength.constraints}
-                hint="Optional. Note materials, colors, or details to include or avoid."
-              />
-              <Textarea
-                id="description"
-                name="description"
-                label="Project vision"
-                required
-                value={form.description}
-                onChange={(event) => updateField('description', event.target.value)}
-                error={errors.description}
-                placeholder="Tell Sandra about the space, purpose, and the feeling you want the piece to evoke."
-                showCount
-                maxLength={commissionFieldMaxLength.description}
-                hint="Describe the space, purpose, and feeling you want."
-              />
-            </>
-          ) : null}
-        </fieldset>
-
-        <div className="commission-form__actions">
-          {currentStep > 0 ? (
-            <Button
-              type="button"
-              variant="secondary"
-              className="commission-form__back"
-              onClick={handleBack}
-              disabled={loading}
-            >
-              ← Back
-            </Button>
-          ) : (
-            <span className="commission-form__actions-spacer" aria-hidden />
-          )}
-
-          {isLastStep ? (
-            <Button type="submit" disabled={loading} className="commission-form__submit">
-              {loading ? 'Submitting…' : 'Submit request'}
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              className="commission-form__continue"
-              onClick={handleContinue}
-              disabled={loading}
-            >
-              Continue →
-            </Button>
-          )}
-        </div>
+          }
+        >
+          <fieldset className="commission-form__fields" disabled={loading}>
+            <CommissionStepFields
+              {...stepFieldsShared}
+              form={form}
+              errors={errors}
+              attachmentError={attachmentError}
+              attachments={attachments}
+              attachmentsInputId={attachmentsInputId}
+              onFieldChange={updateField}
+              onAttachmentsChange={handleAttachmentsChange}
+              onRemoveAttachment={removeAttachment}
+            />
+          </fieldset>
+          <CommissionFormActions
+            currentStep={currentStep}
+            isLastStep={isLastStep}
+            loading={loading}
+            onBack={handleBack}
+            onContinue={handleContinue}
+            onSubmit={() => void handleFinalSubmit()}
+          />
+        </FormStableBody>
       </form>
     </div>
   )

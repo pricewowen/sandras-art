@@ -35,7 +35,7 @@ function InstagramPostMedia({ post }: { post: (typeof instagramPosts)[number] })
 export default function InstagramFeed({ band }: { band: HomeBand }) {
   return (
     <section {...homeSectionAttrs(band)}>
-      <div className="container-page instafeed-section">
+      <div className="container-page">
         <ScrollReveal variant="fade-up">
           <div className="instafeed-header">
             <div className="instafeed-header__text">
@@ -56,9 +56,13 @@ export default function InstagramFeed({ band }: { band: HomeBand }) {
               href={contactInfo.instagramUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn-pill btn-pill--primary instafeed-follow-btn"
+              className="instafeed-follow-btn btn-pill btn-pill--secondary"
             >
-              Follow us
+              <InstagramIcon className="instafeed-follow-btn__icon" aria-hidden />
+              <span>Follow on Instagram</span>
+              <span className="instafeed-follow-btn__external" aria-hidden>
+                ↗
+              </span>
             </a>
           </div>
         </ScrollReveal>

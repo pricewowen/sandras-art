@@ -1,6 +1,6 @@
 'use client'
 
-import { ButtonLink } from '@/components/ui/Button'
+import { Button } from '@/components/ui/Button'
 import { formatPrice } from '@/lib/formatPrice'
 import type { Artwork } from '@/types/artwork'
 import { useEffect, useState } from 'react'
@@ -35,11 +35,11 @@ export default function BrowseDetailStickyBar({ artwork, observeId }: BrowseDeta
       <div className="shop-detail-sticky__inner">
         <div className="shop-detail-sticky__summary">
           <p className="shop-detail-sticky__title">{artwork.title}</p>
-          <p className="shop-detail-sticky__price">{formatPrice(artwork.price)}</p>
+          <p className="shop-detail-sticky__price font-display">{formatPrice(artwork.price)}</p>
         </div>
-        <ButtonLink href="/contact" className="shop-detail-sticky__cta">
-          Contact to purchase
-        </ButtonLink>
+        <Button type="button" className="shop-detail-sticky__cta">
+          Buy it now
+        </Button>
       </div>
     </div>
   )

@@ -48,6 +48,7 @@ export default function BrowseGallery({ mode }: CatalogGalleryProps) {
   const searchKey = searchParams.toString()
   const detailPath = mode === 'shop' ? '/shop' : '/portfolio'
   const resultsTopRef = useRef<HTMLDivElement>(null)
+  const shouldScrollToResultsRef = useRef(false)
 
   const filters = useMemo(
     () => filtersFromBrowseSearchParams(new URLSearchParams(searchKey), mode),
@@ -85,8 +86,8 @@ export default function BrowseGallery({ mode }: CatalogGalleryProps) {
       const nextHref = hrefWithPage(pathname, filters, mode, page)
       const currentHref = `${pathname}${searchKey ? `?${searchKey}` : ''}`
       if (nextHref === currentHref) return
+      shouldScrollToResultsRef.current = true
       router.replace(nextHref, { scroll: false })
-      resultsTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     },
     [filters, mode, pathname, router, searchKey],
   )
@@ -130,10 +131,36 @@ export default function BrowseGallery({ mode }: CatalogGalleryProps) {
     router.replace(hrefWithPage(pathname, filters, mode, page), { scroll: false })
   }, [filtered.length, filters, loading, mode, page, pathname, requestedPage, router])
 
+  useEffect(() => {
+    if (!shouldScrollToResultsRef.current || loading) return
+    shouldScrollToResultsRef.current = false
+
+    let cancelled = false
+    const frame = window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        if (cancelled) return
+        const el = resultsTopRef.current
+        if (!el) return
+
+        const header = document.querySelector('.site-header')
+        const headerHeight =
+          header instanceof HTMLElement ? header.getBoundingClientRect().height : 0
+        const top = window.scrollY + el.getBoundingClientRect().top - headerHeight - 16
+
+        window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
+      })
+    })
+
+    return () => {
+      cancelled = true
+      window.cancelAnimationFrame(frame)
+    }
+  }, [loading, page, pageStart])
+
   if (loading) {
     return (
       <div className="browse-layout">
-        <div className="browse-sidebar browse-sidebar--skeleton" aria-hidden>
+        <div className="browse-sidebar" aria-hidden>
           <div className="skeleton h-64 w-full rounded-md" />
         </div>
         <ul className="product-grid product-grid--uniform browse-grid-wrap">
@@ -190,54 +217,50 @@ export default function BrowseGallery({ mode }: CatalogGalleryProps) {
           <div className="browse-empty">
             <p className="font-display text-3xl">No pieces match these filters.</p>
             <p className="mt-3 max-w-md text-base leading-relaxed opacity-80">
-              Try clearing a filter, or discuss a custom commission with Sandra.
+              Try clearing a filter, or get in touch about a custom commission.
             </p>
             <div className="mt-6 flex flex-wrap gap-4">
               {filtersHaveActive(filters, mode) ? (
                 <button
                   type="button"
-                  className="inline-flex min-h-[44px] items-center font-semibold underline underline-offset-2"
+                  className="browse-empty__action"
                   onClick={() => commitFilters(emptyBrowseFilters())}
                 >
                   Clear filters
                 </button>
               ) : null}
-              <Link
-                href="/commission"
-                className="inline-flex min-h-[44px] items-center font-semibold underline underline-offset-2"
-              >
+              <Link href="/commission" className="browse-empty__action">
                 Request a commission
               </Link>
-              <Link
-                href={catalogHref(mode)}
-                className="inline-flex min-h-[44px] items-center font-semibold underline underline-offset-2"
-              >
+              <Link href={catalogHref(mode)} className="browse-empty__action">
                 View all {mode === 'shop' ? 'shop' : 'portfolio'} pieces
               </Link>
             </div>
           </div>
         ) : (
-          <div className="browse-grid-wrap">
+          <>
             <p className="browse-results__range">
-              Showing {pageStart + 1}–{Math.min(pageStart + PAGE_SIZE, filtered.length)} of{' '}
+              Showing {pageStart + 1} to {Math.min(pageStart + PAGE_SIZE, filtered.length)} of{' '}
               {filtered.length}
             </p>
 
-            <ul className="product-grid product-grid--uniform">
-              {visibleArtworks.map((artwork, index) => (
-                <li key={artwork.id}>
-                  <ScrollReveal variant="fade-up" delay={Math.min(index % 3, 2) * 80} once>
-                    <ArtworkCard
-                      artwork={artwork}
-                      detailPath={detailPath}
-                    />
-                  </ScrollReveal>
-                </li>
-              ))}
-            </ul>
+            <div className="browse-grid-wrap">
+              <ul className="product-grid product-grid--uniform">
+                {visibleArtworks.map((artwork, index) => (
+                  <li key={artwork.id}>
+                    <ScrollReveal variant="fade-up" delay={Math.min(index % 3, 2) * 80} once>
+                      <ArtworkCard
+                        artwork={artwork}
+                        detailPath={detailPath}
+                      />
+                    </ScrollReveal>
+                  </li>
+                ))}
+              </ul>
 
-            <CatalogPagination page={page} totalPages={totalPages} onPageChange={goToPage} />
-          </div>
+              <CatalogPagination page={page} totalPages={totalPages} onPageChange={goToPage} />
+            </div>
+          </>
         )}
       </div>
     </div>

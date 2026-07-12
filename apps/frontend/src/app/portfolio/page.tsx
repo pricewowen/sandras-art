@@ -6,7 +6,7 @@ import ScrollReveal from '@/components/ui/ScrollReveal'
 function GalleryFallback() {
   return (
     <div className="browse-layout">
-      <div className="browse-sidebar browse-sidebar--skeleton" aria-hidden>
+      <div className="browse-sidebar" aria-hidden>
         <div className="skeleton h-64 w-full rounded-md" />
       </div>
       <ul className="product-grid product-grid--uniform browse-grid-wrap">
@@ -37,8 +37,7 @@ export default function PortfolioPage() {
             <p className="subheading">Studio archive</p>
             <h1 className="page-intro__title font-display">Portfolio</h1>
             <p className="page-intro__lede">
-              Past work from the studio. Sort by when pieces were made, or filter by date range,
-              size, category, or material.
+              Past commissions and finished pieces from the studio.
             </p>
           </header>
         </ScrollReveal>

@@ -275,22 +275,36 @@ export default function ArtworkStrip({
       <ScrollReveal variant="fade-up">
         <div className="artwork-strip__header">
           <h2 className="artwork-strip__title font-display">{title}</h2>
-          <div className="artwork-strip__controls">
+          <div
+            className="artwork-strip__controls"
+            role="group"
+            aria-label={`${title} carousel controls`}
+          >
             <button
               type="button"
-              className="artwork-strip__btn filter-pill"
+              className="artwork-strip__btn btn-pill btn-pill--secondary"
               aria-label={`Show previous ${title} item`}
               onClick={() => handleManualScroll(-1)}
             >
-              ←
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+                <path
+                  fill="currentColor"
+                  d="M14.7 5.3a1 1 0 0 1 0 1.4L9.4 12l5.3 5.3a1 1 0 1 1-1.4 1.4l-6-6a1 1 0 0 1 0-1.4l6-6a1 1 0 0 1 1.4 0Z"
+                />
+              </svg>
             </button>
             <button
               type="button"
-              className="artwork-strip__btn filter-pill"
+              className="artwork-strip__btn btn-pill btn-pill--secondary"
               aria-label={`Show next ${title} item`}
               onClick={() => handleManualScroll(1)}
             >
-              →
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+                <path
+                  fill="currentColor"
+                  d="M9.3 5.3a1 1 0 0 1 1.4 0l6 6a1 1 0 0 1 0 1.4l-6 6a1 1 0 1 1-1.4-1.4l5.3-5.3-5.3-5.3a1 1 0 0 1 0-1.4Z"
+                />
+              </svg>
             </button>
           </div>
         </div>

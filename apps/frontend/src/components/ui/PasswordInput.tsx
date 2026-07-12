@@ -1,18 +1,62 @@
 'use client'
 
-import { InputHTMLAttributes, forwardRef, useState } from 'react'
+import { InputHTMLAttributes, forwardRef, useState, type ReactNode } from 'react'
 
 interface PasswordInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
   label: string
   error?: string
+  /** Red border / aria-invalid without a separate text error row. */
+  invalid?: boolean
   required?: boolean
+  children?: ReactNode
+}
+
+function EyeIcon({ open }: { open: boolean }) {
+  if (open) {
+    return (
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="form-field__toggle-icon"
+        aria-hidden="true"
+      >
+        <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
+        <circle cx="12" cy="12" r="3" />
+      </svg>
+    )
+  }
+
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="form-field__toggle-icon"
+      aria-hidden="true"
+    >
+      <path d="M3 3l18 18" />
+      <path d="M10.6 10.6a2.5 2.5 0 0 0 3.5 3.5" />
+      <path d="M9.4 5.6C10.2 5.4 11.1 5.3 12 5.3c6 0 9.5 6.7 9.5 6.7a16.6 16.6 0 0 1-3.3 3.9" />
+      <path d="M6.1 6.1A16.3 16.3 0 0 0 2.5 12S6 18.7 12 18.7c1.1 0 2.1-.2 3.1-.5" />
+    </svg>
+  )
 }
 
 export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
-  ({ label, error, required, id, className = '', ...props }, ref) => {
+  ({ label, error, invalid = false, required, id, className = '', children, ...props }, ref) => {
     const inputId = id ?? props.name ?? 'password'
     const [visible, setVisible] = useState(false)
     const errorId = `${inputId}-error`
+    const showInvalid = Boolean(error) || invalid
 
     return (
       <div className="form-field">
@@ -29,31 +73,52 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
             ref={ref}
             id={inputId}
             type={visible ? 'text' : 'password'}
-            aria-invalid={error ? true : undefined}
+            aria-invalid={showInvalid ? true : undefined}
             aria-describedby={error ? errorId : undefined}
             className={`field-control form-field__input form-field__input--password ${
-              error ? 'field-control--invalid' : ''
+              showInvalid ? 'field-control--invalid' : ''
             } ${className}`}
             {...props}
           />
           <button
             type="button"
             className="form-field__toggle field-control"
-            aria-label={visible ? 'Hide password' : 'Show password'}
-            aria-pressed={visible}
-            onClick={() => setVisible((show) => !show)}
+            aria-label="Hold to show password"
+            title="Hold to show password"
+            onPointerDown={(event) => {
+              event.preventDefault()
+              ;(event.currentTarget as HTMLButtonElement).setPointerCapture(event.pointerId)
+              setVisible(true)
+            }}
+            onPointerUp={() => setVisible(false)}
+            onPointerCancel={() => setVisible(false)}
+            onLostPointerCapture={() => setVisible(false)}
+            onKeyDown={(event) => {
+              if (event.key === ' ' || event.key === 'Enter') {
+                event.preventDefault()
+                setVisible(true)
+              }
+            }}
+            onKeyUp={(event) => {
+              if (event.key === ' ' || event.key === 'Enter') {
+                event.preventDefault()
+                setVisible(false)
+              }
+            }}
+            onBlur={() => setVisible(false)}
           >
-            {visible ? 'Hide' : 'Show'}
+            <EyeIcon open={visible} />
           </button>
         </div>
         {error ? (
-          <p id={errorId} className="form-field-error" aria-live="polite">
+          <p id={errorId} className="form-field-error" role="alert" aria-live="polite">
             <span className="form-field-error__icon" aria-hidden>
               !
             </span>
             {error}
           </p>
         ) : null}
+        {children}
       </div>
     )
   },

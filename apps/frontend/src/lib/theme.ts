@@ -21,7 +21,3 @@ export function getStoredTheme(): ThemePreference | null {
 export function applyTheme(theme: ThemePreference) {
   document.documentElement.setAttribute('data-theme', theme)
 }
-
-export function resolveTheme(): ThemePreference {
-  return getStoredTheme() ?? getSystemTheme()
-}
