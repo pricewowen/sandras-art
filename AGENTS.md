@@ -12,6 +12,9 @@ AI assistants: **start at [`agents/README.md`](agents/README.md)** for onboardin
 - **Secrets:** never commit `.env` files
 - **Scope:** minimal diffs; do not commit unless the user asks
 - **Flyway:** never edit or delete existing `V*.sql` migrations — add a new versioned file for any schema or seed change
+- **CSS units:** prefer **`px`** for font sizes, spacing, and radii (not `rem`/`em`) — see [agents/onboarding.md](agents/onboarding.md#frontend-typography--css) and [agents/best-practices.md](agents/best-practices.md#frontend-typography--css)
+- **Fonts:** maximum **two font faces** site-wide — **Lora** (display) + **Source Sans 3** (UI). Do not import or use a third family
+- **Type scale:** at most **5** font sizes, each divisible by **8** (16 / 24 / 32 / 40 / 48). Keep colors to the shared tokens — do not invent near-duplicate greys
 
 ## Quick links
 

@@ -7,6 +7,7 @@ import SkipLink from '@/components/layout/SkipLink'
 import ThemeScript from '@/components/theme/ThemeScript'
 import '../globals.css'
 
+/** Site-wide max: two faces only — Lora (display) + Source Sans 3 (UI). Do not add a third. */
 const lora = Lora({ subsets: ['latin'], variable: '--font-display', display: 'swap' })
 const sourceSans = Source_Sans_3({ subsets: ['latin'], variable: '--font-ui', display: 'swap' })
 

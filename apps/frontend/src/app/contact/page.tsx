@@ -22,7 +22,7 @@ function ContactCard({
         className={className}
         {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
       >
-        <p className="text-sm font-semibold uppercase tracking-wide">{title}</p>
+        <p className="text-base font-semibold uppercase tracking-wide">{title}</p>
         <p className="mt-2 text-base font-medium underline underline-offset-2">{children}</p>
       </a>
     )
@@ -30,7 +30,7 @@ function ContactCard({
 
   return (
     <div className={className}>
-      <p className="text-sm font-semibold uppercase tracking-wide">{title}</p>
+      <p className="text-base font-semibold uppercase tracking-wide">{title}</p>
       <p className="mt-2 text-base">{children}</p>
     </div>
   )

@@ -190,7 +190,7 @@ export default function BrowseDetailView({ artwork }: BrowseDetailViewProps) {
         <div className="shop-detail-back">
           <Link
             href={backHref}
-            className="shop-detail-back__link field-control inline-flex min-h-[44px] items-center text-sm font-semibold underline underline-offset-2"
+            className="shop-detail-back__link field-control inline-flex min-h-[44px] items-center text-base font-semibold underline underline-offset-2"
           >
             ← Back to {catalogLabel}
           </Link>

@@ -49,7 +49,7 @@ export default function Header() {
     <header className="site-header" aria-label="Site header">
       <div className="container-page header-inner">
         <div className="header-bar lg:hidden">
-          <HeaderLogo variant="favicon" />
+          <HeaderLogo />
           <HeaderSearch
             id="header-search-mobile"
             className="header-search--mobile-bar"
@@ -320,24 +320,23 @@ function CloseMenuIcon() {
   )
 }
 
-function HeaderLogo({ variant = 'mark' }: { variant?: 'mark' | 'favicon' }) {
+function HeaderLogo() {
   const pathname = usePathname()
   const onHome = pathname === '/'
-  const isFavicon = variant === 'favicon'
 
   return (
     <Link
       href="/"
-      className={`header-brand shrink-0${isFavicon ? ' header-brand--favicon' : ''}`}
+      className="header-brand header-brand--favicon shrink-0"
       aria-label="Sandra Armstrong home"
       aria-current={onHome ? 'page' : undefined}
     >
       <Image
-        src={isFavicon ? '/images/brand/favicon.png' : '/images/brand/logo.png'}
+        src="/images/brand/favicon.png"
         alt=""
-        width={isFavicon ? 64 : 1442}
-        height={isFavicon ? 64 : 521}
-        className={isFavicon ? 'header-logo-favicon' : 'header-logo-mark'}
+        width={64}
+        height={64}
+        className="header-logo-favicon"
         priority
         aria-hidden
       />

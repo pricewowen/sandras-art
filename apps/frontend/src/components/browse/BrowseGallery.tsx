@@ -156,7 +156,7 @@ export default function BrowseGallery({ mode }: CatalogGalleryProps) {
   if (error) {
     return (
       <div className="browse-empty" role="alert">
-        <p className="font-display text-2xl">{error}</p>
+        <p className="font-display text-3xl">{error}</p>
         <button
           type="button"
           className="mt-6 inline-flex min-h-[44px] items-center font-semibold underline underline-offset-2"
@@ -188,7 +188,7 @@ export default function BrowseGallery({ mode }: CatalogGalleryProps) {
 
         {filtered.length === 0 ? (
           <div className="browse-empty">
-            <p className="font-display text-2xl">No pieces match these filters.</p>
+            <p className="font-display text-3xl">No pieces match these filters.</p>
             <p className="mt-3 max-w-md text-base leading-relaxed opacity-80">
               Try clearing a filter, or discuss a custom commission with Sandra.
             </p>

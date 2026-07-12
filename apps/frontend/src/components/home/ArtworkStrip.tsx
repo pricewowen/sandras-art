@@ -257,38 +257,47 @@ export default function ArtworkStrip({
   }
 
   return (
-    <div className="artwork-strip">
+    <div
+      className="artwork-strip"
+      onPointerEnter={pauseAutoScroll}
+      onPointerLeave={(event) => {
+        if (hasLeftContainer(event.currentTarget, event.relatedTarget)) {
+          resumeAutoScroll()
+        }
+      }}
+      onFocusCapture={pauseAutoScroll}
+      onBlurCapture={(event) => {
+        if (hasLeftContainer(event.currentTarget, event.relatedTarget)) {
+          resumeAutoScroll()
+        }
+      }}
+    >
       <ScrollReveal variant="fade-up">
         <div className="artwork-strip__header">
           <h2 className="artwork-strip__title font-display">{title}</h2>
+          <div className="artwork-strip__controls">
+            <button
+              type="button"
+              className="artwork-strip__btn filter-pill"
+              aria-label={`Show previous ${title} item`}
+              onClick={() => handleManualScroll(-1)}
+            >
+              ←
+            </button>
+            <button
+              type="button"
+              className="artwork-strip__btn filter-pill"
+              aria-label={`Show next ${title} item`}
+              onClick={() => handleManualScroll(1)}
+            >
+              →
+            </button>
+          </div>
         </div>
       </ScrollReveal>
 
       <ScrollReveal variant="fade-up" delay={120}>
-        <div
-          className="artwork-strip__row"
-          onPointerEnter={pauseAutoScroll}
-          onPointerLeave={(event) => {
-            if (hasLeftContainer(event.currentTarget, event.relatedTarget)) {
-              resumeAutoScroll()
-            }
-          }}
-          onFocusCapture={pauseAutoScroll}
-          onBlurCapture={(event) => {
-            if (hasLeftContainer(event.currentTarget, event.relatedTarget)) {
-              resumeAutoScroll()
-            }
-          }}
-        >
-          <button
-            type="button"
-            className="artwork-strip__btn filter-pill"
-            aria-label={`Show previous ${title} item`}
-            onClick={() => handleManualScroll(-1)}
-          >
-            ←
-          </button>
-
+        <div className="artwork-strip__row">
           <ul
             ref={scrollerRef}
             className="artwork-strip__scroller"
@@ -300,15 +309,6 @@ export default function ArtworkStrip({
               </li>
             ))}
           </ul>
-
-          <button
-            type="button"
-            className="artwork-strip__btn filter-pill"
-            aria-label={`Show next ${title} item`}
-            onClick={() => handleManualScroll(1)}
-          >
-            →
-          </button>
         </div>
       </ScrollReveal>
     </div>

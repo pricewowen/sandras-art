@@ -8,8 +8,8 @@ Sandra's Art is a capstone e-commerce/portfolio site for independent wood-mosaic
 
 | # | File | When to read |
 |---|------|----------------|
-| 1 | [onboarding.md](onboarding.md) | First session — goals, layout, pitfalls |
-| 2 | [best-practices.md](best-practices.md) | Before writing or editing code |
+| 1 | [onboarding.md](onboarding.md) | First session — goals, layout, pitfalls, **frontend typography** |
+| 2 | [best-practices.md](best-practices.md) | Before writing or editing code (includes **px type scale**) |
 | 3 | [architecture.md](architecture.md) | Backend, gateway, or API work |
 | 4 | [implementation-status.md](implementation-status.md) | Before assuming a feature works end-to-end |
 | 5 | [conventions.md](conventions.md) | Before commits or PRs |

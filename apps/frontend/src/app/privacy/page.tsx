@@ -23,7 +23,7 @@ export default function PrivacyPage() {
             collected when you use this website and how it is used.
           </p>
 
-          <h2 className="font-display text-xl">Information we collect</h2>
+          <h2 className="font-display text-3xl">Information we collect</h2>
           <p>
             When you contact the studio by email, phone, or through forms on this site, we receive
             the details you choose to share, such as your name, email address, phone number, and
@@ -35,20 +35,20 @@ export default function PrivacyPage() {
             used to improve the site experience.
           </p>
 
-          <h2 className="font-display text-xl">How we use your information</h2>
+          <h2 className="font-display text-3xl">How we use your information</h2>
           <p>
             Information is used to respond to inquiries, discuss commissions, schedule studio
             visits, and provide updates related to your project. We do not sell your personal
             information.
           </p>
 
-          <h2 className="font-display text-xl">Third-party services</h2>
+          <h2 className="font-display text-3xl">Third-party services</h2>
           <p>
             Links to external services, such as Instagram, are governed by those platforms&apos;
             own privacy policies. Please review their terms when you leave this site.
           </p>
 
-          <h2 className="font-display text-xl">Contact</h2>
+          <h2 className="font-display text-3xl">Contact</h2>
           <p>
             Questions about this policy can be sent to{' '}
             <a href={`mailto:${contactInfo.email}`} className="underline underline-offset-2">
@@ -57,7 +57,7 @@ export default function PrivacyPage() {
             .
           </p>
 
-          <p className="text-sm opacity-80">
+          <p className="text-base opacity-80">
             <Link href="/" className="underline underline-offset-2">
               Back to home
             </Link>
