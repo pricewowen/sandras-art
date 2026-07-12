@@ -28,7 +28,7 @@ Docker init script `database/init/01-create-databases.sql` creates all three dat
 
 | Service | Scripts | Tables |
 |---------|---------|--------|
-| artwork-service | `V1`–`V7` (see service `db/migration/`) | `artworks`, `artwork_images` |
+| artwork-service | `V1`–`V8` (see service `db/migration/`) | `artworks`, `artwork_images` |
 | commission-service | `V1__commission_requests.sql`, `V2__commission_status_and_reply.sql` | `commission_requests` |
 | auth-service | `V1__admin.sql`, `V2__seed_admin.sql` | `admin` |
 

@@ -65,7 +65,7 @@ export default function HomePage() {
       </FeatureRow>
 
       <HomeHero
-        image="/images/portfolio/rings-wall-panel.png"
+        image="https://sandraartdevstorage.blob.core.windows.net/artworks/portfolio.png"
         imageAlt="Rings wood mosaic wall panel"
         subtitle="Made just for you"
         title="Commissions"
@@ -80,7 +80,7 @@ export default function HomePage() {
         band="light"
         subheading="Available now"
         title="Original artworks"
-        image="/images/portfolio/boreal-wall-panel.png"
+        image="https://sandraartdevstorage.blob.core.windows.net/artworks/shop.png"
         imageAlt="Boreal wood mosaic wall panel"
         imageHref="/shop"
         hoverLabel="Shop Pieces"

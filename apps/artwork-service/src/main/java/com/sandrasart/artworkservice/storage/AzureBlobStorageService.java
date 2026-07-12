@@ -6,13 +6,15 @@ import com.azure.storage.blob.BlobServiceClient;
 import com.azure.storage.blob.BlobServiceClientBuilder;
 import com.azure.storage.common.StorageSharedKeyCredential;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.stereotype.Service;
 
 import java.io.InputStream;
 
 @Service
-@ConditionalOnProperty(name = "azure.storage.enabled", havingValue = "true")
+@ConditionalOnExpression(
+        "'${azure.storage.enabled:false}'.equals('true') && T(org.springframework.util.StringUtils).hasText('${azure.storage.account-key:}')"
+)
 public class AzureBlobStorageService implements BlobStorageService {
 
     private final BlobContainerClient containerClient;

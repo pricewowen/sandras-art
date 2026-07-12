@@ -17,7 +17,7 @@ export const staticSearchEntries: StaticSearchEntry[] = [
     subtitle: 'Portfolio pieces and originals available now',
     href: '/shop',
     type: 'Shop',
-    image: '/images/portfolio/boreal-wall-panel.png',
+    image: 'https://sandraartdevstorage.blob.core.windows.net/artworks/portfolio.png',
     keywords:
       'browse shop buy purchase available originals for sale portfolio gallery wall art tables',
   },
@@ -27,7 +27,7 @@ export const staticSearchEntries: StaticSearchEntry[] = [
     subtitle: 'Past studio work',
     href: '/portfolio',
     type: 'Portfolio',
-    image: '/images/portfolio/rings-wall-panel.png',
+    image: 'https://sandraartdevstorage.blob.core.windows.net/artworks/portfolio.png',
     keywords: 'portfolio gallery past work studio archive browse',
   },
   {
@@ -36,7 +36,7 @@ export const staticSearchEntries: StaticSearchEntry[] = [
     subtitle: 'Shop listings',
     href: '/shop',
     type: 'Shop',
-    image: '/images/shop/amber-grove-panel.png',
+    image: 'https://sandraartdevstorage.blob.core.windows.net/artworks/shop.png',
     keywords: 'shop buy purchase available originals for sale browse',
   },
   {

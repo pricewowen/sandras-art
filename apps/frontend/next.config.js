@@ -2,7 +2,11 @@
 const nextConfig = {
   images: {
     remotePatterns: [
-      { protocol: 'https', hostname: '*.blob.core.windows.net' },
+      {
+        protocol: 'https',
+        hostname: 'sandraartdevstorage.blob.core.windows.net',
+        pathname: '/artworks/**',
+      },
     ],
   },
 }

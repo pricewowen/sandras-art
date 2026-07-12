@@ -82,7 +82,7 @@ export default function BrowseDetailView({ artwork }: BrowseDetailViewProps) {
                   </>
                 ) : (
                   <>
-                    <p className="shop-detail-price">{formatPrice(artwork.price)}</p>
+                    <p className="shop-detail-price">Studio archive</p>
                     <p className="shop-detail-price-note">
                       Past work from the studio. Request a similar commission if you love this
                       piece.

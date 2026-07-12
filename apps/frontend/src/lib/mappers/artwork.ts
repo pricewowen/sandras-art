@@ -1,8 +1,9 @@
 import type { Artwork as ApiArtwork } from '@/types'
 import type { Artwork as UiArtwork, ArtworkCategory, ArtworkStatus } from '@/types/artwork'
 
-const PORTFOLIO_PLACEHOLDER = '/images/explore/explore-portfolio.png'
-const SHOP_PLACEHOLDER = '/images/explore/explore-shop.png'
+const PORTFOLIO_PLACEHOLDER =
+  'https://sandraartdevstorage.blob.core.windows.net/artworks/portfolio.png'
+const SHOP_PLACEHOLDER = 'https://sandraartdevstorage.blob.core.windows.net/artworks/shop.png'
 
 function mapCategory(category: ApiArtwork['category']): ArtworkCategory {
   if (category === 'table') return 'Tables'
