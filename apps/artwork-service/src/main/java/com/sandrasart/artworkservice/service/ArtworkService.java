@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.UUID;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 // Service layer for artwork CRUD, pagination, filtering, and Azure Blob image management
 @Service
@@ -34,6 +35,20 @@ public class ArtworkService {
         this.artworkRepository = artworkRepository;
         this.artworkImageRepository = artworkImageRepository;
         this.blobStorageService = blobStorageService;
+    }
+
+    private static final Set<String> ALLOWED_IMAGE_TYPES = Set.of(
+            "image/jpeg", "image/png", "image/webp", "image/gif"
+    );
+
+    private void validateImageType(MultipartFile file) {
+        String contentType = file.getContentType();
+        if (contentType == null || !ALLOWED_IMAGE_TYPES.contains(contentType.toLowerCase())) {
+            throw new InvalidFileTypeException(
+                    "Invalid file type: " + (contentType != null ? contentType : "unknown")
+                            + ". Only JPEG, PNG, WEBP, and GIF images are allowed."
+            );
+        }
     }
 
     // Returns a paginated list of artworks with optional filters; hydrates images for each result
@@ -100,6 +115,7 @@ public class ArtworkService {
         if (request.getImages() != null) {
             for (MultipartFile file : request.getImages()) {
                 if (file == null || file.isEmpty()) continue;
+                validateImageType(file);
 
                 String blobName = UUID.randomUUID() + "-" + file.getOriginalFilename();
                 String url;
@@ -155,6 +171,8 @@ public class ArtworkService {
             List<ArtworkImage> newImages = new ArrayList<>();
             for (MultipartFile file : request.getImages()) {
                 if (file == null || file.isEmpty()) continue;
+                validateImageType(file);
+
                 String blobName = UUID.randomUUID() + "-" + file.getOriginalFilename();
                 String url;
                 try {
