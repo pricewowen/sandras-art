@@ -82,14 +82,14 @@ export default function AdminCommissionsPage() {
                                     : "admin-commission-row--resolved"
                             }`}
                         >
-                            <div>
+                            <div className="admin-commission-row__content">
                                 <p className="admin-portfolio-row__title">
                                     {c.firstName} {c.lastName}
                                 </p>
                                 <p className="admin-portfolio-row__detail">{c.email}</p>
                             </div>
 
-                            <span className={commissionStatusBadgeClass(c.status)}>
+                            <span className={`admin-commission-row__status ${commissionStatusBadgeClass(c.status)}`}>
                                 {commissionStatusLabel(c.status)}
                             </span>
                         </Link>

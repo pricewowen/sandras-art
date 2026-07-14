@@ -42,7 +42,7 @@ type AdminCatalogGalleryProps = {
 
 export default function AdminCatalogGallery({ listing }: AdminCatalogGalleryProps) {
   const mode: CatalogMode = listing === 'shop' ? 'shop' : 'portfolio'
-  const label = listing === 'shop' ? 'listings' : 'works'
+  const label = listing === 'shop' ? 'shop' : 'portfolio'
   const addLabel = listing === 'shop' ? 'Add Listing' : 'Add Work'
   const addHref = `/admin/artworks/new?listing=${listing}`
 

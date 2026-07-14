@@ -12,6 +12,7 @@ import {
   commissionStatusLabel,
   isActiveCommissionStatus,
 } from '@/lib/commissionStatus'
+import { pieceTypeOptions } from '@/lib/validation/commission'
 import type { Commission } from '@/types'
 
 const RECENT_LIMIT = 5
@@ -39,6 +40,14 @@ function formatRequestDate(value?: string): string {
     day: 'numeric',
     year: 'numeric',
   })
+}
+
+function formatPieceTypeLabel(value?: string): string {
+  const raw = value?.trim()
+  if (!raw) return 'Commission inquiry'
+  if (/^other:/i.test(raw)) return raw.replace(/^other:\s*/i, 'Other: ')
+  const match = pieceTypeOptions.find((option) => option.value === raw)
+  return match?.label ?? raw
 }
 
 export default function AdminDashboardPage() {
@@ -236,44 +245,42 @@ export default function AdminDashboardPage() {
               <ul className="admin-dash-requests">
                 {recentRequests.map((request) => {
                   const status = request.status?.trim() || 'New'
-                  const piece = request.pieceType?.trim() || 'Commission inquiry'
+                  const piece = formatPieceTypeLabel(request.pieceType)
                   const details = [request.city, request.budgetRange, request.timeline]
                     .map((value) => value?.trim())
                     .filter((value): value is string => Boolean(value))
+                  const name = `${request.firstName} ${request.lastName}`.trim() || 'Request'
 
                   return (
                     <li key={request.id}>
-                      <article className="admin-dash-request">
+                      <Link
+                        href={`/admin/commissions/${request.id}`}
+                        className="admin-dash-request"
+                        aria-label={`View request from ${name}, ${commissionStatusLabel(status)}`}
+                      >
                         <div className="admin-dash-request__content">
-                          <div className="admin-dash-request__topline">
-                            <p className="admin-dash-request__name">
-                              {request.firstName} {request.lastName}
-                            </p>
-                            <span className={commissionStatusBadgeClass(status)}>
-                              {commissionStatusLabel(status)}
-                            </span>
-                          </div>
+                          <p className="admin-dash-request__name">{name}</p>
                           <p className="admin-dash-request__meta">
                             <span className="admin-dash-request__piece">{piece}</span>
                             {details.map((detail) => (
                               <span key={detail} className="admin-dash-request__detail">
+                                <span className="admin-dash-request__sep" aria-hidden>
+                                  ·
+                                </span>
                                 {detail}
                               </span>
                             ))}
                           </p>
                         </div>
                         <div className="admin-dash-request__aside">
-                          <Link
-                            href={`/admin/commissions/${request.id}`}
-                            className="admin-dash-request__link"
-                          >
-                            View request
-                          </Link>
+                          <span className={commissionStatusBadgeClass(status)}>
+                            {commissionStatusLabel(status)}
+                          </span>
                           <span className="admin-dash-request__time">
                             {formatRequestDate(request.dateCreated)}
                           </span>
                         </div>
-                      </article>
+                      </Link>
                     </li>
                   )
                 })}

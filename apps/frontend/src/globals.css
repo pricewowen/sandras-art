@@ -5028,6 +5028,22 @@
     border-radius: var(--radius-md);
     background: color-mix(in srgb, var(--color-surface-warm) 55%, var(--color-surface));
     color: inherit;
+    text-decoration: none;
+    transition: background-color 0.15s ease;
+  }
+
+  a.admin-dash-request:hover,
+  a.admin-dash-request:focus-visible {
+    background: color-mix(
+      in srgb,
+      var(--color-black) 6%,
+      color-mix(in srgb, var(--color-surface-warm) 55%, var(--color-surface))
+    );
+  }
+
+  a.admin-dash-request:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
   }
 
   .admin-dash-request__content {
@@ -5036,13 +5052,6 @@
     flex: 1;
     flex-direction: column;
     gap: 4px;
-  }
-
-  .admin-dash-request__topline {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 10px;
   }
 
   .admin-dash-request__name {
@@ -5058,7 +5067,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 0 0.65em;
+    gap: 0 0.35em;
     margin: 0;
     min-width: 0;
   }
@@ -5080,12 +5089,16 @@
     opacity: 0.65;
   }
 
+  .admin-dash-request__sep {
+    margin-right: 0.35em;
+  }
+
   .admin-dash-request__aside {
     display: flex;
     flex-shrink: 0;
     flex-direction: column;
     align-items: flex-end;
-    gap: 4px;
+    gap: 8px;
   }
 
   .admin-dash-request__time {
@@ -5096,30 +5109,6 @@
     color: var(--color-text);
     opacity: 0.5;
     white-space: nowrap;
-  }
-
-  /* Same pattern as .browse-empty__action / View all */
-  .admin-dash-request__link {
-    display: inline-flex;
-    min-height: 44px;
-    align-items: center;
-    font-family: var(--font-ui);
-    font-size: var(--font-size-md);
-    font-weight: 600;
-    line-height: 1.35;
-    color: var(--color-link);
-    text-decoration: underline;
-    text-underline-offset: 0.15em;
-  }
-
-  .admin-dash-request__link:hover,
-  .admin-dash-request__link:focus-visible {
-    color: var(--color-link-hover);
-  }
-
-  .admin-dash-request__link:focus-visible {
-    outline: 2px solid var(--color-focus-ring);
-    outline-offset: 2px;
   }
 
   .admin-dash-empty {
@@ -5430,7 +5419,7 @@
   }
 
   /* Commission workflow:
-     New = not viewed yet (yellow)
+     New = untouched inquiry (yellow)
      In progress = actively working (teal)
      Accepted (green) / Closed (gray) */
   .admin-status-badge.admin-status-badge--new {
@@ -5553,16 +5542,26 @@
   }
 
   .admin-commission-row {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(7.5rem, auto);
     align-items: center;
-    justify-content: space-between;
-    gap: 16px;
+    gap: 12px 20px;
     padding: 16px;
     border: 0;
     border-radius: 8px;
     text-decoration: none;
     transition: background-color 0.15s ease;
+  }
+
+  .admin-commission-row__content {
+    min-width: 0;
+  }
+
+  .admin-commission-row__status {
+    justify-self: end;
+    min-width: 7.5rem;
+    justify-content: center;
+    text-align: center;
   }
 
   .admin-commission-row--unresolved {
