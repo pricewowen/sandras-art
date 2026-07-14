@@ -63,7 +63,7 @@ VALUES
     ((SELECT id FROM artworks WHERE title = 'ADMIN TEST 2'), '/images/test_images/test_table_2_3.png'),
 
     -- Artwork 3
-    ((SELECT id FROM artworks WHERE title = 'Admin Test 3'), '/images/test_images/test_table_3.png'),
-    ((SELECT id FROM artworks WHERE title = 'Admin Test 3'), '/images/test_images/test_table_3_2.png'),
-    ((SELECT id FROM artworks WHERE title = 'Admin Test 3'), '/images/test_images/test_table_3_3.png'),
-    ((SELECT id FROM artworks WHERE title = 'Admin Test 3'), '/images/test_images/test_table_3_4.png');
+    ((SELECT id FROM artworks WHERE title = 'ADMIN TEST 3'), '/images/test_images/test_table_3.png'),
+    ((SELECT id FROM artworks WHERE title = 'ADMIN TEST 3'), '/images/test_images/test_table_3_2.png'),
+    ((SELECT id FROM artworks WHERE title = 'ADMIN Test 3'), '/images/test_images/test_table_3_3.png'),
+    ((SELECT id FROM artworks WHERE title = 'ADMIN Test 3'), '/images/test_images/test_table_3_4.png');
