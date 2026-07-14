@@ -49,7 +49,7 @@ type ManageArtworkListProps = {
 
 export default function ManageArtworkList({ listing }: ManageArtworkListProps) {
   const isShop = listing === 'shop'
-  const label = isShop ? 'shop' : 'portfolio'
+  const label = isShop ? 'listings' : 'works'
   const addHref = `/admin/artworks/new?listing=${listing}`
 
   const [catalog, setCatalog] = useState<Artwork[]>([])
@@ -111,7 +111,7 @@ export default function ManageArtworkList({ listing }: ManageArtworkListProps) {
 
       {filteredItems.length === 0 && !error ? (
         <p className="admin-empty">
-          {isShop ? 'No shop pieces found for this filter.' : 'No portfolio pieces found for this filter.'}
+          {isShop ? 'No listings found for this filter.' : 'No works found for this filter.'}
         </p>
       ) : (
         <div className="admin-portfolio-list">

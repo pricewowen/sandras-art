@@ -141,17 +141,17 @@ export default function AdminDashboardPage() {
           acceptedCount > 0
             ? `${acceptedCount} accepted ${acceptedCount === 1 ? 'commission is' : 'commissions are'} still in progress`
             : 'No open orders right now',
-        href: '/admin/commissions',
+        href: '/admin/orders',
         done: acceptedCount === 0,
       },
       {
         id: 'shop-listings',
-        label: 'Update shop listings',
+        label: 'Update listings',
         detail:
           shopCount > 0
             ? 'Check pricing, availability, and mark sold pieces'
-            : 'Add your first piece to the shop',
-        href: shopCount > 0 ? '/admin/shop' : '/admin/artworks/new?listing=shop',
+            : 'Add your first listing',
+        href: shopCount > 0 ? '/admin/listings' : '/admin/artworks/new?listing=shop',
         done: shopCount > 0,
       },
     ]
@@ -208,9 +208,6 @@ export default function AdminDashboardPage() {
                   Newest commission inquiries from your site.
                 </p>
               </div>
-              <Link href="/admin/commissions" className="browse-empty__action">
-                View all
-              </Link>
             </div>
 
             {loading ? (
@@ -289,7 +286,7 @@ export default function AdminDashboardPage() {
               <div>
                 <h2 className="admin-dash-card__title font-display">Manage the studio</h2>
                 <p className="admin-dash-card__lede">
-                  Jump into requests, shop, and portfolio from one place.
+                  Jump into requests, listings, and works from one place.
                 </p>
               </div>
             </div>
@@ -301,22 +298,22 @@ export default function AdminDashboardPage() {
                 Review requests
               </Link>
               <Link
-                href="/admin/shop"
+                href="/admin/listings"
                 className="btn-pill btn-pill--secondary admin-dash-actions__btn"
               >
-                Manage shop
+                Manage listings
               </Link>
               <Link
-                href="/admin/portfolio"
+                href="/admin/works"
                 className="btn-pill btn-pill--secondary admin-dash-actions__btn"
               >
-                Manage portfolio
+                Manage works
               </Link>
               <Link
-                href="/admin/artworks/new"
+                href="/admin/orders"
                 className="btn-pill btn-pill--primary admin-dash-actions__btn"
               >
-                Add piece
+                View orders
               </Link>
             </div>
           </section>
@@ -350,17 +347,17 @@ export default function AdminDashboardPage() {
                   </p>
                 </div>
                 <div className="admin-dash-metric">
-                  <p className="admin-dash-metric__label">Shop listings</p>
+                  <p className="admin-dash-metric__label">Listings in shop</p>
                   <p className="admin-dash-metric__value font-display">
-                    <Link href="/admin/shop" className="admin-dash-metric__link">
+                    <Link href="/admin/listings" className="admin-dash-metric__link">
                       {shopCount}
                     </Link>
                   </p>
                 </div>
                 <div className="admin-dash-metric">
-                  <p className="admin-dash-metric__label">Portfolio listings</p>
+                  <p className="admin-dash-metric__label">Works in portfolio</p>
                   <p className="admin-dash-metric__value font-display">
-                    <Link href="/admin/portfolio" className="admin-dash-metric__link">
+                    <Link href="/admin/works" className="admin-dash-metric__link">
                       {portfolioCount}
                     </Link>
                   </p>
@@ -372,7 +369,7 @@ export default function AdminDashboardPage() {
           <section className="admin-dash-card">
             <h2 className="admin-dash-card__title font-display">Next steps</h2>
             <p className="admin-dash-card__lede">
-              Daily work across requests, orders, and the shop.
+              Daily work across requests, orders, and listings.
             </p>
             {loading ? (
               <ul className="admin-dash-checklist">
@@ -422,18 +419,24 @@ function AdminQuickSiteLinks() {
     <section className="admin-dash-card">
       <div className="admin-dash-card__header">
         <div>
-          <h2 className="admin-dash-card__title font-display">Browse the site</h2>
+          <h2 className="admin-dash-card__title font-display">Customer view</h2>
           <p className="admin-dash-card__lede">
-            Open public pages with the customer menu. Click Admin anytime to return here.
+            Open the public site with the customer menu. Click Admin anytime to return.
           </p>
         </div>
       </div>
-      <div className="admin-dash-actions">
+      <div className="admin-dash-actions admin-dash-actions--grid">
         <Link href="/" className="btn-pill btn-pill--primary admin-dash-actions__btn">
-          View site home
+          Home
         </Link>
         <Link href="/shop" className="btn-pill btn-pill--secondary admin-dash-actions__btn">
-          View shop
+          Shop
+        </Link>
+        <Link href="/portfolio" className="btn-pill btn-pill--secondary admin-dash-actions__btn">
+          Portfolio
+        </Link>
+        <Link href="/commission" className="btn-pill btn-pill--primary admin-dash-actions__btn">
+          Commission
         </Link>
       </div>
     </section>

@@ -10,15 +10,24 @@ const mainNavLinks = [
 /** Header nav excludes Home (logo links home). */
 export const headerNavLinks = mainNavLinks.filter((link) => link.href !== '/')
 
+export type AdminHeaderNavLink = {
+  href: string
+  label: string
+  /** Insert a vertical divider before this item (desktop) / rule (mobile). */
+  dividerBefore?: boolean
+}
+
 /**
- * Admin Shop / Portfolio / Requests — used on /admin routes only.
+ * Admin header: catalog (Listings / Works / Add) then inbox (Requests / Orders).
  * Public pages use the customer nav, even when an admin is signed in.
  */
-export const adminHeaderNavLinks = [
-  { href: '/admin/shop', label: 'Shop' },
-  { href: '/admin/portfolio', label: 'Portfolio' },
-  { href: '/admin/commissions', label: 'Requests' },
-] as const
+export const adminHeaderNavLinks: readonly AdminHeaderNavLink[] = [
+  { href: '/admin/listings', label: 'Listings' },
+  { href: '/admin/works', label: 'Works' },
+  { href: '/admin/artworks/new', label: 'Add Artwork' },
+  { href: '/admin/commissions', label: 'Requests', dividerBefore: true },
+  { href: '/admin/orders', label: 'Orders' },
+]
 
 export const footerExploreLinks = [
   ...mainNavLinks,

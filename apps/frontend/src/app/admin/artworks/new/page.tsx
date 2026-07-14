@@ -5,11 +5,11 @@ type AddArtworkPageProps = {
 }
 
 function backHref(listing?: string): string {
-  return listing === 'shop' ? '/admin/shop' : '/admin/portfolio'
+  return listing === 'shop' ? '/admin/listings' : '/admin/works'
 }
 
 function backLabel(listing?: string): string {
-  return listing === 'shop' ? 'Back to Shop' : 'Back to Portfolio'
+  return listing === 'shop' ? 'Back to Listings' : 'Back to Works'
 }
 
 export default async function AddArtworkPage({ searchParams }: AddArtworkPageProps) {
@@ -22,8 +22,8 @@ export default async function AddArtworkPage({ searchParams }: AddArtworkPagePro
       </Link>
       <h1 className="admin-page-title">Add Piece</h1>
       <p className="admin-empty">
-        The Add Piece form will be implemented in PROJ-143. This route is wired so the + Add
-        button on the Shop and Portfolio lists navigates here.
+        The Add Piece form will be implemented in PROJ-143. This route is wired so Add from the
+        nav and from the Listings and Works lists navigates here.
       </p>
     </div>
   )

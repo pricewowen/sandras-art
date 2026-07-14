@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { useEffect, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useState, type ReactNode } from 'react'
 
 import { useAuthModal } from '@/components/auth/AuthModalContext'
 import HeaderSearch from '@/components/layout/HeaderSearch'
@@ -20,12 +20,40 @@ function isAdminAppPath(pathname: string) {
   return pathname === '/admin' || pathname.startsWith('/admin/')
 }
 
-/** Admin Shop / Portfolio / Requests on /admin*. Customer nav on public pages. */
+/** Admin Listings / Works / Add Artwork | Requests / Orders on /admin*. Customer nav on public pages. */
 function useHeaderNavLinks() {
   const pathname = usePathname()
   const { authenticated, role } = useAuth()
   if (authenticated && isAdminRole(role) && isAdminAppPath(pathname)) return adminHeaderNavLinks
   return headerNavLinks
+}
+
+function NavLinkList({
+  links,
+  pathname,
+  onNavigate,
+}: {
+  links: readonly { href: string; label: string; dividerBefore?: boolean }[]
+  pathname: string
+  onNavigate?: () => void
+}) {
+  return (
+    <>
+      {links.map((link) => (
+        <Fragment key={link.href}>
+          {link.dividerBefore ? (
+            <div className="header-nav-divider" aria-hidden="true" />
+          ) : null}
+          <NavLink
+            href={link.href}
+            label={link.label}
+            active={isActive(pathname, link.href)}
+            onNavigate={onNavigate}
+          />
+        </Fragment>
+      ))}
+    </>
+  )
 }
 
 export default function Header() {
@@ -87,15 +115,11 @@ export default function Header() {
             className="header-mobile-nav lg:hidden"
             aria-label="Main navigation"
           >
-            {navLinks.map((link) => (
-              <NavLink
-                key={link.href}
-                href={link.href}
-                label={link.label}
-                active={isActive(pathname, link.href)}
-                onNavigate={() => setOpen(false)}
-              />
-            ))}
+            <NavLinkList
+              links={navLinks}
+              pathname={pathname}
+              onNavigate={() => setOpen(false)}
+            />
             <HeaderAuthNavLinks onNavigate={() => setOpen(false)} />
             <HeaderMobileSignOut onNavigate={() => setOpen(false)} />
           </nav>
@@ -109,14 +133,7 @@ export default function Header() {
           />
           <div className="header-desktop-end">
             <nav className="header-main-nav" aria-label="Main navigation">
-              {navLinks.map((link) => (
-                <NavLink
-                  key={link.href}
-                  href={link.href}
-                  label={link.label}
-                  active={isActive(pathname, link.href)}
-                />
-              ))}
+              <NavLinkList links={navLinks} pathname={pathname} />
             </nav>
             <div className="header-nav-divider" aria-hidden="true" />
             <HeaderAccountControl />
@@ -323,10 +340,14 @@ function NavIcon({ href }: { href: string }) {
       return <AboutIcon />
     case '/contact':
       return <ContactIcon />
-    case '/admin/shop':
-      return <ShopIcon />
-    case '/admin/portfolio':
-      return <PortfolioIcon />
+    case '/admin/listings':
+      return <InventoryIcon />
+    case '/admin/works':
+      return <GalleryIcon />
+    case '/admin/artworks/new':
+      return <AddIcon />
+    case '/admin/orders':
+      return <OrdersIcon />
     case '/admin/commissions':
       return <RequestsIcon />
     case ADMIN_POST_LOGIN_PATH:
@@ -381,6 +402,46 @@ function PortfolioIcon() {
       <rect x="14" y="3" width="7" height="7" rx="1" />
       <rect x="3" y="14" width="7" height="7" rx="1" />
       <rect x="14" y="14" width="7" height="7" rx="1" />
+    </HeaderIcon>
+  )
+}
+
+/** Admin listings (for sale) — price tag (distinct from customer bag). */
+function InventoryIcon() {
+  return (
+    <HeaderIcon>
+      <path d="M12 2H2v10l9.29 9.29c.39.39 1.02.39 1.41 0l8.59-8.59c.39-.39.39-1.02 0-1.41L12 2Z" />
+      <circle cx="7" cy="7" r="1.5" />
+    </HeaderIcon>
+  )
+}
+
+/** Admin works (portfolio) — framed landscape (distinct from customer grid). */
+function GalleryIcon() {
+  return (
+    <HeaderIcon>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <circle cx="8.5" cy="8.5" r="1.5" />
+      <path d="m21 15-5-5L5 21" />
+    </HeaderIcon>
+  )
+}
+
+function AddIcon() {
+  return (
+    <HeaderIcon>
+      <path d="M12 5v14" />
+      <path d="M5 12h14" />
+    </HeaderIcon>
+  )
+}
+
+function OrdersIcon() {
+  return (
+    <HeaderIcon>
+      <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+      <path d="M3.29 7 12 12l8.71-5" />
+      <path d="M12 22V12" />
     </HeaderIcon>
   )
 }

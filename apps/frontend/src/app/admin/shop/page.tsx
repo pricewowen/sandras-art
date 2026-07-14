@@ -1,10 +1,5 @@
-import ManageArtworkList from '@/components/admin/ManageArtworkList'
+import { redirect } from 'next/navigation'
 
-export default function AdminShopPage() {
-  return (
-    <div>
-      <h1 className="admin-page-title">Shop</h1>
-      <ManageArtworkList listing="shop" />
-    </div>
-  )
+export default function AdminShopRedirectPage() {
+  redirect('/admin/listings')
 }
