@@ -1,15 +1,14 @@
 import type { Metadata } from 'next'
+import ImageWithFallback from '@/components/ui/ImageWithFallback'
+import Link from 'next/link'
 import AboutPersonSchema from '@/components/about/AboutPersonSchema'
-import AboutProcessSection from '@/components/about/AboutProcessSection'
-import FeatureRow from '@/components/home/FeatureRow'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import ScrollReveal from '@/components/ui/ScrollReveal'
-import Link from 'next/link'
 
 export const metadata: Metadata = {
   title: 'About Sandra Armstrong',
   description:
-    'Meet Sandra Armstrong, a Calgary wood mosaic artist. Learn about her studio process, materials, and bespoke wall panels, furniture inlays, and installations across Alberta.',
+    'Meet Sandra Armstrong, a Calgary wood mosaic artist. Artist statement, studio process, materials, and how to commission custom wall panels and installations in Alberta.',
   openGraph: {
     title: 'About Sandra Armstrong | Wood Mosaic Artist in Calgary',
     description:
@@ -18,181 +17,243 @@ export const metadata: Metadata = {
   },
 }
 
-const clientBlocks = [
+const makingStages = [
   {
-    title: 'Homeowners',
-    copy: 'Residential clients seeking one-of-a-kind wall art and furniture accents for living spaces.',
+    title: 'Start with the board',
+    caption:
+      'A blank circular backer waits on the bench. Selected wood slices sit beside it, sorted by grain and tone for this piece.',
+    image: '/images/about/about-progress-01.png',
+    alt: 'Empty circular mosaic board on a workbench with wood slices beside it',
   },
   {
-    title: 'Designers & businesses',
-    copy: 'Interior designers, offices, and hospitality spaces across Calgary and Alberta.',
+    title: 'Fill the field',
+    caption:
+      'The same board, halfway done. Slices are set one by one until the rings lock into a calm, balanced pattern.',
+    image: '/images/about/about-progress-02.png',
+    alt: 'Same circular mosaic board partly filled with wood slices',
   },
   {
-    title: 'Collectors',
-    copy: 'Clients who value natural materials, handcraft, and pieces with a story behind them.',
+    title: 'Seal for the wall',
+    caption:
+      'The same piece, finished. The surface is sanded smooth and sealed so the wood stays protected and readable indoors.',
+    image: '/images/about/about-progress-03.png',
+    alt: 'Same circular mosaic board fully completed and sealed',
   },
 ]
 
-const materials = [
-  { material: 'Walnut', source: 'Local salvage', finish: 'Satin seal' },
-  { material: 'Birch', source: 'Regional suppliers', finish: 'Matte oil' },
-  { material: 'Epoxy', source: 'Low-VOC resin', finish: 'Gloss inlay' },
+const woods = [
+  {
+    name: 'Walnut',
+    note: 'Deep chocolate tones from local salvage, used for contrast and weight in the composition.',
+  },
+  {
+    name: 'Birch and maple',
+    note: 'Lighter rings that open the field and keep large panels from feeling heavy on the wall.',
+  },
+  {
+    name: 'Epoxy',
+    note: 'Low-VOC resin for rivers and inlays where the mosaic needs a clear, durable seam.',
+  },
 ]
 
 export default function AboutPage() {
-  const lightBand = homeSectionAttrs('light').className
-  const darkBand = homeSectionAttrs('dark').className
+  const light = homeSectionAttrs('light').className
+  const dark = homeSectionAttrs('dark').className
 
   return (
-    <div>
+    <div className="about-page">
       <AboutPersonSchema />
 
-      <FeatureRow
-        band="light"
-        subheading="About"
-        titleAs="h1"
-        title="Sandra Armstrong"
-        image="/images/studio/artist-workbench.png"
-        imageAlt="Sandra Armstrong working with wood mosaic pieces in her Calgary studio"
-        imageHref="/portfolio"
-        hoverLabel="View portfolio"
-        href="/commission"
-        ctaLabel="Request a commission"
-        imagePosition="right"
-      >
-        <p>
-          I&apos;m a Calgary wood mosaic artist. I create wall panels, furniture inlays, and custom
-          installations from tree-ring cross-sections, each shaped by hand in my studio.
-        </p>
-        <p>
-          My work celebrates growth, texture, and the warmth of natural wood, using salvaged and
-          sustainably sourced materials arranged into patterns that honour the tree&apos;s story.
-        </p>
-      </FeatureRow>
-
-      <AboutProcessSection />
-
-      <section
-        className={lightBand}
-        aria-labelledby="about-audience-heading"
-      >
-        <div className="container-page">
-          <ScrollReveal variant="fade-up">
-            <header className="about-section-header">
-              <p className="subheading">Collaborations</p>
-              <h2 id="about-audience-heading" className="about-section-header__title font-display">
-                Who I work with
-              </h2>
-              <p className="about-section-header__lede">
-                Bespoke wood mosaic work for clients across Calgary and Alberta, from private
-                homes to commercial spaces.
-              </p>
-            </header>
-          </ScrollReveal>
-
-          <ul className="about-audience-grid">
-            {clientBlocks.map((block, index) => (
-              <li key={block.title}>
-                <ScrollReveal variant="fade-up" delay={index * 80} once>
-                  <article className="about-audience-card">
-                    <h3 className="about-audience-card__title font-display">{block.title}</h3>
-                    <p className="about-audience-card__copy">{block.copy}</p>
-                  </article>
-                </ScrollReveal>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      <section
-        className={darkBand}
-        aria-labelledby="about-materials-heading"
-      >
-        <div className="container-page">
-          <ScrollReveal variant="fade-up">
-            <header className="about-section-header">
-              <p className="subheading">Sourcing</p>
-              <h2 id="about-materials-heading" className="about-section-header__title font-display">
-                Materials &amp; finishes
-              </h2>
-              <p className="about-section-header__lede">
-                Salvaged and sustainably sourced wood, finished for durability and indoor display.
-              </p>
-            </header>
-          </ScrollReveal>
-
-          <ScrollReveal variant="fade-up" delay={100}>
-            <div className="about-materials-table-wrap hidden md:block">
-              <table className="about-materials-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Material</th>
-                    <th scope="col">Source</th>
-                    <th scope="col">Finish</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {materials.map((row) => (
-                    <tr key={row.material}>
-                      <td>{row.material}</td>
-                      <td>{row.source}</td>
-                      <td>{row.finish}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+      <section className={`${light} about-meet`} aria-labelledby="about-meet-heading">
+        <div className="container-page about-meet__grid">
+          <ScrollReveal variant="slide-left" className="about-meet__media-reveal">
+            <div className="about-meet__media">
+              <ImageWithFallback
+                src="/images/about/about-meet.png"
+                alt="Sandra Armstrong beside a wood mosaic panel in her Calgary studio"
+                fill
+                priority
+                className="object-cover"
+                sizes="(min-width: 900px) 52vw, 100vw"
+              />
             </div>
-
-            <ul className="about-materials-cards md:hidden">
-              {materials.map((row) => (
-                <li key={row.material}>
-                  <article className="about-materials-card">
-                    <h3 className="about-materials-card__title font-display">{row.material}</h3>
-                    <dl className="about-materials-card__details">
-                      <div>
-                        <dt>Source</dt>
-                        <dd>{row.source}</dd>
-                      </div>
-                      <div>
-                        <dt>Finish</dt>
-                        <dd>{row.finish}</dd>
-                      </div>
-                    </dl>
-                  </article>
-                </li>
-              ))}
-            </ul>
           </ScrollReveal>
-        </div>
-      </section>
 
-      <section className={lightBand} aria-labelledby="about-cta-heading">
-        <div className="container-page">
-          <ScrollReveal variant="fade-up">
-            <div className="about-cta__inner">
-              <p className="subheading">Get in touch</p>
-              <h2 id="about-cta-heading" className="about-cta__title font-display">
-                Start a conversation
-              </h2>
-              <p className="about-cta__lede">
-                Explore the shop or discuss a custom commission. Studio visits in Calgary are
-                welcome by appointment.
+          <ScrollReveal variant="slide-right" delay={100}>
+            <div className="about-meet__copy">
+              <p className="subheading">Sandra Armstrong</p>
+              <h1 id="about-meet-heading" className="about-meet__title font-display">
+                About me
+              </h1>
+              <p className="about-meet__lead">
+                I make one-of-a-kind wall panels, furniture inlays, and custom installations from
+                tree-ring cross-sections. Each piece is built by hand in my studio.
               </p>
-              <div className="about-cta__actions">
+              <p className="about-meet__body">
+                Collectors and designers come here to understand the person behind the work: where
+                the wood comes from, how a mosaic is made, and what it feels like to commission a
+                piece for a real room.
+              </p>
+              <div className="about-meet__actions">
+                <Link
+                  href="/commission"
+                  className="btn-pill btn-pill--primary feature-row__cta-btn"
+                >
+                  Request a commission
+                </Link>
                 <Link
                   href="/portfolio"
-                  className="btn-pill btn-pill--primary field-control"
+                  className="btn-pill btn-pill--secondary feature-row__cta-btn"
                 >
                   View portfolio
                 </Link>
+              </div>
+            </div>
+          </ScrollReveal>
+        </div>
+      </section>
+
+      <section className={`${dark} about-statement`} aria-labelledby="about-statement-heading">
+        <div className="container-page about-statement__grid">
+          <ScrollReveal variant="fade-up">
+            <div className="about-statement__copy">
+              <p className="subheading">Artist statement</p>
+              <h2 id="about-statement-heading" className="about-statement__title font-display">
+                Every ring was a year. I build with that time.
+              </h2>
+              <p className="about-statement__body">
+                Salvaged and sustainably sourced hardwood becomes the canvas. I arrange the slices so
+                growth lines move across the panel like a quiet landscape: warm, tactile, and rooted
+                in the tree that made them.
+              </p>
+              <p className="about-statement__body">
+                I want people to slow down when they stand in front of a piece: to see not just a
+                pattern, but a material with memory. That patience is the work.
+              </p>
+            </div>
+          </ScrollReveal>
+
+          <ScrollReveal variant="fade-up" delay={120} className="about-statement__media-reveal">
+            <div className="about-statement__media">
+              <ImageWithFallback
+                src="/images/about/about-rings.png"
+                alt="Close-up of tree-ring growth lines in a wood mosaic"
+                fill
+                className="object-cover"
+                sizes="(min-width: 900px) 42vw, 100vw"
+              />
+            </div>
+          </ScrollReveal>
+        </div>
+      </section>
+
+      <section className={`${light} about-making`} aria-labelledby="about-making-heading">
+        <div className="container-page">
+          <ScrollReveal variant="fade-up">
+            <header className="about-block-header">
+              <p className="subheading">Studio practice</p>
+              <h2 id="about-making-heading" className="about-block-header__title font-display">
+                How a piece is made
+              </h2>
+            </header>
+          </ScrollReveal>
+
+          <ol className="about-making__steps">
+            {makingStages.map((stage, index) => (
+              <li key={stage.title} className="about-making__step">
+                <ScrollReveal variant="fade-up" delay={index * 80} once>
+                  <div className="about-making__step-media">
+                    <ImageWithFallback
+                      src={stage.image}
+                      alt={stage.alt}
+                      fill
+                      className="object-cover"
+                      sizes="(min-width: 900px) 30vw, 100vw"
+                    />
+                  </div>
+                  <p className="about-making__step-index">Step {index + 1}</p>
+                  <h3 className="about-making__step-title font-display">{stage.title}</h3>
+                  <p className="about-making__step-copy">{stage.caption}</p>
+                </ScrollReveal>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section className={`${dark} about-woods`} aria-labelledby="about-woods-heading">
+        <div className="container-page about-woods__grid">
+          <ScrollReveal variant="slide-left" className="about-woods__media-reveal">
+            <div className="about-woods__media">
+              <ImageWithFallback
+                src="/images/about/about-materials-studio.png"
+                alt="Hardwood boards and sorted tree-ring wood slices on studio shelves"
+                fill
+                className="object-cover"
+                sizes="(min-width: 900px) 48vw, 100vw"
+              />
+            </div>
+          </ScrollReveal>
+
+          <ScrollReveal variant="slide-right" delay={100}>
+            <div className="about-woods__copy">
+              <p className="subheading">Sourcing</p>
+              <h2 id="about-woods-heading" className="about-woods__title font-display">
+                Materials with a source
+              </h2>
+              <p className="about-woods__lede">
+                Grain leads the design. Finishes stay quiet so the wood and the story inside it
+                stay the focus.
+              </p>
+              <ul className="about-woods__list">
+                {woods.map((wood) => (
+                  <li key={wood.name} className="about-woods__item">
+                    <h3 className="about-woods__name font-display">{wood.name}</h3>
+                    <p className="about-woods__note">{wood.note}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </ScrollReveal>
+        </div>
+      </section>
+
+      <section className={`${light} about-invite`} aria-labelledby="about-invite-heading">
+        <div className="container-page about-invite__grid">
+          <ScrollReveal variant="fade-up">
+            <div className="about-invite__copy">
+              <p className="subheading">Work with me</p>
+              <h2 id="about-invite-heading" className="about-invite__title font-display">
+                Bring a mosaic into your space
+              </h2>
+              <p className="about-invite__lede">
+                Share a size, a wood preference, and the feeling you want on the wall. I work with
+                homeowners, designers, and collectors across Calgary and Alberta. Studio visits are
+                welcome by appointment.
+              </p>
+              <div className="about-invite__actions">
                 <Link
-                  href="/shop"
-                  className="btn-pill btn-pill--secondary field-control"
+                  href="/commission"
+                  className="btn-pill btn-pill--primary feature-row__cta-btn"
                 >
+                  Request a commission
+                </Link>
+                <Link href="/shop" className="btn-pill btn-pill--secondary feature-row__cta-btn">
                   Shop originals
                 </Link>
               </div>
+            </div>
+          </ScrollReveal>
+
+          <ScrollReveal variant="fade-up" delay={120} className="about-invite__media-reveal">
+            <div className="about-invite__media">
+              <ImageWithFallback
+                src="/images/about/about-invite.png"
+                alt="Circular wood mosaic panel hanging in a warm living room"
+                fill
+                className="object-cover"
+                sizes="(min-width: 900px) 50vw, 100vw"
+              />
             </div>
           </ScrollReveal>
         </div>

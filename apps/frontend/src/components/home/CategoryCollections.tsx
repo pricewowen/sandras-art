@@ -1,4 +1,4 @@
-import Image from 'next/image'
+import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import Link from 'next/link'
 import MediaHoverExplore from '@/components/ui/MediaHoverExplore'
 import type { HomeBand } from '@/components/home/homeBand'
@@ -18,7 +18,7 @@ const collections = [
   {
     title: 'Shop',
     eyebrow: 'Ready to purchase',
-    description: 'Available originals',
+    description: 'Studio originals',
     hoverLabel: 'Shop Pieces',
     href: '/shop',
     image: '/images/explore/explore-shop.png',
@@ -53,13 +53,12 @@ export default function CategoryCollections({ band }: { band: HomeBand }) {
               <ScrollReveal variant="fade-up" delay={index * 120}>
                 <Link href={item.href} className="collection-item">
                   <div className="collection-item__image media-hover">
-                    <Image
+                    <ImageWithFallback
                       src={item.image}
                       alt={item.alt}
                       fill
                       className="object-cover"
                       sizes="(min-width: 769px) 33vw, 50vw"
-                      unoptimized
                     />
                     <MediaHoverExplore label={item.hoverLabel} />
                   </div>

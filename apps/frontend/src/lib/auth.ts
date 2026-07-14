@@ -18,7 +18,7 @@ function notifyAuthChange() {
   }
 }
 
-export function parseJwtPayload(token: string): Record<string, unknown> | null {
+function parseJwtPayload(token: string): Record<string, unknown> | null {
   try {
     const payload = token.split('.')[1]
     if (!payload) return null

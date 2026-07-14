@@ -1,4 +1,4 @@
-import Image from 'next/image'
+import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import InstagramCarousel from '@/components/home/InstagramCarousel'
 import InstagramVideo from '@/components/home/InstagramVideo'
 import InstagramIcon from '@/components/ui/InstagramIcon'
@@ -22,7 +22,7 @@ function InstagramPostMedia({ post }: { post: (typeof instagramPosts)[number] })
   }
 
   return (
-    <Image
+    <ImageWithFallback
       src={post.image}
       alt={post.alt}
       fill
@@ -83,7 +83,7 @@ export default function InstagramFeed({ band }: { band: HomeBand }) {
                     <span className="instafeed-card__shade" aria-hidden="true" />
                     <span className="instafeed-card__footer">
                       <span className="instafeed-card__profile">
-                        <Image
+                        <ImageWithFallback
                           src="/images/brand/instagram-avatar.png"
                           alt=""
                           width={40}

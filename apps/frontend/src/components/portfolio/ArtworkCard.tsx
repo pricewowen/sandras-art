@@ -1,6 +1,6 @@
-import Image from 'next/image'
 import Link from 'next/link'
 import ArtworkListingMeta from '@/components/artwork/ArtworkListingMeta'
+import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import MediaHoverExplore from '@/components/ui/MediaHoverExplore'
 import { formatCreatedDate } from '@/lib/browse/browseQuery'
 import { formatPrice } from '@/lib/formatPrice'
@@ -9,10 +9,6 @@ import type { Artwork } from '@/types/artwork'
 interface ArtworkCardProps {
   artwork: Artwork
   detailPath?: string
-}
-
-function isLocalImage(src: string) {
-  return src.startsWith('/')
 }
 
 export default function ArtworkCard({ artwork, detailPath }: ArtworkCardProps) {
@@ -34,13 +30,12 @@ export default function ArtworkCard({ artwork, detailPath }: ArtworkCardProps) {
             <span className="grid-product__tag grid-product__tag--sold-out">Sold out</span>
           ) : null}
           <div className="relative aspect-square">
-            <Image
+            <ImageWithFallback
               src={imageSrc}
               alt={`${artwork.title}, ${artwork.medium}`}
               fill
               className="grid-product__image object-cover"
               sizes="(min-width: 1100px) 28vw, (min-width: 769px) 40vw, 50vw"
-              unoptimized={isLocalImage(imageSrc)}
             />
           </div>
           {!isSold ? <MediaHoverExplore label={hoverLabel} /> : null}

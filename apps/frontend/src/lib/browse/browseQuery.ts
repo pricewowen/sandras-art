@@ -219,7 +219,7 @@ export function catalogHref(
   return `${catalogBasePath(mode)}${browseQueryStringFromFilters(filters, mode)}`
 }
 
-export function normalizeBrowseQueryString(query: string, mode: CatalogMode = 'shop'): string {
+function normalizeBrowseQueryString(query: string, mode: CatalogMode = 'shop'): string {
   const raw = query.startsWith('?') ? query.slice(1) : query
   return browseQueryStringFromFilters(
     filtersFromBrowseSearchParams(new URLSearchParams(raw), mode),

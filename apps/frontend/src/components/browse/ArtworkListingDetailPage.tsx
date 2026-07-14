@@ -17,7 +17,6 @@ export default async function ArtworkListingDetailPage({
   const isShop = listing === 'shop'
   const backHref = isShop ? '/shop' : '/portfolio'
   const backLabel = isShop ? 'Back to Shop' : 'Back to Portfolio'
-  const catalogName = isShop ? 'Shop' : 'Portfolio'
 
   let apiArtwork
 
@@ -26,8 +25,8 @@ export default async function ArtworkListingDetailPage({
   } catch {
     return (
       <ArtworkNotFound
-        title="Couldn't load piece"
-        message={`Check that the API is running, then try again from ${catalogName}.`}
+        title="This piece isn't available"
+        message="Something went wrong while loading this piece. Please try again, or browse the collection for other work."
         backHref={backHref}
         backLabel={backLabel}
       />
@@ -37,8 +36,8 @@ export default async function ArtworkListingDetailPage({
   if (!apiArtwork) {
     return (
       <ArtworkNotFound
-        title="Piece not found"
-        message="This piece may have been removed or the link is incorrect."
+        title="We can't find that piece"
+        message="It may have been sold, archived, or the link is incorrect. Browse the collection to keep exploring."
         backHref={backHref}
         backLabel={backLabel}
       />

@@ -12,7 +12,7 @@ export default function ShopPage() {
       <div className="container-page">
         <ScrollReveal variant="fade-up">
           <header className="page-intro">
-            <p className="subheading">Available now</p>
+            <p className="subheading">Studio shop</p>
             <h1 className="page-intro__title font-display">Shop</h1>
             <p className="page-intro__lede">
               Original pieces ready to buy from the studio.

@@ -78,7 +78,7 @@ export default function HomePage() {
 
       <FeatureRow
         band="dark"
-        subheading="Available now"
+        subheading="Studio shop"
         title="Original artworks"
         image="https://sandraartdevstorage.blob.core.windows.net/artworks/shop.png"
         imageAlt="Boreal wood mosaic wall panel"

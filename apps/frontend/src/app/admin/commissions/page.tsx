@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { getCommissions } from "@/lib/api";
@@ -13,30 +13,34 @@ export default function AdminCommissionsPage() {
     const [commissions, setCommissions] = useState<Commission[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [retryCount, setRetryCount] = useState(0);
 
-    useEffect(() => {
+    const loadCommissions = useCallback(async () => {
         const token = getJwtToken();
         if (!token) return;
 
-        async function fetchCommissions() {
-            try {
-                const response = await getCommissions(token!);
-                setCommissions(response.data ?? []);
-            } catch (err) {
-                if (err instanceof Error && err.message === "Unauthorized") {
-                    clearJwtToken();
-                    router.replace("/sign-in");
-                    return;
-                }
-                setError("Unable to load commission requests.");
-                setCommissions([]);
-            } finally {
-                setLoading(false);
-            }
-        }
+        setLoading(true);
+        setError("");
 
-        fetchCommissions();
+        try {
+            const response = await getCommissions(token);
+            setCommissions(response.data ?? []);
+        } catch (err) {
+            if (err instanceof Error && err.message === "Unauthorized") {
+                clearJwtToken();
+                router.replace("/sign-in");
+                return;
+            }
+            setError("We couldn't load commission requests right now. Please try again.");
+            setCommissions([]);
+        } finally {
+            setLoading(false);
+        }
     }, [router]);
+
+    useEffect(() => {
+        void loadCommissions();
+    }, [loadCommissions, retryCount]);
 
     if (loading) {
         return <p className="admin-empty">Loading...</p>;
@@ -48,7 +52,18 @@ export default function AdminCommissionsPage() {
                 Commission Requests
             </h1>
 
-            {error && <p className="admin-error">{error}</p>}
+            {error ? (
+                <div className="admin-error-block" role="alert">
+                    <p className="admin-notice">{error}</p>
+                    <button
+                        type="button"
+                        className="browse-empty__action"
+                        onClick={() => setRetryCount((count) => count + 1)}
+                    >
+                        Try again
+                    </button>
+                </div>
+            ) : null}
 
             <div className="admin-portfolio-list">
                 {commissions.map((c) => (

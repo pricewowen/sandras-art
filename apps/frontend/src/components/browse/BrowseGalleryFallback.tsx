@@ -4,7 +4,7 @@ export default function BrowseGalleryFallback() {
       <div className="browse-sidebar" aria-hidden>
         <div className="skeleton h-64 w-full rounded-md" />
       </div>
-      <ul className="product-grid product-grid--uniform browse-grid-wrap">
+      <ul className="product-grid browse-grid-wrap">
         {[1, 2, 3, 4].map((key) => (
           <li key={key}>
             <div className="card-border overflow-hidden">

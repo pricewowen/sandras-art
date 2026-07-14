@@ -24,6 +24,16 @@ const CATEGORY_PARAM: Record<string, string> = {
   'Tables': 'table',
 }
 
+async function apiFetch(input: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(input, init)
+  } catch {
+    // Convert hard network failures into a normal HTTP response so Next.js
+    // does not treat a down backend as an unhandled runtime error overlay.
+    return new Response(null, { status: 503, statusText: 'Service Unavailable' })
+  }
+}
+
 export async function getArtworks(
   category?: string,
   page: number = 0,
@@ -49,7 +59,7 @@ export async function getArtworks(
   params.append('page', page.toString())
   params.append('size', size.toString())
 
-  const res = await fetch(`${BASE}/artworks?${params.toString()}`, {
+  const res = await apiFetch(`${BASE}/artworks?${params.toString()}`, {
     cache: 'no-store',
     credentials: 'omit',
     mode: 'cors',
@@ -61,7 +71,7 @@ export async function getArtworks(
 }
 
 export async function getArtworkById(id: string): Promise<Artwork | null> {
-  const res = await fetch(`${BASE}/artworks/${encodeURIComponent(id)}`, {
+  const res = await apiFetch(`${BASE}/artworks/${encodeURIComponent(id)}`, {
     cache: 'no-store',
     credentials: 'omit',
     mode: 'cors',
@@ -75,7 +85,7 @@ export async function getArtworkById(id: string): Promise<Artwork | null> {
 }
 
 export async function submitCommission(data: CommissionRequest) {
-  const res = await fetch(`${BASE}/commissions`, {
+  const res = await apiFetch(`${BASE}/commissions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
@@ -90,7 +100,7 @@ export async function login(
   email: string,
   password: string
 ): Promise<ApiResponse<LoginResponse>> {
-  const res = await fetch(`${BASE}/auth/login`, {
+  const res = await apiFetch(`${BASE}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password }),
@@ -104,7 +114,7 @@ export async function login(
 export async function getCommissions(
   token: string
 ): Promise<ApiResponse<Commission[]>> {
-  const res = await fetch(`${BASE}/commissions`, {
+  const res = await apiFetch(`${BASE}/commissions`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
     credentials: 'omit',

@@ -10,7 +10,7 @@ import {
   isAdminRole,
 } from '@/lib/auth'
 
-export type AdminAuthStatus = 'loading' | 'authenticated' | 'unauthenticated' | 'forbidden'
+type AdminAuthStatus = 'loading' | 'authenticated' | 'unauthenticated' | 'forbidden'
 
 /** Requires admin JWT. Guests → `/sign-in`; customers → `/account`. */
 export function useRequireAdmin(): AdminAuthStatus {

@@ -1,6 +1,6 @@
 'use client'
 
-import Image from 'next/image'
+import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { InstagramImageSlide } from '@/lib/data/instagramPosts'
 
@@ -65,7 +65,7 @@ export default function InstagramCarousel({ slides }: InstagramCarouselProps) {
         >
           {slides.map((slide) => (
             <div key={slide.src} className="instafeed-carousel__slide">
-              <Image
+              <ImageWithFallback
                 src={slide.src}
                 alt={slide.alt}
                 fill

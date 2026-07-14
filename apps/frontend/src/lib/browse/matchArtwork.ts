@@ -55,7 +55,7 @@ function matchesDimensionFilter(artwork: Artwork, filters: BrowseFilters): boole
   return Math.max(...sides) <= limit + 0.01
 }
 
-export function artworkMatchesBrowseFilters(
+function artworkMatchesBrowseFilters(
   artwork: Artwork,
   filters: BrowseFilters,
   mode: CatalogMode,

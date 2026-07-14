@@ -1,10 +1,10 @@
 'use client'
 
-import Image from 'next/image'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { Button } from '@/components/ui/Button'
+import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import { Select } from '@/components/ui/Select'
 import { getArtworks } from '@/lib/api'
 import { mapArtworksToUi } from '@/lib/mappers/artwork'
@@ -56,7 +56,7 @@ export default function ManagePortfolioList() {
       const items = await fetchAllArtworks()
       setCatalog(items)
     } catch {
-      setError('Unable to load portfolio artworks.')
+      setError("We couldn't load portfolio artworks right now. Please try again.")
       setCatalog([])
     } finally {
       setLoading(false)
@@ -91,7 +91,14 @@ export default function ManagePortfolioList() {
         <Button href="/admin/artworks/new">+ Add</Button>
       </div>
 
-      {error ? <p className="admin-error">{error}</p> : null}
+      {error ? (
+        <div className="admin-error-block" role="alert">
+          <p className="admin-notice">{error}</p>
+          <button type="button" className="browse-empty__action" onClick={() => void loadArtworks()}>
+            Try again
+          </button>
+        </div>
+      ) : null}
 
       {filteredItems.length === 0 && !error ? (
         <p className="admin-empty">No artworks found for this filter.</p>
@@ -99,13 +106,12 @@ export default function ManagePortfolioList() {
         <div className="admin-portfolio-list">
           {filteredItems.map((artwork) => (
             <article key={artwork.id} className="admin-portfolio-row">
-              <Image
+              <ImageWithFallback
                 src={artwork.image}
                 alt=""
                 width={64}
                 height={64}
                 className="admin-portfolio-row__thumb"
-                unoptimized
               />
               <div>
                 <h2 className="admin-portfolio-row__title">{artwork.title}</h2>

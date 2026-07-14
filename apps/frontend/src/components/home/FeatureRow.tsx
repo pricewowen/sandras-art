@@ -1,4 +1,4 @@
-import Image from 'next/image'
+import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import Link from 'next/link'
 import MediaHoverExplore from '@/components/ui/MediaHoverExplore'
 import type { HomeBand } from '@/components/home/homeBand'
@@ -40,7 +40,7 @@ export default function FeatureRow({
         {imageHref ? (
           <Link href={imageHref} className="block">
             <div className="media-hover relative aspect-square w-full">
-              <Image
+              <ImageWithFallback
                 src={image}
                 alt={imageAlt}
                 fill
@@ -52,7 +52,7 @@ export default function FeatureRow({
           </Link>
         ) : (
           <div className="relative aspect-square w-full overflow-hidden">
-            <Image
+            <ImageWithFallback
               src={image}
               alt={imageAlt}
               fill

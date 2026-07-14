@@ -2,9 +2,9 @@
 
 import SearchHighlight from '@/components/search/SearchHighlight'
 import SearchResultRow from '@/components/search/SearchResultRow'
+import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import { browseHrefFromQuery } from '@/lib/browse/browseQuery'
 import type { SearchResults } from '@/lib/search/types'
-import Image from 'next/image'
 import Link from 'next/link'
 
 interface SearchPreviewDropdownProps {
@@ -59,19 +59,14 @@ export default function SearchPreviewDropdown({
                   onClick={handleSelect}
                 >
                   <span className="header-search__result-thumb">
-                    {result.image ? (
-                      <Image
-                        src={result.image}
-                        alt=""
-                        width={40}
-                        height={40}
-                        className="header-search__result-image"
-                        aria-hidden
-                        unoptimized={result.image.startsWith('/')}
-                      />
-                    ) : (
-                      <span className="header-search__result-placeholder" aria-hidden />
-                    )}
+                    <ImageWithFallback
+                      src={result.image}
+                      alt=""
+                      width={40}
+                      height={40}
+                      className="header-search__result-image"
+                      aria-hidden
+                    />
                   </span>
                   <span className="header-search__result-copy">
                     <SearchResultRow result={result} query={trimmed} />

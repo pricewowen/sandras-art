@@ -1,6 +1,7 @@
 'use client'
 
-import Image from 'next/image'
+import ImageWithFallback from '@/components/ui/ImageWithFallback'
+import { MISSING_ARTWORK_SRC } from '@/lib/media/placeholders'
 import {
   useCallback,
   useEffect,
@@ -26,7 +27,7 @@ export default function ArtworkImageGallery({ images, alt }: ArtworkImageGallery
   const [canDesktopZoom, setCanDesktopZoom] = useState(false)
   const stageRef = useRef<HTMLDivElement>(null)
 
-  const galleryImages = images.length > 0 ? images : []
+  const galleryImages = images.length > 0 ? images : [MISSING_ARTWORK_SRC]
   const activeImage = galleryImages[activeIndex] ?? galleryImages[0]
   const hasMultiple = galleryImages.length > 1
   const thumbSlots = Array.from({ length: THUMB_SLOTS }, (_, index) => galleryImages[index] ?? null)
@@ -82,7 +83,10 @@ export default function ArtworkImageGallery({ images, alt }: ArtworkImageGallery
     setActiveIndex(index)
   }
 
-  if (!activeImage) return null
+  if (!activeImage) {
+    // Defensive: galleryImages always includes a placeholder when empty.
+    return null
+  }
 
   return (
     <div className="browse-gallery browse-gallery--multi">
@@ -100,13 +104,12 @@ export default function ArtworkImageGallery({ images, alt }: ArtworkImageGallery
                 onClick={() => setActiveIndex(index)}
                 onKeyDown={(event) => handleThumbKeyDown(event, index)}
               >
-                <Image
+                <ImageWithFallback
                   src={src}
                   alt=""
                   fill
                   className="object-cover"
                   sizes="72px"
-                  unoptimized={src.startsWith('/')}
                 />
               </button>
             ) : (
@@ -143,7 +146,7 @@ export default function ArtworkImageGallery({ images, alt }: ArtworkImageGallery
       >
         <div className="browse-gallery__frame">
           <div className="browse-gallery__image">
-            <Image
+            <ImageWithFallback
               src={activeImage}
               alt={alt}
               fill
@@ -157,7 +160,6 @@ export default function ArtworkImageGallery({ images, alt }: ArtworkImageGallery
                   : undefined
               }
               priority
-              unoptimized={activeImage.startsWith('/')}
               sizes="(max-width: 960px) 100vw, 55vw"
               draggable={false}
             />

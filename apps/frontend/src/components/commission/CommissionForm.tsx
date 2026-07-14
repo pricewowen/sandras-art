@@ -813,7 +813,7 @@ export default function CommissionForm() {
       setSuccess(true)
     } catch {
       setSubmitError(
-        "Couldn't submit your request. Check that the API is running and try again.",
+        "We couldn't send your request right now. Please try again in a moment.",
       )
     } finally {
       setLoading(false)

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
+import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import Link from 'next/link'
-import HomeHero from '@/components/home/HomeHero'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import ScrollReveal from '@/components/ui/ScrollReveal'
 import { contactInfo } from '@/lib/data/contact'
@@ -11,289 +11,226 @@ export const metadata: Metadata = {
     'Contact Sandra Armstrong in Calgary for commissions, shop questions, studio visits by appointment, and press inquiries.',
 }
 
-const channels = [
+const contactWays = [
   {
-    label: 'Email',
+    title: 'Email',
     value: contactInfo.email,
     href: `mailto:${contactInfo.email}`,
   },
   {
-    label: 'Phone',
+    title: 'Phone',
     value: contactInfo.phoneDisplay,
     href: `tel:${contactInfo.phone}`,
   },
   {
-    label: 'Instagram',
+    title: 'Instagram',
     value: contactInfo.instagramHandle,
     href: contactInfo.instagramUrl,
     external: true,
   },
 ] as const
 
-const messageTips = [
+const visitDetails = [
   {
-    title: 'What you need',
-    copy: 'Say whether this is about a commission, a shop piece, or a studio visit in the first line.',
+    name: 'Studio address',
+    note: contactInfo.location,
   },
   {
-    title: 'Size & place',
-    copy: 'Rough dimensions and where the piece will live help me advise on materials and mounting.',
+    name: 'Hours',
+    note: contactInfo.hours,
   },
   {
-    title: 'Timeline',
-    copy: 'Share a target date or season. Custom work often needs lead time beyond a few weeks.',
+    name: 'How to book',
+    note: 'Email or call with a few preferred dates during studio hours. I will confirm and send visit details.',
   },
   {
-    title: 'Budget range',
-    copy: 'A range is enough. It keeps the first reply useful and avoids back-and-forth guessing.',
+    name: 'What to expect',
+    note: 'About 45 to 60 minutes for materials, finished work, and project questions. Street parking is usually available nearby on 9 Ave SE.',
   },
 ]
 
 const faqs = [
   {
-    question: 'What payment methods do you accept?',
-    answer:
-      'I accept Helcim only. Shop orders are paid through Helcim at checkout. Commission payments are also processed through Helcim once the project is approved.',
+    name: 'What payment methods do you accept?',
+    note: 'Helcim only. Shop orders are paid at checkout. Commission payments go through Helcim after I approve the project details.',
   },
   {
-    question: 'When do I pay for a commission?',
-    answer:
-      'Payment is due after I review and approve your commission details. Once approved, you pay through Helcim to confirm the project and begin studio work.',
+    name: 'When do I pay for a commission?',
+    note: 'Payment is due after I review and approve your commission details. That confirms the project and studio work can begin.',
   },
   {
-    question: 'How long do commissions usually take?',
-    answer:
-      'Most commissions take several weeks from approval to completion. Exact timing depends on the size of the piece, the materials involved, and how full the studio schedule is.',
+    name: 'How long do commissions usually take?',
+    note: 'Most take several weeks from approval to completion. Timing depends on size, materials, and the studio schedule.',
   },
   {
-    question: 'Do you ship, or can I pick up in Calgary?',
-    answer:
-      'Both options are available. You can pick up finished work at the Calgary studio by appointment, or arrange shipping. Shipping cost depends on the size of the piece and where it is going.',
+    name: 'Do you ship, or can I pick up in Calgary?',
+    note: 'Both. Pick up finished work at the studio by appointment, or arrange shipping. Cost depends on size and destination.',
   },
 ]
 
 const mapEmbedSrc = `https://maps.google.com/maps?q=${encodeURIComponent(contactInfo.location)}&z=15&output=embed`
 
 export default function ContactPage() {
-  const lightBand = homeSectionAttrs('light').className
-  const darkBand = homeSectionAttrs('dark').className
+  const light = homeSectionAttrs('light').className
+  const dark = homeSectionAttrs('dark').className
 
   return (
-    <div>
-      <HomeHero
-        image="/images/studio/artist-workbench.png"
-        imageAlt="Sandra Armstrong at her wood mosaic workbench in the Calgary studio"
-        subtitle="Calgary studio"
-        title="Sandra Armstrong"
-        description="Commissions, shop questions, and studio visits. Reach out directly or start a custom request."
-        href="/commission"
-        ctaLabel="Request a commission"
-        secondaryCta={{
-          href: `mailto:${contactInfo.email}`,
-          label: 'Email me',
-        }}
-        height="550"
-        align="center"
-        titleAs="h1"
-      />
-
-      {/* light */}
-      <section className={lightBand} aria-labelledby="contact-reach-heading">
-        <div className="container-page">
-          <div className="contact-reach">
-            <ScrollReveal variant="fade-up">
-              <div className="contact-reach__info">
-                <header className="contact-reach__header">
-                  <p className="subheading">Reach Sandra</p>
-                  <h2 id="contact-reach-heading" className="page-intro__title font-display">
-                    Contact
-                  </h2>
-                  <p className="page-intro__lede">
-                    Email and phone come straight to me. I usually reply in 1 to 3 business days.
-                  </p>
-                </header>
-
-                <ul className="contact-channels">
-                  {channels.map((channel) => (
-                    <li key={channel.label} className="contact-channels__item">
-                      <span className="contact-channels__label">{channel.label}</span>
-                      <a
-                        href={channel.href}
-                        className="contact-channels__value contact-channels__value--link"
-                        {...('external' in channel && channel.external
-                          ? { target: '_blank', rel: 'noopener noreferrer' }
-                          : {})}
-                      >
-                        {channel.value}
-                      </a>
-                    </li>
-                  ))}
-                  <li className="contact-channels__item">
-                    <span className="contact-channels__label">Location</span>
-                    <span className="contact-channels__value">{contactInfo.location}</span>
-                  </li>
-                  <li className="contact-channels__item">
-                    <span className="contact-channels__label">Hours</span>
-                    <span className="contact-channels__value">{contactInfo.hours}</span>
-                  </li>
-                </ul>
-              </div>
-            </ScrollReveal>
-
-            <ScrollReveal variant="fade-up" delay={100} className="contact-reach__map-reveal">
-              <div className="contact-reach__map">
-                <iframe
-                  title={`Map of ${contactInfo.location}`}
-                  src={mapEmbedSrc}
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                  allowFullScreen
-                />
-              </div>
-            </ScrollReveal>
-          </div>
-        </div>
-      </section>
-
-      {/* dark */}
-      <section className={darkBand} aria-labelledby="contact-visit-heading">
-        <div className="container-page">
-          <div className="contact-visit">
-            <ScrollReveal variant="fade-up">
-              <header className="contact-visit__header">
-                <p className="subheading">In person</p>
-                <h2 id="contact-visit-heading" className="contact-visit__title font-display">
-                  Studio visits
-                </h2>
-                <p className="contact-visit__lede">
-                  Visits are by appointment. See materials and finished work before you commission
-                  or buy.
-                </p>
-              </header>
-            </ScrollReveal>
-
-            <ScrollReveal variant="fade-up" delay={80}>
-              <ul className="contact-visit__grid">
-                <li>
-                  <h3 className="contact-visit__item-title font-display">How to book</h3>
-                  <p className="contact-visit__item-copy">
-                    Email or call with a few preferred dates and times during studio hours. I&apos;ll
-                    confirm what works and send details for your visit.
-                  </p>
-                </li>
-                <li>
-                  <h3 className="contact-visit__item-title font-display">How long it takes</h3>
-                  <p className="contact-visit__item-copy">
-                    Plan on about 45 to 60 minutes. That gives enough time to look at pieces, talk
-                    through materials, and ask questions without feeling rushed.
-                  </p>
-                </li>
-                <li>
-                  <h3 className="contact-visit__item-title font-display">What to expect</h3>
-                  <p className="contact-visit__item-copy">
-                    A walkthrough of process and materials, time with work in progress or available
-                    originals, and space to discuss your project or space.
-                  </p>
-                </li>
-                <li>
-                  <h3 className="contact-visit__item-title font-display">Getting here</h3>
-                  <p className="contact-visit__item-copy">
-                    The studio is at {contactInfo.location}. Street parking is usually available
-                    nearby on 9 Ave SE. Bring photos of your space if you want placement advice.
-                  </p>
-                </li>
-              </ul>
-            </ScrollReveal>
-
-            <ScrollReveal variant="fade-up" delay={120}>
-              <div className="contact-visit__actions">
-                <a
-                  href={`mailto:${contactInfo.email}?subject=Studio%20visit%20request`}
-                  className="btn-pill btn-pill--primary"
-                >
-                  Request a visit
-                </a>
-                <a href={`tel:${contactInfo.phone}`} className="btn-pill btn-pill--secondary">
-                  Call {contactInfo.phoneDisplay}
-                </a>
-              </div>
-            </ScrollReveal>
-          </div>
-        </div>
-      </section>
-
-      {/* light */}
-      <section className={lightBand} aria-labelledby="contact-tips-heading">
-        <div className="container-page">
-          <ScrollReveal variant="fade-up">
-            <header className="contact-section-header">
-              <p className="subheading">Better replies</p>
-              <h2 id="contact-tips-heading" className="contact-section-header__title font-display">
-                What to include in your message
-              </h2>
-              <p className="contact-section-header__lede">
-                A few details up front mean better answers. The commission form collects this for
-                custom work.
-              </p>
-            </header>
+    <div className="contact-page">
+      {/* 1. Meet — contact-first opener with channels in-viewport */}
+      <section className={`${light} contact-meet`} aria-labelledby="contact-meet-heading">
+        <div className="container-page contact-meet__grid">
+          <ScrollReveal variant="slide-left" className="contact-meet__media-reveal">
+            <div className="contact-meet__media">
+              <ImageWithFallback
+                src="/images/contact/contact-meet.png"
+                alt="Studio workbench prepared for writing, with wood slices and a blank note"
+                fill
+                priority
+                className="object-cover"
+                sizes="(min-width: 900px) 52vw, 100vw"
+              />
+            </div>
           </ScrollReveal>
 
-          <ul className="contact-tips">
-            {messageTips.map((tip, index) => (
-              <li key={tip.title}>
-                <ScrollReveal variant="fade-up" delay={index * 60} once>
-                  <article className="contact-tip">
-                    <span className="contact-tip__index" aria-hidden>
-                      {String(index + 1).padStart(2, '0')}
-                    </span>
-                    <h3 className="contact-tip__title font-display">{tip.title}</h3>
-                    <p className="contact-tip__copy">{tip.copy}</p>
-                  </article>
-                </ScrollReveal>
-              </li>
-            ))}
-          </ul>
+          <ScrollReveal variant="slide-right" delay={100}>
+            <div className="contact-meet__copy">
+              <p className="subheading">Get in touch</p>
+              <h1 id="contact-meet-heading" className="contact-meet__title font-display">
+                Contact
+              </h1>
+              <p className="contact-meet__lede">
+                I reply to every message within 1 to 3 business days. Write for commissions, shop
+                questions, or a studio visit.
+              </p>
 
-          <ScrollReveal variant="fade-up" delay={200}>
-            <div className="contact-tips__actions">
-              <Link href="/commission" className="btn-pill btn-pill--primary">
-                Start a commission request
-              </Link>
-              <a href={`mailto:${contactInfo.email}`} className="btn-pill btn-pill--secondary">
-                Email me
-              </a>
+              <ul className="contact-meet__channels">
+                {contactWays.map((way) => (
+                  <li key={way.title} className="contact-meet__channel">
+                    <h2 className="contact-meet__channel-title font-display">{way.title}</h2>
+                    <a
+                      href={way.href}
+                      className="contact-meet__channel-action"
+                      {...('external' in way && way.external
+                        ? { target: '_blank', rel: 'noopener noreferrer' }
+                        : {})}
+                    >
+                      {way.value}
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </div>
           </ScrollReveal>
         </div>
       </section>
 
-      {/* dark */}
-      <section className={darkBand} aria-labelledby="contact-faq-heading">
+      {/* 2. Visit — logistics + map (research: details beside map; flipped vs Contact) */}
+      <section className={`${dark} contact-visit`} aria-labelledby="contact-visit-heading">
+        <div className="container-page contact-visit__grid">
+          <ScrollReveal variant="slide-right" delay={100}>
+            <div className="contact-visit__copy">
+              <p className="subheading">In person</p>
+              <h2 id="contact-visit-heading" className="contact-visit__title font-display">
+                Studio visits
+              </h2>
+              <p className="contact-visit__lede">
+                Visits are by appointment. See materials and finished work before you commission or
+                buy.
+              </p>
+
+              <ul className="contact-visit__list">
+                {visitDetails.map((item) => (
+                  <li key={item.name} className="contact-visit__item">
+                    <h3 className="contact-visit__name font-display">{item.name}</h3>
+                    <p className="contact-visit__note">{item.note}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </ScrollReveal>
+
+          <ScrollReveal variant="slide-left" className="contact-visit__media-reveal">
+            <div className="contact-visit__map">
+              <iframe
+                title={`Studio map: ${contactInfo.location}`}
+                src={mapEmbedSrc}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                allowFullScreen
+              />
+            </div>
+          </ScrollReveal>
+        </div>
+      </section>
+
+      {/* 3. FAQ */}
+      <section className={`${light} contact-faq`} aria-labelledby="contact-faq-heading">
         <div className="container-page">
           <ScrollReveal variant="fade-up">
-            <header className="contact-section-header">
+            <header className="contact-block-header">
               <p className="subheading">Before you write</p>
-              <h2 id="contact-faq-heading" className="contact-section-header__title font-display">
+              <h2 id="contact-faq-heading" className="contact-block-header__title font-display">
                 Common questions
               </h2>
-              <p className="contact-section-header__lede">
-                Quick answers before you reach out.
+              <p className="contact-block-header__lede">
+                Quick answers on payment, timing, and delivery.
               </p>
             </header>
           </ScrollReveal>
 
-          <ul className="contact-faq">
+          <ul className="contact-faq__list">
             {faqs.map((faq, index) => (
-              <li key={faq.question}>
+              <li key={faq.name}>
                 <ScrollReveal variant="fade-up" delay={index * 50} once>
                   <article className="contact-faq__item">
-                    <h3 className="contact-faq__question font-display">{faq.question}</h3>
-                    <p className="contact-faq__answer">{faq.answer}</p>
+                    <h3 className="contact-faq__question font-display">{faq.name}</h3>
+                    <p className="contact-faq__answer">{faq.note}</p>
                   </article>
                 </ScrollReveal>
               </li>
             ))}
           </ul>
+        </div>
+      </section>
+
+      {/* 4. Invite — contact-page closer into commission / shop */}
+      <section className={`${dark} contact-invite`} aria-labelledby="contact-invite-heading">
+        <div className="container-page contact-invite__grid">
+          <ScrollReveal variant="fade-up">
+            <div className="contact-invite__copy">
+              <p className="subheading">Another path</p>
+              <h2 id="contact-invite-heading" className="contact-invite__title font-display">
+                Prefer to begin another way?
+              </h2>
+              <p className="contact-invite__lede">
+                If you already know you want custom work, start a commission request. If you want to
+                browse finished pieces first, the shop is open.
+              </p>
+              <div className="contact-invite__actions">
+                <Link
+                  href="/commission"
+                  className="btn-pill btn-pill--primary feature-row__cta-btn"
+                >
+                  Request a commission
+                </Link>
+                <Link href="/shop" className="btn-pill btn-pill--secondary feature-row__cta-btn">
+                  Shop originals
+                </Link>
+              </div>
+            </div>
+          </ScrollReveal>
+
+          <ScrollReveal variant="fade-up" delay={120} className="contact-invite__media-reveal">
+            <div className="contact-invite__media">
+              <ImageWithFallback
+                src="/images/contact/contact-invite.png"
+                alt="Finished circular wood mosaic panel with sorted wood slices nearby"
+                fill
+                className="object-cover"
+                sizes="(min-width: 900px) 50vw, 100vw"
+              />
+            </div>
+          </ScrollReveal>
         </div>
       </section>
     </div>

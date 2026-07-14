@@ -87,7 +87,7 @@ export default function SignUpForm({
     }
 
     setLoading(true)
-    // Registration API ships in a later sprint.
+    // Account registration ships in a later sprint.
     await new Promise((resolve) => setTimeout(resolve, 400))
     setInfoMessage('Account creation is coming soon. Please sign in if you already have an account.')
     setLoading(false)

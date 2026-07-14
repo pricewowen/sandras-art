@@ -26,10 +26,18 @@ async function fetchAllByListing(
 
 const listingCatalogPromises: Partial<Record<'portfolio' | 'shop', Promise<Artwork[]>>> = {}
 
+/**
+ * Loads a listing catalog with in-flight dedupe.
+ * Failed loads are not cached so "Try again" can recover after the API comes back.
+ */
 export function loadListingCatalog(listing: 'portfolio' | 'shop'): Promise<Artwork[]> {
   if (!listingCatalogPromises[listing]) {
-    listingCatalogPromises[listing] =
+    listingCatalogPromises[listing] = (
       listing === 'shop' ? fetchAllByListing('shop', 'available') : fetchAllByListing('portfolio')
+    ).catch((error) => {
+      delete listingCatalogPromises[listing]
+      throw error
+    })
   }
   return listingCatalogPromises[listing]!
 }
@@ -41,13 +49,18 @@ export function loadSearchCatalog(): Promise<Artwork[]> {
     catalogPromise = Promise.all([
       loadListingCatalog('portfolio'),
       loadListingCatalog('shop'),
-    ]).then(([portfolio, shop]) => {
-      const byId = new Map<string, Artwork>()
-      for (const artwork of [...portfolio, ...shop]) {
-        byId.set(artwork.id, artwork)
-      }
-      return Array.from(byId.values())
-    })
+    ])
+      .then(([portfolio, shop]) => {
+        const byId = new Map<string, Artwork>()
+        for (const artwork of [...portfolio, ...shop]) {
+          byId.set(artwork.id, artwork)
+        }
+        return Array.from(byId.values())
+      })
+      .catch((error) => {
+        catalogPromise = null
+        throw error
+      })
   }
 
   return catalogPromise

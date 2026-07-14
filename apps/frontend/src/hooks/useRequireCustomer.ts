@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 
 import { getJwtToken, getUserRole, isAdminRole } from '@/lib/auth'
 
-export type CustomerAuthStatus = 'loading' | 'authenticated' | 'unauthenticated' | 'forbidden'
+type CustomerAuthStatus = 'loading' | 'authenticated' | 'unauthenticated' | 'forbidden'
 
 /** Requires customer JWT. Guests → `/sign-in`; admins → `/admin/commissions`. */
 export function useRequireCustomer(): CustomerAuthStatus {

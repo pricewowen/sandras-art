@@ -1,4 +1,4 @@
-import Image from 'next/image'
+import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import Link from 'next/link'
 import ScrollReveal from '@/components/ui/ScrollReveal'
 
@@ -39,7 +39,7 @@ export default function HomeHero({
     <section className="page-hero page-hero--flush">
       <div className={`hero-block hero-block--${height}`}>
         <div className="hero-block__media">
-          <Image
+          <ImageWithFallback
             src={image}
             alt={imageAlt}
             fill

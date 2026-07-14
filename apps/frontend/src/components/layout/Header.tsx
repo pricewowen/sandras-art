@@ -11,8 +11,6 @@ import { useAuth } from '@/hooks/useAuth'
 import { ADMIN_POST_LOGIN_PATH, CUSTOMER_POST_LOGIN_PATH, isAdminRole } from '@/lib/auth'
 import { headerNavLinks } from '@/lib/data/siteNav'
 
-const navLinks = headerNavLinks
-
 function isActive(pathname: string, href: string) {
   if (href === '/') return pathname === '/'
   return pathname === href || pathname.startsWith(`${href}/`)
@@ -76,7 +74,7 @@ export default function Header() {
             className="header-mobile-nav lg:hidden"
             aria-label="Main navigation"
           >
-            {navLinks.map((link) => (
+            {headerNavLinks.map((link) => (
               <NavLink
                 key={link.href}
                 href={link.href}
@@ -98,7 +96,7 @@ export default function Header() {
           />
           <div className="header-desktop-end">
             <nav className="header-main-nav" aria-label="Main navigation">
-              {navLinks.map((link) => (
+              {headerNavLinks.map((link) => (
                 <NavLink
                   key={link.href}
                   href={link.href}

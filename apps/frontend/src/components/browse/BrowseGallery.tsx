@@ -105,7 +105,7 @@ export default function BrowseGallery({ mode }: CatalogGalleryProps) {
       } catch {
         if (!cancelled) {
           setCatalog([])
-          setError("Couldn't load pieces. Check that the API is running.")
+          setError("We couldn't load these pieces right now. Please try again in a moment.")
         }
       } finally {
         if (!cancelled) setLoading(false)
@@ -163,7 +163,7 @@ export default function BrowseGallery({ mode }: CatalogGalleryProps) {
         <div className="browse-sidebar" aria-hidden>
           <div className="skeleton h-64 w-full rounded-md" />
         </div>
-        <ul className="product-grid product-grid--uniform browse-grid-wrap">
+        <ul className="product-grid browse-grid-wrap">
           {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((key) => (
             <li key={key}>
               <div className="card-border overflow-hidden">
@@ -183,14 +183,19 @@ export default function BrowseGallery({ mode }: CatalogGalleryProps) {
   if (error) {
     return (
       <div className="browse-empty" role="alert">
-        <p className="font-display text-3xl">{error}</p>
-        <button
-          type="button"
-          className="mt-6 inline-flex min-h-[44px] items-center font-semibold underline underline-offset-2"
-          onClick={() => setRetryCount((count) => count + 1)}
-        >
-          Try again
-        </button>
+        <p className="browse-empty__lede">{error}</p>
+        <div className="browse-empty__actions">
+          <button
+            type="button"
+            className="browse-empty__action"
+            onClick={() => setRetryCount((count) => count + 1)}
+          >
+            Try again
+          </button>
+          <Link href="/contact" className="browse-empty__action">
+            Contact Sandra
+          </Link>
+        </div>
       </div>
     )
   }
@@ -215,11 +220,11 @@ export default function BrowseGallery({ mode }: CatalogGalleryProps) {
 
         {filtered.length === 0 ? (
           <div className="browse-empty">
-            <p className="font-display text-3xl">No pieces match these filters.</p>
-            <p className="mt-3 max-w-md text-base leading-relaxed opacity-80">
+            <p className="browse-empty__title">No pieces match these filters</p>
+            <p className="browse-empty__lede">
               Try clearing a filter, or get in touch about a custom commission.
             </p>
-            <div className="mt-6 flex flex-wrap gap-4">
+            <div className="browse-empty__actions">
               {filtersHaveActive(filters, mode) ? (
                 <button
                   type="button"
@@ -245,7 +250,7 @@ export default function BrowseGallery({ mode }: CatalogGalleryProps) {
             </p>
 
             <div className="browse-grid-wrap">
-              <ul className="product-grid product-grid--uniform">
+              <ul className="product-grid">
                 {visibleArtworks.map((artwork, index) => (
                   <li key={artwork.id}>
                     <ScrollReveal variant="fade-up" delay={Math.min(index % 3, 2) * 80} once>

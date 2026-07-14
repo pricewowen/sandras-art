@@ -1,4 +1,4 @@
-export const mainNavLinks = [
+const mainNavLinks = [
   { href: '/', label: 'Home' },
   { href: '/commission', label: 'Commission' },
   { href: '/shop', label: 'Shop' },

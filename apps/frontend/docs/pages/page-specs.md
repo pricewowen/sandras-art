@@ -169,28 +169,34 @@ Required fields marked with `*`. Labels above inputs; placeholders are hints onl
 
 ## About (`/about`)
 
+### Story progression
+
+Who → Why → How → Materials → Invite
+
 ### Sections
 
-1. **Hero** — artist photo + intro (split on desktop)
-2. **The Artist** — bio
-3. **How a Piece is Made** — 3 steps; one photo per step; bold step title + short copy
-4. **Who Sandra Works With** — species, origin, character (scannable blocks)
-5. **Materials** — table on desktop; stacked cards on mobile
-6. **Footer**
+1. **Meet** — large studio portrait + name + lead; primary commission CTA, secondary portfolio
+2. **Artist statement** — large declarative headline + body; macro tree-ring image
+3. **How a piece is made** — wide process photo + three large step titles (choose, compose, finish)
+4. **Materials with a source** — woods still-life + named material notes (walnut, birch/maple, epoxy)
+5. **Work with me** — commission invite with in-situ mosaic image; shop secondary
+
+All imagery lives under `/images/about/` and is unique to this page (no shared process/studio reuse).
 
 ### User interaction
 
 | Action | Result |
 |--------|--------|
 | Scroll | Read-only; no form on this page |
-| Nav | Same as other pages |
+| Primary CTAs | Navigate to `/commission` |
+| Secondary CTAs | Navigate to `/portfolio` (meet) or `/shop` (invite) |
 
 ### Responsive
 
 | Breakpoint | Layout |
 |------------|--------|
-| Mobile | Hero stacks; process steps stack; materials as cards |
-| Desktop | Hero split; materials table OK for short rows |
+| Mobile | Sections stack; images full width; steps stack |
+| Desktop (~900px+) | Meet / statement / woods / invite as 50/50; making steps in three columns |
 
 ---
 

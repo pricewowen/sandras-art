@@ -1,6 +1,6 @@
 import type { SearchResultType } from '@/lib/search/types'
 
-export interface StaticSearchEntry {
+interface StaticSearchEntry {
   id: string
   title: string
   subtitle: string
@@ -17,7 +17,7 @@ export const staticSearchEntries: StaticSearchEntry[] = [
     subtitle: 'Portfolio pieces and originals available now',
     href: '/shop',
     type: 'Shop',
-    image: 'https://sandraartdevstorage.blob.core.windows.net/artworks/portfolio.png',
+    image: '/images/explore/explore-shop.png',
     keywords:
       'browse shop buy purchase available originals for sale portfolio gallery wall art tables',
   },
@@ -27,7 +27,7 @@ export const staticSearchEntries: StaticSearchEntry[] = [
     subtitle: 'Past studio work',
     href: '/portfolio',
     type: 'Portfolio',
-    image: 'https://sandraartdevstorage.blob.core.windows.net/artworks/portfolio.png',
+    image: '/images/explore/explore-portfolio.png',
     keywords: 'portfolio gallery past work studio archive browse',
   },
   {
@@ -36,7 +36,7 @@ export const staticSearchEntries: StaticSearchEntry[] = [
     subtitle: 'Shop listings',
     href: '/shop',
     type: 'Shop',
-    image: 'https://sandraartdevstorage.blob.core.windows.net/artworks/shop.png',
+    image: '/images/explore/explore-shop.png',
     keywords: 'shop buy purchase available originals for sale browse',
   },
   {
@@ -45,7 +45,7 @@ export const staticSearchEntries: StaticSearchEntry[] = [
     subtitle: 'Custom wall panels, tables, and installations',
     href: '/commission',
     type: 'Commission',
-    image: '/images/process/mosaic-assembly.png',
+    image: '/images/explore/explore-commissions.png',
     keywords:
       'commission custom bespoke installation wall panel tabletop furniture inlay calgary',
   },
@@ -55,6 +55,7 @@ export const staticSearchEntries: StaticSearchEntry[] = [
     subtitle: 'Bespoke mosaic panels for homes and spaces',
     href: '/commission',
     type: 'Commission',
+    image: '/images/explore/explore-commissions.png',
     keywords: 'wall panel wall art mosaic panel residential installation',
   },
   {
@@ -63,6 +64,7 @@ export const staticSearchEntries: StaticSearchEntry[] = [
     subtitle: 'Custom tabletops and furniture inlays',
     href: '/commission',
     type: 'Commission',
+    image: '/images/explore/explore-commissions.png',
     keywords: 'tabletop table furniture inlay dining coffee',
   },
   {
@@ -71,6 +73,7 @@ export const staticSearchEntries: StaticSearchEntry[] = [
     subtitle: 'Large-scale and hospitality installations',
     href: '/commission',
     type: 'Commission',
+    image: '/images/explore/explore-commissions.png',
     keywords: 'installation office hospitality commercial feature wall',
   },
   {
@@ -79,7 +82,7 @@ export const staticSearchEntries: StaticSearchEntry[] = [
     subtitle: 'Calgary wood mosaic artist',
     href: '/about',
     type: 'Page',
-    image: '/images/studio/artist-workbench.png',
+    image: '/images/about/about-meet.png',
     keywords: 'about sandra armstrong artist calgary studio process materials',
   },
   {
@@ -88,6 +91,7 @@ export const staticSearchEntries: StaticSearchEntry[] = [
     subtitle: 'Studio visits and inquiries',
     href: '/contact',
     type: 'Page',
+    image: '/images/contact/contact-meet.png',
     keywords: 'contact email phone studio visit inquiry calgary',
   },
 ]
