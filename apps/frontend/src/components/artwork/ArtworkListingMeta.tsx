@@ -32,13 +32,9 @@ export default function ArtworkListingMeta({
   if (listing === 'shop') {
     return (
       <div className={rootClass}>
-        {priceLabel ? (
-          <p
-            className={`artwork-listing-meta__price artwork-listing-meta__price--hero${
-              sold ? ' artwork-listing-meta__price--sold' : ''
-            }`}
-          >
-            {priceLabel}
+        {priceLabel || sold ? (
+          <p className="artwork-listing-meta__price artwork-listing-meta__price--hero">
+            {sold ? 'Sold' : priceLabel}
           </p>
         ) : null}
 

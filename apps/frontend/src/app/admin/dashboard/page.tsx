@@ -146,12 +146,12 @@ export default function AdminDashboardPage() {
       },
       {
         id: 'shop-listings',
-        label: 'Update listings',
+        label: 'Update shop',
         detail:
           shopCount > 0
-            ? 'Check pricing, availability, and mark sold pieces'
+            ? 'Check pricing, availability, and mark sold listings'
             : 'Add your first listing',
-        href: shopCount > 0 ? '/admin/listings' : '/admin/artworks/new?listing=shop',
+        href: shopCount > 0 ? '/admin/shop' : '/admin/artworks/new?listing=shop',
         done: shopCount > 0,
       },
     ]
@@ -286,7 +286,7 @@ export default function AdminDashboardPage() {
               <div>
                 <h2 className="admin-dash-card__title font-display">Manage the studio</h2>
                 <p className="admin-dash-card__lede">
-                  Jump into requests, listings, and works from one place.
+                  Jump into requests, shop, and portfolio from one place.
                 </p>
               </div>
             </div>
@@ -298,16 +298,16 @@ export default function AdminDashboardPage() {
                 Review requests
               </Link>
               <Link
-                href="/admin/listings"
+                href="/admin/shop"
                 className="btn-pill btn-pill--secondary admin-dash-actions__btn"
               >
-                Manage listings
+                Manage shop
               </Link>
               <Link
-                href="/admin/works"
+                href="/admin/portfolio"
                 className="btn-pill btn-pill--secondary admin-dash-actions__btn"
               >
-                Manage works
+                Manage portfolio
               </Link>
               <Link
                 href="/admin/orders"
@@ -335,7 +335,7 @@ export default function AdminDashboardPage() {
             ) : (
               <div className="admin-dash-metrics">
                 <div className="admin-dash-metric">
-                  <p className="admin-dash-metric__label">Total pieces</p>
+                  <p className="admin-dash-metric__label">Total artwork</p>
                   <p className="admin-dash-metric__value font-display">{catalogCount}</p>
                 </div>
                 <div className="admin-dash-metric">
@@ -349,7 +349,7 @@ export default function AdminDashboardPage() {
                 <div className="admin-dash-metric">
                   <p className="admin-dash-metric__label">Listings in shop</p>
                   <p className="admin-dash-metric__value font-display">
-                    <Link href="/admin/listings" className="admin-dash-metric__link">
+                    <Link href="/admin/shop" className="admin-dash-metric__link">
                       {shopCount}
                     </Link>
                   </p>
@@ -357,7 +357,7 @@ export default function AdminDashboardPage() {
                 <div className="admin-dash-metric">
                   <p className="admin-dash-metric__label">Works in portfolio</p>
                   <p className="admin-dash-metric__value font-display">
-                    <Link href="/admin/works" className="admin-dash-metric__link">
+                    <Link href="/admin/portfolio" className="admin-dash-metric__link">
                       {portfolioCount}
                     </Link>
                   </p>
@@ -369,7 +369,7 @@ export default function AdminDashboardPage() {
           <section className="admin-dash-card">
             <h2 className="admin-dash-card__title font-display">Next steps</h2>
             <p className="admin-dash-card__lede">
-              Daily work across requests, orders, and listings.
+              Daily work across requests, orders, and the shop.
             </p>
             {loading ? (
               <ul className="admin-dash-checklist">

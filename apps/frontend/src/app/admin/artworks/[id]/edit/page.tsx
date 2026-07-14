@@ -6,11 +6,11 @@ type EditArtworkPageProps = {
 }
 
 function backHref(listing?: string): string {
-  return listing === 'shop' ? '/admin/listings' : '/admin/works'
+  return listing === 'shop' ? '/admin/shop' : '/admin/portfolio'
 }
 
 function backLabel(listing?: string): string {
-  return listing === 'shop' ? 'Back to Listings' : 'Back to Works'
+  return listing === 'shop' ? 'Back to Shop' : 'Back to Portfolio'
 }
 
 export default async function EditArtworkPage({ params, searchParams }: EditArtworkPageProps) {
@@ -22,10 +22,12 @@ export default async function EditArtworkPage({ params, searchParams }: EditArtw
       <Link href={backHref(listing)} className="admin-stub-back">
         {backLabel(listing)}
       </Link>
-      <h1 className="admin-page-title">Edit Artwork #{id}</h1>
+      <h1 className="admin-page-title">
+        Edit {listing === 'portfolio' ? 'Work' : listing === 'shop' ? 'Listing' : 'Artwork'} #{id}
+      </h1>
       <p className="admin-empty">
-        The edit artwork form will be implemented in PROJ-146. This route is wired so Edit actions
-        on the Listings and Works lists navigate here.
+        The edit form will be implemented in PROJ-146. This route is wired so Edit actions on the
+        Shop and Portfolio lists navigate here.
       </p>
     </div>
   )

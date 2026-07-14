@@ -15,7 +15,7 @@ export default function ArtworkCard({ artwork, detailPath }: ArtworkCardProps) {
   const isShopListing = artwork.listingType === 'shop'
   const resolvedDetailPath = detailPath ?? (isShopListing ? '/shop' : '/portfolio')
   const href = `${resolvedDetailPath}/${artwork.id}`
-  const hoverLabel = isShopListing ? 'View Piece' : 'View Work'
+  const hoverLabel = isShopListing ? 'View Listing' : 'View Work'
   const imageSrc = artwork.image
   const isSold = isShopListing && artwork.status === 'Sold'
 
@@ -26,9 +26,6 @@ export default function ArtworkCard({ artwork, detailPath }: ArtworkCardProps) {
     >
       <div className="grid-product__content">
         <div className="grid-product__image-wrap media-hover">
-          {isSold ? (
-            <span className="grid-product__tag grid-product__tag--sold-out">Sold out</span>
-          ) : null}
           <div className="relative aspect-square">
             <ImageWithFallback
               src={imageSrc}
@@ -38,7 +35,7 @@ export default function ArtworkCard({ artwork, detailPath }: ArtworkCardProps) {
               sizes="(min-width: 1100px) 28vw, (min-width: 769px) 40vw, 50vw"
             />
           </div>
-          {!isSold ? <MediaHoverExplore label={hoverLabel} /> : null}
+          <MediaHoverExplore label={hoverLabel} />
         </div>
         {isShopListing ? (
           <ArtworkListingMeta
@@ -48,7 +45,7 @@ export default function ArtworkCard({ artwork, detailPath }: ArtworkCardProps) {
             medium={artwork.medium}
             dimensions={artwork.dimensions}
             category={artwork.category}
-            priceLabel={isSold ? 'Sold out' : formatPrice(artwork.price)}
+            priceLabel={formatPrice(artwork.price)}
             sold={isSold}
           />
         ) : (

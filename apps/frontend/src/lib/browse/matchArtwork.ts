@@ -2,6 +2,7 @@ import type { Artwork } from '@/types/artwork'
 import {
   dimValueToInches,
   hasDimensionFilter,
+  hasStatusFilter,
   toDateKey,
   type BrowseFilters,
   type CatalogMode,
@@ -79,6 +80,7 @@ function artworkMatchesBrowseFilters(
   if (mode === 'shop') {
     if (filters.minPrice != null && artwork.price < filters.minPrice) return false
     if (filters.maxPrice != null && artwork.price > filters.maxPrice) return false
+    if (hasStatusFilter(filters) && artwork.status !== filters.statuses[0]) return false
   }
 
   if (mode === 'portfolio' && (filters.dateFrom || filters.dateTo)) {
@@ -114,7 +116,13 @@ export function filterArtworks(
     artworkMatchesBrowseFilters(artwork, filters, mode),
   )
 
-  if (mode !== 'portfolio') return matched
+  if (mode === 'shop') {
+    return [...matched].sort((a, b) => {
+      const aSold = a.status === 'Sold' ? 1 : 0
+      const bSold = b.status === 'Sold' ? 1 : 0
+      return aSold - bSold
+    })
+  }
 
   const newestFirst = filters.sort !== 'oldest'
   return [...matched].sort((a, b) => {

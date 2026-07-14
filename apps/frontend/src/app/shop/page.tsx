@@ -15,7 +15,7 @@ export default function ShopPage() {
             <p className="subheading">Studio shop</p>
             <h1 className="page-intro__title font-display">Shop</h1>
             <p className="page-intro__lede">
-              Original pieces ready to buy from the studio.
+            Original pieces from the studio, including sold work.
             </p>
           </header>
         </ScrollReveal>

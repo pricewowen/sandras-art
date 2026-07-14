@@ -45,7 +45,9 @@ export default function BrowseDetailView({
       <section className={`${homeSectionAttrs('light').className} browse-detail`}>
         <div className="container-page browse-detail__inner">
           <div className="browse-detail__main">
-            <div className="browse-detail__gallery">
+            <div
+              className={`browse-detail__gallery${isSold ? ' browse-detail__gallery--sold' : ''}`}
+            >
               <ArtworkImageGallery images={artwork.images} alt={imageAlt} />
             </div>
 
@@ -55,16 +57,16 @@ export default function BrowseDetailView({
                 {isShopListing ? artwork.medium : formatArtworkTitle(artwork.title)}
               </h1>
 
-              <div className="browse-detail__price-block">
-                {isShopListing ? (
-                  <p className="browse-detail__price font-display">
-                    {isSold ? 'Sold out' : formatPrice(artwork.price)}
-                  </p>
-                ) : (
+              {isShopListing && !isSold ? (
+                <div className="browse-detail__price-block">
+                  <p className="browse-detail__price font-display">{formatPrice(artwork.price)}</p>
+                </div>
+              ) : null}
+              {!isShopListing ? (
+                <div className="browse-detail__price-block">
                   <p className="browse-detail__price font-display">Studio archive</p>
-                )}
-                {isSold ? <p className="browse-detail__price-meta">This piece has sold</p> : null}
-              </div>
+                </div>
+              ) : null}
 
               <div className="browse-detail__meta">
                 <p className="browse-detail__meta-row">

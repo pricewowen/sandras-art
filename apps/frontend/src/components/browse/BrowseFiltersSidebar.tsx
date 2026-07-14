@@ -6,6 +6,7 @@ import {
   BROWSE_PRICE_CEILING,
   BROWSE_PRICE_FLOOR,
   BROWSE_PRICE_STEP,
+  BROWSE_STATUS_OPTIONS,
   DIM_UNIT_OPTIONS,
   PORTFOLIO_SORT_OPTIONS,
   filtersHaveActive,
@@ -15,6 +16,7 @@ import {
   type PortfolioSort,
 } from '@/lib/browse/browseQuery'
 import { formatPrice } from '@/lib/formatPrice'
+import type { ArtworkStatus } from '@/types/artwork'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 
 interface BrowseFiltersSidebarProps {
@@ -24,6 +26,8 @@ interface BrowseFiltersSidebarProps {
   dateBounds?: { min?: string; max?: string }
   onChange: (next: BrowseFilters) => void
   onClear: () => void
+  /** Optional label tweaks (e.g. admin vs customer aria). */
+  variant?: 'customer' | 'admin'
 }
 
 function toggleValue<T extends string>(values: T[], value: T): T[] {
@@ -55,6 +59,7 @@ export default function BrowseFiltersSidebar({
   dateBounds,
   onChange,
   onClear,
+  variant = 'customer',
 }: BrowseFiltersSidebarProps) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [rangeMin, setRangeMin] = useState(filters.minPrice ?? BROWSE_PRICE_FLOOR)
@@ -162,8 +167,17 @@ export default function BrowseFiltersSidebar({
 
   const active = filtersHaveActive(filters, mode)
   const isShop = mode === 'shop'
+  const showAvailability = isShop
   const currentSort: PortfolioSort = filters.sort === 'oldest' ? 'oldest' : 'newest'
   const currentUnit = filters.dimUnit || 'in'
+
+  function toggleStatus(value: ArtworkStatus) {
+    const current = filters.statuses[0]
+    onChange({
+      ...filters,
+      statuses: current === value ? [] : [value],
+    })
+  }
 
   const panel = (
     <div className="browse-sidebar__panel">
@@ -238,6 +252,28 @@ export default function BrowseFiltersSidebar({
               />
             </label>
           </div>
+        </section>
+      ) : null}
+
+      {showAvailability ? (
+        <section className="browse-sidebar__section" aria-labelledby="browse-filter-status">
+          <h3 id="browse-filter-status" className="browse-sidebar__heading">
+            Availability
+          </h3>
+          <ul className="browse-sidebar__options">
+            {BROWSE_STATUS_OPTIONS.map((option) => (
+              <li key={option.value}>
+                <label className="browse-sidebar__option">
+                  <input
+                    type="checkbox"
+                    checked={filters.statuses.includes(option.value)}
+                    onChange={() => toggleStatus(option.value)}
+                  />
+                  <span>{option.label}</span>
+                </label>
+              </li>
+            ))}
+          </ul>
         </section>
       ) : null}
 
@@ -416,7 +452,10 @@ export default function BrowseFiltersSidebar({
   )
 
   return (
-    <aside className="browse-sidebar" aria-label={`${isShop ? 'Shop' : 'Portfolio'} filters`}>
+    <aside
+      className="browse-sidebar"
+      aria-label={`${isShop ? 'Shop' : 'Portfolio'} filters`}
+    >
       <button
         type="button"
         className="browse-sidebar__mobile-toggle"

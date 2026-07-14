@@ -2,7 +2,10 @@
  * Catalog URLs:
  *   /shop?medium=walnut&minPrice=1500&maxPrice=2500&w=24&h=36&unit=in
  *   /portfolio?from=2023-01-01&to=2024-12-31&sort=oldest&category=wall-art
+ *   /admin/shop?status=available  (admin shop availability filter)
  */
+
+import type { ArtworkStatus } from '@/types/artwork'
 
 export type CatalogMode = 'shop' | 'portfolio'
 export type DimUnit = 'in' | 'cm' | 'ft'
@@ -25,6 +28,11 @@ export interface BrowseFilters {
   /** Portfolio: sort by created date */
   sort?: PortfolioSort
   queries: string[]
+  /**
+   * Shop availability: Available / Sold.
+   * Empty or both selected = show all; a single value filters to that status.
+   */
+  statuses: ArtworkStatus[]
 }
 
 export const BROWSE_CATEGORY_OPTIONS: { value: string; label: string }[] = [
@@ -41,6 +49,11 @@ export const BROWSE_MEDIUM_OPTIONS: { value: string; label: string }[] = [
   { value: 'ash', label: 'Ash' },
   { value: 'cherry', label: 'Cherry' },
   { value: 'epoxy', label: 'Epoxy' },
+]
+
+export const BROWSE_STATUS_OPTIONS: { value: ArtworkStatus; label: string }[] = [
+  { value: 'Available', label: 'Available' },
+  { value: 'Sold', label: 'Sold' },
 ]
 
 export const DIM_UNIT_OPTIONS: { value: DimUnit; label: string }[] = [
@@ -64,6 +77,11 @@ export function hasDimensionFilter(filters: BrowseFilters): boolean {
   return filters.dimWidth != null || filters.dimHeight != null
 }
 
+/** True when status filter narrows results (exactly one status selected). */
+export function hasStatusFilter(filters: BrowseFilters): boolean {
+  return filters.statuses.length === 1
+}
+
 export const BROWSE_PRICE_FLOOR = 1000
 export const BROWSE_PRICE_CEILING = 5000
 export const BROWSE_PRICE_STEP = 50
@@ -74,6 +92,7 @@ export function emptyBrowseFilters(): BrowseFilters {
     mediums: [],
     dimUnit: 'in',
     queries: [],
+    statuses: [],
   }
 }
 
@@ -128,6 +147,18 @@ function parseDateParam(value: string | null): string | undefined {
   return trimmed
 }
 
+function parseStatuses(params: URLSearchParams): ArtworkStatus[] {
+  const values = uniqueSorted(
+    splitParamValues(params, 'status').map((value) => normalizeParam(value)),
+  )
+  const statuses: ArtworkStatus[] = []
+  if (values.includes('available')) statuses.push('Available')
+  if (values.includes('sold')) statuses.push('Sold')
+  // Both (or neither meaningful) = show all → empty array
+  if (statuses.length !== 1) return []
+  return statuses
+}
+
 function uniqueSorted(values: string[]) {
   return Array.from(new Set(values)).sort()
 }
@@ -157,6 +188,7 @@ export function filtersFromBrowseSearchParams(
     queries: uniqueSorted(
       splitParamValues(params, 'q').map((value) => value.trim().toLowerCase()).filter(Boolean),
     ),
+    statuses: mode === 'shop' ? parseStatuses(params) : [],
   }
 
   if (dimWidth != null) filters.dimWidth = dimWidth
@@ -199,6 +231,9 @@ export function browseQueryStringFromFilters(
   if (mode === 'shop') {
     if (filters.minPrice != null) params.set('minPrice', String(filters.minPrice))
     if (filters.maxPrice != null) params.set('maxPrice', String(filters.maxPrice))
+    if (hasStatusFilter(filters)) {
+      params.set('status', filters.statuses[0]!.toLowerCase())
+    }
   } else {
     if (filters.dateFrom) params.set('from', filters.dateFrom)
     if (filters.dateTo) params.set('to', filters.dateTo)
@@ -240,7 +275,12 @@ export function filtersHaveActive(filters: BrowseFilters, mode: CatalogMode = 's
   )
 
   if (mode === 'shop') {
-    return shared || filters.minPrice != null || filters.maxPrice != null
+    return (
+      shared ||
+      filters.minPrice != null ||
+      filters.maxPrice != null ||
+      hasStatusFilter(filters)
+    )
   }
 
   return (
