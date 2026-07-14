@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import { clearJwtToken, getJwtToken, getUserRole, type UserRole } from '@/lib/auth'
-import { clearAdminSiteView } from '@/lib/adminSiteView'
 
 export function useAuth() {
   const [authenticated, setAuthenticated] = useState(false)
@@ -28,7 +27,6 @@ export function useAuth() {
   }, [refresh])
 
   function signOut() {
-    clearAdminSiteView()
     clearJwtToken()
   }
 

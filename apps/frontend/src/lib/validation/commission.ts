@@ -50,9 +50,9 @@ export const canadianProvinceOptions: { value: string; label: string }[] = [
 ]
 
 export const pieceTypeOptions: { value: string; label: string }[] = [
-  { value: 'wall-art', label: 'Wall art panel' },
-  { value: 'table', label: 'Table / tabletop' },
-  { value: 'installation', label: 'Custom installation' },
+  { value: 'wall-art', label: 'Wall Art' },
+  { value: 'table', label: 'Table / Tabletop' },
+  { value: 'installation', label: 'Custom Installation' },
   { value: 'other', label: 'Other' },
 ]
 

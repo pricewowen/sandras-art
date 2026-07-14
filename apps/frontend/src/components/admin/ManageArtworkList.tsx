@@ -8,6 +8,7 @@ import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import { Select } from '@/components/ui/Select'
 import { getArtworks } from '@/lib/api'
 import { mapArtworksToUi } from '@/lib/mappers/artwork'
+import type { ArtworkListing } from '@/types'
 import type { Artwork, ArtworkStatus, PortfolioFilter } from '@/types/artwork'
 
 const API_PAGE_SIZE = 20
@@ -17,13 +18,13 @@ const FILTER_OPTIONS: { value: PortfolioFilter; label: string }[] = [
   { value: 'Tables', label: 'Tables' },
 ]
 
-async function fetchAllArtworks(): Promise<Artwork[]> {
+async function fetchAllArtworks(listing: ArtworkListing): Promise<Artwork[]> {
   const all: Artwork[] = []
   let page = 0
   let hasMore = true
 
   while (hasMore) {
-    const res = await getArtworks('All', page, API_PAGE_SIZE)
+    const res = await getArtworks('All', page, API_PAGE_SIZE, listing)
     const incoming = mapArtworksToUi(res.data.items)
 
     const existingIds = new Set(all.map((item) => item.id))
@@ -42,7 +43,15 @@ function statusBadgeClass(status: ArtworkStatus): string {
     : 'admin-status-badge admin-status-badge--available'
 }
 
-export default function ManagePortfolioList() {
+type ManageArtworkListProps = {
+  listing: ArtworkListing
+}
+
+export default function ManageArtworkList({ listing }: ManageArtworkListProps) {
+  const isShop = listing === 'shop'
+  const label = isShop ? 'shop' : 'portfolio'
+  const addHref = `/admin/artworks/new?listing=${listing}`
+
   const [catalog, setCatalog] = useState<Artwork[]>([])
   const [filter, setFilter] = useState<PortfolioFilter>('All')
   const [loading, setLoading] = useState(true)
@@ -53,18 +62,18 @@ export default function ManagePortfolioList() {
     setError('')
 
     try {
-      const items = await fetchAllArtworks()
+      const items = await fetchAllArtworks(listing)
       setCatalog(items)
     } catch {
-      setError("We couldn't load portfolio artworks right now. Please try again.")
+      setError(`We couldn't load ${label} artworks right now. Please try again.`)
       setCatalog([])
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [label, listing])
 
   useEffect(() => {
-    loadArtworks()
+    void loadArtworks()
   }, [loadArtworks])
 
   const filteredItems = useMemo(() => {
@@ -73,7 +82,7 @@ export default function ManagePortfolioList() {
   }, [catalog, filter])
 
   if (loading) {
-    return <p className="admin-empty">Loading portfolio...</p>
+    return <p className="admin-empty">Loading {label}…</p>
   }
 
   return (
@@ -82,13 +91,13 @@ export default function ManagePortfolioList() {
         <div className="admin-portfolio-toolbar__filter">
           <Select
             label="Filter"
-            name="portfolio-filter"
+            name={`${listing}-filter`}
             value={filter}
             options={FILTER_OPTIONS}
             onChange={(event) => setFilter(event.target.value as PortfolioFilter)}
           />
         </div>
-        <Button href="/admin/artworks/new">+ Add</Button>
+        <Button href={addHref}>+ Add</Button>
       </div>
 
       {error ? (
@@ -101,7 +110,9 @@ export default function ManagePortfolioList() {
       ) : null}
 
       {filteredItems.length === 0 && !error ? (
-        <p className="admin-empty">No artworks found for this filter.</p>
+        <p className="admin-empty">
+          {isShop ? 'No shop pieces found for this filter.' : 'No portfolio pieces found for this filter.'}
+        </p>
       ) : (
         <div className="admin-portfolio-list">
           {filteredItems.map((artwork) => (
@@ -119,11 +130,13 @@ export default function ManagePortfolioList() {
               </div>
               <div className="admin-portfolio-row__meta">
                 <p className="admin-portfolio-row__detail">{artwork.medium}</p>
-                <span className={statusBadgeClass(artwork.status)}>{artwork.status}</span>
+                {isShop ? (
+                  <span className={statusBadgeClass(artwork.status)}>{artwork.status}</span>
+                ) : null}
               </div>
               <div className="admin-portfolio-row__actions">
                 <Link
-                  href={`/admin/artworks/${artwork.id}/edit`}
+                  href={`/admin/artworks/${artwork.id}/edit?listing=${listing}`}
                   className="admin-action-link"
                 >
                   Edit

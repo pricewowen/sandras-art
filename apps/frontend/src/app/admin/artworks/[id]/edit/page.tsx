@@ -2,20 +2,30 @@ import Link from 'next/link'
 
 type EditArtworkPageProps = {
   params: Promise<{ id: string }>
+  searchParams: Promise<{ listing?: string }>
 }
 
-export default async function EditArtworkPage({ params }: EditArtworkPageProps) {
+function backHref(listing?: string): string {
+  return listing === 'shop' ? '/admin/shop' : '/admin/portfolio'
+}
+
+function backLabel(listing?: string): string {
+  return listing === 'shop' ? 'Back to Shop' : 'Back to Portfolio'
+}
+
+export default async function EditArtworkPage({ params, searchParams }: EditArtworkPageProps) {
   const { id } = await params
+  const { listing } = await searchParams
 
   return (
     <div>
-      <Link href="/admin/artworks" className="admin-stub-back">
-        Back to Manage Portfolio
+      <Link href={backHref(listing)} className="admin-stub-back">
+        {backLabel(listing)}
       </Link>
       <h1 className="admin-page-title">Edit Artwork #{id}</h1>
       <p className="admin-empty">
-        The edit artwork form will be implemented in PROJ-146. This route is wired so
-        Edit actions on the Manage Portfolio list navigate here.
+        The edit artwork form will be implemented in PROJ-146. This route is wired so Edit
+        actions on the Shop and Portfolio lists navigate here.
       </p>
     </div>
   )

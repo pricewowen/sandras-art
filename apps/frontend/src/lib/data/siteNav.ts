@@ -11,11 +11,12 @@ const mainNavLinks = [
 export const headerNavLinks = mainNavLinks.filter((link) => link.href !== '/')
 
 /**
- * Replaces public shop/explore links while an admin is signed in.
- * Keep labels short for the header.
+ * Admin Shop / Portfolio / Requests — used on /admin routes only.
+ * Public pages use the customer nav, even when an admin is signed in.
  */
 export const adminHeaderNavLinks = [
-  { href: '/admin/artworks', label: 'Collection' },
+  { href: '/admin/shop', label: 'Shop' },
+  { href: '/admin/portfolio', label: 'Portfolio' },
   { href: '/admin/commissions', label: 'Requests' },
 ] as const
 

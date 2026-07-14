@@ -38,7 +38,7 @@ export default function VideoHero({
           {titleLogo ? (
             <TitleTag className="video-hero__title video-hero__title--logo">
               <Image
-                src="/images/brand/logo.png"
+                src="/images/brand/logo-v2.png"
                 alt={title}
                 width={1442}
                 height={521}

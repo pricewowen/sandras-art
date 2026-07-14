@@ -6,6 +6,7 @@ import {
   hasPhoneNumber,
   mountingOptions,
   optionLabel,
+  pieceTypeOptions,
   timelineOptions,
   type CommissionFormData,
 } from '@/lib/validation/commission'
@@ -81,7 +82,7 @@ export function mapCommissionFormToApi(
     pieceType:
       form.pieceType === 'other'
         ? `Other: ${form.pieceTypeOther.trim()}`.slice(0, 100)
-        : form.pieceType.slice(0, 100),
+        : optionLabel(pieceTypeOptions, form.pieceType).slice(0, 100),
     dimensions: formatCommissionDimensions(form),
     stylePreferences: form.inspiration.trim().slice(0, 2000) || undefined,
     colorPreferences: form.constraints.trim().slice(0, 2000) || undefined,

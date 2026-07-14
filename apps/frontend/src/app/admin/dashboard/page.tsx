@@ -6,7 +6,12 @@ import { useRouter } from 'next/navigation'
 
 import { getArtworks, getCommissions } from '@/lib/api'
 import { clearJwtToken, getJwtToken } from '@/lib/auth'
-import { useAdminSiteView } from '@/hooks/useAdminSiteView'
+import {
+  commissionStatusBadgeClass,
+  commissionStatusKind,
+  commissionStatusLabel,
+  isActiveCommissionStatus,
+} from '@/lib/commissionStatus'
 import type { Commission } from '@/types'
 
 const RECENT_LIMIT = 5
@@ -34,11 +39,6 @@ function formatRequestDate(value?: string): string {
     day: 'numeric',
     year: 'numeric',
   })
-}
-
-function isPendingStatus(status: string): boolean {
-  const normalized = status.trim().toLowerCase()
-  return !normalized || normalized === 'pending' || normalized === 'new' || normalized === 'open'
 }
 
 export default function AdminDashboardPage() {
@@ -91,7 +91,12 @@ export default function AdminDashboardPage() {
   }, [loadDashboard, retryCount])
 
   const pendingCount = useMemo(
-    () => commissions.filter((item) => isPendingStatus(item.status ?? 'Pending')).length,
+    () => commissions.filter((item) => isActiveCommissionStatus(item.status)).length,
+    [commissions],
+  )
+
+  const acceptedCount = useMemo(
+    () => commissions.filter((item) => commissionStatusKind(item.status) === 'accepted').length,
     [commissions],
   )
 
@@ -106,45 +111,52 @@ export default function AdminDashboardPage() {
   }, [commissions])
 
   const focusLine = useMemo(() => {
-    const requestLabel =
-      pendingCount === 1 ? '1 request waiting' : `${pendingCount} requests waiting`
-    const catalogLabel =
-      catalogCount === 1 ? '1 piece in the collection' : `${catalogCount} pieces in the collection`
-    return `${requestLabel} and ${catalogLabel}.`
-  }, [pendingCount, catalogCount])
+    if (pendingCount === 0) return 'No commission requests waiting right now.'
+    if (pendingCount === 1) return '1 commission request is waiting for a reply.'
+    return `${pendingCount} commission requests are waiting for a reply.`
+  }, [pendingCount])
 
   const nextSteps = useMemo(() => {
-    const steps: { id: string; label: string; detail: string; href: string; done: boolean }[] = [
+    const steps: {
+      id: string
+      label: string
+      detail: string
+      href: string
+      done: boolean
+    }[] = [
       {
-        id: 'requests',
+        id: 'commission-requests',
         label: 'Review commission requests',
         detail:
           pendingCount > 0
-            ? `${pendingCount} waiting for a reply`
-            : 'You are all caught up for now',
+            ? `${pendingCount} new ${pendingCount === 1 ? 'inquiry needs' : 'inquiries need'} a reply`
+            : 'Inbox is clear',
         href: '/admin/commissions',
         done: pendingCount === 0,
       },
       {
-        id: 'collection',
-        label: 'Update the collection',
+        id: 'open-orders',
+        label: 'Finish open orders',
         detail:
-          catalogCount > 0
-            ? 'Edit listings, pricing, or add a new piece'
-            : 'Add your first artwork to the catalog',
-        href: catalogCount > 0 ? '/admin/artworks' : '/admin/artworks/new',
-        done: catalogCount > 0,
+          acceptedCount > 0
+            ? `${acceptedCount} accepted ${acceptedCount === 1 ? 'commission is' : 'commissions are'} still in progress`
+            : 'No open orders right now',
+        href: '/admin/commissions',
+        done: acceptedCount === 0,
       },
       {
-        id: 'shop-preview',
-        label: 'Preview the public shop',
-        detail: 'See how the shop looks to visitors',
-        href: '/shop',
-        done: false,
+        id: 'shop-listings',
+        label: 'Update shop listings',
+        detail:
+          shopCount > 0
+            ? 'Check pricing, availability, and mark sold pieces'
+            : 'Add your first piece to the shop',
+        href: shopCount > 0 ? '/admin/shop' : '/admin/artworks/new?listing=shop',
+        done: shopCount > 0,
       },
     ]
     return steps
-  }, [pendingCount, catalogCount])
+  }, [pendingCount, acceptedCount, shopCount])
 
   return (
     <div className="admin-dash">
@@ -205,9 +217,12 @@ export default function AdminDashboardPage() {
               <ul className="admin-dash-requests" aria-hidden>
                 {[1, 2, 3].map((key) => (
                   <li key={key} className="admin-dash-request admin-dash-request--skel">
-                    <div className="skeleton admin-dash-skel admin-dash-skel--avatar" />
-                    <div className="admin-dash-request__body">
+                    <div className="admin-dash-request__content">
                       <div className="skeleton admin-dash-skel admin-dash-skel--line" />
+                      <div className="skeleton admin-dash-skel admin-dash-skel--line-sm" />
+                    </div>
+                    <div className="admin-dash-request__aside">
+                      <div className="skeleton admin-dash-skel admin-dash-skel--line-sm" />
                       <div className="skeleton admin-dash-skel admin-dash-skel--line-sm" />
                     </div>
                   </li>
@@ -223,40 +238,45 @@ export default function AdminDashboardPage() {
             ) : (
               <ul className="admin-dash-requests">
                 {recentRequests.map((request) => {
-                  const status = request.status?.trim() || 'Pending'
+                  const status = request.status?.trim() || 'New'
+                  const piece = request.pieceType?.trim() || 'Commission inquiry'
+                  const details = [request.city, request.budgetRange, request.timeline]
+                    .map((value) => value?.trim())
+                    .filter((value): value is string => Boolean(value))
+
                   return (
                     <li key={request.id}>
-                      <Link
-                        href={`/admin/commissions/${request.id}`}
-                        className="admin-dash-request"
-                      >
-                        <span className="admin-dash-request__avatar" aria-hidden>
-                          {(request.firstName?.[0] ?? '?').toUpperCase()}
-                          {(request.lastName?.[0] ?? '').toUpperCase()}
-                        </span>
-                        <span className="admin-dash-request__body">
-                          <span className="admin-dash-request__top">
-                            <span className="admin-dash-request__name">
+                      <article className="admin-dash-request">
+                        <div className="admin-dash-request__content">
+                          <div className="admin-dash-request__topline">
+                            <p className="admin-dash-request__name">
                               {request.firstName} {request.lastName}
+                            </p>
+                            <span className={commissionStatusBadgeClass(status)}>
+                              {commissionStatusLabel(status)}
                             </span>
-                            <span className="admin-dash-request__time">
-                              {formatRequestDate(request.dateCreated)}
-                            </span>
+                          </div>
+                          <p className="admin-dash-request__meta">
+                            <span className="admin-dash-request__piece">{piece}</span>
+                            {details.map((detail) => (
+                              <span key={detail} className="admin-dash-request__detail">
+                                {detail}
+                              </span>
+                            ))}
+                          </p>
+                        </div>
+                        <div className="admin-dash-request__aside">
+                          <Link
+                            href={`/admin/commissions/${request.id}`}
+                            className="admin-dash-request__link"
+                          >
+                            View request
+                          </Link>
+                          <span className="admin-dash-request__time">
+                            {formatRequestDate(request.dateCreated)}
                           </span>
-                          <span className="admin-dash-request__meta">
-                            <span>{request.pieceType || 'Commission inquiry'}</span>
-                            <span
-                              className={`admin-status-badge${
-                                isPendingStatus(status)
-                                  ? ' admin-status-badge--available'
-                                  : ''
-                              }`}
-                            >
-                              {status}
-                            </span>
-                          </span>
-                        </span>
-                      </Link>
+                        </div>
+                      </article>
                     </li>
                   )
                 })}
@@ -269,11 +289,11 @@ export default function AdminDashboardPage() {
               <div>
                 <h2 className="admin-dash-card__title font-display">Manage the studio</h2>
                 <p className="admin-dash-card__lede">
-                  Open your request inbox or edit the collection.
+                  Jump into requests, shop, and portfolio from one place.
                 </p>
               </div>
             </div>
-            <div className="admin-dash-actions">
+            <div className="admin-dash-actions admin-dash-actions--grid">
               <Link
                 href="/admin/commissions"
                 className="btn-pill btn-pill--primary admin-dash-actions__btn"
@@ -281,10 +301,22 @@ export default function AdminDashboardPage() {
                 Review requests
               </Link>
               <Link
-                href="/admin/artworks"
+                href="/admin/shop"
                 className="btn-pill btn-pill--secondary admin-dash-actions__btn"
               >
-                Manage collection
+                Manage shop
+              </Link>
+              <Link
+                href="/admin/portfolio"
+                className="btn-pill btn-pill--secondary admin-dash-actions__btn"
+              >
+                Manage portfolio
+              </Link>
+              <Link
+                href="/admin/artworks/new"
+                className="btn-pill btn-pill--primary admin-dash-actions__btn"
+              >
+                Add piece
               </Link>
             </div>
           </section>
@@ -311,15 +343,27 @@ export default function AdminDashboardPage() {
                 </div>
                 <div className="admin-dash-metric">
                   <p className="admin-dash-metric__label">Open requests</p>
-                  <p className="admin-dash-metric__value font-display">{pendingCount}</p>
+                  <p className="admin-dash-metric__value font-display">
+                    <Link href="/admin/commissions" className="admin-dash-metric__link">
+                      {pendingCount}
+                    </Link>
+                  </p>
                 </div>
                 <div className="admin-dash-metric">
                   <p className="admin-dash-metric__label">Shop listings</p>
-                  <p className="admin-dash-metric__value font-display">{shopCount}</p>
+                  <p className="admin-dash-metric__value font-display">
+                    <Link href="/admin/shop" className="admin-dash-metric__link">
+                      {shopCount}
+                    </Link>
+                  </p>
                 </div>
                 <div className="admin-dash-metric">
                   <p className="admin-dash-metric__label">Portfolio listings</p>
-                  <p className="admin-dash-metric__value font-display">{portfolioCount}</p>
+                  <p className="admin-dash-metric__value font-display">
+                    <Link href="/admin/portfolio" className="admin-dash-metric__link">
+                      {portfolioCount}
+                    </Link>
+                  </p>
                 </div>
               </div>
             )}
@@ -327,7 +371,9 @@ export default function AdminDashboardPage() {
 
           <section className="admin-dash-card">
             <h2 className="admin-dash-card__title font-display">Next steps</h2>
-            <p className="admin-dash-card__lede">Suggested tasks to stay on top of studio work.</p>
+            <p className="admin-dash-card__lede">
+              Daily work across requests, orders, and the shop.
+            </p>
             {loading ? (
               <ul className="admin-dash-checklist">
                 {[1, 2, 3].map((key) => (
@@ -372,27 +418,23 @@ export default function AdminDashboardPage() {
 }
 
 function AdminQuickSiteLinks() {
-  const { enterCustomerView } = useAdminSiteView()
-
   return (
     <section className="admin-dash-card">
       <div className="admin-dash-card__header">
         <div>
-          <h2 className="admin-dash-card__title font-display">See the public site</h2>
+          <h2 className="admin-dash-card__title font-display">Browse the site</h2>
           <p className="admin-dash-card__lede">
-            Preview the site the way visitors see it. You stay signed in as admin. Use the banner to
-            return here.
+            Open public pages with the customer menu. Click Admin anytime to return here.
           </p>
         </div>
       </div>
       <div className="admin-dash-actions">
-        <button
-          type="button"
-          className="btn-pill btn-pill--primary admin-dash-actions__btn"
-          onClick={() => enterCustomerView('/')}
-        >
-          View site as customer
-        </button>
+        <Link href="/" className="btn-pill btn-pill--primary admin-dash-actions__btn">
+          View site home
+        </Link>
+        <Link href="/shop" className="btn-pill btn-pill--secondary admin-dash-actions__btn">
+          View shop
+        </Link>
       </div>
     </section>
   )

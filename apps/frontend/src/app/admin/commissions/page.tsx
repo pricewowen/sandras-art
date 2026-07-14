@@ -6,6 +6,11 @@ import { useRouter } from "next/navigation";
 
 import { getCommissions } from "@/lib/api";
 import { clearJwtToken, getJwtToken } from "@/lib/auth";
+import {
+    commissionStatusBadgeClass,
+    commissionStatusLabel,
+    isActiveCommissionStatus,
+} from "@/lib/commissionStatus";
 import type { Commission } from "@/types";
 
 export default function AdminCommissionsPage() {
@@ -48,9 +53,7 @@ export default function AdminCommissionsPage() {
 
     return (
         <div>
-            <h1 className="admin-page-title">
-                Commission Requests
-            </h1>
+            <h1 className="admin-page-title">Commission Requests</h1>
 
             {error ? (
                 <div className="admin-error-block" role="alert">
@@ -66,24 +69,32 @@ export default function AdminCommissionsPage() {
             ) : null}
 
             <div className="admin-portfolio-list">
-                {commissions.map((c) => (
-                    <Link
-                        key={c.id}
-                        href={`/admin/commissions/${c.id}`}
-                        className="admin-commission-row"
-                    >
-                        <div>
-                            <p className="admin-portfolio-row__title">
-                                {c.firstName} {c.lastName}
-                            </p>
-                            <p className="admin-portfolio-row__detail">{c.email}</p>
-                        </div>
+                {commissions.map((c) => {
+                    const active = isActiveCommissionStatus(c.status);
 
-                        <span className="admin-status-badge admin-status-badge--available">
-                            {c.status ?? "Pending"}
-                        </span>
-                    </Link>
-                ))}
+                    return (
+                        <Link
+                            key={c.id}
+                            href={`/admin/commissions/${c.id}`}
+                            className={`admin-commission-row ${
+                                active
+                                    ? "admin-commission-row--unresolved"
+                                    : "admin-commission-row--resolved"
+                            }`}
+                        >
+                            <div>
+                                <p className="admin-portfolio-row__title">
+                                    {c.firstName} {c.lastName}
+                                </p>
+                                <p className="admin-portfolio-row__detail">{c.email}</p>
+                            </div>
+
+                            <span className={commissionStatusBadgeClass(c.status)}>
+                                {commissionStatusLabel(c.status)}
+                            </span>
+                        </Link>
+                    );
+                })}
 
                 {commissions.length === 0 && !error && (
                     <p className="admin-empty">No commission requests found.</p>

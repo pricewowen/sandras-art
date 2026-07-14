@@ -7,7 +7,6 @@ import { useEffect, useState, type ReactNode } from 'react'
 
 import { useAuthModal } from '@/components/auth/AuthModalContext'
 import HeaderSearch from '@/components/layout/HeaderSearch'
-import { useAdminSiteView } from '@/hooks/useAdminSiteView'
 import { useAuth } from '@/hooks/useAuth'
 import { ADMIN_POST_LOGIN_PATH, CUSTOMER_POST_LOGIN_PATH, isAdminRole } from '@/lib/auth'
 import { adminHeaderNavLinks, headerNavLinks } from '@/lib/data/siteNav'
@@ -17,10 +16,15 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`)
 }
 
+function isAdminAppPath(pathname: string) {
+  return pathname === '/admin' || pathname.startsWith('/admin/')
+}
+
+/** Admin Shop / Portfolio / Requests on /admin*. Customer nav on public pages. */
 function useHeaderNavLinks() {
+  const pathname = usePathname()
   const { authenticated, role } = useAuth()
-  const { viewingAsCustomer } = useAdminSiteView()
-  if (authenticated && isAdminRole(role) && !viewingAsCustomer) return adminHeaderNavLinks
+  if (authenticated && isAdminRole(role) && isAdminAppPath(pathname)) return adminHeaderNavLinks
   return headerNavLinks
 }
 
@@ -151,7 +155,6 @@ function HeaderAuthNavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname()
   const { authenticated, role } = useAuth()
   const { isOpen, mode, open } = useAuthModal()
-  const { viewingAsCustomer, exitCustomerView } = useAdminSiteView()
   const signInActive = (isOpen && mode === 'sign-in') || pathname === '/sign-in'
 
   if (!authenticated || !role) {
@@ -171,23 +174,8 @@ function HeaderAuthNavLinks({ onNavigate }: { onNavigate?: () => void }) {
     )
   }
 
-  if (isAdminRole(role)) {
-    if (!viewingAsCustomer) return null
-
-    return (
-      <button
-        type="button"
-        className="header-nav-link header-mobile-auth-link"
-        onClick={() => {
-          onNavigate?.()
-          exitCustomerView()
-        }}
-      >
-        <UserIcon />
-        <span>Admin desk</span>
-      </button>
-    )
-  }
+  // Admin management links live in main nav on /admin routes.
+  if (isAdminRole(role)) return null
 
   return (
     <NavLink
@@ -211,7 +199,6 @@ function HeaderAccountControl({
   const router = useRouter()
   const { authenticated, role, signOut } = useAuth()
   const { isOpen, mode, open } = useAuthModal()
-  const { viewingAsCustomer, exitCustomerView } = useAdminSiteView()
   const signInActive = (isOpen && mode === 'sign-in') || pathname === '/sign-in'
 
   if (authenticated && role) {
@@ -220,22 +207,6 @@ function HeaderAccountControl({
     const accountLabel = isAdmin ? 'Admin' : 'Account'
 
     if (compact) {
-      if (isAdmin && viewingAsCustomer) {
-        return (
-          <button
-            type="button"
-            className="header-account-control header-account-control--compact"
-            aria-label="Back to admin desk"
-            onClick={() => {
-              onNavigate?.()
-              exitCustomerView()
-            }}
-          >
-            <UserIcon />
-          </button>
-        )
-      }
-
       return (
         <Link
           href={accountHref}
@@ -248,70 +219,20 @@ function HeaderAccountControl({
       )
     }
 
-    if (isAdmin) {
-      if (viewingAsCustomer) {
-        return (
-          <div className="header-auth-actions">
-            <button
-              type="button"
-              className="header-account-control"
-              onClick={() => {
-                onNavigate?.()
-                exitCustomerView()
-              }}
-            >
-              <UserIcon />
-              <span>Admin desk</span>
-            </button>
-            <button
-              type="button"
-              className="header-account-control"
-              onClick={() => {
-                signOut()
-                onNavigate?.()
-                router.push('/')
-              }}
-            >
-              <SignOutIcon />
-              <span>Sign out</span>
-            </button>
-          </div>
-        )
-      }
-
-      return (
-        <div className="header-auth-actions">
-          <Link
-            href={accountHref}
-            className="header-account-control"
-            aria-current={pathname.startsWith('/admin') ? 'page' : undefined}
-            onClick={onNavigate}
-          >
-            <UserIcon />
-            <span>{accountLabel}</span>
-          </Link>
-          <button
-            type="button"
-            className="header-account-control"
-            onClick={() => {
-              signOut()
-              onNavigate?.()
-              router.push('/')
-            }}
-          >
-            <SignOutIcon />
-            <span>Sign out</span>
-          </button>
-        </div>
-      )
-    }
-
     return (
       <div className="header-auth-actions">
         <Link
           href={accountHref}
           className="header-account-control"
-          aria-current={pathname.startsWith('/account') ? 'page' : undefined}
+          aria-current={
+            isAdmin
+              ? isActive(pathname, ADMIN_POST_LOGIN_PATH)
+                ? 'page'
+                : undefined
+              : pathname.startsWith('/account')
+                ? 'page'
+                : undefined
+          }
           onClick={onNavigate}
         >
           <UserIcon />
@@ -402,8 +323,10 @@ function NavIcon({ href }: { href: string }) {
       return <AboutIcon />
     case '/contact':
       return <ContactIcon />
-    case '/admin/artworks':
-      return <CollectionIcon />
+    case '/admin/shop':
+      return <ShopIcon />
+    case '/admin/portfolio':
+      return <PortfolioIcon />
     case '/admin/commissions':
       return <RequestsIcon />
     case ADMIN_POST_LOGIN_PATH:
@@ -500,17 +423,6 @@ function SignOutIcon() {
   )
 }
 
-function CollectionIcon() {
-  return (
-    <HeaderIcon>
-      <rect x="3" y="3" width="7" height="7" rx="1" />
-      <rect x="14" y="3" width="7" height="7" rx="1" />
-      <rect x="3" y="14" width="7" height="7" rx="1" />
-      <rect x="14" y="14" width="7" height="7" rx="1" />
-    </HeaderIcon>
-  )
-}
-
 function RequestsIcon() {
   return (
     <HeaderIcon>
@@ -568,7 +480,7 @@ function HeaderLogo() {
       aria-current={onHome ? 'page' : undefined}
     >
       <Image
-        src="/images/brand/favicon.png"
+        src="/images/brand/favicon-v2.png"
         alt=""
         width={64}
         height={64}
