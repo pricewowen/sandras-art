@@ -34,7 +34,6 @@ const SIGN_IN_SIZE_ERRORS = {
 type SignInFormProps = {
   embedded?: boolean
   titleId?: string
-  onSwitchToSignUp?: () => void
   onSuccess?: () => void
 }
 
@@ -139,7 +138,6 @@ function SignInFields({
 export default function SignInForm({
   embedded = false,
   titleId,
-  onSwitchToSignUp,
   onSuccess,
 }: SignInFormProps) {
   const router = useRouter()
@@ -234,17 +232,6 @@ export default function SignInForm({
           </FormStableBody>
         </fieldset>
       </form>
-
-      <p className="sign-in-card__footer">
-        Don&apos;t have an account?{' '}
-        <button
-          type="button"
-          className="sign-in-link sign-in-link--emphasis field-control"
-          onClick={onSwitchToSignUp}
-        >
-          Sign up
-        </button>
-      </p>
     </div>
   )
 }

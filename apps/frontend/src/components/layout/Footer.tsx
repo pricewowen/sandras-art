@@ -19,14 +19,6 @@ function FooterExploreLink({ href, label }: { href: string; label: string }) {
     )
   }
 
-  if (href === '/sign-up') {
-    return (
-      <button type="button" className="site-footer__link" onClick={() => open('sign-up')}>
-        {label}
-      </button>
-    )
-  }
-
   return (
     <Link href={href} className="site-footer__link">
       {label}

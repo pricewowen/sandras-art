@@ -7,13 +7,21 @@ import { useEffect, useState, type ReactNode } from 'react'
 
 import { useAuthModal } from '@/components/auth/AuthModalContext'
 import HeaderSearch from '@/components/layout/HeaderSearch'
+import { useAdminSiteView } from '@/hooks/useAdminSiteView'
 import { useAuth } from '@/hooks/useAuth'
 import { ADMIN_POST_LOGIN_PATH, CUSTOMER_POST_LOGIN_PATH, isAdminRole } from '@/lib/auth'
-import { headerNavLinks } from '@/lib/data/siteNav'
+import { adminHeaderNavLinks, headerNavLinks } from '@/lib/data/siteNav'
 
 function isActive(pathname: string, href: string) {
   if (href === '/') return pathname === '/'
   return pathname === href || pathname.startsWith(`${href}/`)
+}
+
+function useHeaderNavLinks() {
+  const { authenticated, role } = useAuth()
+  const { viewingAsCustomer } = useAdminSiteView()
+  if (authenticated && isAdminRole(role) && !viewingAsCustomer) return adminHeaderNavLinks
+  return headerNavLinks
 }
 
 export default function Header() {
@@ -21,6 +29,7 @@ export default function Header() {
   const searchParams = useSearchParams()
   const search = searchParams.toString()
   const [open, setOpen] = useState(false)
+  const navLinks = useHeaderNavLinks()
 
   useEffect(() => {
     setOpen(false)
@@ -74,7 +83,7 @@ export default function Header() {
             className="header-mobile-nav lg:hidden"
             aria-label="Main navigation"
           >
-            {headerNavLinks.map((link) => (
+            {navLinks.map((link) => (
               <NavLink
                 key={link.href}
                 href={link.href}
@@ -96,7 +105,7 @@ export default function Header() {
           />
           <div className="header-desktop-end">
             <nav className="header-main-nav" aria-label="Main navigation">
-              {headerNavLinks.map((link) => (
+              {navLinks.map((link) => (
                 <NavLink
                   key={link.href}
                   href={link.href}
@@ -142,48 +151,41 @@ function HeaderAuthNavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname()
   const { authenticated, role } = useAuth()
   const { isOpen, mode, open } = useAuthModal()
+  const { viewingAsCustomer, exitCustomerView } = useAdminSiteView()
   const signInActive = (isOpen && mode === 'sign-in') || pathname === '/sign-in'
-  const signUpActive = (isOpen && mode === 'sign-up') || pathname === '/sign-up'
 
   if (!authenticated || !role) {
     return (
-      <>
-        <button
-          type="button"
-          className="header-nav-link header-mobile-auth-link"
-          aria-current={signInActive ? 'page' : undefined}
-          onClick={() => {
-            onNavigate?.()
-            open('sign-in')
-          }}
-        >
-          <UserIcon />
-          <span>Sign in</span>
-        </button>
-        <button
-          type="button"
-          className="header-nav-link header-mobile-auth-link"
-          aria-current={signUpActive ? 'page' : undefined}
-          onClick={() => {
-            onNavigate?.()
-            open('sign-up')
-          }}
-        >
-          <UserPlusIcon />
-          <span>Sign up</span>
-        </button>
-      </>
+      <button
+        type="button"
+        className="header-nav-link header-mobile-auth-link"
+        aria-current={signInActive ? 'page' : undefined}
+        onClick={() => {
+          onNavigate?.()
+          open('sign-in')
+        }}
+      >
+        <UserIcon />
+        <span>Sign in</span>
+      </button>
     )
   }
 
   if (isAdminRole(role)) {
+    if (!viewingAsCustomer) return null
+
     return (
-      <NavLink
-        href={ADMIN_POST_LOGIN_PATH}
-        label="Admin"
-        active={pathname.startsWith('/admin')}
-        onNavigate={onNavigate}
-      />
+      <button
+        type="button"
+        className="header-nav-link header-mobile-auth-link"
+        onClick={() => {
+          onNavigate?.()
+          exitCustomerView()
+        }}
+      >
+        <UserIcon />
+        <span>Admin desk</span>
+      </button>
     )
   }
 
@@ -209,14 +211,31 @@ function HeaderAccountControl({
   const router = useRouter()
   const { authenticated, role, signOut } = useAuth()
   const { isOpen, mode, open } = useAuthModal()
+  const { viewingAsCustomer, exitCustomerView } = useAdminSiteView()
   const signInActive = (isOpen && mode === 'sign-in') || pathname === '/sign-in'
-  const signUpActive = (isOpen && mode === 'sign-up') || pathname === '/sign-up'
 
   if (authenticated && role) {
-    const accountHref = isAdminRole(role) ? ADMIN_POST_LOGIN_PATH : CUSTOMER_POST_LOGIN_PATH
-    const accountLabel = isAdminRole(role) ? 'Admin' : 'Account'
+    const isAdmin = isAdminRole(role)
+    const accountHref = isAdmin ? ADMIN_POST_LOGIN_PATH : CUSTOMER_POST_LOGIN_PATH
+    const accountLabel = isAdmin ? 'Admin' : 'Account'
 
     if (compact) {
+      if (isAdmin && viewingAsCustomer) {
+        return (
+          <button
+            type="button"
+            className="header-account-control header-account-control--compact"
+            aria-label="Back to admin desk"
+            onClick={() => {
+              onNavigate?.()
+              exitCustomerView()
+            }}
+          >
+            <UserIcon />
+          </button>
+        )
+      }
+
       return (
         <Link
           href={accountHref}
@@ -229,16 +248,70 @@ function HeaderAccountControl({
       )
     }
 
+    if (isAdmin) {
+      if (viewingAsCustomer) {
+        return (
+          <div className="header-auth-actions">
+            <button
+              type="button"
+              className="header-account-control"
+              onClick={() => {
+                onNavigate?.()
+                exitCustomerView()
+              }}
+            >
+              <UserIcon />
+              <span>Admin desk</span>
+            </button>
+            <button
+              type="button"
+              className="header-account-control"
+              onClick={() => {
+                signOut()
+                onNavigate?.()
+                router.push('/')
+              }}
+            >
+              <SignOutIcon />
+              <span>Sign out</span>
+            </button>
+          </div>
+        )
+      }
+
+      return (
+        <div className="header-auth-actions">
+          <Link
+            href={accountHref}
+            className="header-account-control"
+            aria-current={pathname.startsWith('/admin') ? 'page' : undefined}
+            onClick={onNavigate}
+          >
+            <UserIcon />
+            <span>{accountLabel}</span>
+          </Link>
+          <button
+            type="button"
+            className="header-account-control"
+            onClick={() => {
+              signOut()
+              onNavigate?.()
+              router.push('/')
+            }}
+          >
+            <SignOutIcon />
+            <span>Sign out</span>
+          </button>
+        </div>
+      )
+    }
+
     return (
       <div className="header-auth-actions">
         <Link
           href={accountHref}
           className="header-account-control"
-          aria-current={
-            pathname.startsWith(accountHref) || pathname.startsWith('/account')
-              ? 'page'
-              : undefined
-          }
+          aria-current={pathname.startsWith('/account') ? 'page' : undefined}
           onClick={onNavigate}
         >
           <UserIcon />
@@ -246,13 +319,14 @@ function HeaderAccountControl({
         </Link>
         <button
           type="button"
-          className="header-nav-link header-sign-out-link"
+          className="header-account-control"
           onClick={() => {
             signOut()
             onNavigate?.()
             router.push('/')
           }}
         >
+          <SignOutIcon />
           <span>Sign out</span>
         </button>
       </div>
@@ -265,7 +339,7 @@ function HeaderAccountControl({
         type="button"
         className="header-account-control header-account-control--compact"
         aria-label="Sign in"
-        aria-current={signInActive || signUpActive ? 'page' : undefined}
+        aria-current={signInActive ? 'page' : undefined}
         onClick={() => {
           onNavigate?.()
           open('sign-in')
@@ -290,18 +364,6 @@ function HeaderAccountControl({
         <UserIcon />
         <span>Sign in</span>
       </button>
-      <button
-        type="button"
-        className="header-account-control"
-        aria-current={signUpActive ? 'page' : undefined}
-        onClick={() => {
-          onNavigate?.()
-          open('sign-up')
-        }}
-      >
-        <UserPlusIcon />
-        <span>Sign up</span>
-      </button>
     </div>
   )
 }
@@ -322,6 +384,7 @@ function HeaderMobileSignOut({ onNavigate }: { onNavigate?: () => void }) {
         router.push('/')
       }}
     >
+      <SignOutIcon />
       <span>Sign out</span>
     </button>
   )
@@ -339,6 +402,10 @@ function NavIcon({ href }: { href: string }) {
       return <AboutIcon />
     case '/contact':
       return <ContactIcon />
+    case '/admin/artworks':
+      return <CollectionIcon />
+    case '/admin/commissions':
+      return <RequestsIcon />
     case ADMIN_POST_LOGIN_PATH:
     case CUSTOMER_POST_LOGIN_PATH:
       return <UserIcon />
@@ -423,13 +490,36 @@ function UserIcon() {
   )
 }
 
-function UserPlusIcon() {
+function SignOutIcon() {
   return (
     <HeaderIcon>
-      <circle cx="10" cy="8" r="3.5" />
-      <path d="M3.5 19.5c0-3.2 2.6-5.5 5.8-5.8" />
-      <path d="M16 11v6" />
-      <path d="M13 14h6" />
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <path d="M16 17l5-5-5-5" />
+      <path d="M21 12H9" />
+    </HeaderIcon>
+  )
+}
+
+function CollectionIcon() {
+  return (
+    <HeaderIcon>
+      <rect x="3" y="3" width="7" height="7" rx="1" />
+      <rect x="14" y="3" width="7" height="7" rx="1" />
+      <rect x="3" y="14" width="7" height="7" rx="1" />
+      <rect x="14" y="14" width="7" height="7" rx="1" />
+    </HeaderIcon>
+  )
+}
+
+function RequestsIcon() {
+  return (
+    <HeaderIcon>
+      <path d="M8 6h13" />
+      <path d="M8 12h13" />
+      <path d="M8 18h13" />
+      <path d="M3 6h.01" />
+      <path d="M3 12h.01" />
+      <path d="M3 18h.01" />
     </HeaderIcon>
   )
 }

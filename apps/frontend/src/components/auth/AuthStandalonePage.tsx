@@ -15,7 +15,7 @@ export default function AuthStandalonePage({ mode }: { mode: AuthModalMode }) {
     <section className={`${bandClass} auth-page`}>
       <div className="container-page auth-page__inner">
         {mode === 'sign-in' ? (
-          <SignInForm onSwitchToSignUp={() => router.push('/sign-up')} />
+          <SignInForm />
         ) : (
           <SignUpForm onSwitchToSignIn={() => router.push('/sign-in')} />
         )}

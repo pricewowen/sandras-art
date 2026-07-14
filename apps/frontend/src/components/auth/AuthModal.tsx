@@ -140,7 +140,6 @@ export default function AuthModal() {
             <SignInForm
               embedded
               titleId={titleId}
-              onSwitchToSignUp={() => switchMode('sign-up')}
               onSuccess={close}
             />
           ) : (

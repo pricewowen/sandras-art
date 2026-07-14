@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { Lora, Source_Sans_3 } from 'next/font/google'
 import { Suspense } from 'react'
 import AuthModalRoot from '@/components/auth/AuthModalRoot'
+import AdminSiteViewBanner from '@/components/admin/AdminSiteViewBanner'
 import Footer from '@/components/layout/Footer'
 import Header from '@/components/layout/Header'
 import ProtectMedia from '@/components/layout/ProtectMedia'
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Suspense fallback={<header className="site-header" aria-label="Site header" />}>
             <Header />
           </Suspense>
+          <AdminSiteViewBanner />
           <main id="main" className="main-content flex-1">
             {children}
           </main>
