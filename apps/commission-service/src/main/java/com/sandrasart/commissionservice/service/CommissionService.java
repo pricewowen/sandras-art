@@ -46,9 +46,9 @@ public class CommissionService {
         return saved;
     }
 
-    // Return all commissions for admin inbox
+    // Return all commissions for admin inbox sorted by newest first
     public List<Commission> getAll() {
-        return commissionRepository.findAll();
+        return commissionRepository.findAllByOrderByDateCreatedDesc();
     }
 
     // Fetch a single commission by id; transition New -> In review on first open
