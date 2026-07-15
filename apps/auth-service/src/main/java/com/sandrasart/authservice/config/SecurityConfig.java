@@ -7,7 +7,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -47,7 +46,7 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
-    // Configures security filter chain — public routes and SUPER_ADMIN protected routes
+    // Configures security filter chain — public routes and role-based protected routes
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http, JwtAuthFilter jwtAuthFilter) throws Exception {
         http
@@ -63,11 +62,11 @@ public class SecurityConfig {
                         .accessDeniedHandler((request, response, accessDeniedException) -> {
                             response.setStatus(HttpServletResponse.SC_FORBIDDEN);
                             response.setContentType("application/json");
-                            response.getWriter().write("{\"success\":false,\"data\":null,\"message\":\"Forbidden — SUPER_ADMIN role required\"}");
+                            response.getWriter().write("{\"success\":false,\"data\":null,\"message\":\"Forbidden — insufficient role\"}");
                         })
                 )
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/health", "/auth/login",
+                        .requestMatchers("/health", "/auth/login", "/auth/register",
                                 "/swagger-ui.html", "/swagger-ui/**", "/api-docs/**").permitAll()
                         .requestMatchers("/admin/users/**").hasRole("SUPER_ADMIN")
                         .anyRequest().authenticated()

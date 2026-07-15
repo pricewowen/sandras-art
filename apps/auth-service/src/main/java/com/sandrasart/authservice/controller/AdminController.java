@@ -44,4 +44,11 @@ public class AdminController {
                                      @RequestBody UpdateAdminRequest req) {
         return ApiResponse.ok(adminService.update(id, req), "Admin account updated.");
     }
+
+    // Permanently deletes an admin account — SUPER_ADMIN only
+    @DeleteMapping("/{id}")
+    public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Long id) {
+        adminService.delete(id);
+        return ResponseEntity.ok(ApiResponse.ok(null, "Admin account deleted."));
+    }
 }

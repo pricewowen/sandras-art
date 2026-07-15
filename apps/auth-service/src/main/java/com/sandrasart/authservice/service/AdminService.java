@@ -12,7 +12,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDateTime;
 import java.util.List;
 
-// Business logic for super admin user management — list, create, and update admin accounts
+// Business logic for super admin user management — list, create, update, and delete admin accounts
 @Service
 public class AdminService {
 
@@ -59,5 +59,13 @@ public class AdminService {
         }
         admin.setUpdatedAt(LocalDateTime.now());
         return adminRepository.save(admin);
+    }
+
+    // Permanently deletes an admin account by ID — returns 404 if not found
+    public void delete(Long id) {
+        if (!adminRepository.existsById(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Admin not found");
+        }
+        adminRepository.deleteById(id);
     }
 }
