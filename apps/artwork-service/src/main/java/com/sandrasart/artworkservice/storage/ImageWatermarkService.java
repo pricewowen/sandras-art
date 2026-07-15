@@ -28,7 +28,7 @@ import java.util.Iterator;
  * Applies the brand watermark to catalog artwork before blob upload.
  *
  * Practice:
- * - Stretch watermark edge-to-edge over the full photo (no padding / letterboxing)
+ * - Scale watermark uniformly (cover) so it fills the photo with no gaps and no stretch distortion
  * - Soft opacity so the mark protects without hiding the work
  * - Export once as high-quality JPEG (industry default for photo delivery)
  */
@@ -101,13 +101,29 @@ public class ImageWatermarkService {
             g.drawImage(photo, 0, 0, null);
 
             g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, OPACITY));
-            g.drawImage(watermark, 0, 0, width, height, null);
+            drawWatermarkCover(g, watermark, width, height);
         } finally {
             g.dispose();
         }
 
         byte[] jpeg = encodeJpeg(canvas);
         return new WatermarkedImage(jpeg, "image/jpeg");
+    }
+
+    /**
+     * Uniform scale-to-cover (like CSS object-fit: cover): no aspect distortion, no gaps.
+     */
+    static void drawWatermarkCover(Graphics2D g, BufferedImage mark, int canvasW, int canvasH) {
+        int wmW = mark.getWidth();
+        int wmH = mark.getHeight();
+        if (wmW <= 0 || wmH <= 0 || canvasW <= 0 || canvasH <= 0) return;
+
+        double scale = Math.max((double) canvasW / wmW, (double) canvasH / wmH);
+        int drawW = (int) Math.ceil(wmW * scale);
+        int drawH = (int) Math.ceil(wmH * scale);
+        int x = (canvasW - drawW) / 2;
+        int y = (canvasH - drawH) / 2;
+        g.drawImage(mark, x, y, drawW, drawH, null);
     }
 
     private static byte[] encodeJpeg(BufferedImage image) {

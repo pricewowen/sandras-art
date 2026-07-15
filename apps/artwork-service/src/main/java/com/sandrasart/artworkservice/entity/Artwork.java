@@ -1,6 +1,7 @@
 package com.sandrasart.artworkservice.entity;
 
 import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -66,6 +67,14 @@ public class Artwork {
 
     private LocalDateTime dateUpdated = LocalDateTime.now();
 
+    /**
+     * Soft-delete timestamp. Null = active in catalog.
+     * Rows are retained so shop_orders.artwork_id soft-refs never point at a missing artwork.
+     */
+    @JsonIgnore
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
     @Transient
     private List<ArtworkImage> images;
 
@@ -87,6 +96,8 @@ public class Artwork {
     public String getStatus() { return status; }
     public LocalDateTime getDateCreated() { return dateCreated; }
     public LocalDateTime getDateUpdated() { return dateUpdated; }
+    @JsonIgnore
+    public LocalDateTime getDeletedAt() { return deletedAt; }
     public List<ArtworkImage> getImages() { return images; }
 
     public void setId(Long id) { this.id = id; }
@@ -107,5 +118,6 @@ public class Artwork {
     public void setStatus(String status) { this.status = status; }
     public void setDateCreated(LocalDateTime dateCreated) { this.dateCreated = dateCreated; }
     public void setDateUpdated(LocalDateTime dateUpdated) { this.dateUpdated = dateUpdated; }
+    public void setDeletedAt(LocalDateTime deletedAt) { this.deletedAt = deletedAt; }
     public void setImages(List<ArtworkImage> images) { this.images = images; }
 }

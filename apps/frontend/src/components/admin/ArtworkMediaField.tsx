@@ -1,6 +1,7 @@
 'use client'
 
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
+import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import {
   artworkFieldMaxLength,
   artworkImageAccept,
@@ -60,6 +61,10 @@ export default function ArtworkMediaField({
   const inputRef = useRef<HTMLInputElement>(null)
   const [draggingOver, setDraggingOver] = useState(false)
   const [dragIndex, setDragIndex] = useState<number | null>(null)
+  const [pendingDeleteIndex, setPendingDeleteIndex] = useState<number | null>(null)
+
+  const pendingSlot =
+    pendingDeleteIndex != null ? slots[pendingDeleteIndex] ?? null : null
 
   const objectUrls = useMemo(
     () =>
@@ -147,7 +152,7 @@ export default function ArtworkMediaField({
   const label = isReferences ? 'Reference photos' : 'Images'
   const lede = isReferences
     ? 'Optional. Spaces, mood images, or materials that help show the vision.'
-    : 'Your first image is the catalog cover. Drag to reorder.'
+    : 'Your first image is the catalog cover. Drag to reorder. Images are watermarked when you save.'
   const dropMeta = isReferences ? 'PNG or JPEG · up to 10 MB each' : artworkImageSizeHint
   const gridLabel = isReferences ? 'Selected reference photos' : 'Artwork images'
   const accept = isReferences ? commissionAttachmentAccept : artworkImageAccept
@@ -231,7 +236,7 @@ export default function ArtworkMediaField({
             className="artwork-media__action artwork-media__action--danger field-control"
             aria-label={isReferences ? `Remove ${fileLabel}` : `Delete ${fileLabel}`}
             disabled={disabled}
-            onClick={() => removeAt(index)}
+            onClick={() => setPendingDeleteIndex(index)}
           >
             {isReferences ? 'Remove' : 'Delete'}
           </button>
@@ -239,6 +244,20 @@ export default function ArtworkMediaField({
       </li>
     )
   }
+
+  const confirmTitle = isReferences ? 'Remove this photo?' : 'Delete this image?'
+  const confirmCopy = (() => {
+    if (!pendingSlot) return null
+    if (isReferences) {
+      return pendingSlot.kind === 'existing'
+        ? 'Are you sure you want to remove this reference photo? It will be permanently deleted when you submit.'
+        : 'Are you sure you want to remove this photo? It has not been uploaded yet.'
+    }
+    return pendingSlot.kind === 'existing'
+      ? 'Are you sure you want to delete this image? It will be permanently removed from storage when you save.'
+      : 'Are you sure you want to remove this image? It has not been saved yet.'
+  })()
+  const confirmLabel = isReferences ? 'Remove' : 'Delete'
 
   return (
     <section className={`artwork-media${sold ? ' artwork-media--sold' : ''}`}>
@@ -341,6 +360,21 @@ export default function ArtworkMediaField({
           {error}
         </p>
       ) : null}
+
+      <ConfirmDialog
+        open={pendingSlot != null}
+        title={confirmTitle}
+        confirmLabel={confirmLabel}
+        cancelLabel="Cancel"
+        danger
+        onCancel={() => setPendingDeleteIndex(null)}
+        onConfirm={() => {
+          if (pendingDeleteIndex != null) removeAt(pendingDeleteIndex)
+          setPendingDeleteIndex(null)
+        }}
+      >
+        {confirmCopy ? <p>{confirmCopy}</p> : null}
+      </ConfirmDialog>
     </section>
   )
 }

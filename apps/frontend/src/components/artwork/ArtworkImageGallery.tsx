@@ -22,30 +22,6 @@ interface ArtworkImageGalleryProps {
 
 const ZOOM_SCALE = 2.75
 const SLOT_COUNT = artworkFieldMaxLength.images
-const STAGE_MAX_HEIGHT = 720
-const STAGE_MAX_HEIGHT_VH = 0.68
-
-type NaturalSize = { width: number; height: number }
-type FitSize = { width: number; height: number }
-
-function fitWithinBox(
-  natural: NaturalSize,
-  maxWidth: number,
-  maxHeight: number,
-): FitSize | null {
-  if (natural.width <= 0 || natural.height <= 0) return null
-  if (maxWidth <= 0 || maxHeight <= 0) return null
-  const scale = Math.min(maxWidth / natural.width, maxHeight / natural.height)
-  return {
-    width: Math.max(1, Math.round(natural.width * scale)),
-    height: Math.max(1, Math.round(natural.height * scale)),
-  }
-}
-
-function stageMaxHeight() {
-  if (typeof window === 'undefined') return STAGE_MAX_HEIGHT
-  return Math.min(window.innerHeight * STAGE_MAX_HEIGHT_VH, STAGE_MAX_HEIGHT)
-}
 
 export default function ArtworkImageGallery({
   images,
@@ -56,10 +32,7 @@ export default function ArtworkImageGallery({
   const [zoomActive, setZoomActive] = useState(false)
   const [origin, setOrigin] = useState({ x: 50, y: 50 })
   const [canDesktopZoom, setCanDesktopZoom] = useState(false)
-  const [naturalSize, setNaturalSize] = useState<NaturalSize | null>(null)
-  const [fitSize, setFitSize] = useState<FitSize | null>(null)
   const stageRef = useRef<HTMLDivElement>(null)
-  const wrapRef = useRef<HTMLDivElement>(null)
 
   const hasRealImages = images.length > 0
   const galleryImages = hasRealImages ? images : [MISSING_ARTWORK_SRC]
@@ -86,11 +59,8 @@ export default function ArtworkImageGallery({
       return Math.min(current, galleryImages.length - 1)
     })
     setZoomActive(false)
-    setNaturalSize(null)
-    setFitSize(null)
   }, [imagesKey, hasRealImages, galleryImages.length])
 
-  // Keep prior stage size while swapping images so the page doesn't collapse/flicker.
   useEffect(() => {
     setZoomActive(false)
   }, [safeIndex, activeImage])
@@ -101,25 +71,6 @@ export default function ArtworkImageGallery({
       hasRealImages ? galleryImages.length : 0,
     )
   }, [safeIndex, galleryImages.length, hasRealImages, onActiveChange])
-
-  useEffect(() => {
-    const wrap = wrapRef.current
-    if (!wrap || !naturalSize) return
-
-    const measure = () => {
-      const next = fitWithinBox(naturalSize, wrap.clientWidth, stageMaxHeight())
-      setFitSize(next)
-    }
-
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(wrap)
-    window.addEventListener('resize', measure)
-    return () => {
-      observer.disconnect()
-      window.removeEventListener('resize', measure)
-    }
-  }, [naturalSize])
 
   const updateOrigin = useCallback((clientX: number, clientY: number) => {
     const stage = stageRef.current
@@ -169,9 +120,6 @@ export default function ArtworkImageGallery({
   }
 
   const zoomEnabled = canDesktopZoom && hasRealImages
-  const stageStyle = fitSize
-    ? { width: fitSize.width, height: fitSize.height }
-    : undefined
 
   return (
     <div className="browse-gallery browse-gallery--rail">
@@ -204,13 +152,12 @@ export default function ArtworkImageGallery({
         ))}
       </ul>
 
-      <div ref={wrapRef} className="browse-gallery__stage-wrap">
+      <div className="browse-gallery__stage-wrap">
         <div
           ref={stageRef}
-          className={`browse-gallery__stage${fitSize ? ' is-sized' : ''}${
+          className={`browse-gallery__stage${
             zoomEnabled ? ' browse-gallery__stage--zoom' : ''
           }${zoomActive ? ' is-zooming' : ''}`}
-          style={stageStyle}
           role={zoomEnabled ? 'button' : undefined}
           tabIndex={zoomEnabled ? 0 : undefined}
           aria-label={
@@ -249,14 +196,6 @@ export default function ArtworkImageGallery({
                 priority
                 sizes="(max-width: 960px) 100vw, 60vw"
                 draggable={false}
-                onLoadingComplete={(img) => {
-                  if (img.naturalWidth > 0 && img.naturalHeight > 0) {
-                    setNaturalSize({
-                      width: img.naturalWidth,
-                      height: img.naturalHeight,
-                    })
-                  }
-                }}
               />
             </div>
           </div>

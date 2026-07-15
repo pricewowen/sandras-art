@@ -140,6 +140,21 @@ export async function updateArtwork(
   return res.json()
 }
 
+/** Soft-delete artwork: removed from catalogs; order snapshots stay intact. */
+export async function deleteArtwork(
+  token: string,
+  id: string | number,
+): Promise<void> {
+  const res = await apiFetch(`${BASE}/artworks/${encodeURIComponent(String(id))}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  if (!res.ok) throw await artworkMutationError(res, 'Failed to delete artwork.')
+  invalidateArtworkCatalogs()
+}
+
 export async function submitCommission(data: CommissionRequest) {
   const res = await apiFetch(`${BASE}/commissions`, {
     method: 'POST',

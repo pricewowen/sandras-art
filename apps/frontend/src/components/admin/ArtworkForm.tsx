@@ -3,6 +3,7 @@
 import ArtworkMediaField, {
   type ArtworkMediaSlot,
 } from '@/components/admin/ArtworkMediaField'
+import DeleteArtworkControl from '@/components/admin/DeleteArtworkControl'
 import { Button } from '@/components/ui/Button'
 import FormStepReveal from '@/components/ui/FormStepReveal'
 import { Input } from '@/components/ui/Input'
@@ -492,6 +493,28 @@ export default function ArtworkForm({
             >
               Cancel
             </Button>
+            {mode === 'edit' && artworkId ? (
+              <DeleteArtworkControl
+                artworkId={artworkId}
+                artworkTitle={form.title.trim() || 'Untitled'}
+                listing={listing}
+                redirectHref={cancelHref}
+              >
+                {({ openConfirm, deleting, disabled }) => (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    className="studio-form__delete"
+                    disabled={submitting || disabled}
+                    onClick={openConfirm}
+                  >
+                    {deleting ? 'Deleting…' : listing === 'shop' ? 'Delete listing' : 'Delete work'}
+                  </Button>
+                )}
+              </DeleteArtworkControl>
+            ) : (
+              <span className="studio-form__actions-spacer" aria-hidden />
+            )}
             <Button
               type="submit"
               variant="primary"

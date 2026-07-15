@@ -10,6 +10,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.sandrasart.artworkservice.dto.ArtworkCreateRequest;
+import com.sandrasart.artworkservice.storage.ArtworkBlobPaths;
 import com.sandrasart.artworkservice.storage.ArtworkImageConstraints;
 import com.sandrasart.artworkservice.storage.BlobStorageService;
 import com.sandrasart.artworkservice.storage.ImageWatermarkService;
@@ -17,8 +18,6 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
-import java.util.UUID;
-
 import java.util.List;
 import java.util.Optional;
 
@@ -59,26 +58,28 @@ public class ArtworkService {
         boolean hasShopStatus = shopStatus != null && !shopStatus.isBlank();
 
         if (hasListing && hasShopStatus && hasCategory) {
-            return artworkRepository.findByListingTypeAndCategoryAndShopStatus(
+            return artworkRepository.findByListingTypeAndCategoryAndShopStatusAndDeletedAtIsNull(
                     listing, category, shopStatus, pageRequest);
         }
         if (hasListing && hasShopStatus) {
-            return artworkRepository.findByListingTypeAndShopStatus(listing, shopStatus, pageRequest);
+            return artworkRepository.findByListingTypeAndShopStatusAndDeletedAtIsNull(
+                    listing, shopStatus, pageRequest);
         }
         if (hasListing && hasCategory) {
-            return artworkRepository.findByListingTypeAndCategory(listing, category, pageRequest);
+            return artworkRepository.findByListingTypeAndCategoryAndDeletedAtIsNull(
+                    listing, category, pageRequest);
         }
         if (hasListing) {
-            return artworkRepository.findByListingType(listing, pageRequest);
+            return artworkRepository.findByListingTypeAndDeletedAtIsNull(listing, pageRequest);
         }
         if (hasCategory) {
-            return artworkRepository.findByCategory(category, pageRequest);
+            return artworkRepository.findByCategoryAndDeletedAtIsNull(category, pageRequest);
         }
-        return artworkRepository.findAll(pageRequest);
+        return artworkRepository.findByDeletedAtIsNull(pageRequest);
     }
 
     public Optional<Artwork> getById(Long id) {
-        return artworkRepository.findById(id).map(a -> {
+        return artworkRepository.findByIdAndDeletedAtIsNull(id).map(a -> {
             a.setImages(artworkImageRepository.findByArtworkIdOrderBySortOrderAscIdAsc(a.getId()));
             return a;
         });
@@ -95,7 +96,8 @@ public class ArtworkService {
         if (request.getImages() != null) {
             for (MultipartFile file : request.getImages()) {
                 if (file == null || file.isEmpty()) continue;
-                savedImages.add(saveUploadedImage(saved.getId(), file, sortOrder++));
+                savedImages.add(saveUploadedImage(
+                        saved.getId(), saved.getListingType(), file, sortOrder++));
             }
         }
 
@@ -104,7 +106,7 @@ public class ArtworkService {
     }
 
     public Optional<Artwork> update(Long id, ArtworkCreateRequest request) {
-        Optional<Artwork> existingOpt = artworkRepository.findById(id);
+        Optional<Artwork> existingOpt = artworkRepository.findByIdAndDeletedAtIsNull(id);
         if (existingOpt.isEmpty()) return Optional.empty();
 
         Artwork artwork = existingOpt.get();
@@ -118,7 +120,7 @@ public class ArtworkService {
         boolean replaceGallery = Boolean.TRUE.equals(request.getReplaceImages()) || hasNewImages;
 
         if (replaceGallery) {
-            saved.setImages(rebuildGallery(id, request));
+            saved.setImages(rebuildGallery(saved, request));
         } else {
             saved.setImages(artworkImageRepository.findByArtworkIdOrderBySortOrderAscIdAsc(id));
         }
@@ -126,18 +128,56 @@ public class ArtworkService {
         return Optional.of(saved);
     }
 
+    /**
+     * Soft-deletes an artwork so catalogs hide it while the row (and soft order refs) remain.
+     * Gallery image rows are removed in the same DB transaction; blob files are deleted only
+     * after a successful commit so we never leave DB URLs pointing at missing blobs.
+     */
+    @Transactional
     public boolean delete(Long id) {
-        if (artworkRepository.findById(id).isEmpty()) return false;
+        Optional<Artwork> existingOpt = artworkRepository.findById(id);
+        if (existingOpt.isEmpty()) return false;
+
+        Artwork artwork = existingOpt.get();
+        if (artwork.getDeletedAt() != null) {
+            return true; // idempotent
+        }
 
         List<ArtworkImage> images =
                 artworkImageRepository.findByArtworkIdOrderBySortOrderAscIdAsc(id);
-        images.forEach(img -> blobStorageService.delete(img.getImageUrl()));
+        List<String> blobUrls = images.stream()
+                .map(ArtworkImage::getImageUrl)
+                .filter(url -> url != null && !url.isBlank())
+                .toList();
+
+        artwork.setDeletedAt(java.time.LocalDateTime.now());
+        artwork.setDateUpdated(java.time.LocalDateTime.now());
+        artworkRepository.save(artwork);
         artworkImageRepository.deleteByArtworkId(id);
-        artworkRepository.deleteById(id);
+
+        // Blobs after commit: orphaned blobs are acceptable; dangling URL rows are not.
+        if (org.springframework.transaction.support.TransactionSynchronizationManager
+                .isSynchronizationActive()) {
+            org.springframework.transaction.support.TransactionSynchronizationManager
+                    .registerSynchronization(
+                            new org.springframework.transaction.support.TransactionSynchronization() {
+                                @Override
+                                public void afterCommit() {
+                                    for (String url : blobUrls) {
+                                        blobStorageService.delete(url);
+                                    }
+                                }
+                            });
+        } else {
+            for (String url : blobUrls) {
+                blobStorageService.delete(url);
+            }
+        }
         return true;
     }
 
-    private List<ArtworkImage> rebuildGallery(Long artworkId, ArtworkCreateRequest request) {
+    private List<ArtworkImage> rebuildGallery(Artwork artwork, ArtworkCreateRequest request) {
+        Long artworkId = artwork.getId();
         java.util.List<String> keepUrls = new ArrayList<>();
         if (request.getKeepImageUrls() != null) {
             for (String url : request.getKeepImageUrls()) {
@@ -186,13 +226,15 @@ public class ArtworkService {
                 gallery.add(artworkImageRepository.save(image));
             } else if ("new".equalsIgnoreCase(kind.trim())) {
                 if (newIdx >= newFiles.size()) continue;
-                gallery.add(saveUploadedImage(artworkId, newFiles.get(newIdx++), sortOrder++));
+                gallery.add(saveUploadedImage(
+                        artworkId, artwork.getListingType(), newFiles.get(newIdx++), sortOrder++));
             }
         }
         return gallery;
     }
 
-    private ArtworkImage saveUploadedImage(Long artworkId, MultipartFile file, int sortOrder) {
+    private ArtworkImage saveUploadedImage(
+            Long artworkId, String listingType, MultipartFile file, int sortOrder) {
         ArtworkImageConstraints.validateUploadBasics(file);
         ImageWatermarkService.WatermarkedImage watermarked;
         try {
@@ -202,8 +244,7 @@ public class ArtworkService {
             throw new UncheckedIOException("Failed to read uploaded image", e);
         }
 
-        // Industry practice: UUID blob names (no user filenames), folder by artwork, store as JPEG.
-        String blobName = "gallery/" + artworkId + "/" + UUID.randomUUID() + ".jpg";
+        String blobName = ArtworkBlobPaths.newImagePath(listingType, artworkId);
         String url = blobStorageService.upload(
                 blobName,
                 watermarked.inputStream(),

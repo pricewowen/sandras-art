@@ -78,6 +78,5 @@ All services require environment variables, stored in Azure Key Vault in product
 | `COMMISSION_SERVICE_URL` | api-gateway |
 | `AUTH_SERVICE_URL` | api-gateway |
 | `AZURE_STORAGE_CONNECTION_STRING` | artwork-service |
-| `AZURE_STORAGE_CONTAINER_NAME` | artwork-service |
 | `NOTIFICATION_MODE` | commission-service (`logging`, `sendgrid`, `queue`) |
 | `SENDGRID_API_KEY` | commission-service (when `sendgrid` mode enabled) |
