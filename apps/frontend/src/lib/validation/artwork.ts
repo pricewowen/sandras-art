@@ -1,4 +1,5 @@
 import { FieldLimits } from '@/lib/validation/fieldLimits'
+import { stripArtworkTitleQuotes, wrapArtworkTitleQuotes } from '@/lib/formatArtworkTitle'
 import type { ArtworkDimUnit, ArtworkListing, ArtworkShape, ShopStatus } from '@/types'
 
 export type ArtworkCategoryValue = 'wall-art' | 'table'
@@ -196,12 +197,15 @@ export function validateArtworkField(
   data: ArtworkFormValues,
 ): string | undefined {
   switch (field) {
-    case 'title':
-      if (!value.trim()) return 'Title is required.'
-      if (value.trim().length > FieldLimits.artworkTitle) {
+    case 'title': {
+      const inner = stripArtworkTitleQuotes(value).trim()
+      if (!inner) return 'Title is required.'
+      const stored = wrapArtworkTitleQuotes(inner)
+      if (stored.length > FieldLimits.artworkTitle) {
         return `Title must be ${FieldLimits.artworkTitle} characters or fewer.`
       }
       return undefined
+    }
     case 'type':
       if (!value.trim()) return 'Category is required.'
       if (value !== 'wall-art' && value !== 'table') {
@@ -335,7 +339,7 @@ export function hasArtworkErrors(errors: ArtworkFormErrors): boolean {
 
 export function emptyArtworkForm(listing: ArtworkListing): ArtworkFormValues {
   return {
-    title: '',
+    title: '""',
     type: '',
     shape: 'rectangle',
     width: '',

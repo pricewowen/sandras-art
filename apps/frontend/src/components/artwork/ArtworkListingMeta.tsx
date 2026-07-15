@@ -1,5 +1,3 @@
-import { formatArtworkTitle } from '@/lib/formatArtworkTitle'
-
 interface ArtworkListingMetaProps {
   title: string
   medium?: string
@@ -22,7 +20,6 @@ export default function ArtworkListingMeta({
   listing,
   className = '',
 }: ArtworkListingMetaProps) {
-  const displayTitle = formatArtworkTitle(title)
   const rootClass = `artwork-listing-meta artwork-listing-meta--${listing}${
     className ? ` ${className}` : ''
   }`.trim()
@@ -36,10 +33,10 @@ export default function ArtworkListingMeta({
           </p>
         ) : null}
 
-        <h3 className="artwork-listing-meta__title font-display">{medium || displayTitle}</h3>
+        <h3 className="artwork-listing-meta__title font-display">{medium || title}</h3>
 
         <div className="artwork-listing-meta__summary">
-          <span className="artwork-listing-meta__name font-display">{displayTitle}</span>
+          <span className="artwork-listing-meta__name font-display">{title}</span>
           {dimensions ? (
             <>
               <span className="artwork-listing-meta__divider" aria-hidden="true" />
@@ -59,7 +56,7 @@ export default function ArtworkListingMeta({
 
   return (
     <div className={rootClass}>
-      <h3 className="artwork-listing-meta__title font-display">{displayTitle}</h3>
+      <h3 className="artwork-listing-meta__title font-display">{title}</h3>
 
       <div className="artwork-listing-meta__specs">
         {medium ? (

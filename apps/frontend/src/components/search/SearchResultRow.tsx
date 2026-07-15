@@ -1,5 +1,4 @@
 import SearchHighlight from '@/components/search/SearchHighlight'
-import { formatArtworkTitle } from '@/lib/formatArtworkTitle'
 import type { SearchResult } from '@/lib/search/types'
 
 interface SearchResultRowProps {
@@ -10,13 +9,12 @@ interface SearchResultRowProps {
 export default function SearchResultRow({ result, query }: SearchResultRowProps) {
   const isArtwork = Boolean(result.medium || result.dimensions)
   const isShopArtwork = isArtwork && result.type === 'Shop'
-  const displayTitle = isArtwork ? formatArtworkTitle(result.title) : result.title
 
   if (isArtwork) {
     return (
       <>
         <span className="header-search__result-name header-search__result-name--primary">
-          <SearchHighlight text={displayTitle} query={query} />
+          <SearchHighlight text={result.title} query={query} />
         </span>
         <div className="header-search__result-specs">
           {result.medium ? (

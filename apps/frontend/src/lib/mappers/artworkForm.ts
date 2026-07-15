@@ -1,5 +1,6 @@
 import type { ArtworkFormValues, ArtworkCategoryValue } from '@/lib/validation/artwork'
 import { emptyArtworkForm, todayListedAtValue } from '@/lib/validation/artwork'
+import { wrapArtworkTitleQuotes } from '@/lib/formatArtworkTitle'
 import { sortArtworkImages } from '@/lib/mappers/artwork'
 import type {
   Artwork,
@@ -93,7 +94,7 @@ export function mapArtworkToFormValues(
 
   return {
     ...base,
-    title: artwork.title ?? '',
+    title: wrapArtworkTitleQuotes(artwork.title ?? ''),
     type: mapCategoryToType(artwork.category),
     shape,
     width:

@@ -1,12 +1,36 @@
-/** Display artwork titles in quotes, e.g. Amber Grove → "Amber Grove". */
-export function formatArtworkTitle(title: string): string {
-  const trimmed = title.trim()
-  if (!trimmed) return ''
+/** Quoted artwork title helpers — titles are stored in the DB as `"Name"`. */
 
-  const alreadyQuoted =
-    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
-    (trimmed.startsWith('\u201C') && trimmed.endsWith('\u201D'))
+const QUOTE_CHARS = /["\u201C\u201D]/g
 
-  if (alreadyQuoted) return trimmed
-  return `"${trimmed}"`
+/** Strip surrounding/interior quote characters for caret math and validation. */
+export function stripArtworkTitleQuotes(title: string): string {
+  return title.replace(QUOTE_CHARS, '')
+}
+
+/** Always return `"inner"` (phone-mask style). */
+export function wrapArtworkTitleQuotes(inner: string): string {
+  return `"${stripArtworkTitleQuotes(inner)}"`
+}
+
+/**
+ * Format an input value to always be `"content"`, like auto-formatting a phone number.
+ * Returns the formatted string and the caret index that should sit inside the quotes.
+ */
+export function formatQuotedTitleMask(
+  raw: string,
+  selectionStart: number | null,
+): { value: string; caret: number } {
+  const sel = Math.max(0, selectionStart ?? raw.length)
+  const beforeCaret = raw.slice(0, sel)
+  const significantBefore = stripArtworkTitleQuotes(beforeCaret).length
+  const value = wrapArtworkTitleQuotes(raw)
+  // Caret lives after the opening quote + the same number of name characters
+  const caret = Math.min(1 + significantBefore, Math.max(1, value.length - 1))
+  return { value, caret }
+}
+
+/** Clamp caret so it cannot leave the editable interior between quotes. */
+export function clampQuotedTitleCaret(value: string, caret: number): number {
+  if (value.length < 2) return 0
+  return Math.max(1, Math.min(caret, value.length - 1))
 }

@@ -1,9 +1,10 @@
 'use client'
 
+import ArtworkDeleteZone from '@/components/admin/ArtworkDeleteZone'
 import ArtworkMediaField, {
   type ArtworkMediaSlot,
 } from '@/components/admin/ArtworkMediaField'
-import DeleteArtworkControl from '@/components/admin/DeleteArtworkControl'
+import QuotedTitleInput from '@/components/admin/QuotedTitleInput'
 import { Button } from '@/components/ui/Button'
 import FormStepReveal from '@/components/ui/FormStepReveal'
 import { Input } from '@/components/ui/Input'
@@ -15,6 +16,7 @@ import {
   buildArtworkFormData,
   resolveExistingImageUrls,
 } from '@/lib/mappers/artworkForm'
+import { wrapArtworkTitleQuotes } from '@/lib/formatArtworkTitle'
 import {
   type ArtworkFormErrors,
   type ArtworkFormValues,
@@ -68,7 +70,7 @@ function sectionCopy(mode: ArtworkFormMode, listing: ArtworkListing) {
 function normalizeArtworkValues(values: ArtworkFormValues): ArtworkFormValues {
   return {
     ...values,
-    title: values.title.trim(),
+    title: wrapArtworkTitleQuotes(values.title),
     style: values.style.trim(),
     medium: values.medium.trim(),
     description: values.description.trim(),
@@ -258,17 +260,17 @@ export default function ArtworkForm({
 
           <fieldset className="studio-form__fields" disabled={submitting}>
             <div className="studio-form__grid studio-form__grid--2">
-              <Input
+              <QuotedTitleInput
                 label="Title"
                 name="title"
                 id="artwork-title"
-                value={form.title}
+                value={form.title || '""'}
                 required
                 maxLength={artworkFieldMaxLength.title}
                 error={errors.title}
-                onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                  setField('title', e.target.value)
-                }
+                reserveHint
+                hint='Type the name between the quotes.'
+                onValueChange={(next) => setField('title', next)}
               />
               <Select
                 label="Category"
@@ -276,6 +278,7 @@ export default function ArtworkForm({
                 id="artwork-type"
                 value={form.type}
                 required
+                reserveHint
                 error={errors.type}
                 options={artworkCategoryOptions}
                 placeholder="Select a category"
@@ -493,28 +496,7 @@ export default function ArtworkForm({
             >
               Cancel
             </Button>
-            {mode === 'edit' && artworkId ? (
-              <DeleteArtworkControl
-                artworkId={artworkId}
-                artworkTitle={form.title.trim() || 'Untitled'}
-                listing={listing}
-                redirectHref={cancelHref}
-              >
-                {({ openConfirm, deleting, disabled }) => (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    className="studio-form__delete"
-                    disabled={submitting || disabled}
-                    onClick={openConfirm}
-                  >
-                    {deleting ? 'Deleting…' : listing === 'shop' ? 'Delete listing' : 'Delete work'}
-                  </Button>
-                )}
-              </DeleteArtworkControl>
-            ) : (
-              <span className="studio-form__actions-spacer" aria-hidden />
-            )}
+            <span className="studio-form__actions-spacer" aria-hidden />
             <Button
               type="submit"
               variant="primary"
@@ -526,6 +508,16 @@ export default function ArtworkForm({
           </div>
         </form>
       </div>
+
+      {mode === 'edit' && artworkId ? (
+        <ArtworkDeleteZone
+          artworkId={artworkId}
+          title={form.title}
+          listing={listing}
+          redirectHref={cancelHref}
+          disabled={submitting}
+        />
+      ) : null}
     </div>
   )
 }

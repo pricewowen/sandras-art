@@ -5,7 +5,6 @@ import FeatureRow from '@/components/home/FeatureRow'
 import { Button } from '@/components/ui/Button'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import { formatCreatedDate } from '@/lib/formatCreatedDate'
-import { formatArtworkTitle } from '@/lib/formatArtworkTitle'
 import { formatPrice } from '@/lib/formatPrice'
 import type { Artwork } from '@/types/artwork'
 
@@ -48,7 +47,7 @@ export default function BrowseDetailView({
             <aside className="browse-detail__sidebar">
               <p className="subheading">{artwork.category}</p>
               <h1 className="browse-detail__title font-display">
-                {isShopListing ? artwork.medium : formatArtworkTitle(artwork.title)}
+                {isShopListing ? artwork.medium : artwork.title}
               </h1>
 
               {isShopListing && !isSold ? (
@@ -65,7 +64,7 @@ export default function BrowseDetailView({
                 {isShopListing ? (
                   <p className="browse-detail__meta-row">
                     <span className="browse-detail__meta-label">Title</span>
-                    <span>{formatArtworkTitle(artwork.title)}</span>
+                    <span>{artwork.title}</span>
                   </p>
                 ) : (
                   <p className="browse-detail__meta-row">

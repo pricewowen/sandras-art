@@ -37,7 +37,9 @@ export default function DeleteArtworkControl({
   const [error, setError] = useState<string | undefined>()
 
   const noun = listing === 'shop' ? 'listing' : 'work'
-  const title = listing === 'shop' ? 'Delete this listing?' : 'Delete this work?'
+  const title = listing === 'shop' ? `Delete listing ${artworkTitle}?` : `Delete work ${artworkTitle}?`
+  const confirmLabel =
+    deleting ? 'Deleting…' : listing === 'shop' ? 'Delete listing' : 'Delete work'
 
   const openConfirm = useCallback(() => {
     setError(undefined)
@@ -75,8 +77,8 @@ export default function DeleteArtworkControl({
       <ConfirmDialog
         open={open}
         title={title}
-        confirmLabel={deleting ? 'Deleting…' : 'Delete'}
-        cancelLabel="Cancel"
+        confirmLabel={confirmLabel}
+        cancelLabel="Keep it"
         danger
         busy={deleting}
         onCancel={() => {
@@ -87,17 +89,12 @@ export default function DeleteArtworkControl({
         }}
       >
         <p>
-          Are you sure you want to delete <strong>{artworkTitle}</strong>? It will be removed
-          from the {listing === 'shop' ? 'shop' : 'portfolio'} catalog and its photos will be
-          deleted from storage.
+          This removes it from the {listing === 'shop' ? 'shop' : 'portfolio'} catalog and deletes
+          its photos from storage. You will not be able to restore it from the admin screens.
         </p>
         {listing === 'shop' ? (
-          <p>
-            Past orders keep their purchased title and price. This does not erase order history.
-          </p>
-        ) : (
-          <p>This cannot be undone from the admin screens.</p>
-        )}
+          <p>Existing customer orders are not erased — they keep the purchased title and price.</p>
+        ) : null}
         {error ? (
           <p className="studio-confirm__error" role="alert">
             {error}

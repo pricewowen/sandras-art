@@ -5,18 +5,32 @@ interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   error?: string
   required?: boolean
   hint?: string
+  /** When true (default), always reserve one hint line so paired fields stay aligned. */
+  reserveHint?: boolean
   options: { value: string; label: string }[]
   placeholder?: string
 }
 
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(
   (
-    { label, error, required, hint, id, options, placeholder, className = '', ...props },
+    {
+      label,
+      error,
+      required,
+      hint,
+      reserveHint = false,
+      id,
+      options,
+      placeholder,
+      className = '',
+      ...props
+    },
     ref,
   ) => {
     const selectId = id ?? props.name
     const errorId = selectId ? `${selectId}-error` : undefined
     const hintId = hint && selectId ? `${selectId}-hint` : undefined
+    const showHintSlot = Boolean(hint) || reserveHint
     const describedBy =
       [error ? errorId : null, hintId].filter(Boolean).join(' ') || undefined
 
@@ -30,9 +44,13 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             </span>
           ) : null}
         </label>
-        {hint ? (
-          <p id={hintId} className="form-field__hint">
-            {hint}
+        {showHintSlot ? (
+          <p
+            id={hintId}
+            className={`form-field__hint${hint ? '' : ' form-field__hint--spacer'}`}
+            aria-hidden={hint ? undefined : true}
+          >
+            {hint || '\u00A0'}
           </p>
         ) : null}
         <select
