@@ -1,8 +1,13 @@
 import { Suspense } from 'react'
+import type { Metadata } from 'next'
 import BrowseGallery from '@/components/browse/BrowseGallery'
 import BrowseGalleryFallback from '@/components/browse/BrowseGalleryFallback'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import ScrollReveal from '@/components/ui/ScrollReveal'
+
+export const metadata: Metadata = {
+  title: 'Portfolio',
+}
 
 export default function PortfolioPage() {
   const { className: bandClass } = homeSectionAttrs('light')
@@ -15,7 +20,7 @@ export default function PortfolioPage() {
             <p className="subheading">Studio archive</p>
             <h1 className="page-intro__title font-display">Portfolio</h1>
             <p className="page-intro__lede">
-              Past commissions and finished pieces from the studio.
+              Finished commissions and past studio work.
             </p>
           </header>
         </ScrollReveal>

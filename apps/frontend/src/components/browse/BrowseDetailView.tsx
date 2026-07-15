@@ -121,7 +121,7 @@ export default function BrowseDetailView({
           <div className="container-page">
             <ArtworkStrip
               artworks={relatedArtworks}
-              title="Similar pieces available"
+              title="Similar pieces"
               detailPath="/shop"
             />
           </div>
@@ -139,8 +139,8 @@ export default function BrowseDetailView({
         band={commissionBand}
       >
         <p>
-          Share a size, wood preference, and the feeling you want on the wall. We will shape a
-          one-of-a-kind mosaic inspired by this piece.
+          Share size, wood preference, and the mood you want. I will design a one-of-a-kind mosaic
+          inspired by this piece.
         </p>
       </FeatureRow>
     </>

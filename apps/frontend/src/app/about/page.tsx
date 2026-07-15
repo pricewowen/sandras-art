@@ -8,11 +8,11 @@ import ScrollReveal from '@/components/ui/ScrollReveal'
 export const metadata: Metadata = {
   title: 'About Sandra Armstrong',
   description:
-    'Meet Sandra Armstrong, a Calgary wood mosaic artist. Artist statement, studio process, materials, and how to commission custom wall panels and installations in Alberta.',
+    'Meet Sandra Armstrong, a Calgary wood mosaic artist. Read her statement, studio process, materials, and how to commission wall panels and installs in Alberta.',
   openGraph: {
     title: 'About Sandra Armstrong | Wood Mosaic Artist in Calgary',
     description:
-      'Calgary-based artist creating bespoke wood mosaic wall panels and custom installations from natural tree-ring cross-sections.',
+      'Calgary wood mosaic artist. Wall panels and custom installs built by hand from natural tree-ring cross-sections.',
     type: 'profile',
   },
 }
@@ -21,38 +21,38 @@ const makingStages = [
   {
     title: 'Start with the board',
     caption:
-      'A blank circular backer waits on the bench. Selected wood slices sit beside it, sorted by grain and tone for this piece.',
+      'A blank round backer waits on the bench. Selected wood slices sit beside it, sorted by grain and tone for this piece.',
     image: '/images/about/about-progress-01.png',
-    alt: 'Empty circular mosaic board on a workbench with wood slices beside it',
+    alt: 'Empty round mosaic board on a workbench with wood slices beside it',
   },
   {
     title: 'Fill the field',
     caption:
       'The same board, halfway done. Slices are set one by one until the rings lock into a calm, balanced pattern.',
     image: '/images/about/about-progress-02.png',
-    alt: 'Same circular mosaic board partly filled with wood slices',
+    alt: 'Same round mosaic board partly filled with wood slices',
   },
   {
     title: 'Seal for the wall',
     caption:
       'The same piece, finished. The surface is sanded smooth and sealed so the wood stays protected and readable indoors.',
     image: '/images/about/about-progress-03.png',
-    alt: 'Same circular mosaic board fully completed and sealed',
+    alt: 'Same round mosaic board fully completed and sealed',
   },
 ]
 
 const woods = [
   {
     name: 'Walnut',
-    note: 'Deep chocolate tones from local salvage, used for contrast and weight in the composition.',
+    note: 'Deep chocolate tones from local salvage. I use them for contrast and weight in the field.',
   },
   {
     name: 'Birch and maple',
-    note: 'Lighter rings that open the field and keep large panels from feeling heavy on the wall.',
+    note: 'Lighter rings that open the field. They keep large panels from feeling heavy on the wall.',
   },
   {
     name: 'Epoxy',
-    note: 'Low-VOC resin for rivers and inlays where the mosaic needs a clear, durable seam.',
+    note: 'Low-VOC resin for rivers and inlays. It gives a clear, durable seam where the mosaic needs it.',
   },
 ]
 
@@ -86,13 +86,14 @@ export default function AboutPage() {
                 About me
               </h1>
               <p className="about-meet__lead">
-                I make one-of-a-kind wall panels, furniture inlays, and custom installations from
-                tree-ring cross-sections. Each piece is built by hand in my studio.
+                I make one-of-a-kind wall panels, furniture inlays, and custom
+                installs from tree-ring cross-sections. Each piece is built by
+                hand in my studio.
               </p>
               <p className="about-meet__body">
-                Collectors and designers come here to understand the person behind the work: where
-                the wood comes from, how a mosaic is made, and what it feels like to commission a
-                piece for a real room.
+                Collectors and designers come here to meet the person behind the
+                work. You can see where the wood comes from, how a mosaic is
+                made, and what it feels like to commission for a real room.
               </p>
               <div className="about-meet__actions">
                 <Link
@@ -122,13 +123,14 @@ export default function AboutPage() {
                 Every ring was a year. I build with that time.
               </h2>
               <p className="about-statement__body">
-                Salvaged and sustainably sourced hardwood becomes the canvas. I arrange the slices so
-                growth lines move across the panel like a quiet landscape: warm, tactile, and rooted
-                in the tree that made them.
+                I work with salvaged and sustainably sourced hardwood. I arrange
+                slices so growth lines move across the panel like a quiet
+                landscape.
               </p>
               <p className="about-statement__body">
-                I want people to slow down when they stand in front of a piece: to see not just a
-                pattern, but a material with memory. That patience is the work.
+                I want people to slow down in front of a piece. They should see
+                more than a pattern. They should see wood with memory. That
+                patience is the work.
               </p>
             </div>
           </ScrollReveal>
@@ -202,8 +204,8 @@ export default function AboutPage() {
                 Materials with a source
               </h2>
               <p className="about-woods__lede">
-                Grain leads the design. Finishes stay quiet so the wood and the story inside it
-                stay the focus.
+                Grain leads the design. Finishes stay quiet so the wood stays
+                the focus.
               </p>
               <ul className="about-woods__list">
                 {woods.map((wood) => (
@@ -227,9 +229,9 @@ export default function AboutPage() {
                 Bring a mosaic into your space
               </h2>
               <p className="about-invite__lede">
-                Share a size, a wood preference, and the feeling you want on the wall. I work with
-                homeowners, designers, and collectors across Calgary and Alberta. Studio visits are
-                welcome by appointment.
+                Share a size, a wood preference, and the feeling you want on the
+                wall. I work with homeowners, designers, and collectors across
+                Calgary and Alberta. Studio visits are welcome by appointment.
               </p>
               <div className="about-invite__actions">
                 <Link
@@ -249,7 +251,7 @@ export default function AboutPage() {
             <div className="about-invite__media">
               <ImageWithFallback
                 src="/images/about/about-invite.png"
-                alt="Circular wood mosaic panel hanging in a warm living room"
+                alt="Round wood mosaic panel hanging in a warm living room"
                 fill
                 className="object-cover"
                 sizes="(min-width: 900px) 50vw, 100vw"

@@ -103,7 +103,7 @@ export default function AdminCatalogGallery({ listing }: AdminCatalogGalleryProp
       } catch {
         if (!cancelled) {
           setCatalog([])
-          setError(`We couldn't load ${nounPlural} right now. Please try again.`)
+          setError(`Your ${nounPlural} did not load. Try again.`)
         }
       } finally {
         if (!cancelled) setLoading(false)

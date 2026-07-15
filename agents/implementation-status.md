@@ -1,6 +1,6 @@
 # Implementation status
 
-**Last aligned:** 2026-07-02 — update this file when wiring ships.
+**Last aligned:** 2026-07-15 — update this file when wiring ships.
 
 Use this before saying a feature "works end-to-end."
 
@@ -18,17 +18,20 @@ Use this before saying a feature "works end-to-end."
 | Customer account (`/account`) | Placeholder | — | **Partial** — layout guard; reviews/history Sprint 5 |
 | Admin commissions list | Done | `getCommissions()` | **Yes** — JWT; protected by `/admin` layout |
 | Admin commission detail | Placeholder | — | **Partial** — protected by `/admin` layout; no API yet |
-| Admin portfolio CMS | Not started | — | — |
+| Admin shop / portfolio lists | Done | `getArtworks()` | **Yes** — `/admin/shop`, `/admin/portfolio` |
+| Admin artwork add / edit | Done | `createArtwork()` / `updateArtwork()` | **Yes** — multipart → gateway → Azure Blob; sticky Save changes |
 | Theme toggle | Done | — | N/A |
 | Instagram feed, category cards | Done | — | Static/mock data |
 
 **Remaining frontend work:**
 
 1. Build admin commission detail → `GET /commissions/:id`, reply, status
-2. Build admin portfolio CMS → artwork CRUD endpoints
+2. Admin artwork delete UI (API already supports `DELETE /artworks/:id`)
 3. Admin dashboard layout with nav tabs (Sprint 3 — PROJ-140)
 
 **Auth:** Single **`/sign-in`** for admin and customer (header Sign in link). Login response and JWT include `role` (`ADMIN` | `CUSTOMER`). Post-login: admin → `/admin/commissions`, customer → `/account`. `/admin/*` requires admin role; `/account` requires customer role. Legacy `/admin/login` redirects to `/sign-in`.
+
+**Artwork CMS notes:** Create/update require JWT. Image uploads need Azure Blob enabled on artwork-service (`azure.storage.enabled=true`); metadata-only saves without new files still work when storage is off. New files on edit **replace all** existing images.
 
 ## Backend APIs
 

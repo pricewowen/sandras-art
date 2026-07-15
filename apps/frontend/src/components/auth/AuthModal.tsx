@@ -141,6 +141,7 @@ export default function AuthModal() {
               embedded
               titleId={titleId}
               onSuccess={close}
+              onSwitchToSignUp={() => switchMode('sign-up')}
             />
           ) : (
             <SignUpForm

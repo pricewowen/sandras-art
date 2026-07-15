@@ -20,7 +20,7 @@ function isAdminAppPath(pathname: string) {
   return pathname === '/admin' || pathname.startsWith('/admin/')
 }
 
-/** Admin Shop / Portfolio | Requests / Orders on /admin*. Customer nav on public pages. */
+/** Admin Listings / Works | Requests / Orders on /admin*. */
 function useHeaderNavLinks() {
   const pathname = usePathname()
   const { authenticated, role } = useAuth()
@@ -340,10 +340,10 @@ function NavIcon({ href }: { href: string }) {
       return <AboutIcon />
     case '/contact':
       return <ContactIcon />
-    case '/admin/shop':
-      return <ShopIcon />
-    case '/admin/portfolio':
-      return <PortfolioIcon />
+    case '/admin/listings':
+      return <AdminShopIcon />
+    case '/admin/works':
+      return <AdminPortfolioIcon />
     case '/admin/orders':
       return <OrdersIcon />
     case '/admin/commissions':
@@ -393,6 +393,16 @@ function ShopIcon() {
   )
 }
 
+/** Admin listings — price tag (for-sale listings) vs public shopping bag. */
+function AdminShopIcon() {
+  return (
+    <HeaderIcon>
+      <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" />
+      <circle cx="7.5" cy="7.5" r="1.5" />
+    </HeaderIcon>
+  )
+}
+
 function PortfolioIcon() {
   return (
     <HeaderIcon>
@@ -400,6 +410,18 @@ function PortfolioIcon() {
       <rect x="14" y="3" width="7" height="7" rx="1" />
       <rect x="3" y="14" width="7" height="7" rx="1" />
       <rect x="14" y="14" width="7" height="7" rx="1" />
+    </HeaderIcon>
+  )
+}
+
+/** Admin works — stacked images (manage portfolio pieces) vs public grid browse. */
+function AdminPortfolioIcon() {
+  return (
+    <HeaderIcon>
+      <rect x="8" y="2" width="14" height="14" rx="2" />
+      <path d="M4 6v14a2 2 0 0 0 2 2h14" />
+      <circle cx="13" cy="7.5" r="1.5" />
+      <path d="m22 13-3.5-3.5a1.75 1.75 0 0 0-2.5 0L10 15.5" />
     </HeaderIcon>
   )
 }

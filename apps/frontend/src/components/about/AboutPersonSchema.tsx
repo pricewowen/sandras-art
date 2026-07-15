@@ -8,7 +8,7 @@ const personSchema = {
   name: 'Sandra Armstrong',
   jobTitle: 'Wood Mosaic Artist',
   description:
-    'Calgary wood mosaic artist. Tree-ring wall panels, furniture inlays, and custom installations built by hand from salvaged hardwood.',
+    'Calgary wood mosaic artist. Tree-ring wall panels, furniture inlays, and custom installs built by hand from salvaged hardwood.',
   url: `${siteUrl}/about`,
   email: contactInfo.email,
   address: {

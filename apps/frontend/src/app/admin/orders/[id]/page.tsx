@@ -7,7 +7,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { getOrderById } from '@/lib/api'
 import { clearJwtToken, getJwtToken } from '@/lib/auth'
 import { formatPrice } from '@/lib/formatPrice'
-import { orderStatusBadgeClass, orderStatusLabel } from '@/lib/orderStatus'
+import { OrderStatusBadge } from '@/components/admin/AdminStatusBadge'
 import type { ShopOrder } from '@/types'
 
 export default function AdminOrderDetailPage() {
@@ -38,7 +38,7 @@ export default function AdminOrderDetailPage() {
       if (err instanceof Error && err.message === 'Not found') {
         setError('Order not found.')
       } else {
-        setError("We couldn't load this order. Please try again.")
+        setError('This order did not load. Try again.')
       }
       setOrder(null)
     } finally {
@@ -77,11 +77,9 @@ export default function AdminOrderDetailPage() {
         <p className="subheading">Studio desk</p>
         <h1 className="page-intro__title font-display">Order #{order.id}</h1>
         <p className="page-intro__lede">
-          Shop purchase of {order.artworkTitle}.
+          Purchase details for {order.artworkTitle}.
         </p>
-        <span className={orderStatusBadgeClass(order.status, true)}>
-          {orderStatusLabel(order.status)}
-        </span>
+        <OrderStatusBadge status={order.status} large />
       </header>
 
       <dl className="admin-order-detail">

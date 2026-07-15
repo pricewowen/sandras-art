@@ -19,11 +19,24 @@ public class ArtworkCreateRequest {
     @Size(max = 100)
     private String type; // maps to category
 
+    /** rectangle | circle — required */
+    @NotBlank
+    @Size(max = 20)
+    private String shape;
+
     @Size(max = 40)
     private String width;
 
     @Size(max = 40)
     private String height;
+
+    @Size(max = 40)
+    private String diameter;
+
+    /** in | cm | ft — required */
+    @NotBlank
+    @Size(max = 10)
+    private String dimUnit;
 
     @Size(max = 100)
     private String style;
@@ -49,16 +62,41 @@ public class ArtworkCreateRequest {
     @Digits(integer = 8, fraction = 2)
     private BigDecimal price;
 
+    /** Optional catalog date as yyyy-MM-dd (maps to date_created). */
+    @Size(max = 10)
+    private String dateCreated;
+
+    /**
+     * When true on update, gallery is rebuilt from keepImageUrls + new images.
+     * Omit / false leaves existing images unchanged (unless new uploads are sent).
+     */
+    private Boolean replaceImages;
+
+    /** Existing image URLs to retain when replaceImages is true (visit order). */
+    private java.util.List<String> keepImageUrls;
+
+    /**
+     * Gallery rebuild sequence: each entry is "existing" or "new".
+     * "existing" consumes keepImageUrls in order; "new" consumes images[] in order.
+     */
+    private java.util.List<String> imageSequence;
+
     private MultipartFile[] images;
 
     public String getTitle() { return title; }
     public void setTitle(String title) { this.title = title; }
     public String getType() { return type; }
     public void setType(String type) { this.type = type; }
+    public String getShape() { return shape; }
+    public void setShape(String shape) { this.shape = shape; }
     public String getWidth() { return width; }
     public void setWidth(String width) { this.width = width; }
     public String getHeight() { return height; }
     public void setHeight(String height) { this.height = height; }
+    public String getDiameter() { return diameter; }
+    public void setDiameter(String diameter) { this.diameter = diameter; }
+    public String getDimUnit() { return dimUnit; }
+    public void setDimUnit(String dimUnit) { this.dimUnit = dimUnit; }
     public String getStyle() { return style; }
     public void setStyle(String style) { this.style = style; }
     public String getStatus() { return status; }
@@ -73,6 +111,18 @@ public class ArtworkCreateRequest {
     public void setDescription(String description) { this.description = description; }
     public BigDecimal getPrice() { return price; }
     public void setPrice(BigDecimal price) { this.price = price; }
+    public String getDateCreated() { return dateCreated; }
+    public void setDateCreated(String dateCreated) { this.dateCreated = dateCreated; }
+    public Boolean getReplaceImages() { return replaceImages; }
+    public void setReplaceImages(Boolean replaceImages) { this.replaceImages = replaceImages; }
+    public java.util.List<String> getKeepImageUrls() { return keepImageUrls; }
+    public void setKeepImageUrls(java.util.List<String> keepImageUrls) {
+        this.keepImageUrls = keepImageUrls;
+    }
+    public java.util.List<String> getImageSequence() { return imageSequence; }
+    public void setImageSequence(java.util.List<String> imageSequence) {
+        this.imageSequence = imageSequence;
+    }
     public MultipartFile[] getImages() { return images; }
     public void setImages(MultipartFile[] images) { this.images = images; }
 }

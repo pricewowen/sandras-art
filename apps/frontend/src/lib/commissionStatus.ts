@@ -1,25 +1,13 @@
+import type { AdminStatusPipKind } from '@/lib/adminStatusPip'
+
 /** Backend statuses: New | In Progress | Accepted | Closed */
 export type CommissionStatusKind = 'new' | 'in-progress' | 'accepted' | 'closed'
 
-/**
- * Full class strings must stay static (not template-built).
- * Tailwind tree-shakes unused selectors inside `@layer components`;
- * dynamic `admin-status-badge--${kind}` caused --new/--accepted/etc. to be purged,
- * leaving only the gray base `.admin-status-badge` fill.
- */
-const BADGE_CLASS: Record<CommissionStatusKind, string> = {
-  new: 'admin-status-badge admin-status-badge--new',
-  'in-progress': 'admin-status-badge admin-status-badge--in-review',
-  accepted: 'admin-status-badge admin-status-badge--accepted',
-  closed: 'admin-status-badge admin-status-badge--rejected',
-}
-
-const BADGE_CLASS_LG: Record<CommissionStatusKind, string> = {
-  new: 'admin-status-badge admin-status-badge--lg admin-status-badge--new',
-  'in-progress':
-    'admin-status-badge admin-status-badge--lg admin-status-badge--in-review',
-  accepted: 'admin-status-badge admin-status-badge--lg admin-status-badge--accepted',
-  closed: 'admin-status-badge admin-status-badge--lg admin-status-badge--rejected',
+const PIP: Record<CommissionStatusKind, AdminStatusPipKind> = {
+  new: 'incomplete',
+  'in-progress': 'partial',
+  accepted: 'complete',
+  closed: 'cancelled',
 }
 
 export function commissionStatusKind(status?: string | null): CommissionStatusKind {
@@ -45,22 +33,22 @@ export function commissionStatusKind(status?: string | null): CommissionStatusKi
   return 'new'
 }
 
+/** Admin-facing labels: next action or settled state. */
 export function commissionStatusLabel(status?: string | null): string {
   switch (commissionStatusKind(status)) {
     case 'accepted':
-      return 'Accepted'
+      return 'Approved'
     case 'closed':
       return 'Closed'
     case 'in-progress':
-      return 'In Progress'
+      return 'In review'
     default:
-      return 'New'
+      return 'Needs reply'
   }
 }
 
-export function commissionStatusBadgeClass(status?: string | null, large = false): string {
-  const kind = commissionStatusKind(status)
-  return large ? BADGE_CLASS_LG[kind] : BADGE_CLASS[kind]
+export function commissionStatusPip(status?: string | null): AdminStatusPipKind {
+  return PIP[commissionStatusKind(status)]
 }
 
 export function isActiveCommissionStatus(status?: string | null): boolean {

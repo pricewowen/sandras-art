@@ -4,6 +4,13 @@ import FeatureRow from '@/components/home/FeatureRow'
 import AvailableNowSection from '@/components/home/AvailableNowSection'
 import CategoryCollections from '@/components/home/CategoryCollections'
 import InstagramFeed from '@/components/home/InstagramFeed'
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = {
+  title: {
+    absolute: 'Sandra Armstrong',
+  },
+}
 
 export default function HomePage() {
   return (
@@ -11,7 +18,7 @@ export default function HomePage() {
       <VideoHero
         videoSrc="/videos/hero/hero-home-loop.mp4"
         title="Handcrafted Wood Mosaic Art"
-        subtitle="One of a kind wall panels and custom installations, handmade in Calgary. Shop originals or commission a piece for your space."
+        subtitle="Handmade wood mosaic wall panels and custom installs in Calgary. Shop originals or request a piece for your space."
         primaryCta={{ href: '/portfolio', label: 'View portfolio' }}
         secondaryCta={{ href: '/shop', label: 'Shop originals' }}
         titleAs="h1"
@@ -31,12 +38,12 @@ export default function HomePage() {
         imagePosition="left"
       >
         <p>
-          Bespoke wall panels, tabletops, and custom installations for homes,
-          offices, and hospitality spaces across Calgary and Alberta.
+          I build wall panels, tabletops, and custom installs for homes,
+          offices, and hospitality across Calgary and Alberta.
         </p>
         <p>
-          Share your vision and I&apos;ll guide you from wood selection through
-          final finish. Each piece is built one slice at a time in the studio.
+          Tell me about your space and I&apos;ll help with wood, scale, and
+          finish. Each piece is built one slice at a time in the studio.
         </p>
       </FeatureRow>
 
@@ -55,12 +62,13 @@ export default function HomePage() {
         imagePosition="right"
       >
         <p>
-          I create wood mosaic art from tree-ring cross-sections: wall panels,
-          furniture inlays, and custom installations rooted in Calgary.
+          I create wood mosaic art from tree-ring cross-sections. My work
+          includes wall panels, furniture inlays, and custom installs in
+          Calgary.
         </p>
         <p>
-          Each piece begins with salvaged and sustainably sourced wood, shaped by
-          hand into compositions that honour natural materials and craft.
+          Each piece starts with salvaged and sustainably sourced wood. I shape
+          every slice by hand into calm, balanced compositions.
         </p>
       </FeatureRow>
 
@@ -89,8 +97,8 @@ export default function HomePage() {
         imagePosition="left"
       >
         <p>
-          For something truly one of a kind, explore wall panels and furniture
-          pieces handcrafted from natural wood cross-sections in the studio.
+          Browse wall panels and furniture pieces built in the studio from
+          natural wood cross-sections.
         </p>
       </FeatureRow>
 

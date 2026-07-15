@@ -1,32 +1,14 @@
 import Link from 'next/link'
+import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
+import AdminRowOpenArrow from '@/components/admin/AdminRowOpenArrow'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
-import { formatCreatedDate } from '@/lib/browse/browseQuery'
 import { formatPrice } from '@/lib/formatPrice'
+import { formatRelativeDay } from '@/lib/formatRelativeDay'
 import type { Artwork, ArtworkListing } from '@/types/artwork'
 
 type AdminArtworkRowProps = {
   artwork: Artwork
   listing: ArtworkListing
-}
-
-/** Same arrow as MediaHoverExplore / catalog “open” affordance. */
-function OpenArrowIcon() {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className="admin-portfolio-row__icon"
-    >
-      <path d="M5 12h14" />
-      <path d="m13 6 6 6-6 6" />
-    </svg>
-  )
 }
 
 export default function AdminArtworkRow({ artwork, listing }: AdminArtworkRowProps) {
@@ -66,25 +48,20 @@ export default function AdminArtworkRow({ artwork, listing }: AdminArtworkRowPro
             {formatPrice(artwork.price)}
           </p>
         ) : (
-          <p className="admin-portfolio-row__detail">
-            {formatCreatedDate(artwork.listedAt) || 'Date unknown'}
+          <p className="admin-portfolio-row__detail admin-portfolio-row__aside">
+            {formatRelativeDay(artwork.listedAt)}
           </p>
         )}
       </div>
 
       <div className="admin-portfolio-row__actions">
         {isShop ? (
-          <span
-            className={`admin-status-badge ${
-              isSold ? 'admin-status-badge--sold' : 'admin-status-badge--available'
-            }`}
-          >
-            {isSold ? 'Sold' : 'Available'}
-          </span>
+          <AdminStatusBadge
+            label={isSold ? 'Sold' : 'Listed'}
+            pip={isSold ? 'complete' : 'incomplete'}
+          />
         ) : null}
-        <span className="admin-portfolio-row__edit" aria-hidden>
-          <OpenArrowIcon />
-        </span>
+        <AdminRowOpenArrow />
       </div>
     </Link>
   )

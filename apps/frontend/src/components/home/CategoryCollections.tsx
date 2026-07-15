@@ -9,7 +9,7 @@ const collections = [
   {
     title: 'Portfolio',
     eyebrow: 'Studio archive',
-    description: 'Past pieces & installs',
+    description: 'Past pieces and installs',
     hoverLabel: 'View Portfolio',
     href: '/portfolio',
     image: '/images/explore/explore-portfolio.png',
@@ -41,9 +41,9 @@ export default function CategoryCollections({ band }: { band: HomeBand }) {
       <div className="container-page">
         <ScrollReveal variant="fade-up">
           <div className="section-header">
-            <h2 className="section-header__title font-display">Explore the Work</h2>
+            <h2 className="section-header__title font-display">Explore the work</h2>
             <p className="section-header__description">
-              Jump into Portfolio or Shop, or start a custom commission.
+              Go to portfolio or shop, or start a commission request.
             </p>
           </div>
         </ScrollReveal>

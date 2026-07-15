@@ -23,6 +23,28 @@ function pageWindow(current: number, total: number, size = 5): number[] {
   return Array.from({ length: end - start + 1 }, (_, index) => start + index)
 }
 
+function ChevronLeftIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+      <path
+        fill="currentColor"
+        d="M14.7 5.3a1 1 0 0 1 0 1.4L9.4 12l5.3 5.3a1 1 0 1 1-1.4 1.4l-6-6a1 1 0 0 1 0-1.4l6-6a1 1 0 0 1 1.4 0Z"
+      />
+    </svg>
+  )
+}
+
+function ChevronRightIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+      <path
+        fill="currentColor"
+        d="M9.3 5.3a1 1 0 0 1 1.4 0l6 6a1 1 0 0 1 0 1.4l-6 6a1 1 0 1 1-1.4-1.4l5.3-5.3-5.3-5.3a1 1 0 0 1 0-1.4Z"
+      />
+    </svg>
+  )
+}
+
 export default function CatalogPagination({
   page,
   totalPages,
@@ -38,21 +60,12 @@ export default function CatalogPagination({
     <nav className="catalog-pagination" aria-label="Catalog pages">
       <button
         type="button"
-        className="catalog-pagination__btn"
-        disabled={atFirst}
-        aria-label="First page"
-        onClick={() => onPageChange(1)}
-      >
-        First
-      </button>
-      <button
-        type="button"
-        className="catalog-pagination__btn"
+        className="catalog-pagination__arrow artwork-strip__btn btn-pill btn-pill--secondary"
         disabled={atFirst}
         aria-label="Previous page"
         onClick={() => onPageChange(safePage - 1)}
       >
-        Previous
+        <ChevronLeftIcon />
       </button>
 
       <ul className="catalog-pagination__pages">
@@ -86,21 +99,12 @@ export default function CatalogPagination({
 
       <button
         type="button"
-        className="catalog-pagination__btn"
+        className="catalog-pagination__arrow artwork-strip__btn btn-pill btn-pill--secondary"
         disabled={atLast}
         aria-label="Next page"
         onClick={() => onPageChange(safePage + 1)}
       >
-        Next
-      </button>
-      <button
-        type="button"
-        className="catalog-pagination__btn"
-        disabled={atLast}
-        aria-label="Last page"
-        onClick={() => onPageChange(safeTotal)}
-      >
-        Last
+        <ChevronRightIcon />
       </button>
     </nav>
   )

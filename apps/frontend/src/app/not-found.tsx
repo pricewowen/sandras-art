@@ -8,8 +8,8 @@ export default function NotFound() {
           <p className="subheading">Missing page</p>
           <h1 className="page-intro__title font-display">We can&apos;t find that page</h1>
           <p className="page-intro__lede">
-            The link may be mistyped, or the page may have moved. Use the options below to keep
-            exploring.
+            The link may be wrong, or the page may have moved. Use the options
+            below to keep browsing.
           </p>
           <div className="browse-empty__actions">
             <Link href="/" className="browse-empty__action">

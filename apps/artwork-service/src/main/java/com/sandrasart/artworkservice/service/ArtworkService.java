@@ -10,7 +10,9 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.sandrasart.artworkservice.dto.ArtworkCreateRequest;
+import com.sandrasart.artworkservice.storage.ArtworkImageConstraints;
 import com.sandrasart.artworkservice.storage.BlobStorageService;
+import com.sandrasart.artworkservice.storage.ImageWatermarkService;
 import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -26,12 +28,16 @@ public class ArtworkService {
     private final ArtworkRepository artworkRepository;
     private final ArtworkImageRepository artworkImageRepository;
     private final BlobStorageService blobStorageService;
+    private final ImageWatermarkService imageWatermarkService;
 
     public ArtworkService(ArtworkRepository artworkRepository,
-                          ArtworkImageRepository artworkImageRepository, BlobStorageService blobStorageService) {
+                          ArtworkImageRepository artworkImageRepository,
+                          BlobStorageService blobStorageService,
+                          ImageWatermarkService imageWatermarkService) {
         this.artworkRepository = artworkRepository;
         this.artworkImageRepository = artworkImageRepository;
         this.blobStorageService = blobStorageService;
+        this.imageWatermarkService = imageWatermarkService;
     }
 
     public PagedResponse<Artwork> getAll(String category, String listing, String shopStatus,
@@ -40,7 +46,8 @@ public class ArtworkService {
         Page<Artwork> result = queryPage(category, listing, shopStatus, pageRequest);
 
         List<Artwork> artworks = result.getContent();
-        artworks.forEach(a -> a.setImages(artworkImageRepository.findByArtworkId(a.getId())));
+        artworks.forEach(a -> a.setImages(
+                artworkImageRepository.findByArtworkIdOrderBySortOrderAscIdAsc(a.getId())));
 
         return new PagedResponse<>(artworks, page, size, result.getTotalElements());
     }
@@ -72,7 +79,7 @@ public class ArtworkService {
 
     public Optional<Artwork> getById(Long id) {
         return artworkRepository.findById(id).map(a -> {
-            a.setImages(artworkImageRepository.findByArtworkId(a.getId()));
+            a.setImages(artworkImageRepository.findByArtworkIdOrderBySortOrderAscIdAsc(a.getId()));
             return a;
         });
     }
@@ -80,45 +87,15 @@ public class ArtworkService {
     // Creates a new artwork, uploads its images to Blob storage, and saves image URLs
     public Artwork create(ArtworkCreateRequest request) {
         Artwork artwork = new Artwork();
-        artwork.setTitle(request.getTitle());
-        artwork.setCategory(request.getType());
-        artwork.setDimensions(formatDimensions(request.getWidth(), request.getHeight()));
-        artwork.setStyle(request.getStyle());
-        artwork.setStatus(request.getStatus() != null ? request.getStatus() : "Available");
-        artwork.setMedium(request.getMedium());
-        artwork.setDescription(request.getDescription());
-        artwork.setPrice(request.getPrice());
-        if (request.getListingType() != null && !request.getListingType().isBlank()) {
-            artwork.setListingType(request.getListingType().trim());
-        }
-        if (request.getShopStatus() != null && !request.getShopStatus().isBlank()) {
-            artwork.setShopStatus(request.getShopStatus().trim());
-        }
-
+        applyRequest(artwork, request, true);
         Artwork saved = artworkRepository.save(artwork);
 
         List<ArtworkImage> savedImages = new ArrayList<>();
+        int sortOrder = 0;
         if (request.getImages() != null) {
             for (MultipartFile file : request.getImages()) {
                 if (file == null || file.isEmpty()) continue;
-
-                String blobName = UUID.randomUUID() + "-" + file.getOriginalFilename();
-                String url;
-                try {
-                    url = blobStorageService.upload(
-                            blobName,
-                            file.getInputStream(),
-                            file.getSize(),
-                            file.getContentType()
-                    );
-                } catch (IOException e) {
-                    throw new UncheckedIOException("Failed to read uploaded image", e);
-                }
-
-                ArtworkImage image = new ArtworkImage();
-                image.setArtworkId(saved.getId());
-                image.setImageUrl(url);
-                savedImages.add(artworkImageRepository.save(image));
+                savedImages.add(saveUploadedImage(saved.getId(), file, sortOrder++));
             }
         }
 
@@ -131,11 +108,125 @@ public class ArtworkService {
         if (existingOpt.isEmpty()) return Optional.empty();
 
         Artwork artwork = existingOpt.get();
+        applyRequest(artwork, request, false);
+        artwork.setDateUpdated(java.time.LocalDateTime.now());
+
+        Artwork saved = artworkRepository.save(artwork);
+
+        boolean hasNewImages = request.getImages() != null
+                && java.util.Arrays.stream(request.getImages()).anyMatch(f -> f != null && !f.isEmpty());
+        boolean replaceGallery = Boolean.TRUE.equals(request.getReplaceImages()) || hasNewImages;
+
+        if (replaceGallery) {
+            saved.setImages(rebuildGallery(id, request));
+        } else {
+            saved.setImages(artworkImageRepository.findByArtworkIdOrderBySortOrderAscIdAsc(id));
+        }
+
+        return Optional.of(saved);
+    }
+
+    public boolean delete(Long id) {
+        if (artworkRepository.findById(id).isEmpty()) return false;
+
+        List<ArtworkImage> images =
+                artworkImageRepository.findByArtworkIdOrderBySortOrderAscIdAsc(id);
+        images.forEach(img -> blobStorageService.delete(img.getImageUrl()));
+        artworkImageRepository.deleteByArtworkId(id);
+        artworkRepository.deleteById(id);
+        return true;
+    }
+
+    private List<ArtworkImage> rebuildGallery(Long artworkId, ArtworkCreateRequest request) {
+        java.util.List<String> keepUrls = new ArrayList<>();
+        if (request.getKeepImageUrls() != null) {
+            for (String url : request.getKeepImageUrls()) {
+                if (url != null && !url.isBlank()) keepUrls.add(url.trim());
+            }
+        }
+        java.util.List<MultipartFile> newFiles = new ArrayList<>();
+        if (request.getImages() != null) {
+            for (MultipartFile file : request.getImages()) {
+                if (file != null && !file.isEmpty()) newFiles.add(file);
+            }
+        }
+
+        java.util.List<String> sequence = new ArrayList<>();
+        if (request.getImageSequence() != null) {
+            sequence.addAll(request.getImageSequence());
+        }
+        // If no sequence provided, keep existing first then append new uploads.
+        if (sequence.isEmpty()) {
+            for (int i = 0; i < keepUrls.size(); i++) sequence.add("existing");
+            for (int i = 0; i < newFiles.size(); i++) sequence.add("new");
+        }
+
+        java.util.Set<String> keepSet = new java.util.HashSet<>(keepUrls);
+        List<ArtworkImage> oldImages =
+                artworkImageRepository.findByArtworkIdOrderBySortOrderAscIdAsc(artworkId);
+        for (ArtworkImage img : oldImages) {
+            if (!keepSet.contains(img.getImageUrl())) {
+                blobStorageService.delete(img.getImageUrl());
+            }
+        }
+        artworkImageRepository.deleteByArtworkId(artworkId);
+
+        List<ArtworkImage> gallery = new ArrayList<>();
+        int keepIdx = 0;
+        int newIdx = 0;
+        int sortOrder = 0;
+        for (String kind : sequence) {
+            if (kind == null) continue;
+            if ("existing".equalsIgnoreCase(kind.trim())) {
+                if (keepIdx >= keepUrls.size()) continue;
+                ArtworkImage image = new ArtworkImage();
+                image.setArtworkId(artworkId);
+                image.setImageUrl(keepUrls.get(keepIdx++));
+                image.setSortOrder(sortOrder++);
+                gallery.add(artworkImageRepository.save(image));
+            } else if ("new".equalsIgnoreCase(kind.trim())) {
+                if (newIdx >= newFiles.size()) continue;
+                gallery.add(saveUploadedImage(artworkId, newFiles.get(newIdx++), sortOrder++));
+            }
+        }
+        return gallery;
+    }
+
+    private ArtworkImage saveUploadedImage(Long artworkId, MultipartFile file, int sortOrder) {
+        ArtworkImageConstraints.validateUploadBasics(file);
+        ImageWatermarkService.WatermarkedImage watermarked;
+        try {
+            watermarked = imageWatermarkService.process(
+                    file.getInputStream(), file.getOriginalFilename());
+        } catch (IOException e) {
+            throw new UncheckedIOException("Failed to read uploaded image", e);
+        }
+
+        // Industry practice: UUID blob names (no user filenames), folder by artwork, store as JPEG.
+        String blobName = "gallery/" + artworkId + "/" + UUID.randomUUID() + ".jpg";
+        String url = blobStorageService.upload(
+                blobName,
+                watermarked.inputStream(),
+                watermarked.length(),
+                watermarked.contentType());
+
+        ArtworkImage image = new ArtworkImage();
+        image.setArtworkId(artworkId);
+        image.setImageUrl(url);
+        image.setSortOrder(sortOrder);
+        return artworkImageRepository.save(image);
+    }
+
+    private void applyRequest(Artwork artwork, ArtworkCreateRequest request, boolean isCreate) {
         artwork.setTitle(request.getTitle());
         artwork.setCategory(request.getType());
-        artwork.setDimensions(formatDimensions(request.getWidth(), request.getHeight()));
+        applyDimensions(artwork, request);
         artwork.setStyle(request.getStyle());
-        artwork.setStatus(request.getStatus() != null ? request.getStatus() : artwork.getStatus());
+        if (isCreate) {
+            artwork.setStatus(request.getStatus() != null ? request.getStatus() : "Available");
+        } else {
+            artwork.setStatus(request.getStatus() != null ? request.getStatus() : artwork.getStatus());
+        }
         artwork.setMedium(request.getMedium());
         artwork.setDescription(request.getDescription());
         artwork.setPrice(request.getPrice());
@@ -145,59 +236,75 @@ public class ArtworkService {
         if (request.getShopStatus() != null && !request.getShopStatus().isBlank()) {
             artwork.setShopStatus(request.getShopStatus().trim());
         }
-        artwork.setDateUpdated(java.time.LocalDateTime.now());
+        applyDateCreated(artwork, request.getDateCreated(), isCreate);
+    }
 
-        Artwork saved = artworkRepository.save(artwork);
-
-        boolean hasNewImages = request.getImages() != null
-                && java.util.Arrays.stream(request.getImages()).anyMatch(f -> f != null && !f.isEmpty());
-
-        if (hasNewImages) {
-            // wipe old blobs + rows, replace w/ new upload
-            List<ArtworkImage> oldImages = artworkImageRepository.findByArtworkId(id);
-            oldImages.forEach(img -> blobStorageService.delete(img.getImageUrl()));
-            artworkImageRepository.deleteByArtworkId(id);
-
-            List<ArtworkImage> newImages = new ArrayList<>();
-            for (MultipartFile file : request.getImages()) {
-                if (file == null || file.isEmpty()) continue;
-                String blobName = UUID.randomUUID() + "-" + file.getOriginalFilename();
-                String url;
-                try {
-                    url = blobStorageService.upload(blobName, file.getInputStream(), file.getSize(), file.getContentType());
-                } catch (IOException e) {
-                    throw new UncheckedIOException("Failed to read uploaded image", e);
-                }
-                ArtworkImage image = new ArtworkImage();
-                image.setArtworkId(id);
-                image.setImageUrl(url);
-                newImages.add(artworkImageRepository.save(image));
+    private static void applyDateCreated(Artwork artwork, String raw, boolean isCreate) {
+        if (raw == null || raw.isBlank()) {
+            if (isCreate && artwork.getDateCreated() == null) {
+                artwork.setDateCreated(java.time.LocalDateTime.now());
             }
-            saved.setImages(newImages);
-        } else {
-            saved.setImages(artworkImageRepository.findByArtworkId(id));
+            return;
+        }
+        try {
+            artwork.setDateCreated(java.time.LocalDate.parse(raw.trim()).atStartOfDay());
+        } catch (java.time.format.DateTimeParseException ignored) {
+            // leave existing / default date when the payload is malformed
+        }
+    }
+
+    private static void applyDimensions(Artwork artwork, ArtworkCreateRequest request) {
+        String shape = blankToNull(request.getShape());
+        String width = blankToNull(request.getWidth());
+        String height = blankToNull(request.getHeight());
+        String diameter = blankToNull(request.getDiameter());
+        String dimUnit = blankToNull(request.getDimUnit());
+
+        if (shape == null && (width != null || height != null)) {
+            shape = "rectangle";
+        }
+        if (shape == null && diameter != null) {
+            shape = "circle";
+        }
+        if (dimUnit == null && (width != null || height != null || diameter != null)) {
+            dimUnit = "in";
         }
 
-        return Optional.of(saved);
+        if ("circle".equalsIgnoreCase(shape)) {
+            width = null;
+            height = null;
+        } else if ("rectangle".equalsIgnoreCase(shape)) {
+            diameter = null;
+        }
+
+        artwork.setShape(shape);
+        artwork.setWidth(width);
+        artwork.setHeight(height);
+        artwork.setDiameter(diameter);
+        artwork.setDimUnit(dimUnit);
+        artwork.setDimensions(formatDimensionsDisplay(shape, width, height, diameter, dimUnit));
     }
 
-    public boolean delete(Long id) {
-        if (artworkRepository.findById(id).isEmpty()) return false;
-
-        List<ArtworkImage> images = artworkImageRepository.findByArtworkId(id);
-        images.forEach(img -> blobStorageService.delete(img.getImageUrl()));
-        artworkImageRepository.deleteByArtworkId(id);
-        artworkRepository.deleteById(id);
-        return true;
-    }
-
-    /** Combine width/height into DB `dimensions` VARCHAR(100). */
-    private static String formatDimensions(String width, String height) {
+    /** Build display string for browse cards / legacy filter parsing. */
+    private static String formatDimensionsDisplay(
+            String shape, String width, String height, String diameter, String dimUnit) {
+        String unitSuffix = dimUnit == null || dimUnit.isBlank() ? "" : " " + dimUnit.trim();
+        if ("circle".equalsIgnoreCase(shape)) {
+            if (diameter == null || diameter.isBlank()) return null;
+            String dims = ("Ø " + diameter.trim() + unitSuffix).trim();
+            return dims.length() <= 100 ? dims : dims.substring(0, 100);
+        }
         String w = width == null ? "" : width.trim();
         String h = height == null ? "" : height.trim();
-        String dims = (w.isEmpty() && h.isEmpty()) ? null : (w + " x " + h).trim();
-        if (dims == null) return null;
+        if (w.isEmpty() && h.isEmpty()) return null;
+        String dims = (w + " x " + h + unitSuffix).trim();
         return dims.length() <= 100 ? dims : dims.substring(0, 100);
+    }
+
+    private static String blankToNull(String value) {
+        if (value == null) return null;
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
 }

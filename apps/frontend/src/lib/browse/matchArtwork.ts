@@ -12,8 +12,41 @@ function normalize(value: string) {
   return value.trim().toLowerCase()
 }
 
-/** Parse numeric sides from strings like `24 x 36 in` or `61 x 91 cm`, as inches. */
-function dimensionSidesInches(dimensions: string): number[] | null {
+function inferShape(artwork: Artwork): 'rectangle' | 'circle' | null {
+  if (artwork.shape === 'circle' || artwork.shape === 'rectangle') return artwork.shape
+  if (artwork.diameter) return 'circle'
+  if (artwork.width || artwork.height) return 'rectangle'
+  const dims = artwork.dimensions?.toLowerCase() ?? ''
+  if (/[ø⌀]|diameter/.test(dims)) return 'circle'
+  if (/[x×]/.test(dims)) return 'rectangle'
+  return null
+}
+
+/** Parse numeric sides from structured fields or legacy dimension strings, as inches. */
+function dimensionSidesInches(artwork: Artwork): number[] | null {
+  const unitFactor = (unit?: string | null) => {
+    const lower = (unit ?? '').toLowerCase()
+    if (lower === 'cm' || /\bcm\b/.test(lower)) return 1 / 2.54
+    if (lower === 'ft' || /\bft\b/.test(lower) || /\bfeet\b/.test(lower)) return 12
+    return 1
+  }
+
+  if (artwork.shape === 'circle' || artwork.diameter) {
+    const d = Number(artwork.diameter)
+    if (Number.isFinite(d) && d > 0) {
+      return [d * unitFactor(artwork.dimUnit)]
+    }
+  }
+
+  if (artwork.width || artwork.height) {
+    const nums = [artwork.width, artwork.height]
+      .map((v) => Number(v))
+      .filter((n) => Number.isFinite(n) && n > 0)
+      .map((n) => n * unitFactor(artwork.dimUnit))
+    if (nums.length > 0) return nums
+  }
+
+  const dimensions = artwork.dimensions ?? ''
   const nums = dimensions.match(/[\d.]+/g)?.map(Number).filter((n) => Number.isFinite(n) && n > 0) ?? []
   if (nums.length === 0) return null
 
@@ -31,12 +64,36 @@ function createdTime(isoDate: string): number {
   return Number.isFinite(date.getTime()) ? date.getTime() : 0
 }
 
-/** Piece fits within the typed W×H (rotation allowed). One side = max longest side. */
+/** Piece fits within the typed size (rotation allowed for rectangles). */
 function matchesDimensionFilter(artwork: Artwork, filters: BrowseFilters): boolean {
   if (!hasDimensionFilter(filters)) return true
 
-  const sides = dimensionSidesInches(artwork.dimensions)
-  if (!sides || sides.length === 0) return false
+  const pieceShape = inferShape(artwork)
+  if (filters.dimShape) {
+    if (pieceShape && pieceShape !== filters.dimShape) return false
+    if (!pieceShape && filters.dimShape === 'circle') {
+      // Legacy string without clear shape: require diameter-like text
+      if (!/[ø⌀]|diameter/i.test(artwork.dimensions ?? '')) return false
+    }
+    if (!pieceShape && filters.dimShape === 'rectangle') {
+      if (!/[x×]/i.test(artwork.dimensions ?? '')) return false
+    }
+  }
+
+  const sides = dimensionSidesInches(artwork)
+  if (!sides || sides.length === 0) {
+    // Shape-only filter with no measurable size still matches if shape matched above
+    return filters.dimWidth == null && filters.dimHeight == null && filters.dimDiameter == null
+  }
+
+  if (filters.dimShape === 'circle' || (filters.dimDiameter != null && filters.dimShape !== 'rectangle')) {
+    const limit =
+      filters.dimDiameter != null
+        ? dimValueToInches(filters.dimDiameter, filters.dimUnit)
+        : undefined
+    if (limit == null) return true
+    return Math.max(...sides) <= limit + 0.01
+  }
 
   const widthIn =
     filters.dimWidth != null ? dimValueToInches(filters.dimWidth, filters.dimUnit) : undefined

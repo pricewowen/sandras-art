@@ -70,11 +70,11 @@ Defined in `apps/frontend/src/globals.css` `:root`.
 
 ## Common mistakes (avoid these)
 
-1. **Assuming nothing is wired** — portfolio, shop, detail pages, commission form, and admin login use the real API; admin commissions list and CMS are still partial.
+1. **Assuming nothing is wired** — portfolio, shop, detail pages, commission form, admin login, and admin artwork add/edit use the real API; admin commission detail is still partial.
 2. **Calling backend services directly from the browser** — always gateway `:8082`.
 3. **Adding Postgres to IntelliJ run configs** — team runs `docker compose up -d postgres` in terminal first.
 4. **Using Java 25** — project targets **Java 21**.
-5. **Assuming artwork CRUD is missing** — POST/PUT/DELETE exist on backend; admin CMS UI is not built yet.
+5. **Assuming artwork CRUD is missing** — POST/PUT/DELETE exist on backend; admin add/edit UI is wired; delete UI is not yet.
 6. **Hardcoding absolute paths** (`C:\Users\...`) — use repo-relative paths only.
 7. **Committing `.env`** — secrets stay local; use `.env.example` as template.
 8. **Large unrelated refactors** — capstone deadline; minimal focused diffs.
@@ -82,10 +82,9 @@ Defined in `apps/frontend/src/globals.css` `:root`.
 
 ## Suggested first tasks (typical priorities)
 
-1. Wire admin commissions list → `GET /commissions` (replace mock data)
-2. Build admin commission detail → reply + status endpoints
-3. Build admin portfolio CMS → artwork CRUD UI
-4. Sign-in is at `/sign-in` for admin and customer; `/admin/*` routes are layout-protected
+1. Build admin commission detail → reply + status endpoints
+2. Admin artwork delete UI (API already supports delete)
+3. Sign-in is at `/sign-in` for admin and customer; `/admin/*` routes are layout-protected
 
 See [implementation-status.md](implementation-status.md) for current truth.
 

@@ -85,6 +85,58 @@ export async function getArtworkById(id: string): Promise<Artwork | null> {
   return json.data
 }
 
+function asFormErrorMessage(message: string): string {
+  const trimmed = message.trim()
+  if (!trimmed) return trimmed
+  return /[.!?)]$/.test(trimmed) ? trimmed : `${trimmed}.`
+}
+
+async function artworkMutationError(res: Response, fallback: string): Promise<Error> {
+  if (res.status === 401 || res.status === 403) {
+    return new Error('Please sign in again to save.')
+  }
+  try {
+    const json = (await res.json()) as { message?: string }
+    if (json.message?.trim()) return new Error(asFormErrorMessage(json.message))
+  } catch {
+    // ignore non-JSON bodies
+  }
+  return new Error(asFormErrorMessage(fallback))
+}
+
+/** Create artwork via multipart (metadata + optional images → Azure Blob). */
+export async function createArtwork(
+  token: string,
+  formData: FormData
+): Promise<ApiResponse<Artwork>> {
+  const res = await apiFetch(`${BASE}/artworks`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: formData,
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  if (!res.ok) throw await artworkMutationError(res, 'Failed to create artwork.')
+  return res.json()
+}
+
+/** Update artwork via multipart. New images replace all existing images. */
+export async function updateArtwork(
+  token: string,
+  id: string | number,
+  formData: FormData
+): Promise<ApiResponse<Artwork>> {
+  const res = await apiFetch(`${BASE}/artworks/${encodeURIComponent(String(id))}`, {
+    method: 'PUT',
+    headers: { Authorization: `Bearer ${token}` },
+    body: formData,
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  if (!res.ok) throw await artworkMutationError(res, 'Failed to update artwork.')
+  return res.json()
+}
+
 export async function submitCommission(data: CommissionRequest) {
   const res = await apiFetch(`${BASE}/commissions`, {
     method: 'POST',
@@ -93,7 +145,7 @@ export async function submitCommission(data: CommissionRequest) {
     credentials: 'omit',
     mode: 'cors',
   })
-  if (!res.ok) throw new Error('Failed to submit commission')
+  if (!res.ok) throw new Error('Failed to submit commission.')
   return res.json()
 }
 

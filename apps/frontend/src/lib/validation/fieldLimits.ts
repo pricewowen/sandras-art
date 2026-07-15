@@ -30,6 +30,9 @@ export const FieldLimits = {
   artworkStatus: 20,
   artworkListingType: 20,
   artworkShopStatus: 20,
+  artworkShape: 20,
+  artworkDimUnit: 10,
+  artworkDimPart: 40,
   /** Bcrypt input limit. */
   passwordMin: 8,
   passwordMax: 72,

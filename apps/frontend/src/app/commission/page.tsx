@@ -6,7 +6,7 @@ import ScrollReveal from '@/components/ui/ScrollReveal'
 export const metadata: Metadata = {
   title: 'Request a Commission',
   description:
-    'Request a custom wood mosaic commission from Sandra Armstrong in Calgary. Share your project brief for wall panels, tables, or installations.',
+    'Request a custom wood mosaic from Sandra Armstrong. Share your brief for wall panels, tables, or installations.',
 }
 
 export default function CommissionPage() {
@@ -20,8 +20,7 @@ export default function CommissionPage() {
             <p className="subheading">Custom work</p>
             <h1 className="page-intro__title font-display">Request a commission</h1>
             <p className="page-intro__lede">
-              Tell me about the piece you have in mind. A few short steps is all it takes to get
-              the conversation started.
+              Tell me about your piece. A few steps to start the conversation.
             </p>
           </header>
         </ScrollReveal>

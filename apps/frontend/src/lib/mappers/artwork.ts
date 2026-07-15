@@ -39,6 +39,12 @@ export function mapArtworkToUi(api: ApiArtwork): UiArtwork {
     title: api.title,
     category: mapCategory(api.category),
     dimensions: api.dimensions ?? '',
+    shape: api.shape === 'circle' || api.shape === 'rectangle' ? api.shape : null,
+    width: api.width ?? null,
+    height: api.height ?? null,
+    diameter: api.diameter ?? null,
+    dimUnit:
+      api.dimUnit === 'cm' || api.dimUnit === 'ft' || api.dimUnit === 'in' ? api.dimUnit : null,
     medium: api.medium,
     price: api.price,
     status: mapStatus(api),

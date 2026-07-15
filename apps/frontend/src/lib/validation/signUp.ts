@@ -12,22 +12,22 @@ const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 export const passwordRequirements = [
   {
     id: 'length',
-    label: 'At least 8 characters',
+    label: 'At least 8 characters.',
     test: (value: string) => value.length >= 8,
   },
   {
     id: 'upper',
-    label: 'At least 1 uppercase letter',
+    label: 'At least 1 uppercase letter.',
     test: (value: string) => /[A-Z]/.test(value),
   },
   {
     id: 'lower',
-    label: 'At least 1 lowercase letter',
+    label: 'At least 1 lowercase letter.',
     test: (value: string) => /[a-z]/.test(value),
   },
   {
     id: 'number',
-    label: 'At least 1 number',
+    label: 'At least 1 number.',
     test: (value: string) => /\d/.test(value),
   },
 ] as const

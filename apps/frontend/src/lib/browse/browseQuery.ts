@@ -1,23 +1,29 @@
 /**
  * Catalog URLs:
- *   /shop?medium=walnut&minPrice=1500&maxPrice=2500&w=24&h=36&unit=in
+ *   /shop?medium=walnut&minPrice=1500&maxPrice=2500&shape=rectangle&w=24&h=36&unit=in
+ *   /shop?shape=circle&d=48&unit=in
  *   /portfolio?from=2023-01-01&to=2024-12-31&sort=oldest&category=wall-art
- *   /admin/shop?status=available  (admin shop availability filter)
+ *   /admin/listings?status=available  (admin listings availability filter)
  */
 
-import type { ArtworkStatus } from '@/types/artwork'
+import type { ArtworkShape, ArtworkStatus } from '@/types/artwork'
 
 export type CatalogMode = 'shop' | 'portfolio'
 export type DimUnit = 'in' | 'cm' | 'ft'
 export type PortfolioSort = 'newest' | 'oldest'
+export type DimShapeFilter = ArtworkShape
 
 export interface BrowseFilters {
   categories: string[]
   mediums: string[]
+  /** rectangle | circle — drives which size inputs apply */
+  dimShape?: DimShapeFilter
   /** Max width (in selected unit); piece must fit within typed size */
   dimWidth?: number
   /** Max height (in selected unit); piece must fit within typed size */
   dimHeight?: number
+  /** Max diameter for circular pieces */
+  dimDiameter?: number
   dimUnit: DimUnit
   minPrice?: number
   maxPrice?: number
@@ -56,6 +62,11 @@ export const BROWSE_STATUS_OPTIONS: { value: ArtworkStatus; label: string }[] = 
   { value: 'Sold', label: 'Sold' },
 ]
 
+export const BROWSE_SHAPE_OPTIONS: { value: DimShapeFilter; label: string }[] = [
+  { value: 'rectangle', label: 'Rectangle' },
+  { value: 'circle', label: 'Round' },
+]
+
 export const DIM_UNIT_OPTIONS: { value: DimUnit; label: string }[] = [
   { value: 'in', label: 'in.' },
   { value: 'cm', label: 'cm' },
@@ -74,7 +85,12 @@ export function dimValueToInches(value: number, unit: DimUnit): number {
 }
 
 export function hasDimensionFilter(filters: BrowseFilters): boolean {
-  return filters.dimWidth != null || filters.dimHeight != null
+  return (
+    filters.dimShape != null ||
+    filters.dimWidth != null ||
+    filters.dimHeight != null ||
+    filters.dimDiameter != null
+  )
 }
 
 /** True when status filter narrows results (exactly one status selected). */
@@ -106,6 +122,12 @@ function parseDimUnit(value: string | null): DimUnit {
   const normalized = normalizeParam(value ?? '')
   if (normalized === 'cm' || normalized === 'ft' || normalized === 'in') return normalized
   return 'in'
+}
+
+function parseDimShape(value: string | null): DimShapeFilter | undefined {
+  const normalized = normalizeParam(value ?? '')
+  if (normalized === 'rectangle' || normalized === 'circle') return normalized
+  return undefined
 }
 
 function normalizeParam(value: string) {
@@ -154,7 +176,6 @@ function parseStatuses(params: URLSearchParams): ArtworkStatus[] {
   const statuses: ArtworkStatus[] = []
   if (values.includes('available')) statuses.push('Available')
   if (values.includes('sold')) statuses.push('Sold')
-  // Both (or neither meaningful) = show all → empty array
   if (statuses.length !== 1) return []
   return statuses
 }
@@ -175,24 +196,30 @@ export function filtersFromBrowseSearchParams(
   const sort: PortfolioSort | undefined =
     sortRaw === 'newest' || sortRaw === 'oldest' ? sortRaw : undefined
 
+  const dimShape = parseDimShape(params.get('shape'))
   const dimWidth = parseOptionalDim(params.get('w'))
   const dimHeight = parseOptionalDim(params.get('h'))
+  const dimDiameter = parseOptionalDim(params.get('d'))
   const dimUnit = parseDimUnit(params.get('unit'))
+  const hasDims =
+    dimShape != null || dimWidth != null || dimHeight != null || dimDiameter != null
 
   const filters: BrowseFilters = {
     categories: uniqueSorted(splitParamValues(params, 'category').map(categoryValue)),
     mediums: uniqueSorted(
       splitParamValues(params, 'medium').map((value) => normalizeParam(value).replace(/-/g, ' ')),
     ),
-    dimUnit: dimWidth != null || dimHeight != null ? dimUnit : 'in',
+    dimUnit: hasDims ? dimUnit : 'in',
     queries: uniqueSorted(
       splitParamValues(params, 'q').map((value) => value.trim().toLowerCase()).filter(Boolean),
     ),
     statuses: mode === 'shop' ? parseStatuses(params) : [],
   }
 
+  if (dimShape) filters.dimShape = dimShape
   if (dimWidth != null) filters.dimWidth = dimWidth
   if (dimHeight != null) filters.dimHeight = dimHeight
+  if (dimDiameter != null) filters.dimDiameter = dimDiameter
 
   if (mode === 'shop') {
     filters.minPrice = parseOptionalInt(params.get('minPrice'))
@@ -219,13 +246,15 @@ export function browseQueryStringFromFilters(
   const mediums = uniqueSorted(filters.mediums)
   if (mediums.length > 0) params.set('medium', mediums.join(','))
 
-  if (filters.dimWidth != null) params.set('w', String(filters.dimWidth))
-  if (filters.dimHeight != null) params.set('h', String(filters.dimHeight))
-  if (
-    (filters.dimWidth != null || filters.dimHeight != null) &&
-    filters.dimUnit &&
-    filters.dimUnit !== 'in'
-  ) {
+  if (filters.dimShape) params.set('shape', filters.dimShape)
+  if (filters.dimShape !== 'circle') {
+    if (filters.dimWidth != null) params.set('w', String(filters.dimWidth))
+    if (filters.dimHeight != null) params.set('h', String(filters.dimHeight))
+  }
+  if (filters.dimShape !== 'rectangle' && filters.dimDiameter != null) {
+    params.set('d', String(filters.dimDiameter))
+  }
+  if (hasDimensionFilter(filters) && filters.dimUnit && filters.dimUnit !== 'in') {
     params.set('unit', filters.dimUnit)
   }
 

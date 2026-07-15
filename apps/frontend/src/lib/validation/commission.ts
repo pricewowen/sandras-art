@@ -66,7 +66,7 @@ export const environmentOptions: { value: string; label: string }[] = [
 
 export const shapeOptions: { value: string; label: string }[] = [
   { value: 'rectangle', label: 'Rectangle' },
-  { value: 'circle', label: 'Circular' },
+  { value: 'circle', label: 'Round' },
 ]
 
 export const dimUnitOptions: { value: string; label: string }[] = [
@@ -174,13 +174,13 @@ export const commissionSteps: CommissionStep[] = [
   {
     id: 'contact',
     title: 'Contact',
-    description: 'How I can reach you about your project.',
+    description: 'Your contact details.',
     fields: ['firstName', 'lastName', 'email', 'phone', 'city', 'province'],
   },
   {
     id: 'project',
     title: 'Project',
-    description: 'What you need made and when you need it.',
+    description: 'Piece type, size, and timeline.',
     fields: [
       'pieceType',
       'pieceTypeOther',
@@ -199,7 +199,7 @@ export const commissionSteps: CommissionStep[] = [
   {
     id: 'brief',
     title: 'Creative brief',
-    description: 'References, must-haves, and the feeling you want the piece to have.',
+    description: 'References, must-haves, and overall feel.',
     fields: ['inspiration', 'constraints', 'description'],
   },
 ]

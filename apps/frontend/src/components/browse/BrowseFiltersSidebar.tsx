@@ -6,12 +6,14 @@ import {
   BROWSE_PRICE_CEILING,
   BROWSE_PRICE_FLOOR,
   BROWSE_PRICE_STEP,
+  BROWSE_SHAPE_OPTIONS,
   BROWSE_STATUS_OPTIONS,
   DIM_UNIT_OPTIONS,
   PORTFOLIO_SORT_OPTIONS,
   filtersHaveActive,
   type BrowseFilters,
   type CatalogMode,
+  type DimShapeFilter,
   type DimUnit,
   type PortfolioSort,
 } from '@/lib/browse/browseQuery'
@@ -63,6 +65,7 @@ export default function BrowseFiltersSidebar({
   const [rangeMax, setRangeMax] = useState(filters.maxPrice ?? BROWSE_PRICE_CEILING)
   const [widthInput, setWidthInput] = useState(dimFieldValue(filters.dimWidth))
   const [heightInput, setHeightInput] = useState(dimFieldValue(filters.dimHeight))
+  const [diameterInput, setDiameterInput] = useState(dimFieldValue(filters.dimDiameter))
   const commitTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const dimTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const filtersRef = useRef(filters)
@@ -79,7 +82,8 @@ export default function BrowseFiltersSidebar({
   useEffect(() => {
     setWidthInput(dimFieldValue(filters.dimWidth))
     setHeightInput(dimFieldValue(filters.dimHeight))
-  }, [filters.dimWidth, filters.dimHeight])
+    setDiameterInput(dimFieldValue(filters.dimDiameter))
+  }, [filters.dimWidth, filters.dimHeight, filters.dimDiameter])
 
   useEffect(() => {
     return () => {
@@ -113,19 +117,65 @@ export default function BrowseFiltersSidebar({
     }, 180)
   }
 
-  function scheduleDimCommit(nextWidth: string, nextHeight: string, unit: DimUnit) {
+  function scheduleDimCommit(options: {
+    nextWidth?: string
+    nextHeight?: string
+    nextDiameter?: string
+    unit: DimUnit
+    shape?: DimShapeFilter
+  }) {
     if (dimTimer.current) clearTimeout(dimTimer.current)
     dimTimer.current = setTimeout(() => {
       const current = filtersRef.current
-      const dimWidth = parseDimInput(nextWidth)
-      const dimHeight = parseDimInput(nextHeight)
+      const shape = options.shape ?? current.dimShape
+      const dimWidth = parseDimInput(options.nextWidth ?? widthInput)
+      const dimHeight = parseDimInput(options.nextHeight ?? heightInput)
+      const dimDiameter = parseDimInput(options.nextDiameter ?? diameterInput)
+      const hasMeasure =
+        (shape === 'circle' && dimDiameter != null) ||
+        (shape !== 'circle' && (dimWidth != null || dimHeight != null)) ||
+        shape != null
+
       onChange({
         ...current,
-        dimWidth,
-        dimHeight,
-        dimUnit: dimWidth != null || dimHeight != null ? unit : 'in',
+        dimShape: shape,
+        dimWidth: shape === 'circle' ? undefined : dimWidth,
+        dimHeight: shape === 'circle' ? undefined : dimHeight,
+        dimDiameter: shape === 'rectangle' ? undefined : dimDiameter,
+        dimUnit: hasMeasure ? options.unit : 'in',
       })
     }, 280)
+  }
+
+  function onShapeChange(value: string) {
+    const shape = (value || undefined) as DimShapeFilter | undefined
+    if (!shape) {
+      onChange({
+        ...filters,
+        dimShape: undefined,
+        dimWidth: undefined,
+        dimHeight: undefined,
+        dimDiameter: undefined,
+        dimUnit: 'in',
+      })
+      setWidthInput('')
+      setHeightInput('')
+      setDiameterInput('')
+      return
+    }
+    onChange({
+      ...filters,
+      dimShape: shape,
+      dimWidth: shape === 'circle' ? undefined : filters.dimWidth,
+      dimHeight: shape === 'circle' ? undefined : filters.dimHeight,
+      dimDiameter: shape === 'rectangle' ? undefined : filters.dimDiameter,
+    })
+    if (shape === 'circle') {
+      setWidthInput('')
+      setHeightInput('')
+    } else {
+      setDiameterInput('')
+    }
   }
 
   function onMinRangeChange(value: number) {
@@ -353,72 +403,146 @@ export default function BrowseFiltersSidebar({
         <h3 id="browse-filter-size" className="browse-sidebar__heading">
           Size
         </h3>
-        <div className="browse-sidebar__dims">
-          <label className="sr-only" htmlFor="browse-dim-width">
-            Width
-          </label>
-          <input
-            id="browse-dim-width"
-            className="browse-sidebar__dim-input"
-            type="number"
-            inputMode="decimal"
-            min={0}
-            step="any"
-            placeholder="W"
-            value={widthInput}
-            onChange={(event) => {
-              const next = event.target.value
-              setWidthInput(next)
-              scheduleDimCommit(next, heightInput, currentUnit)
-            }}
-          />
-          <span className="browse-sidebar__dim-x" aria-hidden>
-            ×
-          </span>
-          <label className="sr-only" htmlFor="browse-dim-height">
-            Height
-          </label>
-          <input
-            id="browse-dim-height"
-            className="browse-sidebar__dim-input"
-            type="number"
-            inputMode="decimal"
-            min={0}
-            step="any"
-            placeholder="H"
-            value={heightInput}
-            onChange={(event) => {
-              const next = event.target.value
-              setHeightInput(next)
-              scheduleDimCommit(widthInput, next, currentUnit)
-            }}
-          />
-          <label className="sr-only" htmlFor="browse-dim-unit">
-            Unit
-          </label>
-          <select
-            id="browse-dim-unit"
-            className="browse-sidebar__dim-unit"
-            value={currentUnit}
-            onChange={(event) => {
-              const unit = event.target.value as DimUnit
-              const dimWidth = parseDimInput(widthInput)
-              const dimHeight = parseDimInput(heightInput)
-              onChange({
-                ...filters,
-                dimWidth,
-                dimHeight,
-                dimUnit: dimWidth != null || dimHeight != null ? unit : 'in',
-              })
-            }}
-          >
-            {DIM_UNIT_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </div>
+        <label className="sr-only" htmlFor="browse-dim-shape">
+          Shape
+        </label>
+        <select
+          id="browse-dim-shape"
+          className="browse-sidebar__select"
+          value={filters.dimShape ?? ''}
+          onChange={(event) => onShapeChange(event.target.value)}
+        >
+          <option value="">Any shape</option>
+          {BROWSE_SHAPE_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+
+        {filters.dimShape === 'circle' ? (
+          <div className="browse-sidebar__dims browse-sidebar__dims--circle">
+            <label className="sr-only" htmlFor="browse-dim-diameter">
+              Diameter
+            </label>
+            <input
+              id="browse-dim-diameter"
+              className="browse-sidebar__dim-input"
+              type="number"
+              inputMode="decimal"
+              min={0}
+              step="any"
+              placeholder="Ø"
+              value={diameterInput}
+              onChange={(event) => {
+                const next = event.target.value
+                setDiameterInput(next)
+                scheduleDimCommit({
+                  nextDiameter: next,
+                  unit: currentUnit,
+                  shape: 'circle',
+                })
+              }}
+            />
+            <label className="sr-only" htmlFor="browse-dim-unit">
+              Unit
+            </label>
+            <select
+              id="browse-dim-unit"
+              className="browse-sidebar__dim-unit"
+              value={currentUnit}
+              onChange={(event) => {
+                const unit = event.target.value as DimUnit
+                scheduleDimCommit({
+                  nextDiameter: diameterInput,
+                  unit,
+                  shape: 'circle',
+                })
+              }}
+            >
+              {DIM_UNIT_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : (
+          <div className="browse-sidebar__dims">
+            <label className="sr-only" htmlFor="browse-dim-width">
+              Width
+            </label>
+            <input
+              id="browse-dim-width"
+              className="browse-sidebar__dim-input"
+              type="number"
+              inputMode="decimal"
+              min={0}
+              step="any"
+              placeholder="W"
+              value={widthInput}
+              onChange={(event) => {
+                const next = event.target.value
+                setWidthInput(next)
+                scheduleDimCommit({
+                  nextWidth: next,
+                  nextHeight: heightInput,
+                  unit: currentUnit,
+                  shape: filters.dimShape,
+                })
+              }}
+            />
+            <span className="browse-sidebar__dim-x" aria-hidden>
+              ×
+            </span>
+            <label className="sr-only" htmlFor="browse-dim-height">
+              Height
+            </label>
+            <input
+              id="browse-dim-height"
+              className="browse-sidebar__dim-input"
+              type="number"
+              inputMode="decimal"
+              min={0}
+              step="any"
+              placeholder="H"
+              value={heightInput}
+              onChange={(event) => {
+                const next = event.target.value
+                setHeightInput(next)
+                scheduleDimCommit({
+                  nextWidth: widthInput,
+                  nextHeight: next,
+                  unit: currentUnit,
+                  shape: filters.dimShape,
+                })
+              }}
+            />
+            <label className="sr-only" htmlFor="browse-dim-unit">
+              Unit
+            </label>
+            <select
+              id="browse-dim-unit"
+              className="browse-sidebar__dim-unit"
+              value={currentUnit}
+              onChange={(event) => {
+                const unit = event.target.value as DimUnit
+                scheduleDimCommit({
+                  nextWidth: widthInput,
+                  nextHeight: heightInput,
+                  unit,
+                  shape: filters.dimShape,
+                })
+              }}
+            >
+              {DIM_UNIT_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </section>
 
       <section className="browse-sidebar__section" aria-labelledby="browse-filter-medium">

@@ -14,13 +14,13 @@ import {
 export const metadata: Metadata = {
   title: 'Contact',
   description:
-    'Contact Sandra Armstrong in Calgary for commissions, shop questions, studio visits by appointment, and press inquiries.',
+    'Contact Sandra Armstrong in Calgary for commissions, shop questions, studio visits, and press inquiries.',
 }
 
 const faqs = [
   {
     name: 'What payment methods do you accept?',
-    note: 'Shop and commission payments are handled through the studio’s payment process. Details are confirmed when you purchase or when a commission is approved.',
+    note: 'Shop and commission payments go through the studio payment process. I confirm details when you purchase or when a commission is approved.',
   },
   {
     name: 'When do I pay for a commission?',
@@ -28,11 +28,11 @@ const faqs = [
   },
   {
     name: 'How long do commissions usually take?',
-    note: 'Most take several weeks from approval to completion. Timing depends on size, materials, and the studio schedule.',
+    note: 'Most take several weeks from approval to completion. Timing depends on size, materials, and my studio schedule.',
   },
   {
     name: 'Do you ship, or can I pick up in Calgary?',
-    note: 'Both. Pick up finished work at the studio by appointment, or arrange shipping. Cost depends on size and destination.',
+    note: 'Both options work. Pick up finished work at the studio by appointment, or arrange shipping. Cost depends on size and destination.',
   },
 ]
 
@@ -78,7 +78,7 @@ export default function ContactPage() {
     },
     {
       name: 'What to expect',
-      note: 'About 45 to 60 minutes for materials, finished work, and project questions.',
+      note: 'Plan for 45 to 60 minutes to see materials, finished work, and ask project questions.',
     },
   ]
 
@@ -111,8 +111,8 @@ export default function ContactPage() {
                 Contact
               </h1>
               <p className="contact-meet__lede">
-                I reply to every message within 1 to 3 business days. Write for commissions, shop
-                questions, or a studio visit.
+                I reply to every message within 1 to 3 business days. Write for
+                commissions, shop questions, or a studio visit.
               </p>
 
               <ul className="contact-meet__channels">
@@ -147,8 +147,8 @@ export default function ContactPage() {
                 Studio visits
               </h2>
               <p className="contact-visit__lede">
-                Visits are by appointment in Calgary. See materials and finished work before you
-                commission or buy.
+                Visits are by appointment in Calgary. See materials and finished
+                work before you commission or buy.
               </p>
 
               <ul className="contact-visit__list">
@@ -216,8 +216,9 @@ export default function ContactPage() {
                 Prefer to begin another way?
               </h2>
               <p className="contact-invite__lede">
-                If you already know you want custom work, start a commission request. If you want to
-                browse finished pieces first, the shop is open.
+                If you already know you want custom work, start a commission
+                request. If you want to browse finished pieces first, the shop
+                is open.
               </p>
               <div className="contact-invite__actions">
                 <Link
@@ -237,7 +238,7 @@ export default function ContactPage() {
             <div className="contact-invite__media">
               <ImageWithFallback
                 src="/images/contact/contact-invite.png"
-                alt="Finished circular wood mosaic panel with sorted wood slices nearby"
+                alt="Finished round wood mosaic panel with sorted wood slices nearby"
                 fill
                 className="object-cover"
                 sizes="(min-width: 900px) 50vw, 100vw"

@@ -19,10 +19,10 @@ export default function GlobalError({
       <div className="container-page">
         <div className="page-intro" role="alert">
           <p className="subheading">Something went wrong</p>
-          <h1 className="page-intro__title font-display">We hit a snag</h1>
+          <h1 className="page-intro__title font-display">This page did not load</h1>
           <p className="page-intro__lede">
-            Please try again. If it keeps happening, reach out and we will help you get back on
-            track.
+            Please try again. If the problem continues, contact us and we will
+            help.
           </p>
           <div className="browse-empty__actions">
             <button type="button" onClick={reset} className="browse-empty__action">

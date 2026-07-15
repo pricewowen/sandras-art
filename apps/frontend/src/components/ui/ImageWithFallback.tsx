@@ -23,7 +23,12 @@ function srcAsString(src: ImageProps['src']): string | null {
 function shouldSkipOptimizer(src: ImageProps['src']): boolean {
   const value = srcAsString(src)
   if (!value) return false
-  return value.startsWith('/') || value.startsWith('http://') || value.startsWith('https://')
+  return (
+    value.startsWith('/') ||
+    value.startsWith('http://') ||
+    value.startsWith('https://') ||
+    value.startsWith('blob:')
+  )
 }
 
 /**
@@ -35,6 +40,7 @@ export default function ImageWithFallback({
   fallbackSrc = MISSING_ARTWORK_SRC,
   alt,
   onError,
+  onLoadingComplete,
   unoptimized,
   className = '',
   ...props
@@ -94,6 +100,7 @@ export default function ImageWithFallback({
         usePlaceholder()
       }}
       onLoadingComplete={(img) => {
+        onLoadingComplete?.(img)
         // Guard rare cases where the element surfaces a zero-size failed decode.
         if (img.naturalWidth === 0) usePlaceholder()
       }}

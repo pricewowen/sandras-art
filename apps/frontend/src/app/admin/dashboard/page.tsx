@@ -5,47 +5,20 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 
 import { Button } from '@/components/ui/Button'
+import {
+  CommissionStatusBadge,
+  OrderStatusBadge,
+} from '@/components/admin/AdminStatusBadge'
+import { AdminStatusPip } from '@/components/admin/AdminStatusPip'
 import { getArtworks, getCommissions, getOrders } from '@/lib/api'
 import { clearJwtToken, getJwtToken } from '@/lib/auth'
-import {
-  commissionStatusBadgeClass,
-  commissionStatusLabel,
-  isActiveCommissionStatus,
-} from '@/lib/commissionStatus'
+import { isActiveCommissionStatus, commissionStatusLabel } from '@/lib/commissionStatus'
 import { formatPrice } from '@/lib/formatPrice'
-import {
-  isOpenOrderStatus,
-  orderStatusBadgeClass,
-  orderStatusLabel,
-} from '@/lib/orderStatus'
+import { formatRelativeDay } from '@/lib/formatRelativeDay'
+import { isOpenOrderStatus, orderStatusLabel } from '@/lib/orderStatus'
 import type { Commission, ShopOrder } from '@/types'
 
 const LIST_LIMIT = 3
-
-function formatRequestDate(value?: string): string {
-  if (!value) return 'Date unknown'
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return 'Date unknown'
-
-  const diffMs = Date.now() - date.getTime()
-  const dayMs = 24 * 60 * 60 * 1000
-  const days = Math.floor(diffMs / dayMs)
-
-  if (days < 0) return date.toLocaleDateString()
-  if (days === 0) return 'Today'
-  if (days === 1) return 'Yesterday'
-  if (days < 7) return `${days} days ago`
-  if (days < 30) {
-    const weeks = Math.floor(days / 7)
-    return weeks === 1 ? '1 week ago' : `${weeks} weeks ago`
-  }
-
-  return date.toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  })
-}
 
 function sortByNewest(a: { dateCreated?: string }, b: { dateCreated?: string }): number {
   const aTime = a.dateCreated ? new Date(a.dateCreated).getTime() : 0
@@ -83,11 +56,9 @@ function CommissionRow({ commission }: { commission: Commission }) {
           </p>
         </div>
         <div className="admin-dash-request__aside">
-          <span className={commissionStatusBadgeClass(status)}>
-            {commissionStatusLabel(status)}
-          </span>
+          <CommissionStatusBadge status={status} />
           <span className="admin-dash-request__time">
-            {formatRequestDate(commission.dateCreated)}
+            {formatRelativeDay(commission.dateCreated)}
           </span>
         </div>
       </Link>
@@ -125,11 +96,9 @@ function OrderRow({ order }: { order: ShopOrder }) {
           </p>
         </div>
         <div className="admin-dash-request__aside">
-          <span className={orderStatusBadgeClass(status)}>
-            {orderStatusLabel(status)}
-          </span>
+          <OrderStatusBadge status={status} />
           <span className="admin-dash-request__time">
-            {formatRequestDate(order.dateCreated)}
+            {formatRelativeDay(order.dateCreated)}
           </span>
         </div>
       </Link>
@@ -344,12 +313,12 @@ export default function AdminDashboardPage() {
       },
       {
         id: 'shop-listings',
-        label: 'Update shop',
+        label: 'Update listings',
         detail:
           shopCount > 0
             ? 'Check pricing, availability, and mark sold listings'
             : 'Add your first listing',
-        href: shopCount > 0 ? '/admin/shop' : '/admin/artworks/new?listing=shop',
+        href: shopCount > 0 ? '/admin/listings' : '/admin/artworks/new?listing=shop',
         done: shopCount > 0,
       },
     ]
@@ -489,12 +458,12 @@ export default function AdminDashboardPage() {
                   <p className="admin-dash-metric__label">Open requests</p>
                   <p className="admin-dash-metric__value font-display">{pendingCount}</p>
                 </Link>
-                <Link href="/admin/shop" className="admin-dash-metric">
-                  <p className="admin-dash-metric__label">Listings in shop</p>
+                <Link href="/admin/listings" className="admin-dash-metric">
+                  <p className="admin-dash-metric__label">Shop listings</p>
                   <p className="admin-dash-metric__value font-display">{shopCount}</p>
                 </Link>
-                <Link href="/admin/portfolio" className="admin-dash-metric">
-                  <p className="admin-dash-metric__label">Works in portfolio</p>
+                <Link href="/admin/works" className="admin-dash-metric">
+                  <p className="admin-dash-metric__label">Portfolio works</p>
                   <p className="admin-dash-metric__value font-display">{portfolioCount}</p>
                 </Link>
               </div>
@@ -529,7 +498,9 @@ export default function AdminDashboardPage() {
                         }`}
                         aria-hidden
                       >
-                        {step.done ? '✓' : ''}
+                        <AdminStatusPip
+                          kind={step.done ? 'complete' : 'incomplete'}
+                        />
                       </span>
                       <span className="admin-dash-check__copy">
                         <span className="admin-dash-check__label">{step.label}</span>

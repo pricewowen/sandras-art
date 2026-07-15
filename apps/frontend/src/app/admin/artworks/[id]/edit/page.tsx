@@ -1,38 +1,49 @@
-import Link from 'next/link'
+import EditArtworkClient from '@/app/admin/artworks/[id]/edit/EditArtworkClient'
+import { getArtworkById } from '@/lib/api'
+import type { Metadata } from 'next'
+import { Suspense } from 'react'
 
-type EditArtworkPageProps = {
+type PageProps = {
   params: Promise<{ id: string }>
   searchParams: Promise<{ listing?: string }>
 }
 
-function backHref(listing?: string): string {
-  return listing === 'shop' ? '/admin/shop' : '/admin/portfolio'
-}
-
-function backLabel(listing?: string): string {
-  return listing === 'shop' ? 'Back to Shop' : 'Back to Portfolio'
-}
-
-export default async function EditArtworkPage({ params, searchParams }: EditArtworkPageProps) {
+export async function generateMetadata({
+  params,
+  searchParams,
+}: PageProps): Promise<Metadata> {
   const { id } = await params
   const { listing } = await searchParams
-  const kind = listing === 'portfolio' ? 'Work' : listing === 'shop' ? 'Listing' : 'Artwork'
+  const isShop = listing === 'shop'
+  const fallback = isShop ? 'Edit listing' : 'Edit work'
 
+  try {
+    const artwork = await getArtworkById(id)
+    const name = artwork?.title?.trim()
+    if (name) {
+      return { title: isShop ? `Edit listing · ${name}` : `Edit work · ${name}` }
+    }
+  } catch {
+    // keep fallback title
+  }
+
+  return { title: fallback }
+}
+
+export default function EditArtworkPage() {
   return (
-    <div>
-      <Link href={backHref(listing)} className="admin-stub-back">
-        {backLabel(listing)}
-      </Link>
-      <header className="page-intro">
-        <p className="subheading">Studio desk</p>
-        <h1 className="page-intro__title font-display">
-          Edit {kind} #{id}
-        </h1>
-        <p className="page-intro__lede">
-          The edit form will be implemented in PROJ-146. This route is wired so Edit actions on the
-          Shop and Portfolio lists navigate here.
-        </p>
-      </header>
-    </div>
+    <Suspense
+      fallback={
+        <div className="artwork-editor-page">
+          <header className="page-intro">
+            <p className="subheading">Studio desk</p>
+            <h1 className="page-intro__title font-display">Edit in catalog</h1>
+            <p className="page-intro__lede">Loading…</p>
+          </header>
+        </div>
+      }
+    >
+      <EditArtworkClient />
+    </Suspense>
   )
 }

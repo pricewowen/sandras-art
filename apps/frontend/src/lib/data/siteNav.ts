@@ -18,12 +18,13 @@ export type AdminHeaderNavLink = {
 }
 
 /**
- * Admin header: catalog (Shop / Portfolio) then inbox (Requests / Orders).
+ * Admin header: Listings / Works, then Requests / Orders.
+ * Page titles use Shop listings / Portfolio works.
  * Public pages use the customer nav, even when an admin is signed in.
  */
 export const adminHeaderNavLinks: readonly AdminHeaderNavLink[] = [
-  { href: '/admin/shop', label: 'Shop' },
-  { href: '/admin/portfolio', label: 'Portfolio' },
+  { href: '/admin/listings', label: 'Listings' },
+  { href: '/admin/works', label: 'Works' },
   { href: '/admin/commissions', label: 'Requests', dividerBefore: true },
   { href: '/admin/orders', label: 'Orders' },
 ]

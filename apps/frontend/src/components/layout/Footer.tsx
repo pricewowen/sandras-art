@@ -57,8 +57,8 @@ export default function Footer() {
             </Link>
             <p className="site-footer__tagline font-display">Handcrafted wood mosaic art</p>
             <p className="site-footer__bio">
-              Original wall panels, furniture inlays, and custom installations built from
-              tree-ring cross-sections in Calgary, Alberta.
+              Wall panels, inlays, and custom installs from tree-ring
+              cross-sections. Made in Calgary, Alberta.
             </p>
           </div>
 
@@ -110,7 +110,7 @@ export default function Footer() {
             {showInstagram ? (
               <>
                 <p className="site-footer__connect-copy">
-                  Follow along on Instagram or start a conversation about a commission.
+                  Follow on Instagram or message me about a commission.
                 </p>
                 <a
                   href={contactInfo.instagramUrl!}
@@ -125,7 +125,7 @@ export default function Footer() {
             ) : (
               <>
                 <p className="site-footer__connect-copy">
-                  Start a conversation about a commission or shop question.
+                  Message me about a commission or shop question.
                 </p>
                 <Link href="/contact" className="site-footer__social-link">
                   Contact the studio

@@ -3,7 +3,6 @@
 import ArtworkCard from '@/components/portfolio/ArtworkCard'
 import BrowseFiltersSidebar from '@/components/browse/BrowseFiltersSidebar'
 import CatalogPagination from '@/components/browse/CatalogPagination'
-import ScrollReveal from '@/components/ui/ScrollReveal'
 import {
   browseQueriesEqual,
   browseQueryStringFromFilters,
@@ -94,7 +93,7 @@ export default function BrowseGallery({ mode }: CatalogGalleryProps) {
       } catch {
         if (!cancelled) {
           setCatalog([])
-          setError("We couldn't load these pieces right now. Please try again in a moment.")
+          setError("We couldn't load these pieces. Try again in a moment.")
         }
       } finally {
         if (!cancelled) setLoading(false)
@@ -209,9 +208,9 @@ export default function BrowseGallery({ mode }: CatalogGalleryProps) {
 
         {filtered.length === 0 ? (
           <div className="browse-empty">
-            <p className="browse-empty__title">No pieces match these filters</p>
+            <p className="browse-empty__title">No matching pieces</p>
             <p className="browse-empty__lede">
-              Try clearing a filter, or get in touch about a custom commission.
+              Clear a filter or request a commission.
             </p>
             <div className="browse-empty__actions">
               {filtersHaveActive(filters, mode) ? (
@@ -240,14 +239,12 @@ export default function BrowseGallery({ mode }: CatalogGalleryProps) {
 
             <div className="browse-grid-wrap">
               <ul className="product-grid">
-                {visibleArtworks.map((artwork, index) => (
+                {visibleArtworks.map((artwork) => (
                   <li key={artwork.id}>
-                    <ScrollReveal variant="fade-up" delay={Math.min(index % 3, 2) * 80} once>
-                      <ArtworkCard
-                        artwork={artwork}
-                        detailPath={detailPath}
-                      />
-                    </ScrollReveal>
+                    <ArtworkCard
+                      artwork={artwork}
+                      detailPath={detailPath}
+                    />
                   </li>
                 ))}
               </ul>

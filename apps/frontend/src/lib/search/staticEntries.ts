@@ -14,7 +14,7 @@ export const staticSearchEntries: StaticSearchEntry[] = [
   {
     id: 'page-browse',
     title: 'Browse',
-    subtitle: 'Portfolio pieces and originals available now',
+    subtitle: 'Portfolio and available originals',
     href: '/shop',
     type: 'Shop',
     image: '/images/explore/explore-shop.png',
@@ -42,7 +42,7 @@ export const staticSearchEntries: StaticSearchEntry[] = [
   {
     id: 'page-commission',
     title: 'Request a commission',
-    subtitle: 'Custom wall panels, tables, and installations',
+    subtitle: 'Custom panels, tables, and installations',
     href: '/commission',
     type: 'Commission',
     image: '/images/explore/explore-commissions.png',
@@ -52,7 +52,7 @@ export const staticSearchEntries: StaticSearchEntry[] = [
   {
     id: 'commission-wall-panel',
     title: 'Wall panel commission',
-    subtitle: 'Bespoke mosaic panels for homes and spaces',
+    subtitle: 'Mosaic panels for homes and spaces',
     href: '/commission',
     type: 'Commission',
     image: '/images/explore/explore-commissions.png',
@@ -61,7 +61,7 @@ export const staticSearchEntries: StaticSearchEntry[] = [
   {
     id: 'commission-tabletop',
     title: 'Tabletop commission',
-    subtitle: 'Custom tabletops and furniture inlays',
+    subtitle: 'Custom tabletops and inlays',
     href: '/commission',
     type: 'Commission',
     image: '/images/explore/explore-commissions.png',
@@ -70,7 +70,7 @@ export const staticSearchEntries: StaticSearchEntry[] = [
   {
     id: 'commission-installation',
     title: 'Installation commission',
-    subtitle: 'Large-scale and hospitality installations',
+    subtitle: 'Large-scale and hospitality work',
     href: '/commission',
     type: 'Commission',
     image: '/images/explore/explore-commissions.png',

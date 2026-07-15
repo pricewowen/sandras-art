@@ -7,14 +7,25 @@ export type ArtworkListing = 'portfolio' | 'shop'
 
 export type ShopStatus = 'available' | 'sold'
 
+export type ArtworkShape = 'rectangle' | 'circle'
+
+export type ArtworkDimUnit = 'in' | 'cm' | 'ft'
+
 export interface Artwork {
   id: number
   title: string
   category: 'wall-art' | 'table' | 'commissions'
   description?: string
   dimensions?: string
+  shape?: ArtworkShape | null
+  width?: string | null
+  height?: string | null
+  diameter?: string | null
+  dimUnit?: ArtworkDimUnit | string | null
   price: number
   medium: string
+  style?: string | null
+  status?: string | null
   listingType?: ArtworkListing
   shopStatus?: ShopStatus | null
   dateCreated?: string
