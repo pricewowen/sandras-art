@@ -1,5 +1,5 @@
 import ArtworkListingDetailPage from '@/components/browse/ArtworkListingDetailPage'
-import { getArtworkById } from '@/lib/api'
+import { generateArtworkDetailMetadata } from '@/lib/browse/artworkDetailMetadata'
 import type { Metadata } from 'next'
 
 interface ShopDetailPageProps {
@@ -10,14 +10,7 @@ export async function generateMetadata({
   params,
 }: ShopDetailPageProps): Promise<Metadata> {
   const { id } = await params
-  try {
-    const artwork = await getArtworkById(id)
-    const name = artwork?.title?.trim()
-    if (name) return { title: name }
-  } catch {
-    // fall through
-  }
-  return { title: 'Shop piece' }
+  return generateArtworkDetailMetadata(id, 'Shop piece')
 }
 
 export default async function ShopDetailPage({ params }: ShopDetailPageProps) {

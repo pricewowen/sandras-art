@@ -1,0 +1,24 @@
+import type { ReactNode } from 'react'
+
+type FormStepRevealProps = {
+  open: boolean
+  children: ReactNode
+}
+
+/** Collapsible step section used by commission + artwork multi-step forms. */
+export default function FormStepReveal({ open, children }: FormStepRevealProps) {
+  return (
+    <div
+      className="studio-form__reveal"
+      data-open={open ? 'true' : 'false'}
+      aria-hidden={!open}
+      inert={!open ? true : undefined}
+    >
+      <div className="studio-form__reveal-inner">
+        <div className="studio-form__reveal-panel">
+          <div className="studio-form__reveal-body">{children}</div>
+        </div>
+      </div>
+    </div>
+  )
+}

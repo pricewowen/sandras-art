@@ -9,6 +9,7 @@ import type {
   ShopStatus,
 } from '@/types'
 import type { UserRole } from '@/lib/auth'
+import { invalidateArtworkCatalogs } from '@/lib/search/catalog'
 
 export interface LoginResponse {
   token: string
@@ -117,6 +118,7 @@ export async function createArtwork(
     mode: 'cors',
   })
   if (!res.ok) throw await artworkMutationError(res, 'Failed to create artwork.')
+  invalidateArtworkCatalogs()
   return res.json()
 }
 
@@ -134,6 +136,7 @@ export async function updateArtwork(
     mode: 'cors',
   })
   if (!res.ok) throw await artworkMutationError(res, 'Failed to update artwork.')
+  invalidateArtworkCatalogs()
   return res.json()
 }
 

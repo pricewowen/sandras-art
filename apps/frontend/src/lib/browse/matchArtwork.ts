@@ -3,10 +3,10 @@ import {
   dimValueToInches,
   hasDimensionFilter,
   hasStatusFilter,
-  toDateKey,
   type BrowseFilters,
   type CatalogMode,
 } from '@/lib/browse/browseQuery'
+import { toDateKey } from '@/lib/formatCreatedDate'
 
 function normalize(value: string) {
   return value.trim().toLowerCase()

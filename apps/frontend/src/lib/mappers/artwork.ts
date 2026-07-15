@@ -1,4 +1,4 @@
-import type { Artwork as ApiArtwork } from '@/types'
+import type { Artwork as ApiArtwork, ArtworkImage as ApiArtworkImage } from '@/types'
 import type { Artwork as UiArtwork, ArtworkCategory, ArtworkStatus } from '@/types/artwork'
 import { MISSING_ARTWORK_SRC } from '@/lib/media/placeholders'
 
@@ -28,11 +28,21 @@ function resolveImageUrl(url: string | undefined | null): string | null {
   return `/${trimmed.replace(/^\/+/, '')}`
 }
 
+/** Cover first: sortOrder ascending, then id — mirrors artwork-service ordering. */
+export function sortArtworkImages(images: ApiArtworkImage[]): ApiArtworkImage[] {
+  return [...images].sort((a, b) => {
+    const orderA = a.sortOrder ?? Number.MAX_SAFE_INTEGER
+    const orderB = b.sortOrder ?? Number.MAX_SAFE_INTEGER
+    if (orderA !== orderB) return orderA - orderB
+    return (a.id ?? 0) - (b.id ?? 0)
+  })
+}
+
 export function mapArtworkToUi(api: ApiArtwork): UiArtwork {
   const imageUrls =
-    api.images
-      ?.map((img) => resolveImageUrl(img.imageUrl))
-      .filter((url): url is string => Boolean(url)) ?? []
+    sortArtworkImages(api.images ?? [])
+      .map((img) => resolveImageUrl(img.imageUrl))
+      .filter((url): url is string => Boolean(url))
 
   return {
     id: String(api.id),

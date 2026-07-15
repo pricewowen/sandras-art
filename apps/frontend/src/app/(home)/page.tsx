@@ -1,7 +1,10 @@
+import { Suspense } from 'react'
 import VideoHero from '@/components/home/VideoHero'
 import HomeHero from '@/components/home/HomeHero'
 import FeatureRow from '@/components/home/FeatureRow'
-import AvailableNowSection from '@/components/home/AvailableNowSection'
+import AvailableNowSection, {
+  AvailableNowSectionFallback,
+} from '@/components/home/AvailableNowSection'
 import CategoryCollections from '@/components/home/CategoryCollections'
 import InstagramFeed from '@/components/home/InstagramFeed'
 import type { Metadata } from 'next'
@@ -47,7 +50,9 @@ export default function HomePage() {
         </p>
       </FeatureRow>
 
-      <AvailableNowSection band="dark" />
+      <Suspense fallback={<AvailableNowSectionFallback band="dark" />}>
+        <AvailableNowSection band="dark" />
+      </Suspense>
 
       <FeatureRow
         band="light"

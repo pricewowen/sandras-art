@@ -12,7 +12,7 @@ export default function AccountPage() {
   const { className: bandClass } = homeSectionAttrs('light')
 
   return (
-    <section className={`${bandClass} account-page`}>
+    <section className={bandClass}>
       <div className="container-page page-intro">
         <p className="subheading">Account</p>
         <h1 className="page-intro__title font-display">My account</h1>

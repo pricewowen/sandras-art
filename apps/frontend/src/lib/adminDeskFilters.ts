@@ -1,4 +1,4 @@
-import type { AdminListFilterOption } from '@/lib/adminDeskList'
+import { listedTime } from '@/lib/listedTime'
 import {
   commissionStatusKind,
   type CommissionStatusKind,
@@ -8,6 +8,11 @@ import {
   type OrderStatusKind,
 } from '@/lib/orderStatus'
 import type { Commission, ShopOrder } from '@/types'
+
+export type AdminListFilterOption<T extends string = string> = {
+  value: T
+  label: string
+}
 
 export type DeskSort = 'newest' | 'oldest'
 
@@ -85,12 +90,6 @@ export function orderDeskFiltersActive(filters: OrderDeskFilters): boolean {
     filters.minPrice != null ||
     filters.maxPrice != null
   )
-}
-
-function listedTime(value?: string): number {
-  if (!value) return 0
-  const date = new Date(value.includes('T') ? value : `${value}T12:00:00`)
-  return Number.isFinite(date.getTime()) ? date.getTime() : 0
 }
 
 function dateKey(value?: string): string | null {

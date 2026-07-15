@@ -25,36 +25,36 @@ export default function AdminArtworkRow({ artwork, listing }: AdminArtworkRowPro
   return (
     <Link
       href={editHref}
-      className={`admin-portfolio-row${isSold ? ' admin-portfolio-row--sold' : ''}`}
+      className={`admin-desk-row${isSold ? ' admin-desk-row--sold' : ''}`}
       aria-label={`${actionLabel}: ${artwork.title}`}
     >
-      <div className="admin-portfolio-row__thumb-wrap">
+      <div className="admin-desk-row__thumb-wrap">
         <ImageWithFallback
           src={artwork.image}
           alt=""
           width={80}
           height={80}
-          className="admin-portfolio-row__thumb"
+          className="admin-desk-row__thumb"
         />
       </div>
 
-      <div className="admin-portfolio-row__meta">
+      <div className="admin-desk-row__meta">
         <div>
-          <p className="admin-portfolio-row__title font-display">{artwork.title}</p>
-          {secondary ? <p className="admin-portfolio-row__detail">{secondary}</p> : null}
+          <p className="admin-desk-row__title font-display">{artwork.title}</p>
+          {secondary ? <p className="admin-desk-row__detail">{secondary}</p> : null}
         </div>
         {isShop ? (
-          <p className="admin-portfolio-row__detail admin-portfolio-row__price">
+          <p className="admin-desk-row__detail admin-desk-row__price">
             {formatPrice(artwork.price)}
           </p>
         ) : (
-          <p className="admin-portfolio-row__detail admin-portfolio-row__aside">
+          <p className="admin-desk-row__detail admin-desk-row__aside">
             {formatRelativeDay(artwork.listedAt)}
           </p>
         )}
       </div>
 
-      <div className="admin-portfolio-row__actions">
+      <div className="admin-desk-row__actions">
         {isShop ? (
           <AdminStatusBadge
             label={isSold ? 'Sold' : 'Listed'}

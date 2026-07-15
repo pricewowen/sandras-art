@@ -341,9 +341,9 @@ function NavIcon({ href }: { href: string }) {
     case '/contact':
       return <ContactIcon />
     case '/admin/listings':
-      return <AdminShopIcon />
+      return <AdminListingsIcon />
     case '/admin/works':
-      return <AdminPortfolioIcon />
+      return <AdminWorksIcon />
     case '/admin/orders':
       return <OrdersIcon />
     case '/admin/commissions':
@@ -394,7 +394,7 @@ function ShopIcon() {
 }
 
 /** Admin listings — price tag (for-sale listings) vs public shopping bag. */
-function AdminShopIcon() {
+function AdminListingsIcon() {
   return (
     <HeaderIcon>
       <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" />
@@ -415,7 +415,7 @@ function PortfolioIcon() {
 }
 
 /** Admin works — stacked images (manage portfolio pieces) vs public grid browse. */
-function AdminPortfolioIcon() {
+function AdminWorksIcon() {
   return (
     <HeaderIcon>
       <rect x="8" y="2" width="14" height="14" rx="2" />

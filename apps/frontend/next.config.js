@@ -9,6 +9,15 @@ const nextConfig = {
       },
     ],
   },
+  async redirects() {
+    return [
+      { source: '/admin/shop', destination: '/admin/listings', permanent: true },
+      { source: '/admin/portfolio', destination: '/admin/works', permanent: true },
+      { source: '/admin/artworks', destination: '/admin/works', permanent: true },
+      { source: '/admin/login', destination: '/sign-in', permanent: true },
+      { source: '/admin', destination: '/admin/dashboard', permanent: true },
+    ]
+  },
 }
 
 module.exports = nextConfig

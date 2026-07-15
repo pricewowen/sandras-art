@@ -55,31 +55,11 @@ export default function ImageWithFallback({
       setUsedFallback(true)
       return
     }
-
     setCurrentSrc(src)
     setUsedFallback(false)
-
-    const remote = srcAsString(src)
-    if (!remote || remote.startsWith('/')) return
-
-    // Probe remote hosts so a down blob/CDN swaps without waiting on a broken paint.
-    let cancelled = false
-    const probe = new window.Image()
-    probe.onerror = () => {
-      if (cancelled) return
-      setCurrentSrc(fallbackSrc)
-      setUsedFallback(true)
-    }
-    probe.src = remote
-
-    return () => {
-      cancelled = true
-      probe.onload = null
-      probe.onerror = null
-    }
   }, [src, fallbackSrc])
 
-  function usePlaceholder() {
+  function swapToPlaceholder() {
     if (usedFallback) return
     setUsedFallback(true)
     setCurrentSrc(fallbackSrc)
@@ -97,12 +77,11 @@ export default function ImageWithFallback({
       unoptimized={unoptimized ?? (usedFallback || shouldSkipOptimizer(currentSrc))}
       onError={(event) => {
         onError?.(event)
-        usePlaceholder()
+        swapToPlaceholder()
       }}
       onLoadingComplete={(img) => {
         onLoadingComplete?.(img)
-        // Guard rare cases where the element surfaces a zero-size failed decode.
-        if (img.naturalWidth === 0) usePlaceholder()
+        if (img.naturalWidth === 0) swapToPlaceholder()
       }}
     />
   )

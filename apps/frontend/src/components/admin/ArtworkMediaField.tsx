@@ -7,6 +7,10 @@ import {
   artworkImageSizeHint,
 } from '@/lib/validation/artwork'
 import {
+  commissionAttachmentAccept,
+  commissionFieldMaxLength,
+} from '@/lib/validation/commission'
+import {
   type ChangeEvent,
   type DragEvent,
   useEffect,
@@ -27,6 +31,11 @@ type ArtworkMediaFieldProps = {
   disabled?: boolean
   sold?: boolean
   maxFiles?: number
+  /** Artwork catalog images (reorder/cover) vs commission reference photos. */
+  variant?: 'artwork' | 'references'
+  /** Stable id when the parent needs to focus this control on validation errors. */
+  inputId?: string
+  inputName?: string
 }
 
 export default function ArtworkMediaField({
@@ -35,9 +44,17 @@ export default function ArtworkMediaField({
   error,
   disabled = false,
   sold = false,
-  maxFiles = artworkFieldMaxLength.images,
+  maxFiles: maxFilesProp,
+  variant = 'artwork',
+  inputId: inputIdProp,
+  inputName,
 }: ArtworkMediaFieldProps) {
-  const inputId = useId()
+  const isReferences = variant === 'references'
+  const maxFiles =
+    maxFilesProp ??
+    (isReferences ? commissionFieldMaxLength.attachments : artworkFieldMaxLength.images)
+  const generatedId = useId()
+  const inputId = inputIdProp ?? generatedId
   const errorId = `${inputId}-error`
   const hintId = `${inputId}-hint`
   const inputRef = useRef<HTMLInputElement>(null)
@@ -69,6 +86,17 @@ export default function ArtworkMediaField({
     const next = [...slots]
     for (const file of incoming) {
       if (next.length >= maxFiles) break
+      if (
+        isReferences &&
+        next.some(
+          (existing) =>
+            existing.kind === 'file' &&
+            existing.file.name === file.name &&
+            existing.file.size === file.size,
+        )
+      ) {
+        continue
+      }
       next.push({
         key: `file-${file.name}-${file.size}-${file.lastModified}-${next.length}`,
         kind: 'file',
@@ -116,16 +144,111 @@ export default function ArtworkMediaField({
   }
 
   const describedBy = [hintId, error ? errorId : null].filter(Boolean).join(' ') || undefined
+  const label = isReferences ? 'Reference photos' : 'Images'
+  const lede = isReferences
+    ? 'Optional. Spaces, mood images, or materials that help show the vision.'
+    : 'Your first image is the catalog cover. Drag to reorder.'
+  const dropMeta = isReferences ? 'PNG or JPEG · up to 10 MB each' : artworkImageSizeHint
+  const gridLabel = isReferences ? 'Selected reference photos' : 'Artwork images'
+  const accept = isReferences ? commissionAttachmentAccept : artworkImageAccept
+
+  function renderCard(slot: ArtworkMediaSlot, index: number) {
+    const src = objectUrls[index]
+    const fileLabel = slot.kind === 'file' ? slot.file.name : `Image ${index + 1}`
+    const canReorder = !isReferences && !disabled
+
+    return (
+      <li
+        key={slot.key}
+        className={`artwork-media__card${dragIndex === index ? ' is-dragging' : ''}`}
+        draggable={canReorder}
+        onDragStart={canReorder ? () => setDragIndex(index) : undefined}
+        onDragEnd={canReorder ? () => setDragIndex(null) : undefined}
+        onDragOver={
+          canReorder
+            ? (event) => {
+                event.preventDefault()
+              }
+            : undefined
+        }
+        onDrop={
+          canReorder
+            ? (event) => {
+                event.preventDefault()
+                if (dragIndex == null) return
+                reorder(dragIndex, index)
+                setDragIndex(null)
+              }
+            : undefined
+        }
+      >
+        <div className="artwork-media__thumb">
+          <ImageWithFallback
+            src={src}
+            alt=""
+            fill
+            className="object-cover"
+            sizes={isReferences ? undefined : '200px'}
+          />
+          {isReferences ? (
+            <span className="artwork-media__badge artwork-media__badge--muted">{index + 1}</span>
+          ) : null}
+        </div>
+
+        {!isReferences ? (
+          index === 0 ? (
+            <span className="artwork-media__badge">Cover</span>
+          ) : (
+            <span className="artwork-media__badge artwork-media__badge--muted">{index + 1}</span>
+          )
+        ) : null}
+
+        <div className="artwork-media__actions">
+          {!isReferences ? (
+            <>
+              <button
+                type="button"
+                className="artwork-media__action field-control"
+                aria-label={`Move ${fileLabel} earlier`}
+                disabled={disabled || index === 0}
+                onClick={() => moveAt(index, -1)}
+              >
+                ←
+              </button>
+              <button
+                type="button"
+                className="artwork-media__action field-control"
+                aria-label={`Move ${fileLabel} later`}
+                disabled={disabled || index >= slots.length - 1}
+                onClick={() => moveAt(index, 1)}
+              >
+                →
+              </button>
+            </>
+          ) : null}
+          <button
+            type="button"
+            className="artwork-media__action artwork-media__action--danger field-control"
+            aria-label={isReferences ? `Remove ${fileLabel}` : `Delete ${fileLabel}`}
+            disabled={disabled}
+            onClick={() => removeAt(index)}
+          >
+            {isReferences ? 'Remove' : 'Delete'}
+          </button>
+        </div>
+      </li>
+    )
+  }
 
   return (
     <section className={`artwork-media${sold ? ' artwork-media--sold' : ''}`}>
       <header className="artwork-media__header">
         <div className="artwork-media__heading">
           <label htmlFor={inputId} className="form-field__label artwork-media__label">
-            Images
+            {label}
           </label>
           <p id={hintId} className="form-field__hint artwork-media__lede">
-            Your first image is the catalog cover. Drag to reorder.
+            {lede}
           </p>
         </div>
         <p className="form-field__count artwork-media__count" aria-live="polite">
@@ -136,8 +259,9 @@ export default function ArtworkMediaField({
       <input
         ref={inputRef}
         id={inputId}
+        name={inputName}
         type="file"
-        accept={artworkImageAccept}
+        accept={accept}
         multiple
         disabled={!canAdd}
         aria-invalid={error ? true : undefined}
@@ -162,110 +286,55 @@ export default function ArtworkMediaField({
           event.preventDefault()
           if (canAdd) setDraggingOver(true)
         }}
-        onDragLeave={() => setDraggingOver(false)}
+        onDragLeave={(event) => {
+          event.preventDefault()
+          setDraggingOver(false)
+        }}
         onDrop={onDropZoneDrop}
       >
         <span className="artwork-media__dropzone-title">
           {canAdd ? 'Drop images here, or browse' : 'Image limit reached'}
         </span>
         <span className="artwork-media__dropzone-meta">
-          {artworkImageSizeHint}
+          {dropMeta}
           {canAdd ? ` · ${remaining} slot${remaining === 1 ? '' : 's'} left` : ''}
         </span>
       </button>
 
-      <ul className="artwork-media__grid" aria-label="Artwork images">
-        {Array.from({ length: maxFiles }, (_, index) => {
-          const slot = slots[index]
-          if (!slot) {
-            return (
-              <li
-                key={`empty-${index}`}
-                className="artwork-media__card artwork-media__card--empty"
-                aria-hidden
-              >
-                <div className="artwork-media__thumb artwork-media__thumb--empty" />
-                <div className="artwork-media__actions artwork-media__actions--spacer" />
-              </li>
-            )
-          }
-
-          const src = objectUrls[index]
-          const label =
-            slot.kind === 'file' ? slot.file.name : `Image ${index + 1}`
-          return (
-            <li
-              key={slot.key}
-              className={`artwork-media__card${
-                dragIndex === index ? ' is-dragging' : ''
-              }`}
-              draggable={!disabled}
-              onDragStart={() => setDragIndex(index)}
-              onDragEnd={() => setDragIndex(null)}
-              onDragOver={(event) => {
-                event.preventDefault()
-              }}
-              onDrop={(event) => {
-                event.preventDefault()
-                if (dragIndex == null) return
-                reorder(dragIndex, index)
-                setDragIndex(null)
-              }}
-            >
-              <div className="artwork-media__thumb">
-                <ImageWithFallback
-                  src={src}
-                  alt=""
-                  fill
-                  className="object-cover"
-                  sizes="200px"
-                />
-              </div>
-
-              {index === 0 ? (
-                <span className="artwork-media__badge">Cover</span>
-              ) : (
-                <span className="artwork-media__badge artwork-media__badge--muted">
-                  {index + 1}
-                </span>
-              )}
-
-              <div className="artwork-media__actions">
-                <button
-                  type="button"
-                  className="artwork-media__action field-control"
-                  aria-label={`Move ${label} earlier`}
-                  disabled={disabled || index === 0}
-                  onClick={() => moveAt(index, -1)}
+      {isReferences ? (
+        slots.length > 0 ? (
+          <ul className="artwork-media__grid" aria-label={gridLabel}>
+            {slots.map((slot, index) => renderCard(slot, index))}
+          </ul>
+        ) : null
+      ) : (
+        <ul className="artwork-media__grid" aria-label={gridLabel}>
+          {Array.from({ length: maxFiles }, (_, index) => {
+            const slot = slots[index]
+            if (!slot) {
+              return (
+                <li
+                  key={`empty-${index}`}
+                  className="artwork-media__card artwork-media__card--empty"
+                  aria-hidden
                 >
-                  ←
-                </button>
-                <button
-                  type="button"
-                  className="artwork-media__action field-control"
-                  aria-label={`Move ${label} later`}
-                  disabled={disabled || index >= slots.length - 1}
-                  onClick={() => moveAt(index, 1)}
-                >
-                  →
-                </button>
-                <button
-                  type="button"
-                  className="artwork-media__action artwork-media__action--danger field-control"
-                  aria-label={`Delete ${label}`}
-                  disabled={disabled}
-                  onClick={() => removeAt(index)}
-                >
-                  Delete
-                </button>
-              </div>
-            </li>
-          )
-        })}
-      </ul>
+                  <div className="artwork-media__thumb artwork-media__thumb--empty" />
+                  <div className="artwork-media__actions artwork-media__actions--spacer" />
+                </li>
+              )
+            }
+            return renderCard(slot, index)
+          })}
+        </ul>
+      )}
 
       {error ? (
-        <p id={errorId} className="form-field-error" role="alert" aria-live="polite">
+        <p
+          id={errorId}
+          className="form-field-error"
+          role="alert"
+          aria-live={isReferences ? undefined : 'polite'}
+        >
           <span className="form-field-error__icon" aria-hidden>
             !
           </span>

@@ -3,32 +3,10 @@
 import AdminArtworkRow from '@/components/admin/AdminArtworkRow'
 import BrowseFiltersSidebar from '@/components/browse/BrowseFiltersSidebar'
 import CatalogPagination from '@/components/browse/CatalogPagination'
-import {
-  browseQueriesEqual,
-  browseQueryStringFromFilters,
-  emptyBrowseFilters,
-  filtersFromBrowseSearchParams,
-  filtersHaveActive,
-  type BrowseFilters,
-  type CatalogMode,
-} from '@/lib/browse/browseQuery'
-import {
-  CATALOG_PAGE_SIZE as PAGE_SIZE,
-  hrefWithPage,
-  pageFromSearchParams,
-} from '@/lib/browse/catalogPagination'
-import { collectCreatedDateBounds, filterArtworks } from '@/lib/browse/matchArtwork'
-import { loadAdminCatalog } from '@/lib/search/catalog'
-import type { Artwork, ArtworkListing } from '@/types/artwork'
+import { useCatalogBrowse } from '@/hooks/useCatalogBrowse'
+import { filtersHaveActive, type CatalogMode } from '@/lib/browse/browseQuery'
+import type { ArtworkListing } from '@/types/artwork'
 import Link from 'next/link'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-
-function listedTime(value?: string): number {
-  if (!value) return 0
-  const date = new Date(value.includes('T') ? value : `${value}T12:00:00`)
-  return Number.isFinite(date.getTime()) ? date.getTime() : 0
-}
 
 type AdminCatalogGalleryProps = {
   listing: ArtworkListing
@@ -41,126 +19,29 @@ export default function AdminCatalogGallery({ listing }: AdminCatalogGalleryProp
   const addLabel = isShop ? 'Add Listing' : 'Add Work'
   const addHref = `/admin/artworks/new?listing=${listing}`
 
-  const router = useRouter()
-  const pathname = usePathname()
-  const searchParams = useSearchParams()
-  const searchKey = searchParams.toString()
-  const resultsTopRef = useRef<HTMLDivElement>(null)
-  const shouldScrollToResultsRef = useRef(false)
-
-  const filters = useMemo(
-    () => filtersFromBrowseSearchParams(new URLSearchParams(searchKey), mode),
-    [searchKey, mode],
-  )
-  const requestedPage = useMemo(
-    () => pageFromSearchParams(new URLSearchParams(searchKey)),
-    [searchKey],
-  )
-
-  const [catalog, setCatalog] = useState<Artwork[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [retryCount, setRetryCount] = useState(0)
-
-  const commitFilters = useCallback(
-    (next: BrowseFilters) => {
-      const nextQuery = browseQueryStringFromFilters(next, mode)
-      const currentParams = new URLSearchParams(searchKey)
-      currentParams.delete('page')
-      const currentQuery = currentParams.toString() ? `?${currentParams.toString()}` : ''
-      if (browseQueriesEqual(nextQuery, currentQuery, mode)) {
-        if (requestedPage > 1) {
-          router.replace(`${pathname}${nextQuery}`, { scroll: false })
-        }
-        return
-      }
-      router.replace(`${pathname}${nextQuery}`, { scroll: false })
-    },
-    [mode, pathname, requestedPage, router, searchKey],
-  )
-
-  const goToPage = useCallback(
-    (page: number) => {
-      const nextHref = hrefWithPage(pathname, filters, mode, page)
-      const currentHref = `${pathname}${searchKey ? `?${searchKey}` : ''}`
-      if (nextHref === currentHref) return
-      shouldScrollToResultsRef.current = true
-      router.replace(nextHref, { scroll: false })
-    },
-    [filters, mode, pathname, router, searchKey],
-  )
-
-  useEffect(() => {
-    let cancelled = false
-
-    async function load() {
-      setLoading(true)
-      setError(null)
-
-      try {
-        const items = await loadAdminCatalog(listing)
-        if (!cancelled) setCatalog(items)
-      } catch {
-        if (!cancelled) {
-          setCatalog([])
-          setError(`Your ${nounPlural} did not load. Try again.`)
-        }
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }
-
-    void load()
-    return () => {
-      cancelled = true
-    }
-  }, [listing, nounPlural, retryCount])
-
-  const filtered = useMemo(() => {
-    const matched = filterArtworks(catalog, filters, mode)
-    const newestFirst = filters.sort !== 'oldest'
-    return [...matched].sort((a, b) => {
-      const delta = listedTime(a.listedAt) - listedTime(b.listedAt)
-      return newestFirst ? -delta : delta
-    })
-  }, [catalog, filters, mode])
-  const dateBounds = useMemo(() => collectCreatedDateBounds(catalog), [catalog])
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
-  const page = Math.min(requestedPage, totalPages)
-  const pageStart = (page - 1) * PAGE_SIZE
-  const visibleArtworks = filtered.slice(pageStart, pageStart + PAGE_SIZE)
-
-  useEffect(() => {
-    if (loading || filtered.length === 0) return
-    if (requestedPage === page) return
-    router.replace(hrefWithPage(pathname, filters, mode, page), { scroll: false })
-  }, [filtered.length, filters, loading, mode, page, pathname, requestedPage, router])
-
-  useEffect(() => {
-    if (!shouldScrollToResultsRef.current || loading) return
-    shouldScrollToResultsRef.current = false
-
-    let cancelled = false
-    const frame = window.requestAnimationFrame(() => {
-      window.requestAnimationFrame(() => {
-        if (cancelled) return
-        const el = resultsTopRef.current
-        if (!el) return
-
-        const header = document.querySelector('.site-header')
-        const headerHeight =
-          header instanceof HTMLElement ? header.getBoundingClientRect().height : 0
-        const top = window.scrollY + el.getBoundingClientRect().top - headerHeight - 16
-
-        window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
-      })
-    })
-
-    return () => {
-      cancelled = true
-      window.cancelAnimationFrame(frame)
-    }
-  }, [loading, page, pageStart])
+  const {
+    filters,
+    loading,
+    error,
+    retry,
+    commitFilters,
+    clearFilters,
+    goToPage,
+    filtered,
+    dateBounds,
+    totalPages,
+    page,
+    pageStart,
+    pageSize,
+    visibleArtworks,
+    resultsTopRef,
+  } = useCatalogBrowse({
+    mode,
+    listing,
+    errorMessage: `Your ${nounPlural} did not load. Try again.`,
+    applyListedSort: true,
+    forceRefresh: true,
+  })
 
   if (loading) {
     return (
@@ -169,11 +50,11 @@ export default function AdminCatalogGallery({ listing }: AdminCatalogGalleryProp
           <div className="skeleton h-64 w-full rounded-md" />
         </div>
         <div className="browse-results">
-          <ul className="admin-portfolio-list" aria-hidden>
+          <ul className="admin-desk-list" aria-hidden>
             {[1, 2, 3, 4, 5].map((key) => (
-              <li key={key} className="admin-portfolio-row admin-portfolio-row--skel">
-                <div className="skeleton admin-portfolio-row__thumb" />
-                <div className="admin-portfolio-row__meta">
+              <li key={key} className="admin-desk-row admin-desk-row--skel">
+                <div className="skeleton admin-desk-row__thumb" />
+                <div className="admin-desk-row__meta">
                   <div>
                     <div className="skeleton admin-dash-skel admin-dash-skel--line" />
                     <div className="skeleton admin-dash-skel admin-dash-skel--line-sm" />
@@ -191,11 +72,7 @@ export default function AdminCatalogGallery({ listing }: AdminCatalogGalleryProp
     return (
       <div className="admin-error-block" role="alert">
         <p className="admin-notice">{error}</p>
-        <button
-          type="button"
-          className="browse-empty__action"
-          onClick={() => setRetryCount((count) => count + 1)}
-        >
+        <button type="button" className="browse-empty__action" onClick={retry}>
           Try again
         </button>
       </div>
@@ -210,7 +87,7 @@ export default function AdminCatalogGallery({ listing }: AdminCatalogGalleryProp
         resultCount={filtered.length}
         dateBounds={dateBounds}
         onChange={commitFilters}
-        onClear={() => commitFilters(emptyBrowseFilters())}
+        onClear={clearFilters}
       />
 
       <div className="browse-results" ref={resultsTopRef}>
@@ -218,11 +95,7 @@ export default function AdminCatalogGallery({ listing }: AdminCatalogGalleryProp
           <div className="admin-dash-empty">
             <p className="admin-dash-empty__text">No {nounPlural} match these filters.</p>
             {filtersHaveActive(filters, mode) ? (
-              <button
-                type="button"
-                className="browse-empty__action"
-                onClick={() => commitFilters(emptyBrowseFilters())}
-              >
+              <button type="button" className="browse-empty__action" onClick={clearFilters}>
                 Clear filters
               </button>
             ) : (
@@ -234,11 +107,11 @@ export default function AdminCatalogGallery({ listing }: AdminCatalogGalleryProp
         ) : (
           <>
             <p className="admin-catalog__range">
-              Showing {pageStart + 1} to {Math.min(pageStart + PAGE_SIZE, filtered.length)} of{' '}
+              Showing {pageStart + 1} to {Math.min(pageStart + pageSize, filtered.length)} of{' '}
               {filtered.length}
             </p>
 
-            <ul className="admin-portfolio-list">
+            <ul className="admin-desk-list">
               {visibleArtworks.map((artwork) => (
                 <li key={artwork.id}>
                   <AdminArtworkRow artwork={artwork} listing={listing} />

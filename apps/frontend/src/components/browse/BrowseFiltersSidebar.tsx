@@ -9,13 +9,13 @@ import {
   BROWSE_SHAPE_OPTIONS,
   BROWSE_STATUS_OPTIONS,
   DIM_UNIT_OPTIONS,
-  PORTFOLIO_SORT_OPTIONS,
+  CATALOG_SORT_OPTIONS,
   filtersHaveActive,
   type BrowseFilters,
   type CatalogMode,
   type DimShapeFilter,
   type DimUnit,
-  type PortfolioSort,
+  type CatalogSort,
 } from '@/lib/browse/browseQuery'
 import { formatPrice } from '@/lib/formatPrice'
 import type { ArtworkStatus } from '@/types/artwork'
@@ -215,7 +215,7 @@ export default function BrowseFiltersSidebar({
   const active = filtersHaveActive(filters, mode)
   const isShop = mode === 'shop'
   const showAvailability = isShop
-  const currentSort: PortfolioSort = filters.sort === 'oldest' ? 'oldest' : 'newest'
+  const currentSort: CatalogSort = filters.sort === 'oldest' ? 'oldest' : 'newest'
   const currentUnit = filters.dimUnit || 'in'
 
   function toggleStatus(value: ArtworkStatus) {
@@ -244,22 +244,22 @@ export default function BrowseFiltersSidebar({
 
       {!isShop ? (
         <div className="browse-sidebar__sort">
-          <label className="browse-sidebar__heading" htmlFor="portfolio-sort">
+          <label className="browse-sidebar__heading" htmlFor="catalog-sort">
             Sort
           </label>
           <select
-            id="portfolio-sort"
+            id="catalog-sort"
             className="browse-sidebar__select"
             value={currentSort}
             onChange={(event) => {
-              const sort = event.target.value as PortfolioSort
+              const sort = event.target.value as CatalogSort
               onChange({
                 ...filters,
                 sort: sort === 'newest' ? undefined : sort,
               })
             }}
           >
-            {PORTFOLIO_SORT_OPTIONS.map((option) => (
+            {CATALOG_SORT_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>
@@ -274,10 +274,10 @@ export default function BrowseFiltersSidebar({
             Date made
           </h3>
           <div className="browse-sidebar__date-range">
-            <label className="browse-sidebar__date-field" htmlFor="portfolio-date-from">
+            <label className="browse-sidebar__date-field" htmlFor="catalog-date-from">
               <span className="browse-sidebar__date-label">From</span>
               <input
-                id="portfolio-date-from"
+                id="catalog-date-from"
                 className="browse-sidebar__date-input"
                 type="date"
                 value={filters.dateFrom ?? ''}
@@ -286,10 +286,10 @@ export default function BrowseFiltersSidebar({
                 onChange={(event) => setDateFrom(event.target.value)}
               />
             </label>
-            <label className="browse-sidebar__date-field" htmlFor="portfolio-date-to">
+            <label className="browse-sidebar__date-field" htmlFor="catalog-date-to">
               <span className="browse-sidebar__date-label">To</span>
               <input
-                id="portfolio-date-to"
+                id="catalog-date-to"
                 className="browse-sidebar__date-input"
                 type="date"
                 value={filters.dateTo ?? ''}

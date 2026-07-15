@@ -2,6 +2,7 @@
 
 import CommissionAttachmentField from '@/components/commission/CommissionAttachmentField'
 import { Button } from '@/components/ui/Button'
+import FormStepReveal from '@/components/ui/FormStepReveal'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
@@ -28,7 +29,7 @@ import {
   validateCommissionForm,
   validateCommissionStep,
 } from '@/lib/validation/commission'
-import { FormEvent, type ChangeEvent, type KeyboardEvent, type ReactNode, useId, useState } from 'react'
+import { FormEvent, type ChangeEvent, type KeyboardEvent, useId, useState } from 'react'
 
 const initialForm: CommissionFormData = {
   firstName: '',
@@ -52,23 +53,6 @@ const initialForm: CommissionFormData = {
   inspiration: '',
   constraints: '',
   description: '',
-}
-
-function FormReveal({ open, children }: { open: boolean; children: ReactNode }) {
-  return (
-    <div
-      className="commission-form__reveal"
-      data-open={open ? 'true' : 'false'}
-      aria-hidden={!open}
-      inert={!open ? true : undefined}
-    >
-      <div className="commission-form__reveal-inner">
-        <div className="commission-form__reveal-panel">
-          <div className="commission-form__reveal-body">{children}</div>
-        </div>
-      </div>
-    </div>
-  )
 }
 
 type CommissionStepId = (typeof commissionSteps)[number]['id']
@@ -109,7 +93,7 @@ function CommissionStepFields({
     <>
       {stepId === 'contact' ? (
         <>
-          <div className="commission-form__grid commission-form__grid--2">
+          <div className="studio-form__grid studio-form__grid--2">
             <Input
               id="firstName"
               name="firstName"
@@ -134,7 +118,7 @@ function CommissionStepFields({
             />
           </div>
 
-          <div className="commission-form__grid commission-form__grid--2">
+          <div className="studio-form__grid studio-form__grid--2">
             <Input
               id="email"
               name="email"
@@ -165,7 +149,7 @@ function CommissionStepFields({
             />
           </div>
 
-          <div className="commission-form__grid commission-form__grid--2">
+          <div className="studio-form__grid studio-form__grid--2">
             <Input
               id="city"
               name="city"
@@ -195,7 +179,7 @@ function CommissionStepFields({
 
       {stepId === 'project' ? (
         <>
-          <div className="commission-form__group">
+          <div className="studio-form__group">
             <Select
               id="pieceType"
               name="pieceType"
@@ -209,7 +193,7 @@ function CommissionStepFields({
               hint="Pick the closest match."
             />
 
-            <FormReveal open={pieceTypeOpen}>
+            <FormStepReveal open={pieceTypeOpen}>
               <Input
                 id="pieceTypeOther"
                 name="pieceTypeOther"
@@ -221,10 +205,10 @@ function CommissionStepFields({
                 placeholder="e.g. bench, shelf, custom furniture"
                 maxLength={commissionFieldMaxLength.pieceTypeOther}
               />
-            </FormReveal>
+            </FormStepReveal>
           </div>
 
-          <div className="commission-form__grid commission-form__grid--2">
+          <div className="studio-form__grid studio-form__grid--2">
             <Select
               id="environment"
               name="environment"
@@ -251,7 +235,7 @@ function CommissionStepFields({
             />
           </div>
 
-          <div className="commission-form__group">
+          <div className="studio-form__group">
             <Select
               id="shape"
               name="shape"
@@ -265,8 +249,8 @@ function CommissionStepFields({
               hint="Approximate size is fine."
             />
 
-            <FormReveal open={rectangleOpen}>
-              <div className="commission-form__grid commission-form__grid--dims">
+            <FormStepReveal open={rectangleOpen}>
+              <div className="studio-form__grid studio-form__grid--dims">
                 <Input
                   id="width"
                   name="width"
@@ -307,10 +291,10 @@ function CommissionStepFields({
                   options={dimUnitOptions}
                 />
               </div>
-            </FormReveal>
+            </FormStepReveal>
 
-            <FormReveal open={circleOpen}>
-              <div className="commission-form__grid commission-form__grid--dims-circle">
+            <FormStepReveal open={circleOpen}>
+              <div className="studio-form__grid studio-form__grid--dims-circle">
                 <Input
                   id="diameter"
                   name="diameter"
@@ -336,10 +320,10 @@ function CommissionStepFields({
                   options={dimUnitOptions}
                 />
               </div>
-            </FormReveal>
+            </FormStepReveal>
           </div>
 
-          <div className="commission-form__group">
+          <div className="studio-form__group">
             <Select
               id="timeline"
               name="timeline"
@@ -353,7 +337,7 @@ function CommissionStepFields({
               hint="When you need the finished piece."
             />
 
-            <FormReveal open={timelineOpen}>
+            <FormStepReveal open={timelineOpen}>
               <Input
                 id="timelineDate"
                 name="timelineDate"
@@ -366,7 +350,7 @@ function CommissionStepFields({
                 error={errors.timelineDate}
                 hint="Latest date that still works."
               />
-            </FormReveal>
+            </FormStepReveal>
           </div>
 
           <Select
@@ -455,25 +439,25 @@ function CommissionFormActions({
     : 'Continue →'
 
   return (
-    <div className="commission-form__actions">
+    <div className="studio-form__actions">
       {showBack ? (
         <Button
           type="button"
           variant="secondary"
-          className="commission-form__back"
+          className="studio-form__back"
           onClick={onBack}
           disabled={loading}
         >
           ← Back
         </Button>
       ) : (
-        <span className="commission-form__actions-spacer" aria-hidden />
+        <span className="studio-form__actions-spacer" aria-hidden />
       )}
 
       {/* Keep type="button" so Continue→Submit re-render cannot submit mid-click. */}
       <Button
         type="button"
-        className={isLastStep ? 'commission-form__submit' : 'commission-form__continue'}
+        className={isLastStep ? 'studio-form__submit' : 'studio-form__continue'}
         onClick={isLastStep ? onSubmit : onContinue}
         disabled={loading}
       >
@@ -692,7 +676,7 @@ export default function CommissionForm() {
   }
 
   return (
-    <div className="commission-form-shell">
+    <div className="studio-form-shell">
       <nav className="commission-stepper" aria-label="Commission form progress">
         <ol className="commission-stepper__list">
           {commissionSteps.map((step, index) => {
@@ -725,30 +709,30 @@ export default function CommissionForm() {
         onSubmit={handleSubmit}
         onKeyDown={handleFormKeyDown}
         noValidate
-        className="commission-form"
+        className="studio-form"
         aria-busy={loading}
       >
-        <header className="commission-form__header">
+        <header className="studio-form__header">
           <p className="subheading">
             Step {currentStep + 1} of {commissionSteps.length}
           </p>
           <h2
             id={stepTitleId}
-            className="commission-form__title font-display"
+            className="studio-form__title font-display"
             tabIndex={-1}
           >
             {activeStep.title}
           </h2>
-          <p className="commission-form__description">{activeStep.description}</p>
+          <p className="studio-form__description">{activeStep.description}</p>
         </header>
 
         {submitError ? (
-          <div className="commission-form-error-banner" role="alert">
+          <div className="studio-form-error-banner" role="alert">
             <p>{submitError}</p>
           </div>
         ) : null}
 
-        <fieldset className="commission-form__fields" disabled={loading}>
+        <fieldset className="studio-form__fields" disabled={loading}>
           <CommissionStepFields
             {...stepFieldsShared}
             form={form}

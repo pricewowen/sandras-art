@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef } from 'react'
-import ArtworkCard from '@/components/portfolio/ArtworkCard'
+import ArtworkCard from '@/components/artwork/ArtworkCard'
 import ScrollReveal from '@/components/ui/ScrollReveal'
 import type { Artwork } from '@/types/artwork'
 

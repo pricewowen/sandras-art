@@ -1,149 +1,42 @@
 'use client'
 
-import ArtworkCard from '@/components/portfolio/ArtworkCard'
+import ArtworkCard from '@/components/artwork/ArtworkCard'
 import BrowseFiltersSidebar from '@/components/browse/BrowseFiltersSidebar'
 import CatalogPagination from '@/components/browse/CatalogPagination'
+import { useCatalogBrowse } from '@/hooks/useCatalogBrowse'
 import {
-  browseQueriesEqual,
-  browseQueryStringFromFilters,
   catalogHref,
-  emptyBrowseFilters,
-  filtersFromBrowseSearchParams,
   filtersHaveActive,
-  type BrowseFilters,
   type CatalogMode,
 } from '@/lib/browse/browseQuery'
-import {
-  CATALOG_PAGE_SIZE as PAGE_SIZE,
-  hrefWithPage,
-  pageFromSearchParams,
-} from '@/lib/browse/catalogPagination'
-import { collectCreatedDateBounds, filterArtworks } from '@/lib/browse/matchArtwork'
-import { loadListingCatalog } from '@/lib/search/catalog'
-import type { Artwork } from '@/types/artwork'
 import Link from 'next/link'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 interface CatalogGalleryProps {
   mode: CatalogMode
 }
 
 export default function BrowseGallery({ mode }: CatalogGalleryProps) {
-  const router = useRouter()
-  const pathname = usePathname()
-  const searchParams = useSearchParams()
-  const searchKey = searchParams.toString()
   const detailPath = mode === 'shop' ? '/shop' : '/portfolio'
-  const resultsTopRef = useRef<HTMLDivElement>(null)
-  const shouldScrollToResultsRef = useRef(false)
-
-  const filters = useMemo(
-    () => filtersFromBrowseSearchParams(new URLSearchParams(searchKey), mode),
-    [searchKey, mode],
-  )
-  const requestedPage = useMemo(
-    () => pageFromSearchParams(new URLSearchParams(searchKey)),
-    [searchKey],
-  )
-
-  const [catalog, setCatalog] = useState<Artwork[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [retryCount, setRetryCount] = useState(0)
-
-  const commitFilters = useCallback(
-    (next: BrowseFilters) => {
-      const nextQuery = browseQueryStringFromFilters(next, mode)
-      const currentParams = new URLSearchParams(searchKey)
-      currentParams.delete('page')
-      const currentQuery = currentParams.toString() ? `?${currentParams.toString()}` : ''
-      if (browseQueriesEqual(nextQuery, currentQuery, mode)) {
-        if (requestedPage > 1) {
-          router.replace(`${pathname}${nextQuery}`, { scroll: false })
-        }
-        return
-      }
-      router.replace(`${pathname}${nextQuery}`, { scroll: false })
-    },
-    [mode, pathname, requestedPage, router, searchKey],
-  )
-
-  const goToPage = useCallback(
-    (page: number) => {
-      const nextHref = hrefWithPage(pathname, filters, mode, page)
-      const currentHref = `${pathname}${searchKey ? `?${searchKey}` : ''}`
-      if (nextHref === currentHref) return
-      shouldScrollToResultsRef.current = true
-      router.replace(nextHref, { scroll: false })
-    },
-    [filters, mode, pathname, router, searchKey],
-  )
-
-  useEffect(() => {
-    let cancelled = false
-
-    async function load() {
-      setLoading(true)
-      setError(null)
-
-      try {
-        const items = await loadListingCatalog(mode)
-        if (!cancelled) setCatalog(items)
-      } catch {
-        if (!cancelled) {
-          setCatalog([])
-          setError("We couldn't load these pieces. Try again in a moment.")
-        }
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }
-
-    void load()
-    return () => {
-      cancelled = true
-    }
-  }, [mode, retryCount])
-
-  const filtered = useMemo(() => filterArtworks(catalog, filters, mode), [catalog, filters, mode])
-  const dateBounds = useMemo(() => collectCreatedDateBounds(catalog), [catalog])
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
-  const page = Math.min(requestedPage, totalPages)
-  const pageStart = (page - 1) * PAGE_SIZE
-  const visibleArtworks = filtered.slice(pageStart, pageStart + PAGE_SIZE)
-
-  useEffect(() => {
-    if (loading || filtered.length === 0) return
-    if (requestedPage === page) return
-    router.replace(hrefWithPage(pathname, filters, mode, page), { scroll: false })
-  }, [filtered.length, filters, loading, mode, page, pathname, requestedPage, router])
-
-  useEffect(() => {
-    if (!shouldScrollToResultsRef.current || loading) return
-    shouldScrollToResultsRef.current = false
-
-    let cancelled = false
-    const frame = window.requestAnimationFrame(() => {
-      window.requestAnimationFrame(() => {
-        if (cancelled) return
-        const el = resultsTopRef.current
-        if (!el) return
-
-        const header = document.querySelector('.site-header')
-        const headerHeight =
-          header instanceof HTMLElement ? header.getBoundingClientRect().height : 0
-        const top = window.scrollY + el.getBoundingClientRect().top - headerHeight - 16
-
-        window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
-      })
-    })
-
-    return () => {
-      cancelled = true
-      window.cancelAnimationFrame(frame)
-    }
-  }, [loading, page, pageStart])
+  const {
+    filters,
+    loading,
+    error,
+    retry,
+    commitFilters,
+    clearFilters,
+    goToPage,
+    filtered,
+    dateBounds,
+    totalPages,
+    page,
+    pageStart,
+    pageSize,
+    visibleArtworks,
+    resultsTopRef,
+  } = useCatalogBrowse({
+    mode,
+    errorMessage: "We couldn't load these pieces. Try again in a moment.",
+  })
 
   if (loading) {
     return (
@@ -173,11 +66,7 @@ export default function BrowseGallery({ mode }: CatalogGalleryProps) {
       <div className="browse-empty" role="alert">
         <p className="browse-empty__lede">{error}</p>
         <div className="browse-empty__actions">
-          <button
-            type="button"
-            className="browse-empty__action"
-            onClick={() => setRetryCount((count) => count + 1)}
-          >
+          <button type="button" className="browse-empty__action" onClick={retry}>
             Try again
           </button>
           <Link href="/contact" className="browse-empty__action">
@@ -196,7 +85,7 @@ export default function BrowseGallery({ mode }: CatalogGalleryProps) {
         resultCount={filtered.length}
         dateBounds={dateBounds}
         onChange={commitFilters}
-        onClear={() => commitFilters(emptyBrowseFilters())}
+        onClear={clearFilters}
       />
 
       <div className="browse-results" ref={resultsTopRef}>
@@ -214,11 +103,7 @@ export default function BrowseGallery({ mode }: CatalogGalleryProps) {
             </p>
             <div className="browse-empty__actions">
               {filtersHaveActive(filters, mode) ? (
-                <button
-                  type="button"
-                  className="browse-empty__action"
-                  onClick={() => commitFilters(emptyBrowseFilters())}
-                >
+                <button type="button" className="browse-empty__action" onClick={clearFilters}>
                   Clear filters
                 </button>
               ) : null}
@@ -233,7 +118,7 @@ export default function BrowseGallery({ mode }: CatalogGalleryProps) {
         ) : (
           <>
             <p className="browse-results__range">
-              Showing {pageStart + 1} to {Math.min(pageStart + PAGE_SIZE, filtered.length)} of{' '}
+              Showing {pageStart + 1} to {Math.min(pageStart + pageSize, filtered.length)} of{' '}
               {filtered.length}
             </p>
 
@@ -241,10 +126,7 @@ export default function BrowseGallery({ mode }: CatalogGalleryProps) {
               <ul className="product-grid">
                 {visibleArtworks.map((artwork) => (
                   <li key={artwork.id}>
-                    <ArtworkCard
-                      artwork={artwork}
-                      detailPath={detailPath}
-                    />
+                    <ArtworkCard artwork={artwork} detailPath={detailPath} />
                   </li>
                 ))}
               </ul>

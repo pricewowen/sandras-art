@@ -1,5 +1,6 @@
 import type { ArtworkFormValues, ArtworkCategoryValue } from '@/lib/validation/artwork'
 import { emptyArtworkForm, todayListedAtValue } from '@/lib/validation/artwork'
+import { sortArtworkImages } from '@/lib/mappers/artwork'
 import type {
   Artwork,
   ArtworkDimUnit,
@@ -186,7 +187,7 @@ export function buildArtworkFormData(
 
 export function resolveExistingImageUrls(artwork: Artwork | null | undefined): string[] {
   if (!artwork?.images?.length) return []
-  return artwork.images
+  return sortArtworkImages(artwork.images)
     .map((img) => img.imageUrl?.trim())
     .filter((url): url is string => Boolean(url))
 }

@@ -4,6 +4,7 @@ import ArtworkMediaField, {
   type ArtworkMediaSlot,
 } from '@/components/admin/ArtworkMediaField'
 import { Button } from '@/components/ui/Button'
+import FormStepReveal from '@/components/ui/FormStepReveal'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
@@ -26,13 +27,7 @@ import {
 } from '@/lib/validation/artwork'
 import type { Artwork, ArtworkListing } from '@/types'
 import { useRouter } from 'next/navigation'
-import {
-  FormEvent,
-  type ChangeEvent,
-  type ReactNode,
-  useMemo,
-  useState,
-} from 'react'
+import { FormEvent, type ChangeEvent, useMemo, useState } from 'react'
 
 export type ArtworkFormMode = 'create' | 'edit'
 
@@ -67,23 +62,6 @@ function sectionCopy(mode: ArtworkFormMode, listing: ArtworkListing) {
         ? 'Update your fields below. Reorder or replace photos in Images.'
         : 'Fill in your work details. Add photos when you have them.',
   }
-}
-
-function FormReveal({ open, children }: { open: boolean; children: ReactNode }) {
-  return (
-    <div
-      className="commission-form__reveal"
-      data-open={open ? 'true' : 'false'}
-      aria-hidden={!open}
-      inert={!open ? true : undefined}
-    >
-      <div className="commission-form__reveal-inner">
-        <div className="commission-form__reveal-panel">
-          <div className="commission-form__reveal-body">{children}</div>
-        </div>
-      </div>
-    </div>
-  )
 }
 
 function normalizeArtworkValues(values: ArtworkFormValues): ArtworkFormValues {
@@ -258,27 +236,27 @@ export default function ArtworkForm({
 
   return (
     <div className="artwork-form-editor artwork-form-editor--stacked">
-      <div className="commission-form-shell artwork-form-shell">
+      <div className="studio-form-shell artwork-form-shell">
         <form
-          className="commission-form artwork-form"
+          className="studio-form"
           onSubmit={submit}
           noValidate
           aria-busy={submitting}
         >
-          <header className="commission-form__header">
+          <header className="studio-form__header">
             <p className="subheading">Catalog</p>
-            <h2 className="commission-form__title font-display">{copy.title}</h2>
-            <p className="commission-form__description">{copy.description}</p>
+            <h2 className="studio-form__title font-display">{copy.title}</h2>
+            <p className="studio-form__description">{copy.description}</p>
           </header>
 
           {formError ? (
-            <div className="commission-form-error-banner" role="alert" aria-live="polite">
+            <div className="studio-form-error-banner" role="alert" aria-live="polite">
               <p>{formError}</p>
             </div>
           ) : null}
 
-          <fieldset className="commission-form__fields" disabled={submitting}>
-            <div className="commission-form__grid commission-form__grid--2">
+          <fieldset className="studio-form__fields" disabled={submitting}>
+            <div className="studio-form__grid studio-form__grid--2">
               <Input
                 label="Title"
                 name="title"
@@ -306,7 +284,7 @@ export default function ArtworkForm({
               />
             </div>
 
-            <div className="commission-form__group">
+            <div className="studio-form__group">
               <Select
                 label="Shape"
                 name="shape"
@@ -321,8 +299,8 @@ export default function ArtworkForm({
                 }
               />
 
-              <FormReveal open={rectangleOpen}>
-                <div className="commission-form__grid commission-form__grid--dims">
+              <FormStepReveal open={rectangleOpen}>
+                <div className="studio-form__grid studio-form__grid--dims">
                     <Input
                     label="Width"
                     name="width"
@@ -368,10 +346,10 @@ export default function ArtworkForm({
                     }
                   />
                 </div>
-              </FormReveal>
+              </FormStepReveal>
 
-              <FormReveal open={circleOpen}>
-                <div className="commission-form__grid commission-form__grid--dims-circle">
+              <FormStepReveal open={circleOpen}>
+                <div className="studio-form__grid studio-form__grid--dims-circle">
                   <Input
                     label="Diameter"
                     name="diameter"
@@ -401,10 +379,10 @@ export default function ArtworkForm({
                     }
                   />
                 </div>
-              </FormReveal>
+              </FormStepReveal>
             </div>
 
-            <div className="commission-form__grid commission-form__grid--2">
+            <div className="studio-form__grid studio-form__grid--2">
               <Input
                 label="Medium"
                 name="medium"
@@ -505,12 +483,12 @@ export default function ArtworkForm({
             />
           </fieldset>
 
-          <div className="commission-form__actions">
+          <div className="studio-form__actions">
             <Button
               type="button"
               variant="secondary"
               href={cancelHref}
-              className="commission-form__back"
+              className="studio-form__back"
             >
               Cancel
             </Button>
@@ -518,7 +496,7 @@ export default function ArtworkForm({
               type="submit"
               variant="primary"
               disabled={submitting || (mode === 'edit' && !isDirty)}
-              className="commission-form__submit"
+              className="studio-form__submit"
             >
               {submitting ? 'Saving…' : primaryLabel(mode, listing)}
             </Button>

@@ -2,7 +2,7 @@ import Link from 'next/link'
 import ArtworkListingMeta from '@/components/artwork/ArtworkListingMeta'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import MediaHoverExplore from '@/components/ui/MediaHoverExplore'
-import { formatCreatedDate } from '@/lib/browse/browseQuery'
+import { formatCreatedDate } from '@/lib/formatCreatedDate'
 import { formatPrice } from '@/lib/formatPrice'
 import type { Artwork } from '@/types/artwork'
 

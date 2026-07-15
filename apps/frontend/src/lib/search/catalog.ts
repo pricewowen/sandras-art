@@ -22,13 +22,29 @@ async function fetchAllByListing(listing: 'portfolio' | 'shop'): Promise<Artwork
 }
 
 const listingCatalogPromises: Partial<Record<'portfolio' | 'shop', Promise<Artwork[]>>> = {}
+let catalogPromise: Promise<Artwork[]> | null = null
+
+/** Drop cached shop/portfolio/search catalogs after admin create/update/delete. */
+export function invalidateArtworkCatalogs() {
+  delete listingCatalogPromises.portfolio
+  delete listingCatalogPromises.shop
+  catalogPromise = null
+}
 
 /**
  * Loads a listing catalog with in-flight dedupe.
  * Shop includes sold pieces (shown last / grayed in the UI).
  * Failed loads are not cached so "Try again" can recover after the API comes back.
  */
-export function loadListingCatalog(listing: 'portfolio' | 'shop'): Promise<Artwork[]> {
+export function loadListingCatalog(
+  listing: 'portfolio' | 'shop',
+  options?: { force?: boolean },
+): Promise<Artwork[]> {
+  if (options?.force) {
+    delete listingCatalogPromises[listing]
+    catalogPromise = null
+  }
+
   if (!listingCatalogPromises[listing]) {
     listingCatalogPromises[listing] = fetchAllByListing(listing).catch((error) => {
       delete listingCatalogPromises[listing]
@@ -37,16 +53,6 @@ export function loadListingCatalog(listing: 'portfolio' | 'shop'): Promise<Artwo
   }
   return listingCatalogPromises[listing]!
 }
-
-/**
- * Admin catalog uses the same listing data as the public catalogs
- * (shop includes sold pieces for management).
- */
-export function loadAdminCatalog(listing: 'portfolio' | 'shop'): Promise<Artwork[]> {
-  return loadListingCatalog(listing)
-}
-
-let catalogPromise: Promise<Artwork[]> | null = null
 
 export function loadSearchCatalog(): Promise<Artwork[]> {
   if (!catalogPromise) {

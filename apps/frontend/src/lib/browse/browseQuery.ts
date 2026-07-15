@@ -6,11 +6,11 @@
  *   /admin/listings?status=available  (admin listings availability filter)
  */
 
-import type { ArtworkShape, ArtworkStatus } from '@/types/artwork'
+import type { ArtworkDimUnit, ArtworkShape, ArtworkStatus } from '@/types/artwork'
 
 export type CatalogMode = 'shop' | 'portfolio'
-export type DimUnit = 'in' | 'cm' | 'ft'
-export type PortfolioSort = 'newest' | 'oldest'
+export type DimUnit = ArtworkDimUnit
+export type CatalogSort = 'newest' | 'oldest'
 export type DimShapeFilter = ArtworkShape
 
 export interface BrowseFilters {
@@ -32,7 +32,7 @@ export interface BrowseFilters {
   /** Portfolio: created-on or before (YYYY-MM-DD) */
   dateTo?: string
   /** Portfolio: sort by created date */
-  sort?: PortfolioSort
+  sort?: CatalogSort
   queries: string[]
   /**
    * Shop availability: Available / Sold.
@@ -73,7 +73,7 @@ export const DIM_UNIT_OPTIONS: { value: DimUnit; label: string }[] = [
   { value: 'ft', label: 'ft' },
 ]
 
-export const PORTFOLIO_SORT_OPTIONS: { value: PortfolioSort; label: string }[] = [
+export const CATALOG_SORT_OPTIONS: { value: CatalogSort; label: string }[] = [
   { value: 'newest', label: 'Newest first' },
   { value: 'oldest', label: 'Oldest first' },
 ]
@@ -193,7 +193,7 @@ export function filtersFromBrowseSearchParams(
   mode: CatalogMode = 'shop',
 ): BrowseFilters {
   const sortRaw = normalizeParam(params.get('sort') ?? '')
-  const sort: PortfolioSort | undefined =
+  const sort: CatalogSort | undefined =
     sortRaw === 'newest' || sortRaw === 'oldest' ? sortRaw : undefined
 
   const dimShape = parseDimShape(params.get('shape'))
@@ -332,26 +332,4 @@ export function browseHrefFromQuery(query: string): string {
     ...emptyBrowseFilters(),
     queries: [trimmed.toLowerCase()],
   })
-}
-
-export function formatCreatedDate(isoDate: string): string | undefined {
-  if (!isoDate) return undefined
-  const date = new Date(isoDate.includes('T') ? isoDate : `${isoDate}T12:00:00`)
-  if (!Number.isFinite(date.getTime())) return undefined
-  return date.toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  })
-}
-
-/** Normalize artwork / filter dates to YYYY-MM-DD for range compares. */
-export function toDateKey(isoDate: string): string | null {
-  if (!isoDate) return null
-  const date = new Date(isoDate.includes('T') ? isoDate : `${isoDate}T12:00:00`)
-  if (!Number.isFinite(date.getTime())) return null
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
 }

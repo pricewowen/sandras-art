@@ -1,6 +1,8 @@
 export interface ArtworkImage {
   id: number
   imageUrl: string
+  /** Lower values appear first; 0 is the catalog cover. */
+  sortOrder?: number
 }
 
 export type ArtworkListing = 'portfolio' | 'shop'
