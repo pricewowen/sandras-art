@@ -20,7 +20,7 @@ function isAdminAppPath(pathname: string) {
   return pathname === '/admin' || pathname.startsWith('/admin/')
 }
 
-/** Admin Shop / Portfolio / Add Artwork | Requests / Orders on /admin*. Customer nav on public pages. */
+/** Admin Shop / Portfolio | Requests / Orders on /admin*. Customer nav on public pages. */
 function useHeaderNavLinks() {
   const pathname = usePathname()
   const { authenticated, role } = useAuth()
@@ -344,8 +344,6 @@ function NavIcon({ href }: { href: string }) {
       return <ShopIcon />
     case '/admin/portfolio':
       return <PortfolioIcon />
-    case '/admin/artworks/new':
-      return <AddIcon />
     case '/admin/orders':
       return <OrdersIcon />
     case '/admin/commissions':
@@ -402,15 +400,6 @@ function PortfolioIcon() {
       <rect x="14" y="3" width="7" height="7" rx="1" />
       <rect x="3" y="14" width="7" height="7" rx="1" />
       <rect x="14" y="14" width="7" height="7" rx="1" />
-    </HeaderIcon>
-  )
-}
-
-function AddIcon() {
-  return (
-    <HeaderIcon>
-      <path d="M12 5v14" />
-      <path d="M5 12h14" />
     </HeaderIcon>
   )
 }

@@ -4824,13 +4824,6 @@
     .admin-dash__main,
     .admin-dash__side {
       gap: 28px;
-      min-height: 100%;
-    }
-
-    /* Stretch only Manage / Browse so they share height; upper cards stay natural. */
-    .admin-dash__main > .admin-dash-card:last-child,
-    .admin-dash__side > .admin-dash-card:last-child {
-      flex: 1 1 auto;
     }
   }
 
@@ -4840,6 +4833,56 @@
     border-radius: var(--radius-md);
     background: var(--color-surface);
     min-width: 0;
+  }
+
+  .admin-dash-card--list {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .admin-dash-card__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px 24px;
+    margin-top: 24px;
+  }
+
+  .admin-dash-card__foot-copy {
+    display: flex;
+    min-width: 0;
+    flex: 1 1 12rem;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .admin-dash-card__foot-title {
+    margin: 0;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-md);
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--color-text);
+  }
+
+  .admin-dash-card__foot-meta {
+    margin: 0;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    font-weight: 400;
+    line-height: 1.5;
+    color: var(--color-text);
+    opacity: 0.75;
+  }
+
+  .admin-dash-card__foot-btn {
+    flex-shrink: 0;
+    margin-left: auto;
+    min-height: 56px;
+    padding: 16px 24px;
+    font-size: var(--font-size-md);
   }
 
   .admin-dash-card .subheading {
@@ -4902,8 +4945,7 @@
   }
 
   .admin-dash-card__focus,
-  .admin-dash-card__lede,
-  .admin-dash-empty__text {
+  .admin-dash-card__lede {
     margin: 0;
     max-width: 40rem;
     font-family: var(--font-ui);
@@ -4963,10 +5005,14 @@
   }
 
   .admin-dash-metric {
-    padding: 16px;
+    display: block;
+    padding: 14px 18px;
     border: 0;
     border-radius: var(--radius-md);
-    background: color-mix(in srgb, var(--color-surface-warm) 70%, var(--color-surface));
+    background: color-mix(in srgb, var(--color-surface-warm) 55%, var(--color-surface));
+    color: inherit;
+    text-decoration: none;
+    transition: background-color 0.15s ease;
   }
 
   .admin-dash-metric__label {
@@ -4986,21 +5032,6 @@
     font-weight: 400;
     line-height: 1.1;
     color: var(--color-text);
-  }
-
-  .admin-dash-metric__link {
-    color: inherit;
-    text-decoration: none;
-  }
-
-  .admin-dash-metric__link:hover,
-  .admin-dash-metric__link:focus-visible {
-    color: var(--color-umber);
-  }
-
-  .admin-dash-metric__link:focus-visible {
-    outline: 2px solid var(--color-focus-ring);
-    outline-offset: 2px;
   }
 
   @media (min-width: 769px) {
@@ -5033,7 +5064,11 @@
   }
 
   a.admin-dash-request:hover,
-  a.admin-dash-request:focus-visible {
+  a.admin-dash-request:focus-visible,
+  a.admin-dash-metric:hover,
+  a.admin-dash-metric:focus-visible,
+  a.admin-dash-check:hover,
+  a.admin-dash-check:focus-visible {
     background: color-mix(
       in srgb,
       var(--color-black) 6%,
@@ -5041,7 +5076,9 @@
     );
   }
 
-  a.admin-dash-request:focus-visible {
+  a.admin-dash-request:focus-visible,
+  a.admin-dash-metric:focus-visible,
+  a.admin-dash-check:focus-visible {
     outline: 2px solid var(--color-focus-ring);
     outline-offset: 2px;
   }
@@ -5124,6 +5161,11 @@
 
   .admin-dash-empty__text {
     margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 400;
+    line-height: 1.25;
+    color: var(--color-text);
   }
 
   .admin-dash-checklist {
@@ -5140,21 +5182,13 @@
     gap: 14px;
     align-items: flex-start;
     min-height: 56px;
-    padding: 16px;
+    padding: 14px 18px;
     border: 0;
     border-radius: var(--radius-md);
-    background: color-mix(in srgb, var(--color-surface-warm) 70%, var(--color-surface));
+    background: color-mix(in srgb, var(--color-surface-warm) 55%, var(--color-surface));
     text-decoration: none;
     color: inherit;
-  }
-
-  .admin-dash-check:focus-visible {
-    outline: 2px solid var(--color-focus-ring);
-    outline-offset: 2px;
-  }
-
-  .admin-dash-check:focus-visible .admin-dash-check__label {
-    color: var(--color-link-hover);
+    transition: background-color 0.15s ease;
   }
 
   .admin-dash-check__mark {
@@ -5191,9 +5225,7 @@
     font-size: var(--font-size-md);
     font-weight: 600;
     line-height: 1.35;
-    color: var(--color-link);
-    text-decoration: underline;
-    text-underline-offset: 0.15em;
+    color: var(--color-text);
   }
 
   .admin-dash-check__detail {

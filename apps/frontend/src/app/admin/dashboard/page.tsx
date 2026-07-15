@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 
+import { Button } from '@/components/ui/Button'
 import { getArtworks, getCommissions } from '@/lib/api'
 import { clearJwtToken, getJwtToken } from '@/lib/auth'
 import {
@@ -12,10 +13,9 @@ import {
   commissionStatusLabel,
   isActiveCommissionStatus,
 } from '@/lib/commissionStatus'
-import { pieceTypeOptions } from '@/lib/validation/commission'
 import type { Commission } from '@/types'
 
-const RECENT_LIMIT = 5
+const LIST_LIMIT = 3
 
 function formatRequestDate(value?: string): string {
   if (!value) return 'Date unknown'
@@ -42,17 +42,110 @@ function formatRequestDate(value?: string): string {
   })
 }
 
-function formatPieceTypeLabel(value?: string): string {
-  const raw = value?.trim()
-  if (!raw) return 'Commission inquiry'
-  if (/^other:/i.test(raw)) return raw.replace(/^other:\s*/i, 'Other: ')
-  const match = pieceTypeOptions.find((option) => option.value === raw)
-  return match?.label ?? raw
+function sortByNewest(a: Commission, b: Commission): number {
+  const aTime = a.dateCreated ? new Date(a.dateCreated).getTime() : 0
+  const bTime = b.dateCreated ? new Date(b.dateCreated).getTime() : 0
+  return bTime - aTime
+}
+
+function CommissionRow({ commission }: { commission: Commission }) {
+  const status = commission.status?.trim() || 'New'
+  const piece = commission.pieceType?.trim() || 'Commission inquiry'
+  const details = [commission.city, commission.budgetRange, commission.timeline]
+    .map((value) => value?.trim())
+    .filter((value): value is string => Boolean(value))
+  const name = `${commission.firstName} ${commission.lastName}`.trim() || 'Request'
+
+  return (
+    <li>
+      <Link
+        href={`/admin/commissions/${commission.id}`}
+        className="admin-dash-request"
+        aria-label={`View request from ${name}, ${commissionStatusLabel(status)}`}
+      >
+        <div className="admin-dash-request__content">
+          <p className="admin-dash-request__name">{name}</p>
+          <p className="admin-dash-request__meta">
+            <span className="admin-dash-request__piece">{piece}</span>
+            {details.map((detail) => (
+              <span key={detail} className="admin-dash-request__detail">
+                <span className="admin-dash-request__sep" aria-hidden>
+                  ·
+                </span>
+                {detail}
+              </span>
+            ))}
+          </p>
+        </div>
+        <div className="admin-dash-request__aside">
+          <span className={commissionStatusBadgeClass(status)}>
+            {commissionStatusLabel(status)}
+          </span>
+          <span className="admin-dash-request__time">
+            {formatRequestDate(commission.dateCreated)}
+          </span>
+        </div>
+      </Link>
+    </li>
+  )
+}
+
+function CommissionRowsSkeleton({ count = LIST_LIMIT }: { count?: number }) {
+  return (
+    <ul className="admin-dash-requests" aria-hidden>
+      {Array.from({ length: count }, (_, index) => (
+        <li key={index} className="admin-dash-request admin-dash-request--skel">
+          <div className="admin-dash-request__content">
+            <div className="skeleton admin-dash-skel admin-dash-skel--line" />
+            <div className="skeleton admin-dash-skel admin-dash-skel--line-sm" />
+          </div>
+          <div className="admin-dash-request__aside">
+            <div className="skeleton admin-dash-skel admin-dash-skel--line-sm" />
+            <div className="skeleton admin-dash-skel admin-dash-skel--line-sm" />
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function ListSectionFoot({
+  loading,
+  title,
+  meta,
+  href,
+  buttonLabel,
+  buttonVariant = 'secondary',
+}: {
+  loading: boolean
+  title: string
+  meta: string
+  href: string
+  buttonLabel: string
+  buttonVariant?: 'primary' | 'secondary'
+}) {
+  return (
+    <div className="admin-dash-card__foot">
+      {loading ? (
+        <div className="admin-dash-card__foot-copy" aria-hidden>
+          <div className="skeleton admin-dash-skel admin-dash-skel--line" />
+          <div className="skeleton admin-dash-skel admin-dash-skel--line-sm" />
+        </div>
+      ) : (
+        <div className="admin-dash-card__foot-copy">
+          <p className="admin-dash-card__foot-title">{title}</p>
+          <p className="admin-dash-card__foot-meta">{meta}</p>
+        </div>
+      )}
+      <Button href={href} variant={buttonVariant} className="admin-dash-card__foot-btn">
+        {buttonLabel}
+      </Button>
+    </div>
+  )
 }
 
 export default function AdminDashboardPage() {
   const router = useRouter()
-  const [catalogCount, setCatalogCount] = useState(0)
   const [shopCount, setShopCount] = useState(0)
   const [portfolioCount, setPortfolioCount] = useState(0)
   const [commissions, setCommissions] = useState<Commission[]>([])
@@ -68,14 +161,12 @@ export default function AdminDashboardPage() {
     setError(null)
 
     try {
-      const [allRes, shopRes, portfolioRes, commissionsRes] = await Promise.all([
-        getArtworks('All', 0, 1),
+      const [shopRes, portfolioRes, commissionsRes] = await Promise.all([
         getArtworks('All', 0, 1, 'shop'),
         getArtworks('All', 0, 1, 'portfolio'),
         getCommissions(token),
       ])
 
-      setCatalogCount(allRes.data.totalItems)
       setShopCount(shopRes.data.totalItems)
       setPortfolioCount(portfolioRes.data.totalItems)
       setCommissions(commissionsRes.data ?? [])
@@ -86,7 +177,6 @@ export default function AdminDashboardPage() {
         return
       }
       setError("We couldn't load the dashboard. Please try again.")
-      setCatalogCount(0)
       setShopCount(0)
       setPortfolioCount(0)
       setCommissions([])
@@ -110,14 +200,65 @@ export default function AdminDashboardPage() {
   )
 
   const recentRequests = useMemo(() => {
-    return [...commissions]
-      .sort((a, b) => {
-        const aTime = a.dateCreated ? new Date(a.dateCreated).getTime() : 0
-        const bTime = b.dateCreated ? new Date(b.dateCreated).getTime() : 0
-        return bTime - aTime
-      })
-      .slice(0, RECENT_LIMIT)
+    return [...commissions].sort(sortByNewest).slice(0, LIST_LIMIT)
   }, [commissions])
+
+  const recentOrders = useMemo(() => {
+    return commissions
+      .filter((item) => commissionStatusKind(item.status) === 'accepted')
+      .sort(sortByNewest)
+      .slice(0, LIST_LIMIT)
+  }, [commissions])
+
+  const requestsFoot = useMemo(() => {
+    const total = commissions.length
+    const shown = recentRequests.length
+    const more = Math.max(0, total - shown)
+
+    if (total === 0) {
+      return {
+        title: 'No requests yet',
+        meta: 'New commission inquiries will appear here.',
+      }
+    }
+
+    if (more === 0) {
+      return {
+        title: 'All requests shown',
+        meta: 'Nothing else is waiting in the full list.',
+      }
+    }
+
+    return {
+      title: more === 1 ? '1 more request not shown' : `${more} more requests not shown`,
+      meta: 'Open the full list to review the rest.',
+    }
+  }, [commissions.length, recentRequests.length])
+
+  const ordersFoot = useMemo(() => {
+    const total = acceptedCount
+    const shown = recentOrders.length
+    const more = Math.max(0, total - shown)
+
+    if (total === 0) {
+      return {
+        title: 'No open orders',
+        meta: 'Accepted commissions will appear here.',
+      }
+    }
+
+    if (more === 0) {
+      return {
+        title: 'All open orders shown',
+        meta: 'Nothing else is in progress right now.',
+      }
+    }
+
+    return {
+      title: more === 1 ? '1 more order not shown' : `${more} more orders not shown`,
+      meta: 'Open the full list to manage the rest.',
+    }
+  }, [acceptedCount, recentOrders.length])
 
   const focusLine = useMemo(() => {
     if (pendingCount === 0) return 'No commission requests waiting right now.'
@@ -209,7 +350,7 @@ export default function AdminDashboardPage() {
             )}
           </section>
 
-          <section className="admin-dash-card">
+          <section className="admin-dash-card admin-dash-card--list">
             <div className="admin-dash-card__header">
               <div>
                 <h2 className="admin-dash-card__title font-display">Recent requests</h2>
@@ -220,109 +361,60 @@ export default function AdminDashboardPage() {
             </div>
 
             {loading ? (
-              <ul className="admin-dash-requests" aria-hidden>
-                {[1, 2, 3].map((key) => (
-                  <li key={key} className="admin-dash-request admin-dash-request--skel">
-                    <div className="admin-dash-request__content">
-                      <div className="skeleton admin-dash-skel admin-dash-skel--line" />
-                      <div className="skeleton admin-dash-skel admin-dash-skel--line-sm" />
-                    </div>
-                    <div className="admin-dash-request__aside">
-                      <div className="skeleton admin-dash-skel admin-dash-skel--line-sm" />
-                      <div className="skeleton admin-dash-skel admin-dash-skel--line-sm" />
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              <CommissionRowsSkeleton />
             ) : recentRequests.length === 0 ? (
               <div className="admin-dash-empty">
                 <p className="admin-dash-empty__text">No commission requests yet.</p>
-                <Link href="/admin/commissions" className="browse-empty__action">
-                  Open requests
-                </Link>
               </div>
             ) : (
               <ul className="admin-dash-requests">
-                {recentRequests.map((request) => {
-                  const status = request.status?.trim() || 'New'
-                  const piece = formatPieceTypeLabel(request.pieceType)
-                  const details = [request.city, request.budgetRange, request.timeline]
-                    .map((value) => value?.trim())
-                    .filter((value): value is string => Boolean(value))
-                  const name = `${request.firstName} ${request.lastName}`.trim() || 'Request'
-
-                  return (
-                    <li key={request.id}>
-                      <Link
-                        href={`/admin/commissions/${request.id}`}
-                        className="admin-dash-request"
-                        aria-label={`View request from ${name}, ${commissionStatusLabel(status)}`}
-                      >
-                        <div className="admin-dash-request__content">
-                          <p className="admin-dash-request__name">{name}</p>
-                          <p className="admin-dash-request__meta">
-                            <span className="admin-dash-request__piece">{piece}</span>
-                            {details.map((detail) => (
-                              <span key={detail} className="admin-dash-request__detail">
-                                <span className="admin-dash-request__sep" aria-hidden>
-                                  ·
-                                </span>
-                                {detail}
-                              </span>
-                            ))}
-                          </p>
-                        </div>
-                        <div className="admin-dash-request__aside">
-                          <span className={commissionStatusBadgeClass(status)}>
-                            {commissionStatusLabel(status)}
-                          </span>
-                          <span className="admin-dash-request__time">
-                            {formatRequestDate(request.dateCreated)}
-                          </span>
-                        </div>
-                      </Link>
-                    </li>
-                  )
-                })}
+                {recentRequests.map((request) => (
+                  <CommissionRow key={request.id} commission={request} />
+                ))}
               </ul>
             )}
+
+            <ListSectionFoot
+              loading={loading}
+              title={requestsFoot.title}
+              meta={requestsFoot.meta}
+              href="/admin/commissions"
+              buttonLabel="View all requests"
+              buttonVariant="primary"
+            />
           </section>
 
-          <section className="admin-dash-card">
+          <section className="admin-dash-card admin-dash-card--list">
             <div className="admin-dash-card__header">
               <div>
-                <h2 className="admin-dash-card__title font-display">Manage the studio</h2>
+                <h2 className="admin-dash-card__title font-display">Recent orders</h2>
                 <p className="admin-dash-card__lede">
-                  Jump into requests, shop, and portfolio from one place.
+                  Latest accepted commissions in progress.
                 </p>
               </div>
             </div>
-            <div className="admin-dash-actions admin-dash-actions--grid">
-              <Link
-                href="/admin/commissions"
-                className="btn-pill btn-pill--primary admin-dash-actions__btn"
-              >
-                Review requests
-              </Link>
-              <Link
-                href="/admin/shop"
-                className="btn-pill btn-pill--secondary admin-dash-actions__btn"
-              >
-                Manage shop
-              </Link>
-              <Link
-                href="/admin/portfolio"
-                className="btn-pill btn-pill--secondary admin-dash-actions__btn"
-              >
-                Manage portfolio
-              </Link>
-              <Link
-                href="/admin/orders"
-                className="btn-pill btn-pill--primary admin-dash-actions__btn"
-              >
-                View orders
-              </Link>
-            </div>
+
+            {loading ? (
+              <CommissionRowsSkeleton />
+            ) : recentOrders.length === 0 ? (
+              <div className="admin-dash-empty">
+                <p className="admin-dash-empty__text">No orders yet.</p>
+              </div>
+            ) : (
+              <ul className="admin-dash-requests">
+                {recentOrders.map((order) => (
+                  <CommissionRow key={order.id} commission={order} />
+                ))}
+              </ul>
+            )}
+
+            <ListSectionFoot
+              loading={loading}
+              title={ordersFoot.title}
+              meta={ordersFoot.meta}
+              href="/admin/orders"
+              buttonLabel="View all orders"
+            />
           </section>
         </div>
 
@@ -341,34 +433,22 @@ export default function AdminDashboardPage() {
               </div>
             ) : (
               <div className="admin-dash-metrics">
-                <div className="admin-dash-metric">
-                  <p className="admin-dash-metric__label">Total artwork</p>
-                  <p className="admin-dash-metric__value font-display">{catalogCount}</p>
-                </div>
-                <div className="admin-dash-metric">
+                <Link href="/admin/orders" className="admin-dash-metric">
+                  <p className="admin-dash-metric__label">Open orders</p>
+                  <p className="admin-dash-metric__value font-display">{acceptedCount}</p>
+                </Link>
+                <Link href="/admin/commissions" className="admin-dash-metric">
                   <p className="admin-dash-metric__label">Open requests</p>
-                  <p className="admin-dash-metric__value font-display">
-                    <Link href="/admin/commissions" className="admin-dash-metric__link">
-                      {pendingCount}
-                    </Link>
-                  </p>
-                </div>
-                <div className="admin-dash-metric">
+                  <p className="admin-dash-metric__value font-display">{pendingCount}</p>
+                </Link>
+                <Link href="/admin/shop" className="admin-dash-metric">
                   <p className="admin-dash-metric__label">Listings in shop</p>
-                  <p className="admin-dash-metric__value font-display">
-                    <Link href="/admin/shop" className="admin-dash-metric__link">
-                      {shopCount}
-                    </Link>
-                  </p>
-                </div>
-                <div className="admin-dash-metric">
+                  <p className="admin-dash-metric__value font-display">{shopCount}</p>
+                </Link>
+                <Link href="/admin/portfolio" className="admin-dash-metric">
                   <p className="admin-dash-metric__label">Works in portfolio</p>
-                  <p className="admin-dash-metric__value font-display">
-                    <Link href="/admin/portfolio" className="admin-dash-metric__link">
-                      {portfolioCount}
-                    </Link>
-                  </p>
-                </div>
+                  <p className="admin-dash-metric__value font-display">{portfolioCount}</p>
+                </Link>
               </div>
             )}
           </section>
