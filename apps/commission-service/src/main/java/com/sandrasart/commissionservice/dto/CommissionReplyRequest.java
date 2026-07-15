@@ -1,11 +1,13 @@
 package com.sandrasart.commissionservice.dto;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
-// DTO for admin reply to a commission request — persists reply and emails customer
+// Admin reply — max matches admin_reply TEXT app limit (2000)
 public class CommissionReplyRequest {
 
     @NotBlank
+    @Size(max = 2000)
     private String message;
 
     public String getMessage() { return message; }

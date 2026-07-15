@@ -22,11 +22,14 @@ export default async function AddArtworkPage({ searchParams }: AddArtworkPagePro
       <Link href={backHref(listing)} className="admin-stub-back">
         {backLabel(listing)}
       </Link>
-      <h1 className="admin-page-title">{pageTitle}</h1>
-      <p className="admin-empty">
-        The add form will be implemented in PROJ-143. This route is wired so Add from the nav and
-        from the Shop and Portfolio lists navigates here.
-      </p>
+      <header className="page-intro">
+        <p className="subheading">Studio desk</p>
+        <h1 className="page-intro__title font-display">{pageTitle}</h1>
+        <p className="page-intro__lede">
+          The add form will be implemented in PROJ-143. This route is wired so Add from the nav and
+          from the Shop and Portfolio lists navigates here.
+        </p>
+      </header>
     </div>
   )
 }

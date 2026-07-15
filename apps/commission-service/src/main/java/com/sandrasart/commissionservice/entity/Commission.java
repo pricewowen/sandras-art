@@ -12,17 +12,17 @@ public class Commission {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Contact fields
-    @Column(name = "first_name", nullable = false, length = 100)
+    // Contact fields — lengths match Flyway V8
+    @Column(name = "first_name", nullable = false, length = 50)
     private String firstName;
 
-    @Column(name = "last_name", nullable = false, length = 100)
+    @Column(name = "last_name", nullable = false, length = 50)
     private String lastName;
 
     @Column(nullable = false, length = 254)
     private String email;
 
-    @Column(nullable = false, length = 20)
+    @Column(length = 20)
     private String phone;
 
     @Column(nullable = false, length = 100)
@@ -35,10 +35,10 @@ public class Commission {
     @Column(length = 100)
     private String dimensions;
 
-    @Column(name = "color_preferences")
+    @Column(name = "color_preferences", columnDefinition = "TEXT")
     private String colorPreferences;
 
-    @Column(name = "style_preferences")
+    @Column(name = "style_preferences", columnDefinition = "TEXT")
     private String stylePreferences;
 
     @Column(nullable = false, length = 100)
@@ -47,15 +47,15 @@ public class Commission {
     @Column(name = "budget_range", length = 50)
     private String budgetRange;
 
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "TEXT")
     private String description;
 
-    // Status: New | In review | Accepted | Expired
-    @Column(length = 20)
+    // Status: New | In Progress | Accepted | Closed
+    @Column(nullable = false, length = 20)
     private String status = "New";
 
     // Admin reply text persisted for customer email and audit
-    @Column(name = "admin_reply")
+    @Column(name = "admin_reply", columnDefinition = "TEXT")
     private String adminReply;
 
     @Column(name = "date_created", updatable = false)

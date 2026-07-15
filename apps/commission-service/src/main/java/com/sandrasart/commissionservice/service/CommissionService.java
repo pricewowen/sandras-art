@@ -51,37 +51,37 @@ public class CommissionService {
         return commissionRepository.findAll();
     }
 
-    // Fetch a single commission by id; transition New -> In review on first open
+    // Fetch a single commission by id; transition New -> In Progress on first open
     public Commission getById(Long id) {
         Commission c = commissionRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Commission not found"));
         if ("New".equals(c.getStatus())) {
-            c.setStatus("In review");
+            c.setStatus("In Progress");
             c.setDateUpdated(LocalDateTime.now());
             commissionRepository.save(c);
         }
         return c;
     }
 
-    // Persist admin reply, transition to In review, and notify customer via email
+    // Persist admin reply, transition to In Progress, and notify customer via email
     public Commission reply(Long id, CommissionReplyRequest req) {
         Commission c = commissionRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Commission not found"));
         c.setAdminReply(req.getMessage());
-        c.setStatus("In review");
+        c.setStatus("In Progress");
         c.setDateUpdated(LocalDateTime.now());
         Commission saved = commissionRepository.save(c);
         notificationPort.notifyCustomerReply(saved);
         return saved;
     }
 
-    // Apply Accept -> Accepted or Reject -> Expired status transition
+    // Apply Accept -> Accepted or Reject -> Closed status transition
     public Commission updateStatus(Long id, CommissionStatusRequest req) {
         Commission c = commissionRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Commission not found"));
         switch (req.getAction()) {
             case "Accept" -> c.setStatus("Accepted");
-            case "Reject" -> c.setStatus("Expired");
+            case "Reject" -> c.setStatus("Closed");
             default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Invalid action. Use Accept or Reject");
         }

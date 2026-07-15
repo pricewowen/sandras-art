@@ -16,19 +16,23 @@ function backLabel(listing?: string): string {
 export default async function EditArtworkPage({ params, searchParams }: EditArtworkPageProps) {
   const { id } = await params
   const { listing } = await searchParams
+  const kind = listing === 'portfolio' ? 'Work' : listing === 'shop' ? 'Listing' : 'Artwork'
 
   return (
     <div>
       <Link href={backHref(listing)} className="admin-stub-back">
         {backLabel(listing)}
       </Link>
-      <h1 className="admin-page-title">
-        Edit {listing === 'portfolio' ? 'Work' : listing === 'shop' ? 'Listing' : 'Artwork'} #{id}
-      </h1>
-      <p className="admin-empty">
-        The edit form will be implemented in PROJ-146. This route is wired so Edit actions on the
-        Shop and Portfolio lists navigate here.
-      </p>
+      <header className="page-intro">
+        <p className="subheading">Studio desk</p>
+        <h1 className="page-intro__title font-display">
+          Edit {kind} #{id}
+        </h1>
+        <p className="page-intro__lede">
+          The edit form will be implemented in PROJ-146. This route is wired so Edit actions on the
+          Shop and Portfolio lists navigate here.
+        </p>
+      </header>
     </div>
   )
 }

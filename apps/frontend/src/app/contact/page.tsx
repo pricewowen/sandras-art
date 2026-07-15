@@ -3,7 +3,13 @@ import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import Link from 'next/link'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import ScrollReveal from '@/components/ui/ScrollReveal'
-import { contactInfo } from '@/lib/data/contact'
+import {
+  contactInfo,
+  hasContactHours,
+  hasContactInstagram,
+  hasContactLocation,
+  hasContactPhone,
+} from '@/lib/data/contact'
 
 export const metadata: Metadata = {
   title: 'Contact',
@@ -11,48 +17,10 @@ export const metadata: Metadata = {
     'Contact Sandra Armstrong in Calgary for commissions, shop questions, studio visits by appointment, and press inquiries.',
 }
 
-const contactWays = [
-  {
-    title: 'Email',
-    value: contactInfo.email,
-    href: `mailto:${contactInfo.email}`,
-  },
-  {
-    title: 'Phone',
-    value: contactInfo.phoneDisplay,
-    href: `tel:${contactInfo.phone}`,
-  },
-  {
-    title: 'Instagram',
-    value: contactInfo.instagramHandle,
-    href: contactInfo.instagramUrl,
-    external: true,
-  },
-] as const
-
-const visitDetails = [
-  {
-    name: 'Studio address',
-    note: contactInfo.location,
-  },
-  {
-    name: 'Hours',
-    note: contactInfo.hours,
-  },
-  {
-    name: 'How to book',
-    note: 'Email or call with a few preferred dates during studio hours. I will confirm and send visit details.',
-  },
-  {
-    name: 'What to expect',
-    note: 'About 45 to 60 minutes for materials, finished work, and project questions. Street parking is usually available nearby on 9 Ave SE.',
-  },
-]
-
 const faqs = [
   {
     name: 'What payment methods do you accept?',
-    note: 'Helcim only. Shop orders are paid at checkout. Commission payments go through Helcim after I approve the project details.',
+    note: 'Shop and commission payments are handled through the studio’s payment process. Details are confirmed when you purchase or when a commission is approved.',
   },
   {
     name: 'When do I pay for a commission?',
@@ -68,15 +36,59 @@ const faqs = [
   },
 ]
 
-const mapEmbedSrc = `https://maps.google.com/maps?q=${encodeURIComponent(contactInfo.location)}&z=15&output=embed`
-
 export default function ContactPage() {
   const light = homeSectionAttrs('light').className
   const dark = homeSectionAttrs('dark').className
 
+  const contactWays = [
+    {
+      title: 'Email',
+      value: contactInfo.email,
+      href: `mailto:${contactInfo.email}`,
+    },
+    ...(hasContactPhone()
+      ? [
+          {
+            title: 'Phone',
+            value: contactInfo.phoneDisplay!,
+            href: `tel:${contactInfo.phone}`,
+          },
+        ]
+      : []),
+    ...(hasContactInstagram()
+      ? [
+          {
+            title: 'Instagram',
+            value: contactInfo.instagramHandle!,
+            href: contactInfo.instagramUrl!,
+            external: true as const,
+          },
+        ]
+      : []),
+  ]
+
+  const visitDetails = [
+    ...(hasContactLocation()
+      ? [{ name: 'Studio address', note: contactInfo.location! }]
+      : []),
+    ...(hasContactHours() ? [{ name: 'Hours', note: contactInfo.hours! }] : []),
+    {
+      name: 'How to book',
+      note: 'Email with a few preferred dates. I will confirm and send visit details.',
+    },
+    {
+      name: 'What to expect',
+      note: 'About 45 to 60 minutes for materials, finished work, and project questions.',
+    },
+  ]
+
+  const showMap = hasContactLocation()
+  const mapEmbedSrc = showMap
+    ? `https://maps.google.com/maps?q=${encodeURIComponent(contactInfo.location!)}&z=15&output=embed`
+    : null
+
   return (
     <div className="contact-page">
-      {/* 1. Meet — contact-first opener with channels in-viewport */}
       <section className={`${light} contact-meet`} aria-labelledby="contact-meet-heading">
         <div className="container-page contact-meet__grid">
           <ScrollReveal variant="slide-left" className="contact-meet__media-reveal">
@@ -124,9 +136,10 @@ export default function ContactPage() {
         </div>
       </section>
 
-      {/* 2. Visit — logistics + map (research: details beside map; flipped vs Contact) */}
       <section className={`${dark} contact-visit`} aria-labelledby="contact-visit-heading">
-        <div className="container-page contact-visit__grid">
+        <div
+          className={`container-page contact-visit__grid${showMap ? '' : ' contact-visit__grid--copy-only'}`}
+        >
           <ScrollReveal variant="slide-right" delay={100}>
             <div className="contact-visit__copy">
               <p className="subheading">In person</p>
@@ -134,8 +147,8 @@ export default function ContactPage() {
                 Studio visits
               </h2>
               <p className="contact-visit__lede">
-                Visits are by appointment. See materials and finished work before you commission or
-                buy.
+                Visits are by appointment in Calgary. See materials and finished work before you
+                commission or buy.
               </p>
 
               <ul className="contact-visit__list">
@@ -149,21 +162,22 @@ export default function ContactPage() {
             </div>
           </ScrollReveal>
 
-          <ScrollReveal variant="slide-left" className="contact-visit__media-reveal">
-            <div className="contact-visit__map">
-              <iframe
-                title={`Studio map: ${contactInfo.location}`}
-                src={mapEmbedSrc}
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-                allowFullScreen
-              />
-            </div>
-          </ScrollReveal>
+          {showMap && mapEmbedSrc ? (
+            <ScrollReveal variant="slide-left" className="contact-visit__media-reveal">
+              <div className="contact-visit__map">
+                <iframe
+                  title={`Studio map: ${contactInfo.location}`}
+                  src={mapEmbedSrc}
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  allowFullScreen
+                />
+              </div>
+            </ScrollReveal>
+          ) : null}
         </div>
       </section>
 
-      {/* 3. FAQ */}
       <section className={`${light} contact-faq`} aria-labelledby="contact-faq-heading">
         <div className="container-page">
           <ScrollReveal variant="fade-up">
@@ -193,7 +207,6 @@ export default function ContactPage() {
         </div>
       </section>
 
-      {/* 4. Invite — contact-page closer into commission / shop */}
       <section className={`${dark} contact-invite`} aria-labelledby="contact-invite-heading">
         <div className="container-page contact-invite__grid">
           <ScrollReveal variant="fade-up">

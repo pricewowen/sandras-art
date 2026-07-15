@@ -16,12 +16,13 @@ public class Artwork {
     @Column(nullable = false, length = 150)
     private String title;
 
+    @Column(columnDefinition = "TEXT")
     private String description;
 
     @Column(length = 100)
     private String dimensions;
 
-    @Column(nullable = false)
+    @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal price;
 
     @Column(length = 100)
@@ -39,7 +40,7 @@ public class Artwork {
     @Column(length = 100)
     private String style;
 
-    @Column(nullable = false, length = 50)
+    @Column(nullable = false, length = 20)
     private String status = "Available";
 
     @Column(updatable = false)

@@ -20,9 +20,9 @@ public class NoOpBlobStorageService implements BlobStorageService {
 
     @Override
     public String upload(String blobName, InputStream data, long length, String contentType) {
-        log.warn("Blob upload skipped (Azure Blob not configured): {}", blobName);
-        return "https://sandraartdevstorage.blob.core.windows.net/artworks/" + blobName;
-    }
+    throw new IllegalStateException(
+        "Azure Blob is not configured; refusing to invent a storage URL for " + blobName);
+  }
 
     @Override
     public void delete(String blobUrl) {

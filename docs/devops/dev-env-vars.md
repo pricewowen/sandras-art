@@ -21,6 +21,7 @@ All environment variables are defined in `.env.example` at the repo root. Copy t
 | `ARTWORK_DB_NAME` | `artwork_db` | Artwork service logical database |
 | `COMMISSION_DB_NAME` | `commission_db` | Commission service logical database |
 | `AUTH_DB_NAME` | `auth_db` | Auth service logical database |
+| `ORDER_DB_NAME` | `order_db` | Order service logical database |
 
 ### Authentication
 

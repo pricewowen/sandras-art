@@ -26,12 +26,6 @@ export default function BrowseDetailView({
   const dimensionsLabel = artwork.dimensions?.trim() || null
   const hasRelated = relatedArtworks.length > 0
 
-  const descriptionCopy = hasDescription
-    ? artwork.description
-    : isShopListing
-      ? 'A one-of-a-kind wood mosaic from the studio. Reach out for more photos, details, or to reserve this piece.'
-      : 'Archived studio work. If this piece speaks to you, request a similar commission and we can talk through size, wood, and finish.'
-
   const availabilityValue = isSold
     ? 'Sold'
     : isShopListing
@@ -60,11 +54,6 @@ export default function BrowseDetailView({
               {isShopListing && !isSold ? (
                 <div className="browse-detail__price-block">
                   <p className="browse-detail__price font-display">{formatPrice(artwork.price)}</p>
-                </div>
-              ) : null}
-              {!isShopListing ? (
-                <div className="browse-detail__price-block">
-                  <p className="browse-detail__price font-display">Studio archive</p>
                 </div>
               ) : null}
 
@@ -100,7 +89,9 @@ export default function BrowseDetailView({
                 ) : null}
               </div>
 
-              <p className="browse-detail__description">{descriptionCopy}</p>
+              {hasDescription ? (
+                <p className="browse-detail__description">{artwork.description}</p>
+              ) : null}
 
               <div className="browse-detail__checkout">
                 <div id="browse-detail-cta" className="browse-detail__actions">

@@ -1,20 +1,54 @@
 package com.sandrasart.artworkservice.dto;
 
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import org.springframework.web.multipart.MultipartFile;
+
 import java.math.BigDecimal;
 
-// Holds the incoming form fields for creating a new artwork.
-// Field names here match the multipart form keys the frontend/Postman will send.
+// Multipart create/update fields — sizes match artworks columns.
 public class ArtworkCreateRequest {
+
+    @NotBlank
+    @Size(max = 150)
     private String title;
-    private String type;        // maps to "category" in the Artwork entity
+
+    @Size(max = 100)
+    private String type; // maps to category
+
+    @Size(max = 40)
     private String width;
-    private String height;      // width + height combined into "dimensions"
+
+    @Size(max = 40)
+    private String height;
+
+    @Size(max = 100)
     private String style;
+
+    @Size(max = 20)
     private String status;
+
+    @Size(max = 20)
+    private String listingType;
+
+    @Size(max = 20)
+    private String shopStatus;
+
+    @NotBlank
+    @Size(max = 100)
     private String medium;
-    private String description; // optional
+
+    @Size(max = 2000)
+    private String description;
+
+    @NotNull
+    @DecimalMin("0.00")
+    @Digits(integer = 8, fraction = 2)
     private BigDecimal price;
+
     private MultipartFile[] images;
 
     public String getTitle() { return title; }
@@ -29,6 +63,10 @@ public class ArtworkCreateRequest {
     public void setStyle(String style) { this.style = style; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+    public String getListingType() { return listingType; }
+    public void setListingType(String listingType) { this.listingType = listingType; }
+    public String getShopStatus() { return shopStatus; }
+    public void setShopStatus(String shopStatus) { this.shopStatus = shopStatus; }
     public String getMedium() { return medium; }
     public void setMedium(String medium) { this.medium = medium; }
     public String getDescription() { return description; }

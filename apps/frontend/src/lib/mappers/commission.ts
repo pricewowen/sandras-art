@@ -1,4 +1,5 @@
 import type { CommissionRequest } from '@/types'
+import { FieldLimits } from '@/lib/validation/fieldLimits'
 import {
   budgetOptions,
   canadianProvinceOptions,
@@ -19,18 +20,27 @@ function unitLabel(unit: string) {
   return unit === 'cm' ? 'cm' : 'in'
 }
 
-function formatCommissionDimensions(form: CommissionFormData): string {
+function clamp(value: string, max: number) {
+  return value.length <= max ? value : value.slice(0, max)
+}
+
+function formatCommissionDimensions(form: CommissionFormData): string | undefined {
   const unit = unitLabel(form.dimUnit || 'in')
 
   if (form.shape === 'circle') {
-    return `Circle Ø ${form.diameter.trim()} ${unit}`.slice(0, 100)
+    const diameter = form.diameter.trim()
+    if (!diameter) return undefined
+    return clamp(`Circle Ø ${diameter} ${unit}`, FieldLimits.dimensions)
   }
 
   if (form.shape === 'rectangle') {
-    return `Rectangle ${form.width.trim()} × ${form.height.trim()} ${unit}`.slice(0, 100)
+    const width = form.width.trim()
+    const height = form.height.trim()
+    if (!width || !height) return undefined
+    return clamp(`Rectangle ${width} × ${height} ${unit}`, FieldLimits.dimensions)
   }
 
-  return 'Size TBD'
+  return undefined
 }
 
 function formatCommissionTimeline(form: CommissionFormData): string {
@@ -43,10 +53,10 @@ function formatCommissionTimeline(form: CommissionFormData): string {
           day: 'numeric',
         })
       : form.timelineDate
-    return `Needed by ${label}`.slice(0, 100)
+    return clamp(`Needed by ${label}`, FieldLimits.timeline)
   }
 
-  return optionLabel(timelineOptions, form.timeline).slice(0, 100)
+  return clamp(optionLabel(timelineOptions, form.timeline), FieldLimits.timeline)
 }
 
 export function mapCommissionFormToApi(
@@ -57,6 +67,7 @@ export function mapCommissionFormToApi(
   const province = form.province.trim()
   const location = province ? `${city}, ${provinceLabel(province)}` : city
   const phoneProvided = hasPhoneNumber(form.phone)
+  const dimensions = formatCommissionDimensions(form)
 
   const projectContext = [
     phoneProvided
@@ -71,25 +82,34 @@ export function mapCommissionFormToApi(
     .filter(Boolean)
     .join('\n')
 
-  const description = `${projectContext}\n\n${form.description.trim()}`.slice(0, 2000)
+  const description = clamp(
+    `${projectContext}\n\n${form.description.trim()}`,
+    FieldLimits.textLong,
+  )
 
   return {
-    firstName: form.firstName.trim().slice(0, 25),
-    lastName: form.lastName.trim().slice(0, 25),
-    email: form.email.trim().slice(0, 50),
-    phone: phoneProvided ? form.phone.trim().slice(0, 14) : 'not provided',
-    city: location.slice(0, 100),
+    firstName: clamp(form.firstName.trim(), FieldLimits.name),
+    lastName: clamp(form.lastName.trim(), FieldLimits.name),
+    email: clamp(form.email.trim(), FieldLimits.email),
+    phone: phoneProvided
+      ? clamp(form.phone.trim(), FieldLimits.phone)
+      : undefined,
+    city: clamp(location, FieldLimits.city),
     pieceType:
       form.pieceType === 'other'
-        ? `Other: ${form.pieceTypeOther.trim()}`.slice(0, 100)
-        : optionLabel(pieceTypeOptions, form.pieceType).slice(0, 100),
-    dimensions: formatCommissionDimensions(form),
-    stylePreferences: form.inspiration.trim().slice(0, 2000) || undefined,
-    colorPreferences: form.constraints.trim().slice(0, 2000) || undefined,
+        ? clamp(`Other: ${form.pieceTypeOther.trim()}`, FieldLimits.pieceType)
+        : clamp(optionLabel(pieceTypeOptions, form.pieceType), FieldLimits.pieceType),
+    dimensions,
+    stylePreferences: form.inspiration.trim()
+      ? clamp(form.inspiration.trim(), FieldLimits.textLong)
+      : undefined,
+    colorPreferences: form.constraints.trim()
+      ? clamp(form.constraints.trim(), FieldLimits.textLong)
+      : undefined,
     timeline: formatCommissionTimeline(form),
     budgetRange:
       form.budgetRange.trim()
-        ? optionLabel(budgetOptions, form.budgetRange).slice(0, 50)
+        ? clamp(optionLabel(budgetOptions, form.budgetRange), FieldLimits.budgetRange)
         : undefined,
     description,
   }

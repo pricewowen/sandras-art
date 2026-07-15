@@ -18,7 +18,7 @@ This document lists Azure services required for the Sandra's Art MVP. The archit
 | Tier (dev/staging) | Basic B1 |
 | Tier (production) | Standard S1 (scale up if needed) |
 | Region | Canada Central |
-| Instances | frontend, api-gateway, artwork-service, commission-service, auth-service |
+| Instances | frontend, api-gateway, artwork-service, commission-service, order-service, auth-service |
 
 **Not separate deployables:** file uploads (artwork-service + Blob), commission emails (commission-service notification adapter).
 
@@ -71,6 +71,7 @@ All services require environment variables, stored in Azure Key Vault in product
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` | All backend services |
 | `ARTWORK_DB_NAME` | artwork-service |
 | `COMMISSION_DB_NAME` | commission-service |
+| `ORDER_DB_NAME` | order-service |
 | `AUTH_DB_NAME` | auth-service |
 | `JWT_SECRET` | auth-service (sign), artwork + commission (validate) |
 | `ARTWORK_SERVICE_URL` | api-gateway |

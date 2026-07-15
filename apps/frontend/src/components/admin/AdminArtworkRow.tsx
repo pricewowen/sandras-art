@@ -63,7 +63,7 @@ export default function AdminArtworkRow({ artwork, listing }: AdminArtworkRowPro
         </div>
         {isShop ? (
           <p className="admin-portfolio-row__detail admin-portfolio-row__price">
-            {isSold ? 'Sold' : formatPrice(artwork.price)}
+            {formatPrice(artwork.price)}
           </p>
         ) : (
           <p className="admin-portfolio-row__detail">

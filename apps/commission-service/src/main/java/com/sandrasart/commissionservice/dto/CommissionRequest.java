@@ -2,44 +2,53 @@ package com.sandrasart.commissionservice.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
-// DTO for incoming commission form submission (contact + work details from wireframe)
+// DTO for incoming commission form submission — sizes match commission_requests columns.
 public class CommissionRequest {
 
-    // Contact information
     @NotBlank
+    @Size(max = 50)
     private String firstName;
 
     @NotBlank
+    @Size(max = 50)
     private String lastName;
 
     @Email
     @NotBlank
+    @Size(max = 254)
     private String email;
 
-    @NotBlank
+    @Size(max = 20)
     private String phone;
 
     @NotBlank
+    @Size(max = 100)
     private String city;
 
-    // Work details
     @NotBlank
+    @Size(max = 100)
     private String pieceType;
 
-    @NotBlank
+    @Size(max = 100)
     private String dimensions;
 
+    @Size(max = 2000)
     private String colorPreferences;
 
+    @Size(max = 2000)
     private String stylePreferences;
 
     @NotBlank
+    @Size(max = 100)
     private String timeline;
 
+    @Size(max = 50)
     private String budgetRange;
 
     @NotBlank
+    @Size(max = 2000)
     private String description;
 
     public String getFirstName() { return firstName; }

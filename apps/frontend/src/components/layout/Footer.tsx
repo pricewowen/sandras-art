@@ -5,7 +5,13 @@ import Link from 'next/link'
 import ThemeToggle from '@/components/theme/ThemeToggle'
 import { useAuthModal } from '@/components/auth/AuthModalContext'
 import InstagramIcon from '@/components/ui/InstagramIcon'
-import { contactInfo } from '@/lib/data/contact'
+import {
+  contactInfo,
+  hasContactHours,
+  hasContactInstagram,
+  hasContactLocation,
+  hasContactPhone,
+} from '@/lib/data/contact'
 import { footerExploreLinks, footerLegalLinks } from '@/lib/data/siteNav'
 
 function FooterExploreLink({ href, label }: { href: string; label: string }) {
@@ -28,6 +34,10 @@ function FooterExploreLink({ href, label }: { href: string; label: string }) {
 
 export default function Footer() {
   const year = new Date().getFullYear()
+  const showPhone = hasContactPhone()
+  const showLocation = hasContactLocation()
+  const showHours = hasContactHours()
+  const showInstagram = hasContactInstagram()
 
   return (
     <footer className="site-footer mt-auto">
@@ -72,37 +82,56 @@ export default function Footer() {
                   {contactInfo.email}
                 </a>
               </li>
-              <li>
-                <span className="site-footer__contact-label">Phone</span>
-                <a href={`tel:${contactInfo.phone}`} className="site-footer__link">
-                  {contactInfo.phoneDisplay}
-                </a>
-              </li>
-              <li>
-                <span className="site-footer__contact-label">Location</span>
-                <span className="site-footer__contact-value">{contactInfo.location}</span>
-              </li>
-              <li>
-                <span className="site-footer__contact-label">Hours</span>
-                <span className="site-footer__contact-value">{contactInfo.hours}</span>
-              </li>
+              {showPhone ? (
+                <li>
+                  <span className="site-footer__contact-label">Phone</span>
+                  <a href={`tel:${contactInfo.phone}`} className="site-footer__link">
+                    {contactInfo.phoneDisplay}
+                  </a>
+                </li>
+              ) : null}
+              {showLocation ? (
+                <li>
+                  <span className="site-footer__contact-label">Location</span>
+                  <span className="site-footer__contact-value">{contactInfo.location}</span>
+                </li>
+              ) : null}
+              {showHours ? (
+                <li>
+                  <span className="site-footer__contact-label">Hours</span>
+                  <span className="site-footer__contact-value">{contactInfo.hours}</span>
+                </li>
+              ) : null}
             </ul>
           </div>
 
           <div className="site-footer__column site-footer__connect">
             <h2 className="site-footer__heading">Connect</h2>
-            <p className="site-footer__connect-copy">
-              Follow along on Instagram or start a conversation about a commission.
-            </p>
-            <a
-              href={contactInfo.instagramUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="site-footer__social-link"
-            >
-              <InstagramIcon className="site-footer__social-icon" />
-              <span>{contactInfo.instagramHandle}</span>
-            </a>
+            {showInstagram ? (
+              <>
+                <p className="site-footer__connect-copy">
+                  Follow along on Instagram or start a conversation about a commission.
+                </p>
+                <a
+                  href={contactInfo.instagramUrl!}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="site-footer__social-link"
+                >
+                  <InstagramIcon className="site-footer__social-icon" />
+                  <span>{contactInfo.instagramHandle}</span>
+                </a>
+              </>
+            ) : (
+              <>
+                <p className="site-footer__connect-copy">
+                  Start a conversation about a commission or shop question.
+                </p>
+                <Link href="/contact" className="site-footer__social-link">
+                  Contact the studio
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </div>

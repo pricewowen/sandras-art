@@ -17,13 +17,13 @@ export default function PrivacyPage() {
           description="How this site handles information when you browse or get in touch."
         />
 
-        <div className="rte mt-10 space-y-6 text-base leading-relaxed">
+        <div className="rte">
           <p>
             Sandra Armstrong respects your privacy. This policy explains what information may be
             collected when you use this website and how it is used.
           </p>
 
-          <h2 className="font-display text-3xl">Information we collect</h2>
+          <h2 className="section-header__title font-display">Information we collect</h2>
           <p>
             When you contact the studio by email, phone, or through forms on this site, we receive
             the details you choose to share, such as your name, email address, phone number, and
@@ -35,32 +35,27 @@ export default function PrivacyPage() {
             used to improve the site experience.
           </p>
 
-          <h2 className="font-display text-3xl">How we use your information</h2>
+          <h2 className="section-header__title font-display">How we use your information</h2>
           <p>
             Information is used to respond to inquiries, discuss commissions, schedule studio
             visits, and provide updates related to your project. We do not sell your personal
             information.
           </p>
 
-          <h2 className="font-display text-3xl">Third-party services</h2>
+          <h2 className="section-header__title font-display">Third-party services</h2>
           <p>
             Links to external services, such as Instagram, are governed by those platforms&apos;
             own privacy policies. Please review their terms when you leave this site.
           </p>
 
-          <h2 className="font-display text-3xl">Contact</h2>
+          <h2 className="section-header__title font-display">Contact</h2>
           <p>
             Questions about this policy can be sent to{' '}
-            <a href={`mailto:${contactInfo.email}`} className="underline underline-offset-2">
-              {contactInfo.email}
-            </a>
-            .
+            <a href={`mailto:${contactInfo.email}`}>{contactInfo.email}</a>.
           </p>
 
-          <p className="text-base opacity-80">
-            <Link href="/" className="underline underline-offset-2">
-              Back to home
-            </Link>
+          <p className="rte__footer">
+            <Link href="/">Back to home</Link>
           </p>
         </div>
       </div>

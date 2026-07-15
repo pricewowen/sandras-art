@@ -1,3 +1,5 @@
+import { FieldLimits } from '@/lib/validation/fieldLimits'
+
 export interface CommissionFormData {
   firstName: string
   lastName: string
@@ -94,21 +96,21 @@ export const budgetOptions: { value: string; label: string }[] = [
   { value: 'unsure', label: 'Not sure yet' },
 ]
 
-/** Field max lengths for the commission form UI. */
+/** Field max lengths — mirror DB / API (`FieldLimits`). */
 export const commissionFieldMaxLength = {
-  firstName: 25,
-  lastName: 25,
-  email: 50,
-  phone: 14,
-  city: 25,
-  pieceTypeOther: 100,
-  width: 6,
-  height: 6,
-  diameter: 6,
-  inspiration: 2000,
-  constraints: 2000,
-  description: 2000,
-  attachments: 5,
+  firstName: FieldLimits.name,
+  lastName: FieldLimits.name,
+  email: FieldLimits.email,
+  phone: FieldLimits.phoneDisplay,
+  city: FieldLimits.cityInput,
+  pieceTypeOther: FieldLimits.pieceTypeOther,
+  width: FieldLimits.dimNumber,
+  height: FieldLimits.dimNumber,
+  diameter: FieldLimits.dimNumber,
+  inspiration: FieldLimits.textLong,
+  constraints: FieldLimits.textLong,
+  description: FieldLimits.textLong,
+  attachments: FieldLimits.attachments,
 } as const
 
 export const commissionAttachmentAccept = '.png,.jpg,.jpeg,image/png,image/jpeg'
@@ -217,12 +219,21 @@ function validateCommissionField(
   switch (field) {
     case 'firstName':
       if (!value.trim()) return 'First name is required.'
+      if (value.trim().length > FieldLimits.name) {
+        return `First name must be ${FieldLimits.name} characters or fewer.`
+      }
       return undefined
     case 'lastName':
       if (!value.trim()) return 'Last name is required.'
+      if (value.trim().length > FieldLimits.name) {
+        return `Last name must be ${FieldLimits.name} characters or fewer.`
+      }
       return undefined
     case 'email':
       if (!value.trim()) return 'Email is required.'
+      if (value.trim().length > FieldLimits.email) {
+        return `Email must be ${FieldLimits.email} characters or fewer.`
+      }
       if (!emailPattern.test(value.trim())) return 'Enter a valid email address.'
       return undefined
     case 'phone':
@@ -233,6 +244,9 @@ function validateCommissionField(
       return undefined
     case 'city':
       if (!value.trim()) return 'City is required.'
+      if (value.trim().length > FieldLimits.cityInput) {
+        return `City must be ${FieldLimits.cityInput} characters or fewer.`
+      }
       return undefined
     case 'province':
       if (!value.trim()) return 'Province is required.'
@@ -243,6 +257,9 @@ function validateCommissionField(
     case 'pieceTypeOther':
       if (data?.pieceType === 'other' && !value.trim()) {
         return 'Describe the type of piece.'
+      }
+      if (value.trim().length > FieldLimits.pieceTypeOther) {
+        return `Keep this under ${FieldLimits.pieceTypeOther} characters.`
       }
       return undefined
     case 'environment':
@@ -278,9 +295,18 @@ function validateCommissionField(
         if (value < todayDateInputValue()) return 'Choose a future date.'
       }
       return undefined
+    case 'inspiration':
+    case 'constraints':
+      if (value.trim().length > FieldLimits.textLong) {
+        return `Keep this under ${FieldLimits.textLong} characters.`
+      }
+      return undefined
     case 'description':
       if (!value.trim()) return 'Project description is required.'
       if (value.trim().length < 20) return 'Please provide at least 20 characters.'
+      if (value.trim().length > FieldLimits.textLong) {
+        return `Description must be ${FieldLimits.textLong} characters or fewer.`
+      }
       return undefined
     default:
       return undefined

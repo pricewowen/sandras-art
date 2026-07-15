@@ -33,6 +33,11 @@ function InstagramPostMedia({ post }: { post: (typeof instagramPosts)[number] })
 }
 
 export default function InstagramFeed({ band }: { band: HomeBand }) {
+  // Empty array = hide section. Curated posts are an intentional exception (see instagramPosts.ts).
+  if (instagramPosts.length === 0) {
+    return null
+  }
+
   return (
     <section {...homeSectionAttrs(band)}>
       <div className="container-page">

@@ -17,7 +17,7 @@ public class ArtworkImage {
     private Long artworkId;
 
     // Azure Blob Storage URL for the image
-    @Column(name = "image_url", nullable = false, length = 500)
+    @Column(name = "image_url", nullable = false, length = 1024)
     private String imageUrl;
 
     @Column(name = "date_created", updatable = false)

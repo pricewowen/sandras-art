@@ -26,8 +26,6 @@ interface BrowseFiltersSidebarProps {
   dateBounds?: { min?: string; max?: string }
   onChange: (next: BrowseFilters) => void
   onClear: () => void
-  /** Optional label tweaks (e.g. admin vs customer aria). */
-  variant?: 'customer' | 'admin'
 }
 
 function toggleValue<T extends string>(values: T[], value: T): T[] {
@@ -59,7 +57,6 @@ export default function BrowseFiltersSidebar({
   dateBounds,
   onChange,
   onClear,
-  variant = 'customer',
 }: BrowseFiltersSidebarProps) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [rangeMin, setRangeMin] = useState(filters.minPrice ?? BROWSE_PRICE_FLOOR)
@@ -453,7 +450,7 @@ export default function BrowseFiltersSidebar({
 
   return (
     <aside
-      className={`browse-sidebar${variant === 'admin' ? ' browse-sidebar--admin' : ''}`}
+      className="browse-sidebar"
       aria-label={`${isShop ? 'Shop' : 'Portfolio'} filters`}
     >
       <button

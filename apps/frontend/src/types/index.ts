@@ -49,14 +49,31 @@ export interface Commission {
   dateUpdated?: string
 }
 
+/** Shop purchase of a catalog piece (order-service). */
+export interface ShopOrder {
+  id: number
+  firstName: string
+  lastName: string
+  email: string
+  phone?: string
+  city?: string
+  shippingAddress?: string
+  artworkId: number
+  artworkTitle: string
+  totalAmount: number
+  status: string
+  dateCreated?: string
+  dateUpdated?: string
+}
+
 export interface CommissionRequest {
   firstName: string
   lastName: string
   email: string
-  phone: string
+  phone?: string
   city: string
   pieceType: string
-  dimensions: string
+  dimensions?: string
   colorPreferences?: string
   stylePreferences?: string
   timeline: string

@@ -35,6 +35,9 @@ export default function ArtworkCard({ artwork, detailPath }: ArtworkCardProps) {
               sizes="(min-width: 1100px) 28vw, (min-width: 769px) 40vw, 50vw"
             />
           </div>
+          {isSold ? (
+            <span className="grid-product__tag grid-product__tag--sold-out">Sold out</span>
+          ) : null}
           <MediaHoverExplore label={hoverLabel} />
         </div>
         {isShopListing ? (
@@ -46,7 +49,6 @@ export default function ArtworkCard({ artwork, detailPath }: ArtworkCardProps) {
             dimensions={artwork.dimensions}
             category={artwork.category}
             priceLabel={formatPrice(artwork.price)}
-            sold={isSold}
           />
         ) : (
           <ArtworkListingMeta

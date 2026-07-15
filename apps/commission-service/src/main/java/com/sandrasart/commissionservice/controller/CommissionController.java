@@ -40,7 +40,7 @@ public class CommissionController {
         return ApiResponse.ok(commissionService.getAll());
     }
 
-    // Protected endpoint — fetch single commission; transitions New -> In review on first open (JWT required)
+    // Protected endpoint — fetch single commission; transitions New -> In Progress on first open (JWT required)
     @GetMapping("/{id}")
     public ApiResponse<Commission> getById(@PathVariable Long id) {
         return ApiResponse.ok(commissionService.getById(id));
@@ -54,7 +54,7 @@ public class CommissionController {
         return ApiResponse.ok(commissionService.reply(id, req), "Reply sent to customer.");
     }
 
-    // Protected endpoint — Accept -> Accepted or Reject -> Expired (JWT required)
+    // Protected endpoint — Accept -> Accepted or Reject -> Closed (JWT required)
     @PatchMapping("/{id}/status")
     public ApiResponse<Commission> updateStatus(
             @PathVariable Long id,

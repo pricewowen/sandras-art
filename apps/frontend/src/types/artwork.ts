@@ -18,5 +18,3 @@ export interface Artwork {
   description: string
   listedAt: string
 }
-
-export type PortfolioFilter = 'All' | ArtworkCategory

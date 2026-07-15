@@ -53,7 +53,13 @@ export default function AdminCommissionsPage() {
 
     return (
         <div>
-            <h1 className="admin-page-title">Commission Requests</h1>
+            <header className="page-intro">
+                <p className="subheading">Studio desk</p>
+                <h1 className="page-intro__title font-display">Commission requests</h1>
+                <p className="page-intro__lede">
+                    Review inquiries and open a request to follow up.
+                </p>
+            </header>
 
             {error ? (
                 <div className="admin-error-block" role="alert">

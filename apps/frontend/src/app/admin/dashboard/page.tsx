@@ -5,15 +5,20 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 
 import { Button } from '@/components/ui/Button'
-import { getArtworks, getCommissions } from '@/lib/api'
+import { getArtworks, getCommissions, getOrders } from '@/lib/api'
 import { clearJwtToken, getJwtToken } from '@/lib/auth'
 import {
   commissionStatusBadgeClass,
-  commissionStatusKind,
   commissionStatusLabel,
   isActiveCommissionStatus,
 } from '@/lib/commissionStatus'
-import type { Commission } from '@/types'
+import { formatPrice } from '@/lib/formatPrice'
+import {
+  isOpenOrderStatus,
+  orderStatusBadgeClass,
+  orderStatusLabel,
+} from '@/lib/orderStatus'
+import type { Commission, ShopOrder } from '@/types'
 
 const LIST_LIMIT = 3
 
@@ -42,7 +47,7 @@ function formatRequestDate(value?: string): string {
   })
 }
 
-function sortByNewest(a: Commission, b: Commission): number {
+function sortByNewest(a: { dateCreated?: string }, b: { dateCreated?: string }): number {
   const aTime = a.dateCreated ? new Date(a.dateCreated).getTime() : 0
   const bTime = b.dateCreated ? new Date(b.dateCreated).getTime() : 0
   return bTime - aTime
@@ -83,6 +88,48 @@ function CommissionRow({ commission }: { commission: Commission }) {
           </span>
           <span className="admin-dash-request__time">
             {formatRequestDate(commission.dateCreated)}
+          </span>
+        </div>
+      </Link>
+    </li>
+  )
+}
+
+function OrderRow({ order }: { order: ShopOrder }) {
+  const status = order.status?.trim() || 'Pending'
+  const piece = order.artworkTitle?.trim() || 'Shop piece'
+  const details = [order.city, formatPrice(Number(order.totalAmount))]
+    .map((value) => value?.trim())
+    .filter((value): value is string => Boolean(value))
+  const name = `${order.firstName} ${order.lastName}`.trim() || 'Customer'
+
+  return (
+    <li>
+      <Link
+        href={`/admin/orders/${order.id}`}
+        className="admin-dash-request"
+        aria-label={`View order from ${name}, ${orderStatusLabel(status)}`}
+      >
+        <div className="admin-dash-request__content">
+          <p className="admin-dash-request__name">{name}</p>
+          <p className="admin-dash-request__meta">
+            <span className="admin-dash-request__piece">{piece}</span>
+            {details.map((detail) => (
+              <span key={detail} className="admin-dash-request__detail">
+                <span className="admin-dash-request__sep" aria-hidden>
+                  ·
+                </span>
+                {detail}
+              </span>
+            ))}
+          </p>
+        </div>
+        <div className="admin-dash-request__aside">
+          <span className={orderStatusBadgeClass(status)}>
+            {orderStatusLabel(status)}
+          </span>
+          <span className="admin-dash-request__time">
+            {formatRequestDate(order.dateCreated)}
           </span>
         </div>
       </Link>
@@ -149,6 +196,7 @@ export default function AdminDashboardPage() {
   const [shopCount, setShopCount] = useState(0)
   const [portfolioCount, setPortfolioCount] = useState(0)
   const [commissions, setCommissions] = useState<Commission[]>([])
+  const [orders, setOrders] = useState<ShopOrder[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [retryCount, setRetryCount] = useState(0)
@@ -161,15 +209,17 @@ export default function AdminDashboardPage() {
     setError(null)
 
     try {
-      const [shopRes, portfolioRes, commissionsRes] = await Promise.all([
+      const [shopRes, portfolioRes, commissionsRes, ordersRes] = await Promise.all([
         getArtworks('All', 0, 1, 'shop'),
         getArtworks('All', 0, 1, 'portfolio'),
         getCommissions(token),
+        getOrders(token),
       ])
 
       setShopCount(shopRes.data.totalItems)
       setPortfolioCount(portfolioRes.data.totalItems)
       setCommissions(commissionsRes.data ?? [])
+      setOrders(ordersRes.data ?? [])
     } catch (err) {
       if (err instanceof Error && err.message === 'Unauthorized') {
         clearJwtToken()
@@ -180,6 +230,7 @@ export default function AdminDashboardPage() {
       setShopCount(0)
       setPortfolioCount(0)
       setCommissions([])
+      setOrders([])
     } finally {
       setLoading(false)
     }
@@ -194,9 +245,9 @@ export default function AdminDashboardPage() {
     [commissions],
   )
 
-  const acceptedCount = useMemo(
-    () => commissions.filter((item) => commissionStatusKind(item.status) === 'accepted').length,
-    [commissions],
+  const openOrderCount = useMemo(
+    () => orders.filter((item) => isOpenOrderStatus(item.status)).length,
+    [orders],
   )
 
   const recentRequests = useMemo(() => {
@@ -204,11 +255,8 @@ export default function AdminDashboardPage() {
   }, [commissions])
 
   const recentOrders = useMemo(() => {
-    return commissions
-      .filter((item) => commissionStatusKind(item.status) === 'accepted')
-      .sort(sortByNewest)
-      .slice(0, LIST_LIMIT)
-  }, [commissions])
+    return [...orders].sort(sortByNewest).slice(0, LIST_LIMIT)
+  }, [orders])
 
   const requestsFoot = useMemo(() => {
     const total = commissions.length
@@ -236,21 +284,21 @@ export default function AdminDashboardPage() {
   }, [commissions.length, recentRequests.length])
 
   const ordersFoot = useMemo(() => {
-    const total = acceptedCount
+    const total = orders.length
     const shown = recentOrders.length
     const more = Math.max(0, total - shown)
 
     if (total === 0) {
       return {
-        title: 'No open orders',
-        meta: 'Accepted commissions will appear here.',
+        title: 'No shop orders yet',
+        meta: 'Purchases from the shop will appear here.',
       }
     }
 
     if (more === 0) {
       return {
-        title: 'All open orders shown',
-        meta: 'Nothing else is in progress right now.',
+        title: 'All recent orders shown',
+        meta: 'Open the full list for older purchases.',
       }
     }
 
@@ -258,7 +306,7 @@ export default function AdminDashboardPage() {
       title: more === 1 ? '1 more order not shown' : `${more} more orders not shown`,
       meta: 'Open the full list to manage the rest.',
     }
-  }, [acceptedCount, recentOrders.length])
+  }, [orders.length, recentOrders.length])
 
   const focusLine = useMemo(() => {
     if (pendingCount === 0) return 'No commission requests waiting right now.'
@@ -288,11 +336,11 @@ export default function AdminDashboardPage() {
         id: 'open-orders',
         label: 'Finish open orders',
         detail:
-          acceptedCount > 0
-            ? `${acceptedCount} accepted ${acceptedCount === 1 ? 'commission is' : 'commissions are'} still in progress`
+          openOrderCount > 0
+            ? `${openOrderCount} shop ${openOrderCount === 1 ? 'order needs' : 'orders need'} fulfillment`
             : 'No open orders right now',
         href: '/admin/orders',
-        done: acceptedCount === 0,
+        done: openOrderCount === 0,
       },
       {
         id: 'shop-listings',
@@ -306,7 +354,7 @@ export default function AdminDashboardPage() {
       },
     ]
     return steps
-  }, [pendingCount, acceptedCount, shopCount])
+  }, [pendingCount, openOrderCount, shopCount])
 
   return (
     <div className="admin-dash">
@@ -389,7 +437,7 @@ export default function AdminDashboardPage() {
               <div>
                 <h2 className="admin-dash-card__title font-display">Recent orders</h2>
                 <p className="admin-dash-card__lede">
-                  Latest accepted commissions in progress.
+                  Latest purchases from the shop.
                 </p>
               </div>
             </div>
@@ -403,7 +451,7 @@ export default function AdminDashboardPage() {
             ) : (
               <ul className="admin-dash-requests">
                 {recentOrders.map((order) => (
-                  <CommissionRow key={order.id} commission={order} />
+                  <OrderRow key={order.id} order={order} />
                 ))}
               </ul>
             )}
@@ -435,7 +483,7 @@ export default function AdminDashboardPage() {
               <div className="admin-dash-metrics">
                 <Link href="/admin/orders" className="admin-dash-metric">
                   <p className="admin-dash-metric__label">Open orders</p>
-                  <p className="admin-dash-metric__value font-display">{acceptedCount}</p>
+                  <p className="admin-dash-metric__value font-display">{openOrderCount}</p>
                 </Link>
                 <Link href="/admin/commissions" className="admin-dash-metric">
                   <p className="admin-dash-metric__label">Open requests</p>

@@ -14,28 +14,17 @@ import {
   type BrowseFilters,
   type CatalogMode,
 } from '@/lib/browse/browseQuery'
+import {
+  CATALOG_PAGE_SIZE as PAGE_SIZE,
+  hrefWithPage,
+  pageFromSearchParams,
+} from '@/lib/browse/catalogPagination'
 import { collectCreatedDateBounds, filterArtworks } from '@/lib/browse/matchArtwork'
 import { loadListingCatalog } from '@/lib/search/catalog'
 import type { Artwork } from '@/types/artwork'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-
-const PAGE_SIZE = 15
-
-function pageFromSearchParams(params: URLSearchParams): number {
-  const raw = Number(params.get('page'))
-  if (!Number.isFinite(raw) || raw < 1) return 1
-  return Math.floor(raw)
-}
-
-function hrefWithPage(pathname: string, filters: BrowseFilters, mode: CatalogMode, page: number) {
-  const filterQuery = browseQueryStringFromFilters(filters, mode)
-  const params = new URLSearchParams(filterQuery.startsWith('?') ? filterQuery.slice(1) : filterQuery)
-  if (page > 1) params.set('page', String(page))
-  const query = params.toString()
-  return `${pathname}${query ? `?${query}` : ''}`
-}
 
 interface CatalogGalleryProps {
   mode: CatalogMode

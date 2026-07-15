@@ -110,7 +110,7 @@ Token expiry: 24 hours. Secrets stored in Azure Key Vault.
 | GET | `/commissions` | Protected (Admin) | Get all commission requests | Implemented |
 | GET | `/commissions/:id` | Protected (Admin) | Get single commission detail | Implemented |
 | POST | `/commissions/:id/reply` | Protected (Admin) | Persist admin reply and notify customer | Implemented |
-| PATCH | `/commissions/:id/status` | Protected (Admin) | Accept → `Accepted` or Reject → `Expired` | Implemented |
+| PATCH | `/commissions/:id/status` | Protected (Admin) | Accept → `Accepted` or Reject → `Closed` | Implemented |
 | POST | `/commissions/:id/payment` | Public | Initiate Helcim deposit after admin accepts — **planned S4** (PROJ-328) | Planned |
 
 ---
@@ -217,7 +217,7 @@ Physical columns use **`snake_case`** in each service's Flyway scripts. JSON API
 | `timeline` | VARCHAR(100) | Not null |
 | `budget_range` | VARCHAR(50) | Optional |
 | `description` | TEXT | Not null |
-| `status` | VARCHAR(20) | Default `New` — allowed: `New`, `In review`, `Accepted`, `Expired` |
+| `status` | VARCHAR(20) | Default `New` — allowed: `New`, `In Progress`, `Accepted`, `Closed` |
 | `admin_reply` | TEXT | Optional — admin response text |
 | `date_created` | TIMESTAMP | Not null |
 | `date_updated` | TIMESTAMP | Not null |

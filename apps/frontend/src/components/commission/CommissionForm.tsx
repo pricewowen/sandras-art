@@ -183,7 +183,7 @@ function CommissionStepFields({
               onChange={change('phone')}
               {...errProps('phone')}
               autoComplete={sizing ? 'off' : 'tel'}
-              placeholder="(403) 555-1234"
+              placeholder="Optional"
               maxLength={commissionFieldMaxLength.phone}
               hint="Optional. If included, this will be used instead."
               {...fieldProps}

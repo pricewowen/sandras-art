@@ -1,3 +1,5 @@
+import Link from 'next/link'
+
 type CommissionDetailPageProps = {
   params: Promise<{ id: string }>
 }
@@ -7,18 +9,17 @@ export default async function CommissionDetailPage({ params }: CommissionDetailP
 
   return (
     <div>
-      <h1 className="admin-page-title">Commission #{id}</h1>
-
-      <div>
-        <p className="admin-empty">
-          This is a placeholder detail view for Sprint 3.
+      <Link href="/admin/commissions" className="admin-stub-back">
+        Back to Commission Requests
+      </Link>
+      <header className="page-intro">
+        <p className="subheading">Studio desk</p>
+        <h1 className="page-intro__title font-display">Commission #{id}</h1>
+        <p className="page-intro__lede">
+          This is a placeholder detail view. Full client info, brief, and status tools land in a
+          later sprint.
         </p>
-
-        <p className="admin-empty">
-          In Sprint 3, this page will show full commission details, including client
-          info, artwork description, size, budget, and status updates.
-        </p>
-      </div>
+      </header>
     </div>
   )
 }

@@ -82,12 +82,18 @@ public class ArtworkService {
         Artwork artwork = new Artwork();
         artwork.setTitle(request.getTitle());
         artwork.setCategory(request.getType());
-        artwork.setDimensions(request.getWidth() + " x " + request.getHeight());
+        artwork.setDimensions(formatDimensions(request.getWidth(), request.getHeight()));
         artwork.setStyle(request.getStyle());
         artwork.setStatus(request.getStatus() != null ? request.getStatus() : "Available");
         artwork.setMedium(request.getMedium());
         artwork.setDescription(request.getDescription());
         artwork.setPrice(request.getPrice());
+        if (request.getListingType() != null && !request.getListingType().isBlank()) {
+            artwork.setListingType(request.getListingType().trim());
+        }
+        if (request.getShopStatus() != null && !request.getShopStatus().isBlank()) {
+            artwork.setShopStatus(request.getShopStatus().trim());
+        }
 
         Artwork saved = artworkRepository.save(artwork);
 
@@ -127,12 +133,18 @@ public class ArtworkService {
         Artwork artwork = existingOpt.get();
         artwork.setTitle(request.getTitle());
         artwork.setCategory(request.getType());
-        artwork.setDimensions(request.getWidth() + " x " + request.getHeight());
+        artwork.setDimensions(formatDimensions(request.getWidth(), request.getHeight()));
         artwork.setStyle(request.getStyle());
         artwork.setStatus(request.getStatus() != null ? request.getStatus() : artwork.getStatus());
         artwork.setMedium(request.getMedium());
         artwork.setDescription(request.getDescription());
         artwork.setPrice(request.getPrice());
+        if (request.getListingType() != null && !request.getListingType().isBlank()) {
+            artwork.setListingType(request.getListingType().trim());
+        }
+        if (request.getShopStatus() != null && !request.getShopStatus().isBlank()) {
+            artwork.setShopStatus(request.getShopStatus().trim());
+        }
         artwork.setDateUpdated(java.time.LocalDateTime.now());
 
         Artwork saved = artworkRepository.save(artwork);
@@ -179,5 +191,13 @@ public class ArtworkService {
         return true;
     }
 
+    /** Combine width/height into DB `dimensions` VARCHAR(100). */
+    private static String formatDimensions(String width, String height) {
+        String w = width == null ? "" : width.trim();
+        String h = height == null ? "" : height.trim();
+        String dims = (w.isEmpty() && h.isEmpty()) ? null : (w + " x " + h).trim();
+        if (dims == null) return null;
+        return dims.length() <= 100 ? dims : dims.substring(0, 100);
+    }
 
 }

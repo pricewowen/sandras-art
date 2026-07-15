@@ -1,3 +1,5 @@
+import { FieldLimits } from '@/lib/validation/fieldLimits'
+
 export interface SignInFormData {
   email: string
   password: string
@@ -13,12 +15,20 @@ function validateSignInField(
 ): string | undefined {
   if (field === 'email') {
     if (!value.trim()) return 'Email is required.'
+    if (value.trim().length > FieldLimits.email) {
+      return `Email must be ${FieldLimits.email} characters or fewer.`
+    }
     if (!emailPattern.test(value.trim())) return 'Enter a valid email address.'
     return undefined
   }
 
   if (!value) return 'Password is required.'
-  if (value.length < 8) return 'Password must be at least 8 characters.'
+  if (value.length < FieldLimits.passwordMin) {
+    return `Password must be at least ${FieldLimits.passwordMin} characters.`
+  }
+  if (value.length > FieldLimits.passwordMax) {
+    return `Password must be ${FieldLimits.passwordMax} characters or fewer.`
+  }
   return undefined
 }
 
@@ -37,3 +47,8 @@ export function validateSignInForm(data: SignInFormData): SignInFormErrors {
 export function hasSignInErrors(errors: SignInFormErrors): boolean {
   return Object.keys(errors).length > 0
 }
+
+export const signInFieldMaxLength = {
+  email: FieldLimits.email,
+  password: FieldLimits.passwordMax,
+} as const

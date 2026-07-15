@@ -24,7 +24,7 @@ const personSchema = {
     'Sustainable woodworking',
     'Calgary art commissions',
   ],
-  sameAs: [contactInfo.instagramUrl],
+  ...(contactInfo.instagramUrl ? { sameAs: [contactInfo.instagramUrl] } : {}),
 }
 
 export default function AboutPersonSchema() {

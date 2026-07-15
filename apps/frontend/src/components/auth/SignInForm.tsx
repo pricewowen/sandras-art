@@ -8,6 +8,7 @@ import {
   type SignInFormData,
   type SignInFormErrors,
   hasSignInErrors,
+  signInFieldMaxLength,
   validateSignInForm,
 } from '@/lib/validation/signIn'
 import { login } from '@/lib/api'
@@ -114,6 +115,7 @@ function SignInFields({
         autoComplete={isSizer ? 'off' : 'email'}
         inputMode="email"
         placeholder="you@example.com"
+        maxLength={signInFieldMaxLength.email}
         readOnly={isSizer}
         tabIndex={isSizer ? -1 : undefined}
       />
@@ -128,6 +130,7 @@ function SignInFields({
         error={errors.password}
         autoComplete={isSizer ? 'off' : 'current-password'}
         placeholder="Enter your password"
+        maxLength={signInFieldMaxLength.password}
         readOnly={isSizer}
         tabIndex={isSizer ? -1 : undefined}
       />

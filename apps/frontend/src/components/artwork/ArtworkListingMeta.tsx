@@ -5,7 +5,6 @@ interface ArtworkListingMetaProps {
   medium?: string
   dimensions?: string
   priceLabel?: string
-  sold?: boolean
   /** Portfolio: full created date, e.g. March 15, 2024 */
   dateLabel?: string
   category?: string
@@ -18,7 +17,6 @@ export default function ArtworkListingMeta({
   medium,
   dimensions,
   priceLabel,
-  sold = false,
   dateLabel,
   category,
   listing,
@@ -32,9 +30,9 @@ export default function ArtworkListingMeta({
   if (listing === 'shop') {
     return (
       <div className={rootClass}>
-        {priceLabel || sold ? (
-          <p className="artwork-listing-meta__price artwork-listing-meta__price--hero">
-            {sold ? 'Sold' : priceLabel}
+        {priceLabel ? (
+          <p className="artwork-listing-meta__price artwork-listing-meta__price--hero artwork-listing-meta__price--available">
+            {priceLabel}
           </p>
         ) : null}
 

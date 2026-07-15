@@ -5,6 +5,7 @@ import type {
   PagedResponse,
   Artwork,
   ArtworkListing,
+  ShopOrder,
   ShopStatus,
 } from '@/types'
 import type { UserRole } from '@/lib/auth'
@@ -122,5 +123,35 @@ export async function getCommissions(
   })
   if (res.status === 401 || res.status === 403) throw new Error('Unauthorized')
   if (!res.ok) throw new Error('Failed to fetch commissions')
+  return res.json()
+}
+
+export async function getOrders(
+  token: string
+): Promise<ApiResponse<ShopOrder[]>> {
+  const res = await apiFetch(`${BASE}/orders`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: 'no-store',
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  if (res.status === 401 || res.status === 403) throw new Error('Unauthorized')
+  if (!res.ok) throw new Error('Failed to fetch orders')
+  return res.json()
+}
+
+export async function getOrderById(
+  token: string,
+  id: string | number
+): Promise<ApiResponse<ShopOrder>> {
+  const res = await apiFetch(`${BASE}/orders/${id}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: 'no-store',
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  if (res.status === 401 || res.status === 403) throw new Error('Unauthorized')
+  if (res.status === 404) throw new Error('Not found')
+  if (!res.ok) throw new Error('Failed to fetch order')
   return res.json()
 }
