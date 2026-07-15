@@ -21,7 +21,7 @@ import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-const PAGE_SIZE = 9
+const PAGE_SIZE = 15
 
 function pageFromSearchParams(params: URLSearchParams): number {
   const raw = Number(params.get('page'))

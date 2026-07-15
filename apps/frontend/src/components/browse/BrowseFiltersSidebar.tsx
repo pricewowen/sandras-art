@@ -453,7 +453,7 @@ export default function BrowseFiltersSidebar({
 
   return (
     <aside
-      className="browse-sidebar"
+      className={`browse-sidebar${variant === 'admin' ? ' browse-sidebar--admin' : ''}`}
       aria-label={`${isShop ? 'Shop' : 'Portfolio'} filters`}
     >
       <button

@@ -1,9 +1,8 @@
 'use client'
 
-import AdminArtworkCard from '@/components/admin/AdminArtworkCard'
+import AdminArtworkRow from '@/components/admin/AdminArtworkRow'
 import BrowseFiltersSidebar from '@/components/browse/BrowseFiltersSidebar'
 import CatalogPagination from '@/components/browse/CatalogPagination'
-import ScrollReveal from '@/components/ui/ScrollReveal'
 import {
   browseQueriesEqual,
   browseQueryStringFromFilters,
@@ -20,7 +19,13 @@ import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-const PAGE_SIZE = 9
+const PAGE_SIZE = 15
+
+function listedTime(value?: string): number {
+  if (!value) return 0
+  const date = new Date(value.includes('T') ? value : `${value}T12:00:00`)
+  return Number.isFinite(date.getTime()) ? date.getTime() : 0
+}
 
 function pageFromSearchParams(params: URLSearchParams): number {
   const raw = Number(params.get('page'))
@@ -42,8 +47,9 @@ type AdminCatalogGalleryProps = {
 
 export default function AdminCatalogGallery({ listing }: AdminCatalogGalleryProps) {
   const mode: CatalogMode = listing === 'shop' ? 'shop' : 'portfolio'
-  const label = listing === 'shop' ? 'shop' : 'portfolio'
-  const addLabel = listing === 'shop' ? 'Add Listing' : 'Add Work'
+  const isShop = listing === 'shop'
+  const nounPlural = isShop ? 'listings' : 'works'
+  const addLabel = isShop ? 'Add Listing' : 'Add Work'
   const addHref = `/admin/artworks/new?listing=${listing}`
 
   const router = useRouter()
@@ -108,7 +114,7 @@ export default function AdminCatalogGallery({ listing }: AdminCatalogGalleryProp
       } catch {
         if (!cancelled) {
           setCatalog([])
-          setError(`We couldn't load ${label} right now. Please try again.`)
+          setError(`We couldn't load ${nounPlural} right now. Please try again.`)
         }
       } finally {
         if (!cancelled) setLoading(false)
@@ -119,9 +125,16 @@ export default function AdminCatalogGallery({ listing }: AdminCatalogGalleryProp
     return () => {
       cancelled = true
     }
-  }, [label, listing, retryCount])
+  }, [listing, nounPlural, retryCount])
 
-  const filtered = useMemo(() => filterArtworks(catalog, filters, mode), [catalog, filters, mode])
+  const filtered = useMemo(() => {
+    const matched = filterArtworks(catalog, filters, mode)
+    const newestFirst = filters.sort !== 'oldest'
+    return [...matched].sort((a, b) => {
+      const delta = listedTime(a.listedAt) - listedTime(b.listedAt)
+      return newestFirst ? -delta : delta
+    })
+  }, [catalog, filters, mode])
   const dateBounds = useMemo(() => collectCreatedDateBounds(catalog), [catalog])
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const page = Math.min(requestedPage, totalPages)
@@ -160,105 +173,95 @@ export default function AdminCatalogGallery({ listing }: AdminCatalogGalleryProp
     }
   }, [loading, page, pageStart])
 
-  return (
-    <div className="admin-catalog">
-      {loading ? (
-        <div className="browse-layout">
-          <div className="browse-sidebar" aria-hidden>
-            <div className="skeleton h-64 w-full rounded-md" />
-          </div>
-          <ul className="product-grid browse-grid-wrap">
-            {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((key) => (
-              <li key={key}>
-                <div className="card-border overflow-hidden">
-                  <div className="skeleton aspect-square" />
-                  <div className="space-y-2 p-4">
-                    <div className="skeleton h-5 w-2/3 rounded-md" />
-                    <div className="skeleton h-4 w-1/3 rounded-md" />
+  if (loading) {
+    return (
+      <div className="browse-layout admin-catalog">
+        <div className="browse-sidebar" aria-hidden>
+          <div className="skeleton h-64 w-full rounded-md" />
+        </div>
+        <div className="browse-results">
+          <ul className="admin-portfolio-list" aria-hidden>
+            {[1, 2, 3, 4, 5].map((key) => (
+              <li key={key} className="admin-portfolio-row admin-portfolio-row--skel">
+                <div className="skeleton admin-portfolio-row__thumb" />
+                <div className="admin-portfolio-row__meta">
+                  <div>
+                    <div className="skeleton admin-dash-skel admin-dash-skel--line" />
+                    <div className="skeleton admin-dash-skel admin-dash-skel--line-sm" />
                   </div>
                 </div>
               </li>
             ))}
           </ul>
         </div>
-      ) : error ? (
-        <div className="browse-empty" role="alert">
-          <p className="browse-empty__lede">{error}</p>
-          <div className="browse-empty__actions">
-            <button
-              type="button"
-              className="browse-empty__action"
-              onClick={() => setRetryCount((count) => count + 1)}
-            >
-              Try again
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="browse-layout">
-          <BrowseFiltersSidebar
-            mode={mode}
-            variant="admin"
-            filters={filters}
-            resultCount={filtered.length}
-            dateBounds={dateBounds}
-            onChange={commitFilters}
-            onClear={() => commitFilters(emptyBrowseFilters())}
-          />
+      </div>
+    )
+  }
 
-          <div className="browse-results" ref={resultsTopRef}>
-            {filters.queries.length > 0 ? (
-              <p className="browse-results__query">
-                Results for {filters.queries.map((query) => `"${query}"`).join(', ')}
-              </p>
-            ) : null}
+  if (error) {
+    return (
+      <div className="admin-error-block" role="alert">
+        <p className="admin-notice">{error}</p>
+        <button
+          type="button"
+          className="browse-empty__action"
+          onClick={() => setRetryCount((count) => count + 1)}
+        >
+          Try again
+        </button>
+      </div>
+    )
+  }
 
-            {filtered.length === 0 ? (
-              <div className="browse-empty">
-                <p className="browse-empty__title">No {label} match these filters</p>
-                <p className="browse-empty__lede">
-                  Try clearing a filter, or {listing === 'shop' ? 'add a new listing' : 'add a new work'}.
-                </p>
-                <div className="browse-empty__actions">
-                  {filtersHaveActive(filters, mode) ? (
-                    <button
-                      type="button"
-                      className="browse-empty__action"
-                      onClick={() => commitFilters(emptyBrowseFilters())}
-                    >
-                      Clear filters
-                    </button>
-                  ) : null}
-                  <Link href={addHref} className="browse-empty__action">
-                    {addLabel}
-                  </Link>
-                </div>
-              </div>
+  return (
+    <div className="browse-layout admin-catalog">
+      <BrowseFiltersSidebar
+        mode={mode}
+        filters={filters}
+        resultCount={filtered.length}
+        dateBounds={dateBounds}
+        onChange={commitFilters}
+        onClear={() => commitFilters(emptyBrowseFilters())}
+        variant="admin"
+      />
+
+      <div className="browse-results" ref={resultsTopRef}>
+        {filtered.length === 0 ? (
+          <div className="admin-dash-empty">
+            <p className="admin-dash-empty__text">No {nounPlural} match these filters.</p>
+            {filtersHaveActive(filters, mode) ? (
+              <button
+                type="button"
+                className="browse-empty__action"
+                onClick={() => commitFilters(emptyBrowseFilters())}
+              >
+                Clear filters
+              </button>
             ) : (
-              <>
-                <p className="browse-results__range">
-                  Showing {pageStart + 1} to {Math.min(pageStart + PAGE_SIZE, filtered.length)} of{' '}
-                  {filtered.length}
-                </p>
-
-                <div className="browse-grid-wrap">
-                  <ul className="product-grid">
-                    {visibleArtworks.map((artwork, index) => (
-                      <li key={artwork.id}>
-                        <ScrollReveal variant="fade-up" delay={Math.min(index % 3, 2) * 80} once>
-                          <AdminArtworkCard artwork={artwork} listing={listing} />
-                        </ScrollReveal>
-                      </li>
-                    ))}
-                  </ul>
-
-                  <CatalogPagination page={page} totalPages={totalPages} onPageChange={goToPage} />
-                </div>
-              </>
+              <Link href={addHref} className="browse-empty__action">
+                {addLabel}
+              </Link>
             )}
           </div>
-        </div>
-      )}
+        ) : (
+          <>
+            <p className="admin-catalog__range">
+              Showing {pageStart + 1} to {Math.min(pageStart + PAGE_SIZE, filtered.length)} of{' '}
+              {filtered.length}
+            </p>
+
+            <ul className="admin-portfolio-list">
+              {visibleArtworks.map((artwork) => (
+                <li key={artwork.id}>
+                  <AdminArtworkRow artwork={artwork} listing={listing} />
+                </li>
+              ))}
+            </ul>
+
+            <CatalogPagination page={page} totalPages={totalPages} onPageChange={goToPage} />
+          </>
+        )}
+      </div>
     </div>
   )
 }

@@ -9,15 +9,15 @@ export default function AdminPortfolioPage() {
     <div className="admin-browse-page">
       <ScrollReveal variant="fade-up">
         <header className="page-intro admin-browse-page__intro">
-          <p className="subheading">Studio archive</p>
+          <p className="subheading">Studio desk</p>
           <div className="admin-browse-page__title-row">
-            <h1 className="page-intro__title font-display">Portfolio</h1>
+            <h1 className="page-intro__title font-display">Edit portfolio</h1>
             <Button href="/admin/artworks/new?listing=portfolio" className="admin-browse-page__add">
               + Add Work
             </Button>
           </div>
           <p className="page-intro__lede">
-            Filter, review, and edit portfolio works from the studio desk.
+            Open a work to update its details, photos, or placement in the archive.
           </p>
         </header>
       </ScrollReveal>

@@ -364,7 +364,7 @@ export default function AdminDashboardPage() {
               <CommissionRowsSkeleton />
             ) : recentRequests.length === 0 ? (
               <div className="admin-dash-empty">
-                <p className="admin-dash-empty__text">No commission requests yet.</p>
+                <p className="admin-dash-request__name">No commission requests yet.</p>
               </div>
             ) : (
               <ul className="admin-dash-requests">
@@ -398,7 +398,7 @@ export default function AdminDashboardPage() {
               <CommissionRowsSkeleton />
             ) : recentOrders.length === 0 ? (
               <div className="admin-dash-empty">
-                <p className="admin-dash-empty__text">No orders yet.</p>
+                <p className="admin-dash-request__name">No orders yet.</p>
               </div>
             ) : (
               <ul className="admin-dash-requests">

@@ -9,15 +9,15 @@ export default function AdminShopPage() {
     <div className="admin-browse-page">
       <ScrollReveal variant="fade-up">
         <header className="page-intro admin-browse-page__intro">
-          <p className="subheading">Studio shop</p>
+          <p className="subheading">Studio desk</p>
           <div className="admin-browse-page__title-row">
-            <h1 className="page-intro__title font-display">Shop</h1>
+            <h1 className="page-intro__title font-display">Edit shop</h1>
             <Button href="/admin/artworks/new?listing=shop" className="admin-browse-page__add">
               + Add Listing
             </Button>
           </div>
           <p className="page-intro__lede">
-            Filter, review, and edit shop listings from the studio desk.
+            Open a listing to update price, photos, availability, or mark it sold.
           </p>
         </header>
       </ScrollReveal>

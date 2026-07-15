@@ -197,6 +197,7 @@ export function filtersFromBrowseSearchParams(
   if (mode === 'shop') {
     filters.minPrice = parseOptionalInt(params.get('minPrice'))
     filters.maxPrice = parseOptionalInt(params.get('maxPrice'))
+    filters.sort = sort
   } else {
     filters.dateFrom = parseDateParam(params.get('from'))
     filters.dateTo = parseDateParam(params.get('to'))
@@ -234,6 +235,7 @@ export function browseQueryStringFromFilters(
     if (hasStatusFilter(filters)) {
       params.set('status', filters.statuses[0]!.toLowerCase())
     }
+    if (filters.sort && filters.sort !== 'newest') params.set('sort', filters.sort)
   } else {
     if (filters.dateFrom) params.set('from', filters.dateFrom)
     if (filters.dateTo) params.set('to', filters.dateTo)
@@ -279,7 +281,8 @@ export function filtersHaveActive(filters: BrowseFilters, mode: CatalogMode = 's
       shared ||
       filters.minPrice != null ||
       filters.maxPrice != null ||
-      hasStatusFilter(filters)
+      hasStatusFilter(filters) ||
+      Boolean(filters.sort && filters.sort !== 'newest')
     )
   }
 
