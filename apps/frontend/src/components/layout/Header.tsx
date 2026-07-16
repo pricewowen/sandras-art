@@ -537,7 +537,6 @@ function HeaderLogo() {
         width={64}
         height={64}
         className="header-logo-favicon"
-        priority
         aria-hidden
       />
       <span className="sr-only">Sandra Armstrong</span>

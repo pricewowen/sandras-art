@@ -34,17 +34,14 @@ VALUES
     ),
     (
         'ADMIN TEST 3',
-        'A stress-test item containing an exceptionally long description string, complex' ||
-        ' materials array listings, and max dimensions to ensure the frontend canvas layout does not ' ||
-        'clip or break layout alignment formatting boundaries.',
-        '144 x 72 x 12 in (Custom Extra Large Dimensional Scale Panel)',
+        'Stress-test fixture with a longer description to exercise admin detail layout.',
+        '144 x 72 in',
         12500.00,
         'table-art',
-        'Quarter-sawn White Oak, Reclaimed Mountain Ash, Tinted Translucent Polyurethane ' ||
-                'Epoxy Resin, Matte Industrial Steel Framing Components',
+        'White oak, ash, epoxy resin, steel frame',
         'portfolio',
         'Available',
-        'Contemporary Geometric Mosaic',
+        'Contemporary Geometric',
         NULL
     );
 

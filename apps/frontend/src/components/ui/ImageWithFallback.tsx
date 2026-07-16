@@ -2,7 +2,7 @@
 
 import { MISSING_ARTWORK_ALT, MISSING_ARTWORK_SRC } from '@/lib/media/placeholders'
 import Image, { type ImageProps } from 'next/image'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type SyntheticEvent } from 'react'
 
 type ImageWithFallbackProps = Omit<ImageProps, 'src'> & {
   src?: ImageProps['src'] | null
@@ -40,7 +40,7 @@ export default function ImageWithFallback({
   fallbackSrc = MISSING_ARTWORK_SRC,
   alt,
   onError,
-  onLoadingComplete,
+  onLoad,
   unoptimized,
   className = '',
   ...props
@@ -80,9 +80,9 @@ export default function ImageWithFallback({
         onError?.(event)
         swapToPlaceholder()
       }}
-      onLoadingComplete={(img) => {
-        onLoadingComplete?.(img)
-        if (img.naturalWidth === 0) swapToPlaceholder()
+      onLoad={(event: SyntheticEvent<HTMLImageElement>) => {
+        onLoad?.(event)
+        if (event.currentTarget.naturalWidth === 0) swapToPlaceholder()
       }}
     />
   )

@@ -35,9 +35,15 @@ export default function HomeHero({
   align = 'bottom',
   titleAs: TitleTag = 'h2',
 }: HomeHeroProps) {
+  // Inline minHeight so next/image fill never measures a 0-height parent before CSS arrives.
+  const minHeight = height === '550' ? 360 : 292
+
   return (
     <section className="page-hero page-hero--flush">
-      <div className={`hero-block hero-block--${height}`}>
+      <div
+        className={`hero-block hero-block--${height}`}
+        style={{ minHeight }}
+      >
         <div className="hero-block__media">
           <ImageWithFallback
             src={image}

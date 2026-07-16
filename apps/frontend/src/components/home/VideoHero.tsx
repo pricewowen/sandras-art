@@ -44,6 +44,7 @@ export default function VideoHero({
                 height={521}
                 className="video-hero__logo"
                 priority
+                loading="eager"
               />
             </TitleTag>
           ) : (
