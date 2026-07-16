@@ -1,0 +1,81 @@
+package com.sandrasart.orderservice.entity;
+
+import jakarta.persistence.*;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+// JPA entity for a shop piece purchase (not a commission request)
+@Entity
+@Table(name = "shop_orders")
+public class ShopOrder {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "first_name", nullable = false, length = 50)
+    private String firstName;
+
+    @Column(name = "last_name", nullable = false, length = 50)
+    private String lastName;
+
+    @Column(nullable = false, length = 254)
+    private String email;
+
+    @Column(length = 20)
+    private String phone;
+
+    @Column(length = 100)
+    private String city;
+
+    @Column(name = "shipping_address", length = 500)
+    private String shippingAddress;
+
+    // Soft reference to artwork-service catalog (no cross-DB FK)
+    @Column(name = "artwork_id", nullable = false)
+    private Long artworkId;
+
+    @Column(name = "artwork_title", nullable = false, length = 150)
+    private String artworkTitle;
+
+    @Column(name = "total_amount", nullable = false, precision = 10, scale = 2)
+    private BigDecimal totalAmount;
+
+    // Pending | Processing | Shipped | Delivered | Cancelled
+    @Column(nullable = false, length = 20)
+    private String status = "Pending";
+
+    @Column(name = "date_created", updatable = false)
+    private LocalDateTime dateCreated = LocalDateTime.now();
+
+    @Column(name = "date_updated")
+    private LocalDateTime dateUpdated = LocalDateTime.now();
+
+    public Long getId() { return id; }
+    public String getFirstName() { return firstName; }
+    public String getLastName() { return lastName; }
+    public String getEmail() { return email; }
+    public String getPhone() { return phone; }
+    public String getCity() { return city; }
+    public String getShippingAddress() { return shippingAddress; }
+    public Long getArtworkId() { return artworkId; }
+    public String getArtworkTitle() { return artworkTitle; }
+    public BigDecimal getTotalAmount() { return totalAmount; }
+    public String getStatus() { return status; }
+    public LocalDateTime getDateCreated() { return dateCreated; }
+    public LocalDateTime getDateUpdated() { return dateUpdated; }
+
+    public void setId(Long id) { this.id = id; }
+    public void setFirstName(String firstName) { this.firstName = firstName; }
+    public void setLastName(String lastName) { this.lastName = lastName; }
+    public void setEmail(String email) { this.email = email; }
+    public void setPhone(String phone) { this.phone = phone; }
+    public void setCity(String city) { this.city = city; }
+    public void setShippingAddress(String shippingAddress) { this.shippingAddress = shippingAddress; }
+    public void setArtworkId(Long artworkId) { this.artworkId = artworkId; }
+    public void setArtworkTitle(String artworkTitle) { this.artworkTitle = artworkTitle; }
+    public void setTotalAmount(BigDecimal totalAmount) { this.totalAmount = totalAmount; }
+    public void setStatus(String status) { this.status = status; }
+    public void setDateCreated(LocalDateTime dateCreated) { this.dateCreated = dateCreated; }
+    public void setDateUpdated(LocalDateTime dateUpdated) { this.dateUpdated = dateUpdated; }
+}

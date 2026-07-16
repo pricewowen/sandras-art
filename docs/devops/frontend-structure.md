@@ -37,10 +37,14 @@ apps/frontend/
 | `/commission` | Commission request form (API) |
 | `/about` | Artist bio and process |
 | `/contact` | Contact information |
-| `/sign-in` | Public sign-in UI (demo — not wired) |
-| `/admin/login` | Admin JWT login (API) |
-| `/admin/commissions` | Admin commission inbox (auth guard; mock list) |
-| `/admin/commissions/[id]` | Commission detail (placeholder) |
+| `/sign-in` | Shared sign-in (admin + customer); JWT `role` → admin or customer destination |
+| `/account` | Customer account (placeholder; Sprint 5 reviews/history) |
+| `/admin` | Redirects to `/admin/commissions` |
+| `/admin/login` | Legacy redirect → `/sign-in` |
+| `/admin/commissions` | Admin commission inbox (JWT; shared `/admin` layout guard) |
+| `/admin/commissions/[id]` | Commission request detail — reply, Accept / Decline |
+| `/admin/orders` | Admin shop orders inbox |
+| `/admin/orders/[id]` | Order detail — fulfillment status updates |
 | `/privacy` | Privacy policy |
 | `/terms` | Terms of use |
 
@@ -74,18 +78,17 @@ Required for local full-stack dev (portfolio, shop, commission, admin login).
 | Artwork detail | Complete | `getArtworkById()` | Yes |
 | Home Available Now | Complete | `getArtworks()` | Yes |
 | Commission submit | Complete | `submitCommission()` | Yes |
-| Admin login | Complete | direct `fetch` | Yes |
-| Public sign-in | Complete | `login()` | No (demo) |
-| Admin commissions list | Complete | — | Partial (mock data) |
-| Admin commission detail | Placeholder | — | No |
+| Sign-in | Complete | `login()` | Yes (`/sign-in`, shared admin + customer UI) |
+| Admin commissions list | Complete | `getCommissions()` | Yes |
+| Admin commission detail | Complete | `getCommissionById()`, `replyToCommission()`, `updateCommissionStatus()` | Yes |
+| Admin orders list | Complete | `getOrders()` | Yes |
+| Admin order detail | Complete | `getOrderById()`, `updateOrderStatus()` | Yes |
 | Admin portfolio CMS | Not started | — | No |
 
 ## Remaining work
 
-1. **Wire admin commissions list** — Replace mock with `GET /commissions` (JWT).
-2. **Build admin commission detail** — `GET /commissions/:id`, reply, status actions.
-3. **Build admin portfolio CMS** — Wire to artwork CRUD endpoints.
-4. **Public sign-in** — Replace demo or redirect to `/admin/login`.
+1. **Build admin portfolio CMS** — Wire to artwork CRUD endpoints.
+2. **Admin dashboard layout** — Nav tabs per PROJ-140 (Dashboard, Portfolio, Requests).
 
 ## Local dev
 

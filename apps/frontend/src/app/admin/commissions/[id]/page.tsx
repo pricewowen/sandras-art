@@ -1,25 +1,377 @@
-type CommissionDetailPageProps = {
-  params: { id: string }
+'use client'
+
+import { useCallback, useEffect, useState } from 'react'
+import { useParams, useRouter } from 'next/navigation'
+
+import AdminResourceDetail, {
+  AdminMetaList,
+  AdminResourceCard,
+  AdminResourceEmpty,
+  type AdminMetaItem,
+} from '@/components/admin/AdminResourceDetail'
+import { CommissionStatusBadge } from '@/components/admin/AdminStatusBadge'
+import { Button } from '@/components/ui/Button'
+import ConfirmDialog from '@/components/ui/ConfirmDialog'
+import { Textarea } from '@/components/ui/Textarea'
+import {
+  getCommissionById,
+  replyToCommission,
+  updateCommissionStatus,
+} from '@/lib/api'
+import { clearJwtToken, getJwtToken } from '@/lib/auth'
+import { commissionStatusKind } from '@/lib/commissionStatus'
+import { formatRelativeDay } from '@/lib/formatRelativeDay'
+import { parseCommissionDescription } from '@/lib/mappers/commission'
+import type { Commission } from '@/types'
+
+type ConfirmAction = 'Accept' | 'Reject' | null
+
+/** Always show the field so admins see every customer input slot. */
+function field(
+  label: string,
+  value: string | null | undefined,
+  options?: { pre?: boolean }
+): AdminMetaItem {
+  const trimmed = value?.trim()
+  return {
+    label,
+    value: trimmed || 'Not provided',
+    pre: Boolean(options?.pre && trimmed),
+  }
 }
 
-export default function CommissionDetailPage({ params }: CommissionDetailPageProps) {
+function parseReferenceFilenames(raw?: string): string[] {
+  if (!raw?.trim()) return []
+  return raw
+    .split(',')
+    .map((name) => name.trim())
+    .filter(Boolean)
+}
+
+function referenceExtLabel(filename: string): string {
+  const ext = filename.includes('.')
+    ? filename.slice(filename.lastIndexOf('.') + 1).trim()
+    : ''
+  return (ext || 'img').slice(0, 4).toUpperCase()
+}
+
+export default function AdminCommissionDetailPage() {
+  const router = useRouter()
+  const params = useParams()
+  const id = String(params.id ?? '')
+
+  const [commission, setCommission] = useState<Commission | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  const [reply, setReply] = useState('')
+  const [actionError, setActionError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null)
+
+  // Detail fetch seeds the reply box from any saved adminReply on the record.
+  const loadCommission = useCallback(async () => {
+    const token = getJwtToken()
+    if (!token || !id) return
+
+    setLoading(true)
+    setError('')
+
+    try {
+      const response = await getCommissionById(token, id)
+      setCommission(response.data)
+      setReply(response.data.adminReply?.trim() ?? '')
+    } catch (err) {
+      if (err instanceof Error && err.message === 'Unauthorized') {
+        clearJwtToken()
+        router.replace('/sign-in')
+        return
+      }
+      if (err instanceof Error && err.message === 'Not found') {
+        setError('Request not found.')
+      } else {
+        setError('This request did not load. Try again.')
+      }
+      setCommission(null)
+    } finally {
+      setLoading(false)
+    }
+  }, [id, router])
+
+  useEffect(() => {
+    void loadCommission()
+  }, [loadCommission])
+
+  function requestDecision(action: 'Accept' | 'Reject') {
+    const message = reply.trim()
+    if (!message) {
+      setActionError('Write a reply to the customer before accepting or declining.')
+      return
+    }
+    if (message.length > 2000) {
+      setActionError('Reply must be 2000 characters or fewer.')
+      return
+    }
+    setActionError('')
+    setConfirmAction(action)
+  }
+
+  // Reply posts first then Accept/Reject updates status on the same record.
+  async function onConfirmDecision() {
+    if (!confirmAction || !commission) return
+    const token = getJwtToken()
+    if (!token) return
+
+    const message = reply.trim()
+    setBusy(true)
+    setActionError('')
+    try {
+      await replyToCommission(token, commission.id, message)
+      const response = await updateCommissionStatus(
+        token,
+        commission.id,
+        confirmAction
+      )
+      setCommission(response.data)
+      setReply(response.data.adminReply?.trim() ?? message)
+      setConfirmAction(null)
+    } catch (err) {
+      if (err instanceof Error && err.message === 'Unauthorized') {
+        clearJwtToken()
+        router.replace('/sign-in')
+        return
+      }
+      setActionError(
+        confirmAction === 'Accept'
+          ? 'Could not accept this request. Try again.'
+          : 'Could not decline this request. Try again.'
+      )
+      setConfirmAction(null)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (loading) {
+    return <p className="admin-empty">Loading...</p>
+  }
+
+  if (error || !commission) {
     return (
-        <div className="p-6">
-            <h1 className="text-2xl font-semibold mb-4">
-                Commission #{params.id}
-            </h1>
+      <AdminResourceEmpty
+        title="Request"
+        message={error || 'Request not found.'}
+        backHref="/admin/commissions"
+        backLabel="Back to requests"
+      />
+    )
+  }
 
-            <div className="space-y-2">
-                <p className="text-gray-700">
-                    This is a placeholder detail view for Sprint 3.
-                </p>
+  const name = `${commission.firstName} ${commission.lastName}`.trim()
+  // Accepted or closed locks the reply editor and shows the stored message.
+  const settled =
+    commissionStatusKind(commission.status) === 'accepted' ||
+    commissionStatusKind(commission.status) === 'closed'
+  // Description blob plus uploaded images fill the reference slots for display.
+  const parsed = parseCommissionDescription(commission.description)
+  const referenceFiles = parseReferenceFilenames(parsed.referenceImages)
+  const uploadedImages = commission.images ?? []
 
-                <p className="text-gray-500">
-                    In Sprint 3, this page will show full commission details,
-                    including client info, artwork description, size, budget,
-                    and status updates.
+  const REFERENCE_SLOT_COUNT = Math.max(
+    3,
+    Math.min(5, uploadedImages.length || referenceFiles.length),
+  )
+  const referenceSlots = Array.from({ length: REFERENCE_SLOT_COUNT }, (_, index) => {
+    const image = uploadedImages[index]
+    if (image) {
+      return {
+        filename: image.originalFilename?.trim() || `Image ${index + 1}`,
+        url: image.imageUrl,
+      }
+    }
+    const filename = referenceFiles[index] ?? null
+    return filename ? { filename, url: null as string | null } : null
+  })
+
+  const customerItems: AdminMetaItem[] = [
+    field('First name', commission.firstName),
+    field('Last name', commission.lastName),
+    field('Email', commission.email),
+    field('Phone', commission.phone),
+    field('City', commission.city),
+    field('Province / territory', commission.province),
+  ]
+
+  const projectItems: AdminMetaItem[] = [
+    field('Piece type', commission.pieceType),
+    field('Dimensions', commission.dimensions),
+    field('Environment', parsed.environment),
+    field('Mounting', parsed.mounting),
+    field('Timeline', commission.timeline),
+    field('Budget range', commission.budgetRange),
+    field('Inspiration', commission.stylePreferences, { pre: true }),
+    field('Must-haves & avoid', commission.colorPreferences, { pre: true }),
+  ]
+
+  const activityItems: AdminMetaItem[] = [
+    field('Submitted', formatRelativeDay(commission.dateCreated)),
+    field('Updated', formatRelativeDay(commission.dateUpdated)),
+  ]
+
+  const decisionActions = (
+    <div className="admin-resource__actions">
+      <Button
+        type="button"
+        variant="secondary"
+        className="studio-confirm__confirm--danger"
+        disabled={busy}
+        onClick={() => requestDecision('Reject')}
+      >
+        Decline & send reply
+      </Button>
+      <Button
+        type="button"
+        variant="primary"
+        className="studio-form__submit"
+        disabled={busy}
+        onClick={() => requestDecision('Accept')}
+      >
+        {busy ? 'Sending…' : 'Accept & send reply'}
+      </Button>
+    </div>
+  )
+
+  return (
+    <>
+      <AdminResourceDetail
+        title={`Request #${commission.id}`}
+        lede={`${name} · ${commission.pieceType}`}
+        badge={<CommissionStatusBadge status={commission.status} large />}
+        error={actionError}
+        main={
+          <>
+            <AdminResourceCard title="Project">
+              <div className="admin-resource__vision">
+                <p className="admin-resource__meta-label">Project vision</p>
+                <p className="admin-resource__brief">
+                  {parsed.vision || 'Not provided'}
                 </p>
-            </div>
-        </div>
-    );
+              </div>
+              <AdminMetaList items={projectItems} />
+              <div className="admin-resource__refs-block">
+                <p className="admin-resource__meta-label">References</p>
+                <ul className="admin-resource__refs" aria-label="References">
+                  {referenceSlots.map((slot, index) => (
+                    <li
+                      key={slot ? `${slot.filename}-${index}` : `empty-${index}`}
+                      className={
+                        slot
+                          ? 'admin-resource__ref'
+                          : 'admin-resource__ref admin-resource__ref--empty'
+                      }
+                    >
+                      <span className="admin-resource__ref-thumb" aria-hidden>
+                        {slot?.url ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={slot.url} alt="" />
+                        ) : slot ? (
+                          referenceExtLabel(slot.filename)
+                        ) : (
+                          index + 1
+                        )}
+                      </span>
+                      {slot ? (
+                        <p className="admin-resource__ref-name">{slot.filename}</p>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </AdminResourceCard>
+
+            <AdminResourceCard
+              title={settled ? 'Reply sent' : 'Your reply'}
+              description={
+                settled
+                  ? undefined
+                  : 'The customer is notified by email when you accept or decline.'
+              }
+              footer={settled ? undefined : decisionActions}
+            >
+              {settled ? (
+                commission.adminReply ? (
+                  <p className="admin-resource__brief">{commission.adminReply}</p>
+                ) : (
+                  <p className="admin-resource__muted">No reply was recorded.</p>
+                )
+              ) : (
+                <Textarea
+                  label="Message to customer"
+                  name="adminReply"
+                  id="commission-reply"
+                  rows={6}
+                  maxLength={2000}
+                  showCount
+                  value={reply}
+                  onChange={(e) => {
+                    setReply(e.target.value)
+                    if (actionError) setActionError('')
+                  }}
+                />
+              )}
+            </AdminResourceCard>
+          </>
+        }
+        aside={
+          <>
+            <AdminResourceCard title="Customer">
+              <AdminMetaList items={customerItems} />
+            </AdminResourceCard>
+            <AdminResourceCard title="Activity">
+              <AdminMetaList items={activityItems} />
+            </AdminResourceCard>
+          </>
+        }
+      />
+
+      <ConfirmDialog
+        open={confirmAction === 'Accept'}
+        title="Accept this request?"
+        confirmLabel="Accept & send reply"
+        cancelLabel="Keep reviewing"
+        busy={busy}
+        onCancel={() => {
+          if (!busy) setConfirmAction(null)
+        }}
+        onConfirm={() => {
+          void onConfirmDecision()
+        }}
+      >
+        <p>
+          The customer will be notified by email with your reply, and request #
+          {commission.id} will be marked accepted.
+        </p>
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={confirmAction === 'Reject'}
+        title="Decline this request?"
+        confirmLabel="Decline & send reply"
+        cancelLabel="Keep reviewing"
+        danger
+        busy={busy}
+        onCancel={() => {
+          if (!busy) setConfirmAction(null)
+        }}
+        onConfirm={() => {
+          void onConfirmDecision()
+        }}
+      >
+        <p>
+          The customer will be notified by email with your reply, and request #
+          {commission.id} will be closed.
+        </p>
+      </ConfirmDialog>
+    </>
+  )
 }

@@ -8,8 +8,8 @@ Sandra's Art is a capstone e-commerce/portfolio site for independent wood-mosaic
 
 | # | File | When to read |
 |---|------|----------------|
-| 1 | [onboarding.md](onboarding.md) | First session — goals, layout, pitfalls |
-| 2 | [best-practices.md](best-practices.md) | Before writing or editing code |
+| 1 | [onboarding.md](onboarding.md) | First session — goals, layout, pitfalls, **frontend typography** |
+| 2 | [best-practices.md](best-practices.md) | Before writing or editing code (includes **px type scale**) |
 | 3 | [architecture.md](architecture.md) | Backend, gateway, or API work |
 | 4 | [implementation-status.md](implementation-status.md) | Before assuming a feature works end-to-end |
 | 5 | [conventions.md](conventions.md) | Before commits or PRs |
@@ -34,5 +34,5 @@ Detailed Jira ticket specs and sprint guides live in the PM's workspace outside 
 
 - **Integration branch:** `develop` (not `main` for day-to-day work)
 - **Public API base:** `http://localhost:8082/api/v1` (gateway only — frontend never calls `:8080`–`:8083` directly)
-- **Frontend:** catalog, commission, and admin login are **API-wired**; admin CMS inbox/detail and public sign-in still partial — see [implementation-status.md](implementation-status.md)
+- **Frontend:** catalog, commission, shared `/sign-in`, and admin artwork add/edit are **API-wired**; admin commission detail still partial — see [implementation-status.md](implementation-status.md)
 - **Postgres:** start manually — `docker compose up -d postgres` from repo root (not via IntelliJ)

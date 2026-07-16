@@ -18,10 +18,7 @@ export function getStoredTheme(): ThemePreference | null {
   }
 }
 
+// ThemeToggle and ThemeScript both stamp data-theme for CSS variable switches.
 export function applyTheme(theme: ThemePreference) {
   document.documentElement.setAttribute('data-theme', theme)
-}
-
-export function resolveTheme(): ThemePreference {
-  return getStoredTheme() ?? getSystemTheme()
 }

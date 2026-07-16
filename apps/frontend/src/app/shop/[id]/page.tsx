@@ -1,42 +1,20 @@
-import ArtworkNotFound from '@/components/artwork/ArtworkNotFound'
-import ShopDetailView from '@/components/shop/ShopDetailView'
-import { getArtworkById } from '@/lib/api'
-import { mapArtworkToUi } from '@/lib/mappers/artwork'
+import ArtworkListingDetailPage from '@/components/browse/ArtworkListingDetailPage'
+import { generateArtworkDetailMetadata } from '@/lib/browse/artworkDetailMetadata'
+import type { Metadata } from 'next'
 
 interface ShopDetailPageProps {
-  params: { id: string }
+  params: Promise<{ id: string }>
+}
+
+export async function generateMetadata({
+  params,
+}: ShopDetailPageProps): Promise<Metadata> {
+  const { id } = await params
+  return generateArtworkDetailMetadata(id, 'Shop piece')
 }
 
 export default async function ShopDetailPage({ params }: ShopDetailPageProps) {
-  let apiArtwork
-
-  try {
-    apiArtwork = await getArtworkById(params.id)
-  } catch {
-    return (
-      <ArtworkNotFound
-        title="Couldn't load piece"
-        message="Check that the API is running, then try again from the shop."
-        backHref="/shop"
-        backLabel="Back to Shop"
-      />
-    )
-  }
-
-  if (
-    !apiArtwork ||
-    apiArtwork.listingType !== 'shop' ||
-    apiArtwork.shopStatus === 'sold'
-  ) {
-    return (
-      <ArtworkNotFound
-        title="Piece not available"
-        message="This item may have sold or the link is incorrect."
-        backHref="/shop"
-        backLabel="Back to Shop"
-      />
-    )
-  }
-
-  return <ShopDetailView artwork={mapArtworkToUi(apiArtwork)} />
+  const { id } = await params
+  // /shop/[id] → shared detail loader with listing="shop".
+  return <ArtworkListingDetailPage id={id} listing="shop" />
 }
