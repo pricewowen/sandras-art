@@ -1,0 +1,387 @@
+'use client'
+
+import ImageWithFallback from '@/components/ui/ImageWithFallback'
+import ConfirmDialog from '@/components/ui/ConfirmDialog'
+import {
+  artworkFieldMaxLength,
+  artworkImageAccept,
+  artworkImageSizeHint,
+} from '@/lib/validation/artwork'
+import {
+  commissionAttachmentAccept,
+  commissionFieldMaxLength,
+} from '@/lib/validation/commission'
+import {
+  type ChangeEvent,
+  type DragEvent,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
+
+export type ArtworkMediaSlot =
+  | { key: string; kind: 'existing'; url: string }
+  | { key: string; kind: 'file'; file: File }
+
+type ArtworkMediaFieldProps = {
+  slots: ArtworkMediaSlot[]
+  onSlotsChange: (slots: ArtworkMediaSlot[]) => void
+  error?: string
+  disabled?: boolean
+  sold?: boolean
+  maxFiles?: number
+  /** Artwork catalog images (reorder/cover) vs commission reference photos. */
+  variant?: 'artwork' | 'references'
+  /** Stable id when the parent needs to focus this control on validation errors. */
+  inputId?: string
+  inputName?: string
+}
+
+export default function ArtworkMediaField({
+  slots,
+  onSlotsChange,
+  error,
+  disabled = false,
+  sold = false,
+  maxFiles: maxFilesProp,
+  variant = 'artwork',
+  inputId: inputIdProp,
+  inputName,
+}: ArtworkMediaFieldProps) {
+  const isReferences = variant === 'references'
+  const maxFiles =
+    maxFilesProp ??
+    (isReferences ? commissionFieldMaxLength.attachments : artworkFieldMaxLength.images)
+  const generatedId = useId()
+  const inputId = inputIdProp ?? generatedId
+  const errorId = `${inputId}-error`
+  const hintId = `${inputId}-hint`
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [draggingOver, setDraggingOver] = useState(false)
+  const [dragIndex, setDragIndex] = useState<number | null>(null)
+  const [pendingDeleteIndex, setPendingDeleteIndex] = useState<number | null>(null)
+
+  const pendingSlot =
+    pendingDeleteIndex != null ? slots[pendingDeleteIndex] ?? null : null
+
+  // File slots get blob URLs for preview. Cleanup revokes them when slots change.
+  const objectUrls = useMemo(
+    () =>
+      slots.map((slot) =>
+        slot.kind === 'file' ? URL.createObjectURL(slot.file) : slot.url,
+      ),
+    [slots],
+  )
+
+  useEffect(() => {
+    const created = slots
+      .map((slot, index) => (slot.kind === 'file' ? objectUrls[index] : null))
+      .filter((url): url is string => Boolean(url))
+    return () => {
+      for (const url of created) URL.revokeObjectURL(url)
+    }
+  }, [slots, objectUrls])
+
+  const remaining = Math.max(0, maxFiles - slots.length)
+  const canAdd = remaining > 0 && !disabled
+
+  // New picks append as file slots until the max image count.
+  function addFiles(incoming: File[]) {
+    if (!canAdd || incoming.length === 0) return
+    const next = [...slots]
+    for (const file of incoming) {
+      if (next.length >= maxFiles) break
+      if (
+        isReferences &&
+        next.some(
+          (existing) =>
+            existing.kind === 'file' &&
+            existing.file.name === file.name &&
+            existing.file.size === file.size,
+        )
+      ) {
+        continue
+      }
+      next.push({
+        key: `file-${file.name}-${file.size}-${file.lastModified}-${next.length}`,
+        kind: 'file',
+        file,
+      })
+    }
+    onSlotsChange(next)
+  }
+
+  function onInputChange(event: ChangeEvent<HTMLInputElement>) {
+    const incoming = event.target.files ? Array.from(event.target.files) : []
+    addFiles(incoming)
+    event.target.value = ''
+  }
+
+  function removeAt(index: number) {
+    onSlotsChange(slots.filter((_, i) => i !== index))
+  }
+
+  function moveAt(index: number, direction: -1 | 1) {
+    const target = index + direction
+    if (target < 0 || target >= slots.length) return
+    const next = [...slots]
+    const [item] = next.splice(index, 1)
+    next.splice(target, 0, item)
+    onSlotsChange(next)
+  }
+
+  // Drag reorder updates slot order which becomes cover photo and FormData sequence.
+  function reorder(from: number, to: number) {
+    if (from === to || from < 0 || to < 0 || to >= slots.length) return
+    const next = [...slots]
+    const [item] = next.splice(from, 1)
+    next.splice(to, 0, item)
+    onSlotsChange(next)
+  }
+
+  function onDropZoneDrop(event: DragEvent<HTMLElement>) {
+    event.preventDefault()
+    setDraggingOver(false)
+    if (!canAdd) return
+    const files = Array.from(event.dataTransfer.files).filter((file) =>
+      file.type.startsWith('image/'),
+    )
+    addFiles(files)
+  }
+
+  const describedBy = [hintId, error ? errorId : null].filter(Boolean).join(' ') || undefined
+  const label = isReferences ? 'Reference photos' : 'Images'
+  const lede = isReferences
+    ? 'Optional. Spaces, mood images, or materials that help show the vision.'
+    : 'Your first image is the catalog cover. Drag to reorder. Images are watermarked when you save.'
+  const dropMeta = isReferences ? 'PNG or JPEG · up to 10 MB each' : artworkImageSizeHint
+  const gridLabel = isReferences ? 'Selected reference photos' : 'Artwork images'
+  const accept = isReferences ? commissionAttachmentAccept : artworkImageAccept
+
+  function renderCard(slot: ArtworkMediaSlot, index: number) {
+    const src = objectUrls[index]
+    const fileLabel = slot.kind === 'file' ? slot.file.name : `Image ${index + 1}`
+    const canReorder = !isReferences && !disabled
+
+    return (
+      <li
+        key={slot.key}
+        className={`artwork-media__card${dragIndex === index ? ' is-dragging' : ''}`}
+        draggable={canReorder}
+        onDragStart={canReorder ? () => setDragIndex(index) : undefined}
+        onDragEnd={canReorder ? () => setDragIndex(null) : undefined}
+        onDragOver={
+          canReorder
+            ? (event) => {
+                event.preventDefault()
+              }
+            : undefined
+        }
+        onDrop={
+          canReorder
+            ? (event) => {
+                event.preventDefault()
+                if (dragIndex == null) return
+                reorder(dragIndex, index)
+                setDragIndex(null)
+              }
+            : undefined
+        }
+      >
+        <div className="artwork-media__thumb">
+          <ImageWithFallback
+            src={src}
+            alt=""
+            fill
+            className="object-cover"
+            sizes={isReferences ? undefined : '200px'}
+          />
+          {isReferences ? (
+            <span className="artwork-media__badge artwork-media__badge--muted">{index + 1}</span>
+          ) : null}
+        </div>
+
+        {!isReferences ? (
+          index === 0 ? (
+            <span className="artwork-media__badge">Cover</span>
+          ) : (
+            <span className="artwork-media__badge artwork-media__badge--muted">{index + 1}</span>
+          )
+        ) : null}
+
+        <div className="artwork-media__actions">
+          {!isReferences ? (
+            <>
+              <button
+                type="button"
+                className="artwork-media__action field-control"
+                aria-label={`Move ${fileLabel} earlier`}
+                disabled={disabled || index === 0}
+                onClick={() => moveAt(index, -1)}
+              >
+                ←
+              </button>
+              <button
+                type="button"
+                className="artwork-media__action field-control"
+                aria-label={`Move ${fileLabel} later`}
+                disabled={disabled || index >= slots.length - 1}
+                onClick={() => moveAt(index, 1)}
+              >
+                →
+              </button>
+            </>
+          ) : null}
+          <button
+            type="button"
+            className="artwork-media__action artwork-media__action--danger field-control"
+            aria-label={isReferences ? `Remove ${fileLabel}` : `Delete ${fileLabel}`}
+            disabled={disabled}
+            onClick={() => setPendingDeleteIndex(index)}
+          >
+            {isReferences ? 'Remove' : 'Delete'}
+          </button>
+        </div>
+      </li>
+    )
+  }
+
+  const confirmTitle = isReferences ? 'Remove this photo?' : 'Delete this image?'
+  const confirmCopy = (() => {
+    if (!pendingSlot) return null
+    if (isReferences) {
+      return pendingSlot.kind === 'existing'
+        ? 'Are you sure you want to remove this reference photo? It will be permanently deleted when you submit.'
+        : 'Are you sure you want to remove this photo? It has not been uploaded yet.'
+    }
+    return pendingSlot.kind === 'existing'
+      ? 'Are you sure you want to delete this image? It will be permanently removed from storage when you save.'
+      : 'Are you sure you want to remove this image? It has not been saved yet.'
+  })()
+  const confirmLabel = isReferences ? 'Remove' : 'Delete'
+
+  return (
+    <section className={`artwork-media${sold ? ' artwork-media--sold' : ''}`}>
+      <header className="artwork-media__header">
+        <div className="artwork-media__heading">
+          <label htmlFor={inputId} className="form-field__label artwork-media__label">
+            {label}
+          </label>
+          <p id={hintId} className="form-field__hint artwork-media__lede">
+            {lede}
+          </p>
+        </div>
+        <p className="form-field__count artwork-media__count" aria-live="polite">
+          {slots.length} / {maxFiles}
+        </p>
+      </header>
+
+      <input
+        ref={inputRef}
+        id={inputId}
+        name={inputName}
+        type="file"
+        accept={accept}
+        multiple
+        disabled={!canAdd}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy}
+        onChange={onInputChange}
+        className="artwork-media__input"
+      />
+
+      <button
+        type="button"
+        className={`artwork-media__dropzone field-control${
+          draggingOver ? ' is-dragging' : ''
+        }${error ? ' field-control--invalid' : ''}`}
+        disabled={!canAdd}
+        aria-controls={inputId}
+        onClick={() => inputRef.current?.click()}
+        onDragEnter={(event) => {
+          event.preventDefault()
+          if (canAdd) setDraggingOver(true)
+        }}
+        onDragOver={(event) => {
+          event.preventDefault()
+          if (canAdd) setDraggingOver(true)
+        }}
+        onDragLeave={(event) => {
+          event.preventDefault()
+          setDraggingOver(false)
+        }}
+        onDrop={onDropZoneDrop}
+      >
+        <span className="artwork-media__dropzone-title">
+          {canAdd ? 'Drop images here, or browse' : 'Image limit reached'}
+        </span>
+        <span className="artwork-media__dropzone-meta">
+          {dropMeta}
+          {canAdd ? ` · ${remaining} slot${remaining === 1 ? '' : 's'} left` : ''}
+        </span>
+      </button>
+
+      {isReferences ? (
+        slots.length > 0 ? (
+          <ul className="artwork-media__grid" aria-label={gridLabel}>
+            {slots.map((slot, index) => renderCard(slot, index))}
+          </ul>
+        ) : null
+      ) : (
+        <ul className="artwork-media__grid" aria-label={gridLabel}>
+          {Array.from({ length: maxFiles }, (_, index) => {
+            const slot = slots[index]
+            if (!slot) {
+              return (
+                <li
+                  key={`empty-${index}`}
+                  className="artwork-media__card artwork-media__card--empty"
+                  aria-hidden
+                >
+                  <div className="artwork-media__thumb artwork-media__thumb--empty">
+                    <span className="artwork-media__slot-index" aria-hidden>
+                      {index + 1}
+                    </span>
+                  </div>
+                  <div className="artwork-media__actions artwork-media__actions--spacer" />
+                </li>
+              )
+            }
+            return renderCard(slot, index)
+          })}
+        </ul>
+      )}
+
+      {error ? (
+        <p
+          id={errorId}
+          className="form-field-error"
+          role="alert"
+          aria-live={isReferences ? undefined : 'polite'}
+        >
+          <span className="form-field-error__icon" aria-hidden>
+            !
+          </span>
+          {error}
+        </p>
+      ) : null}
+
+      <ConfirmDialog
+        open={pendingSlot != null}
+        title={confirmTitle}
+        confirmLabel={confirmLabel}
+        cancelLabel="Cancel"
+        danger
+        onCancel={() => setPendingDeleteIndex(null)}
+        onConfirm={() => {
+          if (pendingDeleteIndex != null) removeAt(pendingDeleteIndex)
+          setPendingDeleteIndex(null)
+        }}
+      >
+        {confirmCopy ? <p>{confirmCopy}</p> : null}
+      </ConfirmDialog>
+    </section>
+  )
+}

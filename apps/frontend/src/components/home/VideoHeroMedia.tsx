@@ -91,6 +91,7 @@ function attachRevealHandler(video: HTMLVideoElement) {
 export default function VideoHeroMedia({ src }: VideoHeroMediaProps) {
   const hostRef = useRef<HTMLDivElement>(null)
 
+  // Reuse the same video node across navigations then park it on body before teardown.
   useEffect(() => {
     const host = hostRef.current
     if (!host) return

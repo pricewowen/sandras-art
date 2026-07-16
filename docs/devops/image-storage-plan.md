@@ -15,8 +15,8 @@ Portfolio images are stored and served using **Azure Blob Storage inside artwork
 | Setting | Value |
 |---|---|
 | Storage Account | sandrasartprodstorage (prod) / sandraartdevstorage (dev) |
-| Container Name | artworks |
-| Access Level | Blob (public read — images are publicly viewable) |
+| Catalog container | `artworks` (code constant) — paths `listings/{id}/…` and `pieces/{id}/…` |
+| References container | `references` (code constant, Private) — paths `{commissionId}/…` |
 | Region | Canada Central |
 
 ## Image Types Supported
@@ -43,6 +43,7 @@ Stored in Azure Key Vault in production; root `.env` locally.
 
 | Variable | Description |
 |---|---|
-| `AZURE_STORAGE_CONNECTION_STRING` | Full connection string (artwork-service) |
-| `AZURE_STORAGE_CONTAINER_NAME` | Container name (e.g. artworks) |
-| `azure.storage.enabled` | `true` in Azure; `false` locally |
+| `AZURE_STORAGE_CONNECTION_STRING` / account name + key | Auth to the storage account (**secret**) |
+| `azure.storage.enabled` | `true` in Azure; `false` locally for no-op stub |
+
+Container names (`artworks`, `references`) and path prefixes (`listings/`, `pieces/`, `{commissionId}/`) are code constants — not env vars.

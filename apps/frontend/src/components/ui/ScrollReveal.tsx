@@ -4,8 +4,6 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 
 export type ScrollRevealVariant =
   | 'fade-up'
-  | 'fade-down'
-  | 'fade'
   | 'slide-left'
   | 'slide-right'
   | 'scale'
@@ -37,6 +35,7 @@ export default function ScrollReveal({
     setReduceMotion(window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   }, [])
 
+  // IntersectionObserver flips visible so CSS variants can animate into view.
   useEffect(() => {
     const el = ref.current
     if (!el) return

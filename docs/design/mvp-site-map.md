@@ -83,4 +83,4 @@ Home → Contact → Instagram / Email
 
 ### Admin
 
-`/admin/login` (JWT, wired) → `/admin/commissions` inbox (partial — mock list). Portfolio CMS and commission detail in progress.
+`/sign-in` (shared JWT) → **admin** → `/admin/commissions`; **customer** → `/account`. Portfolio CMS in progress. Legacy `/admin/login` redirects to `/sign-in`.

@@ -52,7 +52,7 @@ docker compose down -v       # wipe data + re-init on next up
 | Gateway up | `http://localhost:8082/actuator/health` |
 | Artwork API via gateway | `http://localhost:8082/api/v1/artworks` |
 | Artwork health via gateway | `http://localhost:8082/api/v1/health` |
-| Login | `POST http://localhost:8082/api/v1/auth/login` with `admin@sandrasart.ca` / `admin123` |
+| Login | `POST http://localhost:8082/api/v1/auth/login` with `admin@sandrasart.ca` / `SandrasArt1!` |
 | Site | `http://localhost:3000` |
 
 ## Maven fallback (single service)

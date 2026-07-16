@@ -8,18 +8,20 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   href?: string
 }
 
-const baseClasses =
-  'inline-flex min-h-[44px] items-center justify-center rounded-md px-6 text-base font-semibold transition-opacity disabled:cursor-not-allowed disabled:opacity-50'
+const baseClasses = 'btn-pill'
 
 const variants: Record<ButtonVariant, string> = {
-  primary: 'bg-text text-accent hover:opacity-90',
-  secondary:
-    'border border-border bg-transparent text-text hover:border-border-strong',
+  primary: 'btn-pill--primary',
+  secondary: 'btn-pill--secondary',
+}
+
+function buttonClassName(variant: ButtonVariant, className = '') {
+  return `${baseClasses} ${variants[variant]}${className ? ` ${className}` : ''}`
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ({ variant = 'primary', href, className = '', children, ...props }, ref) => {
-    const classes = `${baseClasses} ${variants[variant]} ${className}`
+    const classes = buttonClassName(variant, className)
 
     if (href) {
       return (
@@ -34,25 +36,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         {children}
       </button>
     )
-  }
+  },
 )
 
 Button.displayName = 'Button'
-
-export function ButtonLink({
-  href,
-  variant = 'primary',
-  className = '',
-  children,
-}: {
-  href: string
-  variant?: ButtonVariant
-  className?: string
-  children: React.ReactNode
-}) {
-  return (
-    <Link href={href} className={`${baseClasses} ${variants[variant]} ${className}`}>
-      {children}
-    </Link>
-  )
-}

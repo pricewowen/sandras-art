@@ -1,29 +1,44 @@
+'use client'
+
 import Image from 'next/image'
 import Link from 'next/link'
 import ThemeToggle from '@/components/theme/ThemeToggle'
-import { contactInfo } from '@/lib/data/contact'
+import { useAuthModal } from '@/components/auth/AuthModalContext'
+import InstagramIcon from '@/components/ui/InstagramIcon'
+import {
+  contactInfo,
+  hasContactHours,
+  hasContactInstagram,
+  hasContactLocation,
+  hasContactPhone,
+} from '@/lib/data/contact'
 import { footerExploreLinks, footerLegalLinks } from '@/lib/data/siteNav'
 
-function InstagramIcon() {
+function FooterExploreLink({ href, label }: { href: string; label: string }) {
+  const { open } = useAuthModal()
+
+  // Sign-in stays a button so the auth modal opens instead of navigating away.
+  if (href === '/sign-in') {
+    return (
+      <button type="button" className="site-footer__link" onClick={() => open('sign-in')}>
+        {label}
+      </button>
+    )
+  }
+
   return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      aria-hidden="true"
-      className="site-footer__social-icon"
-    >
-      <rect x="3" y="3" width="18" height="18" rx="5" />
-      <circle cx="12" cy="12" r="4" />
-      <circle cx="17.25" cy="6.75" r="0.75" fill="currentColor" stroke="none" />
-    </svg>
+    <Link href={href} className="site-footer__link">
+      {label}
+    </Link>
   )
 }
 
 export default function Footer() {
   const year = new Date().getFullYear()
+  const showPhone = hasContactPhone()
+  const showLocation = hasContactLocation()
+  const showHours = hasContactHours()
+  const showInstagram = hasContactInstagram()
 
   return (
     <footer className="site-footer mt-auto">
@@ -32,7 +47,7 @@ export default function Footer() {
           <div className="site-footer__brand">
             <Link href="/" className="site-footer__logo-link" aria-label="Sandra Armstrong home">
               <Image
-                src="/images/brand/logo.png"
+                src="/images/brand/logo-v2.png"
                 alt=""
                 width={1442}
                 height={521}
@@ -43,8 +58,8 @@ export default function Footer() {
             </Link>
             <p className="site-footer__tagline font-display">Handcrafted wood mosaic art</p>
             <p className="site-footer__bio">
-              Original wall panels, furniture inlays, and custom installations built from
-              tree-ring cross-sections in Calgary, Alberta.
+              Wall panels, inlays, and custom installs from tree-ring
+              cross-sections. Made in Calgary, Alberta.
             </p>
           </div>
 
@@ -53,9 +68,7 @@ export default function Footer() {
             <ul className="site-footer__links">
               {footerExploreLinks.map((link) => (
                 <li key={link.href}>
-                  <Link href={link.href} className="site-footer__link">
-                    {link.label}
-                  </Link>
+                  <FooterExploreLink href={link.href} label={link.label} />
                 </li>
               ))}
             </ul>
@@ -70,37 +83,56 @@ export default function Footer() {
                   {contactInfo.email}
                 </a>
               </li>
-              <li>
-                <span className="site-footer__contact-label">Phone</span>
-                <a href={`tel:${contactInfo.phone}`} className="site-footer__link">
-                  {contactInfo.phoneDisplay}
-                </a>
-              </li>
-              <li>
-                <span className="site-footer__contact-label">Location</span>
-                <span className="site-footer__contact-value">{contactInfo.location}</span>
-              </li>
-              <li>
-                <span className="site-footer__contact-label">Hours</span>
-                <span className="site-footer__contact-value">{contactInfo.hours}</span>
-              </li>
+              {showPhone ? (
+                <li>
+                  <span className="site-footer__contact-label">Phone</span>
+                  <a href={`tel:${contactInfo.phone}`} className="site-footer__link">
+                    {contactInfo.phoneDisplay}
+                  </a>
+                </li>
+              ) : null}
+              {showLocation ? (
+                <li>
+                  <span className="site-footer__contact-label">Location</span>
+                  <span className="site-footer__contact-value">{contactInfo.location}</span>
+                </li>
+              ) : null}
+              {showHours ? (
+                <li>
+                  <span className="site-footer__contact-label">Hours</span>
+                  <span className="site-footer__contact-value">{contactInfo.hours}</span>
+                </li>
+              ) : null}
             </ul>
           </div>
 
           <div className="site-footer__column site-footer__connect">
             <h2 className="site-footer__heading">Connect</h2>
-            <p className="site-footer__connect-copy">
-              Follow studio updates on Instagram or start a conversation about a commission.
-            </p>
-            <a
-              href={contactInfo.instagramUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="site-footer__social-link"
-            >
-              <InstagramIcon />
-              <span>{contactInfo.instagramHandle}</span>
-            </a>
+            {showInstagram ? (
+              <>
+                <p className="site-footer__connect-copy">
+                  Follow on Instagram or message me about a commission.
+                </p>
+                <a
+                  href={contactInfo.instagramUrl!}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="site-footer__social-link"
+                >
+                  <InstagramIcon className="site-footer__social-icon" />
+                  <span>{contactInfo.instagramHandle}</span>
+                </a>
+              </>
+            ) : (
+              <>
+                <p className="site-footer__connect-copy">
+                  Message me about a commission or shop question.
+                </p>
+                <Link href="/contact" className="site-footer__social-link">
+                  Contact the studio
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -113,16 +145,16 @@ export default function Footer() {
           <div className="site-footer__bar-actions">
             <ThemeToggle />
             <nav className="site-footer__legal" aria-label="Legal">
-            <ul className="site-footer__legal-list">
-              {footerLegalLinks.map((link) => (
-                <li key={link.href}>
-                  <Link href={link.href} className="site-footer__legal-link">
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
+              <ul className="site-footer__legal-list">
+                {footerLegalLinks.map((link) => (
+                  <li key={link.href}>
+                    <Link href={link.href} className="site-footer__legal-link">
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
           </div>
         </div>
       </div>

@@ -1,204 +1,96 @@
-//
-// "use client";
-//
-// import { useEffect, useState } from "react";
-// import { useRouter } from "next/navigation";
-//
-// interface Commission {
-//     id: number;
-//     first_name: string;
-//     last_name: string;
-//     email: string;
-//     status: string;
-// }
-//
-// export default function AdminCommissionsPage() {
-//     const router = useRouter();
-//     const [commissions, setCommissions] = useState<Commission[]>([]);
-//     const [loading, setLoading] = useState(true);
-//
-//     function getToken(): string | null {
-//         const cookie = document.cookie
-//             .split("; ")
-//             .find((row) => row.startsWith("jwt="));
-//
-//         if (!cookie) return null;
-//         return cookie.split("=")[1];
-//     }
-//
-//     useEffect(() => {
-//         const token = getToken();
-//
-//         if (!token) {
-//             router.push("/admin/login");
-//             return;
-//         }
-//
-//         async function fetchCommissions() {
-//             try {
-//                 const res = await fetch(
-//                     "http://localhost:8082/api/v1/commissions",
-//                     {
-//                         headers: {
-//                             Authorization: `Bearer ${token}`,
-//                         },
-//                     }
-//                 );
-//
-//                 if (res.ok) {
-//                     const body = await res.json();
-//                     setCommissions(body.data ?? []);
-//                 } else {
-//                     setCommissions([]);
-//                 }
-//             } catch {
-//                 setCommissions([]);
-//             }
-//
-//             setLoading(false);
-//         }
-//
-//         fetchCommissions();
-//     }, [router]);
-//
-//     if (loading) {
-//         return <p className="p-6">Loading...</p>;
-//     }
-//
-//     return (
-//         <div className="p-6">
-//             <h1 className="text-2xl font-semibold mb-6">
-//                 Commission Requests
-//             </h1>
-//
-//             <div className="space-y-4">
-//                 {commissions.map((c) => (
-//                     <a
-//                         key={c.id}
-//                         href={`/admin/commissions/${c.id}`}
-//                         className="flex justify-between items-center p-4 border rounded hover:bg-gray-50 transition"
-//                     >
-//                         <div>
-//                             <p className="font-medium">
-//                                 {c.first_name} {c.last_name}
-//                             </p>
-//                             <p className="text-sm text-gray-600">{c.email}</p>
-//                         </div>
-//
-//                         <span className="px-3 py-1 text-sm rounded-full bg-yellow-100 text-yellow-800">
-//               {c.status ?? "Pending"}
-//             </span>
-//                     </a>
-//                 ))}
-//
-//                 {commissions.length === 0 && (
-//                     <p className="text-gray-600">No commission requests found.</p>
-//                 )}
-//             </div>
-//         </div>
-//     );
-// }
-//
-//
+'use client'
 
-//Used Mock Data
-"use client";
+import Link from 'next/link'
+import { useCallback } from 'react'
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-
-interface Commission {
-    id: number;
-    first_name: string;
-    last_name: string;
-    email: string;
-    status: string;
-}
+import AdminDeskFiltersSidebar from '@/components/admin/AdminDeskFiltersSidebar'
+import AdminDeskListPage from '@/components/admin/AdminDeskListPage'
+import AdminRowOpenArrow from '@/components/admin/AdminRowOpenArrow'
+import { CommissionStatusBadge } from '@/components/admin/AdminStatusBadge'
+import {
+  commissionDeskFiltersActive,
+  emptyCommissionDeskFilters,
+  matchesCommissionDeskFilters,
+  sortDeskItems,
+  type CommissionDeskFilters,
+} from '@/lib/adminDeskFilters'
+import { getCommissions } from '@/lib/api'
+import { commissionStatusLabel } from '@/lib/commissionStatus'
+import { formatRelativeDay } from '@/lib/formatRelativeDay'
+import type { Commission } from '@/types'
 
 export default function AdminCommissionsPage() {
-    const router = useRouter();
-    const [commissions, setCommissions] = useState<Commission[]>([]);
-    const [loading, setLoading] = useState(true);
-
-    function getToken(): string | null {
-        const cookie = document.cookie
-            .split("; ")
-            .find((row) => row.startsWith("jwt="));
-
-        if (!cookie) return null;
-        return cookie.split("=")[1];
+  // Tokened list response becomes the desk's source rows.
+  const load = useCallback(async (token: string) => {
+    const response = await getCommissions(token)
+    if (response.success === false) {
+      throw new Error('Failed to fetch commissions')
     }
+    return response.data ?? []
+  }, [])
 
-    useEffect(() => {
-        const token = getToken();
+  // Sidebar filters match in memory then sort before the shared page slices.
+  const filterAndSort = useCallback(
+    (items: Commission[], filters: CommissionDeskFilters) => {
+      const matched = items.filter((item) =>
+        matchesCommissionDeskFilters(item, filters),
+      )
+      return sortDeskItems(matched, filters.sort)
+    },
+    [],
+  )
 
-        if (!token) {
-            router.push("/admin/login");
-            return;
-        }
-
-        async function fetchCommissions() {
-
-            //  MOCK DATA FOR SPRINT 2 
-            const mock = [
-                {
-                    id: 1,
-                    first_name: "John",
-                    last_name: "Doe",
-                    email: "john@example.com",
-                    status: "Pending",
-                },
-                {
-                    id: 2,
-                    first_name: "Sarah",
-                    last_name: "Lee",
-                    email: "sarah@example.com",
-                    status: "Pending",
-                },
-            ];
-
-            setCommissions(mock);
-            setLoading(false);
-        }
-
-        fetchCommissions();
-    }, [router]);
-
-    if (loading) {
-        return <p className="p-6">Loading...</p>;
-    }
-
-    return (
-        <div className="p-6">
-            <h1 className="text-2xl font-semibold mb-6">
-                Commission Requests
-            </h1>
-
-            <div className="space-y-4">
-                {commissions.map((c) => (
-                    <a
-                        key={c.id}
-                        href={`/admin/commissions/${c.id}`}
-                        className="flex justify-between items-center p-4 border rounded hover:bg-gray-50 transition"
-                    >
-                        <div>
-                            <p className="font-medium">
-                                {c.first_name} {c.last_name}
-                            </p>
-                            <p className="text-sm text-gray-600">{c.email}</p>
-                        </div>
-
-                        <span className="px-3 py-1 text-sm rounded-full bg-yellow-100 text-yellow-800">
-                            {c.status ?? "Pending"}
-                        </span>
-                    </a>
-                ))}
-
-                {commissions.length === 0 && (
-                    <p className="text-gray-600">No commission requests found.</p>
-                )}
-            </div>
-        </div>
-    );
+  return (
+    <AdminDeskListPage
+      title="Commission requests"
+      lede="Review new inquiries and open a request to reply."
+      emptyMessage="No commission requests yet."
+      noMatchMessage="No requests match these filters."
+      loadErrorMessage="Your commission requests did not load. Try again."
+      load={load}
+      emptyFilters={emptyCommissionDeskFilters}
+      filtersActive={commissionDeskFiltersActive}
+      filterAndSort={filterAndSort}
+      renderFilters={({ filters, resultCount, dateBounds, onChange, onClear }) => (
+        <AdminDeskFiltersSidebar
+          mode="commissions"
+          filters={filters}
+          resultCount={resultCount}
+          dateBounds={dateBounds}
+          onChange={onChange}
+          onClear={onClear}
+        />
+      )}
+      renderRow={(c) => {
+        const name = `${c.firstName} ${c.lastName}`.trim() || 'Client'
+        return (
+          <li key={c.id}>
+            <Link
+              href={`/admin/commissions/${c.id}`}
+              className="admin-desk-row admin-desk-row--plain"
+              aria-label={`View request #${c.id} from ${name}, ${commissionStatusLabel(c.status)}`}
+            >
+              <div className="admin-desk-row__meta">
+                <div className="admin-desk-row__primary">
+                  <p className="admin-desk-row__title font-display">
+                    Request #{c.id}
+                  </p>
+                  <p className="admin-desk-row__detail">
+                    {[name, c.email?.trim()].filter(Boolean).join(' · ')}
+                  </p>
+                </div>
+                <p className="admin-desk-row__detail admin-desk-row__aside">
+                  {formatRelativeDay(c.dateCreated)}
+                </p>
+              </div>
+              <div className="admin-desk-row__actions">
+                <CommissionStatusBadge status={c.status} />
+                <AdminRowOpenArrow />
+              </div>
+            </Link>
+          </li>
+        )
+      }}
+    />
+  )
 }
-

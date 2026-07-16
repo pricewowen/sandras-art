@@ -34,8 +34,16 @@ Rules for working safely and usefully in this repo.
 - Base URL from `NEXT_PUBLIC_API_URL` — default gateway `:8082`.
 - Mock types (`types/artwork.ts`) ≠ API DTOs (`types/index.ts`) — use a mapper layer.
 - Shop and portfolio use the same artwork service with different `listing` query params — not a shared catalog filter.
-- Admin routes `/admin/*` exist incrementally — login wired; commissions list uses mock data; CMS not built.
+- Admin routes `/admin/*` — login wired; artwork add/edit CMS wired (multipart); commissions list wired; commission detail/delete UI still open.
 - Images: local `public/` for mock; production uses Azure Blob URLs (`next.config.js` `remotePatterns`).
+
+### Frontend typography & CSS
+
+- Prefer **`px`** over `rem`/`em` for font sizes, spacing, and border radii in new or edited CSS. `globals.css` and Tailwind `spacing` / `fontSize` are configured in **px**.
+- **Max two font faces:** Lora (display) + Source Sans 3 (UI). Never add another `next/font` import or third family.
+- Stay on the shared 5-size scale (all divisible by 8): **16 / 24 / 32 / 40 / 48** via `--font-size-sm` … `--font-size-2xl` in `globals.css`.
+- Differentiate labels from body with weight, letter-spacing, or uppercase — not a new size.
+- Reuse color tokens; do not invent extra greys (`#efefef` vs `#f5f5f5` style duplicates).
 
 ## Git and Jira
 
