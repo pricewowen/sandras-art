@@ -1,4 +1,4 @@
--- V8: Admin Test Fixtures
+-- V18: Admin Test Fixtures
 
 
 INSERT INTO artworks (title, description, dimensions, price, category,
@@ -65,5 +65,5 @@ VALUES
     -- Artwork 3
     ((SELECT id FROM artworks WHERE title = 'ADMIN TEST 3'), '/images/test_images/test_table_3.png'),
     ((SELECT id FROM artworks WHERE title = 'ADMIN TEST 3'), '/images/test_images/test_table_3_2.png'),
-    ((SELECT id FROM artworks WHERE title = 'ADMIN Test 3'), '/images/test_images/test_table_3_3.png'),
-    ((SELECT id FROM artworks WHERE title = 'ADMIN Test 3'), '/images/test_images/test_table_3_4.png');
+    ((SELECT id FROM artworks WHERE title = 'ADMIN TEST 3'), '/images/test_images/test_table_3_3.png'),
+    ((SELECT id FROM artworks WHERE title = 'ADMIN TEST 3'), '/images/test_images/test_table_3_4.png');

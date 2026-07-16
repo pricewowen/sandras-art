@@ -235,22 +235,42 @@ export async function login(
 export async function getCommissions(
   token: string
 ): Promise<ApiResponse<Commission[]>> {
-  const res = await apiFetch(`${BASE}/commissions`, {
-    headers: { Authorization: `Bearer ${token}` },
-    cache: 'no-store',
-    credentials: 'omit',
-    mode: 'cors',
-  })
-  if (res.status === 401 || res.status === 403) throw new Error('Unauthorized')
-  // Soft empty list when commission-service is down so the dashboard can still load other stats.
-  if (!res.ok) {
-    return { success: false, data: [], message: 'Service unavailable' }
+  // Walk paginated pages so admin desk filters see the full inbox.
+  const size = 100
+  const all: Commission[] = []
+  let page = 0
+  let totalPages = 1
+  let lastMessage: string | undefined
+
+  while (page < totalPages) {
+    const params = new URLSearchParams({
+      page: String(page),
+      size: String(size),
+    })
+    const res = await apiFetch(`${BASE}/commissions?${params}`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store',
+      credentials: 'omit',
+      mode: 'cors',
+    })
+    if (res.status === 401 || res.status === 403) throw new Error('Unauthorized')
+    // Soft empty list when commission-service is down so the dashboard can still load other stats.
+    if (!res.ok) {
+      return { success: false, data: [], message: 'Service unavailable' }
+    }
+    const json = await readJson<ApiResponse<PagedResponse<Commission>>>(res)
+    if (!json?.data) {
+      return { success: false, data: [], message: 'Service unavailable' }
+    }
+    all.push(...(json.data.items ?? []))
+    totalPages = Math.max(1, json.data.totalPages ?? 1)
+    lastMessage = json.message
+    page += 1
+    // Safety: stop if a page returns fewer items than requested.
+    if ((json.data.items?.length ?? 0) < size) break
   }
-  const json = await readJson<ApiResponse<Commission[]>>(res)
-  if (!json) {
-    return { success: false, data: [], message: 'Service unavailable' }
-  }
-  return { success: true, data: json.data ?? [], message: json.message }
+
+  return { success: true, data: all, message: lastMessage }
 }
 
 export async function getCommissionById(

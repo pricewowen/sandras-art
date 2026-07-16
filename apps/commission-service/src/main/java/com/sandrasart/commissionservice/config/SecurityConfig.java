@@ -42,6 +42,7 @@ public class SecurityConfig {
             )
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.POST, "/commissions").permitAll()
+                // Public for anonymous form; service enforces New + 15-minute window
                 .requestMatchers(HttpMethod.POST, "/commissions/*/images").permitAll()
                 .requestMatchers("/health", "/swagger-ui.html", "/swagger-ui/**", "/api-docs/**").permitAll()
                 .anyRequest().authenticated()

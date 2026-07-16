@@ -47,7 +47,7 @@ Browser CORS is configured **only on api-gateway** (`apps/api-gateway`). Microse
 - **Choice:** Custom JWT (not Entra ID for MVP).
 - **Login:** `POST /api/v1/auth/login` → `{ token, expiresIn }` (24h).
 - **Protected routes:** `Authorization: Bearer <token>`.
-- **Default admin (dev):** `admin@sandrasart.ca` / `SandrasArt1!` (see auth-service config).
+- **Default admin (dev):** `admin@sandrasart.ca` / `SandrasArt1!` (seeded in auth_db via Flyway).
 
 ## Data ownership
 

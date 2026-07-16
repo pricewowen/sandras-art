@@ -1,6 +1,6 @@
 # Implementation status
 
-**Last aligned:** 2026-07-15 — update this file when wiring ships.
+**Last aligned:** 2026-07-16 — update this file when wiring ships.
 
 Use this before saying a feature "works end-to-end."
 
@@ -13,11 +13,11 @@ Use this before saying a feature "works end-to-end."
 | Portfolio gallery (`/portfolio`) | Done | `getArtworks()` | **Yes** — via gateway + `lib/mappers/artwork.ts` |
 | Shop gallery (`/shop`) | Done | `getArtworks()` | **Yes** — `listing=shop`, `shopStatus=available` |
 | Artwork detail (`/portfolio/[id]`, `/shop/[id]`) | Done | `getArtworkById()` | **Yes** |
-| Commission form | Done | `submitCommission()` | **Yes** — `POST /commissions` |
+| Commission form | Done | `submitCommission()` | **Yes** — `POST /commissions` (+ reference image upload) |
 | Sign-in (`/sign-in`) | Done | `login()` | **Yes** — shared admin + customer; JWT `role` → admin `/admin/commissions`, customer `/account` |
 | Customer account (`/account`) | Placeholder | — | **Partial** — layout guard; reviews/history Sprint 5 |
-| Admin commissions list | Done | `getCommissions()` | **Yes** — JWT; protected by `/admin` layout |
-| Admin commission detail | Placeholder | — | **Partial** — protected by `/admin` layout; no API yet |
+| Admin commissions list | Done | `getCommissions()` | **Yes** — JWT; unwraps paginated `items`; protected by `/admin` layout |
+| Admin commission detail | Done | `getCommissionById()` / reply / status | **Yes** — reply + Accept/Reject |
 | Admin shop / portfolio lists | Done | `getArtworks()` | **Yes** — `/admin/shop`, `/admin/portfolio` |
 | Admin artwork add / edit | Done | `createArtwork()` / `updateArtwork()` | **Yes** — multipart → gateway → Azure Blob; sticky Save changes |
 | Theme toggle | Done | — | N/A |
@@ -25,9 +25,8 @@ Use this before saying a feature "works end-to-end."
 
 **Remaining frontend work:**
 
-1. Build admin commission detail → `GET /commissions/:id`, reply, status
-2. Admin artwork delete UI (API already supports `DELETE /artworks/:id`)
-3. Admin dashboard layout with nav tabs (Sprint 3 — PROJ-140)
+1. Admin artwork delete UI (API already supports `DELETE /artworks/:id`)
+2. Admin dashboard polish (Sprint 3 — PROJ-140)
 
 **Auth:** Single **`/sign-in`** for admin and customer (header Sign in link). Login response and JWT include `role` (`ADMIN` | `CUSTOMER`). Post-login: admin → `/admin/commissions`, customer → `/account`. `/admin/*` requires admin role; `/account` requires customer role. Legacy `/admin/login` redirects to `/sign-in`.
 
@@ -40,7 +39,8 @@ Use this before saying a feature "works end-to-end."
 | `GET /artworks`, `GET /artworks/:id` | Implemented |
 | `POST/PUT/DELETE /artworks` | Implemented (multipart + Blob upload) |
 | `POST /commissions` | Implemented |
-| `GET /commissions` | Implemented (JWT) |
+| `POST /commissions/:id/images` | Implemented (multipart reference upload) |
+| `GET /commissions` | Implemented (JWT, paginated) |
 | `GET /commissions/:id` | Implemented (JWT) |
 | `POST /commissions/:id/reply` | Implemented (JWT) |
 | `PATCH /commissions/:id/status` | Implemented (JWT) |
