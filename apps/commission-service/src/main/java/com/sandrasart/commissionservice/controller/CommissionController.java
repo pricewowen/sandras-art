@@ -4,14 +4,13 @@ import com.sandrasart.commissionservice.dto.ApiResponse;
 import com.sandrasart.commissionservice.dto.CommissionReplyRequest;
 import com.sandrasart.commissionservice.dto.CommissionRequest;
 import com.sandrasart.commissionservice.dto.CommissionStatusRequest;
+import com.sandrasart.commissionservice.dto.PagedResponse;
 import com.sandrasart.commissionservice.entity.Commission;
 import com.sandrasart.commissionservice.service.CommissionService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 // REST controller for commission submission and admin review flow
 @RestController
@@ -34,10 +33,13 @@ public class CommissionController {
                 .body(ApiResponse.ok(saved, "Commission request submitted. Sandra will be in touch soon."));
     }
 
-    // Protected endpoint — returns all commissions for admin inbox (JWT required)
+    // Protected endpoint — returns paginated commissions, optionally filtered by status (JWT required)
     @GetMapping
-    public ApiResponse<List<Commission>> getAll() {
-        return ApiResponse.ok(commissionService.getAll());
+    public ApiResponse<PagedResponse<Commission>> getAll(
+            @RequestParam(required = false) String status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ApiResponse.ok(commissionService.getAll(status, page, size));
     }
 
     // Protected endpoint — fetch single commission; transitions New -> In review on first open (JWT required)

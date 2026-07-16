@@ -2,18 +2,28 @@ package com.sandrasart.artworkservice.dto;
 
 import org.springframework.web.multipart.MultipartFile;
 import java.math.BigDecimal;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.DecimalMin;
 
 // Holds the incoming form fields for creating a new artwork.
 // Field names here match the multipart form keys the frontend/Postman will send.
 public class ArtworkCreateRequest {
+    @NotBlank(message = "Title is required")
     private String title;
+
     private String type;        // maps to "category" in the Artwork entity
     private String width;
     private String height;      // width + height combined into "dimensions"
     private String style;
     private String status;
+
+    @NotBlank(message = "Medium is required")
     private String medium;
     private String description; // optional
+
+    @NotNull(message = "Price is required")
+    @DecimalMin(value = "0.0", inclusive = true, message = "Price must be zero or greater")
     private BigDecimal price;
     private MultipartFile[] images;
 
