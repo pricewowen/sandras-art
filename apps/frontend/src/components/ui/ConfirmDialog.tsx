@@ -34,6 +34,7 @@ export default function ConfirmDialog({
   const titleId = useId()
   const cancelRef = useRef<HTMLButtonElement>(null)
 
+  // Open focuses Cancel, traps Escape, and locks body scroll until close.
   useEffect(() => {
     if (!open) return
     cancelRef.current?.focus()

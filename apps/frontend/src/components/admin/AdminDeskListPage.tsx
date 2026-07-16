@@ -4,10 +4,10 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useRouter } from 'next/navigation'
 
 import CatalogPagination from '@/components/browse/CatalogPagination'
-import { useScrollResultsOnPageChange } from '@/hooks/useScrollResultsOnPageChange'
 import { ADMIN_DESK_PAGE_SIZE } from '@/lib/browse/catalogPagination'
 import { clearJwtToken, getJwtToken } from '@/lib/auth'
 import { collectDeskDateBounds } from '@/lib/adminDeskFilters'
+import { scheduleScrollResultsUnderHeader } from '@/lib/scrollResultsUnderHeader'
 
 export type AdminDeskFiltersRenderProps<F> = {
   filters: F
@@ -52,7 +52,9 @@ export default function AdminDeskListPage<T extends { dateCreated?: string }, F>
   const [filters, setFilters] = useState<F>(emptyFilters)
   const [page, setPage] = useState(1)
   const resultsTopRef = useRef<HTMLDivElement>(null)
+  const shouldScrollRef = useRef(false)
 
+  // Cookie JWT unlocks the page-supplied loader which fills the in-memory desk list.
   const loadItems = useCallback(async () => {
     const token = getJwtToken()
     if (!token) return
@@ -64,6 +66,7 @@ export default function AdminDeskListPage<T extends { dateCreated?: string }, F>
       const next = await load(token)
       setItems(next)
     } catch (err) {
+      // Auth failure clears the session cookie and sends the admin back to sign-in.
       if (err instanceof Error && err.message === 'Unauthorized') {
         clearJwtToken()
         router.replace('/sign-in')
@@ -80,23 +83,31 @@ export default function AdminDeskListPage<T extends { dateCreated?: string }, F>
     void loadItems()
   }, [loadItems, retryCount])
 
+  // Filters and sort run on the full loaded list. Date bounds come from those rows.
   const dateBounds = useMemo(() => collectDeskDateBounds(items), [items])
   const filtered = useMemo(
     () => filterAndSort(items, filters),
     [filterAndSort, filters, items],
   )
 
+  // Pagination windows the filtered rows so the sidebar count stays global.
   const totalPages = Math.max(1, Math.ceil(filtered.length / ADMIN_DESK_PAGE_SIZE))
   const safePage = Math.min(page, totalPages)
   const pageStart = (safePage - 1) * ADMIN_DESK_PAGE_SIZE
   const visible = filtered.slice(pageStart, pageStart + ADMIN_DESK_PAGE_SIZE)
-  const onPageChange = useScrollResultsOnPageChange(
-    resultsTopRef,
-    safePage,
-    pageStart,
-    setPage,
-  )
 
+  const onPageChange = useCallback((nextPage: number) => {
+    shouldScrollRef.current = true
+    setPage(nextPage)
+  }, [])
+
+  useEffect(() => {
+    if (!shouldScrollRef.current) return
+    shouldScrollRef.current = false
+    return scheduleScrollResultsUnderHeader(resultsTopRef.current)
+  }, [safePage, pageStart])
+
+  // Filter changes jump back to page 1 so an empty window is not left open.
   useEffect(() => {
     setPage(1)
   }, [filters])

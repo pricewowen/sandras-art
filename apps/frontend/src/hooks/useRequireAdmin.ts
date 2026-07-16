@@ -12,7 +12,7 @@ import {
 
 type AdminAuthStatus = 'loading' | 'authenticated' | 'unauthenticated' | 'forbidden'
 
-/** Requires admin JWT. Guests → `/sign-in`; customers → `/account`. */
+/** Requires admin JWT. Guests go to /sign-in. Customers go to /account. */
 export function useRequireAdmin(): AdminAuthStatus {
   const router = useRouter()
   const [status, setStatus] = useState<AdminAuthStatus>('loading')
@@ -20,6 +20,7 @@ export function useRequireAdmin(): AdminAuthStatus {
   useEffect(() => {
     const token = getJwtToken()
 
+    // Missing token -> sign-in. Non-admin -> account. Else allow the admin tree.
     if (!token) {
       setStatus('unauthenticated')
       router.replace('/sign-in')

@@ -2,18 +2,20 @@
  * Field limits matching DB columns / API `@Size` across services.
  * Keep UI maxLength and client validation in sync with these constants.
  */
+// Shared caps so forms and validators never drift from service column sizes.
 export const FieldLimits = {
   /** Person given / family name (commission + order). */
   name: 50,
   /** RFC 5321 practical max for email mailbox. */
   email: 254,
-  /** E.164 / formatted NA phone storage. */
+  /** Storage / display mask `(403) 555-1122` (14 chars). */
   phone: 20,
-  /** North American display mask `(403) 555-0199`. */
+  /** North American display mask `(403) 555-1122`. */
   phoneDisplay: 14,
-  /** City alone, or `City, Province` stored on commission.city. */
+  /** City alone (province is its own column). */
   city: 100,
   cityInput: 50,
+  province: 100,
   pieceType: 100,
   pieceTypeOther: 80,
   dimensions: 100,

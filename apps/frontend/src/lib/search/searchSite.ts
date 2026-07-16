@@ -9,6 +9,7 @@ function normalize(value: string) {
   return value.trim().toLowerCase()
 }
 
+// Exact / prefix / contains scores rank title hits above weaker field matches.
 function scoreField(field: string, query: string): number {
   const haystack = normalize(field)
   const needle = normalize(query)
@@ -23,6 +24,7 @@ function scoreText(fields: string[], query: string): number {
   return fields.reduce((best, field) => Math.max(best, scoreField(field, query)), 0)
 }
 
+// Listing type picks shop vs portfolio href and which fields enter matchText.
 function artworkToResult(artwork: Artwork): SearchResult {
   const isShop = artwork.listingType === 'shop'
 
@@ -82,6 +84,7 @@ function scoreResult(result: SearchResult, query: string): number {
   )
 }
 
+// Artworks plus static page entries share one list keyed by href and title.
 function buildCatalog(catalog: Artwork[]): SearchResult[] {
   const artworkResults = catalog.map(artworkToResult)
   const staticResults = staticSearchEntries.map(staticToResult)
@@ -99,6 +102,7 @@ function buildCatalog(catalog: Artwork[]): SearchResult[] {
   return deduped
 }
 
+// Score then sort the full catalog and keep only the top preview rows for the dropdown.
 export function searchSite(query: string, catalog: Artwork[]): SearchResults {
   const draft = query.trim()
   if (!draft) {

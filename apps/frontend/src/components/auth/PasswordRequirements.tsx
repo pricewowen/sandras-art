@@ -42,6 +42,7 @@ export default function PasswordRequirements({
   password: string
   showFailures?: boolean
 }) {
+  // Live password string drives which checklist icons show as met or failed.
   return (
     <ul className="password-requirements" aria-label="Password requirements">
       {passwordRequirements.map((requirement) => {

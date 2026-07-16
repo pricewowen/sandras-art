@@ -2,6 +2,7 @@ import { contactInfo } from '@/lib/data/contact'
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://sandraarmstrong.com'
 
+// contactInfo plus site URL become JSON-LD for the about page <head>.
 const personSchema = {
   '@context': 'https://schema.org',
   '@type': 'Person',

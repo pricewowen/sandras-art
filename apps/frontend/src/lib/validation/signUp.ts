@@ -36,7 +36,7 @@ export function passwordMeetsRequirements(value: string): boolean {
   return passwordRequirements.every((requirement) => requirement.test(value))
 }
 
-export function validateSignUpField(
+function validateSignUpField(
   field: keyof SignUpFormData,
   value: string,
 ): string | undefined {
@@ -57,7 +57,7 @@ export function validateSignUpField(
   }
 
   if (field === 'password') {
-    // Checklist + red field state handle password rules. No text error.
+    // Checklist plus red field state handle password rules. No text error.
     return undefined
   }
 
@@ -80,6 +80,7 @@ function hasSignUpErrors(errors: SignUpFormErrors): boolean {
 }
 
 export function isSignUpFormValid(data: SignUpFormData): boolean {
+  // Field errors plus the password checklist must both pass before submit.
   if (hasSignUpErrors(validateSignUpForm(data))) return false
   return passwordMeetsRequirements(data.password)
 }

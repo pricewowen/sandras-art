@@ -15,7 +15,7 @@ type CommissionAttachmentFieldProps = {
   inputId?: string
 }
 
-/** Commission reference photos — ArtworkMediaField in references mode (no reorder). */
+/** Commission reference photos. ArtworkMediaField in references mode (no reorder). */
 export default function CommissionAttachmentField({
   files,
   onFilesChange,
@@ -24,6 +24,7 @@ export default function CommissionAttachmentField({
   maxFiles = commissionFieldMaxLength.attachments,
   inputId,
 }: CommissionAttachmentFieldProps) {
+  // Parent keeps File[]. Slots are the media-field shape used for previews and remove.
   const slots: ArtworkMediaSlot[] = useMemo(
     () =>
       files.map((file, index) => ({
@@ -39,6 +40,7 @@ export default function CommissionAttachmentField({
       variant="references"
       slots={slots}
       onSlotsChange={(next) => {
+        // Slots → File[] so submit can upload the same objects the user picked.
         onFilesChange(
           next
             .filter((slot): slot is Extract<ArtworkMediaSlot, { kind: 'file' }> =>

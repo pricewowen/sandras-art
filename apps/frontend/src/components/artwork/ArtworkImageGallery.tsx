@@ -41,6 +41,7 @@ export default function ArtworkImageGallery({
   const hasMultiple = hasRealImages && galleryImages.length > 1
   const imagesKey = images.join('\0')
 
+  // Fixed thumb rail length matches the artwork form image slot count.
   const thumbSlots = Array.from({ length: SLOT_COUNT }, (_, index) =>
     hasRealImages ? galleryImages[index] ?? null : null,
   )
@@ -65,6 +66,7 @@ export default function ArtworkImageGallery({
     setZoomActive(false)
   }, [safeIndex, activeImage])
 
+  // Parent sticky bars read 1-based index and total from this callback.
   useEffect(() => {
     onActiveChange?.(
       hasRealImages ? safeIndex + 1 : 0,
@@ -83,6 +85,7 @@ export default function ArtworkImageGallery({
     })
   }, [])
 
+  // Fine-pointer click toggles zoom and pointer move updates transform-origin.
   function onStageClick(event: MouseEvent<HTMLDivElement>) {
     if (!canDesktopZoom || !hasRealImages) return
     if ((event.target as HTMLElement).closest('button')) return

@@ -11,6 +11,7 @@ export default function AuthStandalonePage({ mode }: { mode: AuthModalMode }) {
   const router = useRouter()
   const { className: bandClass } = homeSectionAttrs('light')
 
+  // Mode picks the form. Switch links navigate between the two routes.
   return (
     <section className={`${bandClass} auth-page`}>
       <div className="container-page auth-page__inner">

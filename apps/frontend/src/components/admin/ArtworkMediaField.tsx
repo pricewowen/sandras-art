@@ -66,6 +66,7 @@ export default function ArtworkMediaField({
   const pendingSlot =
     pendingDeleteIndex != null ? slots[pendingDeleteIndex] ?? null : null
 
+  // File slots get blob URLs for preview. Cleanup revokes them when slots change.
   const objectUrls = useMemo(
     () =>
       slots.map((slot) =>
@@ -86,6 +87,7 @@ export default function ArtworkMediaField({
   const remaining = Math.max(0, maxFiles - slots.length)
   const canAdd = remaining > 0 && !disabled
 
+  // New picks append as file slots until the max image count.
   function addFiles(incoming: File[]) {
     if (!canAdd || incoming.length === 0) return
     const next = [...slots]
@@ -130,6 +132,7 @@ export default function ArtworkMediaField({
     onSlotsChange(next)
   }
 
+  // Drag reorder updates slot order which becomes cover photo and FormData sequence.
   function reorder(from: number, to: number) {
     if (from === to || from < 0 || to < 0 || to >= slots.length) return
     const next = [...slots]
@@ -337,7 +340,11 @@ export default function ArtworkMediaField({
                   className="artwork-media__card artwork-media__card--empty"
                   aria-hidden
                 >
-                  <div className="artwork-media__thumb artwork-media__thumb--empty" />
+                  <div className="artwork-media__thumb artwork-media__thumb--empty">
+                    <span className="artwork-media__slot-index" aria-hidden>
+                      {index + 1}
+                    </span>
+                  </div>
                   <div className="artwork-media__actions artwork-media__actions--spacer" />
                 </li>
               )

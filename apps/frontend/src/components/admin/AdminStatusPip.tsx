@@ -1,16 +1,19 @@
-import type { AdminStatusPipKind } from '@/lib/adminStatusPip'
-
-export type { AdminStatusPipKind }
+export type AdminStatusPipKind =
+  | 'incomplete'
+  | 'partial'
+  | 'complete'
+  | 'cancelled'
 
 type AdminStatusPipProps = {
   kind: AdminStatusPipKind
   className?: string
 }
 
-/** Shared status pip SVGs — geometric marks, not font glyphs. */
+/** Shared status pip SVGs. Geometric marks, not font glyphs. */
 export function AdminStatusPip({ kind, className }: AdminStatusPipProps) {
   const cls = ['admin-status-pip', className].filter(Boolean).join(' ')
 
+  // Kind picks which mark renders for incomplete / partial / complete / cancelled.
   switch (kind) {
     case 'partial':
       return <PartialPip className={cls} />

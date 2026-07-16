@@ -12,6 +12,7 @@ interface InstagramVideoProps {
 export default function InstagramVideo({ src, poster, alt }: InstagramVideoProps) {
   const [posterSrc, setPosterSrc] = useState(poster || MISSING_ARTWORK_SRC)
 
+  // Probe the poster URL and fall back to the shared missing-artwork asset.
   useEffect(() => {
     if (!poster) {
       setPosterSrc(MISSING_ARTWORK_SRC)

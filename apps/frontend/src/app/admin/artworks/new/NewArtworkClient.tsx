@@ -20,6 +20,7 @@ function pageTitle(listing: ArtworkListing): string {
 
 export default function NewArtworkPage() {
   const searchParams = useSearchParams()
+  // ?listing=shop|portfolio picks empty form defaults and the cancel path.
   const listing = resolveListing(searchParams.get('listing'))
   const cancelHref = backHref(listing)
 

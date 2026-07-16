@@ -8,6 +8,7 @@ export function useAuth() {
   const [authenticated, setAuthenticated] = useState(false)
   const [role, setRole] = useState<UserRole | null>(null)
 
+  // Cookie read plus auth-change/focus events keep authenticated and role in sync.
   const refresh = useCallback(() => {
     const token = getJwtToken()
     setAuthenticated(token !== null)
@@ -30,5 +31,5 @@ export function useAuth() {
     clearJwtToken()
   }
 
-  return { authenticated, role, signOut, refresh }
+  return { authenticated, role, signOut }
 }

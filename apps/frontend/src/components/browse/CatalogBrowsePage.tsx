@@ -3,10 +3,10 @@ import BrowseGallery from '@/components/browse/BrowseGallery'
 import BrowseGalleryFallback from '@/components/browse/BrowseGalleryFallback'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import ScrollReveal from '@/components/ui/ScrollReveal'
-import type { CatalogMode } from '@/lib/browse/browseQuery'
+import type { ArtworkListing } from '@/types'
 
 type CatalogBrowsePageProps = {
-  mode: CatalogMode
+  mode: ArtworkListing
   subheading: string
   title: string
   lede: string
@@ -31,6 +31,7 @@ export default function CatalogBrowsePage({
           </header>
         </ScrollReveal>
 
+        {/* Suspense wraps useSearchParams so the gallery can read URL filters on the client. */}
         <Suspense fallback={<BrowseGalleryFallback />}>
           <BrowseGallery mode={mode} />
         </Suspense>

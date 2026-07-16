@@ -28,7 +28,7 @@ export type InstagramPost =
 
 /**
  * EXCEPTION: curated studio Instagram-style feed for the homepage.
- * These are local workshop assets + relative timestamps — not a live Instagram API
+ * These are local workshop assets + relative timestamps, not a live Instagram API
  * and not product/catalog data. Allowed until a real IG integration is wired.
  * Do not use this pattern for artwork descriptions, contact facts, or empty API fields.
  */

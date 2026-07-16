@@ -42,7 +42,9 @@ apps/frontend/
 | `/admin` | Redirects to `/admin/commissions` |
 | `/admin/login` | Legacy redirect → `/sign-in` |
 | `/admin/commissions` | Admin commission inbox (JWT; shared `/admin` layout guard) |
-| `/admin/commissions/[id]` | Commission detail (placeholder) |
+| `/admin/commissions/[id]` | Commission request detail — reply, Accept / Decline |
+| `/admin/orders` | Admin shop orders inbox |
+| `/admin/orders/[id]` | Order detail — fulfillment status updates |
 | `/privacy` | Privacy policy |
 | `/terms` | Terms of use |
 
@@ -78,14 +80,15 @@ Required for local full-stack dev (portfolio, shop, commission, admin login).
 | Commission submit | Complete | `submitCommission()` | Yes |
 | Sign-in | Complete | `login()` | Yes (`/sign-in`, shared admin + customer UI) |
 | Admin commissions list | Complete | `getCommissions()` | Yes |
-| Admin commission detail | Placeholder | — | No |
+| Admin commission detail | Complete | `getCommissionById()`, `replyToCommission()`, `updateCommissionStatus()` | Yes |
+| Admin orders list | Complete | `getOrders()` | Yes |
+| Admin order detail | Complete | `getOrderById()`, `updateOrderStatus()` | Yes |
 | Admin portfolio CMS | Not started | — | No |
 
 ## Remaining work
 
-1. **Build admin commission detail** — `GET /commissions/:id`, reply, status actions.
-2. **Build admin portfolio CMS** — Wire to artwork CRUD endpoints.
-3. **Admin dashboard layout** — Nav tabs per PROJ-140 (Dashboard, Portfolio, Requests).
+1. **Build admin portfolio CMS** — Wire to artwork CRUD endpoints.
+2. **Admin dashboard layout** — Nav tabs per PROJ-140 (Dashboard, Portfolio, Requests).
 
 ## Local dev
 

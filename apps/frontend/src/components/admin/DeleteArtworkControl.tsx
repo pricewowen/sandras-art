@@ -22,7 +22,7 @@ type DeleteArtworkControlProps = {
 
 /**
  * Shared soft-delete flow for shop listings and portfolio works.
- * Uses ConfirmDialog; removes from catalog without orphaning order soft-refs.
+ * ConfirmDialog then removes from catalog without orphaning order soft-refs.
  */
 export default function DeleteArtworkControl({
   artworkId,
@@ -56,6 +56,7 @@ export default function DeleteArtworkControl({
     setDeleting(true)
     setError(undefined)
     try {
+      // JWT delete then navigate back to the catalog list for this listing.
       await deleteArtwork(token, artworkId)
       setOpen(false)
       router.push(redirectHref)

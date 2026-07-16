@@ -17,10 +17,12 @@ export interface LoginResponse {
   role?: UserRole
 }
 
+// Browser talks to the gateway only. Microservices sit behind :8082.
 const BASE =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '') ||
   'http://localhost:8082/api/v1'
 
+// UI labels map to the slug values artwork-service expects on the query string.
 const CATEGORY_PARAM: Record<string, string> = {
   'Wall Art': 'wall-art',
   'Tables': 'table',
@@ -30,19 +32,28 @@ async function apiFetch(input: string, init?: RequestInit): Promise<Response> {
   try {
     return await fetch(input, init)
   } catch {
-    // Convert hard network failures into a normal HTTP response so Next.js
-    // does not treat a down backend as an unhandled runtime error overlay.
+    // Turn connection failures into a 503 so callers can soft-fail instead of crashing Next.js.
     return new Response(null, { status: 503, statusText: 'Service Unavailable' })
   }
 }
 
+// Empty or HTML error bodies from a down gateway must not throw during parse.
+async function readJson<T>(res: Response): Promise<T | null> {
+  try {
+    return (await res.json()) as T
+  } catch {
+    return null
+  }
+}
+
+// Returns null when artwork-service is down so pages show retry UI instead of an error page.
 export async function getArtworks(
   category?: string,
   page: number = 0,
   size: number = 9,
   listing?: ArtworkListing,
   shopStatus?: ShopStatus
-): Promise<ApiResponse<PagedResponse<Artwork>>> {
+): Promise<ApiResponse<PagedResponse<Artwork>> | null> {
   const params = new URLSearchParams()
 
   if (category && category !== 'All') {
@@ -67,11 +78,15 @@ export async function getArtworks(
     mode: 'cors',
   })
 
-  if (!res.ok) throw new Error('Failed to fetch artworks')
+  // Soft-fail: null means unavailable or a bad payload, never throw on reads.
+  if (!res.ok) return null
 
-  return res.json()
+  const json = await readJson<ApiResponse<PagedResponse<Artwork>>>(res)
+  if (!json?.data?.items) return null
+  return json
 }
 
+// Missing and offline both return null. Callers decide between not-found and retry copy.
 export async function getArtworkById(id: string): Promise<Artwork | null> {
   const res = await apiFetch(`${BASE}/artworks/${encodeURIComponent(id)}`, {
     cache: 'no-store',
@@ -79,11 +94,10 @@ export async function getArtworkById(id: string): Promise<Artwork | null> {
     mode: 'cors',
   })
 
-  if (res.status === 404) return null
-  if (!res.ok) throw new Error('Failed to fetch artwork')
+  if (!res.ok) return null
 
-  const json: ApiResponse<Artwork> = await res.json()
-  return json.data
+  const json = await readJson<ApiResponse<Artwork>>(res)
+  return json?.data ?? null
 }
 
 function asFormErrorMessage(message: string): string {
@@ -92,6 +106,7 @@ function asFormErrorMessage(message: string): string {
   return /[.!?)]$/.test(trimmed) ? trimmed : `${trimmed}.`
 }
 
+// Prefer the API message when present so the form can show a concrete reason.
 async function artworkMutationError(res: Response, fallback: string): Promise<Error> {
   if (res.status === 401 || res.status === 403) {
     return new Error('Please sign in again to save.')
@@ -105,7 +120,7 @@ async function artworkMutationError(res: Response, fallback: string): Promise<Er
   return new Error(asFormErrorMessage(fallback))
 }
 
-/** Create artwork via multipart (metadata + optional images → Azure Blob). */
+// Multipart create then drop in-memory catalogs so shop and portfolio refetch fresh rows.
 export async function createArtwork(
   token: string,
   formData: FormData
@@ -119,10 +134,12 @@ export async function createArtwork(
   })
   if (!res.ok) throw await artworkMutationError(res, 'Failed to create artwork.')
   invalidateArtworkCatalogs()
-  return res.json()
+  const json = await readJson<ApiResponse<Artwork>>(res)
+  if (!json) throw new Error('Failed to create artwork.')
+  return json
 }
 
-/** Update artwork via multipart. New images replace all existing images. */
+// Same multipart path as create. Cache invalidate keeps browse lists in sync.
 export async function updateArtwork(
   token: string,
   id: string | number,
@@ -137,10 +154,12 @@ export async function updateArtwork(
   })
   if (!res.ok) throw await artworkMutationError(res, 'Failed to update artwork.')
   invalidateArtworkCatalogs()
-  return res.json()
+  const json = await readJson<ApiResponse<Artwork>>(res)
+  if (!json) throw new Error('Failed to update artwork.')
+  return json
 }
 
-/** Soft-delete artwork: removed from catalogs; order snapshots stay intact. */
+// Soft-delete hides the piece from catalogs. Past orders still keep their title snapshot.
 export async function deleteArtwork(
   token: string,
   id: string | number,
@@ -155,7 +174,10 @@ export async function deleteArtwork(
   invalidateArtworkCatalogs()
 }
 
-export async function submitCommission(data: CommissionRequest) {
+// Mutations still throw so the commission form can show an inline error.
+export async function submitCommission(
+  data: CommissionRequest
+): Promise<ApiResponse<Commission>> {
   const res = await apiFetch(`${BASE}/commissions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -164,7 +186,33 @@ export async function submitCommission(data: CommissionRequest) {
     mode: 'cors',
   })
   if (!res.ok) throw new Error('Failed to submit commission.')
-  return res.json()
+  const json = await readJson<ApiResponse<Commission>>(res)
+  if (!json) throw new Error('Failed to submit commission.')
+  return json
+}
+
+// Second step after JSON create. Files go to the references container without a watermark.
+export async function uploadCommissionImages(
+  commissionId: number,
+  files: File[],
+): Promise<ApiResponse<Commission>> {
+  const formData = new FormData()
+  for (const file of files) {
+    formData.append('images', file)
+  }
+  const res = await apiFetch(
+    `${BASE}/commissions/${encodeURIComponent(String(commissionId))}/images`,
+    {
+      method: 'POST',
+      body: formData,
+      credentials: 'omit',
+      mode: 'cors',
+    },
+  )
+  if (!res.ok) throw new Error('Failed to upload reference images.')
+  const json = await readJson<ApiResponse<Commission>>(res)
+  if (!json) throw new Error('Failed to upload reference images.')
+  return json
 }
 
 export async function login(
@@ -179,7 +227,9 @@ export async function login(
     mode: 'cors',
   })
   if (!res.ok) throw new Error('Login failed')
-  return res.json()
+  const json = await readJson<ApiResponse<LoginResponse>>(res)
+  if (!json) throw new Error('Login failed')
+  return json
 }
 
 export async function getCommissions(
@@ -192,8 +242,81 @@ export async function getCommissions(
     mode: 'cors',
   })
   if (res.status === 401 || res.status === 403) throw new Error('Unauthorized')
-  if (!res.ok) throw new Error('Failed to fetch commissions')
-  return res.json()
+  // Soft empty list when commission-service is down so the dashboard can still load other stats.
+  if (!res.ok) {
+    return { success: false, data: [], message: 'Service unavailable' }
+  }
+  const json = await readJson<ApiResponse<Commission[]>>(res)
+  if (!json) {
+    return { success: false, data: [], message: 'Service unavailable' }
+  }
+  return { success: true, data: json.data ?? [], message: json.message }
+}
+
+export async function getCommissionById(
+  token: string,
+  id: string | number
+): Promise<ApiResponse<Commission>> {
+  const res = await apiFetch(`${BASE}/commissions/${id}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: 'no-store',
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  if (res.status === 401 || res.status === 403) throw new Error('Unauthorized')
+  if (res.status === 404) throw new Error('Not found')
+  if (!res.ok) throw new Error('Failed to fetch commission')
+  const json = await readJson<ApiResponse<Commission>>(res)
+  if (!json?.data) throw new Error('Failed to fetch commission')
+  return json
+}
+
+export async function replyToCommission(
+  token: string,
+  id: string | number,
+  message: string
+): Promise<ApiResponse<Commission>> {
+  const res = await apiFetch(`${BASE}/commissions/${id}/reply`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ message }),
+    cache: 'no-store',
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  if (res.status === 401 || res.status === 403) throw new Error('Unauthorized')
+  if (res.status === 404) throw new Error('Not found')
+  if (!res.ok) throw new Error('Failed to send reply')
+  const json = await readJson<ApiResponse<Commission>>(res)
+  if (!json?.data) throw new Error('Failed to send reply')
+  return json
+}
+
+export async function updateCommissionStatus(
+  token: string,
+  id: string | number,
+  action: 'Accept' | 'Reject'
+): Promise<ApiResponse<Commission>> {
+  const res = await apiFetch(`${BASE}/commissions/${id}/status`, {
+    method: 'PATCH',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ action }),
+    cache: 'no-store',
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  if (res.status === 401 || res.status === 403) throw new Error('Unauthorized')
+  if (res.status === 404) throw new Error('Not found')
+  if (!res.ok) throw new Error('Failed to update commission status')
+  const json = await readJson<ApiResponse<Commission>>(res)
+  if (!json?.data) throw new Error('Failed to update commission status')
+  return json
 }
 
 export async function getOrders(
@@ -206,8 +329,15 @@ export async function getOrders(
     mode: 'cors',
   })
   if (res.status === 401 || res.status === 403) throw new Error('Unauthorized')
-  if (!res.ok) throw new Error('Failed to fetch orders')
-  return res.json()
+  // Soft empty list when order-service is down so other dashboard panels can still fill.
+  if (!res.ok) {
+    return { success: false, data: [], message: 'Service unavailable' }
+  }
+  const json = await readJson<ApiResponse<ShopOrder[]>>(res)
+  if (!json) {
+    return { success: false, data: [], message: 'Service unavailable' }
+  }
+  return { success: true, data: json.data ?? [], message: json.message }
 }
 
 export async function getOrderById(
@@ -223,5 +353,31 @@ export async function getOrderById(
   if (res.status === 401 || res.status === 403) throw new Error('Unauthorized')
   if (res.status === 404) throw new Error('Not found')
   if (!res.ok) throw new Error('Failed to fetch order')
-  return res.json()
+  const json = await readJson<ApiResponse<ShopOrder>>(res)
+  if (!json?.data) throw new Error('Failed to fetch order')
+  return json
+}
+
+export async function updateOrderStatus(
+  token: string,
+  id: string | number,
+  status: string
+): Promise<ApiResponse<ShopOrder>> {
+  const res = await apiFetch(`${BASE}/orders/${id}/status`, {
+    method: 'PATCH',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ status }),
+    cache: 'no-store',
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  if (res.status === 401 || res.status === 403) throw new Error('Unauthorized')
+  if (res.status === 404) throw new Error('Not found')
+  if (!res.ok) throw new Error('Failed to update order status')
+  const json = await readJson<ApiResponse<ShopOrder>>(res)
+  if (!json?.data) throw new Error('Failed to update order status')
+  return json
 }

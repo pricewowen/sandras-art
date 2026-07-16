@@ -7,6 +7,7 @@ type FormStepRevealProps = {
 
 /** Collapsible step section used by commission + artwork multi-step forms. */
 export default function FormStepReveal({ open, children }: FormStepRevealProps) {
+  // Closed steps stay in the DOM but inert so focus cannot land inside them.
   return (
     <div
       className="studio-form__reveal"

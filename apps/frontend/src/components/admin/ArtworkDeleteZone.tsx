@@ -14,7 +14,7 @@ type ArtworkDeleteZoneProps = {
 }
 
 /**
- * Danger zone: same surface as the form card, red outline, consequence copy, then confirm.
+ * Danger zone on the same surface as the form card with confirm before delete.
  */
 export default function ArtworkDeleteZone({
   artworkId,
@@ -25,6 +25,7 @@ export default function ArtworkDeleteZone({
 }: ArtworkDeleteZoneProps) {
   const isShop = listing === 'shop'
   const noun = isShop ? 'listing' : 'work'
+  // Quoted title feeds both the danger copy and the confirm dialog heading.
   const displayTitle =
     wrapArtworkTitleQuotes(title) === '""' ? '"Untitled"' : wrapArtworkTitleQuotes(title)
 

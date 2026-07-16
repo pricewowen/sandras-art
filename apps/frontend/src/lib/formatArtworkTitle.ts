@@ -1,4 +1,4 @@
-/** Quoted artwork title helpers — titles are stored in the DB as `"Name"`. */
+/** Quoted artwork title helpers. Titles are stored in the DB as `"Name"`. */
 
 const QUOTE_CHARS = /["\u201C\u201D]/g
 

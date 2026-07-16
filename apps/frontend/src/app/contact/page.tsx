@@ -40,6 +40,7 @@ export default function ContactPage() {
   const light = homeSectionAttrs('light').className
   const dark = homeSectionAttrs('dark').className
 
+  // Optional phone and Instagram rows only appear when contact helpers say they are set.
   const contactWays = [
     {
       title: 'Email',

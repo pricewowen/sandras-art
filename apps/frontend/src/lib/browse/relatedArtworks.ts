@@ -36,7 +36,7 @@ function dimensionArea(dimensions: string): number | null {
   return nums[0] * nums[1]
 }
 
-/** Rank primarily by shared tags; price/size as light tie-breakers. */
+/** Rank primarily by shared tags with price and size as light tie-breakers. */
 function similarityScore(seed: Artwork, candidate: Artwork): number {
   let score = sharedTagCount(seed, candidate) * 100
 
@@ -61,6 +61,7 @@ function similarityScore(seed: Artwork, candidate: Artwork): number {
  */
 export async function getSimilarArtworks(seed: Artwork, size = 10): Promise<Artwork[]> {
   try {
+    // Always pull the shop catalog then rank by shared category/medium tags.
     const catalog = await loadListingCatalog('shop')
     return catalog
       .filter((artwork) => artwork.id !== seed.id && artwork.status === 'Available')

@@ -20,11 +20,16 @@ import { formatRelativeDay } from '@/lib/formatRelativeDay'
 import type { Commission } from '@/types'
 
 export default function AdminCommissionsPage() {
+  // Tokened list response becomes the desk's source rows.
   const load = useCallback(async (token: string) => {
     const response = await getCommissions(token)
+    if (response.success === false) {
+      throw new Error('Failed to fetch commissions')
+    }
     return response.data ?? []
   }, [])
 
+  // Sidebar filters match in memory then sort before the shared page slices.
   const filterAndSort = useCallback(
     (items: Commission[], filters: CommissionDeskFilters) => {
       const matched = items.filter((item) =>
@@ -63,12 +68,16 @@ export default function AdminCommissionsPage() {
             <Link
               href={`/admin/commissions/${c.id}`}
               className="admin-desk-row admin-desk-row--plain"
-              aria-label={`View request from ${name}, ${commissionStatusLabel(c.status)}`}
+              aria-label={`View request #${c.id} from ${name}, ${commissionStatusLabel(c.status)}`}
             >
               <div className="admin-desk-row__meta">
                 <div className="admin-desk-row__primary">
-                  <p className="admin-desk-row__title font-display">{name}</p>
-                  {c.email ? <p className="admin-desk-row__detail">{c.email}</p> : null}
+                  <p className="admin-desk-row__title font-display">
+                    Request #{c.id}
+                  </p>
+                  <p className="admin-desk-row__detail">
+                    {[name, c.email?.trim()].filter(Boolean).join(' · ')}
+                  </p>
                 </div>
                 <p className="admin-desk-row__detail admin-desk-row__aside">
                   {formatRelativeDay(c.dateCreated)}

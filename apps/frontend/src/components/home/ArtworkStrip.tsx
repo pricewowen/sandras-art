@@ -39,6 +39,7 @@ export default function ArtworkStrip({
   const scrollEndTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pointerRef = useRef<{ x: number; y: number } | null>(null)
 
+  // Three copies of the same list so scroll can jump between sets without a hard edge.
   const loopedItems = useMemo(
     () =>
       Array.from({ length: LOOP_COPIES }, (_, setIndex) =>
@@ -89,11 +90,7 @@ export default function ArtworkStrip({
     isAdjustingRef.current = false
   }, [])
 
-  /**
-   * Three identical sets: [copy 0][copy 1][copy 2]
-   * We start in copy 1. Only jump when entering copy 0 or copy 2 — not when
-   * still within copy 1 (scrollLeft between ~0.5× and ~2.5× setWidth).
-   */
+  // Start in the middle copy. Jump by one set width when scroll enters the outer copies.
   const normalizeScroll = useCallback(() => {
     const el = scrollerRef.current
     const setWidth = setWidthRef.current
@@ -236,6 +233,7 @@ export default function ArtworkStrip({
   useEffect(() => {
     if (artworks.length === 0) return
 
+    // Auto-advance one card unless the pointer or focus is over the strip.
     const id = window.setInterval(() => {
       if (
         shouldPauseAutoScroll() ||

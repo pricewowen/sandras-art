@@ -6,6 +6,7 @@ export const metadata: Metadata = {
 }
 
 export default function ShopPage() {
+  // Thin route shell: mode="shop" picks shop filters and catalog load.
   return (
     <CatalogBrowsePage
       mode="shop"

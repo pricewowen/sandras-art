@@ -19,6 +19,7 @@ function notifyAuthChange() {
 }
 
 function parseJwtPayload(token: string): Record<string, unknown> | null {
+  // Middle JWT segment becomes the role claim payload used by gates and redirects.
   try {
     const payload = token.split('.')[1]
     if (!payload) return null
@@ -44,7 +45,7 @@ export function getUserRole(token?: string | null): UserRole | null {
   const role = normalizeRole(payload?.role)
   if (role) return role
 
-  // Legacy admin tokens issued before the role claim — treat as admin until re-login.
+  // Legacy admin tokens issued before the role claim. Treat as admin until re-login.
   return 'ADMIN'
 }
 
@@ -59,6 +60,7 @@ export function getPostLoginPath(role: UserRole | null): string {
 }
 
 export function getJwtToken(): string | null {
+  // Browser cookie is the only session source for API calls and auth gates.
   if (typeof document === 'undefined') return null
 
   const cookie = document.cookie
@@ -80,6 +82,7 @@ export function getJwtToken(): string | null {
 export function setJwtToken(token: string, remember = false): void {
   const maxAge = remember ? JWT_MAX_AGE_REMEMBER : JWT_MAX_AGE_DEFAULT
   document.cookie = `${JWT_COOKIE}=${encodeURIComponent(token)}; path=/; SameSite=Lax; max-age=${maxAge}`
+  // Cookie write fires auth-change so hooks refresh without a full reload.
   notifyAuthChange()
 }
 

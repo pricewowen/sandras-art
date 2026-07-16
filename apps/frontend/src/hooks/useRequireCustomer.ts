@@ -7,7 +7,7 @@ import { getJwtToken, getUserRole, isAdminRole } from '@/lib/auth'
 
 type CustomerAuthStatus = 'loading' | 'authenticated' | 'unauthenticated' | 'forbidden'
 
-/** Requires customer JWT. Guests → `/sign-in`; admins → `/admin/commissions`. */
+/** Requires customer JWT. Guests go to /sign-in. Admins go to /admin/commissions. */
 export function useRequireCustomer(): CustomerAuthStatus {
   const router = useRouter()
   const [status, setStatus] = useState<CustomerAuthStatus>('loading')
@@ -15,6 +15,7 @@ export function useRequireCustomer(): CustomerAuthStatus {
   useEffect(() => {
     const token = getJwtToken()
 
+    // Missing or non-customer roles leave this tree. Admins go to the desk instead.
     if (!token) {
       setStatus('unauthenticated')
       router.replace('/sign-in')

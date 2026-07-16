@@ -30,6 +30,7 @@ export function AuthModalProvider({ children }: { children: ReactNode }) {
   const [mode, setMode] = useState<AuthModalMode>('sign-in')
 
   const open = useCallback((nextMode: AuthModalMode) => {
+    // Mode plus open flag. Body scroll locks while the overlay is up.
     setMode(nextMode)
     setIsOpen(true)
     document.body.style.overflow = 'hidden'

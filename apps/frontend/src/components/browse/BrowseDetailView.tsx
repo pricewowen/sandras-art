@@ -21,6 +21,7 @@ export default function BrowseDetailView({
   const hasDescription = Boolean(artwork.description?.trim())
   const isShopListing = artwork.listingType === 'shop'
   const isSold = isShopListing && artwork.status === 'Sold'
+  // UI artwork fields → display labels. Shop shows price/purchase portfolio swaps title/medium.
   const createdLabel = formatCreatedDate(artwork.listedAt) ?? null
   const dimensionsLabel = artwork.dimensions?.trim() || null
   const hasRelated = relatedArtworks.length > 0

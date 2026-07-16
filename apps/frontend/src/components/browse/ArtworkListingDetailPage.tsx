@@ -21,6 +21,7 @@ export default async function ArtworkListingDetailPage({
   let apiArtwork
 
   try {
+    // Route id → API artwork. Soft-fail shows retry copy instead of crashing the page.
     apiArtwork = await getArtworkById(id)
   } catch {
     return (
@@ -37,7 +38,7 @@ export default async function ArtworkListingDetailPage({
     return (
       <ArtworkNotFound
         title="Piece not found"
-        message="It may have sold, been archived, or the link is wrong. Browse the collection for other work."
+        message="It may have sold, been archived, the link is wrong, or the catalog is temporarily offline. Browse the collection for other work."
         backHref={backHref}
         backLabel={backLabel}
       />
@@ -46,6 +47,7 @@ export default async function ArtworkListingDetailPage({
 
   const artwork = mapArtworkToUi(apiArtwork)
 
+  // Wrong listing type for this URL → bounce to the matching shop/portfolio path.
   if (isShop && artwork.listingType !== 'shop') {
     redirect(`/portfolio/${id}`)
   }

@@ -49,6 +49,7 @@ export default function ImageWithFallback({
   const [currentSrc, setCurrentSrc] = useState<ImageProps['src']>(hasSrc ? src : fallbackSrc)
   const [usedFallback, setUsedFallback] = useState(!hasSrc)
 
+  // Prop src changes reset to the real URL until the next load error.
   useEffect(() => {
     if (!isUsableSrc(src)) {
       setCurrentSrc(fallbackSrc)

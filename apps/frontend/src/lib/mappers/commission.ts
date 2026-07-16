@@ -4,13 +4,16 @@ import {
   budgetOptions,
   canadianProvinceOptions,
   environmentOptions,
-  hasPhoneNumber,
   mountingOptions,
   optionLabel,
   pieceTypeOptions,
   timelineOptions,
   type CommissionFormData,
 } from '@/lib/validation/commission'
+import {
+  formatPhoneNumber,
+  hasPhoneNumber,
+} from '@/lib/formatPhoneNumber'
 
 function provinceLabel(code: string) {
   return canadianProvinceOptions.find((option) => option.value === code)?.label ?? code
@@ -27,6 +30,7 @@ function clamp(value: string, max: number) {
 function formatCommissionDimensions(form: CommissionFormData): string | undefined {
   const unit = unitLabel(form.dimUnit || 'in')
 
+  // Pack shape and sizes into one dimensions string the commission API accepts.
   if (form.shape === 'circle') {
     const diameter = form.diameter.trim()
     if (!diameter) return undefined
@@ -64,15 +68,12 @@ export function mapCommissionFormToApi(
   attachments: File[] = [],
 ): CommissionRequest {
   const city = form.city.trim()
-  const province = form.province.trim()
-  const location = province ? `${city}, ${provinceLabel(province)}` : city
+  const provinceCode = form.province.trim()
   const phoneProvided = hasPhoneNumber(form.phone)
   const dimensions = formatCommissionDimensions(form)
 
+  // Environment and mounting (and selected filenames) are packed into description until the API has structured fields.
   const projectContext = [
-    phoneProvided
-      ? 'Primary contact: Phone (email on file as backup)'
-      : 'Primary contact: Email',
     `Environment: ${optionLabel(environmentOptions, form.environment)}`,
     `Mounting: ${optionLabel(mountingOptions, form.mounting)}`,
     attachments.length > 0
@@ -92,9 +93,12 @@ export function mapCommissionFormToApi(
     lastName: clamp(form.lastName.trim(), FieldLimits.name),
     email: clamp(form.email.trim(), FieldLimits.email),
     phone: phoneProvided
-      ? clamp(form.phone.trim(), FieldLimits.phone)
+      ? clamp(formatPhoneNumber(form.phone), FieldLimits.phoneDisplay)
       : undefined,
-    city: clamp(location, FieldLimits.city),
+    city: clamp(city, FieldLimits.cityInput),
+    province: provinceCode
+      ? clamp(provinceLabel(provinceCode), FieldLimits.province)
+      : undefined,
     pieceType:
       form.pieceType === 'other'
         ? clamp(`Other: ${form.pieceTypeOther.trim()}`, FieldLimits.pieceType)
@@ -112,5 +116,83 @@ export function mapCommissionFormToApi(
         ? clamp(optionLabel(budgetOptions, form.budgetRange), FieldLimits.budgetRange)
         : undefined,
     description,
+  }
+}
+
+export type ParsedCommissionDescription = {
+  environment?: string
+  mounting?: string
+  referenceImages?: string
+  /** Customer project vision (body after structured preamble). */
+  vision: string
+}
+
+const DESCRIPTION_KEYS = [
+  'Environment',
+  'Mounting',
+  'Reference images selected',
+] as const
+
+/**
+ * Unpack the structured preamble written by mapCommissionFormToApi.
+ * Older seed rows with a plain description return the full text as vision.
+ * Legacy Primary contact lines are ignored if still present.
+ */
+export function parseCommissionDescription(
+  description: string
+): ParsedCommissionDescription {
+  const raw = description?.trim() ?? ''
+  if (!raw) return { vision: '' }
+
+  const lines = raw.split(/\r?\n/)
+  const meta: Partial<Record<(typeof DESCRIPTION_KEYS)[number], string>> = {}
+  let bodyStart = 0
+  let sawPreamble = false
+
+  // Walk line by line until the blank line that separates metadata from the customer vision.
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim()
+    if (!line) {
+      if (sawPreamble) {
+        bodyStart = i + 1
+        break
+      }
+      continue
+    }
+
+    if (line.startsWith('Primary contact:')) {
+      sawPreamble = true
+      bodyStart = i + 1
+      continue
+    }
+
+    let matched = false
+    for (const key of DESCRIPTION_KEYS) {
+      const prefix = `${key}:`
+      if (line.startsWith(prefix)) {
+        meta[key] = line.slice(prefix.length).trim()
+        matched = true
+        sawPreamble = true
+        bodyStart = i + 1
+        break
+      }
+    }
+
+    if (!matched) {
+      if (!sawPreamble) {
+        return { vision: raw }
+      }
+      bodyStart = i
+      break
+    }
+  }
+
+  const vision = lines.slice(bodyStart).join('\n').trim() || raw
+
+  return {
+    environment: meta.Environment,
+    mounting: meta.Mounting,
+    referenceImages: meta['Reference images selected'],
+    vision,
   }
 }

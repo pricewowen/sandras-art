@@ -27,6 +27,7 @@ export default function SearchPreviewDropdown({
   onSelect,
 }: SearchPreviewDropdownProps) {
   const trimmed = query.trim()
+  // Enter and "view all" both land on /shop?q= from the same browse helper.
   const viewAllHref = browseHrefFromQuery(trimmed)
 
   function handleSelect() {

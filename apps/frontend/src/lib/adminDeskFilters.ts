@@ -92,6 +92,7 @@ export function orderDeskFiltersActive(filters: OrderDeskFilters): boolean {
   )
 }
 
+// Normalize API timestamps to yyyy-MM-dd so range compares stay calendar-day based.
 function dateKey(value?: string): string | null {
   if (!value) return null
   const date = new Date(value.includes('T') ? value : `${value}T12:00:00`)
@@ -111,6 +112,7 @@ function inDateRange(
   return true
 }
 
+// Scan loaded rows so date pickers can clamp to dates that actually exist.
 export function collectDeskDateBounds(
   items: { dateCreated?: string }[],
 ): { min?: string; max?: string } {
@@ -125,6 +127,7 @@ export function collectDeskDateBounds(
   return { min, max }
 }
 
+// Build the price slider floor and ceiling from totals already in the list.
 export function collectOrderPriceBounds(orders: ShopOrder[]): {
   min: number
   max: number
@@ -174,6 +177,7 @@ export function toggleOrderStatus(
   return { ...filters, statuses: toggleValue(filters.statuses, value) }
 }
 
+// Status kinds plus date range decide which commission rows survive the sidebar.
 export function matchesCommissionDeskFilters(
   item: Commission,
   filters: CommissionDeskFilters,
@@ -187,6 +191,7 @@ export function matchesCommissionDeskFilters(
   return inDateRange(item.dateCreated, filters.dateFrom, filters.dateTo)
 }
 
+// Orders also match on total amount using list-derived price bounds when unset.
 export function matchesOrderDeskFilters(
   item: ShopOrder,
   filters: OrderDeskFilters,
@@ -211,6 +216,7 @@ export function matchesOrderDeskFilters(
   return true
 }
 
+// Copy before sort so newest/oldest never mutates the loaded source array.
 export function sortDeskItems<T extends { dateCreated?: string }>(
   items: T[],
   sort: DeskSort,

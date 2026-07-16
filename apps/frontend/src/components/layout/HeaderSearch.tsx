@@ -23,6 +23,7 @@ export default function HeaderSearch({
   const inputRef = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
+  // Typed query feeds the shared catalog hook which fills the preview dropdown.
   const { results, loading } = useSiteSearch(query)
 
   const trimmed = query.trim()
@@ -40,6 +41,7 @@ export default function HeaderSearch({
     return () => document.removeEventListener('mousedown', handlePointerDown)
   }, [])
 
+  // Empty Enter opens shop. Non-empty Enter pushes /shop?q= then clears the field.
   function goToBrowse() {
     if (!trimmed) {
       router.push('/shop')

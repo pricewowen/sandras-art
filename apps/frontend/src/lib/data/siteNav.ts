@@ -29,6 +29,7 @@ export const adminHeaderNavLinks: readonly AdminHeaderNavLink[] = [
   { href: '/admin/orders', label: 'Orders' },
 ]
 
+// Footer Explore adds Sign in which Header opens via the auth modal instead.
 export const footerExploreLinks = [
   ...mainNavLinks,
   { href: '/sign-in', label: 'Sign in' },

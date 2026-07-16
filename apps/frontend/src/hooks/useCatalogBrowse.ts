@@ -6,7 +6,6 @@ import {
   emptyBrowseFilters,
   filtersFromBrowseSearchParams,
   type BrowseFilters,
-  type CatalogMode,
 } from '@/lib/browse/browseQuery'
 import {
   CATALOG_PAGE_SIZE as PAGE_SIZE,
@@ -18,13 +17,12 @@ import { listedTime } from '@/lib/listedTime'
 import { scheduleScrollResultsUnderHeader } from '@/lib/scrollResultsUnderHeader'
 import { loadListingCatalog } from '@/lib/search/catalog'
 import type { Artwork } from '@/types/artwork'
+import type { ArtworkListing } from '@/types'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 export type UseCatalogBrowseOptions = {
-  mode: CatalogMode
-  /** Defaults to `mode`. Admin passes explicit listing when they differ in future. */
-  listing?: 'portfolio' | 'shop'
+  mode: ArtworkListing
   errorMessage: string
   /** Sort matched pieces by listedAt using filters.sort (admin catalogs). */
   applyListedSort?: boolean
@@ -34,12 +32,10 @@ export type UseCatalogBrowseOptions = {
 
 export function useCatalogBrowse({
   mode,
-  listing,
   errorMessage,
   applyListedSort = false,
   forceRefresh = false,
 }: UseCatalogBrowseOptions) {
-  const catalogListing = listing ?? mode
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -47,6 +43,7 @@ export function useCatalogBrowse({
   const resultsTopRef = useRef<HTMLDivElement>(null)
   const shouldScrollToResultsRef = useRef(false)
 
+  // URL search string is the source of truth for filters and requested page.
   const filters = useMemo(
     () => filtersFromBrowseSearchParams(new URLSearchParams(searchKey), mode),
     [searchKey, mode],
@@ -61,6 +58,7 @@ export function useCatalogBrowse({
   const [error, setError] = useState<string | null>(null)
   const [retryCount, setRetryCount] = useState(0)
 
+  // Sidebar edits write filters back to the URL and drop page so results restart at 1.
   const commitFilters = useCallback(
     (next: BrowseFilters) => {
       const nextQuery = browseQueryStringFromFilters(next, mode)
@@ -78,6 +76,7 @@ export function useCatalogBrowse({
     [mode, pathname, requestedPage, router, searchKey],
   )
 
+  // Pagination only changes the page param then scrolls the results into view after paint.
   const goToPage = useCallback(
     (page: number) => {
       const nextHref = hrefWithPage(pathname, filters, mode, page)
@@ -97,7 +96,8 @@ export function useCatalogBrowse({
       setError(null)
 
       try {
-        const items = await loadListingCatalog(catalogListing, {
+        // Pull the full listing catalog once then filter in the browser so URL changes stay instant.
+        const items = await loadListingCatalog(mode, {
           force: forceRefresh,
         })
         if (!cancelled) setCatalog(items)
@@ -115,8 +115,9 @@ export function useCatalogBrowse({
     return () => {
       cancelled = true
     }
-  }, [catalogListing, errorMessage, forceRefresh, retryCount])
+  }, [mode, errorMessage, forceRefresh, retryCount])
 
+  // Catalog state + URL filters → matched list (optional listedAt sort for admin).
   const filtered = useMemo(() => {
     const matched = filterArtworks(catalog, filters, mode)
     if (!applyListedSort) return matched
@@ -134,6 +135,7 @@ export function useCatalogBrowse({
   const visibleArtworks = filtered.slice(pageStart, pageStart + PAGE_SIZE)
 
   useEffect(() => {
+    // Clamp an out-of-range page= in the URL after filters shrink the result set.
     if (loading || filtered.length === 0) return
     if (requestedPage === page) return
     router.replace(hrefWithPage(pathname, filters, mode, page), { scroll: false })

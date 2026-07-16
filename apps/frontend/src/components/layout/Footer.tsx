@@ -17,6 +17,7 @@ import { footerExploreLinks, footerLegalLinks } from '@/lib/data/siteNav'
 function FooterExploreLink({ href, label }: { href: string; label: string }) {
   const { open } = useAuthModal()
 
+  // Sign-in stays a button so the auth modal opens instead of navigating away.
   if (href === '/sign-in') {
     return (
       <button type="button" className="site-footer__link" onClick={() => open('sign-in')}>

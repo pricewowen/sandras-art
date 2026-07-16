@@ -44,6 +44,7 @@ export default function InstagramCarousel({ slides }: InstagramCarouselProps) {
   useEffect(() => {
     if (slides.length <= 1 || paused) return
 
+    // Advance the track while the parent card is not hovered or focused.
     const timer = window.setInterval(() => {
       setIndex((current) => (current + 1) % slides.length)
     }, CYCLE_MS)

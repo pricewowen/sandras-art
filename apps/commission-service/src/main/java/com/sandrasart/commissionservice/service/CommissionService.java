@@ -4,25 +4,43 @@ import com.sandrasart.commissionservice.dto.CommissionRequest;
 import com.sandrasart.commissionservice.dto.CommissionReplyRequest;
 import com.sandrasart.commissionservice.dto.CommissionStatusRequest;
 import com.sandrasart.commissionservice.entity.Commission;
+import com.sandrasart.commissionservice.entity.CommissionImage;
 import com.sandrasart.commissionservice.notification.NotificationPort;
+import com.sandrasart.commissionservice.repository.CommissionImageRepository;
 import com.sandrasart.commissionservice.repository.CommissionRepository;
+import com.sandrasart.commissionservice.storage.BlobStorageService;
+import com.sandrasart.commissionservice.storage.ReferenceBlobPaths;
+import com.sandrasart.commissionservice.storage.ReferenceImageConstraints;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 // Business logic for commission submission, retrieval, reply, and status transitions
 @Service
 public class CommissionService {
 
     private final CommissionRepository commissionRepository;
+    private final CommissionImageRepository commissionImageRepository;
+    private final BlobStorageService blobStorageService;
     private final NotificationPort notificationPort;
 
-    public CommissionService(CommissionRepository commissionRepository,
-                             NotificationPort notificationPort) {
+    public CommissionService(
+            CommissionRepository commissionRepository,
+            CommissionImageRepository commissionImageRepository,
+            BlobStorageService blobStorageService,
+            NotificationPort notificationPort) {
         this.commissionRepository = commissionRepository;
+        this.commissionImageRepository = commissionImageRepository;
+        this.blobStorageService = blobStorageService;
         this.notificationPort = notificationPort;
     }
 
@@ -34,6 +52,7 @@ public class CommissionService {
         c.setEmail(req.getEmail());
         c.setPhone(req.getPhone());
         c.setCity(req.getCity());
+        c.setProvince(req.getProvince());
         c.setPieceType(req.getPieceType());
         c.setDimensions(req.getDimensions());
         c.setColorPreferences(req.getColorPreferences());
@@ -43,12 +62,12 @@ public class CommissionService {
         c.setDescription(req.getDescription());
         Commission saved = commissionRepository.save(c);
         notificationPort.notifyAdminNewCommission(saved);
-        return saved;
+        return withImages(saved);
     }
 
     // Return all commissions for admin inbox
     public List<Commission> getAll() {
-        return commissionRepository.findAll();
+        return commissionRepository.findAll().stream().map(this::withImages).toList();
     }
 
     // Fetch a single commission by id; transition New -> In Progress on first open
@@ -60,7 +79,7 @@ public class CommissionService {
             c.setDateUpdated(LocalDateTime.now());
             commissionRepository.save(c);
         }
-        return c;
+        return withImages(c);
     }
 
     // Persist admin reply, transition to In Progress, and notify customer via email
@@ -72,7 +91,7 @@ public class CommissionService {
         c.setDateUpdated(LocalDateTime.now());
         Commission saved = commissionRepository.save(c);
         notificationPort.notifyCustomerReply(saved);
-        return saved;
+        return withImages(saved);
     }
 
     // Apply Accept -> Accepted or Reject -> Closed status transition
@@ -86,6 +105,79 @@ public class CommissionService {
                     "Invalid action. Use Accept or Reject");
         }
         c.setDateUpdated(LocalDateTime.now());
-        return commissionRepository.save(c);
+        return withImages(commissionRepository.save(c));
+    }
+
+    /**
+     * Upload customer reference photos to the private {@code references} container.
+     * No watermark — raw PNG/JPEG as submitted.
+     */
+    @Transactional
+    public Commission uploadImages(Long commissionId, List<MultipartFile> files) {
+        if (files == null || files.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one image is required.");
+        }
+        Commission c = commissionRepository.findById(commissionId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Commission not found"));
+
+        long existing = commissionImageRepository.countByCommissionId(commissionId);
+        List<MultipartFile> nonEmpty = files.stream()
+                .filter(f -> f != null && !f.isEmpty())
+                .toList();
+        if (nonEmpty.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one image is required.");
+        }
+        if (existing + nonEmpty.size() > ReferenceImageConstraints.MAX_FILES) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "You can upload up to " + ReferenceImageConstraints.MAX_FILES + " images.");
+        }
+
+        int sortOrder = (int) existing;
+        List<CommissionImage> savedImages = new ArrayList<>();
+        for (MultipartFile file : nonEmpty) {
+            ReferenceImageConstraints.validateUploadBasics(file);
+            String blobName = ReferenceBlobPaths.newImagePath(commissionId, file.getOriginalFilename());
+            String contentType = normalizeContentType(file);
+            String url;
+            try {
+                url = blobStorageService.uploadReference(
+                        blobName, file.getInputStream(), file.getSize(), contentType);
+            } catch (IOException e) {
+                throw new UncheckedIOException("Failed to read uploaded image", e);
+            }
+
+            CommissionImage image = new CommissionImage();
+            image.setCommissionId(commissionId);
+            image.setImageUrl(url);
+            image.setOriginalFilename(truncateFilename(file.getOriginalFilename()));
+            image.setSortOrder(sortOrder++);
+            savedImages.add(commissionImageRepository.save(image));
+        }
+
+        c.setImages(commissionImageRepository.findByCommissionIdOrderBySortOrderAscIdAsc(commissionId));
+        return c;
+    }
+
+    private Commission withImages(Commission c) {
+        if (c.getId() != null) {
+            c.setImages(commissionImageRepository.findByCommissionIdOrderBySortOrderAscIdAsc(c.getId()));
+        }
+        return c;
+    }
+
+    private static String normalizeContentType(MultipartFile file) {
+        String type = file.getContentType();
+        if (type != null && !type.isBlank()) {
+            return type.trim().toLowerCase(Locale.ROOT);
+        }
+        String name = file.getOriginalFilename() == null ? "" : file.getOriginalFilename().toLowerCase(Locale.ROOT);
+        if (name.endsWith(".png")) return "image/png";
+        return "image/jpeg";
+    }
+
+    private static String truncateFilename(String name) {
+        if (name == null || name.isBlank()) return null;
+        return name.length() <= 255 ? name : name.substring(0, 255);
     }
 }

@@ -33,6 +33,7 @@ function validateSignInField(
 }
 
 export function validateSignInForm(data: SignInFormData): SignInFormErrors {
+  // Builds the field error map the form uses to block login submit.
   const errors: SignInFormErrors = {}
 
   const emailError = validateSignInField('email', data.email)

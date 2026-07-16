@@ -5,16 +5,21 @@ import { mapArtworksToUi } from '@/lib/mappers/artwork'
 import Link from 'next/link'
 
 const LIMIT = 10
-/** Works for loaded, empty, and offline states — invites buying without promising stock. */
+/** Same title for loaded, empty, and offline states so stock is never promised. */
 const SECTION_TITLE = 'Studio originals'
 
 export default async function AvailableNowSection({ band }: { band: HomeBand }) {
   let artworks: ReturnType<typeof mapArtworksToUi> = []
   let error: string | null = null
 
+  // First shop page of available pieces maps into the home strip or empty/error copy.
   try {
     const res = await getArtworks('All', 0, LIMIT, 'shop', 'available')
-    artworks = mapArtworksToUi(res.data.items)
+    if (!res) {
+      error = "We couldn't load the shop right now. Try again in a moment."
+    } else {
+      artworks = mapArtworksToUi(res.data.items)
+    }
   } catch {
     error = "We couldn't load the shop right now. Try again in a moment."
   }

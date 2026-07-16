@@ -12,17 +12,16 @@ import {
   CATALOG_SORT_OPTIONS,
   filtersHaveActive,
   type BrowseFilters,
-  type CatalogMode,
   type DimShapeFilter,
-  type DimUnit,
   type CatalogSort,
 } from '@/lib/browse/browseQuery'
 import { formatPrice } from '@/lib/formatPrice'
+import type { ArtworkDimUnit, ArtworkListing } from '@/types'
 import type { ArtworkStatus } from '@/types/artwork'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 
 interface BrowseFiltersSidebarProps {
-  mode: CatalogMode
+  mode: ArtworkListing
   filters: BrowseFilters
   resultCount: number
   dateBounds?: { min?: string; max?: string }
@@ -74,6 +73,7 @@ export default function BrowseFiltersSidebar({
     filtersRef.current = filters
   }, [filters])
 
+  // URL filters win when the browser back/forward updates min/max price.
   useEffect(() => {
     setRangeMin(filters.minPrice ?? BROWSE_PRICE_FLOOR)
     setRangeMax(filters.maxPrice ?? BROWSE_PRICE_CEILING)
@@ -103,6 +103,7 @@ export default function BrowseFiltersSidebar({
     [rangeMax],
   )
 
+  // Local slider values debounce into onChange → URL so dragging does not spam history.
   function schedulePriceCommit(nextMin: number, nextMax: number) {
     if (commitTimer.current) clearTimeout(commitTimer.current)
     commitTimer.current = setTimeout(() => {
@@ -117,11 +118,12 @@ export default function BrowseFiltersSidebar({
     }, 180)
   }
 
+  // Size field keystrokes debounce into filter state (circle clears W/H rectangle clears Ø).
   function scheduleDimCommit(options: {
     nextWidth?: string
     nextHeight?: string
     nextDiameter?: string
-    unit: DimUnit
+    unit: ArtworkDimUnit
     shape?: DimShapeFilter
   }) {
     if (dimTimer.current) clearTimeout(dimTimer.current)
@@ -219,6 +221,7 @@ export default function BrowseFiltersSidebar({
   const currentUnit = filters.dimUnit || 'in'
 
   function toggleStatus(value: ArtworkStatus) {
+    // Availability is single-select: checking one status clears the other.
     const current = filters.statuses[0]
     onChange({
       ...filters,
@@ -452,7 +455,7 @@ export default function BrowseFiltersSidebar({
               className="browse-sidebar__dim-unit"
               value={currentUnit}
               onChange={(event) => {
-                const unit = event.target.value as DimUnit
+                const unit = event.target.value as ArtworkDimUnit
                 scheduleDimCommit({
                   nextDiameter: diameterInput,
                   unit,
@@ -526,7 +529,7 @@ export default function BrowseFiltersSidebar({
               className="browse-sidebar__dim-unit"
               value={currentUnit}
               onChange={(event) => {
-                const unit = event.target.value as DimUnit
+                const unit = event.target.value as ArtworkDimUnit
                 scheduleDimCommit({
                   nextWidth: widthInput,
                   nextHeight: heightInput,

@@ -9,6 +9,7 @@ import { useParams, useSearchParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
 function resolveListing(raw: string | null, artwork?: Artwork | null): ArtworkListing {
+  // Query hint wins then artwork.listingType picks shop vs portfolio shell.
   if (raw === 'shop' || raw === 'portfolio') return raw
   if (artwork?.listingType === 'shop') return 'shop'
   return 'portfolio'
@@ -35,6 +36,7 @@ export default function EditArtworkClient() {
     setArtwork(undefined)
     setLoadError(undefined)
 
+    // Route id loads the artwork then maps into form values below.
     getArtworkById(id)
       .then((data) => {
         if (!cancelled) setArtwork(data)
@@ -81,6 +83,7 @@ export default function EditArtworkClient() {
 
   const initialValues = mapArtworkToFormValues(artwork, listing)
 
+  // key remounts the form when switching listing context for the same id.
   return (
     <div className="artwork-editor-page">
       <header className="page-intro">

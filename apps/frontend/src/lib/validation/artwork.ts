@@ -1,5 +1,6 @@
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import { stripArtworkTitleQuotes, wrapArtworkTitleQuotes } from '@/lib/formatArtworkTitle'
+import { todayDateInputValue } from '@/lib/formatCreatedDate'
 import type { ArtworkDimUnit, ArtworkListing, ArtworkShape, ShopStatus } from '@/types'
 
 export type ArtworkCategoryValue = 'wall-art' | 'table'
@@ -68,20 +69,12 @@ export const artworkFieldMaxLength = {
 
 export const artworkImageAccept = '.png,.jpg,.jpeg,image/png,image/jpeg'
 
-export function todayListedAtValue() {
-  const now = new Date()
-  const year = now.getFullYear()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
-
 const ARTWORK_IMAGE_MAX_BYTES = 10 * 1024 * 1024
-/** Long / short edge limits — either landscape or portrait may fit. */
-export const ARTWORK_IMAGE_MAX_WIDTH = 1920
-export const ARTWORK_IMAGE_MAX_HEIGHT = 1080
-export const ARTWORK_IMAGE_MIN_WIDTH = 800
-export const ARTWORK_IMAGE_MIN_HEIGHT = 600
+/** Long / short edge limits. Either landscape or portrait may fit. */
+const ARTWORK_IMAGE_MAX_WIDTH = 1920
+const ARTWORK_IMAGE_MAX_HEIGHT = 1080
+const ARTWORK_IMAGE_MIN_WIDTH = 800
+const ARTWORK_IMAGE_MIN_HEIGHT = 600
 
 export const artworkImageSizeHint = `PNG or JPEG · ${ARTWORK_IMAGE_MIN_WIDTH}×${ARTWORK_IMAGE_MIN_HEIGHT} to ${ARTWORK_IMAGE_MAX_WIDTH}×${ARTWORK_IMAGE_MAX_HEIGHT}`
 
@@ -111,6 +104,7 @@ function meetsMinBox(width: number, height: number): boolean {
 async function readImagePixelSize(
   file: File,
 ): Promise<{ width: number; height: number } | null> {
+  // Prefer createImageBitmap then fall back to an Image element for dimensions.
   try {
     if (typeof createImageBitmap === 'function') {
       const bitmap = await createImageBitmap(file)
@@ -138,7 +132,7 @@ async function readImagePixelSize(
   })
 }
 
-export async function validateArtworkImages(
+async function validateArtworkImages(
   files: File[],
   existingCount = 0,
 ): Promise<string | undefined> {
@@ -191,7 +185,7 @@ function isPositiveNumber(value: string) {
   return Number.isFinite(n) && n > 0
 }
 
-export function validateArtworkField(
+function validateArtworkField(
   field: keyof ArtworkFormValues,
   value: string,
   data: ArtworkFormValues,
@@ -303,6 +297,7 @@ export async function validateArtworkForm(
   images: File[],
   existingImageCount = 0,
 ): Promise<ArtworkFormErrors> {
+  // Field rules run first then async image checks fill the error map.
   const errors: ArtworkFormErrors = {}
   const fields: (keyof ArtworkFormValues)[] = [
     'title',
@@ -338,6 +333,7 @@ export function hasArtworkErrors(errors: ArtworkFormErrors): boolean {
 }
 
 export function emptyArtworkForm(listing: ArtworkListing): ArtworkFormValues {
+  // Create defaults pin listing type, today's date, and shop status when needed.
   return {
     title: '""',
     type: '',
@@ -353,6 +349,6 @@ export function emptyArtworkForm(listing: ArtworkListing): ArtworkFormValues {
     listingType: listing,
     shopStatus: listing === 'shop' ? 'available' : '',
     status: 'Available',
-    listedAt: todayListedAtValue(),
+    listedAt: todayDateInputValue(),
   }
 }

@@ -102,6 +102,7 @@ export default function AuthModal() {
 
   if (!present) return null
 
+  // Mode state picks SignIn vs SignUp. Successful sign-in closes via onSuccess.
   return (
     <div
       className={`auth-modal${closing ? ' auth-modal--closing' : ''}`}

@@ -6,6 +6,7 @@ interface SearchResultRowProps {
   query: string
 }
 
+// Medium or dimensions mark an artwork row so shop price and page subtitle layouts diverge.
 export default function SearchResultRow({ result, query }: SearchResultRowProps) {
   const isArtwork = Boolean(result.medium || result.dimensions)
   const isShopArtwork = isArtwork && result.type === 'Shop'

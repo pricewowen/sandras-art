@@ -45,6 +45,7 @@ export default function SignInForm({
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
+    // Existing cookie skips the form and goes straight to the role home.
     const token = getJwtToken()
     if (token) {
       onSuccess?.()
@@ -76,6 +77,7 @@ export default function SignInForm({
     setLoading(true)
 
     try {
+      // Login stores the JWT then routes by role from the response or token.
       const response = await login(form.email, form.password)
       setJwtToken(response.data.token, rememberMe)
       const role = response.data.role ?? getUserRole(response.data.token)

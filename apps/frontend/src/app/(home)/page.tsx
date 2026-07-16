@@ -10,12 +10,11 @@ import InstagramFeed from '@/components/home/InstagramFeed'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: {
-    absolute: 'Sandra Armstrong',
-  },
+  title: 'Home',
 }
 
 export default function HomePage() {
+  // Suspense streams the shop strip while the rest of the home page paints.
   return (
     <div className="home-page">
       <VideoHero
@@ -30,12 +29,12 @@ export default function HomePage() {
 
       <FeatureRow
         band="light"
-        subheading="Custom work"
-        title="Commissions & Installations"
-        image="/images/process/mosaic-assembly.png"
-        imageAlt="Hands placing wood slices into a mosaic panel"
+        subheading="Commissions"
+        title="Custom Work"
+        image="/images/explore/explore-commissions.png"
+        imageAlt="Empty custom backing board on an easel ready for a commission"
         imageHref="/commission"
-        hoverLabel="Start Custom"
+        hoverLabel="Request Commission"
         href="/commission"
         ctaLabel="Request a commission"
         imagePosition="left"
@@ -93,8 +92,8 @@ export default function HomePage() {
         band="dark"
         subheading="Studio shop"
         title="Original artworks"
-        image="https://sandraartdevstorage.blob.core.windows.net/artworks/shop.png"
-        imageAlt="Boreal wood mosaic wall panel"
+        image="/images/explore/explore-shop.png"
+        imageAlt="Finished wood mosaic panels displayed on a studio shelf"
         imageHref="/shop"
         hoverLabel="Shop Pieces"
         href="/shop"

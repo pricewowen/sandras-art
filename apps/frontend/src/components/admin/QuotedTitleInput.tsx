@@ -19,14 +19,14 @@ type QuotedTitleInputProps = Omit<
   ComponentProps<typeof Input>,
   'value' | 'onChange' | 'onBlur' | 'startAdornment' | 'endAdornment'
 > & {
-  /** Stored title — always kept as `"…"`. */
+  /** Stored title always kept as quoted text. */
   value: string
   onValueChange: (quotedTitle: string) => void
 }
 
 /**
- * Phone-mask style title: value is always `"name"`. Quotes are part of the
- * formatted string; caret is kept between them (arrow keys / typing work).
+ * Phone-mask style title. Value is always "name". Quotes are part of the
+ * formatted string and the caret stays between them so arrow keys and typing work.
  */
 export default function QuotedTitleInput({
   value,
@@ -88,7 +88,7 @@ export default function QuotedTitleInput({
       event.preventDefault()
       return
     }
-    // Selecting through the opening quote and deleting — reformat on change handles it
+    // Selecting through the opening quote and deleting is fine. Reformat on change handles it.
   }
 
   function handleSelect() {

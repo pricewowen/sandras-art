@@ -15,6 +15,7 @@ export default function BrowseDetailStickyBar({ artwork }: BrowseDetailStickyBar
   const [showBar, setShowBar] = useState(false)
 
   useEffect(() => {
+    // Sticky purchase bar appears only after the in-page CTA scrolls out of view.
     const target = document.getElementById(CTA_OBSERVE_ID)
     if (!target) return
 

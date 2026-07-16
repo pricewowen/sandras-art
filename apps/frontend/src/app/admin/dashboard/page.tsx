@@ -39,12 +39,18 @@ function CommissionRow({ commission }: { commission: Commission }) {
       <Link
         href={`/admin/commissions/${commission.id}`}
         className="admin-dash-request"
-        aria-label={`View request from ${name}, ${commissionStatusLabel(status)}`}
+        aria-label={`View request #${commission.id} from ${name}, ${commissionStatusLabel(status)}`}
       >
         <div className="admin-dash-request__content">
-          <p className="admin-dash-request__name">{name}</p>
+          <p className="admin-dash-request__name">Request #{commission.id}</p>
           <p className="admin-dash-request__meta">
-            <span className="admin-dash-request__piece">{piece}</span>
+            <span className="admin-dash-request__piece">{name}</span>
+            <span className="admin-dash-request__detail">
+              <span className="admin-dash-request__sep" aria-hidden>
+                ·
+              </span>
+              {piece}
+            </span>
             {details.map((detail) => (
               <span key={detail} className="admin-dash-request__detail">
                 <span className="admin-dash-request__sep" aria-hidden>
@@ -79,12 +85,18 @@ function OrderRow({ order }: { order: ShopOrder }) {
       <Link
         href={`/admin/orders/${order.id}`}
         className="admin-dash-request"
-        aria-label={`View order from ${name}, ${orderStatusLabel(status)}`}
+        aria-label={`View order #${order.id} from ${name}, ${orderStatusLabel(status)}`}
       >
         <div className="admin-dash-request__content">
-          <p className="admin-dash-request__name">{name}</p>
+          <p className="admin-dash-request__name">Order #{order.id}</p>
           <p className="admin-dash-request__meta">
-            <span className="admin-dash-request__piece">{piece}</span>
+            <span className="admin-dash-request__piece">{name}</span>
+            <span className="admin-dash-request__detail">
+              <span className="admin-dash-request__sep" aria-hidden>
+                ·
+              </span>
+              {piece}
+            </span>
             {details.map((detail) => (
               <span key={detail} className="admin-dash-request__detail">
                 <span className="admin-dash-request__sep" aria-hidden>
@@ -170,6 +182,7 @@ export default function AdminDashboardPage() {
   const [error, setError] = useState<string | null>(null)
   const [retryCount, setRetryCount] = useState(0)
 
+  // Four parallel loads fill counts and the recent request/order previews.
   const loadDashboard = useCallback(async () => {
     const token = getJwtToken()
     if (!token) return
@@ -178,17 +191,56 @@ export default function AdminDashboardPage() {
     setError(null)
 
     try {
-      const [shopRes, portfolioRes, commissionsRes, ordersRes] = await Promise.all([
-        getArtworks('All', 0, 1, 'shop'),
-        getArtworks('All', 0, 1, 'portfolio'),
-        getCommissions(token),
-        getOrders(token),
-      ])
+      const [shopResult, portfolioResult, commissionsResult, ordersResult] =
+        await Promise.allSettled([
+          getArtworks('All', 0, 1, 'shop'),
+          getArtworks('All', 0, 1, 'portfolio'),
+          getCommissions(token),
+          getOrders(token),
+        ])
 
-      setShopCount(shopRes.data.totalItems)
-      setPortfolioCount(portfolioRes.data.totalItems)
-      setCommissions(commissionsRes.data ?? [])
-      setOrders(ordersRes.data ?? [])
+      // Only commissions/orders require auth. Reject them and the session is cleared.
+      for (const result of [
+        commissionsResult,
+        ordersResult,
+      ] as PromiseSettledResult<unknown>[]) {
+        if (
+          result.status === 'rejected' &&
+          result.reason instanceof Error &&
+          result.reason.message === 'Unauthorized'
+        ) {
+          clearJwtToken()
+          router.replace('/sign-in')
+          return
+        }
+      }
+
+      const shopRes = shopResult.status === 'fulfilled' ? shopResult.value : null
+      const portfolioRes =
+        portfolioResult.status === 'fulfilled' ? portfolioResult.value : null
+      const commissionsRes =
+        commissionsResult.status === 'fulfilled' ? commissionsResult.value : null
+      const ordersRes =
+        ordersResult.status === 'fulfilled' ? ordersResult.value : null
+
+      setShopCount(shopRes?.data.totalItems ?? 0)
+      setPortfolioCount(portfolioRes?.data.totalItems ?? 0)
+      setCommissions(commissionsRes?.data ?? [])
+      setOrders(ordersRes?.data ?? [])
+
+      const anyUnavailable =
+        !shopRes ||
+        !portfolioRes ||
+        commissionsResult.status !== 'fulfilled' ||
+        commissionsRes?.success === false ||
+        ordersResult.status !== 'fulfilled' ||
+        ordersRes?.success === false
+
+      if (anyUnavailable) {
+        setError(
+          "Some studio data couldn't load. Counts and lists may be incomplete until services are back.",
+        )
+      }
     } catch (err) {
       if (err instanceof Error && err.message === 'Unauthorized') {
         clearJwtToken()
@@ -209,6 +261,7 @@ export default function AdminDashboardPage() {
     void loadDashboard()
   }, [loadDashboard, retryCount])
 
+  // Metrics and the checklist derive from the full commission and order arrays.
   const pendingCount = useMemo(
     () => commissions.filter((item) => isActiveCommissionStatus(item.status)).length,
     [commissions],
@@ -283,6 +336,7 @@ export default function AdminDashboardPage() {
     return `${pendingCount} commission requests are waiting for a reply.`
   }, [pendingCount])
 
+  // Checklist done flags come from open counts plus whether shop listings exist.
   const nextSteps = useMemo(() => {
     const steps: {
       id: string

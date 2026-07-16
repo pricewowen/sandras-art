@@ -1,5 +1,6 @@
 import type { ArtworkFormValues, ArtworkCategoryValue } from '@/lib/validation/artwork'
-import { emptyArtworkForm, todayListedAtValue } from '@/lib/validation/artwork'
+import { emptyArtworkForm } from '@/lib/validation/artwork'
+import { todayDateInputValue } from '@/lib/formatCreatedDate'
 import { wrapArtworkTitleQuotes } from '@/lib/formatArtworkTitle'
 import { sortArtworkImages } from '@/lib/mappers/artwork'
 import type {
@@ -10,8 +11,8 @@ import type {
   ShopStatus,
 } from '@/types'
 
-/** Split stored `"W x H"` / `"W x H in"` when structured columns are empty. */
-export function parseDimensions(dimensions?: string | null): {
+/** Split stored W x H text when structured width/height columns are empty. */
+function parseDimensions(dimensions?: string | null): {
   width: string
   height: string
   diameter: string
@@ -28,6 +29,7 @@ export function parseDimensions(dimensions?: string | null): {
   else if (/\bft\b/.test(lower) || /\bfeet\b/.test(lower) || /\bfoot\b/.test(lower)) dimUnit = 'ft'
 
   if (/[ø⌀]|diameter/i.test(raw) || !/[x×]/i.test(raw)) {
+    // One number with a diameter marker becomes a circle. Otherwise try width x height.
     const nums = raw.match(/[\d.]+/g)
     if (nums?.length === 1) {
       return { width: '', height: '', diameter: nums[0], dimUnit, shape: 'circle' }
@@ -72,7 +74,7 @@ function resolveShape(value?: string | null): ArtworkShape | '' {
   return ''
 }
 
-/** Map API artwork into edit-form defaults. */
+/** Map an API artwork into edit-form field defaults. */
 export function mapArtworkToFormValues(
   artwork: Artwork,
   listingOverride?: ArtworkListing,
@@ -82,6 +84,7 @@ export function mapArtworkToFormValues(
     (artwork.listingType === 'shop' || artwork.listingType === 'portfolio'
       ? artwork.listingType
       : 'portfolio')
+  // Prefer structured columns then fall back to parsing the free-text dimensions string.
   const parsed = parseDimensions(artwork.dimensions)
   const base = emptyArtworkForm(listing)
 
@@ -122,11 +125,11 @@ export function mapArtworkToFormValues(
             : 'available') as ShopStatus)
         : '',
     status: artwork.status?.trim() || 'Available',
-    listedAt: artwork.dateCreated?.slice(0, 10) || todayListedAtValue(),
+    listedAt: artwork.dateCreated?.slice(0, 10) || todayDateInputValue(),
   }
 }
 
-/** Build multipart FormData for POST/PUT (field names match ArtworkCreateRequest). */
+/** Build multipart FormData for POST/PUT. Field names match ArtworkCreateRequest. */
 export function buildArtworkFormData(
   values: ArtworkFormValues,
   images: File[],
@@ -159,6 +162,7 @@ export function buildArtworkFormData(
   if (values.listedAt.trim()) {
     formData.append('dateCreated', values.listedAt.trim())
   }
+  // Shop status also drives the display status string the service stores.
   if (values.listingType === 'shop' && values.shopStatus) {
     formData.append('shopStatus', values.shopStatus)
     formData.append(
@@ -169,6 +173,7 @@ export function buildArtworkFormData(
     formData.append('status', values.status.trim())
   }
 
+  // Tell the service which existing blob URLs to keep and where new files slot in.
   if (options?.replaceImages) {
     formData.append('replaceImages', 'true')
     for (const url of options.keepImageUrls ?? []) {

@@ -18,6 +18,7 @@ export async function generateMetadata({
   const fallback = isShop ? 'Edit listing' : 'Edit work'
 
   try {
+    // Same id fetch seeds the document title when the artwork is available.
     const artwork = await getArtworkById(id)
     const name = artwork?.title?.trim()
     if (name) {

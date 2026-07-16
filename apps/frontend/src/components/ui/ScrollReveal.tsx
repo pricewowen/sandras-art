@@ -35,6 +35,7 @@ export default function ScrollReveal({
     setReduceMotion(window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   }, [])
 
+  // IntersectionObserver flips visible so CSS variants can animate into view.
   useEffect(() => {
     const el = ref.current
     if (!el) return

@@ -8,8 +8,10 @@ import com.sandrasart.commissionservice.entity.Commission;
 import com.sandrasart.commissionservice.service.CommissionService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -32,6 +34,16 @@ public class CommissionController {
         Commission saved = commissionService.submit(req);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok(saved, "Commission request submitted. Sandra will be in touch soon."));
+    }
+
+    // Public endpoint — upload reference photos after submit (no watermark)
+    @PostMapping(path = "/{id}/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ApiResponse<Commission>> uploadImages(
+            @PathVariable Long id,
+            @RequestParam("images") List<MultipartFile> images) {
+        Commission updated = commissionService.uploadImages(id, images);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.ok(updated, "Reference images uploaded."));
     }
 
     // Protected endpoint — returns all commissions for admin inbox (JWT required)

@@ -6,6 +6,7 @@ export const metadata: Metadata = {
 }
 
 export default function AdminListingsPage() {
+  // Thin shell pins listing=shop into the shared admin catalog page.
   return (
     <AdminCatalogPage
       listing="shop"

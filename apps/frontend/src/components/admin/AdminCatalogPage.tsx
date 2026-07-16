@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 import AdminCatalogGallery from '@/components/admin/AdminCatalogGallery'
 import BrowseGalleryFallback from '@/components/browse/BrowseGalleryFallback'
 import { Button } from '@/components/ui/Button'
-import type { ArtworkListing } from '@/types/artwork'
+import type { ArtworkListing } from '@/types'
 
 type AdminCatalogPageProps = {
   listing: ArtworkListing
@@ -19,6 +19,7 @@ export default function AdminCatalogPage({
   addLabel,
   addHref,
 }: AdminCatalogPageProps) {
+  // Suspense wraps the gallery so searchParams-driven browse can suspend.
   return (
     <div className="admin-browse-page">
       <header className="page-intro admin-browse-page__intro">

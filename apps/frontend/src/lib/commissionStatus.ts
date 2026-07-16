@@ -1,4 +1,4 @@
-import type { AdminStatusPipKind } from '@/lib/adminStatusPip'
+import type { AdminStatusPipKind } from '@/components/admin/AdminStatusPip'
 
 /** Backend statuses: New | In Progress | Accepted | Closed */
 export type CommissionStatusKind = 'new' | 'in-progress' | 'accepted' | 'closed'
@@ -10,6 +10,7 @@ const PIP: Record<CommissionStatusKind, AdminStatusPipKind> = {
   closed: 'cancelled',
 }
 
+// Backend status string → one UI kind used by labels and pip color.
 export function commissionStatusKind(status?: string | null): CommissionStatusKind {
   const normalized = status?.trim().toLowerCase() ?? ''
 

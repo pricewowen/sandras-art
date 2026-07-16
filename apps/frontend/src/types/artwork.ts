@@ -1,12 +1,19 @@
+/**
+ * UI-facing artwork model (string id, display category/status, resolved image URLs).
+ * Shared unions live in @/types. Import or re-export from there. Do not redeclare.
+ * Map from API with mapArtworkToUi in lib/mappers/artwork.ts.
+ */
+import type {
+  ArtworkDimUnit,
+  ArtworkListing,
+  ArtworkShape,
+} from '@/types'
+
+export type { ArtworkDimUnit, ArtworkListing, ArtworkShape }
+
 export type ArtworkCategory = 'Wall Art' | 'Tables'
 
 export type ArtworkStatus = 'Available' | 'Sold'
-
-export type ArtworkListing = 'portfolio' | 'shop'
-
-export type ArtworkShape = 'rectangle' | 'circle'
-
-export type ArtworkDimUnit = 'in' | 'cm' | 'ft'
 
 export interface Artwork {
   id: string

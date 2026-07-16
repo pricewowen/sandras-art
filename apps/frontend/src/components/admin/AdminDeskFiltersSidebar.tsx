@@ -86,6 +86,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
 
   useEffect(() => {
     if (!isOrders) return
+    // Local slider thumbs mirror parent filters when bounds or committed values change.
     setRangeMin(props.filters.minPrice ?? priceFloor)
     setRangeMax(props.filters.maxPrice ?? priceCeiling)
   }, [isOrders, props.filters, priceFloor, priceCeiling])
@@ -111,11 +112,13 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
     [rangeMax, priceFloor, priceCeiling],
   )
 
+  // Debounce slider drags so parent filter state updates after the thumb settles.
   function schedulePriceCommit(nextMin: number, nextMax: number) {
     if (!isOrders) return
     if (commitTimer.current) clearTimeout(commitTimer.current)
     commitTimer.current = setTimeout(() => {
       const current = filtersRef.current as OrderDeskFilters
+      // Full-range thumbs clear min/max so "no price filter" stays undefined.
       const atFloor = nextMin <= priceFloor
       const atCeil = nextMax >= priceCeiling
       props.onChange({
@@ -126,6 +129,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
     }, 180)
   }
 
+  // Keep From/To ordered so an inverted range never reaches the list matcher.
   function setDateFrom(value: string) {
     const nextFrom = value || undefined
     let nextTo = props.filters.dateTo

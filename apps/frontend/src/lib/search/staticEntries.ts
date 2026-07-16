@@ -10,6 +10,7 @@ interface StaticSearchEntry {
   keywords: string
 }
 
+// Hardcoded pages and commission prompts merge with live artworks in searchSite.
 export const staticSearchEntries: StaticSearchEntry[] = [
   {
     id: 'page-browse',

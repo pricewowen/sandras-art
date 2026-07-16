@@ -2,6 +2,7 @@
  * Relative day label used on the admin dashboard and desk lists
  * (Today, Yesterday, N days ago, …).
  */
+// Calendar-day distance from today drives Today / Yesterday / N days ago copy.
 export function formatRelativeDay(value?: string | null): string {
   if (!value) return 'Date unknown'
   const date = new Date(value.includes('T') ? value : `${value}T12:00:00`)

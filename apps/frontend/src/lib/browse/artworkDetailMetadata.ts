@@ -6,6 +6,7 @@ export async function generateArtworkDetailMetadata(
   fallbackTitle: string,
 ): Promise<Metadata> {
   try {
+    // Route id → artwork title for the tab. Offline or missing falls through to the fallback.
     const artwork = await getArtworkById(id)
     const name = artwork?.title?.trim()
     if (name) return { title: name }

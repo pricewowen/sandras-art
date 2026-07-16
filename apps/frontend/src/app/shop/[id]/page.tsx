@@ -15,5 +15,6 @@ export async function generateMetadata({
 
 export default async function ShopDetailPage({ params }: ShopDetailPageProps) {
   const { id } = await params
+  // /shop/[id] → shared detail loader with listing="shop".
   return <ArtworkListingDetailPage id={id} listing="shop" />
 }

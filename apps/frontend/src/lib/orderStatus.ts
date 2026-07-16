@@ -1,4 +1,4 @@
-import type { AdminStatusPipKind } from '@/lib/adminStatusPip'
+import type { AdminStatusPipKind } from '@/components/admin/AdminStatusPip'
 
 /** Backend statuses: Pending | Processing | Shipped | Delivered | Cancelled */
 export type OrderStatusKind =
@@ -16,6 +16,7 @@ const PIP: Record<OrderStatusKind, AdminStatusPipKind> = {
   cancelled: 'cancelled',
 }
 
+// Backend status string → one UI kind used by labels and pip color.
 export function orderStatusKind(status?: string | null): OrderStatusKind {
   const normalized = status?.trim().toLowerCase() ?? ''
 

@@ -85,6 +85,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
             className="form-field__toggle field-control"
             aria-label="Hold to show password"
             title="Hold to show password"
+            // Hold pointer or Space/Enter to reveal then hide again on release.
             onPointerDown={(event) => {
               event.preventDefault()
               ;(event.currentTarget as HTMLButtonElement).setPointerCapture(event.pointerId)

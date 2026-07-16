@@ -12,6 +12,7 @@ export function useSiteSearch(query: string) {
   const [catalog, setCatalog] = useState<Artwork[]>([])
   const [loading, setLoading] = useState(true)
 
+  // One catalog load on mount then score locally as the header query changes.
   useEffect(() => {
     let cancelled = false
 

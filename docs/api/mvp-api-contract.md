@@ -210,6 +210,7 @@ Physical columns use **`snake_case`** in each service's Flyway scripts. JSON API
 | `email` | VARCHAR(254) | Not null |
 | `phone` | VARCHAR(20) | Not null |
 | `city` | VARCHAR(100) | Not null |
+| `province` | VARCHAR(100) | Optional — province / territory |
 | `piece_type` | VARCHAR(100) | Not null |
 | `dimensions` | VARCHAR(100) | Optional |
 | `color_preferences` | TEXT | Optional |

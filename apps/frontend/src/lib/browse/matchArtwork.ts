@@ -1,10 +1,10 @@
 import type { Artwork } from '@/types/artwork'
+import type { ArtworkListing } from '@/types'
 import {
   dimValueToInches,
   hasDimensionFilter,
   hasStatusFilter,
   type BrowseFilters,
-  type CatalogMode,
 } from '@/lib/browse/browseQuery'
 import { toDateKey } from '@/lib/formatCreatedDate'
 
@@ -24,6 +24,7 @@ function inferShape(artwork: Artwork): 'rectangle' | 'circle' | null {
 
 /** Parse numeric sides from structured fields or legacy dimension strings, as inches. */
 function dimensionSidesInches(artwork: Artwork): number[] | null {
+  // Prefer width/height/diameter columns then fall back to parsing the free-text dimensions string.
   const unitFactor = (unit?: string | null) => {
     const lower = (unit ?? '').toLowerCase()
     if (lower === 'cm' || /\bcm\b/.test(lower)) return 1 / 2.54
@@ -68,6 +69,7 @@ function createdTime(isoDate: string): number {
 function matchesDimensionFilter(artwork: Artwork, filters: BrowseFilters): boolean {
   if (!hasDimensionFilter(filters)) return true
 
+  // Shape gate first then size. Rectangles may rotate so sides are sorted before compare.
   const pieceShape = inferShape(artwork)
   if (filters.dimShape) {
     if (pieceShape && pieceShape !== filters.dimShape) return false
@@ -116,8 +118,9 @@ function matchesDimensionFilter(artwork: Artwork, filters: BrowseFilters): boole
 function artworkMatchesBrowseFilters(
   artwork: Artwork,
   filters: BrowseFilters,
-  mode: CatalogMode,
+  mode: ArtworkListing,
 ): boolean {
+  // Listing type is hard. Shop filters price/status. Portfolio filters created date range.
   if (artwork.listingType !== mode) return false
 
   if (filters.categories.length > 0) {
@@ -164,15 +167,17 @@ function artworkMatchesBrowseFilters(
   return true
 }
 
+// Full catalog + BrowseFilters → matched list. Filtering stays in the browser so URL edits feel instant.
 export function filterArtworks(
   catalog: Artwork[],
   filters: BrowseFilters,
-  mode: CatalogMode,
+  mode: ArtworkListing,
 ): Artwork[] {
   const matched = catalog.filter((artwork) =>
     artworkMatchesBrowseFilters(artwork, filters, mode),
   )
 
+  // Shop keeps Available above Sold. Portfolio sorts by listedAt using filters.sort.
   if (mode === 'shop') {
     return [...matched].sort((a, b) => {
       const aSold = a.status === 'Sold' ? 1 : 0
@@ -188,6 +193,7 @@ export function filterArtworks(
   })
 }
 
+// Scan listedAt values so portfolio date inputs can clamp to real catalog bounds.
 export function collectCreatedDateBounds(catalog: Artwork[]): {
   min?: string
   max?: string

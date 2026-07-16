@@ -104,6 +104,7 @@ export default function ArtworkForm({
   cancelHref,
 }: ArtworkFormProps) {
   const router = useRouter()
+  // Existing image URLs become media slots so edit can reorder or replace them.
   const initialExistingUrls = useMemo(
     () => resolveExistingImageUrls(initialArtwork),
     [initialArtwork],
@@ -129,6 +130,7 @@ export default function ArtworkForm({
   const existingCount = slots.length - fileSlots.length
   const uploadFiles = useMemo(() => fileSlots.map((slot) => slot.file), [fileSlots])
 
+  // Dirty when fields or the image sequence differ from what was loaded.
   const galleryDirty = useMemo(() => {
     if (fileSlots.length > 0) return true
     if (slots.length !== initialExistingUrls.length) return true
@@ -158,6 +160,7 @@ export default function ArtworkForm({
   const setField = (key: keyof ArtworkFormValues, value: string) => {
     setForm((prev) => {
       const next = { ...prev, [key]: value, listingType: listing }
+      // Shape switch clears the opposite dimension fields so stale sizes do not submit.
       if (key === 'shape') {
         if (value === 'rectangle') {
           next.diameter = ''
@@ -204,6 +207,7 @@ export default function ArtworkForm({
     setFormError(undefined)
 
     try {
+      // Slot order becomes keep URLs plus new files in the multipart FormData.
       const keepImageUrls = slots
         .filter((slot): slot is Extract<ArtworkMediaSlot, { kind: 'existing' }> => slot.kind === 'existing')
         .map((slot) => slot.url)

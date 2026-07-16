@@ -67,12 +67,13 @@ export default function SignUpForm({
     }
 
     setLoading(true)
-    // Account registration ships in a later sprint.
+    // Account registration ships in a later sprint. No API call yet.
     await new Promise((resolve) => setTimeout(resolve, 400))
     setInfoMessage('Account creation is coming soon. Sign in if you already have an account.')
     setLoading(false)
   }
 
+  // Checklist plus red field state gate submit until password rules pass.
   const passwordInvalid = passwordChecked && !passwordMeetsRequirements(form.password)
 
   const TitleTag = embedded ? 'h2' : 'h1'

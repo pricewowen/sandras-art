@@ -14,6 +14,7 @@ export default function GlobalError({
     console.error(error)
   }, [error])
 
+  // reset() re-renders the failed segment without a full document reload.
   return (
     <section className="section-gap">
       <div className="container-page">

@@ -46,6 +46,7 @@ export function CommissionStatusBadge({
   large?: boolean
   className?: string
 }) {
+  // Status helpers turn the API string into desk label text and pip kind.
   return (
     <AdminStatusBadge
       label={commissionStatusLabel(status)}
@@ -65,6 +66,7 @@ export function OrderStatusBadge({
   large?: boolean
   className?: string
 }) {
+  // Same label and pip mapping path as commissions using order status helpers.
   return (
     <AdminStatusBadge
       label={orderStatusLabel(status)}

@@ -26,6 +26,7 @@ export default function CommissionPage() {
         </ScrollReveal>
 
         <ScrollReveal variant="fade-up" delay={80}>
+          {/* Page shell only. The form owns step state validate map and submit. */}
           <CommissionForm />
         </ScrollReveal>
       </div>

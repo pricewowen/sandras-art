@@ -1,7 +1,7 @@
 export interface ArtworkImage {
   id: number
   imageUrl: string
-  /** Lower values appear first; 0 is the catalog cover. */
+  /** Lower values appear first. 0 is the catalog cover. */
   sortOrder?: number
 }
 
@@ -13,6 +13,8 @@ export type ArtworkShape = 'rectangle' | 'circle'
 
 export type ArtworkDimUnit = 'in' | 'cm' | 'ft'
 
+// This Artwork shape is what the gateway returns. UI cards use the mapped model in types/artwork.ts.
+/** API artwork payload from artwork-service (numeric id, raw blob URLs). */
 export interface Artwork {
   id: number
   title: string
@@ -43,6 +45,15 @@ export interface PagedResponse<T> {
   totalPages: number
 }
 
+export interface CommissionImage {
+  id: number
+  commissionId: number
+  imageUrl: string
+  originalFilename?: string | null
+  sortOrder?: number
+  dateCreated?: string
+}
+
 export interface Commission {
   id: number
   firstName: string
@@ -50,6 +61,7 @@ export interface Commission {
   email: string
   phone?: string
   city?: string
+  province?: string | null
   pieceType: string
   dimensions?: string
   colorPreferences?: string
@@ -58,8 +70,10 @@ export interface Commission {
   budgetRange?: string
   description: string
   status: string
+  adminReply?: string | null
   dateCreated?: string
   dateUpdated?: string
+  images?: CommissionImage[]
 }
 
 /** Shop purchase of a catalog piece (order-service). */
@@ -85,6 +99,7 @@ export interface CommissionRequest {
   email: string
   phone?: string
   city: string
+  province?: string
   pieceType: string
   dimensions?: string
   colorPreferences?: string

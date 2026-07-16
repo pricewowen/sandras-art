@@ -5,7 +5,8 @@ import AdminRowOpenArrow from '@/components/admin/AdminRowOpenArrow'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import { formatPrice } from '@/lib/formatPrice'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
-import type { Artwork, ArtworkListing } from '@/types/artwork'
+import type { Artwork } from '@/types/artwork'
+import type { ArtworkListing } from '@/types'
 import Link from 'next/link'
 
 type AdminArtworkRowProps = {

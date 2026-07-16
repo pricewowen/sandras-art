@@ -8,6 +8,7 @@ function uniqueTerms(query: string | undefined): string[] {
   return term ? [term] : []
 }
 
+// Query terms split the string so matching pieces render as <mark> spans.
 export default function SearchHighlight({ text, query }: SearchHighlightProps) {
   const highlights = uniqueTerms(query)
   if (highlights.length === 0) return <>{text}</>

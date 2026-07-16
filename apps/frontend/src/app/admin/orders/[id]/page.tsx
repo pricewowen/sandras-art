@@ -1,14 +1,46 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useState } from 'react'
+import { FormEvent, useCallback, useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 
-import { getOrderById } from '@/lib/api'
+import AdminResourceDetail, {
+  AdminMetaList,
+  AdminResourceCard,
+  AdminResourceEmpty,
+  type AdminMetaItem,
+} from '@/components/admin/AdminResourceDetail'
+import { OrderStatusBadge } from '@/components/admin/AdminStatusBadge'
+import { Button } from '@/components/ui/Button'
+import ConfirmDialog from '@/components/ui/ConfirmDialog'
+import { Select } from '@/components/ui/Select'
+import { getOrderById, updateOrderStatus } from '@/lib/api'
 import { clearJwtToken, getJwtToken } from '@/lib/auth'
 import { formatPrice } from '@/lib/formatPrice'
-import { OrderStatusBadge } from '@/components/admin/AdminStatusBadge'
+import { formatRelativeDay } from '@/lib/formatRelativeDay'
 import type { ShopOrder } from '@/types'
+
+const ORDER_STATUSES = [
+  'Pending',
+  'Processing',
+  'Shipped',
+  'Delivered',
+  'Cancelled',
+] as const
+
+const STATUS_OPTIONS = ORDER_STATUSES.map((status) => ({
+  value: status,
+  label: status,
+}))
+
+function meta(
+  label: string,
+  value: string | null | undefined
+): AdminMetaItem | null {
+  const trimmed = value?.trim()
+  if (!trimmed) return null
+  return { label, value: trimmed }
+}
 
 export default function AdminOrderDetailPage() {
   const router = useRouter()
@@ -19,6 +51,12 @@ export default function AdminOrderDetailPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
+  const [nextStatus, setNextStatus] = useState<string>('Pending')
+  const [actionError, setActionError] = useState('')
+  const [statusBusy, setStatusBusy] = useState(false)
+  const [confirmCancel, setConfirmCancel] = useState(false)
+
+  // Detail fetch also seeds the fulfillment status select from the record.
   const loadOrder = useCallback(async () => {
     const token = getJwtToken()
     if (!token || !id) return
@@ -29,6 +67,7 @@ export default function AdminOrderDetailPage() {
     try {
       const response = await getOrderById(token, id)
       setOrder(response.data)
+      setNextStatus(response.data.status)
     } catch (err) {
       if (err instanceof Error && err.message === 'Unauthorized') {
         clearJwtToken()
@@ -50,80 +89,173 @@ export default function AdminOrderDetailPage() {
     void loadOrder()
   }, [loadOrder])
 
+  // Status PATCH refreshes order state from the response body.
+  async function applyStatus(status: string) {
+    const token = getJwtToken()
+    if (!token || !order) return
+
+    setStatusBusy(true)
+    setActionError('')
+    try {
+      const response = await updateOrderStatus(token, order.id, status)
+      setOrder(response.data)
+      setNextStatus(response.data.status)
+      setConfirmCancel(false)
+    } catch (err) {
+      if (err instanceof Error && err.message === 'Unauthorized') {
+        clearJwtToken()
+        router.replace('/sign-in')
+        return
+      }
+      setActionError('Status could not be updated. Try again.')
+      setConfirmCancel(false)
+    } finally {
+      setStatusBusy(false)
+    }
+  }
+
+  // Cancelled goes through the confirm dialog before the same update path.
+  function onSubmitStatus(event: FormEvent) {
+    event.preventDefault()
+    if (!order) return
+    if (nextStatus === order.status) {
+      setActionError('Pick a different status to update.')
+      return
+    }
+    if (nextStatus === 'Cancelled') {
+      setConfirmCancel(true)
+      return
+    }
+    void applyStatus(nextStatus)
+  }
+
   if (loading) {
     return <p className="admin-empty">Loading...</p>
   }
 
   if (error || !order) {
     return (
-      <div>
-        <header className="page-intro">
-          <p className="subheading">Studio desk</p>
-          <h1 className="page-intro__title font-display">Order</h1>
-          <p className="page-intro__lede">{error || 'Order not found.'}</p>
-        </header>
-        <Link href="/admin/orders" className="browse-empty__action">
-          Back to orders
-        </Link>
-      </div>
+      <AdminResourceEmpty
+        title="Order"
+        message={error || 'Order not found.'}
+        backHref="/admin/orders"
+        backLabel="Back to orders"
+      />
     )
   }
 
   const name = `${order.firstName} ${order.lastName}`.trim()
 
+  const orderItems = (
+    [
+      {
+        label: 'Piece',
+        value: (
+          <Link href={`/shop/${order.artworkId}`}>{order.artworkTitle}</Link>
+        ),
+      },
+      { label: 'Total', value: formatPrice(Number(order.totalAmount)) },
+      meta('Shipping', order.shippingAddress),
+    ] as (AdminMetaItem | null)[]
+  ).filter((item): item is AdminMetaItem => item != null)
+
+  const customerItems = (
+    [
+      { label: 'Name', value: name },
+      { label: 'Email', value: order.email },
+      meta('Phone', order.phone),
+      meta('City', order.city),
+    ] as (AdminMetaItem | null)[]
+  ).filter((item): item is AdminMetaItem => item != null)
+
+  const activityItems = (
+    [
+      order.dateCreated
+        ? { label: 'Placed', value: formatRelativeDay(order.dateCreated) }
+        : null,
+      order.dateUpdated
+        ? { label: 'Updated', value: formatRelativeDay(order.dateUpdated) }
+        : null,
+    ] as (AdminMetaItem | null)[]
+  ).filter((item): item is AdminMetaItem => item != null)
+
   return (
-    <div>
-      <header className="page-intro">
-        <p className="subheading">Studio desk</p>
-        <h1 className="page-intro__title font-display">Order #{order.id}</h1>
-        <p className="page-intro__lede">
-          Purchase details for {order.artworkTitle}.
+    <>
+      <AdminResourceDetail
+        title={`Order #${order.id}`}
+        lede={`Purchase of ${order.artworkTitle}`}
+        badge={<OrderStatusBadge status={order.status} large />}
+        error={actionError}
+        main={
+          <>
+            <AdminResourceCard title="Order">
+              <AdminMetaList items={orderItems} />
+            </AdminResourceCard>
+
+            <AdminResourceCard
+              title="Fulfillment"
+              description="Move this order through packing, shipping, and delivery."
+              footer={
+                <Button
+                  type="submit"
+                  form="order-status-form"
+                  variant="primary"
+                  className="studio-form__submit"
+                  disabled={statusBusy || nextStatus === order.status}
+                >
+                  {statusBusy ? 'Updating…' : 'Update status'}
+                </Button>
+              }
+            >
+              <form id="order-status-form" onSubmit={onSubmitStatus}>
+                <Select
+                  label="Status"
+                  name="orderStatus"
+                  id="order-status"
+                  value={nextStatus}
+                  options={STATUS_OPTIONS}
+                  onChange={(e) => {
+                    setNextStatus(e.target.value)
+                    setActionError('')
+                  }}
+                />
+              </form>
+            </AdminResourceCard>
+          </>
+        }
+        aside={
+          <>
+            <AdminResourceCard title="Customer">
+              <AdminMetaList items={customerItems} />
+            </AdminResourceCard>
+            {activityItems.length > 0 ? (
+              <AdminResourceCard title="Activity">
+                <AdminMetaList items={activityItems} />
+              </AdminResourceCard>
+            ) : null}
+          </>
+        }
+      />
+
+      <ConfirmDialog
+        open={confirmCancel}
+        title="Cancel this order?"
+        confirmLabel="Cancel order"
+        cancelLabel="Keep order"
+        danger
+        busy={statusBusy}
+        onCancel={() => {
+          if (!statusBusy) setConfirmCancel(false)
+        }}
+        onConfirm={() => {
+          void applyStatus('Cancelled')
+        }}
+      >
+        <p>
+          Mark order #{order.id} as cancelled. It will remain in the orders list
+          under Cancelled.
         </p>
-        <OrderStatusBadge status={order.status} large />
-      </header>
-
-      <dl className="admin-order-detail">
-        <div>
-          <dt>Customer</dt>
-          <dd>{name}</dd>
-        </div>
-        <div>
-          <dt>Email</dt>
-          <dd>{order.email}</dd>
-        </div>
-        {order.phone ? (
-          <div>
-            <dt>Phone</dt>
-            <dd>{order.phone}</dd>
-          </div>
-        ) : null}
-        {order.city ? (
-          <div>
-            <dt>City</dt>
-            <dd>{order.city}</dd>
-          </div>
-        ) : null}
-        {order.shippingAddress ? (
-          <div>
-            <dt>Shipping</dt>
-            <dd>{order.shippingAddress}</dd>
-          </div>
-        ) : null}
-        <div>
-          <dt>Piece</dt>
-          <dd>{order.artworkTitle}</dd>
-        </div>
-        <div>
-          <dt>Total</dt>
-          <dd>{formatPrice(Number(order.totalAmount))}</dd>
-        </div>
-      </dl>
-
-      <p style={{ marginTop: 24 }}>
-        <Link href="/admin/orders" className="browse-empty__action">
-          Back to orders
-        </Link>
-      </p>
-    </div>
+      </ConfirmDialog>
+    </>
   )
 }

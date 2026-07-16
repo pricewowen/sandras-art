@@ -6,25 +6,24 @@
  *   /admin/listings?status=available  (admin listings availability filter)
  */
 
-import type { ArtworkDimUnit, ArtworkShape, ArtworkStatus } from '@/types/artwork'
+import type { ArtworkDimUnit, ArtworkListing, ArtworkShape } from '@/types'
+import type { ArtworkStatus } from '@/types/artwork'
 
-export type CatalogMode = 'shop' | 'portfolio'
-export type DimUnit = ArtworkDimUnit
 export type CatalogSort = 'newest' | 'oldest'
 export type DimShapeFilter = ArtworkShape
 
 export interface BrowseFilters {
   categories: string[]
   mediums: string[]
-  /** rectangle | circle — drives which size inputs apply */
+  /** rectangle | circle drives which size inputs apply */
   dimShape?: DimShapeFilter
-  /** Max width (in selected unit); piece must fit within typed size */
+  /** Max width in the selected unit. Piece must fit within the typed size */
   dimWidth?: number
-  /** Max height (in selected unit); piece must fit within typed size */
+  /** Max height in the selected unit. Piece must fit within the typed size */
   dimHeight?: number
   /** Max diameter for circular pieces */
   dimDiameter?: number
-  dimUnit: DimUnit
+  dimUnit: ArtworkDimUnit
   minPrice?: number
   maxPrice?: number
   /** Portfolio: created-on or after (YYYY-MM-DD) */
@@ -36,7 +35,7 @@ export interface BrowseFilters {
   queries: string[]
   /**
    * Shop availability: Available / Sold.
-   * Empty or both selected = show all; a single value filters to that status.
+   * Empty or both selected means show all. A single value filters to that status.
    */
   statuses: ArtworkStatus[]
 }
@@ -67,7 +66,7 @@ export const BROWSE_SHAPE_OPTIONS: { value: DimShapeFilter; label: string }[] = 
   { value: 'circle', label: 'Round' },
 ]
 
-export const DIM_UNIT_OPTIONS: { value: DimUnit; label: string }[] = [
+export const DIM_UNIT_OPTIONS: { value: ArtworkDimUnit; label: string }[] = [
   { value: 'in', label: 'in.' },
   { value: 'cm', label: 'cm' },
   { value: 'ft', label: 'ft' },
@@ -78,7 +77,8 @@ export const CATALOG_SORT_OPTIONS: { value: CatalogSort; label: string }[] = [
   { value: 'oldest', label: 'Oldest first' },
 ]
 
-export function dimValueToInches(value: number, unit: DimUnit): number {
+// Typed size inputs become inches so matching can compare pieces in one unit.
+export function dimValueToInches(value: number, unit: ArtworkDimUnit): number {
   if (unit === 'cm') return value / 2.54
   if (unit === 'ft') return value * 12
   return value
@@ -118,7 +118,7 @@ function parseOptionalDim(value: string | null): number | undefined {
   return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : undefined
 }
 
-function parseDimUnit(value: string | null): DimUnit {
+function parseDimUnit(value: string | null): ArtworkDimUnit {
   const normalized = normalizeParam(value ?? '')
   if (normalized === 'cm' || normalized === 'ft' || normalized === 'in') return normalized
   return 'in'
@@ -169,6 +169,7 @@ function parseDateParam(value: string | null): string | undefined {
   return trimmed
 }
 
+// URL status=available|sold keeps a filter only when exactly one value is present.
 function parseStatuses(params: URLSearchParams): ArtworkStatus[] {
   const values = uniqueSorted(
     splitParamValues(params, 'status').map((value) => normalizeParam(value)),
@@ -184,13 +185,14 @@ function uniqueSorted(values: string[]) {
   return Array.from(new Set(values)).sort()
 }
 
-function catalogBasePath(mode: CatalogMode): string {
+function catalogBasePath(mode: ArtworkListing): string {
   return mode === 'shop' ? '/shop' : '/portfolio'
 }
 
+// Catalog query string → BrowseFilters. Shop keeps price/status portfolio keeps date range.
 export function filtersFromBrowseSearchParams(
   params: URLSearchParams,
-  mode: CatalogMode = 'shop',
+  mode: ArtworkListing = 'shop',
 ): BrowseFilters {
   const sortRaw = normalizeParam(params.get('sort') ?? '')
   const sort: CatalogSort | undefined =
@@ -234,9 +236,10 @@ export function filtersFromBrowseSearchParams(
   return filters
 }
 
+// BrowseFilters → shareable query string. Defaults like newest sort and inches stay off the URL.
 export function browseQueryStringFromFilters(
   filters: BrowseFilters,
-  mode: CatalogMode = 'shop',
+  mode: ArtworkListing = 'shop',
 ): string {
   const params = new URLSearchParams()
 
@@ -279,13 +282,14 @@ export function browseQueryStringFromFilters(
 }
 
 export function catalogHref(
-  mode: CatalogMode,
+  mode: ArtworkListing,
   filters: BrowseFilters = emptyBrowseFilters(),
 ): string {
   return `${catalogBasePath(mode)}${browseQueryStringFromFilters(filters, mode)}`
 }
 
-function normalizeBrowseQueryString(query: string, mode: CatalogMode = 'shop'): string {
+// Round-trip through parse then serialize so equivalent URLs compare equal.
+function normalizeBrowseQueryString(query: string, mode: ArtworkListing = 'shop'): string {
   const raw = query.startsWith('?') ? query.slice(1) : query
   return browseQueryStringFromFilters(
     filtersFromBrowseSearchParams(new URLSearchParams(raw), mode),
@@ -293,11 +297,11 @@ function normalizeBrowseQueryString(query: string, mode: CatalogMode = 'shop'): 
   )
 }
 
-export function browseQueriesEqual(a: string, b: string, mode: CatalogMode = 'shop'): boolean {
+export function browseQueriesEqual(a: string, b: string, mode: ArtworkListing = 'shop'): boolean {
   return normalizeBrowseQueryString(a, mode) === normalizeBrowseQueryString(b, mode)
 }
 
-export function filtersHaveActive(filters: BrowseFilters, mode: CatalogMode = 'shop'): boolean {
+export function filtersHaveActive(filters: BrowseFilters, mode: ArtworkListing = 'shop'): boolean {
   const shared = Boolean(
     filters.categories.length ||
       filters.mediums.length ||
@@ -323,7 +327,7 @@ export function filtersHaveActive(filters: BrowseFilters, mode: CatalogMode = 's
   )
 }
 
-/** Header search → shop text query by default. */
+// Header search text lands on /shop?q=… so browse can filter without a separate search page.
 export function browseHrefFromQuery(query: string): string {
   const trimmed = query.trim()
   if (!trimmed) return catalogHref('shop')

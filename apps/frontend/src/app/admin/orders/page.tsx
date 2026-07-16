@@ -21,11 +21,16 @@ import { orderStatusLabel } from '@/lib/orderStatus'
 import type { ShopOrder } from '@/types'
 
 export default function AdminOrdersPage() {
+  // Tokened list response becomes the desk's source rows.
   const load = useCallback(async (token: string) => {
     const response = await getOrders(token)
+    if (response.success === false) {
+      throw new Error('Failed to fetch orders')
+    }
     return response.data ?? []
   }, [])
 
+  // Price bounds come from the list so the sidebar slider matches real totals.
   const filterAndSort = useCallback((items: ShopOrder[], filters: OrderDeskFilters) => {
     const priceBounds = collectOrderPriceBounds(items)
     const matched = items.filter((item) =>
@@ -61,7 +66,7 @@ export default function AdminOrdersPage() {
       }}
       renderRow={(order) => {
         const name = `${order.firstName} ${order.lastName}`.trim() || 'Customer'
-        const secondary = [order.artworkTitle, order.city]
+        const secondary = [name, order.artworkTitle, order.city]
           .map((value) => value?.trim())
           .filter((value): value is string => Boolean(value))
           .join(' · ')
@@ -72,11 +77,13 @@ export default function AdminOrdersPage() {
             <Link
               href={`/admin/orders/${order.id}`}
               className="admin-desk-row admin-desk-row--plain"
-              aria-label={`View order from ${name}, ${orderStatusLabel(order.status)}`}
+              aria-label={`View order #${order.id} from ${name}, ${orderStatusLabel(order.status)}`}
             >
               <div className="admin-desk-row__meta">
                 <div className="admin-desk-row__primary">
-                  <p className="admin-desk-row__title font-display">{name}</p>
+                  <p className="admin-desk-row__title font-display">
+                    Order #{order.id}
+                  </p>
                   {secondary ? (
                     <p className="admin-desk-row__detail">{secondary}</p>
                   ) : null}

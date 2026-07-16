@@ -14,6 +14,7 @@ export function scrollResultsUnderHeader(el: HTMLElement) {
 export function scheduleScrollResultsUnderHeader(el: HTMLElement | null): () => void {
   if (!el) return () => {}
 
+  // Wait two frames so the new page of cards has painted before measuring scroll offset.
   let cancelled = false
   const frame = window.requestAnimationFrame(() => {
     window.requestAnimationFrame(() => {

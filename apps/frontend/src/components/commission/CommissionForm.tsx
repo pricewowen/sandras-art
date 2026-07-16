@@ -6,7 +6,9 @@ import FormStepReveal from '@/components/ui/FormStepReveal'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
-import { submitCommission } from '@/lib/api'
+import { submitCommission, uploadCommissionImages } from '@/lib/api'
+import { formatPhoneNumber } from '@/lib/formatPhoneNumber'
+import { todayDateInputValue } from '@/lib/formatCreatedDate'
 import { mapCommissionFormToApi } from '@/lib/mappers/commission'
 import {
   type CommissionFormData,
@@ -17,14 +19,12 @@ import {
   commissionSteps,
   dimUnitOptions,
   environmentOptions,
-  formatPhoneNumber,
   getStepIndexForField,
   hasErrors,
   mountingOptions,
   pieceTypeOptions,
   shapeOptions,
   timelineOptions,
-  todayDateInputValue,
   validateCommissionAttachments,
   validateCommissionForm,
   validateCommissionStep,
@@ -468,6 +468,7 @@ function CommissionFormActions({
 }
 
 export default function CommissionForm() {
+  // Wizard state: form fields + File attachments + step index drive validate → map → API.
   const [form, setForm] = useState<CommissionFormData>(initialForm)
   const [attachments, setAttachments] = useState<File[]>([])
   const [attachmentError, setAttachmentError] = useState<string | undefined>()
@@ -491,6 +492,7 @@ export default function CommissionForm() {
   }
 
   function updateField<K extends keyof CommissionFormData>(key: K, value: string) {
+    // Phone gets the display mask. Changing shape/timeline clears dependent size/date fields.
     const nextValue = key === 'phone' ? formatPhoneNumber(value) : value
     setForm((previous) => {
       const next = { ...previous, [key]: nextValue }
@@ -547,6 +549,7 @@ export default function CommissionForm() {
   }
 
   function validateCurrentStep(): boolean {
+    // Gate Continue on the active step's fields (plus attachments on the brief step).
     const stepErrors = validateCommissionStep(currentStep, form)
     const briefAttachmentError =
       activeStep.id === 'brief' ? validateCommissionAttachments(attachments) : undefined
@@ -601,7 +604,7 @@ export default function CommissionForm() {
     const tagName = (event.target as HTMLElement).tagName
     if (tagName === 'TEXTAREA' || tagName === 'BUTTON') return
 
-    // No type="submit" control — Enter must advance or submit explicitly.
+    // No type="submit" control. Enter must advance or submit explicitly.
     event.preventDefault()
     if (isLastStep) {
       void handleFinalSubmit()
@@ -622,6 +625,7 @@ export default function CommissionForm() {
   async function handleFinalSubmit() {
     if (!validateCurrentStep()) return
 
+    // Full-form validate then map UI state → API body → create commission → upload images.
     const validationErrors = validateCommissionForm(form)
     const attachmentsValidationError = validateCommissionAttachments(attachments)
     if (attachmentsValidationError) {
@@ -647,7 +651,10 @@ export default function CommissionForm() {
     setSubmitError(null)
 
     try {
-      await submitCommission(mapCommissionFormToApi(form, attachments))
+      const response = await submitCommission(mapCommissionFormToApi(form, attachments))
+      if (attachments.length > 0 && response.data?.id != null) {
+        await uploadCommissionImages(response.data.id, attachments)
+      }
       setSuccess(true)
     } catch {
       setSubmitError("We couldn't send your request. Try again in a moment.")

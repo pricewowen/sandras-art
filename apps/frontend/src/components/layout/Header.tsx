@@ -20,7 +20,7 @@ function isAdminAppPath(pathname: string) {
   return pathname === '/admin' || pathname.startsWith('/admin/')
 }
 
-/** Admin Listings / Works | Requests / Orders on /admin*. */
+/** Admin Listings / Works then Requests / Orders when signed in on /admin*. */
 function useHeaderNavLinks() {
   const pathname = usePathname()
   const { authenticated, role } = useAuth()
@@ -61,6 +61,7 @@ export default function Header() {
   const searchParams = useSearchParams()
   const search = searchParams.toString()
   const [open, setOpen] = useState(false)
+  // Auth role plus /admin path swap public nav for admin catalog links.
   const navLinks = useHeaderNavLinks()
 
   useEffect(() => {
@@ -191,7 +192,7 @@ function HeaderAuthNavLinks({ onNavigate }: { onNavigate?: () => void }) {
     )
   }
 
-  // Admin management links live in main nav on /admin routes.
+  // Admin already has management links in main nav so skip the Account row here.
   if (isAdminRole(role)) return null
 
   return (
@@ -204,7 +205,7 @@ function HeaderAuthNavLinks({ onNavigate }: { onNavigate?: () => void }) {
   )
 }
 
-/** Person icon + quiet label; opens auth modal when signed out. */
+/** Person icon opens the auth modal when signed out or routes by role when signed in. */
 function HeaderAccountControl({
   compact = false,
   onNavigate,
@@ -393,7 +394,7 @@ function ShopIcon() {
   )
 }
 
-/** Admin listings — price tag (for-sale listings) vs public shopping bag. */
+/** Admin listings price-tag icon vs public shopping bag. */
 function AdminListingsIcon() {
   return (
     <HeaderIcon>
@@ -414,7 +415,7 @@ function PortfolioIcon() {
   )
 }
 
-/** Admin works — stacked images (manage portfolio pieces) vs public grid browse. */
+/** Admin works stacked-images icon vs public grid browse. */
 function AdminWorksIcon() {
   return (
     <HeaderIcon>
