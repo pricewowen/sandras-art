@@ -1,0 +1,229 @@
+import { listedTime } from '@/lib/listedTime'
+import {
+  commissionStatusKind,
+  type CommissionStatusKind,
+} from '@/lib/commissionStatus'
+import {
+  orderStatusKind,
+  type OrderStatusKind,
+} from '@/lib/orderStatus'
+import type { Commission, ShopOrder } from '@/types'
+
+export type AdminListFilterOption<T extends string = string> = {
+  value: T
+  label: string
+}
+
+export type DeskSort = 'newest' | 'oldest'
+
+export const DESK_SORT_OPTIONS: { value: DeskSort; label: string }[] = [
+  { value: 'newest', label: 'Newest first' },
+  { value: 'oldest', label: 'Oldest first' },
+]
+
+export const COMMISSION_STATUS_FILTER_OPTIONS: readonly AdminListFilterOption<CommissionStatusKind>[] =
+  [
+    { value: 'new', label: 'Needs reply' },
+    { value: 'in-progress', label: 'In review' },
+    { value: 'accepted', label: 'Approved' },
+    { value: 'closed', label: 'Closed' },
+  ]
+
+export const ORDER_STATUS_FILTER_OPTIONS: readonly AdminListFilterOption<OrderStatusKind>[] =
+  [
+    { value: 'pending', label: 'Needs packing' },
+    { value: 'processing', label: 'Packing' },
+    { value: 'shipped', label: 'Shipped' },
+    { value: 'delivered', label: 'Complete' },
+    { value: 'cancelled', label: 'Cancelled' },
+  ]
+
+export type CommissionDeskFilters = {
+  statuses: CommissionStatusKind[]
+  sort: DeskSort
+  dateFrom?: string
+  dateTo?: string
+}
+
+export type OrderDeskFilters = {
+  statuses: OrderStatusKind[]
+  sort: DeskSort
+  dateFrom?: string
+  dateTo?: string
+  minPrice?: number
+  maxPrice?: number
+}
+
+export const ORDER_PRICE_FLOOR = 0
+export const ORDER_PRICE_CEILING = 10000
+export const ORDER_PRICE_STEP = 50
+
+export function emptyCommissionDeskFilters(): CommissionDeskFilters {
+  return {
+    statuses: [],
+    sort: 'newest',
+  }
+}
+
+export function emptyOrderDeskFilters(): OrderDeskFilters {
+  return {
+    statuses: [],
+    sort: 'newest',
+  }
+}
+
+export function commissionDeskFiltersActive(filters: CommissionDeskFilters): boolean {
+  return (
+    filters.statuses.length > 0 ||
+    filters.sort === 'oldest' ||
+    Boolean(filters.dateFrom) ||
+    Boolean(filters.dateTo)
+  )
+}
+
+export function orderDeskFiltersActive(filters: OrderDeskFilters): boolean {
+  return (
+    filters.statuses.length > 0 ||
+    filters.sort === 'oldest' ||
+    Boolean(filters.dateFrom) ||
+    Boolean(filters.dateTo) ||
+    filters.minPrice != null ||
+    filters.maxPrice != null
+  )
+}
+
+// Normalize API timestamps to yyyy-MM-dd so range compares stay calendar-day based.
+function dateKey(value?: string): string | null {
+  if (!value) return null
+  const date = new Date(value.includes('T') ? value : `${value}T12:00:00`)
+  if (!Number.isFinite(date.getTime())) return null
+  return date.toISOString().slice(0, 10)
+}
+
+function inDateRange(
+  value: string | undefined,
+  dateFrom?: string,
+  dateTo?: string,
+): boolean {
+  const key = dateKey(value)
+  if (!key) return !dateFrom && !dateTo
+  if (dateFrom && key < dateFrom) return false
+  if (dateTo && key > dateTo) return false
+  return true
+}
+
+// Scan loaded rows so date pickers can clamp to dates that actually exist.
+export function collectDeskDateBounds(
+  items: { dateCreated?: string }[],
+): { min?: string; max?: string } {
+  let min: string | undefined
+  let max: string | undefined
+  for (const item of items) {
+    const key = dateKey(item.dateCreated)
+    if (!key) continue
+    if (!min || key < min) min = key
+    if (!max || key > max) max = key
+  }
+  return { min, max }
+}
+
+// Build the price slider floor and ceiling from totals already in the list.
+export function collectOrderPriceBounds(orders: ShopOrder[]): {
+  min: number
+  max: number
+} {
+  if (orders.length === 0) {
+    return { min: ORDER_PRICE_FLOOR, max: ORDER_PRICE_CEILING }
+  }
+  let min = Number.POSITIVE_INFINITY
+  let max = 0
+  for (const order of orders) {
+    const amount = Number(order.totalAmount)
+    if (!Number.isFinite(amount)) continue
+    min = Math.min(min, amount)
+    max = Math.max(max, amount)
+  }
+  if (!Number.isFinite(min)) min = ORDER_PRICE_FLOOR
+  const step = ORDER_PRICE_STEP
+  return {
+    min: Math.max(
+      ORDER_PRICE_FLOOR,
+      Math.floor(min / step) * step,
+    ),
+    max: Math.min(
+      ORDER_PRICE_CEILING,
+      Math.max(Math.ceil(max / step) * step, min + step),
+    ),
+  }
+}
+
+function toggleValue<T extends string>(values: T[], value: T): T[] {
+  return values.includes(value)
+    ? values.filter((item) => item !== value)
+    : [...values, value]
+}
+
+export function toggleCommissionStatus(
+  filters: CommissionDeskFilters,
+  value: CommissionStatusKind,
+): CommissionDeskFilters {
+  return { ...filters, statuses: toggleValue(filters.statuses, value) }
+}
+
+export function toggleOrderStatus(
+  filters: OrderDeskFilters,
+  value: OrderStatusKind,
+): OrderDeskFilters {
+  return { ...filters, statuses: toggleValue(filters.statuses, value) }
+}
+
+// Status kinds plus date range decide which commission rows survive the sidebar.
+export function matchesCommissionDeskFilters(
+  item: Commission,
+  filters: CommissionDeskFilters,
+): boolean {
+  if (
+    filters.statuses.length > 0 &&
+    !filters.statuses.includes(commissionStatusKind(item.status))
+  ) {
+    return false
+  }
+  return inDateRange(item.dateCreated, filters.dateFrom, filters.dateTo)
+}
+
+// Orders also match on total amount using list-derived price bounds when unset.
+export function matchesOrderDeskFilters(
+  item: ShopOrder,
+  filters: OrderDeskFilters,
+  priceBounds: { min: number; max: number },
+): boolean {
+  if (
+    filters.statuses.length > 0 &&
+    !filters.statuses.includes(orderStatusKind(item.status))
+  ) {
+    return false
+  }
+  if (!inDateRange(item.dateCreated, filters.dateFrom, filters.dateTo)) {
+    return false
+  }
+  const amount = Number(item.totalAmount)
+  if (!Number.isFinite(amount)) return false
+  const min =
+    filters.minPrice != null ? filters.minPrice : priceBounds.min
+  const max =
+    filters.maxPrice != null ? filters.maxPrice : priceBounds.max
+  if (amount < min || amount > max) return false
+  return true
+}
+
+// Copy before sort so newest/oldest never mutates the loaded source array.
+export function sortDeskItems<T extends { dateCreated?: string }>(
+  items: T[],
+  sort: DeskSort,
+): T[] {
+  const newestFirst = sort !== 'oldest'
+  return [...items].sort((a, b) => {
+    const diff = listedTime(b.dateCreated) - listedTime(a.dateCreated)
+    return newestFirst ? diff : -diff
+  })
+}

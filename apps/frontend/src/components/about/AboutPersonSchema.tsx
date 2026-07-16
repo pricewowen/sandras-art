@@ -2,13 +2,14 @@ import { contactInfo } from '@/lib/data/contact'
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://sandraarmstrong.com'
 
+// contactInfo plus site URL become JSON-LD for the about page <head>.
 const personSchema = {
   '@context': 'https://schema.org',
   '@type': 'Person',
   name: 'Sandra Armstrong',
   jobTitle: 'Wood Mosaic Artist',
   description:
-    'Calgary-based wood mosaic artist creating bespoke wall panels, furniture inlays, and custom installations from tree-ring cross-sections.',
+    'Calgary wood mosaic artist. Tree-ring wall panels, furniture inlays, and custom installs built by hand from salvaged hardwood.',
   url: `${siteUrl}/about`,
   email: contactInfo.email,
   address: {
@@ -24,7 +25,7 @@ const personSchema = {
     'Sustainable woodworking',
     'Calgary art commissions',
   ],
-  sameAs: [contactInfo.instagramUrl],
+  ...(contactInfo.instagramUrl ? { sameAs: [contactInfo.instagramUrl] } : {}),
 }
 
 export default function AboutPersonSchema() {

@@ -50,7 +50,7 @@ JWT confirmed (ADR-001). Protected routes require:
 Authorization: Bearer <JWT_TOKEN>
 ```
 
-- **Issuance:** `auth-service` signs tokens via `libs/common-security` on `POST /auth/login` or `POST /auth/register`.
+- **Issuance:** `auth-service` signs tokens via `libs/common-security` on `POST /auth/login` or `POST /auth/register` (shared UI at frontend `/sign-in`; role claim in JWT).
 - **Validation:** API gateway rejects invalid or missing tokens on protected routes; `artwork-service` and `commission-service` also validate via the shared library on admin endpoints.
 - **Roles:** `ADMIN`, `SUPER_ADMIN`, `CUSTOMER` — included as `role` claim in JWT payload.
 
@@ -312,6 +312,7 @@ Physical columns use **`snake_case`** in each service's Flyway scripts. JSON API
 | `email` | VARCHAR(254) | Not null |
 | `phone` | VARCHAR(20) | Not null |
 | `city` | VARCHAR(100) | Not null |
+| `province` | VARCHAR(100) | Optional — province / territory |
 | `piece_type` | VARCHAR(100) | Not null |
 | `dimensions` | VARCHAR(100) | Optional |
 | `color_preferences` | TEXT | Optional |
@@ -319,8 +320,8 @@ Physical columns use **`snake_case`** in each service's Flyway scripts. JSON API
 | `timeline` | VARCHAR(100) | Not null |
 | `budget_range` | VARCHAR(50) | Optional |
 | `description` | TEXT | Not null |
-| `status` | VARCHAR(20) | Default `New` — `New`, `In review`, `Accepted`, `Expired` |
-| `admin_reply` | TEXT | Optional |
+| `status` | VARCHAR(20) | Default `New` — allowed: `New`, `In Progress`, `Accepted`, `Closed` |
+| `admin_reply` | TEXT | Optional — admin response text |
 | `date_created` | TIMESTAMP | Not null |
 | `date_updated` | TIMESTAMP | Not null |
 

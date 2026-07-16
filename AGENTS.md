@@ -8,10 +8,13 @@ AI assistants: **start at [`agents/README.md`](agents/README.md)** for onboardin
 - **Public API:** browser and frontend use gateway only — `http://localhost:8082/api/v1` (`NEXT_PUBLIC_API_URL`)
 - **Postgres:** start manually from repo root — `docker compose up -d postgres` (IntelliJ `.run/` configs do not start Docker)
 - **Java 21** — not Java 25
-- **Frontend:** catalog, commission form, and admin login use the **real API**; admin CMS and public `/sign-in` are still partial/mock — check [`agents/implementation-status.md`](agents/implementation-status.md) before assuming a feature works end-to-end
+- **Frontend:** catalog, commission form, and sign-in (`/sign-in`, shared admin + customer) use the **real API**; admin artwork add/edit CMS is wired (multipart + Blob); commission inbox detail still partial — check [`agents/implementation-status.md`](agents/implementation-status.md) before assuming a feature works end-to-end
 - **Secrets:** never commit `.env` files
 - **Scope:** minimal diffs; do not commit unless the user asks
 - **Flyway:** never edit or delete existing `V*.sql` migrations — add a new versioned file for any schema or seed change
+- **CSS units:** prefer **`px`** for font sizes, spacing, and radii (not `rem`/`em`) — see [agents/onboarding.md](agents/onboarding.md#frontend-typography--css) and [agents/best-practices.md](agents/best-practices.md#frontend-typography--css)
+- **Fonts:** maximum **two font faces** site-wide — **Lora** (display) + **Source Sans 3** (UI). Do not import or use a third family
+- **Type scale:** at most **5** font sizes, each divisible by **8** (16 / 24 / 32 / 40 / 48). Keep colors to the shared tokens — do not invent near-duplicate greys
 
 ## Quick links
 

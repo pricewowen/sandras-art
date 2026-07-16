@@ -1,5 +1,6 @@
 import { THEME_STORAGE_KEY } from '@/lib/theme'
 
+// Inline script runs before paint so localStorage or system preference sets data-theme early.
 const themeScript = `
 (function () {
   try {

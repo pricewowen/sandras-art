@@ -58,8 +58,9 @@ public class ArtworkController {
 
     // Admin-only: updates artwork metadata and optionally replaces images in Blob storage
     @PutMapping(value = "/{id}", consumes = "multipart/form-data")
-    public ResponseEntity<ApiResponse<Artwork>> update(@PathVariable Long id,
-                                                       @Valid @ModelAttribute ArtworkCreateRequest request) {
+    public ResponseEntity<ApiResponse<Artwork>> update(
+            @PathVariable Long id,
+            @Valid @ModelAttribute ArtworkCreateRequest request) {
         return artworkService.update(id, request)
                 .map(a -> ResponseEntity.ok(ApiResponse.ok(a)))
                 .orElse(ResponseEntity.notFound().build());

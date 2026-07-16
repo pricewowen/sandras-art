@@ -1,0 +1,12 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="order-service" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot">
+    <envs>
+      <env name="POSTGRES_PASSWORD" value="localdev123" />
+    </envs>
+    <module name="order-service" />
+    <option name="SPRING_BOOT_MAIN_CLASS" value="com.sandrasart.orderservice.OrderServiceApplication" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

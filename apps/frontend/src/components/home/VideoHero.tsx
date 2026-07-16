@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import VideoHeroMedia from '@/components/home/VideoHeroMedia'
 import VideoHeroPause from '@/components/home/VideoHeroPause'
@@ -15,6 +16,7 @@ interface VideoHeroProps {
   primaryCta: VideoHeroCta
   secondaryCta?: VideoHeroCta
   titleAs?: 'h1' | 'h2'
+  titleLogo?: boolean
 }
 
 export default function VideoHero({
@@ -24,15 +26,29 @@ export default function VideoHero({
   primaryCta,
   secondaryCta,
   titleAs: TitleTag = 'h1',
+  titleLogo = false,
 }: VideoHeroProps) {
   return (
-    <section className="index-section index-section--hero index-section--flush video-hero" aria-label="Featured">
+    <section className="page-hero page-hero--flush video-hero" aria-label="Featured">
       <VideoHeroMedia src={videoSrc} />
       <VideoHeroPause />
 
       <div className="video-hero__content">
         <ScrollReveal variant="fade-up">
-          <TitleTag className="video-hero__title font-display">{title}</TitleTag>
+          {titleLogo ? (
+            <TitleTag className="video-hero__title video-hero__title--logo">
+              <Image
+                src="/images/brand/logo-v2.png"
+                alt={title}
+                width={1442}
+                height={521}
+                className="video-hero__logo"
+                priority
+              />
+            </TitleTag>
+          ) : (
+            <TitleTag className="video-hero__title font-display">{title}</TitleTag>
+          )}
         </ScrollReveal>
         <ScrollReveal variant="fade-up" delay={120}>
           <p className="video-hero__description">{subtitle}</p>
@@ -40,11 +56,14 @@ export default function VideoHero({
         <ScrollReveal variant="fade-up" delay={220}>
           <div className="video-hero__actions">
             {secondaryCta ? (
-              <Link href={secondaryCta.href} className="btn-pill btn-pill--outline-light">
+              <Link
+                href={secondaryCta.href}
+                className="btn-pill btn-pill--primary video-hero__cta"
+              >
                 {secondaryCta.label}
               </Link>
             ) : null}
-            <Link href={primaryCta.href} className="btn-pill btn-pill--light">
+            <Link href={primaryCta.href} className="btn-pill btn-pill--secondary video-hero__cta">
               {primaryCta.label}
             </Link>
           </div>

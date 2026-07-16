@@ -311,7 +311,7 @@ Admin login goes through the API gateway. Token is valid for 24 hours on all pro
 ```bash
 curl -s -X POST http://localhost:8082/api/v1/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"email":"admin@sandrasart.ca","password":"admin123"}'
+  -d '{"email":"admin@sandrasart.ca","password":"SandrasArt1!"}'
 ```
 
 **Use the token on protected routes:**

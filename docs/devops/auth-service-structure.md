@@ -20,7 +20,7 @@ cd apps/auth-service && ./mvnw spring-boot:run
 Login (via gateway): `POST http://localhost:8082/api/v1/auth/login`  
 Health (direct): `GET http://localhost:8083/api/v1/health`
 
-Default admin credentials: `admin@sandrasart.ca` / `admin123` (see `application.properties`).
+Default admin credentials: `admin@sandrasart.ca` / `SandrasArt1!` (see `application.properties`).
 
 ## Package layout
 

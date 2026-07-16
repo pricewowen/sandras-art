@@ -1,0 +1,32 @@
+import NewArtworkClient from '@/app/admin/artworks/new/NewArtworkClient'
+import type { Metadata } from 'next'
+import { Suspense } from 'react'
+
+type PageProps = {
+  searchParams: Promise<{ listing?: string }>
+}
+
+export async function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
+  const { listing } = await searchParams
+  return {
+    title: listing === 'shop' ? 'Add listing' : 'Add work',
+  }
+}
+
+export default function AddArtworkPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="artwork-editor-page">
+          <header className="page-intro">
+            <p className="subheading">Studio desk</p>
+            <h1 className="page-intro__title font-display">Add to catalog</h1>
+            <p className="page-intro__lede">Loading…</p>
+          </header>
+        </div>
+      }
+    >
+      <NewArtworkClient />
+    </Suspense>
+  )
+}
