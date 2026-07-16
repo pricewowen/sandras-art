@@ -2,7 +2,7 @@ package com.sandrasart.commissionservice.dto;
 
 import jakarta.validation.constraints.NotBlank;
 
-// DTO for admin status transition: Accept -> Accepted, Reject -> Expired
+// DTO for admin status transition: Accept -> Accepted, Reject -> Closed
 public class CommissionStatusRequest {
 
     // Expected values: "Accept" or "Reject"

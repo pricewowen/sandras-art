@@ -23,6 +23,7 @@ This service owns its own database (`commission_db`) and uses Flyway for schema 
 - email (VARCHAR(254), NOT NULL)  
 - phone (VARCHAR(20), NOT NULL)  
 - city (VARCHAR(100), NOT NULL)  
+- province (VARCHAR(100), NULL)  
 - piece_type (VARCHAR(100), NOT NULL)  
 - dimensions (VARCHAR(100), NULL)  
 - color_preferences (TEXT, NULL)  

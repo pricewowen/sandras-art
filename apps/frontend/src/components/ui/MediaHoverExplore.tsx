@@ -15,14 +15,9 @@ function ExploreArrow() {
   )
 }
 
-interface MediaHoverExploreProps {
-  label: string
-  className?: string
-}
-
-export default function MediaHoverExplore({ label, className }: MediaHoverExploreProps) {
+export default function MediaHoverExplore({ label }: { label: string }) {
   return (
-    <span className={['media-hover__explore', className].filter(Boolean).join(' ')} aria-hidden="true">
+    <span className="media-hover__explore" aria-hidden="true">
       <span>{label}</span>
       <ExploreArrow />
     </span>

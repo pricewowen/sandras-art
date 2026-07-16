@@ -8,8 +8,8 @@ import java.util.List;
 
 // JPA repository for ArtworkImage entities
 public interface ArtworkImageRepository extends JpaRepository<ArtworkImage, Long> {
-    // Returns all images belonging to the given artwork ID
-    List<ArtworkImage> findByArtworkId(Long artworkId);
+    // Returns gallery images for an artwork in display order.
+    List<ArtworkImage> findByArtworkIdOrderBySortOrderAscIdAsc(Long artworkId);
 
     @Modifying
     @Transactional

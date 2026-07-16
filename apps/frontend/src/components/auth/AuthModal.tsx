@@ -1,0 +1,158 @@
+'use client'
+
+import { useEffect, useId, useRef, useState, type AnimationEvent } from 'react'
+import SignInForm from '@/components/auth/SignInForm'
+import SignUpForm from '@/components/auth/SignUpForm'
+import { useAuthModal } from '@/components/auth/AuthModalContext'
+
+export default function AuthModal() {
+  const { isOpen, mode, close, switchMode } = useAuthModal()
+  const titleId = useId()
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const closeButtonRef = useRef<HTMLButtonElement>(null)
+  const previousModeRef = useRef(mode)
+  const [isModeSwitch, setIsModeSwitch] = useState(false)
+  const [present, setPresent] = useState(false)
+  const [closing, setClosing] = useState(false)
+
+  useEffect(() => {
+    if (isOpen) {
+      setPresent(true)
+      setClosing(false)
+      document.body.style.overflow = 'hidden'
+      return
+    }
+
+    if (present) {
+      setClosing(true)
+      previousModeRef.current = mode
+      setIsModeSwitch(false)
+    }
+  }, [isOpen, present, mode])
+
+  useEffect(() => {
+    if (!isOpen || !present || closing) return
+
+    if (previousModeRef.current !== mode) {
+      setIsModeSwitch(true)
+      previousModeRef.current = mode
+    }
+  }, [isOpen, present, closing, mode])
+
+  useEffect(() => {
+    if (!closing) return
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (!reduceMotion) return
+
+    setPresent(false)
+    setClosing(false)
+    document.body.style.overflow = ''
+  }, [closing])
+
+  useEffect(() => {
+    if (!present || closing) return
+
+    const previouslyFocused = document.activeElement as HTMLElement | null
+    closeButtonRef.current?.focus()
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        close()
+        return
+      }
+
+      if (event.key !== 'Tab' || !dialogRef.current) return
+
+      const focusable = dialogRef.current.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      )
+      if (focusable.length === 0) return
+
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      previouslyFocused?.focus?.()
+    }
+  }, [present, closing, close])
+
+  function finishClose() {
+    setPresent(false)
+    setClosing(false)
+    document.body.style.overflow = ''
+  }
+
+  function handleDialogAnimationEnd(event: AnimationEvent<HTMLDivElement>) {
+    if (event.target !== event.currentTarget) return
+    if (!closing) return
+    finishClose()
+  }
+
+  if (!present) return null
+
+  // Mode state picks SignIn vs SignUp. Successful sign-in closes via onSuccess.
+  return (
+    <div
+      className={`auth-modal${closing ? ' auth-modal--closing' : ''}`}
+      role="presentation"
+    >
+      <button
+        type="button"
+        className="auth-modal__backdrop"
+        aria-label="Close sign in"
+        onClick={closing ? undefined : close}
+        tabIndex={closing ? -1 : undefined}
+      />
+      <div
+        ref={dialogRef}
+        className="auth-modal__dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        onAnimationEnd={handleDialogAnimationEnd}
+      >
+        <button
+          ref={closeButtonRef}
+          type="button"
+          className="auth-modal__close field-control"
+          aria-label="Close"
+          onClick={close}
+          disabled={closing}
+        >
+          <span aria-hidden="true">×</span>
+        </button>
+        <div
+          key={mode}
+          className={`auth-modal__body${isModeSwitch ? ' auth-modal__body--switch' : ''}`}
+        >
+          {mode === 'sign-in' ? (
+            <SignInForm
+              embedded
+              titleId={titleId}
+              onSuccess={close}
+              onSwitchToSignUp={() => switchMode('sign-up')}
+            />
+          ) : (
+            <SignUpForm
+              embedded
+              titleId={titleId}
+              onSwitchToSignIn={() => switchMode('sign-in')}
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}

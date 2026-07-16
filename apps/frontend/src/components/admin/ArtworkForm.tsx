@@ -1,0 +1,527 @@
+'use client'
+
+import ArtworkDeleteZone from '@/components/admin/ArtworkDeleteZone'
+import ArtworkMediaField, {
+  type ArtworkMediaSlot,
+} from '@/components/admin/ArtworkMediaField'
+import QuotedTitleInput from '@/components/admin/QuotedTitleInput'
+import { Button } from '@/components/ui/Button'
+import FormStepReveal from '@/components/ui/FormStepReveal'
+import { Input } from '@/components/ui/Input'
+import { Select } from '@/components/ui/Select'
+import { Textarea } from '@/components/ui/Textarea'
+import { createArtwork, updateArtwork } from '@/lib/api'
+import { getJwtToken } from '@/lib/auth'
+import {
+  buildArtworkFormData,
+  resolveExistingImageUrls,
+} from '@/lib/mappers/artworkForm'
+import { wrapArtworkTitleQuotes } from '@/lib/formatArtworkTitle'
+import {
+  type ArtworkFormErrors,
+  type ArtworkFormValues,
+  artworkCategoryOptions,
+  artworkDimUnitOptions,
+  artworkFieldMaxLength,
+  artworkShapeOptions,
+  artworkShopStatusOptions,
+  hasArtworkErrors,
+  validateArtworkForm,
+} from '@/lib/validation/artwork'
+import type { Artwork, ArtworkListing } from '@/types'
+import { useRouter } from 'next/navigation'
+import { FormEvent, type ChangeEvent, useMemo, useState } from 'react'
+
+export type ArtworkFormMode = 'create' | 'edit'
+
+type ArtworkFormProps = {
+  mode: ArtworkFormMode
+  listing: ArtworkListing
+  initialValues: ArtworkFormValues
+  initialArtwork?: Artwork | null
+  artworkId?: string
+  cancelHref: string
+}
+
+function primaryLabel(mode: ArtworkFormMode, listing: ArtworkListing): string {
+  if (mode === 'edit') return 'Save changes'
+  return listing === 'shop' ? 'Add listing' : 'Add work'
+}
+
+function sectionCopy(mode: ArtworkFormMode, listing: ArtworkListing) {
+  if (listing === 'shop') {
+    return {
+      title: mode === 'edit' ? 'Listing details' : 'New listing',
+      description:
+        mode === 'edit'
+          ? 'Update your fields below. Reorder or replace photos in Images.'
+          : 'Fill in your listing details. Add photos when you have them.',
+    }
+  }
+  return {
+    title: mode === 'edit' ? 'Work details' : 'New work',
+    description:
+      mode === 'edit'
+        ? 'Update your fields below. Reorder or replace photos in Images.'
+        : 'Fill in your work details. Add photos when you have them.',
+  }
+}
+
+function normalizeArtworkValues(values: ArtworkFormValues): ArtworkFormValues {
+  return {
+    ...values,
+    title: wrapArtworkTitleQuotes(values.title),
+    style: values.style.trim(),
+    medium: values.medium.trim(),
+    description: values.description.trim(),
+    width: values.width.trim(),
+    height: values.height.trim(),
+    diameter: values.diameter.trim(),
+    price: values.price.trim(),
+    status: values.status.trim(),
+    listedAt: values.listedAt.trim(),
+    shopStatus: values.shopStatus,
+    type: values.type,
+    shape: values.shape,
+    dimUnit: values.dimUnit,
+    listingType: values.listingType,
+  }
+}
+
+function artworkFormEquals(a: ArtworkFormValues, b: ArtworkFormValues) {
+  const left = normalizeArtworkValues(a)
+  const right = normalizeArtworkValues(b)
+  const keys = Object.keys(left) as (keyof ArtworkFormValues)[]
+  return keys.every((key) => left[key] === right[key])
+}
+
+export default function ArtworkForm({
+  mode,
+  listing,
+  initialValues,
+  initialArtwork = null,
+  artworkId,
+  cancelHref,
+}: ArtworkFormProps) {
+  const router = useRouter()
+  // Existing image URLs become media slots so edit can reorder or replace them.
+  const initialExistingUrls = useMemo(
+    () => resolveExistingImageUrls(initialArtwork),
+    [initialArtwork],
+  )
+  const copy = sectionCopy(mode, listing)
+
+  const [form, setForm] = useState<ArtworkFormValues>(initialValues)
+  const [errors, setErrors] = useState<ArtworkFormErrors>({})
+  const [slots, setSlots] = useState<ArtworkMediaSlot[]>(() =>
+    initialExistingUrls.map((url, index) => ({
+      key: `existing-${index}-${url}`,
+      kind: 'existing' as const,
+      url,
+    })),
+  )
+  const [submitting, setSubmitting] = useState(false)
+  const [formError, setFormError] = useState<string | undefined>()
+
+  const fileSlots = useMemo(
+    () => slots.filter((slot): slot is Extract<ArtworkMediaSlot, { kind: 'file' }> => slot.kind === 'file'),
+    [slots],
+  )
+  const existingCount = slots.length - fileSlots.length
+  const uploadFiles = useMemo(() => fileSlots.map((slot) => slot.file), [fileSlots])
+
+  // Dirty when fields or the image sequence differ from what was loaded.
+  const galleryDirty = useMemo(() => {
+    if (fileSlots.length > 0) return true
+    if (slots.length !== initialExistingUrls.length) return true
+    return slots.some((slot, index) => {
+      if (slot.kind !== 'existing') return true
+      return slot.url !== initialExistingUrls[index]
+    })
+  }, [slots, fileSlots.length, initialExistingUrls])
+
+  const isDirty = useMemo(() => {
+    if (mode === 'create') return true
+    if (galleryDirty) return true
+    return !artworkFormEquals(form, { ...initialValues, listingType: listing })
+  }, [mode, galleryDirty, form, initialValues, listing])
+
+  const isSoldPreview = listing === 'shop' && form.shopStatus === 'sold'
+
+  const clearError = (key: keyof ArtworkFormErrors) => {
+    setErrors((prev) => {
+      if (!prev[key]) return prev
+      const next = { ...prev }
+      delete next[key]
+      return next
+    })
+  }
+
+  const setField = (key: keyof ArtworkFormValues, value: string) => {
+    setForm((prev) => {
+      const next = { ...prev, [key]: value, listingType: listing }
+      // Shape switch clears the opposite dimension fields so stale sizes do not submit.
+      if (key === 'shape') {
+        if (value === 'rectangle') {
+          next.diameter = ''
+        } else if (value === 'circle') {
+          next.width = ''
+          next.height = ''
+        }
+      }
+      return next
+    })
+    clearError(key)
+    if (key === 'shape') {
+      clearError('width')
+      clearError('height')
+      clearError('diameter')
+    }
+    setFormError(undefined)
+  }
+
+  const handleSlotsChange = (next: ArtworkMediaSlot[]) => {
+    setSlots(next)
+    clearError('images')
+    setFormError(undefined)
+  }
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    if (mode === 'edit' && !isDirty) return
+
+    const values = { ...form, listingType: listing }
+    const nextErrors = await validateArtworkForm(values, uploadFiles, existingCount)
+    setErrors(nextErrors)
+    if (hasArtworkErrors(nextErrors)) {
+      return
+    }
+
+    const token = getJwtToken()
+    if (!token) {
+      setFormError('Please sign in again to save.')
+      return
+    }
+
+    setSubmitting(true)
+    setFormError(undefined)
+
+    try {
+      // Slot order becomes keep URLs plus new files in the multipart FormData.
+      const keepImageUrls = slots
+        .filter((slot): slot is Extract<ArtworkMediaSlot, { kind: 'existing' }> => slot.kind === 'existing')
+        .map((slot) => slot.url)
+      const imageSequence = slots.map((slot) =>
+        slot.kind === 'existing' ? ('existing' as const) : ('new' as const),
+      )
+      const formData = buildArtworkFormData(values, uploadFiles, {
+        replaceImages: mode === 'edit' && galleryDirty,
+        keepImageUrls,
+        imageSequence,
+      })
+      if (mode === 'create') {
+        await createArtwork(token, formData)
+      } else {
+        if (!artworkId) throw new Error('Missing artwork id.')
+        await updateArtwork(token, artworkId, formData)
+      }
+      router.push(cancelHref)
+      router.refresh()
+    } catch (err) {
+      const raw =
+        err instanceof Error && err.message
+          ? err.message.trim()
+          : 'Could not save your artwork. Try again.'
+      setFormError(/[.!?)]$/.test(raw) ? raw : `${raw}.`)
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const rectangleOpen = form.shape === 'rectangle'
+  const circleOpen = form.shape === 'circle'
+
+  return (
+    <div className="artwork-form-editor artwork-form-editor--stacked">
+      <div className="studio-form-shell artwork-form-shell">
+        <form
+          className="studio-form"
+          onSubmit={submit}
+          noValidate
+          aria-busy={submitting}
+        >
+          <header className="studio-form__header">
+            <p className="subheading">Catalog</p>
+            <h2 className="studio-form__title font-display">{copy.title}</h2>
+            <p className="studio-form__description">{copy.description}</p>
+          </header>
+
+          {formError ? (
+            <div className="studio-form-error-banner" role="alert" aria-live="polite">
+              <p>{formError}</p>
+            </div>
+          ) : null}
+
+          <fieldset className="studio-form__fields" disabled={submitting}>
+            <div className="studio-form__grid studio-form__grid--2">
+              <QuotedTitleInput
+                label="Title"
+                name="title"
+                id="artwork-title"
+                value={form.title || '""'}
+                required
+                maxLength={artworkFieldMaxLength.title}
+                error={errors.title}
+                reserveHint
+                hint='Type the name between the quotes.'
+                onValueChange={(next) => setField('title', next)}
+              />
+              <Select
+                label="Category"
+                name="type"
+                id="artwork-type"
+                value={form.type}
+                required
+                reserveHint
+                error={errors.type}
+                options={artworkCategoryOptions}
+                placeholder="Select a category"
+                onChange={(e: ChangeEvent<HTMLSelectElement>) =>
+                  setField('type', e.target.value)
+                }
+              />
+            </div>
+
+            <div className="studio-form__group">
+              <Select
+                label="Shape"
+                name="shape"
+                id="artwork-shape"
+                value={form.shape}
+                required
+                error={errors.shape}
+                options={artworkShapeOptions}
+                hint="Pick Round for round pieces. Only diameter is stored. Rectangle uses width and height."
+                onChange={(e: ChangeEvent<HTMLSelectElement>) =>
+                  setField('shape', e.target.value)
+                }
+              />
+
+              <FormStepReveal open={rectangleOpen}>
+                <div className="studio-form__grid studio-form__grid--dims">
+                    <Input
+                    label="Width"
+                    name="width"
+                    id="artwork-width"
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    step="any"
+                    value={form.width}
+                    required
+                    maxLength={artworkFieldMaxLength.width}
+                    error={errors.width}
+                    onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                      setField('width', e.target.value)
+                    }
+                  />
+                  <Input
+                    label="Height"
+                    name="height"
+                    id="artwork-height"
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    step="any"
+                    value={form.height}
+                    required
+                    maxLength={artworkFieldMaxLength.height}
+                    error={errors.height}
+                    onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                      setField('height', e.target.value)
+                    }
+                  />
+                  <Select
+                    label="Unit"
+                    name="dimUnit"
+                    id="artwork-dim-unit"
+                    value={form.dimUnit}
+                    required
+                    error={errors.dimUnit}
+                    options={artworkDimUnitOptions}
+                    onChange={(e: ChangeEvent<HTMLSelectElement>) =>
+                      setField('dimUnit', e.target.value)
+                    }
+                  />
+                </div>
+              </FormStepReveal>
+
+              <FormStepReveal open={circleOpen}>
+                <div className="studio-form__grid studio-form__grid--dims-circle">
+                  <Input
+                    label="Diameter"
+                    name="diameter"
+                    id="artwork-diameter"
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    step="any"
+                    value={form.diameter}
+                    required
+                    maxLength={artworkFieldMaxLength.diameter}
+                    error={errors.diameter}
+                    onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                      setField('diameter', e.target.value)
+                    }
+                  />
+                  <Select
+                    label="Unit"
+                    name="dimUnit"
+                    id="artwork-dim-unit-circle"
+                    value={form.dimUnit}
+                    required
+                    error={errors.dimUnit}
+                    options={artworkDimUnitOptions}
+                    onChange={(e: ChangeEvent<HTMLSelectElement>) =>
+                      setField('dimUnit', e.target.value)
+                    }
+                  />
+                </div>
+              </FormStepReveal>
+            </div>
+
+            <div className="studio-form__grid studio-form__grid--2">
+              <Input
+                label="Medium"
+                name="medium"
+                id="artwork-medium"
+                value={form.medium}
+                required
+                maxLength={artworkFieldMaxLength.medium}
+                error={errors.medium}
+                onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                  setField('medium', e.target.value)
+                }
+              />
+              <Input
+                label="Price"
+                name="price"
+                id="artwork-price"
+                type="text"
+                inputMode="decimal"
+                value={form.price}
+                required
+                error={errors.price}
+                onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                  setField('price', e.target.value)
+                }
+              />
+            </div>
+
+            <Input
+              label="Style"
+              name="style"
+              id="artwork-style"
+              value={form.style}
+              maxLength={artworkFieldMaxLength.style}
+              error={errors.style}
+              hint="Optional tag for search and filters. Example: river, rings."
+              onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                setField('style', e.target.value)
+              }
+            />
+
+            {listing === 'shop' ? (
+              <Select
+                label="Shop status"
+                name="shopStatus"
+                id="artwork-shop-status"
+                value={form.shopStatus}
+                required
+                error={errors.shopStatus}
+                options={artworkShopStatusOptions}
+                placeholder="Select status"
+                hint="Sold greys photos in the shop and hides Add to cart for buyers."
+                onChange={(e: ChangeEvent<HTMLSelectElement>) =>
+                  setField('shopStatus', e.target.value)
+                }
+              />
+            ) : null}
+
+            <Input
+              label={listing === 'shop' ? 'Listed date' : 'Portfolio date'}
+              name="listedAt"
+              id="artwork-listed-at"
+              type="date"
+              value={form.listedAt}
+              required
+              error={errors.listedAt}
+              hint={
+                listing === 'shop'
+                  ? 'Sets the sort date for this shop listing.'
+                  : 'Shown on portfolio cards as the piece date.'
+              }
+              onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                setField('listedAt', e.target.value)
+              }
+            />
+
+            <Textarea
+              label="Description"
+              name="description"
+              id="artwork-description"
+              value={form.description}
+              maxLength={artworkFieldMaxLength.description}
+              showCount
+              hint="Optional public notes. Materials, care, or extra details."
+              error={errors.description}
+              rows={5}
+              onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
+                setField('description', e.target.value)
+              }
+            />
+
+            <ArtworkMediaField
+              slots={slots}
+              onSlotsChange={handleSlotsChange}
+              error={errors.images}
+              disabled={submitting}
+              sold={isSoldPreview}
+              maxFiles={artworkFieldMaxLength.images}
+            />
+          </fieldset>
+
+          <div className="studio-form__actions">
+            <Button
+              type="button"
+              variant="secondary"
+              href={cancelHref}
+              className="studio-form__back"
+            >
+              Cancel
+            </Button>
+            <span className="studio-form__actions-spacer" aria-hidden />
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={submitting || (mode === 'edit' && !isDirty)}
+              className="studio-form__submit"
+            >
+              {submitting ? 'Saving…' : primaryLabel(mode, listing)}
+            </Button>
+          </div>
+        </form>
+      </div>
+
+      {mode === 'edit' && artworkId ? (
+        <ArtworkDeleteZone
+          artworkId={artworkId}
+          title={form.title}
+          listing={listing}
+          redirectHref={cancelHref}
+          disabled={submitting}
+        />
+      ) : null}
+    </div>
+  )
+}

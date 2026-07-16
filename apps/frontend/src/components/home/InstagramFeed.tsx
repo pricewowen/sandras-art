@@ -1,4 +1,4 @@
-import Image from 'next/image'
+import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import InstagramCarousel from '@/components/home/InstagramCarousel'
 import InstagramVideo from '@/components/home/InstagramVideo'
 import InstagramIcon from '@/components/ui/InstagramIcon'
@@ -22,7 +22,7 @@ function InstagramPostMedia({ post }: { post: (typeof instagramPosts)[number] })
   }
 
   return (
-    <Image
+    <ImageWithFallback
       src={post.image}
       alt={post.alt}
       fill
@@ -33,15 +33,20 @@ function InstagramPostMedia({ post }: { post: (typeof instagramPosts)[number] })
 }
 
 export default function InstagramFeed({ band }: { band: HomeBand }) {
+  // Empty array = hide section. Curated posts are an intentional exception (see instagramPosts.ts).
+  if (instagramPosts.length === 0) {
+    return null
+  }
+
   return (
     <section {...homeSectionAttrs(band)}>
-      <div className="container-page instafeed-section">
+      <div className="container-page">
         <ScrollReveal variant="fade-up">
           <div className="instafeed-header">
             <div className="instafeed-header__text">
-              <h2 className="instafeed-header__title font-display">Latest on Instagram</h2>
+              <h2 className="instafeed-header__title font-display">From the studio</h2>
               <p className="instafeed-header__meta">
-                {instagramPosts.length} posts,{' '}
+                {instagramPosts.length} posts ·{' '}
                 <a
                   href={contactInfo.instagramUrl}
                   target="_blank"
@@ -56,9 +61,13 @@ export default function InstagramFeed({ band }: { band: HomeBand }) {
               href={contactInfo.instagramUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn-pill btn-pill--primary instafeed-follow-btn"
+              className="instafeed-follow-btn btn-pill btn-pill--secondary"
             >
-              Follow us
+              <InstagramIcon className="instafeed-follow-btn__icon" aria-hidden />
+              <span>Follow on Instagram</span>
+              <span className="instafeed-follow-btn__external" aria-hidden>
+                ↗
+              </span>
             </a>
           </div>
         </ScrollReveal>
@@ -79,7 +88,7 @@ export default function InstagramFeed({ band }: { band: HomeBand }) {
                     <span className="instafeed-card__shade" aria-hidden="true" />
                     <span className="instafeed-card__footer">
                       <span className="instafeed-card__profile">
-                        <Image
+                        <ImageWithFallback
                           src="/images/brand/instagram-avatar.png"
                           alt=""
                           width={40}

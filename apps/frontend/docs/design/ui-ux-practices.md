@@ -63,7 +63,7 @@ Use font sizes and spacing on a **2 / 4 / 8 scale** (increments divisible by 2, 
 - Create hierarchy with **font size, weight, and spacing** — not extra text colors.
 - **Do not add** `text-secondary`, `text-muted`, or grey body copy unless contrast fails (then adjust opacity of the main text color first).
 - **Semantic colors only** for errors, warnings, success, and disabled states (see Color semantics).
-- Single `logo.png` in the header on all pages.
+- Single `logo-v2.png` / `favicon-v2.png` brand marks on all pages.
 
 ### Accessible contrast
 

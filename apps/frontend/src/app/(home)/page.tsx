@@ -1,48 +1,59 @@
+import { Suspense } from 'react'
 import VideoHero from '@/components/home/VideoHero'
-import HomeHero from '@/components/home/HomeHero'
 import FeatureRow from '@/components/home/FeatureRow'
-import AvailableNowSection from '@/components/home/AvailableNowSection'
+import AvailableNowSection, {
+  AvailableNowSectionFallback,
+} from '@/components/home/AvailableNowSection'
 import CategoryCollections from '@/components/home/CategoryCollections'
 import InstagramFeed from '@/components/home/InstagramFeed'
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = {
+  title: 'Home',
+}
 
 export default function HomePage() {
+  // Suspense streams the shop strip while the rest of the home page paints.
   return (
     <div className="home-page">
       <VideoHero
         videoSrc="/videos/hero/hero-home-loop.mp4"
         title="Handcrafted Wood Mosaic Art"
-        subtitle="Natural tree-ring cross-sections, hand-arranged into patterns that celebrate growth, texture, and the warmth of wood."
+        subtitle="Handmade wood mosaic wall panels and custom installs in Calgary. Shop originals or request a piece for your space."
         primaryCta={{ href: '/portfolio', label: 'View portfolio' }}
-        secondaryCta={{ href: '/commission', label: 'Request a commission' }}
+        secondaryCta={{ href: '/shop', label: 'Shop originals' }}
         titleAs="h1"
+        titleLogo
       />
 
       <FeatureRow
-        band="dark"
-        subheading="Custom work"
-        title="Commissions & Installations"
-        image="/images/process/mosaic-assembly.png"
-        imageAlt="Hands placing wood slices into a mosaic panel"
+        band="light"
+        subheading="Commissions"
+        title="Custom Work"
+        image="/images/explore/explore-commissions.png"
+        imageAlt="Empty custom backing board on an easel ready for a commission"
         imageHref="/commission"
-        hoverLabel="Start Custom"
+        hoverLabel="Request Commission"
         href="/commission"
         ctaLabel="Request a commission"
         imagePosition="left"
       >
         <p>
-          Bespoke wall panels, tabletops, and custom installations for homes,
-          offices, and hospitality spaces across Calgary and Alberta.
+          I build wall panels, tabletops, and custom installs for homes,
+          offices, and hospitality across Calgary and Alberta.
         </p>
         <p>
-          Share your vision and Sandra will guide you from wood selection through
-          final finish. Each piece is built one slice at a time in the studio.
+          Tell me about your space and I&apos;ll help with wood, scale, and
+          finish. Each piece is built one slice at a time in the studio.
         </p>
       </FeatureRow>
 
-      <AvailableNowSection />
+      <Suspense fallback={<AvailableNowSectionFallback band="dark" />}>
+        <AvailableNowSection band="dark" />
+      </Suspense>
 
       <FeatureRow
-        band="dark"
+        band="light"
         subheading="About"
         title="Sandra Armstrong"
         image="/images/studio/artist-workbench.png"
@@ -54,48 +65,37 @@ export default function HomePage() {
         imagePosition="right"
       >
         <p>
-          Sandra creates wood mosaic art from tree-ring cross-sections: wall
-          panels, furniture inlays, and custom installations rooted in Calgary.
+          I create wood mosaic art from tree-ring cross-sections. My work
+          includes wall panels, furniture inlays, and custom installs in
+          Calgary.
         </p>
         <p>
-          Each piece begins with salvaged and sustainably sourced wood, shaped by
-          hand into compositions that honour natural materials and craft.
+          Each piece starts with salvaged and sustainably sourced wood. I shape
+          every slice by hand into calm, balanced compositions.
         </p>
       </FeatureRow>
 
-      <HomeHero
-        image="/images/portfolio/rings-wall-panel.png"
-        imageAlt="Rings wood mosaic wall panel"
-        subtitle="Made just for you"
-        title="Commissions"
-        href="/commission"
-        ctaLabel="Learn more"
-        height="450"
-        align="center"
-        inverse
-      />
-
       <FeatureRow
-        band="light"
-        subheading="Available now"
+        band="dark"
+        subheading="Studio shop"
         title="Original artworks"
-        image="/images/portfolio/boreal-wall-panel.png"
-        imageAlt="Boreal wood mosaic wall panel"
+        image="/images/explore/explore-shop.png"
+        imageAlt="Finished wood mosaic panels displayed on a studio shelf"
         imageHref="/shop"
-        hoverLabel="Browse Shop"
+        hoverLabel="Shop Pieces"
         href="/shop"
         ctaLabel="Shop originals"
         imagePosition="left"
       >
         <p>
-          For something truly one of a kind, explore wall panels and furniture
-          pieces handcrafted from natural wood cross-sections in the studio.
+          Browse wall panels and furniture pieces built in the studio from
+          natural wood cross-sections.
         </p>
       </FeatureRow>
 
-      <InstagramFeed band="dark" />
+      <InstagramFeed band="light" />
 
-      <CategoryCollections band="light" />
+      <CategoryCollections band="dark" />
     </div>
   )
 }

@@ -22,11 +22,12 @@ Azure Blob Storage dev container for portfolio artwork images. Upload logic live
 3. To test real uploads, set in root `.env`:
 
 ```env
-AZURE_STORAGE_CONNECTION_STRING=<connection-string-from-azure-portal>
-AZURE_STORAGE_CONTAINER_NAME=artworks
+AZURE_STORAGE_ENABLED=true
+AZURE_STORAGE_ACCOUNT_NAME=sandraartdevstorage
+AZURE_STORAGE_ACCOUNT_KEY=<key-from-azure-portal>
 ```
 
-And in artwork-service `application.properties` or env: `azure.storage.enabled=true`
+Containers `artworks` and `references` are hardcoded in the service (not env).
 
 ## How to Get the Connection Key
 

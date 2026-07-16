@@ -25,5 +25,5 @@ jobs:
           java-version: "21"
           distribution: "temurin"
 
-      - name: Build all backend modules
-        run: ./apps/artwork-service/mvnw -f pom.xml install -DskipTests
+      - name: Build and test all backend modules
+        run: ./apps/artwork-service/mvnw -f pom.xml verify
