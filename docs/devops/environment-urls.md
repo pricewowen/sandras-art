@@ -1,0 +1,91 @@
+# Environment URLs — Sandra's Art Dev Environment
+
+
+
+## Overview
+
+This document lists all service URLs for the Sandra's Art dev environment hosted on Azure App Services in the `sandras-art-dev-rg` resource group, Canada Central region.
+
+---
+
+## Dev Environment URLs
+
+### Frontend
+
+| Service | URL |
+|---|---|
+| Frontend (Public) | https://sandras-art-dev-frontend-f6cydma5gagubgbf.canadacentral-01.azurewebsites.net |
+| Admin Panel | https://sandras-art-dev-frontend-f6cydma5gagubgbf.canadacentral-01.azurewebsites.net/admin |
+| Admin Login | https://sandras-art-dev-frontend-f6cydma5gagubgbf.canadacentral-01.azurewebsites.net/admin/login |
+
+### Backend Services
+
+| Service | URL | Port |
+|---|---|---|
+| API Gateway | https://sandras-art-dev-gateway-d7aqgrg2f2awhwfn.canadacentral-01.azurewebsites.net | 8082 |
+| Artwork Service | https://sandras-art-dev-artwork-hwf2fpggehgwhmg7.canadacentral-01.azurewebsites.net | 8080 |
+| Commission Service | https://sandras-art-dev-commission-cmbwadasd2aqgbdh.canadacentral-01.azurewebsites.net | 8081 |
+| Auth Service | https://sandras-art-dev-auth-bdfhb9bcdqb0d5ad.canadacentral-01.azurewebsites.net | 8083 |
+
+### Health Check Endpoints (via Gateway)
+
+| Service | Health URL |
+|---|---|
+| Gateway | https://sandras-art-dev-gateway-d7aqgrg2f2awhwfn.canadacentral-01.azurewebsites.net/api/v1/health |
+| Artwork | https://sandras-art-dev-gateway-d7aqgrg2f2awhwfn.canadacentral-01.azurewebsites.net/api/v1/artworks |
+| Commission | https://sandras-art-dev-gateway-d7aqgrg2f2awhwfn.canadacentral-01.azurewebsites.net/api/v1/commissions |
+| Auth | https://sandras-art-dev-gateway-d7aqgrg2f2awhwfn.canadacentral-01.azurewebsites.net/api/v1/auth |
+
+### Storage
+
+| Resource | URL |
+|---|---|
+| Blob Storage | https://sandraartdevstorage.blob.core.windows.net |
+| Artworks Container | https://sandraartdevstorage.blob.core.windows.net/artworks |
+
+---
+
+## Admin Credentials (Dev Only)
+
+| Field | Value |
+|---|---|
+| Email | admin@sandrasart.ca |
+| Password | admin123 |
+
+> These are dev-only credentials. Never use in production.
+
+---
+
+## Local Development URLs
+
+| Service | Local URL |
+|---|---|
+| Frontend | http://localhost:3000 |
+| API Gateway | http://localhost:8082 |
+| Artwork Service | http://localhost:8080 |
+| Commission Service | http://localhost:8081 |
+| Auth Service | http://localhost:8083 |
+| PostgreSQL | localhost:5433 |
+| pgAdmin | http://localhost:5050 |
+
+---
+
+## Azure Resources
+
+| Resource | Name | Region |
+|---|---|---|
+| Resource Group | sandras-art-dev-rg | Canada Central |
+| Storage Account | sandraartdevstorage | Canada Central |
+| App Service Plan | ASP-sandrasartdevrg-bcb0 | Canada Central (B1) |
+
+---
+
+## Related Documents
+
+- [dev-env-vars.md](dev-env-vars.md)
+- [app-settings.md](app-settings.md)
+- [azure-resource-plan.md](azure-resource-plan.md)
+
+---
+
+*Stored in `docs/devops/` per PROJ-203 acceptance criteria.*

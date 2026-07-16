@@ -3,6 +3,7 @@ package com.sandrasart.commissionservice.service;
 import com.sandrasart.commissionservice.dto.CommissionRequest;
 import com.sandrasart.commissionservice.dto.CommissionReplyRequest;
 import com.sandrasart.commissionservice.dto.CommissionStatusRequest;
+import com.sandrasart.commissionservice.dto.PagedResponse;
 import com.sandrasart.commissionservice.entity.Commission;
 import com.sandrasart.commissionservice.entity.CommissionImage;
 import com.sandrasart.commissionservice.notification.NotificationPort;
@@ -11,6 +12,9 @@ import com.sandrasart.commissionservice.repository.CommissionRepository;
 import com.sandrasart.commissionservice.storage.BlobStorageService;
 import com.sandrasart.commissionservice.storage.ReferenceBlobPaths;
 import com.sandrasart.commissionservice.storage.ReferenceImageConstraints;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -65,9 +69,16 @@ public class CommissionService {
         return withImages(saved);
     }
 
-    // Return all commissions for admin inbox
-    public List<Commission> getAll() {
-        return commissionRepository.findAll().stream().map(this::withImages).toList();
+    // Return paginated commissions, optionally filtered by status; sorted by date_created desc
+    public PagedResponse<Commission> getAll(String status, int page, int size) {
+        PageRequest pageRequest = PageRequest.of(page, size, Sort.by("dateCreated").descending());
+        Page<Commission> result;
+        if (status != null && !status.isBlank()) {
+            result = commissionRepository.findByStatus(status, pageRequest);
+        } else {
+            result = commissionRepository.findAll(pageRequest);
+        }
+        return new PagedResponse<>(result.getContent(), page, size, result.getTotalElements());
     }
 
     // Fetch a single commission by id; transition New -> In Progress on first open

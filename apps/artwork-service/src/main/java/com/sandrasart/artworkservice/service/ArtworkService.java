@@ -20,7 +20,9 @@ import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
+// Service layer for artwork CRUD, pagination, filtering, and Azure Blob image management
 @Service
 public class ArtworkService {
 
@@ -29,6 +31,7 @@ public class ArtworkService {
     private final BlobStorageService blobStorageService;
     private final ImageWatermarkService imageWatermarkService;
 
+    // Injects artwork repository, image repository, and blob storage service
     public ArtworkService(ArtworkRepository artworkRepository,
                           ArtworkImageRepository artworkImageRepository,
                           BlobStorageService blobStorageService,
@@ -39,8 +42,23 @@ public class ArtworkService {
         this.imageWatermarkService = imageWatermarkService;
     }
 
+    private static final Set<String> ALLOWED_IMAGE_TYPES = Set.of(
+            "image/jpeg", "image/png", "image/webp", "image/gif"
+    );
+
+    private void validateImageType(MultipartFile file) {
+        String contentType = file.getContentType();
+        if (contentType == null || !ALLOWED_IMAGE_TYPES.contains(contentType.toLowerCase())) {
+            throw new InvalidFileTypeException(
+                    "Invalid file type: " + (contentType != null ? contentType : "unknown")
+                            + ". Only JPEG, PNG, WEBP, and GIF images are allowed."
+            );
+        }
+    }
+
+    // Returns a paginated list of artworks with optional filters; hydrates images for each result
     public PagedResponse<Artwork> getAll(String category, String listing, String shopStatus,
-                                           int page, int size) {
+                                         int page, int size) {
         PageRequest pageRequest = PageRequest.of(page, size);
         Page<Artwork> result = queryPage(category, listing, shopStatus, pageRequest);
 
@@ -51,6 +69,7 @@ public class ArtworkService {
         return new PagedResponse<>(artworks, page, size, result.getTotalElements());
     }
 
+    // Selects the appropriate repository query based on which filter params are present
     private Page<Artwork> queryPage(String category, String listing, String shopStatus,
                                     PageRequest pageRequest) {
         boolean hasCategory = category != null && !category.isBlank();
@@ -78,6 +97,7 @@ public class ArtworkService {
         return artworkRepository.findByDeletedAtIsNull(pageRequest);
     }
 
+    // Returns a single artwork by ID with nested images, or empty if not found
     public Optional<Artwork> getById(Long id) {
         return artworkRepository.findByIdAndDeletedAtIsNull(id).map(a -> {
             a.setImages(artworkImageRepository.findByArtworkIdOrderBySortOrderAscIdAsc(a.getId()));
@@ -105,6 +125,7 @@ public class ArtworkService {
         return saved;
     }
 
+    // Updates artwork metadata; replaces images in Blob storage if new files are provided
     public Optional<Artwork> update(Long id, ArtworkCreateRequest request) {
         Optional<Artwork> existingOpt = artworkRepository.findByIdAndDeletedAtIsNull(id);
         if (existingOpt.isEmpty()) return Optional.empty();

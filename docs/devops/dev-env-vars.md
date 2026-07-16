@@ -115,6 +115,27 @@ Azure App Service reads secrets directly from Key Vault using managed identity â
 
 ---
 
+## New Services (Sprint 3)
+
+| Variable | Local Value | Description |
+|---|---|---|
+| `ORDER_DB_NAME` | `order_db` | Order service logical database |
+| `ORDER_SERVICE_URL` | `http://localhost:8084` | Order service URL |
+| `APP_CORS_ALLOWED_ORIGINS` | `http://localhost:3000` | Allowed CORS origins |
+| `AZURE_STORAGE_REFERENCES_CONTAINER` | `references` | Blob container for commission reference images |
+
+---
+
+## Azure Dev Environment URLs
+
+| Service | Azure URL |
+|---|---|
+| Frontend | https://sandras-art-dev-frontend-f6cydma5gagubgbf.canadacentral-01.azurewebsites.net |
+| API Gateway | https://sandras-art-dev-gateway-d7aqgrg2f2awhwfn.canadacentral-01.azurewebsites.net |
+| Artwork Service | https://sandras-art-dev-artwork-hwf2fpggehgwhmg7.canadacentral-01.azurewebsites.net |
+| Commission Service | https://sandras-art-dev-commission-cmbwadasd2aqgbdh.canadacentral-01.azurewebsites.net |
+| Auth Service | https://sandras-art-dev-auth-bdfhb9bcdqb0d5ad.canadacentral-01.azurewebsites.net |
+
 ## Related Documents
 
 - [azure-resource-plan.md](azure-resource-plan.md)
