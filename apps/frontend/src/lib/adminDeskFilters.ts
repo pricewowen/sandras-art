@@ -24,7 +24,7 @@ export const DESK_SORT_OPTIONS: { value: DeskSort; label: string }[] = [
 export const COMMISSION_STATUS_FILTER_OPTIONS: readonly AdminListFilterOption<CommissionStatusKind>[] =
   [
     { value: 'new', label: 'Needs reply' },
-    { value: 'in-progress', label: 'In review' },
+    { value: 'in-progress', label: 'In Progress' },
     { value: 'accepted', label: 'Approved' },
     { value: 'closed', label: 'Closed' },
   ]

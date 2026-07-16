@@ -182,17 +182,18 @@ Images are not a separate resource — handled inline with artwork endpoints.
 | Method | Endpoint | Access | Description | Status |
 |---|---|---|---|---|
 | POST | `/commissions` | Public | Submit a commission request | Implemented |
+| POST | `/commissions/:id/images` | Public (New + 15 min window) | Upload reference photos (multipart, no watermark) | Implemented |
 | GET | `/commissions` | ADMIN JWT | Get all commission requests with pagination and status filter | Implemented |
-| GET | `/commissions/:id` | ADMIN JWT | Get single commission detail; transitions New → In review | Implemented |
+| GET | `/commissions/:id` | ADMIN JWT | Get single commission detail; transitions New → In Progress | Implemented |
 | POST | `/commissions/:id/reply` | ADMIN JWT | Persist admin reply and notify customer | Implemented |
-| PATCH | `/commissions/:id/status` | ADMIN JWT | Accept → `Accepted` or Reject → `Expired` | Implemented |
+| PATCH | `/commissions/:id/status` | ADMIN JWT | Accept → `Accepted` or Reject → `Closed` | Implemented |
 | POST | `/commissions/:id/payment` | Public | Initiate Helcim deposit after admin accepts | Planned S4 |
 
 **GET `/commissions` — Query Parameters**
 
 | Param | Description |
 |---|---|
-| `status` | Filter by status: `New`, `In review`, `Accepted`, `Expired` |
+| `status` | Filter by status: `New`, `In Progress`, `Accepted`, `Closed` |
 | `page` | Page number (default 0) |
 | `size` | Items per page (default 20) |
 

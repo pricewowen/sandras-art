@@ -77,9 +77,11 @@
   --font-size-xl: 40px;
   --font-size-2xl: 48px;
 
-  /* Only two font faces site-wide: Lora (display) + Source Sans 3 (UI). */
-  --font-display: 'Lora', Georgia, serif;
-  --font-ui: 'Source Sans 3', system-ui, sans-serif;
+  /*
+   * Do not set --font-display / --font-ui here.
+   * next/font sets them on <html>; overriding with 'Lora' / 'Source Sans 3'
+   * leaves the preloaded woff2 unused (Chrome preload warnings on every page).
+   */
 
   /*
    * Soft mute convention:
@@ -197,7 +199,7 @@
   body {
     background: var(--color-bg);
     color: var(--color-text);
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
     min-height: 100vh;
     transition:
@@ -226,7 +228,18 @@
   h1,
   h2,
   h3 {
-    font-family: var(--font-display);
+    font-family: var(--font-display), Georgia, serif;
+  }
+
+  /*
+   * Tailwind preflight sets img { max-width: 100%; height: auto }.
+   * That conflicts with next/image fill (width+height 100%) and triggers
+   * "width or height modified, but not the other" on every catalog image.
+   */
+  img[data-nimg='fill'] {
+    max-width: none;
+    width: 100%;
+    height: 100%;
   }
 
   :focus-visible {
@@ -1281,8 +1294,9 @@
   }
 
   .hero-block__media {
-    position: absolute;
-    inset: 0;
+    position: relative;
+    width: 100%;
+    height: 100%;
     overflow: hidden;
   }
 
@@ -2448,6 +2462,7 @@
   }
 
   .header-search__result-thumb {
+    position: relative;
     display: block;
     flex-shrink: 0;
     width: 40px;
@@ -2457,9 +2472,6 @@
   }
 
   .header-search__result-image {
-    display: block;
-    width: 100%;
-    height: 100%;
     object-fit: cover;
   }
 
@@ -5582,9 +5594,6 @@
   }
 
   .admin-desk-row__thumb {
-    display: block;
-    width: 80px;
-    height: 80px;
     object-fit: cover;
   }
 

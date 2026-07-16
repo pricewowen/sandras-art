@@ -10,8 +10,16 @@ import ThemeScript from '@/components/theme/ThemeScript'
 import '../globals.css'
 
 /** Site-wide max: two faces only. Lora (display) + Source Sans 3 (UI). Do not add a third. */
-const lora = Lora({ subsets: ['latin'], variable: '--font-display', display: 'swap' })
-const sourceSans = Source_Sans_3({ subsets: ['latin'], variable: '--font-ui', display: 'swap' })
+const lora = Lora({
+  subsets: ['latin'],
+  variable: '--font-display',
+  display: 'swap',
+})
+const sourceSans = Source_Sans_3({
+  subsets: ['latin'],
+  variable: '--font-ui',
+  display: 'swap',
+})
 
 export const metadata: Metadata = {
   title: {
@@ -33,7 +41,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <ThemeScript />
       </head>
-      <body className="flex min-h-screen flex-col" suppressHydrationWarning>
+      <body
+        className={`${sourceSans.className} flex min-h-screen flex-col`}
+        suppressHydrationWarning
+      >
         <AuthModalRoot>
           <ProtectMedia />
           <SkipLink />

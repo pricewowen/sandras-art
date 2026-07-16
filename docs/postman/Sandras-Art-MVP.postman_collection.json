@@ -1171,7 +1171,7 @@
           "name": "Admin \u2014 Detail & Review",
           "item": [
             {
-              "name": "GET commission by ID \u2014 200 (New \u2192 In review)",
+              "name": "GET commission by ID \u2014 200 (New \u2192 In Progress)",
               "event": [
                 {
                   "listen": "test",
@@ -1180,7 +1180,7 @@
                       "pm.test('Status 200', () => pm.response.to.have.status(200));",
                       "const res = pm.response.json();",
                       "pm.test('Success true', () => pm.expect(res.success).to.be.true);",
-                      "pm.test('Status is In review', () => pm.expect(res.data.status).to.equal('In review'));"
+                      "pm.test('Status is In Progress', () => pm.expect(res.data.status).to.equal('In Progress'));"
                     ],
                     "type": "text/javascript"
                   }
@@ -1223,7 +1223,7 @@
                       "const res = pm.response.json();",
                       "pm.test('Success true', () => pm.expect(res.success).to.be.true);",
                       "pm.test('adminReply saved', () => pm.expect(res.data.adminReply).to.be.a('string'));",
-                      "pm.test('Status still In review', () => pm.expect(res.data.status).to.equal('In review'));"
+                      "pm.test('Status still In Progress', () => pm.expect(res.data.status).to.equal('In Progress'));"
                     ],
                     "type": "text/javascript"
                   }
@@ -1337,7 +1337,7 @@
                       "pm.test('Status 200', () => pm.response.to.have.status(200));",
                       "const res = pm.response.json();",
                       "pm.test('Success true', () => pm.expect(res.success).to.be.true);",
-                      "pm.test('Status is Expired', () => pm.expect(res.data.status).to.equal('Expired'));"
+                      "pm.test('Status is Closed', () => pm.expect(res.data.status).to.equal('Closed'));"
                     ],
                     "type": "text/javascript"
                   }

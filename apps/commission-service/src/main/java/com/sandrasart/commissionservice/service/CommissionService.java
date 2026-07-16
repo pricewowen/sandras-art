@@ -78,7 +78,8 @@ public class CommissionService {
         } else {
             result = commissionRepository.findAll(pageRequest);
         }
-        return new PagedResponse<>(result.getContent(), page, size, result.getTotalElements());
+        List<Commission> items = result.getContent().stream().map(this::withImages).toList();
+        return new PagedResponse<>(items, page, size, result.getTotalElements());
     }
 
     // Fetch a single commission by id; transition New -> In Progress on first open
@@ -122,6 +123,8 @@ public class CommissionService {
     /**
      * Upload customer reference photos to the private {@code references} container.
      * No watermark — raw PNG/JPEG as submitted.
+     * Public uploads allowed only while status is New and within 15 minutes of creation
+     * (covers the anonymous form flow; blocks open-ended ID guessing abuse).
      */
     @Transactional
     public Commission uploadImages(Long commissionId, List<MultipartFile> files) {
@@ -130,6 +133,16 @@ public class CommissionService {
         }
         Commission c = commissionRepository.findById(commissionId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Commission not found"));
+
+        if (!"New".equals(c.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Reference images can only be uploaded while the request is New.");
+        }
+        LocalDateTime created = c.getDateCreated() != null ? c.getDateCreated() : LocalDateTime.now();
+        if (created.isBefore(LocalDateTime.now().minusMinutes(15))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Reference image upload window has expired.");
+        }
 
         long existing = commissionImageRepository.countByCommissionId(commissionId);
         List<MultipartFile> nonEmpty = files.stream()

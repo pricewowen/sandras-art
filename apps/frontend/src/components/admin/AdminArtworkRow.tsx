@@ -35,9 +35,9 @@ export default function AdminArtworkRow({ artwork, listing }: AdminArtworkRowPro
         <ImageWithFallback
           src={artwork.image}
           alt=""
-          width={80}
-          height={80}
-          className="admin-desk-row__thumb"
+          fill
+          className="admin-desk-row__thumb object-cover"
+          sizes="80px"
         />
       </div>
 

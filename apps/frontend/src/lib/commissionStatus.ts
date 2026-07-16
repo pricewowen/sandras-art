@@ -42,7 +42,7 @@ export function commissionStatusLabel(status?: string | null): string {
     case 'closed':
       return 'Closed'
     case 'in-progress':
-      return 'In review'
+      return 'In Progress'
     default:
       return 'Needs reply'
   }

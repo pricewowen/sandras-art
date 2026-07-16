@@ -63,9 +63,9 @@ export default function SearchPreviewDropdown({
                     <ImageWithFallback
                       src={result.image}
                       alt=""
-                      width={40}
-                      height={40}
-                      className="header-search__result-image"
+                      fill
+                      className="header-search__result-image object-cover"
+                      sizes="40px"
                       aria-hidden
                     />
                   </span>

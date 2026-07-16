@@ -146,7 +146,7 @@ Guest commission form submissions. Owned by commission-service.
 | `date_created` | TIMESTAMP | DEFAULT now(), NOT NULL |
 | `date_updated` | TIMESTAMP | DEFAULT now(), NOT NULL |
 
-**Sprint 2–3 implementation note:** Public commission submissions store contact fields inline on `commission_request` (no customer login). PROJ-TBD extends `status` values to **New, In review, Expired, Accepted** and adds `admin_reply` for the admin review flow.
+**Sprint 2–3 implementation note:** Public commission submissions store contact fields inline on `commission_request` (no customer login). Status values are **New, In Progress, Accepted, Closed** (Flyway V7) with `admin_reply` for the admin review flow.
 
 ---
 
@@ -214,7 +214,7 @@ Used by **PROJ-68, 69** (backend), **PROJ-TBD** (admin UI).
 | Type of piece | `category` | `category` | Wall Art, Tables, etc. |
 | Width + Height | `dimensions` | `dimensions` | e.g. `36" x 24"` |
 | Style | `style` | — | Optional; may map to `description` if no dedicated column |
-| Status | `status` | — | `New`, `In review`, `Accepted`, `Expired` (Flyway V2) |
+| Status | `status` | — | Artwork availability / listing status (e.g. Available); commission workflow uses `New`, `In Progress`, `Accepted`, `Closed` (Flyway V7) |
 | Material | `medium` | `medium` | e.g. Maple |
 | Image upload | `imageUrl` | `image_url` on `artwork_images` | Blob URL after upload |
 

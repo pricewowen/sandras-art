@@ -1,6 +1,5 @@
 import { Suspense } from 'react'
 import VideoHero from '@/components/home/VideoHero'
-import HomeHero from '@/components/home/HomeHero'
 import FeatureRow from '@/components/home/FeatureRow'
 import AvailableNowSection, {
   AvailableNowSectionFallback,
@@ -75,18 +74,6 @@ export default function HomePage() {
           every slice by hand into calm, balanced compositions.
         </p>
       </FeatureRow>
-
-      <HomeHero
-        image="https://sandraartdevstorage.blob.core.windows.net/artworks/portfolio.png"
-        imageAlt="Rings wood mosaic wall panel"
-        subtitle="Made just for you"
-        title="Commissions"
-        href="/commission"
-        ctaLabel="Learn more"
-        height="450"
-        align="center"
-        titleAs="h2"
-      />
 
       <FeatureRow
         band="dark"
