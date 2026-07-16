@@ -69,6 +69,7 @@ Full index: [`docs/docs-index.md`](docs/docs-index.md)
 | Postman collection      | [`docs/postman/Sandras-Art-MVP.postman_collection.json`](docs/postman/Sandras-Art-MVP.postman_collection.json) |
 | Architecture (C4, ADRs) | [`docs/architecture/architecture-scope.md`](docs/architecture/architecture-scope.md)       |
 | Design & UX             | [`docs/design/design-scope.md`](docs/design/design-scope.md)                               |
+| Client handoff docs     | [`docs/client/README.md`](docs/client/README.md)                                           |
 | Database (ERD, schema)  | [`docs/database/database-scope.md`](docs/database/database-scope.md)                       |
 | Capstone milestones     | [`docs/project/capstone-milestones.md`](docs/project/capstone-milestones.md) _(team verified)_ |
 | Project coordination    | [`docs/project/project-coordination-scope.md`](docs/project/project-coordination-scope.md) |

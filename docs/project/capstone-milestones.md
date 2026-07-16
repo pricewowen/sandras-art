@@ -162,10 +162,10 @@ Goal: Implement all MVP features — artwork CRUD, commission form, admin auth, 
 | Multipart upload hardening | PROJ-176 | Anagha | Admin upload edge cases |
 | Dev/staging redeploy + admin demo | PROJ-197 | Nikitha | Admin flows on Azure |
 | Postman admin flows | PROJ-173 | Shiyun | Collection updated |
-| **Public artwork pricing on portfolio** | PROJ-218 | Anagha | Client: pricing public (misc UI) |
+| **Public artwork pricing on shop (not portfolio)** | PROJ-218 | Anagha | Shop cards/detail show price; portfolio does not |
 | **Super admin role + user management** | PROJ-227 | Shiyun | ADMIN vs SUPER_ADMIN; UI PROJ-224 → Anagha |
 | **Payment ADR + Helcim-ready stub** | PROJ-236 | Shiyun | Future Helcim; fees to client |
-| **Client doc: custom admin + commission storage** | PROJ-215 | Owen | Erin Q&A |
+| **Client doc: custom admin + commission storage** | PROJ-215 | Owen | `docs/client/custom-admin-and-commission-storage.md` |
 
 **Milestone check — end of Sprint 3 (Jul 10):**
 - [ ] Manage Portfolio list + Add/Edit/Delete artwork in admin UI (PROJ-140, PROJ-143, PROJ-146, PROJ-149)

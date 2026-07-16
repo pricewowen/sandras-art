@@ -6,6 +6,7 @@ Docs are grouped by role and feature in this monorepo.
 |--------|--------------|----------|
 | [api/](api/) | Backend (API) — Shiyun (Owen / Anagha assistance) | MVP REST contract (gateway base URL), Postman collection |
 | [architecture/](architecture/) | Backend (API) — Shiyun (Owen / Anagha assistance) | C4 diagram (v3), [adr-auth.md](architecture/adr-auth.md), NFR, CMS decision |
+| [client/](client/) | PM / client handoff — Owen | Erin/Sandra-facing docs: [custom admin + commissions](client/custom-admin-and-commission-storage.md) (PROJ-215), [open questions](client/open-questions.md), [payments overview](client/payments-overview.md) |
 | [database/](database/) | Software Architect (Database) - Jasmeen, Nikitha | [ERD](database/entity-relationship-diagram.svg), [schema v0.1](database/mvp-database-schema-v0.1.md); Flyway SQL per service (see [database/README.md](../database/README.md)) |
 | [design/](design/) | Frontend — Owen (Anagha assistance) | [Site map](design/mvp-site-map.md), design tokens |
 | [devops/](devops/) | Cloud Deployment - Nikitha, Jasmeen | Repo layout, branching, [Azure resource plan](devops/azure-resource-plan.md), [cleanup plan](devops/cleanup-plan.md), service structure notes |
