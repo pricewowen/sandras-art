@@ -9,8 +9,12 @@ import com.sandrasart.commissionservice.entity.Commission;
 import com.sandrasart.commissionservice.service.CommissionService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
 
 // REST controller for commission submission and admin review flow
 @RestController
@@ -33,6 +37,16 @@ public class CommissionController {
                 .body(ApiResponse.ok(saved, "Commission request submitted. Sandra will be in touch soon."));
     }
 
+    // Public endpoint — upload reference photos after submit (no watermark)
+    @PostMapping(path = "/{id}/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ApiResponse<Commission>> uploadImages(
+            @PathVariable Long id,
+            @RequestParam("images") List<MultipartFile> images) {
+        Commission updated = commissionService.uploadImages(id, images);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.ok(updated, "Reference images uploaded."));
+    }
+
     // Protected endpoint — returns paginated commissions, optionally filtered by status (JWT required)
     @GetMapping
     public ApiResponse<PagedResponse<Commission>> getAll(
@@ -42,7 +56,7 @@ public class CommissionController {
         return ApiResponse.ok(commissionService.getAll(status, page, size));
     }
 
-    // Protected endpoint — fetch single commission; transitions New -> In review on first open (JWT required)
+    // Protected endpoint — fetch single commission; transitions New -> In Progress on first open (JWT required)
     @GetMapping("/{id}")
     public ApiResponse<Commission> getById(@PathVariable Long id) {
         return ApiResponse.ok(commissionService.getById(id));
@@ -56,7 +70,7 @@ public class CommissionController {
         return ApiResponse.ok(commissionService.reply(id, req), "Reply sent to customer.");
     }
 
-    // Protected endpoint — Accept -> Accepted or Reject -> Expired (JWT required)
+    // Protected endpoint — Accept -> Accepted or Reject -> Closed (JWT required)
     @PatchMapping("/{id}/status")
     public ApiResponse<Commission> updateStatus(
             @PathVariable Long id,

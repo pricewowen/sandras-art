@@ -19,14 +19,21 @@ public class JwtTokenService {
         this.expirationMs = expirationMs;
     }
 
-    // Generates a JWT token with subject (email) and role claim
+    public String generateToken(String subject) {
+        return generateToken(subject, null);
+    }
+
+    // Generates a JWT token with subject (email) and optional role claim
     public String generateToken(String subject, String role) {
-        return Jwts.builder()
+        var builder = Jwts.builder()
                 .subject(subject)
-                .claim("role", role)
                 .issuedAt(new Date())
-                .expiration(new Date(System.currentTimeMillis() + expirationMs))
-                .signWith(key)
-                .compact();
+                .expiration(new Date(System.currentTimeMillis() + expirationMs));
+
+        if (role != null && !role.isBlank()) {
+            builder.claim("role", role);
+        }
+
+        return builder.signWith(key).compact();
     }
 }

@@ -1,0 +1,39 @@
+/**
+ * Relative day label used on the admin dashboard and desk lists
+ * (Today, Yesterday, N days ago, …).
+ */
+// Calendar-day distance from today drives Today / Yesterday / N days ago copy.
+export function formatRelativeDay(value?: string | null): string {
+  if (!value) return 'Date unknown'
+  const date = new Date(value.includes('T') ? value : `${value}T12:00:00`)
+  if (Number.isNaN(date.getTime())) return 'Date unknown'
+
+  const startOfToday = new Date()
+  startOfToday.setHours(0, 0, 0, 0)
+  const startOfDate = new Date(date)
+  startOfDate.setHours(0, 0, 0, 0)
+
+  const dayMs = 24 * 60 * 60 * 1000
+  const days = Math.round((startOfToday.getTime() - startOfDate.getTime()) / dayMs)
+
+  if (days < 0) {
+    return date.toLocaleDateString(undefined, {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    })
+  }
+  if (days === 0) return 'Today'
+  if (days === 1) return 'Yesterday'
+  if (days < 7) return `${days} days ago`
+  if (days < 30) {
+    const weeks = Math.floor(days / 7)
+    return weeks === 1 ? '1 week ago' : `${weeks} weeks ago`
+  }
+
+  return date.toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  })
+}

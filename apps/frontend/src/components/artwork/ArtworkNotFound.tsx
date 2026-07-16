@@ -17,14 +17,17 @@ export default function ArtworkNotFound({
     <section className="section-gap">
       <div className="container-page">
         <div className="page-intro" role="alert">
-          <h1 className="font-display text-3xl">{title}</h1>
-          <p className="mt-4 text-base">{message}</p>
-          <Link
-            href={backHref}
-            className="mt-6 inline-flex min-h-[44px] items-center font-semibold underline underline-offset-2"
-          >
-            {backLabel}
-          </Link>
+          <p className="subheading">Unavailable</p>
+          <h1 className="page-intro__title font-display">{title}</h1>
+          <p className="page-intro__lede">{message}</p>
+          <div className="browse-empty__actions">
+            <Link href={backHref} className="browse-empty__action">
+              {backLabel}
+            </Link>
+            <Link href="/contact" className="browse-empty__action">
+              Contact Sandra
+            </Link>
+          </div>
         </div>
       </div>
     </section>

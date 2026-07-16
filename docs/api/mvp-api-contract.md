@@ -50,7 +50,7 @@ JWT confirmed (ADR-001). Protected routes require:
 Authorization: Bearer <JWT_TOKEN>
 ```
 
-- **Issuance:** `auth-service` signs tokens via `libs/common-security` on `POST /auth/login` or `POST /auth/register`.
+- **Issuance:** `auth-service` signs tokens via `libs/common-security` on `POST /auth/login` or `POST /auth/register` (shared UI at frontend `/sign-in`; role claim in JWT).
 - **Validation:** API gateway rejects invalid or missing tokens on protected routes; `artwork-service` and `commission-service` also validate via the shared library on admin endpoints.
 - **Roles:** `ADMIN`, `SUPER_ADMIN`, `CUSTOMER` — included as `role` claim in JWT payload.
 
@@ -182,17 +182,18 @@ Images are not a separate resource — handled inline with artwork endpoints.
 | Method | Endpoint | Access | Description | Status |
 |---|---|---|---|---|
 | POST | `/commissions` | Public | Submit a commission request | Implemented |
+| POST | `/commissions/:id/images` | Public (New + 15 min window) | Upload reference photos (multipart, no watermark) | Implemented |
 | GET | `/commissions` | ADMIN JWT | Get all commission requests with pagination and status filter | Implemented |
-| GET | `/commissions/:id` | ADMIN JWT | Get single commission detail; transitions New → In review | Implemented |
+| GET | `/commissions/:id` | ADMIN JWT | Get single commission detail; transitions New → In Progress | Implemented |
 | POST | `/commissions/:id/reply` | ADMIN JWT | Persist admin reply and notify customer | Implemented |
-| PATCH | `/commissions/:id/status` | ADMIN JWT | Accept → `Accepted` or Reject → `Expired` | Implemented |
+| PATCH | `/commissions/:id/status` | ADMIN JWT | Accept → `Accepted` or Reject → `Closed` | Implemented |
 | POST | `/commissions/:id/payment` | Public | Initiate Helcim deposit after admin accepts | Planned S4 |
 
 **GET `/commissions` — Query Parameters**
 
 | Param | Description |
 |---|---|
-| `status` | Filter by status: `New`, `In review`, `Accepted`, `Expired` |
+| `status` | Filter by status: `New`, `In Progress`, `Accepted`, `Closed` |
 | `page` | Page number (default 0) |
 | `size` | Items per page (default 20) |
 
@@ -312,6 +313,7 @@ Physical columns use **`snake_case`** in each service's Flyway scripts. JSON API
 | `email` | VARCHAR(254) | Not null |
 | `phone` | VARCHAR(20) | Not null |
 | `city` | VARCHAR(100) | Not null |
+| `province` | VARCHAR(100) | Optional — province / territory |
 | `piece_type` | VARCHAR(100) | Not null |
 | `dimensions` | VARCHAR(100) | Optional |
 | `color_preferences` | TEXT | Optional |
@@ -319,8 +321,8 @@ Physical columns use **`snake_case`** in each service's Flyway scripts. JSON API
 | `timeline` | VARCHAR(100) | Not null |
 | `budget_range` | VARCHAR(50) | Optional |
 | `description` | TEXT | Not null |
-| `status` | VARCHAR(20) | Default `New` — `New`, `In review`, `Accepted`, `Expired` |
-| `admin_reply` | TEXT | Optional |
+| `status` | VARCHAR(20) | Default `New` — allowed: `New`, `In Progress`, `Accepted`, `Closed` |
+| `admin_reply` | TEXT | Optional — admin response text |
 | `date_created` | TIMESTAMP | Not null |
 | `date_updated` | TIMESTAMP | Not null |
 

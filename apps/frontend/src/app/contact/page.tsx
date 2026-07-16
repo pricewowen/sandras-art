@@ -1,66 +1,253 @@
-import { contactInfo } from '@/lib/data/contact'
-import SectionHeader from '@/components/ui/SectionHeader'
+import type { Metadata } from 'next'
+import ImageWithFallback from '@/components/ui/ImageWithFallback'
+import Link from 'next/link'
+import { homeSectionAttrs } from '@/components/home/homeBand'
+import ScrollReveal from '@/components/ui/ScrollReveal'
+import {
+  contactInfo,
+  hasContactHours,
+  hasContactInstagram,
+  hasContactLocation,
+  hasContactPhone,
+} from '@/lib/data/contact'
 
-function ContactCard({
-  title,
-  children,
-  href,
-  external,
-}: {
-  title: string
-  children: React.ReactNode
-  href?: string
-  external?: boolean
-}) {
-  const className =
-    'card-border flex min-h-[88px] flex-col justify-center p-6 transition-shadow hover:shadow-md'
-
-  if (href) {
-    return (
-      <a
-        href={href}
-        className={className}
-        {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-      >
-        <p className="text-sm font-semibold uppercase tracking-wide">{title}</p>
-        <p className="mt-2 text-base font-medium underline underline-offset-2">{children}</p>
-      </a>
-    )
-  }
-
-  return (
-    <div className={className}>
-      <p className="text-sm font-semibold uppercase tracking-wide">{title}</p>
-      <p className="mt-2 text-base">{children}</p>
-    </div>
-  )
+export const metadata: Metadata = {
+  title: 'Contact',
+  description:
+    'Contact Sandra Armstrong in Calgary for commissions, shop questions, studio visits, and press inquiries.',
 }
 
-export default function ContactPage() {
-  return (
-    <section className="section-gap">
-      <div className="container-page">
-        <SectionHeader
-          titleAs="h1"
-          eyebrow="Get in touch"
-          title="Contact Sandra"
-          description="Questions about a piece, a commission, or studio visits? Reach out by email, phone, or Instagram."
-        />
+const faqs = [
+  {
+    name: 'What payment methods do you accept?',
+    note: 'Shop and commission payments go through the studio payment process. I confirm details when you purchase or when a commission is approved.',
+  },
+  {
+    name: 'When do I pay for a commission?',
+    note: 'Payment is due after I review and approve your commission details. That confirms the project and studio work can begin.',
+  },
+  {
+    name: 'How long do commissions usually take?',
+    note: 'Most take several weeks from approval to completion. Timing depends on size, materials, and my studio schedule.',
+  },
+  {
+    name: 'Do you ship, or can I pick up in Calgary?',
+    note: 'Both options work. Pick up finished work at the studio by appointment, or arrange shipping. Cost depends on size and destination.',
+  },
+]
 
-        <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          <ContactCard title="Email" href={`mailto:${contactInfo.email}`}>
-            {contactInfo.email}
-          </ContactCard>
-          <ContactCard title="Instagram" href={contactInfo.instagramUrl} external>
-            {contactInfo.instagramHandle}
-          </ContactCard>
-          <ContactCard title="Phone" href={`tel:${contactInfo.phone}`}>
-            {contactInfo.phoneDisplay}
-          </ContactCard>
-          <ContactCard title="Location">{contactInfo.location}</ContactCard>
-          <ContactCard title="Hours">{contactInfo.hours}</ContactCard>
+export default function ContactPage() {
+  const light = homeSectionAttrs('light').className
+  const dark = homeSectionAttrs('dark').className
+
+  // Optional phone and Instagram rows only appear when contact helpers say they are set.
+  const contactWays = [
+    {
+      title: 'Email',
+      value: contactInfo.email,
+      href: `mailto:${contactInfo.email}`,
+    },
+    ...(hasContactPhone()
+      ? [
+          {
+            title: 'Phone',
+            value: contactInfo.phoneDisplay!,
+            href: `tel:${contactInfo.phone}`,
+          },
+        ]
+      : []),
+    ...(hasContactInstagram()
+      ? [
+          {
+            title: 'Instagram',
+            value: contactInfo.instagramHandle!,
+            href: contactInfo.instagramUrl!,
+            external: true as const,
+          },
+        ]
+      : []),
+  ]
+
+  const visitDetails = [
+    ...(hasContactLocation()
+      ? [{ name: 'Studio address', note: contactInfo.location! }]
+      : []),
+    ...(hasContactHours() ? [{ name: 'Hours', note: contactInfo.hours! }] : []),
+    {
+      name: 'How to book',
+      note: 'Email with a few preferred dates. I will confirm and send visit details.',
+    },
+    {
+      name: 'What to expect',
+      note: 'Plan for 45 to 60 minutes to see materials, finished work, and ask project questions.',
+    },
+  ]
+
+  const showMap = hasContactLocation()
+  const mapEmbedSrc = showMap
+    ? `https://maps.google.com/maps?q=${encodeURIComponent(contactInfo.location!)}&z=15&output=embed`
+    : null
+
+  return (
+    <div className="contact-page">
+      <section className={`${light} contact-meet`} aria-labelledby="contact-meet-heading">
+        <div className="container-page contact-meet__grid">
+          <ScrollReveal variant="slide-left" className="contact-meet__media-reveal">
+            <div className="contact-meet__media">
+              <ImageWithFallback
+                src="/images/contact/contact-meet.png"
+                alt="Studio workbench prepared for writing, with wood slices and a blank note"
+                fill
+                priority
+                className="object-cover"
+                sizes="(min-width: 900px) 52vw, 100vw"
+              />
+            </div>
+          </ScrollReveal>
+
+          <ScrollReveal variant="slide-right" delay={100}>
+            <div className="contact-meet__copy">
+              <p className="subheading">Get in touch</p>
+              <h1 id="contact-meet-heading" className="contact-meet__title font-display">
+                Contact
+              </h1>
+              <p className="contact-meet__lede">
+                I reply to every message within 1 to 3 business days. Write for
+                commissions, shop questions, or a studio visit.
+              </p>
+
+              <ul className="contact-meet__channels">
+                {contactWays.map((way) => (
+                  <li key={way.title} className="contact-meet__channel">
+                    <h2 className="contact-meet__channel-title font-display">{way.title}</h2>
+                    <a
+                      href={way.href}
+                      className="contact-meet__channel-action"
+                      {...('external' in way && way.external
+                        ? { target: '_blank', rel: 'noopener noreferrer' }
+                        : {})}
+                    >
+                      {way.value}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </ScrollReveal>
         </div>
-      </div>
-    </section>
+      </section>
+
+      <section className={`${dark} contact-visit`} aria-labelledby="contact-visit-heading">
+        <div
+          className={`container-page contact-visit__grid${showMap ? '' : ' contact-visit__grid--copy-only'}`}
+        >
+          <ScrollReveal variant="slide-right" delay={100}>
+            <div className="contact-visit__copy">
+              <p className="subheading">In person</p>
+              <h2 id="contact-visit-heading" className="contact-visit__title font-display">
+                Studio visits
+              </h2>
+              <p className="contact-visit__lede">
+                Visits are by appointment in Calgary. See materials and finished
+                work before you commission or buy.
+              </p>
+
+              <ul className="contact-visit__list">
+                {visitDetails.map((item) => (
+                  <li key={item.name} className="contact-visit__item">
+                    <h3 className="contact-visit__name font-display">{item.name}</h3>
+                    <p className="contact-visit__note">{item.note}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </ScrollReveal>
+
+          {showMap && mapEmbedSrc ? (
+            <ScrollReveal variant="slide-left" className="contact-visit__media-reveal">
+              <div className="contact-visit__map">
+                <iframe
+                  title={`Studio map: ${contactInfo.location}`}
+                  src={mapEmbedSrc}
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  allowFullScreen
+                />
+              </div>
+            </ScrollReveal>
+          ) : null}
+        </div>
+      </section>
+
+      <section className={`${light} contact-faq`} aria-labelledby="contact-faq-heading">
+        <div className="container-page">
+          <ScrollReveal variant="fade-up">
+            <header className="contact-block-header">
+              <p className="subheading">Before you write</p>
+              <h2 id="contact-faq-heading" className="contact-block-header__title font-display">
+                Common questions
+              </h2>
+              <p className="contact-block-header__lede">
+                Quick answers on payment, timing, and delivery.
+              </p>
+            </header>
+          </ScrollReveal>
+
+          <ul className="contact-faq__list">
+            {faqs.map((faq, index) => (
+              <li key={faq.name}>
+                <ScrollReveal variant="fade-up" delay={index * 50} once>
+                  <article className="contact-faq__item">
+                    <h3 className="contact-faq__question font-display">{faq.name}</h3>
+                    <p className="contact-faq__answer">{faq.note}</p>
+                  </article>
+                </ScrollReveal>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className={`${dark} contact-invite`} aria-labelledby="contact-invite-heading">
+        <div className="container-page contact-invite__grid">
+          <ScrollReveal variant="fade-up">
+            <div className="contact-invite__copy">
+              <p className="subheading">Another path</p>
+              <h2 id="contact-invite-heading" className="contact-invite__title font-display">
+                Prefer to begin another way?
+              </h2>
+              <p className="contact-invite__lede">
+                If you already know you want custom work, start a commission
+                request. If you want to browse finished pieces first, the shop
+                is open.
+              </p>
+              <div className="contact-invite__actions">
+                <Link
+                  href="/commission"
+                  className="btn-pill btn-pill--primary feature-row__cta-btn"
+                >
+                  Request a commission
+                </Link>
+                <Link href="/shop" className="btn-pill btn-pill--secondary feature-row__cta-btn">
+                  Shop originals
+                </Link>
+              </div>
+            </div>
+          </ScrollReveal>
+
+          <ScrollReveal variant="fade-up" delay={120} className="contact-invite__media-reveal">
+            <div className="contact-invite__media">
+              <ImageWithFallback
+                src="/images/contact/contact-invite.png"
+                alt="Finished round wood mosaic panel with sorted wood slices nearby"
+                fill
+                className="object-cover"
+                sizes="(min-width: 900px) 50vw, 100vw"
+              />
+            </div>
+          </ScrollReveal>
+        </div>
+      </section>
+    </div>
   )
 }

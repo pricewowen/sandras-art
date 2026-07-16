@@ -2,33 +2,33 @@ package com.sandrasart.commissionservice.dto;
 
 import java.util.List;
 
-// Generic paginated response wrapper for list endpoints
+// Generic paginated response wrapper for list endpoints (same field names as artwork-service)
 public class PagedResponse<T> {
 
-    private List<T> content;
+    private List<T> items;
     private int page;
     private int size;
-    private long totalElements;
+    private long totalItems;
     private int totalPages;
 
-    // Constructs a paged response from content and pagination metadata
-    public PagedResponse(List<T> content, int page, int size, long totalElements) {
-        this.content = content;
+    // Constructs a paged response from items and pagination metadata
+    public PagedResponse(List<T> items, int page, int size, long totalItems) {
+        this.items = items;
         this.page = page;
         this.size = size;
-        this.totalElements = totalElements;
-        this.totalPages = size > 0 ? (int) Math.ceil((double) totalElements / size) : 0;
+        this.totalItems = totalItems;
+        this.totalPages = size > 0 ? (int) Math.ceil((double) totalItems / size) : 0;
     }
 
-    public List<T> getContent() { return content; }
+    public List<T> getItems() { return items; }
     public int getPage() { return page; }
     public int getSize() { return size; }
-    public long getTotalElements() { return totalElements; }
+    public long getTotalItems() { return totalItems; }
     public int getTotalPages() { return totalPages; }
 
-    public void setContent(List<T> content) { this.content = content; }
+    public void setItems(List<T> items) { this.items = items; }
     public void setPage(int page) { this.page = page; }
     public void setSize(int size) { this.size = size; }
-    public void setTotalElements(long totalElements) { this.totalElements = totalElements; }
+    public void setTotalItems(long totalItems) { this.totalItems = totalItems; }
     public void setTotalPages(int totalPages) { this.totalPages = totalPages; }
 }

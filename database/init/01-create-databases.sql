@@ -3,3 +3,4 @@
 CREATE DATABASE artwork_db;
 CREATE DATABASE commission_db;
 CREATE DATABASE auth_db;
+CREATE DATABASE order_db;

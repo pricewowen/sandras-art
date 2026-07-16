@@ -5,6 +5,7 @@
     <toRun name="artwork-service" type="SpringBootApplicationConfigurationType" />
     <toRun name="auth-service" type="SpringBootApplicationConfigurationType" />
     <toRun name="commission-service" type="SpringBootApplicationConfigurationType" />
+    <toRun name="order-service" type="SpringBootApplicationConfigurationType" />
     <method v="2" />
   </configuration>
 </component>

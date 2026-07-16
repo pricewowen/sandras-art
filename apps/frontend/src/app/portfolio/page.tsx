@@ -1,26 +1,18 @@
-import { homeSectionAttrs } from '@/components/home/homeBand'
-import PortfolioGallery from '@/components/portfolio/PortfolioGallery'
-import ScrollReveal from '@/components/ui/ScrollReveal'
+import type { Metadata } from 'next'
+import CatalogBrowsePage from '@/components/browse/CatalogBrowsePage'
+
+export const metadata: Metadata = {
+  title: 'Portfolio',
+}
 
 export default function PortfolioPage() {
-  const { className: bandClass } = homeSectionAttrs('dark')
-
+  // Thin route shell: mode="portfolio" picks date filters and archive catalog.
   return (
-    <section className={`${bandClass} portfolio-page`}>
-      <div className="container-page">
-        <ScrollReveal variant="fade-up">
-          <header className="portfolio-intro">
-            <p className="subheading">Selected works</p>
-            <h1 className="portfolio-intro__title font-display">Portfolio</h1>
-            <p className="portfolio-intro__lede">
-              A curated exhibition of past wall panels, tables, and installations. Each piece is
-              an archive of Sandra&apos;s craft, material study, and studio practice.
-            </p>
-          </header>
-        </ScrollReveal>
-
-        <PortfolioGallery />
-      </div>
-    </section>
+    <CatalogBrowsePage
+      mode="portfolio"
+      subheading="Studio archive"
+      title="Portfolio"
+      lede="Finished commissions and past studio work."
+    />
   )
 }

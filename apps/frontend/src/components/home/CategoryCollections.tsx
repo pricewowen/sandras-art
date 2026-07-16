@@ -1,4 +1,4 @@
-import Image from 'next/image'
+import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import Link from 'next/link'
 import MediaHoverExplore from '@/components/ui/MediaHoverExplore'
 import type { HomeBand } from '@/components/home/homeBand'
@@ -8,17 +8,17 @@ import ScrollReveal from '@/components/ui/ScrollReveal'
 const collections = [
   {
     title: 'Portfolio',
-    eyebrow: 'Past studio work',
-    description: 'Finished pieces and installations',
-    hoverLabel: 'View Gallery',
+    eyebrow: 'Studio archive',
+    description: 'Past pieces and installs',
+    hoverLabel: 'View Portfolio',
     href: '/portfolio',
     image: '/images/explore/explore-portfolio.png',
     alt: 'Multiple tree-ring wood mosaic panels on a gallery wall',
   },
   {
     title: 'Shop',
-    eyebrow: 'Ready to ship',
-    description: 'Available pieces from the studio',
+    eyebrow: 'Ready to purchase',
+    description: 'Studio originals',
     hoverLabel: 'Shop Pieces',
     href: '/shop',
     image: '/images/explore/explore-shop.png',
@@ -27,7 +27,7 @@ const collections = [
   {
     title: 'Commissions',
     eyebrow: 'Built with you',
-    description: 'Custom panels and installations',
+    description: 'Custom work to order',
     hoverLabel: 'Start Custom',
     href: '/commission',
     image: '/images/explore/explore-commissions.png',
@@ -41,9 +41,9 @@ export default function CategoryCollections({ band }: { band: HomeBand }) {
       <div className="container-page">
         <ScrollReveal variant="fade-up">
           <div className="section-header">
-            <h2 className="section-header__title font-display">Explore the Work</h2>
+            <h2 className="section-header__title font-display">Explore the work</h2>
             <p className="section-header__description">
-              Browse past projects, shop available pieces, or start a custom commission.
+              Go to portfolio or shop, or start a commission request.
             </p>
           </div>
         </ScrollReveal>
@@ -53,7 +53,7 @@ export default function CategoryCollections({ band }: { band: HomeBand }) {
               <ScrollReveal variant="fade-up" delay={index * 120}>
                 <Link href={item.href} className="collection-item">
                   <div className="collection-item__image media-hover">
-                    <Image
+                    <ImageWithFallback
                       src={item.image}
                       alt={item.alt}
                       fill
