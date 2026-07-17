@@ -32,6 +32,11 @@ jobs:
           cp -r .next/static .next/standalone/.next/static
           cp -r public .next/standalone/public
 
+      - name: Copy static files to standalone
+        run: |
+          cp -r apps/frontend/.next/static apps/frontend/.next/standalone/.next/static
+          cp -r apps/frontend/public apps/frontend/.next/standalone/public
+
       - name: Deploy to Azure Dev
         uses: azure/webapps-deploy@v2
         with:
