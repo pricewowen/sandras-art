@@ -14,7 +14,9 @@ import io.jsonwebtoken.security.Keys;
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
-
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import javax.imageio.ImageIO;
 import java.nio.charset.StandardCharsets;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -41,6 +43,13 @@ class MultipartUploadEdgeCaseTest {
 
     private static MockMultipartFile validImageField(String name, byte[] content, String contentType) {
         return new MockMultipartFile("images", name, contentType, content);
+    }
+
+    private static byte[] generatePngImage(int width, int height) throws Exception {
+        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ImageIO.write(image, "png", out);
+        return out.toByteArray();
     }
 
     private static final String TEST_JWT_SECRET =
@@ -102,5 +111,53 @@ class MultipartUploadEdgeCaseTest {
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.message").value(
                         org.hamcrest.Matchers.containsString("PNG or JPEG")));
+    }
+
+    @Test
+    void createArtwork_rejectsImageTooSmall() throws Exception {
+        byte[] tinyImage = generatePngImage(400, 300); // below 800x600 min
+
+        mockMvc.perform(multipart("/artworks")
+                        .file(validImageField("tiny.png", tinyImage, "image/png"))
+                        .header("Authorization", "Bearer " + generateTestAdminToken())
+                        .param("title", "Test Too Small")
+                        .param("type", "Painting")
+                        .param("shape", "rectangle")
+                        .param("width", "20")
+                        .param("height", "20")
+                        .param("dimUnit", "in")
+                        .param("style", "Test")
+                        .param("status", "Available")
+                        .param("medium", "Oil")
+                        .param("description", "Edge case test")
+                        .param("price", "100"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value(
+                        org.hamcrest.Matchers.containsString("at least")));
+    }
+
+    @Test
+    void createArtwork_rejectsImageTooLarge() throws Exception {
+        byte[] hugeImage = generatePngImage(2200, 1600); // exceeds 1920x1080 max
+
+        mockMvc.perform(multipart("/artworks")
+                        .file(validImageField("huge.png", hugeImage, "image/png"))
+                        .header("Authorization", "Bearer " + generateTestAdminToken())
+                        .param("title", "Test Too Large")
+                        .param("type", "Painting")
+                        .param("shape", "rectangle")
+                        .param("width", "20")
+                        .param("height", "20")
+                        .param("dimUnit", "in")
+                        .param("style", "Test")
+                        .param("status", "Available")
+                        .param("medium", "Oil")
+                        .param("description", "Edge case test")
+                        .param("price", "100"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value(
+                        org.hamcrest.Matchers.containsString("fit within")));
     }
 }
