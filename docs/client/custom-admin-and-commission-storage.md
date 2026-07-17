@@ -16,7 +16,7 @@ You confirmed that a **website built for Sandra**, with its own **admin area** f
 | What she needs to do | On this site | On a typical “build-it-yourself” site (Squarespace, etc.) |
 |----------------------|--------------|----------------------------------------------------------|
 | Add or update art for sale or for the portfolio | Sign in and use the admin area | Often means editing pages by hand; harder to keep a clear inventory |
-| See and answer commission requests | A request list in the admin area, with reply and accept/decline | Often just emails or a separate form tool |
+| See and answer commission requests | Review new requests in the admin area; accept or decline; follow up with the client by email | Often just emails or a separate form tool |
 | Sign in | One sign-in page for the site | Their own account system |
 | Look and feel | Designed for Sandra’s brand | Depends on a theme and add-ons |
 
@@ -36,9 +36,9 @@ We are **not** using a spreadsheet as the main place requests live. Spreadsheets
 ### What happens when someone requests a commission
 
 1. A visitor fills out the commission form on the public website.  
-2. The request is saved (contact details, what they want, budget, timing, description, and any photos they attach).  
-3. Sandra opens **Requests** in the admin area, reads it, can send a reply, and can accept or decline.  
-4. Her reply and the status of the request are saved. The customer can get an email when Sandra replies (once email sending is fully turned on for the live site).
+2. The request is saved with their contact details, what they want, budget, timing, description, and any photos they attach.  
+3. Sandra opens **Requests** in the admin area, reads it, and **accepts or declines**.  
+4. After that, Sandra and the client can continue the conversation **over email** using the contact info from the request. Sandra will also get an email when a new request comes in (once alerts are connected on the live site).
 
 ---
 
