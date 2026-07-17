@@ -38,4 +38,6 @@ A short list of things we are still assuming until we hear from you. When you an
 
 ## See also
 
+- [MVP feature list](mvp-feature-list.md)
+- [Content deadlines](content-deadlines.md)
 - [How the site is managed and how commissions are stored](custom-admin-and-commission-storage.md)
