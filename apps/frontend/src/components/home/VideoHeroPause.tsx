@@ -35,6 +35,7 @@ function PlayIcon() {
 export default function VideoHeroPause() {
   const [paused, setPaused] = useState(true)
 
+  // Shared playback events from videoHeroState drive the play/pause icon.
   useEffect(() => subscribeHeroVideoPlayback(setPaused), [])
 
   const togglePlayback = useCallback(() => {
@@ -51,7 +52,7 @@ export default function VideoHeroPause() {
   return (
     <button
       type="button"
-      className="video-hero__pause"
+      className="video-hero__pause btn-pill btn-pill--secondary"
       onClick={togglePlayback}
       aria-label={paused ? 'Play background video' : 'Pause background video'}
       aria-pressed={!paused}

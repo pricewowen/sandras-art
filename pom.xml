@@ -16,6 +16,7 @@
     <module>apps/auth-service</module>
     <module>apps/artwork-service</module>
     <module>apps/commission-service</module>
+    <module>apps/order-service</module>
     <module>apps/api-gateway</module>
   </modules>
 </project>

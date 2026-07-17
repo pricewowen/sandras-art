@@ -1,0 +1,212 @@
+import type { Artwork } from '@/types/artwork'
+import type { ArtworkListing } from '@/types'
+import {
+  dimValueToInches,
+  hasDimensionFilter,
+  hasStatusFilter,
+  type BrowseFilters,
+} from '@/lib/browse/browseQuery'
+import { toDateKey } from '@/lib/formatCreatedDate'
+
+function normalize(value: string) {
+  return value.trim().toLowerCase()
+}
+
+function inferShape(artwork: Artwork): 'rectangle' | 'circle' | null {
+  if (artwork.shape === 'circle' || artwork.shape === 'rectangle') return artwork.shape
+  if (artwork.diameter) return 'circle'
+  if (artwork.width || artwork.height) return 'rectangle'
+  const dims = artwork.dimensions?.toLowerCase() ?? ''
+  if (/[ø⌀]|diameter/.test(dims)) return 'circle'
+  if (/[x×]/.test(dims)) return 'rectangle'
+  return null
+}
+
+/** Parse numeric sides from structured fields or legacy dimension strings, as inches. */
+function dimensionSidesInches(artwork: Artwork): number[] | null {
+  // Prefer width/height/diameter columns then fall back to parsing the free-text dimensions string.
+  const unitFactor = (unit?: string | null) => {
+    const lower = (unit ?? '').toLowerCase()
+    if (lower === 'cm' || /\bcm\b/.test(lower)) return 1 / 2.54
+    if (lower === 'ft' || /\bft\b/.test(lower) || /\bfeet\b/.test(lower)) return 12
+    return 1
+  }
+
+  if (artwork.shape === 'circle' || artwork.diameter) {
+    const d = Number(artwork.diameter)
+    if (Number.isFinite(d) && d > 0) {
+      return [d * unitFactor(artwork.dimUnit)]
+    }
+  }
+
+  if (artwork.width || artwork.height) {
+    const nums = [artwork.width, artwork.height]
+      .map((v) => Number(v))
+      .filter((n) => Number.isFinite(n) && n > 0)
+      .map((n) => n * unitFactor(artwork.dimUnit))
+    if (nums.length > 0) return nums
+  }
+
+  const dimensions = artwork.dimensions ?? ''
+  const nums = dimensions.match(/[\d.]+/g)?.map(Number).filter((n) => Number.isFinite(n) && n > 0) ?? []
+  if (nums.length === 0) return null
+
+  const lower = dimensions.toLowerCase()
+  let factor = 1
+  if (/\bcm\b/.test(lower) || /centimet/.test(lower)) factor = 1 / 2.54
+  else if (/\bft\b/.test(lower) || /\bfeet\b/.test(lower) || /\bfoot\b/.test(lower)) factor = 12
+
+  return nums.map((n) => n * factor)
+}
+
+function createdTime(isoDate: string): number {
+  if (!isoDate) return 0
+  const date = new Date(isoDate.includes('T') ? isoDate : `${isoDate}T12:00:00`)
+  return Number.isFinite(date.getTime()) ? date.getTime() : 0
+}
+
+/** Piece fits within the typed size (rotation allowed for rectangles). */
+function matchesDimensionFilter(artwork: Artwork, filters: BrowseFilters): boolean {
+  if (!hasDimensionFilter(filters)) return true
+
+  // Shape gate first then size. Rectangles may rotate so sides are sorted before compare.
+  const pieceShape = inferShape(artwork)
+  if (filters.dimShape) {
+    if (pieceShape && pieceShape !== filters.dimShape) return false
+    if (!pieceShape && filters.dimShape === 'circle') {
+      // Legacy string without clear shape: require diameter-like text
+      if (!/[ø⌀]|diameter/i.test(artwork.dimensions ?? '')) return false
+    }
+    if (!pieceShape && filters.dimShape === 'rectangle') {
+      if (!/[x×]/i.test(artwork.dimensions ?? '')) return false
+    }
+  }
+
+  const sides = dimensionSidesInches(artwork)
+  if (!sides || sides.length === 0) {
+    // Shape-only filter with no measurable size still matches if shape matched above
+    return filters.dimWidth == null && filters.dimHeight == null && filters.dimDiameter == null
+  }
+
+  if (filters.dimShape === 'circle' || (filters.dimDiameter != null && filters.dimShape !== 'rectangle')) {
+    const limit =
+      filters.dimDiameter != null
+        ? dimValueToInches(filters.dimDiameter, filters.dimUnit)
+        : undefined
+    if (limit == null) return true
+    return Math.max(...sides) <= limit + 0.01
+  }
+
+  const widthIn =
+    filters.dimWidth != null ? dimValueToInches(filters.dimWidth, filters.dimUnit) : undefined
+  const heightIn =
+    filters.dimHeight != null ? dimValueToInches(filters.dimHeight, filters.dimUnit) : undefined
+
+  if (widthIn != null && heightIn != null) {
+    const [pieceA, pieceB] = [...sides].sort((a, b) => a - b)
+    const [maxA, maxB] = [widthIn, heightIn].sort((a, b) => a - b)
+    const longest = sides.length === 1 ? sides[0]! : pieceB!
+    const shortest = sides.length === 1 ? sides[0]! : pieceA!
+    return shortest <= maxA + 0.01 && longest <= maxB + 0.01
+  }
+
+  const limit = widthIn ?? heightIn
+  if (limit == null) return true
+  return Math.max(...sides) <= limit + 0.01
+}
+
+function artworkMatchesBrowseFilters(
+  artwork: Artwork,
+  filters: BrowseFilters,
+  mode: ArtworkListing,
+): boolean {
+  // Listing type is hard. Shop filters price/status. Portfolio filters created date range.
+  if (artwork.listingType !== mode) return false
+
+  if (filters.categories.length > 0) {
+    const category = normalize(artwork.category)
+    if (!filters.categories.some((value) => category === value || category.includes(value))) {
+      return false
+    }
+  }
+
+  if (filters.mediums.length > 0) {
+    const medium = normalize(artwork.medium)
+    if (!filters.mediums.some((value) => medium.includes(value))) return false
+  }
+
+  if (!matchesDimensionFilter(artwork, filters)) return false
+
+  if (mode === 'shop') {
+    if (filters.minPrice != null && artwork.price < filters.minPrice) return false
+    if (filters.maxPrice != null && artwork.price > filters.maxPrice) return false
+    if (hasStatusFilter(filters) && artwork.status !== filters.statuses[0]) return false
+  }
+
+  if (mode === 'portfolio' && (filters.dateFrom || filters.dateTo)) {
+    const key = toDateKey(artwork.listedAt)
+    if (!key) return false
+    if (filters.dateFrom && key < filters.dateFrom) return false
+    if (filters.dateTo && key > filters.dateTo) return false
+  }
+
+  if (filters.queries.length > 0) {
+    const haystack = [
+      artwork.title,
+      artwork.medium,
+      artwork.category,
+      artwork.dimensions,
+      artwork.description ?? '',
+      artwork.listedAt,
+    ]
+      .join(' ')
+      .toLowerCase()
+    if (!filters.queries.every((query) => haystack.includes(query))) return false
+  }
+
+  return true
+}
+
+// Full catalog + BrowseFilters → matched list. Filtering stays in the browser so URL edits feel instant.
+export function filterArtworks(
+  catalog: Artwork[],
+  filters: BrowseFilters,
+  mode: ArtworkListing,
+): Artwork[] {
+  const matched = catalog.filter((artwork) =>
+    artworkMatchesBrowseFilters(artwork, filters, mode),
+  )
+
+  // Shop keeps Available above Sold. Portfolio sorts by listedAt using filters.sort.
+  if (mode === 'shop') {
+    return [...matched].sort((a, b) => {
+      const aSold = a.status === 'Sold' ? 1 : 0
+      const bSold = b.status === 'Sold' ? 1 : 0
+      return aSold - bSold
+    })
+  }
+
+  const newestFirst = filters.sort !== 'oldest'
+  return [...matched].sort((a, b) => {
+    const delta = createdTime(a.listedAt) - createdTime(b.listedAt)
+    return newestFirst ? -delta : delta
+  })
+}
+
+// Scan listedAt values so portfolio date inputs can clamp to real catalog bounds.
+export function collectCreatedDateBounds(catalog: Artwork[]): {
+  min?: string
+  max?: string
+} {
+  let min: string | undefined
+  let max: string | undefined
+
+  for (const artwork of catalog) {
+    const key = toDateKey(artwork.listedAt)
+    if (!key) continue
+    if (!min || key < min) min = key
+    if (!max || key > max) max = key
+  }
+
+  return { min, max }
+}

@@ -21,6 +21,7 @@ All environment variables are defined in `.env.example` at the repo root. Copy t
 | `ARTWORK_DB_NAME` | `artwork_db` | Artwork service logical database |
 | `COMMISSION_DB_NAME` | `commission_db` | Commission service logical database |
 | `AUTH_DB_NAME` | `auth_db` | Auth service logical database |
+| `ORDER_DB_NAME` | `order_db` | Order service logical database |
 
 ### Authentication
 
@@ -34,11 +35,13 @@ All environment variables are defined in `.env.example` at the repo root. Copy t
 
 | Variable | Local Value | Description |
 |---|---|---|
+| `AZURE_STORAGE_ENABLED` | `true` / `false` | Enable real Azure uploads (`false` uses no-op stub) |
 | `AZURE_STORAGE_ACCOUNT_NAME` | `sandraartdevstorage` | Azure storage account name |
-| `AZURE_STORAGE_ACCOUNT_KEY` | *(from Azure Portal)* | Storage account access key |
-| `AZURE_STORAGE_CONTAINER_NAME` | `artworks` | Blob container for artwork images |
+| `AZURE_STORAGE_ACCOUNT_KEY` | *(from Azure Portal)* | Storage account access key (**secret**) |
 | `AZURE_CDN_ENDPOINT` | *(empty for local)* | CDN URL for serving images |
-| `AZURE_STORAGE_CONNECTION_STRING` | *(from Azure Portal)* | Full connection string |
+| `AZURE_STORAGE_CONNECTION_STRING` | *(from Azure Portal)* | Full connection string (**secret**) |
+
+Container names are **not** env vars — they are fixed in code as `artworks` (catalog) and `references` (commission photos). Only account credentials belong in env.
 
 > Get Azure keys from: `portal.azure.com → sandraartdevstorage → Security + networking → Access keys`
 

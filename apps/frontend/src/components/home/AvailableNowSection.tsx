@@ -1,67 +1,91 @@
-'use client'
-
 import ArtworkStrip from '@/components/home/ArtworkStrip'
-import { homeSectionAttrs } from '@/components/home/homeBand'
+import { homeSectionAttrs, type HomeBand } from '@/components/home/homeBand'
 import { getArtworks } from '@/lib/api'
 import { mapArtworksToUi } from '@/lib/mappers/artwork'
-import type { Artwork } from '@/types/artwork'
-import { useEffect, useState } from 'react'
+import Link from 'next/link'
 
 const LIMIT = 10
+/** Same title for loaded, empty, and offline states so stock is never promised. */
+const SECTION_TITLE = 'Studio originals'
 
-export default function AvailableNowSection() {
-  const [artworks, setArtworks] = useState<Artwork[]>([])
-  const [loading, setLoading] = useState(true)
+export default async function AvailableNowSection({ band }: { band: HomeBand }) {
+  let artworks: ReturnType<typeof mapArtworksToUi> = []
+  let error: string | null = null
 
-  useEffect(() => {
-    let cancelled = false
-
-    async function load() {
-      setLoading(true)
-
-      try {
-        const res = await getArtworks('All', 0, LIMIT, 'shop', 'available')
-        if (!cancelled) {
-          setArtworks(mapArtworksToUi(res.data.items))
-        }
-      } catch {
-        if (!cancelled) setArtworks([])
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
+  // First shop page of available pieces maps into the home strip or empty/error copy.
+  try {
+    const res = await getArtworks('All', 0, LIMIT, 'shop', 'available')
+    if (!res) {
+      error = "We couldn't load the shop right now. Try again in a moment."
+    } else {
+      artworks = mapArtworksToUi(res.data.items)
     }
-
-    void load()
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  if (!loading && artworks.length === 0) {
-    return null
+  } catch {
+    error = "We couldn't load the shop right now. Try again in a moment."
   }
 
   return (
-    <section {...homeSectionAttrs('light')}>
+    <section {...homeSectionAttrs(band)}>
       <div className="container-page">
-        {loading ? (
+        {error ? (
           <div className="artwork-strip">
-            <h2 className="artwork-strip__title font-display">Available Now</h2>
-            <ul className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-              {[1, 2, 3, 4].map((key) => (
-                <li key={key} className="card-border overflow-hidden">
-                  <div className="skeleton aspect-square" />
-                  <div className="space-y-2 p-4">
-                    <div className="skeleton h-5 w-2/3 rounded-md" />
-                    <div className="skeleton h-4 w-1/3 rounded-md" />
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <h2 className="artwork-strip__title font-display">{SECTION_TITLE}</h2>
+            <div className="artwork-strip__notice browse-empty" role="alert">
+              <p className="browse-empty__lede">{error}</p>
+              <div className="browse-empty__actions">
+                <Link href="/shop" className="browse-empty__action">
+                  Open the shop
+                </Link>
+                <Link href="/contact" className="browse-empty__action">
+                  Contact Sandra
+                </Link>
+              </div>
+            </div>
+          </div>
+        ) : artworks.length === 0 ? (
+          <div className="artwork-strip">
+            <h2 className="artwork-strip__title font-display">{SECTION_TITLE}</h2>
+            <div className="artwork-strip__notice browse-empty">
+              <p className="browse-empty__lede">
+                New pieces appear here when they are ready to leave the studio.
+                Browse the shop or request a commission.
+              </p>
+              <div className="browse-empty__actions">
+                <Link href="/shop" className="browse-empty__action">
+                  Open the shop
+                </Link>
+                <Link href="/commission" className="browse-empty__action">
+                  Request a commission
+                </Link>
+              </div>
+            </div>
           </div>
         ) : (
-          <ArtworkStrip artworks={artworks} title="Available Now" detailPath="/shop" />
+          <ArtworkStrip artworks={artworks} title={SECTION_TITLE} detailPath="/shop" />
         )}
+      </div>
+    </section>
+  )
+}
+
+export function AvailableNowSectionFallback({ band }: { band: HomeBand }) {
+  return (
+    <section {...homeSectionAttrs(band)}>
+      <div className="container-page">
+        <div className="artwork-strip">
+          <h2 className="artwork-strip__title font-display">{SECTION_TITLE}</h2>
+          <ul className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+            {[1, 2, 3, 4].map((key) => (
+              <li key={key} className="card-border overflow-hidden">
+                <div className="skeleton aspect-square" />
+                <div className="space-y-2 p-4">
+                  <div className="skeleton h-5 w-2/3 rounded-md" />
+                  <div className="skeleton h-4 w-1/3 rounded-md" />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </section>
   )

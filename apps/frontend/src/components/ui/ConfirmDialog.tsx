@@ -1,0 +1,108 @@
+'use client'
+
+import { Button } from '@/components/ui/Button'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
+
+type ConfirmDialogProps = {
+  open: boolean
+  title: string
+  children: ReactNode
+  confirmLabel?: string
+  cancelLabel?: string
+  /** Dangerous confirm (delete) uses primary styling with danger class. */
+  danger?: boolean
+  /** Disable actions while an async confirm is in flight. */
+  busy?: boolean
+  onConfirm: () => void
+  onCancel: () => void
+}
+
+/**
+ * Centered confirm dialog matching auth modal backdrop / surface language.
+ */
+export default function ConfirmDialog({
+  open,
+  title,
+  children,
+  confirmLabel = 'Confirm',
+  cancelLabel = 'Cancel',
+  danger = false,
+  busy = false,
+  onConfirm,
+  onCancel,
+}: ConfirmDialogProps) {
+  const titleId = useId()
+  const cancelRef = useRef<HTMLButtonElement>(null)
+
+  // Open focuses Cancel, traps Escape, and locks body scroll until close.
+  useEffect(() => {
+    if (!open) return
+    cancelRef.current?.focus()
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !busy) {
+        event.preventDefault()
+        onCancel()
+      }
+    }
+
+    document.addEventListener('keydown', onKeyDown)
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.body.style.overflow = previousOverflow
+    }
+  }, [open, onCancel, busy])
+
+  if (!open) return null
+
+  return (
+    <div className="studio-confirm" role="presentation">
+      <button
+        type="button"
+        className="studio-confirm__backdrop"
+        aria-label="Dismiss"
+        disabled={busy}
+        onClick={() => {
+          if (!busy) onCancel()
+        }}
+      />
+      <div
+        className="studio-confirm__dialog"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-busy={busy || undefined}
+      >
+        <div className="studio-confirm__body">
+          <h2 id={titleId} className="studio-confirm__title font-display">
+            {title}
+          </h2>
+          <div className="studio-confirm__copy">{children}</div>
+          <div className="studio-confirm__actions">
+            <Button
+              ref={cancelRef}
+              type="button"
+              variant="secondary"
+              disabled={busy}
+              onClick={onCancel}
+            >
+              {cancelLabel}
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              className={danger ? 'studio-confirm__confirm--danger' : undefined}
+              disabled={busy}
+              onClick={onConfirm}
+            >
+              {confirmLabel}
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

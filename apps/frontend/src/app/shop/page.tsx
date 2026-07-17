@@ -1,25 +1,18 @@
-import { homeSectionAttrs } from '@/components/home/homeBand'
-import ShopGallery from '@/components/shop/ShopGallery'
-import ScrollReveal from '@/components/ui/ScrollReveal'
+import type { Metadata } from 'next'
+import CatalogBrowsePage from '@/components/browse/CatalogBrowsePage'
+
+export const metadata: Metadata = {
+  title: 'Shop',
+}
 
 export default function ShopPage() {
-  const { className: bandClass } = homeSectionAttrs('light')
-
+  // Thin route shell: mode="shop" picks shop filters and catalog load.
   return (
-    <section className={`${bandClass} shop-page`}>
-      <div className="container-page">
-        <ScrollReveal variant="fade-up">
-          <header className="page-intro">
-            <p className="subheading">Available now</p>
-            <h1 className="page-intro__title font-display">Shop</h1>
-            <p className="page-intro__lede">
-              Ready-made wall panels and furniture pieces available to purchase from the studio.
-            </p>
-          </header>
-        </ScrollReveal>
-
-        <ShopGallery />
-      </div>
-    </section>
+    <CatalogBrowsePage
+      mode="shop"
+      subheading="Studio shop"
+      title="Shop"
+      lede="Available originals and sold work from the studio."
+    />
   )
 }
