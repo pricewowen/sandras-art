@@ -68,9 +68,10 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/health", "/auth/login", "/auth/register",
                                 "/swagger-ui.html", "/swagger-ui/**", "/api-docs/**").permitAll()
-                        .requestMatchers("/admin/users/**").hasRole("SUPER_ADMIN")
+                        .requestMatchers("/admin/users", "/admin/users/**").hasRole("SUPER_ADMIN")
                         .anyRequest().authenticated()
                 )
+                .anonymous(anonymous -> anonymous.disable())
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
