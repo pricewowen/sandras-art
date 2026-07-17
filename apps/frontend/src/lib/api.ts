@@ -9,6 +9,7 @@ import type {
   ShopStatus,
 } from '@/types'
 import type { UserRole } from '@/lib/auth'
+import { softFetch } from '@/lib/http/softFetch'
 import { invalidateArtworkCatalogs } from '@/lib/search/catalog'
 
 export interface LoginResponse {
@@ -28,13 +29,10 @@ const CATEGORY_PARAM: Record<string, string> = {
   'Tables': 'table',
 }
 
+// Soft HTTP: never throws. Down gateway → 503. Uses XHR in the browser so Next.js
+// cannot open the runtime overlay on connection-refused TypeErrors from fetch.
 async function apiFetch(input: string, init?: RequestInit): Promise<Response> {
-  try {
-    return await fetch(input, init)
-  } catch {
-    // Turn connection failures into a 503 so callers can soft-fail instead of crashing Next.js.
-    return new Response(null, { status: 503, statusText: 'Service Unavailable' })
-  }
+  return softFetch(input, init)
 }
 
 // Empty or HTML error bodies from a down gateway must not throw during parse.

@@ -27,6 +27,7 @@ function scoreText(fields: string[], query: string): number {
 // Listing type picks shop vs portfolio href and which fields enter matchText.
 function artworkToResult(artwork: Artwork): SearchResult {
   const isShop = artwork.listingType === 'shop'
+  const sold = isShop && artwork.status === 'Sold'
 
   return {
     id: `artwork-${artwork.id}`,
@@ -40,6 +41,7 @@ function artworkToResult(artwork: Artwork): SearchResult {
     category: artwork.category,
     dimensions: artwork.dimensions,
     priceLabel: isShop && artwork.price > 0 ? formatPrice(artwork.price) : undefined,
+    sold,
     matchText: [
       artwork.title,
       artwork.category,
@@ -47,6 +49,7 @@ function artworkToResult(artwork: Artwork): SearchResult {
       artwork.dimensions,
       artwork.description,
       isShop ? 'shop artworks artwork' : 'portfolio artworks artwork',
+      sold ? 'sold sold-out' : '',
     ]
       .join(' ')
       .toLowerCase(),
@@ -113,6 +116,10 @@ export function searchSite(query: string, catalog: Artwork[]): SearchResults {
     .map((result) => ({ ...result, score: scoreResult(result, draft) }))
     .filter((result) => result.score > 0)
     .sort((a, b) => {
+      // Available shop pieces first; sold matches still appear but last.
+      const aSold = a.sold ? 1 : 0
+      const bSold = b.sold ? 1 : 0
+      if (aSold !== bSold) return aSold - bSold
       if (b.score !== a.score) return b.score - a.score
       return a.title.localeCompare(b.title)
     })

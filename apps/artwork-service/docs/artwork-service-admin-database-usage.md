@@ -159,13 +159,7 @@ Portfolio and shop examples are added in:
 - V6
 - V7
 
-Admin testing uses the fixtures added in **V8**:
-
-- ADMIN TEST 1
-- ADMIN TEST 2
-- ADMIN TEST 3
-
-These records allow developers to demonstrate and test artwork administration features without creating new sample data.
+Admin testing fixtures (`ADMIN TEST 1`–`3`) were added in **V18** and removed in **V19**. Create new sample pieces through the admin UI when you need CRUD test data.
 
 ---
 

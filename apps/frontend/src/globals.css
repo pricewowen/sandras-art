@@ -2475,6 +2475,20 @@
     object-fit: cover;
   }
 
+  .header-search__result--sold .header-search__result-image {
+    filter: grayscale(100%);
+  }
+
+  .header-search__result--sold:hover .header-search__result-image,
+  .header-search__result--sold:focus-visible .header-search__result-image {
+    filter: grayscale(100%);
+  }
+
+  .header-search__result-price--sold {
+    color: var(--color-disabled-text);
+    text-decoration: none;
+  }
+
   .image-with-fallback--missing {
     object-fit: contain !important;
     background: color-mix(in srgb, var(--color-surface-warm, #ebe4d8) 85%, #cfc8bc);

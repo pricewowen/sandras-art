@@ -4,8 +4,14 @@ import type { Artwork } from '@/types/artwork'
 
 const API_PAGE_SIZE = 20
 
+export type ListingCatalogLoad = {
+  items: Artwork[]
+  /** True when the gateway/artwork-service could not be reached. */
+  unavailable: boolean
+}
+
 // Page through the API then map each page into UI artworks until every listing row is loaded.
-async function fetchAllByListing(listing: 'portfolio' | 'shop'): Promise<Artwork[]> {
+async function fetchAllByListing(listing: 'portfolio' | 'shop'): Promise<ListingCatalogLoad> {
   const all: Artwork[] = []
   let page = 0
   let hasMore = true
@@ -13,7 +19,8 @@ async function fetchAllByListing(listing: 'portfolio' | 'shop'): Promise<Artwork
   while (hasMore) {
     const res = await getArtworks('All', page, API_PAGE_SIZE, listing)
     if (!res) {
-      throw new Error('Failed to fetch artworks')
+      // Soft-fail without throwing. Keep any pages already loaded.
+      return { items: all, unavailable: all.length === 0 }
     }
     const incoming = mapArtworksToUi(res.data.items)
     const existingIds = new Set(all.map((item) => item.id))
@@ -22,11 +29,13 @@ async function fetchAllByListing(listing: 'portfolio' | 'shop'): Promise<Artwork
     page += 1
   }
 
-  return all
+  return { items: all, unavailable: false }
 }
 
 // In-flight promises so shop browse and header search share one network load.
-const listingCatalogPromises: Partial<Record<'portfolio' | 'shop', Promise<Artwork[]>>> = {}
+const listingCatalogPromises: Partial<
+  Record<'portfolio' | 'shop', Promise<ListingCatalogLoad>>
+> = {}
 let catalogPromise: Promise<Artwork[]> | null = null
 
 /** Drop cached shop/portfolio/search catalogs after admin create/update/delete. */
@@ -40,27 +49,46 @@ export function invalidateArtworkCatalogs() {
  * Loads a listing catalog with in-flight dedupe.
  * Shop includes sold pieces shown last or grayed in the UI.
  * Failed loads are not cached so Try again can recover after the API comes back.
+ * Never rejects — connection failures return `{ items: [], unavailable: true }`.
  */
 export function loadListingCatalog(
   listing: 'portfolio' | 'shop',
   options?: { force?: boolean },
-): Promise<Artwork[]> {
+): Promise<ListingCatalogLoad> {
   if (options?.force) {
     delete listingCatalogPromises[listing]
     catalogPromise = null
   }
 
   if (!listingCatalogPromises[listing]) {
-    // Clear the slot on failure so the next call retries instead of reusing a rejected promise.
-    listingCatalogPromises[listing] = fetchAllByListing(listing).catch((error) => {
-      delete listingCatalogPromises[listing]
-      throw error
-    })
+    listingCatalogPromises[listing] = fetchAllByListing(listing).then(
+      (result) => {
+        if (result.unavailable) {
+          delete listingCatalogPromises[listing]
+        }
+        return result
+      },
+      () => {
+        // Absolute last resort — still never reject to callers.
+        delete listingCatalogPromises[listing]
+        return { items: [] as Artwork[], unavailable: true }
+      },
+    )
   }
   return listingCatalogPromises[listing]!
 }
 
+/** Convenience for callers that only need artwork rows. */
+export async function loadListingCatalogItems(
+  listing: 'portfolio' | 'shop',
+  options?: { force?: boolean },
+): Promise<Artwork[]> {
+  const result = await loadListingCatalog(listing, options)
+  return result.items
+}
+
 // Merge portfolio and shop into one list keyed by id for header search.
+// Never rejects — returns [] while services are still starting.
 export function loadSearchCatalog(): Promise<Artwork[]> {
   if (!catalogPromise) {
     catalogPromise = Promise.all([
@@ -68,15 +96,19 @@ export function loadSearchCatalog(): Promise<Artwork[]> {
       loadListingCatalog('shop'),
     ])
       .then(([portfolio, shop]) => {
+        if (portfolio.unavailable && shop.unavailable) {
+          catalogPromise = null
+          return [] as Artwork[]
+        }
         const byId = new Map<string, Artwork>()
-        for (const artwork of [...portfolio, ...shop]) {
+        for (const artwork of [...portfolio.items, ...shop.items]) {
           byId.set(artwork.id, artwork)
         }
         return Array.from(byId.values())
       })
-      .catch((error) => {
+      .catch(() => {
         catalogPromise = null
-        throw error
+        return [] as Artwork[]
       })
   }
 
