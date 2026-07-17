@@ -4,6 +4,12 @@ import PasswordRequirements from '@/components/auth/PasswordRequirements'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { PasswordInput } from '@/components/ui/PasswordInput'
+import { login, registerCustomer } from '@/lib/api'
+import {
+  getPostLoginPath,
+  getUserRole,
+  setJwtToken,
+} from '@/lib/auth'
 import {
   type SignUpFormData,
   type SignUpFormErrors,
@@ -11,6 +17,7 @@ import {
   passwordMeetsRequirements,
   validateSignUpForm,
 } from '@/lib/validation/signUp'
+import { useRouter } from 'next/navigation'
 import { FormEvent, useState } from 'react'
 
 const initialForm: SignUpFormData = {
@@ -23,23 +30,26 @@ const initialForm: SignUpFormData = {
 type SignUpFormProps = {
   embedded?: boolean
   titleId?: string
+  onSuccess?: () => void
   onSwitchToSignIn?: () => void
 }
 
 export default function SignUpForm({
   embedded = false,
   titleId,
+  onSuccess,
   onSwitchToSignIn,
 }: SignUpFormProps) {
+  const router = useRouter()
   const [form, setForm] = useState<SignUpFormData>(initialForm)
   const [errors, setErrors] = useState<SignUpFormErrors>({})
   const [passwordChecked, setPasswordChecked] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [infoMessage, setInfoMessage] = useState('')
+  const [formError, setFormError] = useState('')
 
   function updateField(key: keyof SignUpFormData, value: string) {
     setForm((previous) => ({ ...previous, [key]: value }))
-    setInfoMessage('')
+    setFormError('')
     if (key === 'password') {
       setPasswordChecked(false)
     }
@@ -53,7 +63,7 @@ export default function SignUpForm({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setInfoMessage('')
+    setFormError('')
     setPasswordChecked(true)
 
     const validationErrors = validateSignUpForm(form)
@@ -67,10 +77,37 @@ export default function SignUpForm({
     }
 
     setLoading(true)
-    // Account registration ships in a later sprint. No API call yet.
-    await new Promise((resolve) => setTimeout(resolve, 400))
-    setInfoMessage('Account creation is coming soon. Sign in if you already have an account.')
-    setLoading(false)
+
+    try {
+      // Create customer only (auth-service rejects admin emails and never creates ADMIN).
+      await registerCustomer({
+        firstName: form.firstName,
+        lastName: form.lastName,
+        email: form.email,
+        password: form.password,
+      })
+
+      // Sign in immediately so the guest lands in their account without a second form submit.
+      const response = await login(form.email.trim().toLowerCase(), form.password)
+      setJwtToken(response.data.token, false)
+      const role = response.data.role ?? getUserRole(response.data.token)
+      onSuccess?.()
+      router.push(getPostLoginPath(role))
+    } catch (error) {
+      const message =
+        error instanceof Error && error.message.trim()
+          ? error.message.trim()
+          : 'Could not create your account. Try again in a moment.'
+
+      if (/email already registered/i.test(message)) {
+        setErrors({ email: 'An account with this email already exists.' })
+        document.getElementById('sign-up-email')?.focus()
+      } else {
+        setFormError(message.endsWith('.') ? message : `${message}.`)
+      }
+    } finally {
+      setLoading(false)
+    }
   }
 
   // Checklist plus red field state gate submit until password rules pass.
@@ -89,9 +126,9 @@ export default function SignUpForm({
       </header>
 
       <form onSubmit={handleSubmit} className="sign-in-form" noValidate aria-busy={loading}>
-        {infoMessage ? (
-          <p className="sign-in-success" role="status" aria-live="polite">
-            {infoMessage}
+        {formError ? (
+          <p className="sign-in-error" role="alert" aria-live="assertive">
+            {formError}
           </p>
         ) : null}
 

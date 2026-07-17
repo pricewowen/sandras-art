@@ -6,7 +6,7 @@ const API_PAGE_SIZE = 20
 
 export type ListingCatalogLoad = {
   items: Artwork[]
-  /** True when the gateway/artwork-service could not be reached. */
+  /** True when the gateway/artwork-service could not be reached for this listing. */
   unavailable: boolean
 }
 
@@ -47,7 +47,6 @@ export function invalidateArtworkCatalogs() {
 
 /**
  * Loads a listing catalog with in-flight dedupe.
- * Shop includes sold pieces shown last or grayed in the UI.
  * Failed loads are not cached so Try again can recover after the API comes back.
  * Never rejects — connection failures return `{ items: [], unavailable: true }`.
  */
@@ -57,19 +56,21 @@ export function loadListingCatalog(
 ): Promise<ListingCatalogLoad> {
   if (options?.force) {
     delete listingCatalogPromises[listing]
+    // Keep search cache until a full search reload; clearing only this listing
+    // lets search rebuild from fresh listing data on the next loadSearchCatalog.
     catalogPromise = null
   }
 
   if (!listingCatalogPromises[listing]) {
     listingCatalogPromises[listing] = fetchAllByListing(listing).then(
       (result) => {
+        // Never permanently cache a hard miss — services may still be starting.
         if (result.unavailable) {
           delete listingCatalogPromises[listing]
         }
         return result
       },
       () => {
-        // Absolute last resort — still never reject to callers.
         delete listingCatalogPromises[listing]
         return { items: [] as Artwork[], unavailable: true }
       },
@@ -87,24 +88,37 @@ export async function loadListingCatalogItems(
   return result.items
 }
 
-// Merge portfolio and shop into one list keyed by id for header search.
-// Never rejects — returns [] while services are still starting.
-export function loadSearchCatalog(): Promise<Artwork[]> {
+async function buildSearchCatalog(): Promise<Artwork[]> {
+  const [portfolio, shop] = await Promise.all([
+    loadListingCatalog('portfolio'),
+    loadListingCatalog('shop'),
+  ])
+
+  const byId = new Map<string, Artwork>()
+  for (const artwork of [...portfolio.items, ...shop.items]) {
+    byId.set(artwork.id, artwork)
+  }
+  return Array.from(byId.values())
+}
+
+/**
+ * Merge portfolio and shop into one list for header search.
+ * Never rejects. Empty or incomplete results are not cached so the next call retries
+ * (covers service startup races and login/logout remounts).
+ */
+export function loadSearchCatalog(options?: { force?: boolean }): Promise<Artwork[]> {
+  if (options?.force) {
+    catalogPromise = null
+  }
+
   if (!catalogPromise) {
-    catalogPromise = Promise.all([
-      loadListingCatalog('portfolio'),
-      loadListingCatalog('shop'),
-    ])
-      .then(([portfolio, shop]) => {
-        if (portfolio.unavailable && shop.unavailable) {
+    catalogPromise = buildSearchCatalog()
+      .then((items) => {
+        // Empty means services were likely down or still booting — do not pin that forever.
+        if (items.length === 0) {
           catalogPromise = null
-          return [] as Artwork[]
         }
-        const byId = new Map<string, Artwork>()
-        for (const artwork of [...portfolio.items, ...shop.items]) {
-          byId.set(artwork.id, artwork)
-        }
-        return Array.from(byId.values())
+        return items
       })
       .catch(() => {
         catalogPromise = null

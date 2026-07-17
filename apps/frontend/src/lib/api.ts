@@ -230,6 +230,52 @@ export async function login(
   return json
 }
 
+export type RegisterCustomerPayload = {
+  firstName: string
+  lastName: string
+  email: string
+  password: string
+}
+
+export type RegisterCustomerResponse = {
+  email: string
+  firstName: string
+}
+
+/** Public customer signup only — never creates admin accounts. */
+export async function registerCustomer(
+  payload: RegisterCustomerPayload,
+): Promise<ApiResponse<RegisterCustomerResponse>> {
+  const res = await apiFetch(`${BASE}/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      firstName: payload.firstName.trim(),
+      lastName: payload.lastName.trim(),
+      email: payload.email.trim().toLowerCase(),
+      password: payload.password,
+    }),
+    credentials: 'omit',
+    mode: 'cors',
+  })
+
+  const json = await readJson<ApiResponse<RegisterCustomerResponse>>(res)
+
+  if (res.status === 409) {
+    throw new Error(json?.message?.trim() || 'Email already registered')
+  }
+  if (res.status === 400 || res.status === 422) {
+    throw new Error(json?.message?.trim() || 'Please check your details and try again.')
+  }
+  if (!res.ok) {
+    throw new Error(json?.message?.trim() || 'Could not create your account. Try again in a moment.')
+  }
+  if (!json?.data) {
+    throw new Error('Could not create your account. Try again in a moment.')
+  }
+  return json
+}
+
 export async function getCommissions(
   token: string
 ): Promise<ApiResponse<Commission[]>> {

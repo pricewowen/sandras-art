@@ -38,21 +38,29 @@ public class AuthController {
         this.customerRepository = customerRepository;
     }
 
-    // Registers a new customer account; returns 409 if email already exists
+    // Registers a new customer account only (not admin). Returns 409 if email is taken.
     @PostMapping("/register")
     public ResponseEntity<ApiResponse<Map<String, Object>>> register(
             @Valid @RequestBody RegisterRequest req) {
 
-        if (customerRepository.existsByEmail(req.getEmail())) {
+        String email = normalizeEmail(req.getEmail());
+        if (email == null) {
+            return ResponseEntity.badRequest()
+                    .body(ApiResponse.error("Email is required"));
+        }
+
+        // Public signup never creates admin accounts; block emails already used by staff.
+        if (adminRepository.existsByEmail(email) || customerRepository.existsByEmail(email)) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(ApiResponse.error("Email already registered"));
         }
 
         Customer customer = new Customer();
-        customer.setFirstName(req.getFirstName());
-        customer.setLastName(req.getLastName());
-        customer.setEmail(req.getEmail());
+        customer.setFirstName(req.getFirstName().trim());
+        customer.setLastName(req.getLastName().trim());
+        customer.setEmail(email);
         customer.setPasswordHash(passwordEncoder.encode(req.getPassword()));
+        customer.setEnabled(true);
         customerRepository.save(customer);
 
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -67,8 +75,14 @@ public class AuthController {
     public ResponseEntity<ApiResponse<Map<String, Object>>> login(
             @Valid @RequestBody LoginRequest req) {
 
+        String email = normalizeEmail(req.getEmail());
+        if (email == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(ApiResponse.error("Invalid email or password"));
+        }
+
         // Check admin table first
-        Optional<Admin> adminOpt = adminRepository.findByEmail(req.getEmail());
+        Optional<Admin> adminOpt = adminRepository.findByEmail(email);
         if (adminOpt.isPresent()) {
             Admin admin = adminOpt.get();
             if (!admin.isEnabled()) {
@@ -87,7 +101,7 @@ public class AuthController {
         }
 
         // Check customer table
-        Optional<Customer> customerOpt = customerRepository.findByEmail(req.getEmail());
+        Optional<Customer> customerOpt = customerRepository.findByEmail(email);
         if (customerOpt.isPresent()) {
             Customer customer = customerOpt.get();
             if (!customer.isEnabled()) {
@@ -107,5 +121,11 @@ public class AuthController {
 
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(ApiResponse.error("Invalid email or password"));
+    }
+
+    private static String normalizeEmail(String email) {
+        if (email == null) return null;
+        String trimmed = email.trim().toLowerCase();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 }
