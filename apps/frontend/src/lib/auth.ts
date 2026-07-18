@@ -53,6 +53,10 @@ export function isAdminRole(role: UserRole | null): boolean {
   return role === 'ADMIN' || role === 'SUPER_ADMIN'
 }
 
+export function isSuperAdminRole(role: UserRole | null): boolean {
+  return role === 'SUPER_ADMIN'
+}
+
 export function getPostLoginPath(role: UserRole | null): string {
   if (role === 'CUSTOMER') return CUSTOMER_POST_LOGIN_PATH
   if (isAdminRole(role)) return ADMIN_POST_LOGIN_PATH
