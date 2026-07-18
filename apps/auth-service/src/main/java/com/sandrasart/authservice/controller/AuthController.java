@@ -5,6 +5,7 @@ import com.sandrasart.authservice.dto.LoginRequest;
 import com.sandrasart.authservice.dto.RegisterRequest;
 import com.sandrasart.authservice.entity.Admin;
 import com.sandrasart.authservice.entity.Customer;
+import com.sandrasart.authservice.notification.EmailNotificationService;
 import com.sandrasart.authservice.repository.AdminRepository;
 import com.sandrasart.authservice.repository.CustomerRepository;
 import com.sandrasart.security.JwtTokenService;
@@ -26,16 +27,19 @@ public class AuthController {
     private final PasswordEncoder passwordEncoder;
     private final AdminRepository adminRepository;
     private final CustomerRepository customerRepository;
+    private final EmailNotificationService emailNotificationService;
 
-    // Injects JWT token service, password encoder, admin repository, and customer repository
+    // Injects JWT token service, password encoder, repositories, and email service
     public AuthController(JwtTokenService jwtTokenService,
                           PasswordEncoder passwordEncoder,
                           AdminRepository adminRepository,
-                          CustomerRepository customerRepository) {
+                          CustomerRepository customerRepository,
+                          EmailNotificationService emailNotificationService) {
         this.jwtTokenService = jwtTokenService;
         this.passwordEncoder = passwordEncoder;
         this.adminRepository = adminRepository;
         this.customerRepository = customerRepository;
+        this.emailNotificationService = emailNotificationService;
     }
 
     // Registers a new customer account; returns 409 if email already exists
@@ -54,6 +58,9 @@ public class AuthController {
         customer.setEmail(req.getEmail());
         customer.setPasswordHash(passwordEncoder.encode(req.getPassword()));
         customerRepository.save(customer);
+
+        // Send welcome email to newly registered customer
+        emailNotificationService.sendWelcomeEmail(customer.getEmail(), customer.getFirstName());
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok(
