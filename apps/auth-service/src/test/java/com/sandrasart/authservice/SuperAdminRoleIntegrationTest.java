@@ -21,6 +21,8 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 
 /**
  * SUPER_ADMIN role gates on /admin/users — slice test (no DB / Docker).
@@ -100,4 +102,50 @@ class SuperAdminRoleIntegrationTest {
         mockMvc.perform(get("/admin/users"))
                 .andExpect(status().isUnauthorized());
     }
+
+
+    @Test
+    void superAdminCanDisableUser() throws Exception {
+        Admin updated = new Admin();
+        updated.setEmail("target@sandrasart.ca");
+        updated.setRole("ADMIN");
+        updated.setEnabled(false);
+        when(adminService.update(eq(1L), any())).thenReturn(updated);
+
+        mockMvc.perform(patch("/admin/users/{id}", 1L)
+                        .with(user("dev@sandrasart.ca").roles("SUPER_ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "enabled": false
+                                }
+                                """))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void adminCannotDisableUser() throws Exception {
+        mockMvc.perform(patch("/admin/users/{id}", 1L)
+                        .with(user("admin@sandrasart.ca").roles("ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "enabled": false
+                                }
+                                """))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void noTokenCannotDisableUser() throws Exception {
+        mockMvc.perform(patch("/admin/users/{id}", 1L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "enabled": false
+                                }
+                                """))
+                .andExpect(status().isUnauthorized());
+    }
+
 }
