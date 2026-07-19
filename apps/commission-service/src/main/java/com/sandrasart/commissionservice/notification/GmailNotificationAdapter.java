@@ -64,7 +64,8 @@ public class GmailNotificationAdapter implements NotificationPort {
         }
     }
 
-    // Sends status update email to customer when commission is Accepted or Expired
+    // Sends status update email to customer when commission status changes to Accepted or Closed
+    @Override
     public void notifyCustomerStatusUpdate(Commission commission) {
         try {
             MimeMessage message = mailSender.createMimeMessage();
@@ -84,7 +85,7 @@ public class GmailNotificationAdapter implements NotificationPort {
     private String getStatusSubject(String status) {
         return switch (status) {
             case "Accepted" -> "Great news — your commission has been accepted! — Sandra's Art";
-            case "Expired" -> "Update on your commission request — Sandra's Art";
+            case "Closed" -> "Update on your commission request — Sandra's Art";
             default -> "Update on your commission — Sandra's Art";
         };
     }
@@ -140,7 +141,7 @@ public class GmailNotificationAdapter implements NotificationPort {
     private String buildCustomerStatusHtml(Commission commission) {
         String statusMessage = switch (commission.getStatus()) {
             case "Accepted" -> "Sandra has reviewed your commission and is excited to work with you! She will be in touch shortly to discuss the next steps and payment details.";
-            case "Expired" -> "Thank you for your interest in a custom piece. Unfortunately, Sandra is unable to take on this commission at this time. We encourage you to reach out again in the future.";
+            case "Closed" -> "Thank you for your interest in a custom piece. Unfortunately, Sandra is unable to take on this commission at this time. We encourage you to reach out again in the future.";
             default -> "There has been an update to your commission request.";
         };
         return """

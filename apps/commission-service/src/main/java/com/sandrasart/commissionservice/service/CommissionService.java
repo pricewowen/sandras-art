@@ -117,7 +117,9 @@ public class CommissionService {
                     "Invalid action. Use Accept or Reject");
         }
         c.setDateUpdated(LocalDateTime.now());
-        return withImages(commissionRepository.save(c));
+        Commission saved = commissionRepository.save(c);
+        notificationPort.notifyCustomerStatusUpdate(saved);
+        return withImages(saved);
     }
 
     /**
