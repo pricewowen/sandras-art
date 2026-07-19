@@ -3,9 +3,9 @@
 **Project:** Capstone Project - Sandra's Art (PROJ-3)  
 **Epic:** Discovery, Architecture & API Planning  
 **Author:** Shiyun Li  
-**Version:** 1.8.0  
-**Stack:** Spring Boot 3.5 · Java 21 · PostgreSQL · Flyway · Azure Blob Storage  
-**Last updated:** 2026-07-14  
+**Version:** 1.9.0  
+**Stack:** Spring Boot 3.5 · Java 21 · PostgreSQL · Flyway · Azure Blob Storage · Gmail SMTP  
+**Last updated:** 2026-07-18  
 **Postman Collection:** [`docs/postman/Sandras-Art-MVP.postman_collection.json`](../postman/Sandras-Art-MVP.postman_collection.json)
 
 ---
@@ -15,9 +15,7 @@
 > | Pending Item | Owner | Affected Endpoints |
 > |---|---|---|
 > | Helcim checkout implementation (S4) | Shiyun | `POST /artworks/:id/checkout`, `POST /commissions/:id/payment` — PROJ-261 |
-> | SendGrid email delivery | Nikitha | Commission reply notifications |
-> | Customer reviews API (S4) | Shiyun | `POST /reviews`, `GET /reviews` — PROJ-265 |
-> | AI review moderation (S4) | Anagha | Moderation hook on POST /reviews — PROJ-266 |
+> | Admin AI assistance (S4) | Anagha | `POST /admin/ai/**` — PROJ-266 |
 
 ---
 
@@ -50,11 +48,29 @@ JWT confirmed (ADR-001). Protected routes require:
 Authorization: Bearer <JWT_TOKEN>
 ```
 
-- **Issuance:** `auth-service` signs tokens via `libs/common-security` on `POST /auth/login` or `POST /auth/register` (shared UI at frontend `/sign-in`; role claim in JWT).
+- **Issuance:** `auth-service` signs tokens via `libs/common-security` on `POST /auth/login` or `POST /auth/register`.
 - **Validation:** API gateway rejects invalid or missing tokens on protected routes; `artwork-service` and `commission-service` also validate via the shared library on admin endpoints.
 - **Roles:** `ADMIN`, `SUPER_ADMIN`, `CUSTOMER` — included as `role` claim in JWT payload.
+- **Role enforcement:** artwork-service and commission-service write routes require `ADMIN` or `SUPER_ADMIN` role (PROJ-227/229 ✅).
 
 Token expiry: 24 hours. Secrets stored in Azure Key Vault.
+
+---
+
+## Email Notifications
+
+Gmail SMTP (`noreply.sandrasart@gmail.com`) configured in auth-service and commission-service.
+
+| Event | Recipient | Template |
+|---|---|---|
+| Customer registration | Customer | Welcome email with site URL |
+| Commission submitted | Sandra (admin) | New commission details |
+| Admin reply sent | Customer | Reply content with reference # |
+| Commission Accepted | Customer | Acceptance notification |
+| Commission Closed | Customer | Decline notification |
+| Forgot password | Customer | Reset link (expires 1 hour) |
+
+Feature flag: `app.email.enabled=true` (auth-service), `notification.mode=gmail` (commission-service).
 
 ---
 
@@ -68,9 +84,9 @@ All admin/protected endpoints return errors in the standard `ApiResponse` shape:
 
 | Status | When | Example message |
 |---|---|---|
-| 400 | Validation failure (missing/invalid required field) | `"Password must be at least 8 characters"` |
+| 400 | Validation failure | `"Password must be at least 8 characters"` |
 | 401 | Missing or invalid JWT | `"Unauthorized"` |
-| 403 | Insufficient role | `"Forbidden — insufficient role"` |
+| 403 | Insufficient role | `"Forbidden — ADMIN role required"` |
 | 404 | Resource not found | `"Artwork not found"` |
 | 409 | Duplicate resource | `"Email already registered"` |
 
@@ -82,9 +98,10 @@ All admin/protected endpoints return errors in the standard `ApiResponse` shape:
 
 | Method | Endpoint | Access | Description | Status |
 |---|---|---|---|---|
-| POST | `/auth/login` | Public | Shared login for admin and customer — returns JWT with `role` claim | Implemented |
-| POST | `/auth/register` | Public | Customer self-registration — returns 409 on duplicate email | Implemented |
-| POST | `/auth/logout` | Protected | Logout, invalidates token | Deferred |
+| POST | `/auth/login` | Public | Shared login for admin and customer — returns JWT with `role` claim | ✅ |
+| POST | `/auth/register` | Public | Customer self-registration — returns 409 on duplicate email | ✅ |
+| POST | `/auth/forgot-password` | Public | Send password reset email — always returns 200 to prevent enumeration | ✅ |
+| POST | `/auth/reset-password` | Public | Reset password using token from email — token expires in 1 hour | ✅ |
 
 **POST `/auth/login` — Request Body**
 
@@ -124,6 +141,23 @@ All admin/protected endpoints return errors in the standard `ApiResponse` shape:
 }
 ```
 
+**POST `/auth/forgot-password` — Request Body**
+
+```json
+{
+  "email": "jane@example.com"
+}
+```
+
+**POST `/auth/reset-password` — Request Body**
+
+```json
+{
+  "token": "<token-from-email>",
+  "newPassword": "newpassword123"
+}
+```
+
 ---
 
 ### 2. Admin — User Management
@@ -132,24 +166,42 @@ All endpoints require `SUPER_ADMIN` JWT.
 
 | Method | Endpoint | Access | Description | Status |
 |---|---|---|---|---|
-| GET | `/admin/users` | SUPER_ADMIN | List all admin accounts | Implemented |
-| POST | `/admin/users` | SUPER_ADMIN | Create new admin or super admin account | Implemented |
-| PATCH | `/admin/users/:id` | SUPER_ADMIN | Disable account or reset password | Implemented |
-| DELETE | `/admin/users/:id` | SUPER_ADMIN | Permanently delete admin account | Implemented |
-| GET | `/admin/customers` | SUPER_ADMIN | List all customer accounts | Implemented |
-| DELETE | `/admin/customers/:id` | SUPER_ADMIN | Permanently delete customer account | Implemented |
+| GET | `/admin/users` | SUPER_ADMIN | List all admin accounts (includes disabled) | ✅ |
+| POST | `/admin/users` | SUPER_ADMIN | Create new admin or super admin account | ✅ |
+| PATCH | `/admin/users/:id` | SUPER_ADMIN | Disable account or reset password | ✅ |
+| DELETE | `/admin/users/:id` | SUPER_ADMIN | Soft delete — sets `enabled: false`, account preserved in DB | ✅ |
+| GET | `/admin/customers` | SUPER_ADMIN | List all customer accounts (includes disabled) | ✅ |
+| DELETE | `/admin/customers/:id` | SUPER_ADMIN | Soft delete — sets `enabled: false`, account preserved in DB | ✅ |
+
+> **Soft delete:** DELETE endpoints set `enabled: false` rather than removing the record. Disabled accounts cannot log in. Data is preserved for audit purposes.
 
 ---
 
-### 3. Artworks
+### 3. Admin — AI Assistance (Sprint 4)
+
+All endpoints require `ADMIN` or `SUPER_ADMIN` JWT.
 
 | Method | Endpoint | Access | Description | Status |
 |---|---|---|---|---|
-| GET | `/artworks` | Public | Get artwork list with category filter and pagination | Implemented |
-| GET | `/artworks/:id` | Public | Get single artwork with images | Implemented |
-| POST | `/artworks` | ADMIN JWT (multipart) | Create new artwork + upload images to Azure Blob | Implemented |
-| PUT | `/artworks/:id` | ADMIN JWT (multipart) | Update artwork metadata; optional new image | Implemented |
-| DELETE | `/artworks/:id` | ADMIN JWT | Delete artwork, its DB rows, and Blob images | Implemented |
+| POST | `/admin/ai/categorize` | ADMIN | Suggest artwork category and style tags | Planned S4 |
+| POST | `/admin/ai/describe` | ADMIN | Generate draft artwork description and tags | Planned S4 |
+| POST | `/admin/ai/commission-check/:id` | ADMIN | Detect missing commission details | Planned S4 |
+| GET | `/admin/ai/commission-summary/:id` | ADMIN | Summarize commission request | Planned S4 |
+| POST | `/admin/ai/moderate` | ADMIN | Check content for offensive or spam content | Planned S4 |
+
+> AI powered by OpenRouter API. All responses are drafts for admin review. Feature-flagged via `ai.admin-assistance.enabled`.
+
+---
+
+### 4. Artworks
+
+| Method | Endpoint | Access | Description | Status |
+|---|---|---|---|---|
+| GET | `/artworks` | Public | Get artwork list with category filter and pagination | ✅ |
+| GET | `/artworks/:id` | Public | Get single artwork with images | ✅ |
+| POST | `/artworks` | ADMIN JWT | Create new artwork + upload images to Azure Blob | ✅ |
+| PUT | `/artworks/:id` | ADMIN JWT | Update artwork metadata; optional new image | ✅ |
+| DELETE | `/artworks/:id` | ADMIN JWT | Delete artwork, its DB rows, and Blob images | ✅ |
 | POST | `/artworks/:id/checkout` | Public | Initiate Helcim checkout for shop purchase | Planned S4 |
 
 **GET `/artworks` — Query Parameters**
@@ -165,91 +217,38 @@ All endpoints require `SUPER_ADMIN` JWT.
 
 ---
 
-### 4. Artwork Images
-
-Images are not a separate resource — handled inline with artwork endpoints.
-
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/artworks` | Accepts image files alongside metadata, uploads to Azure Blob |
-| PUT | `/artworks/:id` | Optional new image replaces all existing images |
-| DELETE | `/artworks/:id` | Cascades to delete all associated image rows and Blob objects |
-
----
-
 ### 5. Commissions
 
 | Method | Endpoint | Access | Description | Status |
 |---|---|---|---|---|
-| POST | `/commissions` | Public | Submit a commission request | Implemented |
-| POST | `/commissions/:id/images` | Public (New + 15 min window) | Upload reference photos (multipart, no watermark) | Implemented |
-| GET | `/commissions` | ADMIN JWT | Get all commission requests with pagination and status filter | Implemented |
-| GET | `/commissions/:id` | ADMIN JWT | Get single commission detail; transitions New → In Progress | Implemented |
-| POST | `/commissions/:id/reply` | ADMIN JWT | Persist admin reply and notify customer | Implemented |
-| PATCH | `/commissions/:id/status` | ADMIN JWT | Accept → `Accepted` or Reject → `Closed` | Implemented |
+| POST | `/commissions` | Public | Submit a commission request — sends email to Sandra | ✅ |
+| GET | `/commissions` | ADMIN JWT | Get all commission requests with pagination and status filter | ✅ |
+| GET | `/commissions/my` | CUSTOMER JWT | Get all commissions submitted by the authenticated customer | ✅ |
+| GET | `/commissions/:id` | ADMIN JWT | Get single commission detail; transitions New → In review | ✅ |
+| POST | `/commissions/:id/reply` | ADMIN JWT | Persist admin reply and notify customer via email | ✅ |
+| PATCH | `/commissions/:id/status` | ADMIN JWT | Accept → `Accepted` or Reject → `Closed`; sends status email to customer | ✅ |
 | POST | `/commissions/:id/payment` | Public | Initiate Helcim deposit after admin accepts | Planned S4 |
 
 **GET `/commissions` — Query Parameters**
 
 | Param | Description |
 |---|---|
-| `status` | Filter by status: `New`, `In Progress`, `Accepted`, `Closed` |
+| `status` | Filter by status: `New`, `In review`, `Accepted`, `Closed` |
 | `page` | Page number (default 0) |
 | `size` | Items per page (default 20) |
 
----
-
-### 6. Reviews (Sprint 4)
-
-| Method | Endpoint | Access | Description | Status |
-|---|---|---|---|---|
-| POST | `/reviews` | CUSTOMER JWT | Submit a review for a commission or shop artwork | Planned S4 |
-| GET | `/reviews` | Public | List published reviews with First L. display name | Planned S4 |
-
-**POST `/reviews` — Request Body**
-
-```json
-{
-  "rating": 5,
-  "reviewText": "Beautiful piece, exactly what I wanted.",
-  "commissionId": 3
-}
-```
-
-- One review per customer per commission or artwork enforced (returns 409 on duplicate)
-- Review status: `pending` → AI moderation → `published` or `rejected`
-- Only `published` rows returned on GET
-
-**GET `/reviews` — Response format**
-
-```json
-{
-  "success": true,
-  "data": [
-    {
-      "reviewerDisplayName": "Jane S.",
-      "rating": 5,
-      "reviewText": "Beautiful piece.",
-      "reviewType": "COMMISSION",
-      "createdAt": "2026-07-20T10:00:00"
-    }
-  ]
-}
-```
+**GET `/commissions/my` — Notes**
+- Requires CUSTOMER JWT
+- Returns commissions matched by the authenticated customer's email
+- Sorted newest first
 
 ---
 
-### 7. Health
+### 6. Health
 
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
 | GET | `/health` | Public | Service health check |
-
-**GET `/health` — Response Example**
-
-```json
-{"success":true,"data":{"service":"artwork-service","status":"UP"},"message":null}
-```
 
 ---
 
@@ -265,12 +264,52 @@ Images are not a separate resource — handled inline with artwork endpoints.
 | JWT token expiry | 24 hours |
 | Secrets management | Azure Key Vault |
 | Region | Canada Central (PIPEDA compliant) |
+| Email | Gmail SMTP via `noreply.sandrasart@gmail.com` |
+| Payment | Helcim (pending merchant account setup) |
 
 ---
 
 ## PostgreSQL Schema (database-per-service)
 
-Physical columns use **`snake_case`** in each service's Flyway scripts. JSON API responses use **`camelCase`** — see [mvp-database-schema-v0.1.md](../database/mvp-database-schema-v0.1.md).
+### `auth_db` (auth-service)
+
+**`admin` table**
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | BIGSERIAL PK | Auto increment |
+| `admin_username` | VARCHAR(100) | Not null, unique |
+| `admin_email` | VARCHAR(254) | Not null, unique |
+| `admin_password_hash` | VARCHAR(255) | Not null |
+| `admin_phone` | VARCHAR(20) | Not null |
+| `role` | VARCHAR(20) | `ADMIN` or `SUPER_ADMIN` — default `ADMIN` |
+| `enabled` | BOOLEAN | Default true — soft delete sets to false |
+| `created_at` | TIMESTAMP | Default now() |
+| `updated_at` | TIMESTAMP | Default now() |
+
+**`customer` table**
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | BIGSERIAL PK | Auto increment |
+| `first_name` | VARCHAR(100) | Not null |
+| `last_name` | VARCHAR(100) | Not null |
+| `email` | VARCHAR(254) | Not null, unique |
+| `password_hash` | VARCHAR(255) | Not null |
+| `enabled` | BOOLEAN | Default true — soft delete sets to false |
+| `created_at` | TIMESTAMP | Default now() |
+| `updated_at` | TIMESTAMP | Default now() |
+
+**`password_reset_tokens` table**
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | BIGSERIAL PK | Auto increment |
+| `customer_id` | BIGINT FK | References customer(id) ON DELETE CASCADE |
+| `token` | VARCHAR(255) | Unique UUID |
+| `expires_at` | TIMESTAMP | 1 hour from creation |
+| `used` | BOOLEAN | Default false — true after reset |
+| `created_at` | TIMESTAMP | Default now() |
 
 ### `artwork_db` (artwork-service)
 
@@ -285,7 +324,7 @@ Physical columns use **`snake_case`** in each service's Flyway scripts. JSON API
 | `price` | NUMERIC(10,2) | Not null |
 | `category` | VARCHAR(100) | Optional |
 | `medium` | VARCHAR(100) | Not null |
-| `listing_type` | VARCHAR(20) | Default `portfolio` — `portfolio` or `shop` |
+| `listing_type` | VARCHAR(20) | Default `portfolio` |
 | `shop_status` | VARCHAR(20) | Optional — `available` or `sold` |
 | `style` | VARCHAR(100) | Optional |
 | `status` | VARCHAR(50) | Default `Available` |
@@ -313,7 +352,7 @@ Physical columns use **`snake_case`** in each service's Flyway scripts. JSON API
 | `email` | VARCHAR(254) | Not null |
 | `phone` | VARCHAR(20) | Not null |
 | `city` | VARCHAR(100) | Not null |
-| `province` | VARCHAR(100) | Optional — province / territory |
+| `province` | VARCHAR(50) | Not null |
 | `piece_type` | VARCHAR(100) | Not null |
 | `dimensions` | VARCHAR(100) | Optional |
 | `color_preferences` | TEXT | Optional |
@@ -321,39 +360,10 @@ Physical columns use **`snake_case`** in each service's Flyway scripts. JSON API
 | `timeline` | VARCHAR(100) | Not null |
 | `budget_range` | VARCHAR(50) | Optional |
 | `description` | TEXT | Not null |
-| `status` | VARCHAR(20) | Default `New` — allowed: `New`, `In Progress`, `Accepted`, `Closed` |
-| `admin_reply` | TEXT | Optional — admin response text |
+| `status` | VARCHAR(20) | Default `New` — `New`, `In review`, `Accepted`, `Closed` |
+| `admin_reply` | TEXT | Optional |
 | `date_created` | TIMESTAMP | Not null |
 | `date_updated` | TIMESTAMP | Not null |
-
-### `auth_db` (auth-service)
-
-**`admin` table**
-
-| Column | Type | Notes |
-|---|---|---|
-| `id` | BIGSERIAL PK | Auto increment |
-| `admin_username` | VARCHAR(100) | Not null, unique |
-| `admin_email` | VARCHAR(254) | Not null, unique |
-| `admin_password_hash` | VARCHAR(255) | Not null |
-| `admin_phone` | VARCHAR(20) | Not null |
-| `role` | VARCHAR(20) | `ADMIN` or `SUPER_ADMIN` — default `ADMIN` |
-| `enabled` | BOOLEAN | Default true |
-| `created_at` | TIMESTAMP | Default now() |
-| `updated_at` | TIMESTAMP | Default now() |
-
-**`customer` table**
-
-| Column | Type | Notes |
-|---|---|---|
-| `id` | BIGSERIAL PK | Auto increment |
-| `first_name` | VARCHAR(100) | Not null |
-| `last_name` | VARCHAR(100) | Not null |
-| `email` | VARCHAR(254) | Not null, unique |
-| `password_hash` | VARCHAR(255) | Not null |
-| `enabled` | BOOLEAN | Default true |
-| `created_at` | TIMESTAMP | Default now() |
-| `updated_at` | TIMESTAMP | Default now() |
 
 ---
 
@@ -367,4 +377,14 @@ See `docs/architecture/adr-auth.md` for full decision record.
 
 ---
 
-*Document version: 1.8.0 · Last updated: 2026-07-14 · Author: Shiyun Li*
+## Payment ADR — Decision: Helcim
+
+**Confirmed by Owen · 2026-07-14**
+
+Helcim selected as payment provider. Canadian company, PIPEDA-compliant, native fee pass-through support. Adapter pattern: `LoggingPaymentAdapter` (stub now) → `HelcimPaymentAdapter` (Sprint 4).
+
+See `docs/architecture/adr-payment.md` for full decision record.
+
+---
+
+*Document version: 1.9.0 · Last updated: 2026-07-18 · Author: Shiyun Li*
