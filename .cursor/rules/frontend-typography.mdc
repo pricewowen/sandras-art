@@ -1,0 +1,25 @@
+---
+description: Frontend typography and CSS unit conventions
+globs: apps/frontend/**/*.{css,tsx,ts}
+alwaysApply: false
+---
+
+# Frontend typography & CSS
+
+- Prefer **`px`** for font sizes, spacing, and radii. Do not add new `rem`/`em` sizes. `globals.css` and Tailwind spacing/fontSize use **px**.
+- **Maximum two font faces** site-wide:
+  - **Lora** — display / headings (`--font-display`, `font-display`)
+  - **Source Sans 3** — UI / body (`--font-ui`)
+  - Do not import a third font (no Inter, Roboto, Arial, etc.)
+- At most **5** font sizes, each divisible by **8**:
+
+| Token | Size | Use |
+|-------|------|-----|
+| `--font-size-sm` | 16px | Body, nav, buttons, labels, meta |
+| `--font-size-md` | 24px | Lead copy, prices, card titles |
+| `--font-size-lg` | 32px | Mobile section / mid display |
+| `--font-size-xl` | 40px | Desktop section headings |
+| `--font-size-2xl` | 48px | Hero titles |
+
+- Reuse existing color tokens; no near-duplicate greys.
+- Full notes: `agents/onboarding.md`, `agents/best-practices.md`, root `AGENTS.md`.

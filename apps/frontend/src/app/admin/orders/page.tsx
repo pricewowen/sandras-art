@@ -1,0 +1,105 @@
+'use client'
+
+import Link from 'next/link'
+import { useCallback } from 'react'
+
+import AdminDeskFiltersSidebar from '@/components/admin/AdminDeskFiltersSidebar'
+import AdminDeskListPage from '@/components/admin/AdminDeskListPage'
+import AdminRowOpenArrow from '@/components/admin/AdminRowOpenArrow'
+import { OrderStatusBadge } from '@/components/admin/AdminStatusBadge'
+import {
+  collectOrderPriceBounds,
+  emptyOrderDeskFilters,
+  matchesOrderDeskFilters,
+  orderDeskFiltersActive,
+  sortDeskItems,
+  type OrderDeskFilters,
+} from '@/lib/adminDeskFilters'
+import { getOrders } from '@/lib/api'
+import { formatPrice } from '@/lib/formatPrice'
+import { orderStatusLabel } from '@/lib/orderStatus'
+import type { ShopOrder } from '@/types'
+
+export default function AdminOrdersPage() {
+  // Tokened list response becomes the desk's source rows.
+  const load = useCallback(async (token: string) => {
+    const response = await getOrders(token)
+    if (response.success === false) {
+      throw new Error('Failed to fetch orders')
+    }
+    return response.data ?? []
+  }, [])
+
+  // Price bounds come from the list so the sidebar slider matches real totals.
+  const filterAndSort = useCallback((items: ShopOrder[], filters: OrderDeskFilters) => {
+    const priceBounds = collectOrderPriceBounds(items)
+    const matched = items.filter((item) =>
+      matchesOrderDeskFilters(item, filters, priceBounds),
+    )
+    return sortDeskItems(matched, filters.sort)
+  }, [])
+
+  return (
+    <AdminDeskListPage
+      title="Orders"
+      lede="Pack and ship shop purchases. Mark orders complete when done."
+      emptyMessage="No shop orders yet."
+      noMatchMessage="No orders match these filters."
+      loadErrorMessage="Your shop orders did not load. Try again."
+      load={load}
+      emptyFilters={emptyOrderDeskFilters}
+      filtersActive={orderDeskFiltersActive}
+      filterAndSort={filterAndSort}
+      renderFilters={({ filters, resultCount, dateBounds, onChange, onClear, items }) => {
+        const priceBounds = collectOrderPriceBounds(items)
+        return (
+          <AdminDeskFiltersSidebar
+            mode="orders"
+            filters={filters}
+            resultCount={resultCount}
+            dateBounds={dateBounds}
+            priceBounds={priceBounds}
+            onChange={onChange}
+            onClear={onClear}
+          />
+        )
+      }}
+      renderRow={(order) => {
+        const name = `${order.firstName} ${order.lastName}`.trim() || 'Customer'
+        const secondary = [name, order.artworkTitle, order.city]
+          .map((value) => value?.trim())
+          .filter((value): value is string => Boolean(value))
+          .join(' · ')
+        const price = formatPrice(Number(order.totalAmount))
+
+        return (
+          <li key={order.id}>
+            <Link
+              href={`/admin/orders/${order.id}`}
+              className="admin-desk-row admin-desk-row--plain"
+              aria-label={`View order #${order.id} from ${name}, ${orderStatusLabel(order.status)}`}
+            >
+              <div className="admin-desk-row__meta">
+                <div className="admin-desk-row__primary">
+                  <p className="admin-desk-row__title font-display">
+                    Order #{order.id}
+                  </p>
+                  {secondary ? (
+                    <p className="admin-desk-row__detail">{secondary}</p>
+                  ) : null}
+                </div>
+                <p className="admin-desk-row__detail admin-desk-row__aside admin-desk-row__price">
+                  {price || ''}
+                </p>
+              </div>
+              <div className="admin-desk-row__actions">
+                <OrderStatusBadge status={order.status} />
+                <AdminRowOpenArrow />
+              </div>
+            </Link>
+          </li>
+        )
+      }}
+    />
+  )
+}

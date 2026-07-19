@@ -86,9 +86,9 @@ ORDER BY date_created DESC;
 The commission review process uses four status values:
 
 - New
-- In review
+- In Progress
 - Accepted
-- Expired
+- Closed
 
 Typical workflow:
 
@@ -96,13 +96,13 @@ Typical workflow:
     - Status = **New**
 
 2. Admin opens the request.
-    - Status automatically changes to **In review**
+    - Status automatically changes to **In Progress**
 
 3. Admin reviews the request and may send a reply.
 
 4. Admin either:
     - Accepts the request → **Accepted**
-    - Rejects the request → **Expired**
+    - Rejects the request → **Closed**
 
 ---
 
@@ -117,7 +117,7 @@ POST /commissions/{id}/reply
 When a reply is submitted, the following fields are updated:
 
 - `admin_reply`
-- `status` (set to **In review**)
+- `status` (set to **In Progress**)
 - `date_updated`
 
 This allows the admin inbox to track communication with customers.

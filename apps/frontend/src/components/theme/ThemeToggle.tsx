@@ -76,6 +76,7 @@ export default function ThemeToggle() {
   const toggleTheme = () => {
     const next: ThemePreference = theme === 'dark' ? 'light' : 'dark'
 
+    // Persist the choice then stamp data-theme on <html> for CSS variables.
     try {
       localStorage.setItem(THEME_STORAGE_KEY, next)
     } catch {

@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef } from 'react'
-import ArtworkCard from '@/components/portfolio/ArtworkCard'
+import ArtworkCard from '@/components/artwork/ArtworkCard'
 import ScrollReveal from '@/components/ui/ScrollReveal'
 import type { Artwork } from '@/types/artwork'
 
@@ -39,6 +39,7 @@ export default function ArtworkStrip({
   const scrollEndTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pointerRef = useRef<{ x: number; y: number } | null>(null)
 
+  // Three copies of the same list so scroll can jump between sets without a hard edge.
   const loopedItems = useMemo(
     () =>
       Array.from({ length: LOOP_COPIES }, (_, setIndex) =>
@@ -89,11 +90,7 @@ export default function ArtworkStrip({
     isAdjustingRef.current = false
   }, [])
 
-  /**
-   * Three identical sets: [copy 0][copy 1][copy 2]
-   * We start in copy 1. Only jump when entering copy 0 or copy 2 — not when
-   * still within copy 1 (scrollLeft between ~0.5× and ~2.5× setWidth).
-   */
+  // Start in the middle copy. Jump by one set width when scroll enters the outer copies.
   const normalizeScroll = useCallback(() => {
     const el = scrollerRef.current
     const setWidth = setWidthRef.current
@@ -236,6 +233,7 @@ export default function ArtworkStrip({
   useEffect(() => {
     if (artworks.length === 0) return
 
+    // Auto-advance one card unless the pointer or focus is over the strip.
     const id = window.setInterval(() => {
       if (
         shouldPauseAutoScroll() ||
@@ -257,38 +255,61 @@ export default function ArtworkStrip({
   }
 
   return (
-    <div className="artwork-strip">
+    <div
+      className="artwork-strip"
+      onPointerEnter={pauseAutoScroll}
+      onPointerLeave={(event) => {
+        if (hasLeftContainer(event.currentTarget, event.relatedTarget)) {
+          resumeAutoScroll()
+        }
+      }}
+      onFocusCapture={pauseAutoScroll}
+      onBlurCapture={(event) => {
+        if (hasLeftContainer(event.currentTarget, event.relatedTarget)) {
+          resumeAutoScroll()
+        }
+      }}
+    >
       <ScrollReveal variant="fade-up">
         <div className="artwork-strip__header">
           <h2 className="artwork-strip__title font-display">{title}</h2>
+          <div
+            className="artwork-strip__controls"
+            role="group"
+            aria-label={`${title} carousel controls`}
+          >
+            <button
+              type="button"
+              className="artwork-strip__btn btn-pill btn-pill--secondary"
+              aria-label={`Show previous ${title} item`}
+              onClick={() => handleManualScroll(-1)}
+            >
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+                <path
+                  fill="currentColor"
+                  d="M14.7 5.3a1 1 0 0 1 0 1.4L9.4 12l5.3 5.3a1 1 0 1 1-1.4 1.4l-6-6a1 1 0 0 1 0-1.4l6-6a1 1 0 0 1 1.4 0Z"
+                />
+              </svg>
+            </button>
+            <button
+              type="button"
+              className="artwork-strip__btn btn-pill btn-pill--secondary"
+              aria-label={`Show next ${title} item`}
+              onClick={() => handleManualScroll(1)}
+            >
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+                <path
+                  fill="currentColor"
+                  d="M9.3 5.3a1 1 0 0 1 1.4 0l6 6a1 1 0 0 1 0 1.4l-6 6a1 1 0 1 1-1.4-1.4l5.3-5.3-5.3-5.3a1 1 0 0 1 0-1.4Z"
+                />
+              </svg>
+            </button>
+          </div>
         </div>
       </ScrollReveal>
 
       <ScrollReveal variant="fade-up" delay={120}>
-        <div
-          className="artwork-strip__row"
-          onPointerEnter={pauseAutoScroll}
-          onPointerLeave={(event) => {
-            if (hasLeftContainer(event.currentTarget, event.relatedTarget)) {
-              resumeAutoScroll()
-            }
-          }}
-          onFocusCapture={pauseAutoScroll}
-          onBlurCapture={(event) => {
-            if (hasLeftContainer(event.currentTarget, event.relatedTarget)) {
-              resumeAutoScroll()
-            }
-          }}
-        >
-          <button
-            type="button"
-            className="artwork-strip__btn filter-pill"
-            aria-label={`Show previous ${title} item`}
-            onClick={() => handleManualScroll(-1)}
-          >
-            ←
-          </button>
-
+        <div className="artwork-strip__row">
           <ul
             ref={scrollerRef}
             className="artwork-strip__scroller"
@@ -296,19 +317,10 @@ export default function ArtworkStrip({
           >
             {loopedItems.map(({ artwork, key }) => (
               <li key={key} className="artwork-strip__item">
-                <ArtworkCard artwork={artwork} variant="grid-product" detailPath={detailPath} />
+                <ArtworkCard artwork={artwork} detailPath={detailPath} />
               </li>
             ))}
           </ul>
-
-          <button
-            type="button"
-            className="artwork-strip__btn filter-pill"
-            aria-label={`Show next ${title} item`}
-            onClick={() => handleManualScroll(1)}
-          >
-            →
-          </button>
         </div>
       </ScrollReveal>
     </div>

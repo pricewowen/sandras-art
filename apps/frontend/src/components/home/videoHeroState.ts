@@ -1,5 +1,6 @@
 type PlaybackListener = (paused: boolean) => void
 
+// Module singleton so VideoHeroMedia and VideoHeroPause share one <video> element.
 let heroVideoEl: HTMLVideoElement | null = null
 let heroVideoRevealed = false
 let heroVideoRevealPending = false

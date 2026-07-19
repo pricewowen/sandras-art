@@ -1,4 +1,4 @@
-import Image from 'next/image'
+import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import Link from 'next/link'
 import MediaHoverExplore from '@/components/ui/MediaHoverExplore'
 import type { HomeBand } from '@/components/home/homeBand'
@@ -39,8 +39,8 @@ export default function FeatureRow({
       <div className="feature-row__first-image">
         {imageHref ? (
           <Link href={imageHref} className="block">
-            <div className="media-hover relative aspect-[3/4] w-full">
-              <Image
+            <div className="media-hover relative aspect-square w-full">
+              <ImageWithFallback
                 src={image}
                 alt={imageAlt}
                 fill
@@ -51,8 +51,8 @@ export default function FeatureRow({
             </div>
           </Link>
         ) : (
-          <div className="relative aspect-[3/4] w-full overflow-hidden">
-            <Image
+          <div className="relative aspect-square w-full overflow-hidden">
+            <ImageWithFallback
               src={image}
               alt={imageAlt}
               fill
@@ -66,12 +66,12 @@ export default function FeatureRow({
   )
 
   const textBlock = (
-    <div className="feature-row__text feature-row__text--left text-left">
+    <div className="feature-row__text text-left">
       <p className="subheading">{subheading}</p>
       <TitleTag className="feature-row__title font-display">{title}</TitleTag>
       <div className="rte">{children}</div>
       <div className="feature-row__cta">
-        <Link href={href} className="btn-pill btn-pill--primary">
+        <Link href={href} className="btn-pill btn-pill--primary feature-row__cta-btn">
           {ctaLabel}
         </Link>
       </div>

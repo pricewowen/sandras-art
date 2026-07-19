@@ -1,38 +1,20 @@
-import ArtworkNotFound from '@/components/artwork/ArtworkNotFound'
-import PortfolioDetailView from '@/components/portfolio/PortfolioDetailView'
-import { getArtworkById } from '@/lib/api'
-import { mapArtworkToUi } from '@/lib/mappers/artwork'
+import ArtworkListingDetailPage from '@/components/browse/ArtworkListingDetailPage'
+import { generateArtworkDetailMetadata } from '@/lib/browse/artworkDetailMetadata'
+import type { Metadata } from 'next'
 
-interface ArtworkDetailPageProps {
-  params: { id: string }
+interface PortfolioDetailPageProps {
+  params: Promise<{ id: string }>
 }
 
-export default async function ArtworkDetailPage({ params }: ArtworkDetailPageProps) {
-  let apiArtwork
+export async function generateMetadata({
+  params,
+}: PortfolioDetailPageProps): Promise<Metadata> {
+  const { id } = await params
+  return generateArtworkDetailMetadata(id, 'Portfolio piece')
+}
 
-  try {
-    apiArtwork = await getArtworkById(params.id)
-  } catch {
-    return (
-      <ArtworkNotFound
-        title="Couldn't load artwork"
-        message="Check that the API is running, then try again from the portfolio."
-        backHref="/portfolio"
-        backLabel="Back to Portfolio"
-      />
-    )
-  }
-
-  if (!apiArtwork || apiArtwork.listingType !== 'portfolio') {
-    return (
-      <ArtworkNotFound
-        title="Artwork not found"
-        message="This piece may have been removed or the link is incorrect."
-        backHref="/portfolio"
-        backLabel="Back to Portfolio"
-      />
-    )
-  }
-
-  return <PortfolioDetailView artwork={mapArtworkToUi(apiArtwork)} />
+export default async function PortfolioDetailPage({ params }: PortfolioDetailPageProps) {
+  const { id } = await params
+  // /portfolio/[id] → shared detail loader with listing="portfolio".
+  return <ArtworkListingDetailPage id={id} listing="portfolio" />
 }

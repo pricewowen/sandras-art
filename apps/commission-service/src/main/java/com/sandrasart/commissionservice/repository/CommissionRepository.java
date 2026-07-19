@@ -1,40 +1,16 @@
 package com.sandrasart.commissionservice.repository;
 
 import com.sandrasart.commissionservice.entity.Commission;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-import java.util.List;
- repository for Commission entities
+// JPA repository for Commission entities with pagination and status filter support
 public interface CommissionRepository extends JpaRepository<Commission, Long> {
 
-    /*
-     * Admin inbox filter:
-     *
-     * Example:
-     * Show all New commissions
-     */
-    List<Commission> findByStatus(String status);
+    // Returns a paginated list of commissions filtered by status
+    Page<Commission> findByStatus(String status, Pageable pageable);
 
-
-
-    /*
-     * Admin inbox sorting:
-     *
-     * Returns newest commission requests first.
-     */
-    List<Commission> findAllByOrderByDateCreatedDesc();
-
-
-
-    /*
-     * Combined admin filter:
-     *
-     * Example:
-     * Find New commissions ordered by newest.
-     */
-    List<Commission> findByStatusOrderByDateCreatedDesc(String status);
-
-}
-
-
+    // Returns all commissions with pagination (no status filter)
+    Page<Commission> findAll(Pageable pageable);
 }

@@ -1,0 +1,58 @@
+import type { AdminStatusPipKind } from '@/components/admin/AdminStatusPip'
+
+/** Backend statuses: New | In Progress | Accepted | Closed */
+export type CommissionStatusKind = 'new' | 'in-progress' | 'accepted' | 'closed'
+
+const PIP: Record<CommissionStatusKind, AdminStatusPipKind> = {
+  new: 'incomplete',
+  'in-progress': 'partial',
+  accepted: 'complete',
+  closed: 'cancelled',
+}
+
+// Backend status string → one UI kind used by labels and pip color.
+export function commissionStatusKind(status?: string | null): CommissionStatusKind {
+  const normalized = status?.trim().toLowerCase() ?? ''
+
+  if (normalized === 'accepted') return 'accepted'
+  if (
+    normalized === 'closed' ||
+    normalized === 'expired' ||
+    normalized === 'rejected' ||
+    normalized === 'declined'
+  ) {
+    return 'closed'
+  }
+  if (
+    normalized === 'in progress' ||
+    normalized === 'in-progress' ||
+    normalized === 'in review' ||
+    normalized === 'in-review'
+  ) {
+    return 'in-progress'
+  }
+  return 'new'
+}
+
+/** Admin-facing labels: next action or settled state. */
+export function commissionStatusLabel(status?: string | null): string {
+  switch (commissionStatusKind(status)) {
+    case 'accepted':
+      return 'Approved'
+    case 'closed':
+      return 'Closed'
+    case 'in-progress':
+      return 'In Progress'
+    default:
+      return 'Needs reply'
+  }
+}
+
+export function commissionStatusPip(status?: string | null): AdminStatusPipKind {
+  return PIP[commissionStatusKind(status)]
+}
+
+export function isActiveCommissionStatus(status?: string | null): boolean {
+  const kind = commissionStatusKind(status)
+  return kind === 'new' || kind === 'in-progress'
+}
