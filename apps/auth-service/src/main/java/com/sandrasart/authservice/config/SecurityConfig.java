@@ -66,7 +66,7 @@ public class SecurityConfig {
                         })
                 )
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/health", "/auth/login", "/auth/register",
+                        .requestMatchers("/health", "/auth/login", "/auth/register", "/auth/forgot-password", "/auth/reset-password",
                                 "/swagger-ui.html", "/swagger-ui/**", "/api-docs/**").permitAll()
                         .requestMatchers("/admin/users/**").hasRole("SUPER_ADMIN")
                         .anyRequest().authenticated()

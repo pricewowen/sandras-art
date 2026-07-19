@@ -1,13 +1,17 @@
 package com.sandrasart.authservice.controller;
 
 import com.sandrasart.authservice.dto.ApiResponse;
+import com.sandrasart.authservice.dto.ForgotPasswordRequest;
 import com.sandrasart.authservice.dto.LoginRequest;
 import com.sandrasart.authservice.dto.RegisterRequest;
+import com.sandrasart.authservice.dto.ResetPasswordRequest;
 import com.sandrasart.authservice.entity.Admin;
 import com.sandrasart.authservice.entity.Customer;
+import com.sandrasart.authservice.entity.PasswordResetToken;
 import com.sandrasart.authservice.notification.EmailNotificationService;
 import com.sandrasart.authservice.repository.AdminRepository;
 import com.sandrasart.authservice.repository.CustomerRepository;
+import com.sandrasart.authservice.repository.PasswordResetTokenRepository;
 import com.sandrasart.security.JwtTokenService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -15,10 +19,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
-// REST controller for authentication — handles admin/customer login and customer registration
+// REST controller for authentication — handles admin/customer login, registration, and password reset
 @RestController
 @RequestMapping("/auth")
 public class AuthController {
@@ -27,18 +33,21 @@ public class AuthController {
     private final PasswordEncoder passwordEncoder;
     private final AdminRepository adminRepository;
     private final CustomerRepository customerRepository;
+    private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final EmailNotificationService emailNotificationService;
 
-    // Injects JWT token service, password encoder, repositories, and email service
+    // Injects all dependencies
     public AuthController(JwtTokenService jwtTokenService,
                           PasswordEncoder passwordEncoder,
                           AdminRepository adminRepository,
                           CustomerRepository customerRepository,
+                          PasswordResetTokenRepository passwordResetTokenRepository,
                           EmailNotificationService emailNotificationService) {
         this.jwtTokenService = jwtTokenService;
         this.passwordEncoder = passwordEncoder;
         this.adminRepository = adminRepository;
         this.customerRepository = customerRepository;
+        this.passwordResetTokenRepository = passwordResetTokenRepository;
         this.emailNotificationService = emailNotificationService;
     }
 
@@ -114,5 +123,65 @@ public class AuthController {
 
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(ApiResponse.error("Invalid email or password"));
+    }
+
+    // Generates a password reset token and sends reset email — always returns 200 to prevent email enumeration
+    @PostMapping("/forgot-password")
+    public ResponseEntity<ApiResponse<Void>> forgotPassword(
+            @Valid @RequestBody ForgotPasswordRequest req) {
+
+        Optional<Customer> customerOpt = customerRepository.findByEmail(req.getEmail());
+        if (customerOpt.isPresent()) {
+            Customer customer = customerOpt.get();
+
+            // Generate unique reset token valid for 1 hour
+            String token = UUID.randomUUID().toString();
+            PasswordResetToken resetToken = new PasswordResetToken();
+            resetToken.setCustomer(customer);
+            resetToken.setToken(token);
+            resetToken.setExpiresAt(LocalDateTime.now().plusHours(1));
+            passwordResetTokenRepository.save(resetToken);
+
+            // Send password reset email
+            emailNotificationService.sendPasswordResetEmail(customer.getEmail(), customer.getFirstName(), token);
+        }
+
+        // Always return 200 to prevent email enumeration attacks
+        return ResponseEntity.ok(ApiResponse.ok(null, "If an account exists with this email, a reset link has been sent."));
+    }
+
+    // Resets customer password using a valid reset token
+    @PostMapping("/reset-password")
+    public ResponseEntity<ApiResponse<Void>> resetPassword(
+            @Valid @RequestBody ResetPasswordRequest req) {
+
+        Optional<PasswordResetToken> tokenOpt = passwordResetTokenRepository.findByToken(req.getToken());
+
+        if (tokenOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error("Invalid or expired reset token"));
+        }
+
+        PasswordResetToken resetToken = tokenOpt.get();
+
+        if (resetToken.isUsed()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error("Reset token has already been used"));
+        }
+
+        if (resetToken.getExpiresAt().isBefore(LocalDateTime.now())) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error("Reset token has expired"));
+        }
+
+        // Update customer password and mark token as used
+        Customer customer = resetToken.getCustomer();
+        customer.setPasswordHash(passwordEncoder.encode(req.getNewPassword()));
+        customerRepository.save(customer);
+
+        resetToken.setUsed(true);
+        passwordResetTokenRepository.save(resetToken);
+
+        return ResponseEntity.ok(ApiResponse.ok(null, "Password reset successful"));
     }
 }
