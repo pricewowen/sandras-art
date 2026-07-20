@@ -1,52 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800" role="img" aria-labelledby="title desc">
   <title id="title">Image unavailable</title>
   <desc id="desc">Placeholder shown when an artwork image cannot be loaded</desc>
-  <defs>
-    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#ebe4d8"/>
-      <stop offset="100%" stop-color="#d8cfc0"/>
-    </linearGradient>
-    <pattern id="grain" width="6" height="6" patternUnits="userSpaceOnUse">
-      <circle cx="1" cy="1" r="0.6" fill="#000" opacity="0.04"/>
-      <circle cx="4" cy="3.5" r="0.5" fill="#000" opacity="0.03"/>
-    </pattern>
-  </defs>
 
-  <rect width="800" height="800" fill="url(#paper)"/>
-  <rect width="800" height="800" fill="url(#grain)"/>
+  <rect width="800" height="800" fill="#f3efe8"/>
 
-  <!-- Frame -->
-  <rect x="120" y="110" width="560" height="480" rx="6" fill="#f7f2ea" stroke="#8d816f" stroke-width="14"/>
-  <rect x="148" y="138" width="504" height="424" rx="2" fill="none" stroke="#c4b8a6" stroke-width="2" stroke-dasharray="10 8"/>
-
-  <!-- Soft landscape mark (suggested artwork) -->
-  <g opacity="0.28" fill="#6d6254">
-    <path d="M180 470 L280 320 L360 420 L430 280 L520 390 L620 300 L620 520 L180 520 Z"/>
-    <circle cx="560" cy="240" r="36"/>
-  </g>
-
-  <!-- Broken-image glyph -->
-  <g transform="translate(400 360)" fill="none" stroke="#5c5348" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="-70" y="-54" width="140" height="108" rx="8"/>
-    <path d="M-46 30 L-10 -6 L22 22 L48 -18 L70 10" opacity="0.55"/>
-    <circle cx="-28" cy="-18" r="12" opacity="0.55"/>
-    <path d="M-78 -62 L78 62" stroke-width="12"/>
+  <g transform="translate(400 380)" fill="none" stroke="#9a9084" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="-90" y="-72" width="180" height="144" rx="12"/>
+    <circle cx="-36" cy="-24" r="18"/>
+    <path d="M-70 48 L-18 0 L18 28 L52 -20 L90 20"/>
   </g>
 
   <text
     x="400"
-    y="660"
+    y="520"
     text-anchor="middle"
-    font-family="Georgia, 'Times New Roman', serif"
-    font-size="34"
-    fill="#5c5348"
+    font-family="system-ui, -apple-system, sans-serif"
+    font-size="28"
+    fill="#9a9084"
   >Image unavailable</text>
-  <text
-    x="400"
-    y="702"
-    text-anchor="middle"
-    font-family="system-ui, sans-serif"
-    font-size="18"
-    fill="#8a7f70"
-  >This preview could not be loaded</text>
 </svg>
