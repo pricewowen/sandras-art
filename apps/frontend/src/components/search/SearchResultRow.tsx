@@ -33,7 +33,16 @@ export default function SearchResultRow({ result, query }: SearchResultRowProps)
           ) : null}
         </div>
         <div className="header-search__result-summary">
-          {isShopArtwork && result.priceLabel ? (
+          {isShopArtwork && result.sold ? (
+            <>
+              <span className="header-search__result-price header-search__result-price--sold">
+                Sold
+              </span>
+              {result.category ? (
+                <span className="header-search__result-spec-divider" aria-hidden="true" />
+              ) : null}
+            </>
+          ) : isShopArtwork && result.priceLabel ? (
             <>
               <span className="header-search__result-price header-search__result-price--shop">
                 <SearchHighlight text={result.priceLabel} query={query} />

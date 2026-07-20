@@ -29,6 +29,11 @@ export const adminHeaderNavLinks: readonly AdminHeaderNavLink[] = [
   { href: '/admin/orders', label: 'Orders' },
 ]
 
+/** SUPER_ADMIN-only addition — appended to adminHeaderNavLinks when role is SUPER_ADMIN. */
+export const superAdminHeaderNavLinks: readonly AdminHeaderNavLink[] = [
+  { href: '/admin/users', label: 'Users', dividerBefore: true },
+]
+
 // Footer Explore adds Sign in which Header opens via the auth modal instead.
 export const footerExploreLinks = [
   ...mainNavLinks,

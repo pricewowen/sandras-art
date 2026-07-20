@@ -6,9 +6,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
-// Business logic for super admin customer management — list and delete customer accounts
+// Business logic for super admin customer management — list and soft delete customer accounts
 @Service
 public class CustomerService {
 
@@ -24,11 +25,12 @@ public class CustomerService {
         return customerRepository.findAll();
     }
 
-    // Permanently deletes a customer account by ID — returns 404 if not found
+    // Soft deletes a customer account by setting enabled to false — returns 404 if not found
     public void delete(Long id) {
-        if (!customerRepository.existsById(id)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Customer not found");
-        }
-        customerRepository.deleteById(id);
+        Customer customer = customerRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Customer not found"));
+        customer.setEnabled(false);
+        customer.setUpdatedAt(LocalDateTime.now());
+        customerRepository.save(customer);
     }
 }

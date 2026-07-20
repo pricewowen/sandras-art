@@ -10,4 +10,7 @@ public interface NotificationPort {
 
     // Notify customer when admin sends a reply
     void notifyCustomerReply(Commission commission);
+
+    // Notify customer when commission status changes to Accepted or Closed
+    void notifyCustomerStatusUpdate(Commission commission);
 }
