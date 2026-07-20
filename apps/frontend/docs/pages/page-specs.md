@@ -2,18 +2,23 @@
 
 Per-page layout, content sections, and how users interact. Aligns with `design/ui-ux-practices.md` (colors, typography, spacing, accessibility).
 
+**Status:** mid-Sprint 4 (2026-07-20)
+
 ---
 
 ## Global (all public pages)
 
 | Element | Behavior |
 |---------|----------|
-| Header | Logo links home. Primary nav shows active page (same accent style as filters). Sign in separated as utility link. |
-| Footer | Thin; Instagram (and optional social). Same treatment on every page. |
+| Header | Logo links home. Primary nav shows active page (same accent style as filters). Sign in opens the auth modal (or `/sign-in`); Sign up available from the modal / `/sign-up`. |
+| Footer | Thin; Instagram (and optional social). **Explore** mirrors primary routes plus Sign in. **Legal:** Privacy Policy · Terms of Use. Same treatment on every page. |
 | Mobile nav | Hamburger under 768px. Touch targets 44–48px. |
+| Auth modal | Sign in / Sign up overlay. Body scroll locks while open; dialog body scrolls on short viewports (`overflow-y: auto`). |
 | H1 | One main H1 per page. |
 | Colors | White background, black text. Header/footer black with white text. Home sections alternate white and `#EFEFEF` bands. Buttons use black/white — not blue. |
 | Main content | Full-bleed section backgrounds; shared `--content-gutter` and max-width container align header, main, and footer content. |
+
+**Primary nav order** (from `siteNav.ts` `mainNavLinks`): Home · Commission · Shop · Portfolio · About · Contact. Header omits Home (logo links home).
 
 ---
 
@@ -116,32 +121,38 @@ Layout follows the E J Wood Fine Art reference pattern (Impulse theme): full-wid
 
 ---
 
+## Shop (`/shop`, `/shop/[id]`)
+
+Browse available pieces. Detail shows price and a **Purchase** CTA (Helcim checkout stub — not live payment).
+
+---
+
 ## Commission (`/commission`)
 
-### Sections
+Multi-step form. Client mapper packs extras into existing API fields (e.g. environment/mounting into description; inspiration → `stylePreferences`; constraints → `colorPreferences`; shape/sizes → `dimensions`).
 
-1. **H1** — e.g. "Request a Commission"
-2. **Contact Information** — first name, last name, email, phone, city
-3. **Work Details** — piece type, dimensions, style preferences, color preferences, timeline, budget, description
-4. **Submit** — primary button
-5. **Footer**
+### Steps
+
+1. **Contact** — first name, last name, email, optional phone, city, province
+2. **Project** — piece type, environment, shape/dimensions, mounting, timeline, budget
+3. **Creative brief** — inspiration, constraints, description, reference photos (upload)
 
 ### User interaction
 
 | Action | Result |
 |--------|--------|
-| Fill required fields | Enable submit |
+| Complete required fields per step | Advance / enable continue |
 | Submit (valid) | Loading state → success confirmation (`aria-live` for screen readers) |
 | Submit (invalid) | Inline errors under fields; do not rely on color alone |
 | Submit while loading | Button disabled (prevent double submit) |
 
-Required fields marked with `*`. Labels above inputs; placeholders are hints only.
+Required fields marked with `*`. Labels above inputs; placeholders are hints only. Phone is optional.
 
 ### Responsive
 
 | Breakpoint | Layout |
 |------------|--------|
-| Mobile | Single column; full-width submit |
+| Mobile | Single column; full-width primary actions |
 | Tablet+ | Two columns where appropriate (e.g. first/last name side by side at ≥768px) |
 
 ---
@@ -200,33 +211,67 @@ All imagery lives under `/images/about/` and is unique to this page (no shared p
 
 ---
 
-## Sign in (`/sign-in`)
+## Privacy (`/privacy`) and Terms (`/terms`)
 
-Shared sign-in for **admin** (Sandra) and **customer** accounts. Same page, same header link; JWT role determines where the user lands after login.
+Legal pages for **Sandra Armstrong** (Alberta **PIPA**). Linked from footer legal links and from the sign-up Terms + Privacy checkbox. Cross-link each other and Contact.
 
-### Sections
+---
 
-1. **Same header/footer** as public pages
-2. **Form** — email, password, submit
-3. **Optional side panel** (tablet+) — subtle wood texture (`public/images/textures/`), not a busy artwork photo
+## Sign in (`/sign-in`) and Sign up (`/sign-up`)
+
+Shared auth for **admin** and **customer**. Also available via the **auth modal** (header Sign in).
+
+### Sign in
+
+1. Same header/footer as public pages (full page) or modal dialog
+2. Form — email, password, remember me, submit
+3. **Forgot your password?** control present; UI incomplete (API exists — not wired end-to-end)
+4. Link/switch to Sign up
+
+### Sign up (in MVP)
+
+1. Form — first name, last name, email, password
+2. **Terms + Privacy checkbox** (`acceptedTerms`) — required; links open `/terms` and `/privacy`
+3. Submit creates customer account
 
 ### User interaction
 
 | Action | Result |
 |--------|--------|
-| Submit valid admin credentials | Redirect to `/admin/commissions` |
-| Submit valid customer credentials | Redirect to prior page or account/reviews *(Sprint 5)* |
+| Submit valid admin credentials | Redirect to `/admin/dashboard` |
+| Submit valid customer credentials | Redirect to prior page or `/account` |
 | Submit invalid | Inline error |
 | Password show/hide | Toggle icon (neutral color, not red) |
+| Auth modal on mobile | Dialog body scrolls when content exceeds viewport |
 
-**Not in MVP:** Customer registration UI (Sprint 5), forgot password.
+---
 
-### Responsive
+## Account (`/account`)
 
-| Breakpoint | Layout |
-|------------|--------|
-| Mobile | Form only; no split hero |
-| Tablet+ | Optional subtle texture beside form |
+Customer account **placeholder**. Commission / order history TBD. **Public reviews cancelled** — do not plan review UI here.
+
+---
+
+## Admin (CMS built)
+
+JWT-protected. Admin header nav (`siteNav.ts`): **Listings** · **Works** | **Requests** · **Orders** (+ **Users** for SUPER_ADMIN).
+
+| Route | Purpose |
+|-------|---------|
+| `/admin` | Redirects toward dashboard |
+| `/admin/dashboard` | Admin dashboard |
+| `/admin/listings` | Shop listings CMS |
+| `/admin/works` | Portfolio works CMS |
+| `/admin/artworks/new` | Create artwork |
+| `/admin/artworks/[id]/edit` | Edit artwork |
+| `/admin/commissions` | Commission requests inbox |
+| `/admin/commissions/[id]` | Commission detail |
+| `/admin/orders` | Shop orders |
+| `/admin/orders/[id]` | Order detail |
+| `/admin/users` | User management (SUPER_ADMIN) |
+| `/admin/login` | Legacy redirect → `/sign-in` |
+
+Public pages keep the customer header even when an admin is signed in.
 
 ---
 
@@ -234,16 +279,21 @@ Shared sign-in for **admin** (Sandra) and **customer** accounts. Same page, same
 
 | Page | States |
 |------|--------|
-| Portfolio | Loading, empty (after filter), error |
-| Artwork detail | Loading, error (invalid ID) |
-| Commission | Loading on submit, success, validation errors |
+| Portfolio / Shop | Loading, empty (after filter), error |
+| Artwork / shop detail | Loading, error (invalid ID) |
+| Commission | Loading on submit, success, validation errors (per step) |
+| Auth | Loading on submit, inline errors; modal scroll on short viewports |
 
 ---
 
-## Future (do not build in demo)
+## Deferred / cancelled
 
-- Admin dashboard and artwork CRUD
-- Pay online / Helcim checkout on detail page
-- Instagram **live** API feed on Home
-- Commissions portfolio filter
-- Lightbox / image zoom on detail
+| Item | Status |
+|------|--------|
+| Forgot password UI | Incomplete (API exists) |
+| Purchase / Helcim checkout | Stub only |
+| Account history | TBD |
+| Public reviews | **Cancelled** |
+| Instagram **live** API feed | Later |
+| Lightbox / image zoom on detail | Later |
+| Commissions portfolio filter | Later |

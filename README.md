@@ -106,7 +106,8 @@ sandras-art/
 │   ├── api-gateway/           # Spring Cloud Gateway (public API :8082)
 │   ├── artwork-service/       # Portfolio API + blob storage (:8080)
 │   ├── commission-service/    # Commission API (:8081)
-│   └── auth-service/          # Admin JWT login (:8083)
+│   ├── auth-service/          # JWT login/register, admin + customer auth (:8083)
+│   └── order-service/         # Shop orders API (:8084)
 ├── libs/
 │   └── common-security/       # Shared JWT validation library
 ├── database/                  # Docker init scripts + per-service DB docs
@@ -120,7 +121,7 @@ sandras-art/
 ├── infra/                     # Azure / IaC (placeholder)
 ├── agents/                    # AI assistant onboarding & best practices
 ├── .run/                      # Shared IntelliJ run configurations (see Local Development)
-└── docker-compose.yml         # Local PostgreSQL (3 databases, port 5433)
+└── docker-compose.yml         # Local PostgreSQL (4 databases, port 5433)
 ```
 
 ---
@@ -215,12 +216,13 @@ Shared run configs live in [`.run/`](.run/). After opening the project, they app
 
 | Config | What it does |
 |--------|----------------|
-| **Start All Services** | Compound: 4 backends → api-gateway → frontend |
+| **Start All Services** | Compound: 5 backends → api-gateway → frontend |
 | **frontend** | `npm run dev` → http://localhost:3000 |
 | **api-gateway** | Spring Cloud Gateway → port **8082** |
 | **artwork-service** | Portfolio API → port **8080** |
 | **commission-service** | Commission API → port **8081** |
-| **auth-service** | Admin login / JWT → port **8083** |
+| **auth-service** | JWT login/register, admin + customer auth → port **8083** |
+| **order-service** | Shop orders API → port **8084** |
 
 Each Spring Boot config runs **Build** before launch, then starts the service. No Docker steps are attached to any run config.
 
@@ -258,7 +260,7 @@ docker compose up -d postgres
 
 | Layer | What happens |
 |-------|----------------|
-| **Docker** | You start Postgres manually: `docker compose up -d postgres` from repo root — port **5433**; init scripts create `artwork_db`, `commission_db`, `auth_db` on first volume create |
+| **Docker** | You start Postgres manually: `docker compose up -d postgres` from repo root — port **5433**; init scripts create `artwork_db`, `commission_db`, `auth_db`, `order_db` on first volume create |
 | **Spring Boot** | IntelliJ run configs start each service; **Flyway** applies migrations from `db/migration/` on startup |
 | **Frontend** | Next.js dev server on port **3000**; API calls go to the gateway at `http://localhost:8082/api/v1` |
 
@@ -273,6 +275,7 @@ docker compose up -d postgres
 | Artwork Swagger (direct) | http://localhost:8080/api/v1/swagger-ui.html |
 | Commission Swagger (direct) | http://localhost:8081/api/v1/swagger-ui.html |
 | Auth Swagger (direct) | http://localhost:8083/api/v1/swagger-ui.html |
+| Order Swagger (direct) | http://localhost:8084/api/v1/swagger-ui.html |
 
 ### Run a single service
 
@@ -283,7 +286,7 @@ docker compose up -d postgres
 | One backend | Terminal: Postgres up → individual Spring Boot config |
 | Frontend only | **frontend** (API calls need gateway + backends running) |
 
-Running **api-gateway** alone is enough to verify the gateway process (`/actuator/health`). Proxy routes need the matching upstream service on `:8080` / `:8081` / `:8083`.
+Running **api-gateway** alone is enough to verify the gateway process (`/actuator/health`). Proxy routes need the matching upstream service on `:8080` / `:8081` / `:8083` / `:8084`.
 
 ## Troubleshooting
 
@@ -298,7 +301,7 @@ Running **api-gateway** alone is enough to verify the gateway process (`/actuato
 | Gateway exits with code 130 | Usually IntelliJ stopped the process (compound re-run, Stop All) — not a gateway crash |
 | Config fails but **Run** on `main()` works | Set Project SDK to **Java 21**; remove any old Docker **Before launch** steps in Run → Edit Configurations |
 | `http://localhost:8082/` returns 404 | Normal — use `/actuator/health` or `/api/v1/...` |
-| API via gateway returns 502/503 | Upstream service not running — start artwork / commission / auth on `:8080`–`:8083` |
+| API via gateway returns 502/503 | Upstream service not running — start artwork / commission / auth / order on `:8080`–`:8084` |
 
 See also [database/README.md](database/README.md) for database details.
 
@@ -391,7 +394,7 @@ See [`docs/devops/branching-strategy.md`](docs/devops/branching-strategy.md).
 | Deliverable                            | Status      |
 | -------------------------------------- | ----------- |
 | Portfolio website with artwork content | In Progress — public catalog wired to API |
-| Commission request flow                | In Progress — public form wired; admin inbox partial |
+| Commission request flow                | In Progress — public form + commission admin inbox wired |
 | SEO optimization                       | Planned     |
 | Social integrations                    | Planned     |
 | Client training / handoff              | Planned     |

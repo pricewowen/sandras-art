@@ -1,5 +1,7 @@
 # Sprint 2 - Kickoff, Meetings, Retro, and Risk Log
 
+> **Superseded (scope):** Risk **#10 Customer review system** (and the Sprint 1 carry-forward) were later **cancelled**. See [sprint-3-kickoff-syncs-risk-log.md](sprint-3-kickoff-syncs-risk-log.md) — reviews dropped; AI redirected to **admin assist**. Historical Sprint 2 narrative below is unchanged.
+
 ## Description
 
 This file tracks Sprint 2 project coordination work (PROJ-57, PROJ-86, PROJ-81, PROJ-82, PROJ-83):

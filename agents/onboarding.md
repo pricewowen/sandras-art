@@ -6,22 +6,23 @@ What you need to know in one pass before touching this codebase.
 
 A custom website for Sandra to:
 
-- Showcase portfolio (wall art, tables, commissions)
-- Capture commission inquiries (lead form, not checkout)
-- Let Sandra manage artwork and requests in an **admin panel** (in progress)
+- Showcase portfolio and shop (wall art, tables, commissions)
+- Capture commission inquiries (lead form, not live checkout)
+- Let customers register/sign in; let Sandra manage artwork, commissions, orders, and users in an **admin panel**
 
-**Not in MVP:** shopping cart, payment checkout (Helcim planned Sprint 4), live Instagram API, multi-user enterprise auth.
+**Not live yet:** Helcim card checkout (backend has `LoggingPaymentAdapter` stub only; Purchase button inert), live Instagram API, admin AI assist (planned, not built), forgot-password UI (API exists).
 
 ## Repo layout
 
 ```text
 sandras-art/
 ├── apps/
-│   ├── frontend/           Next.js 16 — public site + admin scaffold
+│   ├── frontend/           Next.js 16 — public site + admin
 │   ├── api-gateway/        Single public API entry (:8082)
 │   ├── artwork-service/    Portfolio + Blob images (:8080)
 │   ├── commission-service/ Commission CRUD (:8081)
-│   └── auth-service/       Admin JWT login (:8083)
+│   ├── auth-service/       JWT login/register (:8083)
+│   └── order-service/      Orders CRUD/status (:8084)
 ├── libs/common-security/   Shared JWT validate/sign helpers
 ├── database/init/          Local Postgres bootstrap only
 ├── docs/                   Team documentation (human + contract)
@@ -70,21 +71,24 @@ Defined in `apps/frontend/src/globals.css` `:root`.
 
 ## Common mistakes (avoid these)
 
-1. **Assuming nothing is wired** — portfolio, shop, detail pages, commission form, admin login, and admin artwork add/edit use the real API; admin commission detail is still partial.
+1. **Assuming nothing is wired** — portfolio, shop, detail pages, commission form, sign-in/sign-up, legal pages, admin artwork CMS, commission inbox (list + detail), listings/works, orders, and users use the real API where applicable.
 2. **Calling backend services directly from the browser** — always gateway `:8082`.
 3. **Adding Postgres to IntelliJ run configs** — team runs `docker compose up -d postgres` in terminal first.
 4. **Using Java 25** — project targets **Java 21**.
 5. **Assuming artwork CRUD is missing** — POST/PUT/DELETE exist on backend; admin add/edit UI is wired; delete UI is not yet.
-6. **Hardcoding absolute paths** (`C:\Users\...`) — use repo-relative paths only.
-7. **Committing `.env`** — secrets stay local; use `.env.example` as template.
-8. **Large unrelated refactors** — capstone deadline; minimal focused diffs.
-9. **Adding rem font sizes, a 6th type size, or a third font family** — use the 5-size `px` scale and only Lora + Source Sans 3.
+6. **Assuming Helcim payments are live** — `LoggingPaymentAdapter` stub only; Purchase button is inert until Helcim is wired.
+7. **Treating Contact details as final** — `Contact.ts` / contact page values are still placeholders until the client confirms.
+8. **Hardcoding absolute paths** (`C:\Users\...`) — use repo-relative paths only.
+9. **Committing `.env`** — secrets stay local; use `.env.example` as template.
+10. **Large unrelated refactors** — capstone deadline; minimal focused diffs.
+11. **Adding rem font sizes, a 6th type size, or a third font family** — use the 5-size `px` scale and only Lora + Source Sans 3.
 
 ## Suggested first tasks (typical priorities)
 
-1. Build admin commission detail → reply + status endpoints
-2. Admin artwork delete UI (API already supports delete)
-3. Sign-in is at `/sign-in` for admin and customer; `/admin/*` routes are layout-protected
+1. Admin artwork delete UI (API already supports delete)
+2. Wire forgot-password UI to auth-service endpoints (API exists)
+3. Live Helcim checkout when merchant account + adapter are ready (stub in place)
+4. Sign-in/sign-up are at `/sign-in` and `/sign-up`; `/admin/*` routes are layout-protected
 
 See [implementation-status.md](implementation-status.md) for current truth.
 

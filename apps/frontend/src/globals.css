@@ -3502,7 +3502,10 @@
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
     background: var(--color-surface);
-    overflow: hidden;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
     animation: auth-card-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
@@ -3584,6 +3587,8 @@
   .auth-modal__dialog {
     position: relative;
     z-index: 1;
+    display: flex;
+    flex-direction: column;
     width: min(100%, 560px);
     max-height: min(92dvh, 900px);
     overflow: hidden;
@@ -3631,12 +3636,19 @@
   }
 
   .auth-modal__body {
-    overflow: hidden;
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
   }
 
   .auth-modal__body .sign-in-card {
     margin: 0;
     max-width: none;
+    max-height: none;
+    overflow: visible;
     border: none;
     border-radius: var(--radius-md);
     /* Dialog already plays the open motion; avoid stacking a second card entrance. */
@@ -3652,7 +3664,7 @@
     flex-direction: column;
     justify-content: center;
     min-height: calc(100dvh - var(--site-header-height));
-    padding-block: clamp(40px, 8vh, 80px);
+    padding-block: clamp(24px, 5vh, 80px);
   }
 
   .auth-page__inner {
@@ -3663,6 +3675,7 @@
 
   .auth-page .sign-in-card {
     width: 100%;
+    max-height: calc(100dvh - var(--site-header-height) - 48px);
   }
 
   @media (prefers-reduced-motion: reduce) {

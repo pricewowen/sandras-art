@@ -3,19 +3,19 @@
 **Project:** Capstone Project - Sandra's Art (PROJ-3)  
 **Epic:** Discovery, Architecture & API Planning  
 **Author:** Shiyun Li  
-**Version:** 1.9.0  
+**Version:** 1.10.0  
 **Stack:** Spring Boot 3.5 · Java 21 · PostgreSQL · Flyway · Azure Blob Storage · Gmail SMTP  
-**Last updated:** 2026-07-18  
+**Last updated:** 2026-07-20  
 **Postman Collection:** [`docs/postman/Sandras-Art-MVP.postman_collection.json`](../postman/Sandras-Art-MVP.postman_collection.json)
 
 ---
 
-> **Document status:** Aligned with database-per-service architecture and API gateway entry (`:8082`).
+> **Document status:** Aligned with mid-Sprint-4 code (2026-07-20), database-per-service architecture, and API gateway entry (`:8082`).
 >
-> | Pending Item | Owner | Affected Endpoints |
+> | Pending / planned item | Owner | Notes |
 > |---|---|---|
-> | Helcim checkout implementation (S4) | Shiyun | `POST /artworks/:id/checkout`, `POST /commissions/:id/payment` — PROJ-261 |
-> | Admin AI assistance (S4) | Anagha | `POST /admin/ai/**` — PROJ-266 |
+> | Helcim live checkout | Shiyun | `LoggingPaymentAdapter` stub only — no `HelcimPaymentAdapter` class yet. Endpoints `POST /artworks/:id/checkout`, `POST /commissions/:id/payment` remain planned (PROJ-261). |
+> | Admin AI assistance | Anagha | `POST /admin/ai/**` **documented as planned — not implemented** (PROJ-266). |
 
 ---
 
@@ -36,6 +36,7 @@ All browser and client traffic goes through the **API gateway**. Internal servic
 | `/api/v1/commissions/**` | commission-service | 8081 |
 | `/api/v1/auth/**` | auth-service | 8083 |
 | `/api/v1/admin/**` | auth-service | 8083 |
+| `/api/v1/orders/**` | order-service | 8084 |
 | `/api/v1/health` | artwork-service (health) | 8080 |
 
 ---
@@ -50,7 +51,9 @@ Authorization: Bearer <JWT_TOKEN>
 
 - **Issuance:** `auth-service` signs tokens via `libs/common-security` on `POST /auth/login` or `POST /auth/register`.
 - **Validation:** API gateway rejects invalid or missing tokens on protected routes; `artwork-service` and `commission-service` also validate via the shared library on admin endpoints.
-- **Roles:** `ADMIN`, `SUPER_ADMIN`, `CUSTOMER` — included as `role` claim in JWT payload.
+- **Roles:** `ADMIN`, `SUPER_ADMIN`, `CUSTOMER` — included as `role` claim in JWT payload and returned in the login response body.
+- **Email normalization:** `normalizeEmail` (trim + lowercase) applied on register, login, and forgot-password.
+- **Sign-up terms:** Frontend requires an `acceptedTerms` checkbox (Terms + Privacy). It is **UI-only** — not part of `RegisterRequest` and not sent to the API.
 - **Role enforcement:** artwork-service and commission-service write routes require `ADMIN` or `SUPER_ADMIN` role (PROJ-227/229 ✅).
 
 Token expiry: 24 hours. Secrets stored in Azure Key Vault.
@@ -70,7 +73,7 @@ Gmail SMTP (`noreply.sandrasart@gmail.com`) configured in auth-service and commi
 | Commission Closed | Customer | Decline notification |
 | Forgot password | Customer | Reset link (expires 1 hour) |
 
-Feature flag: `app.email.enabled=true` (auth-service), `notification.mode=gmail` (commission-service).
+Default: Gmail SMTP (`NOTIFICATION_MODE=gmail` / `notification.mode=gmail`). Logging stub available (`NOTIFICATION_MODE=logging`). SendGrid is not the primary path.
 
 ---
 
@@ -141,6 +144,8 @@ All admin/protected endpoints return errors in the standard `ApiResponse` shape:
 }
 ```
 
+> `acceptedTerms` is validated on the frontend only and is **not** included in `RegisterRequest`. Email is normalized (trim + lowercase) before persistence.
+
 **POST `/auth/forgot-password` — Request Body**
 
 ```json
@@ -177,19 +182,19 @@ All endpoints require `SUPER_ADMIN` JWT.
 
 ---
 
-### 3. Admin — AI Assistance (Sprint 4)
+### 3. Admin — AI Assistance (planned — not implemented)
 
-All endpoints require `ADMIN` or `SUPER_ADMIN` JWT.
+> **Not implemented** as of 2026-07-20. The endpoints below are a planning placeholder only; there is no `/admin/ai/**` controller or feature flag in the codebase yet.
 
 | Method | Endpoint | Access | Description | Status |
 |---|---|---|---|---|
-| POST | `/admin/ai/categorize` | ADMIN | Suggest artwork category and style tags | Planned S4 |
-| POST | `/admin/ai/describe` | ADMIN | Generate draft artwork description and tags | Planned S4 |
-| POST | `/admin/ai/commission-check/:id` | ADMIN | Detect missing commission details | Planned S4 |
-| GET | `/admin/ai/commission-summary/:id` | ADMIN | Summarize commission request | Planned S4 |
-| POST | `/admin/ai/moderate` | ADMIN | Check content for offensive or spam content | Planned S4 |
+| POST | `/admin/ai/categorize` | ADMIN | Suggest artwork category and style tags | Planned — not built |
+| POST | `/admin/ai/describe` | ADMIN | Generate draft artwork description and tags | Planned — not built |
+| POST | `/admin/ai/commission-check/:id` | ADMIN | Detect missing commission details | Planned — not built |
+| GET | `/admin/ai/commission-summary/:id` | ADMIN | Summarize commission request | Planned — not built |
+| POST | `/admin/ai/moderate` | ADMIN | Check content for offensive or spam content | Planned — not built |
 
-> AI powered by OpenRouter API. All responses are drafts for admin review. Feature-flagged via `ai.admin-assistance.enabled`.
+> Intended: OpenRouter-backed drafts for admin review only; customers never see AI output.
 
 ---
 
@@ -202,7 +207,7 @@ All endpoints require `ADMIN` or `SUPER_ADMIN` JWT.
 | POST | `/artworks` | ADMIN JWT | Create new artwork + upload images to Azure Blob | ✅ |
 | PUT | `/artworks/:id` | ADMIN JWT | Update artwork metadata; optional new image | ✅ |
 | DELETE | `/artworks/:id` | ADMIN JWT | Delete artwork, its DB rows, and Blob images | ✅ |
-| POST | `/artworks/:id/checkout` | Public | Initiate Helcim checkout for shop purchase | Planned S4 |
+| POST | `/artworks/:id/checkout` | Public | Initiate Helcim checkout for shop purchase | Planned — stub only (`LoggingPaymentAdapter`) |
 
 **GET `/artworks` — Query Parameters**
 
@@ -224,16 +229,20 @@ All endpoints require `ADMIN` or `SUPER_ADMIN` JWT.
 | POST | `/commissions` | Public | Submit a commission request — sends email to Sandra | ✅ |
 | GET | `/commissions` | ADMIN JWT | Get all commission requests with pagination and status filter | ✅ |
 | GET | `/commissions/my` | CUSTOMER JWT | Get all commissions submitted by the authenticated customer | ✅ |
-| GET | `/commissions/:id` | ADMIN JWT | Get single commission detail; transitions New → In review | ✅ |
+| GET | `/commissions/:id` | ADMIN JWT | Get single commission detail; transitions `New` → `In Progress` on first open | ✅ |
 | POST | `/commissions/:id/reply` | ADMIN JWT | Persist admin reply and notify customer via email | ✅ |
 | PATCH | `/commissions/:id/status` | ADMIN JWT | Accept → `Accepted` or Reject → `Closed`; sends status email to customer | ✅ |
-| POST | `/commissions/:id/payment` | Public | Initiate Helcim deposit after admin accepts | Planned S4 |
+| POST | `/commissions/:id/payment` | Public | Initiate Helcim deposit after admin accepts | Planned — stub only (`LoggingPaymentAdapter`) |
+
+**Commission statuses:** `New`, `In Progress`, `Accepted`, `Closed` (not “In review” / pending).
+
+**POST `/commissions` notes:** `phone` is optional; `province` is required on the API.
 
 **GET `/commissions` — Query Parameters**
 
 | Param | Description |
 |---|---|
-| `status` | Filter by status: `New`, `In review`, `Accepted`, `Closed` |
+| `status` | Filter by status: `New`, `In Progress`, `Accepted`, `Closed` |
 | `page` | Page number (default 0) |
 | `size` | Items per page (default 20) |
 
@@ -264,8 +273,8 @@ All endpoints require `ADMIN` or `SUPER_ADMIN` JWT.
 | JWT token expiry | 24 hours |
 | Secrets management | Azure Key Vault |
 | Region | Canada Central (PIPEDA compliant) |
-| Email | Gmail SMTP via `noreply.sandrasart@gmail.com` |
-| Payment | Helcim (pending merchant account setup) |
+| Email | Gmail SMTP default (`NOTIFICATION_MODE=gmail`); logging stub optional |
+| Payment | Helcim selected — `LoggingPaymentAdapter` stub only; no live charges yet |
 
 ---
 
@@ -350,9 +359,9 @@ All endpoints require `ADMIN` or `SUPER_ADMIN` JWT.
 | `first_name` | VARCHAR(100) | Not null |
 | `last_name` | VARCHAR(100) | Not null |
 | `email` | VARCHAR(254) | Not null |
-| `phone` | VARCHAR(20) | Not null |
+| `phone` | VARCHAR(20) | Optional (nullable) |
 | `city` | VARCHAR(100) | Not null |
-| `province` | VARCHAR(50) | Not null |
+| `province` | VARCHAR(100) | Required on API (`@NotBlank`); column added V9 (nullable in DB, backfilled) |
 | `piece_type` | VARCHAR(100) | Not null |
 | `dimensions` | VARCHAR(100) | Optional |
 | `color_preferences` | TEXT | Optional |
@@ -360,10 +369,16 @@ All endpoints require `ADMIN` or `SUPER_ADMIN` JWT.
 | `timeline` | VARCHAR(100) | Not null |
 | `budget_range` | VARCHAR(50) | Optional |
 | `description` | TEXT | Not null |
-| `status` | VARCHAR(20) | Default `New` — `New`, `In review`, `Accepted`, `Closed` |
+| `status` | VARCHAR(20) | Default `New` — `New`, `In Progress`, `Accepted`, `Closed` |
 | `admin_reply` | TEXT | Optional |
 | `date_created` | TIMESTAMP | Not null |
 | `date_updated` | TIMESTAMP | Not null |
+
+Also: `commission_images` (Flyway V12) for reference image URLs.
+
+### `order_db` (order-service)
+
+Shop order persistence (Flyway V1–V5). Public Helcim checkout is not live; admin order list/status uses this DB.
 
 ---
 
@@ -381,10 +396,10 @@ See `docs/architecture/adr-auth.md` for full decision record.
 
 **Confirmed by Owen · 2026-07-14**
 
-Helcim selected as payment provider. Canadian company, PIPEDA-compliant, native fee pass-through support. Adapter pattern: `LoggingPaymentAdapter` (stub now) → `HelcimPaymentAdapter` (Sprint 4).
+Helcim selected as payment provider. Canadian company, PIPEDA-compliant, native fee pass-through support. Adapter pattern: `LoggingPaymentAdapter` is the **only** implementation today (stub). There is **no** `HelcimPaymentAdapter` class yet — live Helcim wiring waits on merchant account setup.
 
 See `docs/architecture/adr-payment.md` for full decision record.
 
 ---
 
-*Document version: 1.9.0 · Last updated: 2026-07-18 · Author: Shiyun Li*
+*Document version: 1.10.0 · Last updated: 2026-07-20 · Author: Shiyun Li*

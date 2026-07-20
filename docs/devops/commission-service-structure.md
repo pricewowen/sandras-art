@@ -4,7 +4,8 @@ Spring Boot 3.5 microservice for guest commission submissions and admin listing.
 
 **Team roles:** Backend (API) — Shiyun (Owen / Anagha assistance); Software Architect (Database) - Jasmeen, Nikitha  
 **Status:** Implemented  
-**Port:** 8081 (internal) — public access via api-gateway `:8082`
+**Port:** 8081 (internal) — public access via api-gateway `:8082`  
+**Last updated:** 2026-07-20
 
 ## Run locally
 
@@ -26,12 +27,36 @@ Public (via gateway): `GET http://localhost:8082/api/v1/commissions`
 
 ## Resources
 
-- `src/main/resources/application.properties` — datasource (`commission_db` on port **5433**), Flyway enabled
-- `src/main/resources/db/migration/V1__commission_requests.sql` — owns `commission_requests` table
-- `src/main/resources/db/migration/V2__commission_status_and_reply.sql` — status enum, `admin_reply`, index
+- `src/main/resources/application.properties` — datasource (`commission_db` on port **5433**), Flyway enabled, `notification.mode=${NOTIFICATION_MODE:gmail}`
+- `src/main/resources/db/migration/` — **V1–V13** (verified 2026-07-20), including:
+
+| Script | Purpose |
+|--------|---------|
+| `V1__commission_requests.sql` | Owns `commission_requests` table |
+| `V2__commission_status_and_reply.sql` | Status + `admin_reply` |
+| `V3__commission_detail_columns.sql` | Detail columns |
+| `V4`–`V5` | Seed data |
+| `V6__optional_phone.sql` | Phone nullable |
+| `V7__industry_commission_statuses.sql` | Statuses: `New`, `In Progress`, `Accepted`, `Closed` |
+| `V8`–`V11` | Column limits, province, phone normalize, seed backfill |
+| `V12__commission_images.sql` | `commission_images` table |
+| `V13__commission_inbox_index.sql` | Inbox index |
 
 ## Notifications
 
-`NotificationPort` with `LoggingNotificationAdapter` (default) and `QueueNotificationAdapter` stub. Set `NOTIFICATION_MODE=logging|sendgrid|queue`.
+`NotificationPort` with:
+
+| Mode | Adapter | Notes |
+|------|---------|--------|
+| `gmail` (**default**) | `GmailNotificationAdapter` | `NOTIFICATION_MODE=gmail` |
+| `logging` | `LoggingNotificationAdapter` | Stub — logs only |
+| `queue` | `QueueNotificationAdapter` | Stub |
+| `sendgrid` | — | Not primary; do not treat as default |
+
+Set `NOTIFICATION_MODE=gmail|logging|queue` (and related SMTP env for Gmail).
+
+## Payments
+
+Helcim not live in this service yet. Shop/commission payment adapters elsewhere use `LoggingPaymentAdapter` stub only — no `HelcimPaymentAdapter` class.
 
 See [database/README.md](../../database/README.md) and [docs/database/database-scope.md](../database/database-scope.md).

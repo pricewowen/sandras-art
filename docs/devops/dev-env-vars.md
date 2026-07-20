@@ -52,6 +52,17 @@ Container names are **not** env vars â€” they are fixed in code as `artworks` (c
 | `ARTWORK_SERVICE_URL` | `http://localhost:8080` | Artwork service URL |
 | `COMMISSION_SERVICE_URL` | `http://localhost:8081` | Commission service URL |
 | `AUTH_SERVICE_URL` | `http://localhost:8083` | Auth service URL |
+| `ORDER_SERVICE_URL` | `http://localhost:8084` | Order service URL |
+
+### Notifications (Gmail default)
+
+| Variable | Local Value | Description |
+|---|---|---|
+| `NOTIFICATION_MODE` | `gmail` | Default adapter; also `logging` / `queue`; `sendgrid` optional/future |
+| `GMAIL_USERNAME` | `noreply.sandrasart@gmail.com` | Gmail SMTP username |
+| `GMAIL_APP_PASSWORD` | *(App Password â€” secret)* | Gmail App Password (**secret**) |
+
+> SendGrid (`SENDGRID_API_KEY`, `SENDGRID_FROM_EMAIL`) is optional/future â€” not the default path.
 
 ### Frontend
 
@@ -79,6 +90,7 @@ Container names are **not** env vars â€” they are fixed in code as `artworks` (c
 | Artwork Service | 8080 |
 | Commission Service | 8081 |
 | Auth Service | 8083 |
+| Order Service | 8084 |
 | PostgreSQL | 5433 (host) / 5432 (container) |
 | pgAdmin | 5050 |
 
@@ -96,7 +108,8 @@ In production and Azure dev, secrets are never stored in environment files or co
 | `POSTGRES-PASSWORD` | PostgreSQL password |
 | `AZURE-STORAGE-ACCOUNT-KEY` | Blob Storage access key |
 | `AZURE-STORAGE-CONNECTION-STRING` | Blob Storage connection string |
-| `SENDGRID-API-KEY` | Email notification API key |
+| `GMAIL-APP-PASSWORD` | Gmail SMTP App Password (default notifications) |
+| `SENDGRID-API-KEY` | Email notification API key (optional/future only) |
 
 ### How It Works
 
@@ -115,14 +128,14 @@ Azure App Service reads secrets directly from Key Vault using managed identity â
 
 ---
 
-## New Services (Sprint 3)
+## Additional / Sprint 4 vars
 
 | Variable | Local Value | Description |
 |---|---|---|
-| `ORDER_DB_NAME` | `order_db` | Order service logical database |
-| `ORDER_SERVICE_URL` | `http://localhost:8084` | Order service URL |
 | `APP_CORS_ALLOWED_ORIGINS` | `http://localhost:3000` | Allowed CORS origins |
 | `AZURE_STORAGE_REFERENCES_CONTAINER` | `references` | Blob container for commission reference images |
+| `PAYMENT_MODE` | `logging` | Helcim still stub â€” logging mode until live payments |
+| `HELCIM_API_TOKEN` / `HELCIM_TERMINAL_ID` | *(optional)* | Helcim credentials when payment stub is replaced |
 
 ---
 
@@ -135,6 +148,7 @@ Azure App Service reads secrets directly from Key Vault using managed identity â
 | Artwork Service | https://sandras-art-dev-artwork-hwf2fpggehgwhmg7.canadacentral-01.azurewebsites.net |
 | Commission Service | https://sandras-art-dev-commission-cmbwadasd2aqgbdh.canadacentral-01.azurewebsites.net |
 | Auth Service | https://sandras-art-dev-auth-bdfhb9bcdqb0d5ad.canadacentral-01.azurewebsites.net |
+| Order Service | App Service `sandras-art-dev-order` (local `:8084`; full Azure hostname TBD) |
 
 ## Related Documents
 
@@ -143,4 +157,3 @@ Azure App Service reads secrets directly from Key Vault using managed identity â
 - [image-storage-plan.md](image-storage-plan.md)
 
 ---
-

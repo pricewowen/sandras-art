@@ -7,8 +7,9 @@ Each microservice owns its own PostgreSQL database and Flyway migrations.
 | artwork-service | `artwork_db` | `apps/artwork-service/src/main/resources/db/migration/` |
 | commission-service | `commission_db` | `apps/commission-service/src/main/resources/db/migration/` |
 | auth-service | `auth_db` | `apps/auth-service/src/main/resources/db/migration/` |
+| order-service | `order_db` | `apps/order-service/src/main/resources/db/migration/` |
 
-Local Postgres runs via root `docker-compose.yml` (host port **5433**). On first volume create, `database/init/01-create-databases.sql` creates all three databases.
+Local Postgres runs via root `docker-compose.yml` (host port **5433**). On first volume create, `database/init/01-create-databases.sql` creates all four databases (`artwork_db`, `commission_db`, `auth_db`, `order_db`).
 
 This folder is for **local database bootstrap only**. Schema DDL lives in each service's Flyway path (see table above). Azure Postgres/IaC belongs under [`infra/`](../infra/).
 

@@ -1,7 +1,7 @@
 # Paying online
 
 **For:** Erin and Sandra  
-**Updated:** July 16, 2026
+**Updated:** July 20, 2026
 
 ## In short
 

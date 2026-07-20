@@ -1,5 +1,7 @@
 # Sprint 1 - Kickoff, Meetings, Retro, and Risk Log
 
+> **Superseded (scope):** Risk **#8 Customer review system** and the reviews assumption below were later **cancelled**. See [sprint-3-kickoff-syncs-risk-log.md](sprint-3-kickoff-syncs-risk-log.md) — reviews dropped; AI redirected to **admin assist**. Historical Sprint 1 narrative below is unchanged.
+
 ## Description
 
 This file tracks Sprint 1 project coordination work:
