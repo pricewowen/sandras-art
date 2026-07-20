@@ -24,14 +24,10 @@ jobs:
 
       - name: Build frontend
         working-directory: apps/frontend
-        run: npm run build      
+        run: npm run build
+        env:
+          NEXT_PUBLIC_API_URL: https://sandras-art-dev-gateway-d7aqgrg2f2awhwfn.canadacentral-01.azurewebsites.net/api/v1     
     
-      - name: Copy static files to standalone
-        working-directory: apps/frontend
-        run: |
-          cp -r .next/static .next/standalone/.next/static
-          cp -r public .next/standalone/public
-
       - name: Copy static files to standalone
         run: |
           cp -r apps/frontend/.next/static apps/frontend/.next/standalone/.next/static
