@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="780" viewBox="0 0 960 780" role="img" aria-labelledby="title desc">
+  <title id="title">Sandra Armstrong - Brand Color Palette</title>
+  <desc id="desc">Warm wood-tone brand palette and typography from the site design tokens.</desc>
+
+  <defs>
+    <style type="text/css">
+      @import url('https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap');
+      .font-display { font-family: 'Lora', Georgia, serif; }
+      .font-ui { font-family: 'Source Sans 3', Arial, Helvetica, sans-serif; }
+    </style>
+  </defs>
+
+  <rect width="960" height="780" fill="#ffffff"/>
+
+  <text x="48" y="56" class="font-display" font-size="32" fill="#000000">Sandra Armstrong</text>
+  <text x="48" y="86" class="font-ui" font-size="16" fill="#645036">Brand color palette</text>
+
+  <!-- Colors -->
+  <g transform="translate(48, 120)">
+    <rect width="200" height="160" fill="#645036" rx="4"/>
+    <text x="0" y="192" class="font-ui" font-size="18" font-weight="700" fill="#000000">Umber</text>
+    <text x="0" y="216" class="font-ui" font-size="15" fill="#645036">#645036</text>
+    <text x="0" y="238" class="font-ui" font-size="13" fill="#645036">Primary accent / buttons</text>
+  </g>
+
+  <g transform="translate(272, 120)">
+    <rect width="200" height="160" fill="#d0b090" rx="4"/>
+    <text x="0" y="192" class="font-ui" font-size="18" font-weight="700" fill="#000000">Ochre</text>
+    <text x="0" y="216" class="font-ui" font-size="15" fill="#645036">#D0B090</text>
+    <text x="0" y="238" class="font-ui" font-size="13" fill="#645036">Secondary accent</text>
+  </g>
+
+  <g transform="translate(496, 120)">
+    <rect width="200" height="160" fill="#f3efe8" rx="4" stroke="rgba(0,0,0,0.12)"/>
+    <text x="0" y="192" class="font-ui" font-size="18" font-weight="700" fill="#000000">Surface Alt</text>
+    <text x="0" y="216" class="font-ui" font-size="15" fill="#645036">#F3EFE8</text>
+    <text x="0" y="238" class="font-ui" font-size="13" fill="#645036">Section bands</text>
+  </g>
+
+  <g transform="translate(720, 120)">
+    <rect width="192" height="160" fill="#f7f4ef" rx="4" stroke="rgba(0,0,0,0.12)"/>
+    <text x="0" y="192" class="font-ui" font-size="18" font-weight="700" fill="#000000">Surface Warm</text>
+    <text x="0" y="216" class="font-ui" font-size="15" fill="#645036">#F7F4EF</text>
+    <text x="0" y="238" class="font-ui" font-size="13" fill="#645036">Supporting surfaces</text>
+  </g>
+
+  <g transform="translate(48, 400)">
+    <rect width="160" height="64" fill="#000000" rx="4"/>
+    <text x="0" y="92" class="font-ui" font-size="16" font-weight="700" fill="#000000">Black</text>
+    <text x="0" y="114" class="font-ui" font-size="13" fill="#645036">#000000 - text / chrome</text>
+  </g>
+
+  <g transform="translate(240, 400)">
+    <rect width="160" height="64" fill="#ffffff" rx="4" stroke="rgba(0,0,0,0.2)"/>
+    <text x="0" y="92" class="font-ui" font-size="16" font-weight="700" fill="#000000">White</text>
+    <text x="0" y="114" class="font-ui" font-size="13" fill="#645036">#FFFFFF - page background</text>
+  </g>
+
+  <g transform="translate(432, 400)">
+    <rect width="160" height="64" fill="#2a1810" rx="4"/>
+    <text x="0" y="92" class="font-ui" font-size="16" font-weight="700" fill="#000000">Ink Soft</text>
+    <text x="0" y="114" class="font-ui" font-size="13" fill="#645036">#2A1810 - text on ochre</text>
+  </g>
+
+  <!-- Typography -->
+  <line x1="48" y1="560" x2="912" y2="560" stroke="rgba(0,0,0,0.15)" stroke-width="1"/>
+
+  <text x="48" y="600" class="font-ui" font-size="18" font-weight="700" fill="#000000">Typography</text>
+
+  <text x="48" y="650" class="font-display" font-size="40" fill="#000000">Lora</text>
+  <text x="48" y="680" class="font-ui" font-size="15" fill="#645036">Display / headings</text>
+  <text x="48" y="708" class="font-display" font-size="22" fill="#000000">Handcrafted Wood Mosaic Art</text>
+
+  <text x="520" y="650" class="font-ui" font-size="40" font-weight="600" fill="#000000">Source Sans 3</text>
+  <text x="520" y="680" class="font-ui" font-size="15" fill="#645036">Body / UI text</text>
+  <text x="520" y="708" class="font-ui" font-size="18" fill="#000000">Calgary wood mosaic, built by hand.</text>
+
+  <text x="48" y="750" class="font-ui" font-size="12" fill="#645036">From site tokens - Lora (display) + Source Sans 3 (body)</text>
+</svg>

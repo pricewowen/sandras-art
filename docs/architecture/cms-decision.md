@@ -3,7 +3,7 @@
 **Project:** Sandra's Art (PROJ-309-SDB)  
 **PROJ:** PROJ-8  
 **Status:** Accepted  
-**Last updated:** 2026-06-05
+**Last updated:** 2026-07-16
 
 ## Context
 
@@ -24,7 +24,13 @@ The RFP asked whether Sandra should manage content through a hosted CMS (Squares
 - Portfolio images use Azure Blob Storage ([image-storage-plan.md](../devops/image-storage-plan.md))
 - Sandra manages content through the custom admin — no third-party CMS subscription for MVP
 
+## Client-facing write-up
+
+Full Erin/Sandra FAQ and commission-storage recommendation:  
+[`docs/client/custom-admin-and-commission-storage.md`](../client/custom-admin-and-commission-storage.md) (PROJ-215).
+
 ## Related
 
 - [mvp-api-contract.md](../api/mvp-api-contract.md)
+- [Client docs](../client/README.md)
 - Business Canvas on [Google Drive](https://drive.google.com/drive/folders/16KGpjecI-UVDobFLTDII5H-uHSSBUa1y?usp=drive_link)

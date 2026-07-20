@@ -114,3 +114,27 @@ export interface ApiResponse<T> {
   data: T
   message?: string
 }
+
+export interface Admin {
+  id: number
+  username: string
+  email: string
+  phone: string
+  role: 'ADMIN' | 'SUPER_ADMIN'
+  enabled: boolean
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface CreateAdminRequest {
+  username: string
+  email: string
+  password: string
+  phone: string
+  role?: 'ADMIN' | 'SUPER_ADMIN'
+}
+
+export interface UpdateAdminRequest {
+  enabled?: boolean
+  password?: string
+}
