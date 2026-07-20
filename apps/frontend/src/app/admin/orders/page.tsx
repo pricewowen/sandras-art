@@ -24,9 +24,8 @@ export default function AdminOrdersPage() {
   // Tokened list response becomes the desk's source rows.
   const load = useCallback(async (token: string) => {
     const response = await getOrders(token)
-    if (response.success === false) {
-      throw new Error('Failed to fetch orders')
-    }
+    // Soft-fail when order-service is down — empty desk, no thrown Error / overlay.
+    if (response.success === false) return []
     return response.data ?? []
   }, [])
 

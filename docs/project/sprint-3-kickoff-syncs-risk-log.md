@@ -206,6 +206,8 @@ When listing next sprint tasks:
 
 ## Open client discovery items
 
+Canonical list for Erin/Sandra handoff: [`docs/client/open-questions.md`](../client/open-questions.md). Snapshot at Sprint 3 close:
+
 | Question | Ask Erin/Sandra | Team assumption until confirmed |
 |----------|-----------------|--------------------------------|
 | Feedback on site UI after video demo | Watch Owen’s video update | Proceed on current UI; adjust only if Erin flags blockers |

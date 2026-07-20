@@ -9,7 +9,9 @@ import type {
   ShopStatus,
 } from '@/types'
 import type { UserRole } from '@/lib/auth'
+import { softFetch } from '@/lib/http/softFetch'
 import { invalidateArtworkCatalogs } from '@/lib/search/catalog'
+import type { Admin, CreateAdminRequest, UpdateAdminRequest } from '@/types'
 
 export interface LoginResponse {
   token: string
@@ -28,13 +30,10 @@ const CATEGORY_PARAM: Record<string, string> = {
   'Tables': 'table',
 }
 
+// Soft HTTP: never throws. Down gateway → 503. Uses XHR in the browser so Next.js
+// cannot open the runtime overlay on connection-refused TypeErrors from fetch.
 async function apiFetch(input: string, init?: RequestInit): Promise<Response> {
-  try {
-    return await fetch(input, init)
-  } catch {
-    // Turn connection failures into a 503 so callers can soft-fail instead of crashing Next.js.
-    return new Response(null, { status: 503, statusText: 'Service Unavailable' })
-  }
+  return softFetch(input, init)
 }
 
 // Empty or HTML error bodies from a down gateway must not throw during parse.
@@ -232,6 +231,52 @@ export async function login(
   return json
 }
 
+export type RegisterCustomerPayload = {
+  firstName: string
+  lastName: string
+  email: string
+  password: string
+}
+
+export type RegisterCustomerResponse = {
+  email: string
+  firstName: string
+}
+
+/** Public customer signup only — never creates admin accounts. */
+export async function registerCustomer(
+  payload: RegisterCustomerPayload,
+): Promise<ApiResponse<RegisterCustomerResponse>> {
+  const res = await apiFetch(`${BASE}/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      firstName: payload.firstName.trim(),
+      lastName: payload.lastName.trim(),
+      email: payload.email.trim().toLowerCase(),
+      password: payload.password,
+    }),
+    credentials: 'omit',
+    mode: 'cors',
+  })
+
+  const json = await readJson<ApiResponse<RegisterCustomerResponse>>(res)
+
+  if (res.status === 409) {
+    throw new Error(json?.message?.trim() || 'Email already registered')
+  }
+  if (res.status === 400 || res.status === 422) {
+    throw new Error(json?.message?.trim() || 'Please check your details and try again.')
+  }
+  if (!res.ok) {
+    throw new Error(json?.message?.trim() || 'Could not create your account. Try again in a moment.')
+  }
+  if (!json?.data) {
+    throw new Error('Could not create your account. Try again in a moment.')
+  }
+  return json
+}
+
 export async function getCommissions(
   token: string
 ): Promise<ApiResponse<Commission[]>> {
@@ -400,4 +445,70 @@ export async function updateOrderStatus(
   const json = await readJson<ApiResponse<ShopOrder>>(res)
   if (!json?.data) throw new Error('Failed to update order status')
   return json
+}
+
+export async function getAdminUsers(token: string): Promise<ApiResponse<Admin[]>> {
+  const res = await fetch(`${BASE}/admin/users`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: 'no-store',
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  if (res.status === 401 || res.status === 403) throw new Error('Unauthorized')
+  if (!res.ok) throw new Error('Failed to fetch admin users')
+  return res.json()
+}
+
+export async function createAdminUser(
+    token: string,
+    data: CreateAdminRequest
+): Promise<ApiResponse<Admin>> {
+  const res = await fetch(`${BASE}/admin/users`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(data),
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  if (res.status === 401 || res.status === 403) throw new Error('Unauthorized')
+  if (!res.ok) {
+    const errBody: ApiResponse<null> = await res.json().catch(() => null as never)
+    throw new Error(errBody?.message || 'Failed to create admin')
+  }
+  return res.json()
+}
+
+export async function updateAdminUser(
+    token: string,
+    id: number,
+    data: UpdateAdminRequest
+): Promise<ApiResponse<Admin>> {
+  const res = await fetch(`${BASE}/admin/users/${id}`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(data),
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  if (res.status === 401 || res.status === 403) throw new Error('Unauthorized')
+  if (!res.ok) throw new Error('Failed to update admin')
+  return res.json()
+}
+
+export async function deleteAdminUser(token: string, id: number): Promise<ApiResponse<null>> {
+  const res = await fetch(`${BASE}/admin/users/${id}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  if (res.status === 401 || res.status === 403) throw new Error('Unauthorized')
+  if (!res.ok) throw new Error('Failed to delete admin')
+  return res.json()
 }

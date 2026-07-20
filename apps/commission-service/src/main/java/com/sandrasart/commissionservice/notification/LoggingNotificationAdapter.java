@@ -6,7 +6,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
-// Logging stub for notifications — replace with SendGrid adapter for production (PROJ-96)
+// Logging stub for notifications — active when notification.mode=logging
 @Component
 @ConditionalOnProperty(name = "notification.mode", havingValue = "logging", matchIfMissing = true)
 public class LoggingNotificationAdapter implements NotificationPort {
@@ -16,19 +16,28 @@ public class LoggingNotificationAdapter implements NotificationPort {
     // Log admin alert when a new commission is submitted
     @Override
     public void notifyAdminNewCommission(Commission commission) {
-        log.info("New commission request #{} from {} {} <{}>",
+        log.info("[STUB] New commission #{} from {} {} <{}>",
                 commission.getId(),
                 commission.getFirstName(),
                 commission.getLastName(),
                 commission.getEmail());
     }
 
-    // Log customer reply email stub — wire to SendGrid in PROJ-96
+    // Log customer reply email stub
     @Override
     public void notifyCustomerReply(Commission commission) {
-        log.info("[STUB] Reply email to customer <{}> for commission #{}: {}",
+        log.info("[STUB] Reply email to <{}> for commission #{}: {}",
                 commission.getEmail(),
                 commission.getId(),
                 commission.getAdminReply());
+    }
+
+    // Log customer status update stub
+    @Override
+    public void notifyCustomerStatusUpdate(Commission commission) {
+        log.info("[STUB] Status update ({}) email to <{}> for commission #{}",
+                commission.getStatus(),
+                commission.getEmail(),
+                commission.getId());
     }
 }

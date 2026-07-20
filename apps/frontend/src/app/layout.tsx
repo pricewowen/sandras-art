@@ -6,6 +6,7 @@ import Footer from '@/components/layout/Footer'
 import Header from '@/components/layout/Header'
 import ProtectMedia from '@/components/layout/ProtectMedia'
 import SkipLink from '@/components/layout/SkipLink'
+import DevNetworkErrorGuard from '@/components/dev/DevNetworkErrorGuard'
 import ThemeScript from '@/components/theme/ThemeScript'
 import '../globals.css'
 
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         suppressHydrationWarning
       >
         <AuthModalRoot>
+          <DevNetworkErrorGuard />
           <ProtectMedia />
           <SkipLink />
           <Suspense fallback={<header className="site-header" aria-label="Site header" />}>

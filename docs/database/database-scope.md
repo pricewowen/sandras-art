@@ -7,6 +7,8 @@
 | [entity-relationship-diagram.svg](entity-relationship-diagram.svg) | Complete (PROJ-30) — physical ERD (three databases, matches Flyway) |
 | [mvp-database-schema-v0.1.md](mvp-database-schema-v0.1.md) | Complete (PROJ-36) — **snake_case** columns aligned with Flyway |
 | Local setup notes | Complete — see [database/README.md](../../database/README.md) |
+| Admin DB usage (artwork) | Complete — [artwork-service-admin-database-usage.md](../../apps/artwork-service/docs/artwork-service-admin-database-usage.md) |
+| Admin DB usage (commission) | Complete — [commission-service-admin-database-usage.md](../../apps/commission-service/docs/commission-service-admin-database-usage.md) |
 
 PostgreSQL + Flyway. Local dev uses root `docker-compose.yml` (PROJ-15) with **three databases** on port **5433**: `artwork_db`, `commission_db`, `auth_db`.
 

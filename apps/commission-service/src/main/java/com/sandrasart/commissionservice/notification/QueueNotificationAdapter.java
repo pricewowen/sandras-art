@@ -15,11 +15,17 @@ public class QueueNotificationAdapter implements NotificationPort {
 
     @Override
     public void notifyAdminNewCommission(Commission commission) {
-        log.info("Queue notification stub for commission #{}", commission.getId());
+        log.info("[QUEUE STUB] New commission #{}", commission.getId());
     }
 
     @Override
     public void notifyCustomerReply(Commission commission) {
-        log.info("Queue reply stub for commission #{} to <{}>", commission.getId(), commission.getEmail());
+        log.info("[QUEUE STUB] Reply for commission #{} to <{}>", commission.getId(), commission.getEmail());
+    }
+
+    @Override
+    public void notifyCustomerStatusUpdate(Commission commission) {
+        log.info("[QUEUE STUB] Status update ({}) for commission #{} to <{}>",
+                commission.getStatus(), commission.getId(), commission.getEmail());
     }
 }

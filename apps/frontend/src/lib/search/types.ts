@@ -13,6 +13,8 @@ export interface SearchResult {
   category?: string
   dimensions?: string
   priceLabel?: string
+  /** Shop pieces marked sold — shown last and with monochrome thumbs. */
+  sold?: boolean
 }
 
 export interface SearchResults {
