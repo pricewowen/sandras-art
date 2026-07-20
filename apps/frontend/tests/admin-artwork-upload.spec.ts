@@ -24,7 +24,7 @@ test.describe('Admin artwork upload flow', () => {
         await page.goto('/sign-in');
         await page.locator('#sign-in-email').fill(ADMIN_EMAIL);
         await page.locator('#sign-in-password').fill(ADMIN_PASSWORD);
-        await page.getByRole('button', { name: 'Sign in' }).click();
+        await page.locator('.sign-in-form__submit').click();
         await page.waitForURL('**/admin/dashboard', { timeout: 10_000 });
     });
 

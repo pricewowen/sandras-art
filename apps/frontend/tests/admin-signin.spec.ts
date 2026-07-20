@@ -23,7 +23,8 @@ test.describe('Admin login flow', () => {
         await page.locator('#sign-in-email').fill(ADMIN_EMAIL);
         await page.locator('#sign-in-password').fill(ADMIN_PASSWORD);
 
-        await page.getByRole('button', { name: 'Sign in' }).click();
+        await page.locator('.sign-in-form__submit').click();
+
 
         // getPostLoginPath() sends both ADMIN and SUPER_ADMIN to /admin/dashboard
         await page.waitForURL('**/admin/dashboard', { timeout: 10_000 });
@@ -48,7 +49,7 @@ test.describe('Admin login flow', () => {
         await page.locator('#sign-in-email').fill(ADMIN_EMAIL || 'nonexistent@sandrasart.ca');
         await page.locator('#sign-in-password').fill('definitely-wrong-password');
 
-        await page.getByRole('button', { name: 'Sign in' }).click();
+        await page.locator('.sign-in-form__submit').click();
 
         // SignInForm.tsx sets errors.email = 'Invalid email or password.' on failure
         await expect(page.getByText('Invalid email or password.')).toBeVisible();
