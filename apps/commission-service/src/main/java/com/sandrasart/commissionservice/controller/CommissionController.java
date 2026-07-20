@@ -11,6 +11,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -47,7 +48,7 @@ public class CommissionController {
                 .body(ApiResponse.ok(updated, "Reference images uploaded."));
     }
 
-    // Protected endpoint — returns paginated commissions, optionally filtered by status (JWT required)
+    // Protected endpoint — returns paginated commissions, optionally filtered by status (ADMIN JWT required)
     @GetMapping
     public ApiResponse<PagedResponse<Commission>> getAll(
             @RequestParam(required = false) String status,
@@ -56,13 +57,20 @@ public class CommissionController {
         return ApiResponse.ok(commissionService.getAll(status, page, size));
     }
 
-    // Protected endpoint — fetch single commission; transitions New -> In Progress on first open (JWT required)
+    // Customer endpoint — returns all commissions for the authenticated customer (CUSTOMER JWT required)
+    @GetMapping("/my")
+    public ApiResponse<List<Commission>> getMyCommissions(Authentication authentication) {
+        String email = authentication.getName();
+        return ApiResponse.ok(commissionService.getMyCommissions(email));
+    }
+
+    // Protected endpoint — fetch single commission; transitions New -> In Progress on first open (ADMIN JWT required)
     @GetMapping("/{id}")
     public ApiResponse<Commission> getById(@PathVariable Long id) {
         return ApiResponse.ok(commissionService.getById(id));
     }
 
-    // Protected endpoint — persist admin reply and email customer (JWT required)
+    // Protected endpoint — persist admin reply and email customer (ADMIN JWT required)
     @PostMapping("/{id}/reply")
     public ApiResponse<Commission> reply(
             @PathVariable Long id,
@@ -70,7 +78,7 @@ public class CommissionController {
         return ApiResponse.ok(commissionService.reply(id, req), "Reply sent to customer.");
     }
 
-    // Protected endpoint — Accept -> Accepted or Reject -> Closed (JWT required)
+    // Protected endpoint — Accept -> Accepted or Reject -> Closed (ADMIN JWT required)
     @PatchMapping("/{id}/status")
     public ApiResponse<Commission> updateStatus(
             @PathVariable Long id,

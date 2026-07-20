@@ -157,6 +157,7 @@ Switching from stub to real implementation requires only a Spring bean swap — 
 ## Links
 
 - `docs/api/mvp-api-contract.md` — Payment endpoints (planned S4)
+- [`docs/client/payments-overview.md`](../client/payments-overview.md) — Erin/Sandra summary
 - `adr-auth.md` — ADR-001 for reference format
 - PROJ-236 — Jira story
 - PROJ-237 — Write payment integration ADR

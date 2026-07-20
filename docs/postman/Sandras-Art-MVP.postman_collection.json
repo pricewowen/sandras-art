@@ -1,21 +1,21 @@
 {
   "info": {
-    "_postman_id": "9e7cadfd-7687-44f8-b0c2-c8a22303021e",
-    "name": "Sandra's Art \u2014 MVP",
-    "description": "API collection for Sandra's Art capstone project. Stack: Spring Boot 3.5 \u00b7 Java 21 \u00b7 PostgreSQL \u00b7 Azure Blob \u00b7 JWT. See docs/api/mvp-api-contract.md for full spec.",
+    "_postman_id": "3dd5a8a4-0d73-4214-955d-ceb40b1a2b06",
+    "name": "Sandra's Art — MVP",
+    "description": "API collection for Sandra's Art capstone project. Stack: Spring Boot 3.5 · Java 21 · PostgreSQL · Azure Blob · JWT. See docs/api/mvp-api-contract.md for full spec.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "_exporter_id": "48821047",
-    "_collection_link": "https://go.postman.co/collection/48821047-9e7cadfd-7687-44f8-b0c2-c8a22303021e?source=collection_link"
+    "_collection_link": "https://go.postman.co/collection/48821047-3dd5a8a4-0d73-4214-955d-ceb40b1a2b06?source=collection_link"
   },
   "item": [
     {
       "name": "Auth Service",
       "item": [
         {
-          "name": "Super Admin \u2014 User Management",
+          "name": "Super Admin — User Management",
           "item": [
             {
-              "name": "GET /admin/users \u2014 200 (SUPER_ADMIN)",
+              "name": "GET /admin/users — 200 (SUPER_ADMIN)",
               "request": {
                 "method": "GET",
                 "header": [
@@ -43,7 +43,7 @@
               "response": []
             },
             {
-              "name": "POST /admin/users \u2014 201",
+              "name": "POST /admin/users — 201",
               "request": {
                 "method": "POST",
                 "header": [
@@ -85,7 +85,7 @@
               "response": []
             },
             {
-              "name": "PATCH /admin/users/:id \u2014 disable",
+              "name": "PATCH /admin/users/:id — disable",
               "request": {
                 "method": "PATCH",
                 "header": [
@@ -128,7 +128,7 @@
               "response": []
             },
             {
-              "name": "PATCH /admin/users/:id \u2014 reset password",
+              "name": "PATCH /admin/users/:id — reset password",
               "request": {
                 "method": "PATCH",
                 "header": [
@@ -171,7 +171,7 @@
               "response": []
             },
             {
-              "name": "POST /auth/login \u2014 new admin verify",
+              "name": "POST /auth/login — new admin verify",
               "event": [
                 {
                   "listen": "test",
@@ -217,7 +217,20 @@
               "response": []
             },
             {
-              "name": "DELETE /admin/users/:id \u2014 200",
+              "name": "DELETE /admin/users/:id — 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                      "const res = pm.response.json();",
+                      "pm.test('Success true', () => pm.expect(res.success).to.be.true);"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
               "request": {
                 "method": "DELETE",
                 "header": [
@@ -242,6 +255,10 @@
                   ]
                 }
               },
+              "response": []
+            },
+            {
+              "name": "GET /admin/customers — 200 (SUPER_ADMIN)",
               "event": [
                 {
                   "listen": "test",
@@ -249,15 +266,13 @@
                     "exec": [
                       "pm.test('Status 200', () => pm.response.to.have.status(200));",
                       "const res = pm.response.json();",
-                      "pm.test('Success true', () => pm.expect(res.success).to.be.true);"
+                      "pm.test('Success true', () => pm.expect(res.success).to.be.true);",
+                      "pm.collectionVariables.set('customerId', res.data[0]?.id);"
                     ],
                     "type": "text/javascript"
                   }
                 }
-              ]
-            },
-            {
-              "name": "GET /admin/customers \u2014 200 (SUPER_ADMIN)",
+              ],
               "request": {
                 "method": "GET",
                 "header": [
@@ -281,6 +296,10 @@
                   ]
                 }
               },
+              "response": []
+            },
+            {
+              "name": "DELETE /admin/customers/:id — 200",
               "event": [
                 {
                   "listen": "test",
@@ -288,16 +307,12 @@
                     "exec": [
                       "pm.test('Status 200', () => pm.response.to.have.status(200));",
                       "const res = pm.response.json();",
-                      "pm.test('Success true', () => pm.expect(res.success).to.be.true);",
-                      "pm.collectionVariables.set('customerId', res.data[0]?.id);"
+                      "pm.test('Success true', () => pm.expect(res.success).to.be.true);"
                     ],
                     "type": "text/javascript"
                   }
                 }
-              ]
-            },
-            {
-              "name": "DELETE /admin/customers/:id \u2014 200",
+              ],
               "request": {
                 "method": "DELETE",
                 "header": [
@@ -322,27 +337,15 @@
                   ]
                 }
               },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "exec": [
-                      "pm.test('Status 200', () => pm.response.to.have.status(200));",
-                      "const res = pm.response.json();",
-                      "pm.test('Success true', () => pm.expect(res.success).to.be.true);"
-                    ],
-                    "type": "text/javascript"
-                  }
-                }
-              ]
+              "response": []
             }
           ]
         },
         {
-          "name": "Register",
+          "name": "Customer Register",
           "item": [
             {
-              "name": "POST customer register \u2014 201",
+              "name": "POST customer register — 201",
               "request": {
                 "method": "POST",
                 "header": [],
@@ -374,12 +377,26 @@
             },
             {
               "name": "POST Customer Login",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const res = pm.response.json();",
+                      "pm.collectionVariables.set(\"customerToken\", res.data.token);"
+                    ],
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
+                  }
+                }
+              ],
               "request": {
                 "method": "POST",
                 "header": [],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"email\": \"customer2@test.com\",\n  \"password\": \"password123\"\n}",
+                  "raw": "{\n  \"email\": \"yun11261016@gmail.com\",\n  \"password\": \"newpassword123\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -406,6 +423,104 @@
           ]
         },
         {
+          "name": "Email Send",
+          "item": [
+            {
+              "name": "Registration",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"firstName\": \"Jane\",\n  \"lastName\": \"Smith\",\n  \"email\": \"yun11261016@gmail.com\",\n  \"password\": \"password123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "http://localhost:8082/api/v1/auth/register",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8082",
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "register"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Forgot password",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"yun11261016@gmail.com\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "http://localhost:8082/api/v1/auth/forgot-password",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8082",
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "forgot-password"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Reset password",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"token\": \"eaf47380-41a0-4045-a32c-c61d1cc8f114\",\n  \"newPassword\": \"newpassword123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "http://localhost:8082/api/v1/auth/reset-password",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8082",
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "reset-password"
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
           "name": "Admin Login - 200",
           "event": [
             {
@@ -420,7 +535,9 @@
                   "pm.collectionVariables.set('token', res.data.token);",
                   "pm.collectionVariables.set('role', res.data.role);"
                 ],
-                "type": "text/javascript"
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
               }
             }
           ],
@@ -438,7 +555,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"admin@sandrasart.ca\",\n  \"password\": \"SandrasArt1!\"\n}",
+              "raw": "{\n  \"email\": \"testadmin@sandrasart.ca\",\n  \"password\": \"admin123\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -733,7 +850,7 @@
               "response": []
             },
             {
-              "name": "Get artwork by ID \u2014 404",
+              "name": "Get artwork by ID — 404",
               "event": [
                 {
                   "listen": "test",
@@ -1001,7 +1118,7 @@
           "name": "Public",
           "item": [
             {
-              "name": "POST submit commission \u2014 201",
+              "name": "POST submit commission — 201",
               "event": [
                 {
                   "listen": "test",
@@ -1052,11 +1169,43 @@
                 }
               },
               "response": []
+            },
+            {
+              "name": "GET /commissions/my",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{customerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "http://localhost:8082/api/v1/commissions/my",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8082",
+                  "path": [
+                    "api",
+                    "v1",
+                    "commissions",
+                    "my"
+                  ]
+                }
+              },
+              "response": []
             }
           ]
         },
         {
-          "name": "Admin \u2014 List",
+          "name": "Admin — List",
           "item": [
             {
               "name": "GET all commissions",
@@ -1137,7 +1286,7 @@
               "response": []
             },
             {
-              "name": "Get commissions \u2014 401 no token",
+              "name": "Get commissions — 401 no token",
               "event": [
                 {
                   "listen": "test",
@@ -1161,17 +1310,17 @@
                     "commissions"
                   ]
                 },
-                "description": "No token \u2014 should return 401."
+                "description": "No token — should return 401."
               },
               "response": []
             }
           ]
         },
         {
-          "name": "Admin \u2014 Detail & Review",
+          "name": "Admin — Detail & Review",
           "item": [
             {
-              "name": "GET commission by ID \u2014 200 (New \u2192 In Progress)",
+              "name": "GET commission by ID — 200 (New → In review)",
               "event": [
                 {
                   "listen": "test",
@@ -1180,7 +1329,7 @@
                       "pm.test('Status 200', () => pm.response.to.have.status(200));",
                       "const res = pm.response.json();",
                       "pm.test('Success true', () => pm.expect(res.success).to.be.true);",
-                      "pm.test('Status is In Progress', () => pm.expect(res.data.status).to.equal('In Progress'));"
+                      "pm.test('Status is In review', () => pm.expect(res.data.status).to.equal('In review'));"
                     ],
                     "type": "text/javascript"
                   }
@@ -1213,7 +1362,7 @@
               "response": []
             },
             {
-              "name": "POST reply \u2014 200 (logs stub email)",
+              "name": "POST reply — 200 (logs stub email)",
               "event": [
                 {
                   "listen": "test",
@@ -1223,9 +1372,11 @@
                       "const res = pm.response.json();",
                       "pm.test('Success true', () => pm.expect(res.success).to.be.true);",
                       "pm.test('adminReply saved', () => pm.expect(res.data.adminReply).to.be.a('string'));",
-                      "pm.test('Status still In Progress', () => pm.expect(res.data.status).to.equal('In Progress'));"
+                      "pm.test('Status still In review', () => pm.expect(res.data.status).to.equal('In review'));"
                     ],
-                    "type": "text/javascript"
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
                   }
                 }
               ],
@@ -1245,7 +1396,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"message\": \"Hi, thank you for your commission request. Sandra will review and get back to you shortly.\"\n}",
+                  "raw": "{\n  \"message\": \"Thank you for your interest! I would love to create a custom wood mosaic wall panel for you. Let's discuss the details further.\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1253,7 +1404,7 @@
                   }
                 },
                 "url": {
-                  "raw": "http://localhost:8082/api/v1/commissions/1/reply",
+                  "raw": "http://localhost:8082/api/v1/commissions/35/reply",
                   "protocol": "http",
                   "host": [
                     "localhost"
@@ -1263,7 +1414,7 @@
                     "api",
                     "v1",
                     "commissions",
-                    "1",
+                    "35",
                     "reply"
                   ]
                 }
@@ -1271,7 +1422,7 @@
               "response": []
             },
             {
-              "name": "PATCH status \u2014 Accept",
+              "name": "PATCH status — Accept",
               "event": [
                 {
                   "listen": "test",
@@ -1328,7 +1479,7 @@
               "response": []
             },
             {
-              "name": "PATCH status \u2014 Reject",
+              "name": "PATCH status — Reject",
               "event": [
                 {
                   "listen": "test",
@@ -1337,7 +1488,7 @@
                       "pm.test('Status 200', () => pm.response.to.have.status(200));",
                       "const res = pm.response.json();",
                       "pm.test('Success true', () => pm.expect(res.success).to.be.true);",
-                      "pm.test('Status is Closed', () => pm.expect(res.data.status).to.equal('Closed'));"
+                      "pm.test('Status is Expired', () => pm.expect(res.data.status).to.equal('Expired'));"
                     ],
                     "type": "text/javascript"
                   }
@@ -1462,16 +1613,16 @@
     {
       "key": "token",
       "value": "",
-      "description": "JWT token \u2014 auto-set after login"
+      "description": "JWT token — auto-set after login"
     },
     {
       "key": "role",
       "value": "",
-      "description": "Role \u2014 auto-set after login"
+      "description": "Role — auto-set after login"
     },
     {
       "key": "commissionId",
-      "value": "1"
+      "value": "37"
     },
     {
       "key": "artworkId",
@@ -1483,7 +1634,11 @@
     },
     {
       "key": "adminId",
-      "value": "3"
+      "value": "7"
+    },
+    {
+      "key": "customerToken",
+      "value": ""
     }
   ]
 }

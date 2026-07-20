@@ -10,5 +10,6 @@
 | [capstone-milestones.md](capstone-milestones.md) | Complete (PROJ-35) — team verified |
 | [sprint-1-kickoff-syncs-risk-log.md](sprint-1-kickoff-syncs-risk-log.md) | Sprint 1 coordination |
 | Client / meeting notes | Shared Drive -> Meeting-Notes |
+| Client-facing repo docs | [`docs/client/`](../client/README.md) — Erin/Sandra handoff (PROJ-215+) |
 
 All client email coordination goes through Owen (Erin Gates liaison).

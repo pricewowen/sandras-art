@@ -8,8 +8,8 @@ import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { useAuthModal } from '@/components/auth/AuthModalContext'
 import HeaderSearch from '@/components/layout/HeaderSearch'
 import { useAuth } from '@/hooks/useAuth'
-import { ADMIN_POST_LOGIN_PATH, CUSTOMER_POST_LOGIN_PATH, isAdminRole } from '@/lib/auth'
-import { adminHeaderNavLinks, headerNavLinks } from '@/lib/data/siteNav'
+import { ADMIN_POST_LOGIN_PATH, CUSTOMER_POST_LOGIN_PATH, isAdminRole, isSuperAdminRole } from '@/lib/auth'
+import { adminHeaderNavLinks, headerNavLinks, superAdminHeaderNavLinks } from '@/lib/data/siteNav'
 
 function isActive(pathname: string, href: string) {
   if (href === '/') return pathname === '/'
@@ -24,8 +24,12 @@ function isAdminAppPath(pathname: string) {
 function useHeaderNavLinks() {
   const pathname = usePathname()
   const { authenticated, role } = useAuth()
-  if (authenticated && isAdminRole(role) && isAdminAppPath(pathname)) return adminHeaderNavLinks
-  return headerNavLinks
+    if (authenticated && isAdminRole(role) && isAdminAppPath(pathname)) {
+        return isSuperAdminRole(role)
+            ? [...adminHeaderNavLinks, ...superAdminHeaderNavLinks]
+            : adminHeaderNavLinks
+    }
+    return headerNavLinks
 }
 
 function NavLinkList({

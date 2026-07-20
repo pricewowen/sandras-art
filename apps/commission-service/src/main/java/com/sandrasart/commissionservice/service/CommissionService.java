@@ -26,6 +26,7 @@ import java.io.UncheckedIOException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 import java.util.Locale;
 
 // Business logic for commission submission, retrieval, reply, and status transitions
@@ -117,7 +118,9 @@ public class CommissionService {
                     "Invalid action. Use Accept or Reject");
         }
         c.setDateUpdated(LocalDateTime.now());
-        return withImages(commissionRepository.save(c));
+        Commission saved = commissionRepository.save(c);
+        notificationPort.notifyCustomerStatusUpdate(saved);
+        return withImages(saved);
     }
 
     /**
@@ -127,6 +130,12 @@ public class CommissionService {
      * (covers the anonymous form flow; blocks open-ended ID guessing abuse).
      */
     @Transactional
+    // Returns all commissions for the authenticated customer by email
+    public List<Commission> getMyCommissions(String email) {
+        return commissionRepository.findByEmailOrderByDateCreatedDesc(email)
+                .stream().map(this::withImages).collect(java.util.stream.Collectors.toList());
+    }
+
     public Commission uploadImages(Long commissionId, List<MultipartFile> files) {
         if (files == null || files.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one image is required.");

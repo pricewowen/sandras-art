@@ -62,7 +62,7 @@ function similarityScore(seed: Artwork, candidate: Artwork): number {
 export async function getSimilarArtworks(seed: Artwork, size = 10): Promise<Artwork[]> {
   try {
     // Always pull the shop catalog then rank by shared category/medium tags.
-    const catalog = await loadListingCatalog('shop')
+    const { items: catalog } = await loadListingCatalog('shop')
     return catalog
       .filter((artwork) => artwork.id !== seed.id && artwork.status === 'Available')
       .map((artwork) => ({
