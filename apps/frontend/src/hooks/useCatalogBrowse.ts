@@ -97,11 +97,15 @@ export function useCatalogBrowse({
 
       try {
         // Pull the full listing catalog once then filter in the browser so URL changes stay instant.
-        const items = await loadListingCatalog(mode, {
+        const result = await loadListingCatalog(mode, {
           force: forceRefresh,
         })
-        if (!cancelled) setCatalog(items)
+        if (!cancelled) {
+          setCatalog(result.items)
+          setError(result.unavailable ? errorMessage : null)
+        }
       } catch {
+        // Catalog load is soft-fail and should not reject; keep a safety net.
         if (!cancelled) {
           setCatalog([])
           setError(errorMessage)
