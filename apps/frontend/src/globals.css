@@ -343,13 +343,11 @@
 
   /*
    * Legal / long-form body (.rte on privacy & terms).
-   * H2s reuse .section-header__title; muted copy uses opacity 0.85 (same as page ledes).
    */
   .rte {
-    margin-top: 40px;
     display: flex;
     flex-direction: column;
-    gap: 24px;
+    gap: 18px;
     font-family: var(--font-ui);
     font-size: var(--font-size-sm);
     line-height: 1.65;
@@ -360,8 +358,9 @@
     margin: 0;
   }
 
-  .rte > .section-header__title {
-    margin: 8px 0 0;
+  .rte > .section-header__title,
+  .rte > .legal-page__h2 {
+    margin: 12px 0 0;
     text-align: left;
   }
 
@@ -378,6 +377,82 @@
   .rte__footer {
     margin-top: 8px;
     opacity: 0.85;
+  }
+
+  /* Privacy + Terms — full-width container, warm surface */
+  .legal-page {
+    background: var(--color-surface-warm);
+    color: var(--color-text);
+  }
+
+  .legal-page__section {
+    padding-block: clamp(32px, 5vw, 56px);
+  }
+
+  .legal-page__inner {
+    width: 100%;
+  }
+
+  .legal-page__header {
+    max-width: none;
+    margin-bottom: 28px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .legal-page__header .subheading {
+    margin-bottom: 10px;
+  }
+
+  .legal-page__header .page-intro__lede {
+    max-width: 48rem;
+  }
+
+  .legal-page__meta {
+    margin: 12px 0 0;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    opacity: 0.7;
+  }
+
+  .legal-page__rte {
+    margin-top: 0;
+    max-width: none;
+  }
+
+  .legal-page__h2 {
+    margin: 22px 0 0;
+    max-width: none;
+    color: var(--color-text);
+    font-size: clamp(1.25rem, 2vw, 1.5rem);
+    line-height: 1.25;
+  }
+
+  .legal-page__list {
+    margin: 0;
+    padding-left: 1.35rem;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    line-height: 1.65;
+  }
+
+  .legal-page__list li::marker {
+    color: var(--color-text);
+    opacity: 0.55;
+  }
+
+  .legal-page__rte code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.92em;
+  }
+
+  .legal-page__back {
+    margin-top: 36px;
+    padding-top: 20px;
+    border-top: 1px solid var(--color-border);
   }
 
   /* Full-bleed hero blocks (video / image). Bands use .home-band padding instead. */
@@ -3807,6 +3882,25 @@
     width: 18px;
     height: 18px;
     accent-color: var(--color-focus-ring);
+  }
+
+  .sign-up-terms {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .sign-up-terms .sign-in-remember {
+    align-items: flex-start;
+  }
+
+  .sign-up-terms .sign-in-remember__checkbox {
+    margin-top: 2px;
+    flex-shrink: 0;
+  }
+
+  .sign-up-terms .sign-in-link {
+    font-weight: 600;
   }
 
   .sign-in-link {
