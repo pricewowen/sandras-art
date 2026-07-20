@@ -55,7 +55,7 @@ export default function SearchPreviewDropdown({
               <li key={result.id}>
                 <Link
                   href={result.href}
-                  className="header-search__result"
+                  className={`header-search__result${result.sold ? ' header-search__result--sold' : ''}`}
                   role="option"
                   onClick={handleSelect}
                 >
