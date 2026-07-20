@@ -29,3 +29,5 @@ Then start each service so Flyway runs against its own database.
 |----------|---------|
 | [docs/database/database-scope.md](../docs/database/database-scope.md) | ERD, schema doc, local Postgres setup |
 | [docs/database/mvp-database-schema-v0.1.md](../docs/database/mvp-database-schema-v0.1.md) | Logical schema and naming conventions |
+| [artwork-service admin DB usage](../apps/artwork-service/docs/artwork-service-admin-database-usage.md) | Admin CRUD tables and queries for `artwork_db` |
+| [commission-service admin DB usage](../apps/commission-service/docs/commission-service-admin-database-usage.md) | Admin inbox tables and queries for `commission_db` |
