@@ -59,7 +59,7 @@ public class ArtworkController {
         // Verify artwork exists and is available for purchase
         return artworkService.getById(id)
                 .map(artwork -> {
-                    if (!"Available".equalsIgnoreCase(artwork.getStatus())) {
+                    if (!"Available".equalsIgnoreCase(artwork.getStatus()) || "sold".equalsIgnoreCase(artwork.getShopStatus())) {
                         return ResponseEntity.status(HttpStatus.CONFLICT)
                                 .body(ApiResponse.<CheckoutResult>error("Artwork is not available for purchase"));
                     }
