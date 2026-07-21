@@ -269,7 +269,9 @@
                       "pm.test('Success true', () => pm.expect(res.success).to.be.true);",
                       "pm.collectionVariables.set('customerId', res.data[0]?.id);"
                     ],
-                    "type": "text/javascript"
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
                   }
                 }
               ],
@@ -1102,6 +1104,164 @@
                     "v1",
                     "artworks",
                     "{{artworkId}}"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "PUT edit artwork/ shopStatus",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "title",
+                      "value": "Test Upload",
+                      "type": "text",
+                      "uuid": "418c2900-e353-4722-955c-74657ba919e0"
+                    },
+                    {
+                      "key": "price",
+                      "value": "1200.00",
+                      "type": "text",
+                      "uuid": "b3395434-f104-454a-a575-f8be22cda829"
+                    },
+                    {
+                      "key": "medium",
+                      "value": "Walnut, oak",
+                      "type": "text",
+                      "uuid": "8ab8d3f5-7bc7-49dd-9dc0-2d47762584ce"
+                    },
+                    {
+                      "key": "status",
+                      "value": "Available",
+                      "type": "text",
+                      "uuid": "9327078f-7af6-4f32-8bbf-6ec07fd030ad"
+                    },
+                    {
+                      "key": "shopStatus",
+                      "value": "sold",
+                      "type": "text",
+                      "uuid": "d9b5c717-b612-4811-9912-2c9419ecc2c1"
+                    },
+                    {
+                      "key": "shape",
+                      "value": "rectangular",
+                      "type": "text",
+                      "uuid": "6a4c69dc-86ea-4ab5-a2ec-c7d53a653126"
+                    },
+                    {
+                      "key": "dimUnit",
+                      "value": "inches",
+                      "type": "text",
+                      "uuid": "ade6524a-4a5c-4128-906d-d3b6679f4444"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "http://localhost:8082/api/v1/artworks/60",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8082",
+                  "path": [
+                    "api",
+                    "v1",
+                    "artworks",
+                    "60"
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Stripe checkout",
+          "item": [
+            {
+              "name": "POST /artworks/checkout",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"customerEmail\": \"yun11261016@gmail.com\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "http://localhost:8082/api/v1/artworks/60/checkout",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8082",
+                  "path": [
+                    "api",
+                    "v1",
+                    "artworks",
+                    "60",
+                    "checkout"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "POST /artworks/999/checkout --404",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "http://localhost:8082/api/v1/artworks/999/checkout",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8082",
+                  "path": [
+                    "api",
+                    "v1",
+                    "artworks",
+                    "999",
+                    "checkout"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "POST /artworks/checkout (without customerEmail)",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "http://localhost:8082/api/v1/artworks/60/checkout",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8082",
+                  "path": [
+                    "api",
+                    "v1",
+                    "artworks",
+                    "60",
+                    "checkout"
                   ]
                 }
               },
