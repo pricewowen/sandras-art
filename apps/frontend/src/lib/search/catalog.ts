@@ -79,15 +79,6 @@ export function loadListingCatalog(
   return listingCatalogPromises[listing]!
 }
 
-/** Convenience for callers that only need artwork rows. */
-export async function loadListingCatalogItems(
-  listing: 'portfolio' | 'shop',
-  options?: { force?: boolean },
-): Promise<Artwork[]> {
-  const result = await loadListingCatalog(listing, options)
-  return result.items
-}
-
 async function buildSearchCatalog(): Promise<Artwork[]> {
   const [portfolio, shop] = await Promise.all([
     loadListingCatalog('portfolio'),

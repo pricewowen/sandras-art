@@ -100,7 +100,13 @@ export default function BrowseDetailView({
               <div className="browse-detail__checkout">
                 <div id="browse-detail-cta" className="browse-detail__actions">
                   {isShopListing && !isSold ? (
-                    <Button type="button" className="w-full">
+                    <Button
+                      type="button"
+                      className="w-full"
+                      disabled
+                      title="Coming soon"
+                      aria-label="Purchase (coming soon)"
+                    >
                       Purchase
                     </Button>
                   ) : null}

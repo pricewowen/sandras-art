@@ -500,15 +500,3 @@ export async function updateAdminUser(
   if (!res.ok) throw new Error('Failed to update admin')
   return res.json()
 }
-
-export async function deleteAdminUser(token: string, id: number): Promise<ApiResponse<null>> {
-  const res = await fetch(`${BASE}/admin/users/${id}`, {
-    method: 'DELETE',
-    headers: { Authorization: `Bearer ${token}` },
-    credentials: 'omit',
-    mode: 'cors',
-  })
-  if (res.status === 401 || res.status === 403) throw new Error('Unauthorized')
-  if (!res.ok) throw new Error('Failed to delete admin')
-  return res.json()
-}

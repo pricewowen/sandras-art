@@ -37,16 +37,22 @@ function normalizeRole(value: unknown): UserRole | null {
   return null
 }
 
+function isJwtExpired(payload: Record<string, unknown> | null): boolean {
+  if (!payload) return true
+  const exp = payload.exp
+  // Fail closed: tokens without a usable exp must not keep the UI signed in.
+  if (typeof exp !== 'number' || !Number.isFinite(exp)) return true
+  // Small skew so near-expiry tokens are treated as expired.
+  return exp * 1000 <= Date.now() + 5_000
+}
+
 export function getUserRole(token?: string | null): UserRole | null {
   const jwt = token ?? getJwtToken()
   if (!jwt) return null
 
   const payload = parseJwtPayload(jwt)
-  const role = normalizeRole(payload?.role)
-  if (role) return role
-
-  // Legacy admin tokens issued before the role claim. Treat as admin until re-login.
-  return 'ADMIN'
+  if (!payload || isJwtExpired(payload)) return null
+  return normalizeRole(payload.role)
 }
 
 export function isAdminRole(role: UserRole | null): boolean {
@@ -76,11 +82,21 @@ export function getJwtToken(): string | null {
   const value = cookie.slice(JWT_PREFIX.length)
   if (!value) return null
 
+  let token: string
   try {
-    return decodeURIComponent(value)
+    token = decodeURIComponent(value)
   } catch {
-    return value
+    token = value
   }
+
+  const payload = parseJwtPayload(token)
+  if (isJwtExpired(payload)) {
+    // Remember-me can outlive the JWT — drop the cookie so UI matches API auth.
+    clearJwtToken()
+    return null
+  }
+
+  return token
 }
 
 export function setJwtToken(token: string, remember = false): void {

@@ -1,25 +1,27 @@
 'use client'
 
+import { clamp, clampToStep } from '@/lib/clamp'
 import {
   BROWSE_CATEGORY_OPTIONS,
   BROWSE_MEDIUM_OPTIONS,
-  BROWSE_PRICE_CEILING,
-  BROWSE_PRICE_FLOOR,
   BROWSE_PRICE_STEP,
   BROWSE_SHAPE_OPTIONS,
   BROWSE_STATUS_OPTIONS,
   DIM_UNIT_OPTIONS,
-  CATALOG_SORT_OPTIONS,
-  activeBrowseFilterChips,
+  catalogSortOptionsForMode,
+  countActiveBrowseFilters,
   emptyBrowseFilters,
   filtersHaveActive,
+  parseBrowseDim,
   type BrowseFilters,
   type DimShapeFilter,
   type CatalogSort,
 } from '@/lib/browse/browseQuery'
+import { countBrowseFacet } from '@/lib/browse/matchArtwork'
+import { acquireBodyScrollLock } from '@/lib/bodyScrollLock'
 import { formatPrice } from '@/lib/formatPrice'
 import type { ArtworkDimUnit, ArtworkListing } from '@/types'
-import type { ArtworkStatus } from '@/types/artwork'
+import type { Artwork, ArtworkStatus } from '@/types/artwork'
 import {
   useEffect,
   useId,
@@ -34,41 +36,29 @@ import {
 interface BrowseFiltersSidebarProps {
   mode: ArtworkListing
   filters: BrowseFilters
+  catalog: Artwork[]
   resultCount: number
   /** Live match count for draft filters inside the mobile sheet. */
   previewCount?: (draft: BrowseFilters) => number
   dateBounds?: { min?: string; max?: string }
+  priceBounds: { min: number; max: number }
   onChange: (next: BrowseFilters) => void
   onClear: () => void
 }
 
 const MOBILE_QUERY = '(max-width: 899px)'
-const SHEET_PEEK_HEIGHT = 72
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(max, Math.max(min, value))
-}
+const SHEET_PEEK_HEIGHT = 76
 
 function toggleValue<T extends string>(values: T[], value: T): T[] {
   return values.includes(value) ? values.filter((item) => item !== value) : [...values, value]
 }
 
-function clampPrice(value: number) {
-  return Math.min(
-    BROWSE_PRICE_CEILING,
-    Math.max(BROWSE_PRICE_FLOOR, Math.round(value / BROWSE_PRICE_STEP) * BROWSE_PRICE_STEP),
-  )
+function clampPrice(value: number, floor: number, ceiling: number) {
+  return clampToStep(value, floor, ceiling, BROWSE_PRICE_STEP)
 }
 
 function dimFieldValue(value: number | undefined) {
   return value != null ? String(value) : ''
-}
-
-function parseDimInput(raw: string): number | undefined {
-  const trimmed = raw.trim()
-  if (!trimmed) return undefined
-  const n = Number(trimmed)
-  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : undefined
 }
 
 function cloneFilters(filters: BrowseFilters): BrowseFilters {
@@ -81,12 +71,53 @@ function cloneFilters(filters: BrowseFilters): BrowseFilters {
   }
 }
 
+function FacetOptionList<T extends string>({
+  options,
+  counts,
+  selected,
+  onToggle,
+}: {
+  options: ReadonlyArray<{ value: T; label: string }>
+  counts: Record<string, number>
+  selected: readonly T[]
+  onToggle: (value: T) => void
+}) {
+  return (
+    <ul className="browse-sidebar__options">
+      {options.map((option) => {
+        const count = counts[option.value] ?? 0
+        const checked = selected.includes(option.value)
+        return (
+          <li key={option.value}>
+            <label
+              className={`browse-sidebar__option${
+                count === 0 && !checked ? ' browse-sidebar__option--empty' : ''
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={checked}
+                disabled={count === 0 && !checked}
+                onChange={() => onToggle(option.value)}
+              />
+              <span>{option.label}</span>
+              <span className="browse-sidebar__facet-count">{count}</span>
+            </label>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 export default function BrowseFiltersSidebar({
   mode,
   filters,
+  catalog,
   resultCount,
   previewCount,
   dateBounds,
+  priceBounds,
   onChange,
   onClear,
 }: BrowseFiltersSidebarProps) {
@@ -96,14 +127,16 @@ export default function BrowseFiltersSidebar({
   const [sheetOffset, setSheetOffset] = useState(800)
   const [isDragging, setIsDragging] = useState(false)
   const [draft, setDraft] = useState<BrowseFilters>(() => cloneFilters(filters))
-  const [rangeMin, setRangeMin] = useState(filters.minPrice ?? BROWSE_PRICE_FLOOR)
-  const [rangeMax, setRangeMax] = useState(filters.maxPrice ?? BROWSE_PRICE_CEILING)
+  const [rangeMin, setRangeMin] = useState(filters.minPrice ?? priceBounds.min)
+  const [rangeMax, setRangeMax] = useState(filters.maxPrice ?? priceBounds.max)
   const [widthInput, setWidthInput] = useState(dimFieldValue(filters.dimWidth))
   const [heightInput, setHeightInput] = useState(dimFieldValue(filters.dimHeight))
   const [diameterInput, setDiameterInput] = useState(dimFieldValue(filters.dimDiameter))
   const commitTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const dimTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const workingRef = useRef(filters)
+  const expandedRef = useRef(expanded)
+  expandedRef.current = expanded
   const dialogRef = useRef<HTMLDivElement>(null)
   const handleRef = useRef<HTMLButtonElement>(null)
   const maxOffsetRef = useRef(400)
@@ -115,19 +148,55 @@ export default function BrowseFiltersSidebar({
   } | null>(null)
 
   const isShop = mode === 'shop'
+  const priceFloor = priceBounds.min
+  const priceCeiling = priceBounds.max
+  const sortOptions = catalogSortOptionsForMode(mode)
   const active = filtersHaveActive(filters, mode)
   const sheetActive = filtersHaveActive(draft, mode)
   const sheetCount = previewCount ? previewCount(draft) : resultCount
-  const workingSort: CatalogSort =
-    (expanded ? draft.sort : filters.sort) === 'oldest' ? 'oldest' : 'newest'
+  const rawSort = (expanded ? draft.sort : filters.sort) ?? 'newest'
+  const workingSort: CatalogSort = sortOptions.some((option) => option.value === rawSort)
+    ? rawSort
+    : 'newest'
   const activeChipCount = useMemo(
-    () => activeBrowseFilterChips(filters, mode).filter((chip) => chip.key !== 'sort').length,
+    () => countActiveBrowseFilters(filters, mode, { excludeSort: true }),
     [filters, mode],
   )
 
+  const facetFilters = expanded ? draft : filters
+  const facetCounts = useMemo(() => {
+    const categories: Record<string, number> = {}
+    const mediums: Record<string, number> = {}
+    const statuses: Record<string, number> = {}
+    for (const option of BROWSE_CATEGORY_OPTIONS) {
+      categories[option.value] = countBrowseFacet(
+        catalog,
+        facetFilters,
+        mode,
+        'category',
+        option.value,
+      )
+    }
+    for (const option of BROWSE_MEDIUM_OPTIONS) {
+      mediums[option.value] = countBrowseFacet(catalog, facetFilters, mode, 'medium', option.value)
+    }
+    if (mode === 'shop') {
+      for (const option of BROWSE_STATUS_OPTIONS) {
+        statuses[option.value] = countBrowseFacet(
+          catalog,
+          facetFilters,
+          mode,
+          'status',
+          option.value,
+        )
+      }
+    }
+    return { categories, mediums, statuses }
+  }, [catalog, facetFilters, mode])
+
   function syncLocalFields(next: BrowseFilters) {
-    setRangeMin(next.minPrice ?? BROWSE_PRICE_FLOOR)
-    setRangeMax(next.maxPrice ?? BROWSE_PRICE_CEILING)
+    setRangeMin(next.minPrice ?? priceFloor)
+    setRangeMax(next.maxPrice ?? priceCeiling)
     setWidthInput(dimFieldValue(next.dimWidth))
     setHeightInput(dimFieldValue(next.dimHeight))
     setDiameterInput(dimFieldValue(next.dimDiameter))
@@ -154,7 +223,41 @@ export default function BrowseFiltersSidebar({
     if (expanded) return
     workingRef.current = filters
     syncLocalFields(filters)
-  }, [filters, expanded])
+  }, [filters, expanded, priceFloor, priceCeiling])
+
+  useEffect(() => {
+    // Keep local range thumbs inside catalog bounds when prices load/change.
+    setRangeMin((current) => clampPrice(current, priceFloor, priceCeiling))
+    setRangeMax((current) => clampPrice(current, priceFloor, priceCeiling))
+  }, [priceFloor, priceCeiling])
+
+  useEffect(() => {
+    if (!isShop || expanded) return
+    const { minPrice, maxPrice } = filters
+    if (minPrice == null && maxPrice == null) return
+
+    const nextMin =
+      minPrice != null ? clampPrice(minPrice, priceFloor, priceCeiling) : priceFloor
+    const nextMax =
+      maxPrice != null ? clampPrice(maxPrice, priceFloor, priceCeiling) : priceCeiling
+    const atFloor = nextMin <= priceFloor
+    const atCeil = nextMax >= priceCeiling
+
+    if (atFloor && atCeil) {
+      if (minPrice != null || maxPrice != null) {
+        onChange({ ...filters, minPrice: undefined, maxPrice: undefined })
+      }
+      return
+    }
+
+    if (nextMin !== minPrice || nextMax !== maxPrice) {
+      onChange({
+        ...filters,
+        minPrice: atFloor ? undefined : nextMin,
+        maxPrice: atCeil ? undefined : nextMax,
+      })
+    }
+  }, [priceFloor, priceCeiling, isShop, expanded, filters, onChange])
 
   useEffect(() => {
     return () => {
@@ -165,11 +268,7 @@ export default function BrowseFiltersSidebar({
 
   useEffect(() => {
     if (!expanded) return
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.body.style.overflow = previousOverflow
-    }
+    return acquireBodyScrollLock()
   }, [expanded])
 
   useLayoutEffect(() => {
@@ -197,17 +296,21 @@ export default function BrowseFiltersSidebar({
 
   const minPercent = useMemo(
     () =>
-      ((rangeMin - BROWSE_PRICE_FLOOR) / (BROWSE_PRICE_CEILING - BROWSE_PRICE_FLOOR)) * 100,
-    [rangeMin],
+      priceCeiling === priceFloor
+        ? 0
+        : ((rangeMin - priceFloor) / (priceCeiling - priceFloor)) * 100,
+    [rangeMin, priceFloor, priceCeiling],
   )
   const maxPercent = useMemo(
     () =>
-      ((rangeMax - BROWSE_PRICE_FLOOR) / (BROWSE_PRICE_CEILING - BROWSE_PRICE_FLOOR)) * 100,
-    [rangeMax],
+      priceCeiling === priceFloor
+        ? 100
+        : ((rangeMax - priceFloor) / (priceCeiling - priceFloor)) * 100,
+    [rangeMax, priceFloor, priceCeiling],
   )
 
   function commitWorking(next: BrowseFilters) {
-    if (expanded) {
+    if (expandedRef.current) {
       setDraft(next)
       return
     }
@@ -215,9 +318,9 @@ export default function BrowseFiltersSidebar({
   }
 
   function schedulePriceCommit(nextMin: number, nextMax: number) {
-    if (expanded) {
-      const atFloor = nextMin <= BROWSE_PRICE_FLOOR
-      const atCeil = nextMax >= BROWSE_PRICE_CEILING
+    if (expandedRef.current) {
+      const atFloor = nextMin <= priceFloor
+      const atCeil = nextMax >= priceCeiling
       commitWorking({
         ...workingRef.current,
         minPrice: atFloor && atCeil ? undefined : nextMin,
@@ -228,8 +331,8 @@ export default function BrowseFiltersSidebar({
     if (commitTimer.current) clearTimeout(commitTimer.current)
     commitTimer.current = setTimeout(() => {
       const current = workingRef.current
-      const atFloor = nextMin <= BROWSE_PRICE_FLOOR
-      const atCeil = nextMax >= BROWSE_PRICE_CEILING
+      const atFloor = nextMin <= priceFloor
+      const atCeil = nextMax >= priceCeiling
       commitWorking({
         ...current,
         minPrice: atFloor && atCeil ? undefined : nextMin,
@@ -249,9 +352,9 @@ export default function BrowseFiltersSidebar({
     dimTimer.current = setTimeout(() => {
       const current = workingRef.current
       const shape = options.shape ?? current.dimShape
-      const dimWidth = parseDimInput(options.nextWidth ?? widthInput)
-      const dimHeight = parseDimInput(options.nextHeight ?? heightInput)
-      const dimDiameter = parseDimInput(options.nextDiameter ?? diameterInput)
+      const dimWidth = parseBrowseDim(options.nextWidth ?? widthInput)
+      const dimHeight = parseBrowseDim(options.nextHeight ?? heightInput)
+      const dimDiameter = parseBrowseDim(options.nextDiameter ?? diameterInput)
       const hasMeasure =
         (shape === 'circle' && dimDiameter != null) ||
         (shape !== 'circle' && (dimWidth != null || dimHeight != null)) ||
@@ -269,6 +372,7 @@ export default function BrowseFiltersSidebar({
   }
 
   function onShapeChange(value: string) {
+    clearPendingCommits()
     const shape = (value || undefined) as DimShapeFilter | undefined
     if (!shape) {
       commitWorking({
@@ -300,13 +404,13 @@ export default function BrowseFiltersSidebar({
   }
 
   function onMinRangeChange(value: number) {
-    const nextMin = clampPrice(Math.min(value, rangeMax - BROWSE_PRICE_STEP))
+    const nextMin = clampPrice(Math.min(value, rangeMax - BROWSE_PRICE_STEP), priceFloor, priceCeiling)
     setRangeMin(nextMin)
     schedulePriceCommit(nextMin, rangeMax)
   }
 
   function onMaxRangeChange(value: number) {
-    const nextMax = clampPrice(Math.max(value, rangeMin + BROWSE_PRICE_STEP))
+    const nextMax = clampPrice(Math.max(value, rangeMin + BROWSE_PRICE_STEP), priceFloor, priceCeiling)
     setRangeMax(nextMax)
     schedulePriceCommit(rangeMin, nextMax)
   }
@@ -354,8 +458,8 @@ export default function BrowseFiltersSidebar({
     let next = cloneFilters(workingRef.current)
 
     if (isShop) {
-      const atFloor = rangeMin <= BROWSE_PRICE_FLOOR
-      const atCeil = rangeMax >= BROWSE_PRICE_CEILING
+      const atFloor = rangeMin <= priceFloor
+      const atCeil = rangeMax >= priceCeiling
       next = {
         ...next,
         minPrice: atFloor && atCeil ? undefined : rangeMin,
@@ -364,9 +468,9 @@ export default function BrowseFiltersSidebar({
     }
 
     const shape = next.dimShape
-    const dimWidth = parseDimInput(widthInput)
-    const dimHeight = parseDimInput(heightInput)
-    const dimDiameter = parseDimInput(diameterInput)
+    const dimWidth = parseBrowseDim(widthInput)
+    const dimHeight = parseBrowseDim(heightInput)
+    const dimDiameter = parseBrowseDim(diameterInput)
     const hasMeasure =
       (shape === 'circle' && dimDiameter != null) ||
       (shape !== 'circle' && (dimWidth != null || dimHeight != null)) ||
@@ -386,6 +490,7 @@ export default function BrowseFiltersSidebar({
   }
 
   function expandSheet() {
+    clearPendingCommits()
     const next = cloneFilters(filters)
     setDraft(next)
     syncLocalFields(next)
@@ -412,7 +517,19 @@ export default function BrowseFiltersSidebar({
     setSheetOffset(measureSheet())
   }
 
+  function clearPendingCommits() {
+    if (commitTimer.current) {
+      clearTimeout(commitTimer.current)
+      commitTimer.current = null
+    }
+    if (dimTimer.current) {
+      clearTimeout(dimTimer.current)
+      dimTimer.current = null
+    }
+  }
+
   function clearSheet() {
+    clearPendingCommits()
     const cleared = emptyBrowseFilters()
     setDraft(cleared)
     syncLocalFields(cleared)
@@ -420,6 +537,15 @@ export default function BrowseFiltersSidebar({
     onChange(cleared)
     setExpanded(false)
     setSheetOffset(measureSheet())
+  }
+
+  function clearDesktopFilters() {
+    clearPendingCommits()
+    const cleared = emptyBrowseFilters()
+    setDraft(cleared)
+    syncLocalFields(cleared)
+    workingRef.current = cleared
+    onClear()
   }
 
   function onHandlePointerDown(event: ReactPointerEvent<HTMLButtonElement>) {
@@ -487,29 +613,9 @@ export default function BrowseFiltersSidebar({
         <h2 className="browse-sidebar__title" id={isMobile ? titleId : undefined}>
           Filters
         </h2>
-        <div className="browse-sidebar__header-meta">
-          {(expanded ? sheetActive : active) ? (
-            <button
-              type="button"
-              className="browse-sidebar__clear"
-              onClick={() => {
-                if (expanded) {
-                  const cleared = emptyBrowseFilters()
-                  setDraft(cleared)
-                  syncLocalFields(cleared)
-                  workingRef.current = cleared
-                  return
-                }
-                onClear()
-              }}
-            >
-              Clear all
-            </button>
-          ) : null}
-          <p className="browse-sidebar__count">
-            {panelCount} {panelCount === 1 ? 'piece' : 'pieces'}
-          </p>
-        </div>
+        <p className="browse-sidebar__count">
+          {panelCount} {panelCount === 1 ? 'piece' : 'pieces'}
+        </p>
       </div>
 
       <div className="browse-sidebar__sort">
@@ -522,7 +628,7 @@ export default function BrowseFiltersSidebar({
           value={workingSort}
           onChange={(event) => setSort(event.target.value as CatalogSort)}
         >
-          {CATALOG_SORT_OPTIONS.map((option) => (
+          {sortOptions.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
             </option>
@@ -569,20 +675,12 @@ export default function BrowseFiltersSidebar({
           <h3 id="browse-filter-status" className="browse-sidebar__heading">
             Availability
           </h3>
-          <ul className="browse-sidebar__options">
-            {BROWSE_STATUS_OPTIONS.map((option) => (
-              <li key={option.value}>
-                <label className="browse-sidebar__option">
-                  <input
-                    type="checkbox"
-                    checked={working.statuses.includes(option.value)}
-                    onChange={() => toggleStatus(option.value)}
-                  />
-                  <span>{option.label}</span>
-                </label>
-              </li>
-            ))}
-          </ul>
+          <FacetOptionList
+            options={BROWSE_STATUS_OPTIONS}
+            counts={facetCounts.statuses}
+            selected={working.statuses}
+            onToggle={toggleStatus}
+          />
         </section>
       ) : null}
 
@@ -590,25 +688,17 @@ export default function BrowseFiltersSidebar({
         <h3 id="browse-filter-category" className="browse-sidebar__heading">
           Category
         </h3>
-        <ul className="browse-sidebar__options">
-          {BROWSE_CATEGORY_OPTIONS.map((option) => (
-            <li key={option.value}>
-              <label className="browse-sidebar__option">
-                <input
-                  type="checkbox"
-                  checked={working.categories.includes(option.value)}
-                  onChange={() =>
-                    commitWorking({
-                      ...working,
-                      categories: toggleValue(working.categories, option.value),
-                    })
-                  }
-                />
-                <span>{option.label}</span>
-              </label>
-            </li>
-          ))}
-        </ul>
+        <FacetOptionList
+          options={BROWSE_CATEGORY_OPTIONS}
+          counts={facetCounts.categories}
+          selected={working.categories}
+          onToggle={(value) =>
+            commitWorking({
+              ...working,
+              categories: toggleValue(working.categories, value),
+            })
+          }
+        />
       </section>
 
       {isShop ? (
@@ -618,7 +708,7 @@ export default function BrowseFiltersSidebar({
           </h3>
           <p className="browse-sidebar__price-current">
             {formatPrice(rangeMin)} to {formatPrice(rangeMax)}
-            {rangeMax >= BROWSE_PRICE_CEILING ? '+' : ''}
+            {rangeMax >= priceCeiling ? '+' : ''}
           </p>
           <div
             className="browse-price-slider"
@@ -638,8 +728,8 @@ export default function BrowseFiltersSidebar({
               id="browse-price-min"
               className="browse-price-slider__input browse-price-slider__input--min"
               type="range"
-              min={BROWSE_PRICE_FLOOR}
-              max={BROWSE_PRICE_CEILING}
+              min={priceFloor}
+              max={priceCeiling}
               step={BROWSE_PRICE_STEP}
               value={rangeMin}
               onChange={(event) => onMinRangeChange(Number(event.target.value))}
@@ -651,8 +741,8 @@ export default function BrowseFiltersSidebar({
               id="browse-price-max"
               className="browse-price-slider__input browse-price-slider__input--max"
               type="range"
-              min={BROWSE_PRICE_FLOOR}
-              max={BROWSE_PRICE_CEILING}
+              min={priceFloor}
+              max={priceCeiling}
               step={BROWSE_PRICE_STEP}
               value={rangeMax}
               onChange={(event) => onMaxRangeChange(Number(event.target.value))}
@@ -811,26 +901,26 @@ export default function BrowseFiltersSidebar({
         <h3 id="browse-filter-medium" className="browse-sidebar__heading">
           Materials
         </h3>
-        <ul className="browse-sidebar__options">
-          {BROWSE_MEDIUM_OPTIONS.map((option) => (
-            <li key={option.value}>
-              <label className="browse-sidebar__option">
-                <input
-                  type="checkbox"
-                  checked={working.mediums.includes(option.value)}
-                  onChange={() =>
-                    commitWorking({
-                      ...working,
-                      mediums: toggleValue(working.mediums, option.value),
-                    })
-                  }
-                />
-                <span>{option.label}</span>
-              </label>
-            </li>
-          ))}
-        </ul>
+        <FacetOptionList
+          options={BROWSE_MEDIUM_OPTIONS}
+          counts={facetCounts.mediums}
+          selected={working.mediums}
+          onToggle={(value) =>
+            commitWorking({
+              ...working,
+              mediums: toggleValue(working.mediums, value),
+            })
+          }
+        />
       </section>
+
+      {!isMobile && active ? (
+        <div className="browse-sidebar__footer">
+          <button type="button" className="browse-sidebar__clear" onClick={clearDesktopFilters}>
+            Clear all filters
+          </button>
+        </div>
+      ) : null}
     </div>
   )
 

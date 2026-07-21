@@ -1,9 +1,9 @@
 'use client'
 
 import SearchPreviewDropdown from '@/components/search/SearchPreviewDropdown'
-import { browseHrefFromQuery } from '@/lib/browse/browseQuery'
+import { browseHrefFromQuery, listingModeFromPathname } from '@/lib/browse/browseQuery'
 import { useSiteSearch } from '@/lib/search/useSiteSearch'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { FormEvent, useEffect, useId, useRef, useState } from 'react'
 
 const PLACEHOLDER = 'Search artwork and pages'
@@ -20,6 +20,7 @@ export default function HeaderSearch({
   autoFocus?: boolean
 }) {
   const router = useRouter()
+  const pathname = usePathname()
   const listboxId = useId()
   const rootRef = useRef<HTMLFormElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -27,6 +28,7 @@ export default function HeaderSearch({
   const [open, setOpen] = useState(false)
   // Typed query feeds the shared catalog hook which fills the preview dropdown.
   const { results, loading } = useSiteSearch(query)
+  const browseMode = listingModeFromPathname(pathname)
 
   const trimmed = query.trim()
   const hasActiveSearch = trimmed.length > 0
@@ -49,12 +51,12 @@ export default function HeaderSearch({
     return () => document.removeEventListener('mousedown', handlePointerDown)
   }, [])
 
-  // Empty Enter opens shop. Non-empty Enter pushes /shop?q= then clears the field.
+  // Empty Enter opens the current listing context. Non-empty Enter pushes ?q= then clears.
   function goToBrowse() {
     if (!trimmed) {
-      router.push('/shop')
+      router.push(browseMode === 'portfolio' ? '/portfolio' : '/shop')
     } else {
-      router.push(browseHrefFromQuery(trimmed))
+      router.push(browseHrefFromQuery(trimmed, browseMode))
     }
     setQuery('')
     setOpen(false)

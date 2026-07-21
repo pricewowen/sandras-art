@@ -1,5 +1,6 @@
 import { FieldLimits } from '@/lib/validation/fieldLimits'
-import { hasPhoneNumber, isCompletePhoneNumber } from '@/lib/formatPhoneNumber'
+import { isValidEmail } from '@/lib/validation/email'
+import { isCompletePhoneNumber } from '@/lib/formatPhoneNumber'
 import { todayDateInputValue } from '@/lib/formatCreatedDate'
 
 export interface CommissionFormData {
@@ -180,7 +181,7 @@ export const commissionSteps: CommissionStep[] = [
   },
 ]
 
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 
 function isPositiveNumber(value: string) {
   const n = Number(value)
@@ -210,7 +211,7 @@ function validateCommissionField(
       if (value.trim().length > FieldLimits.email) {
         return `Email must be ${FieldLimits.email} characters or fewer.`
       }
-      if (!emailPattern.test(value.trim())) return 'Enter a valid email address.'
+      if (!isValidEmail(value)) return 'Enter a valid email address.'
       return undefined
     case 'phone':
       if (!value.trim()) return undefined

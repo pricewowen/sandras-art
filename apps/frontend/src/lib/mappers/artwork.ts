@@ -66,7 +66,7 @@ export function mapArtworkToUi(api: ApiArtwork): UiArtwork {
     price: api.price,
     status: mapStatus(api),
     image: imageUrls[0] ?? MISSING_ARTWORK_SRC,
-    images: imageUrls.length > 0 ? imageUrls : [MISSING_ARTWORK_SRC],
+    images: imageUrls,
     listingType: api.listingType ?? 'portfolio',
     description: api.description ?? '',
     listedAt: mapListedAt(api.dateCreated),

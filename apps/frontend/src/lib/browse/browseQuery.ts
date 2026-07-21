@@ -9,7 +9,7 @@
 import type { ArtworkDimUnit, ArtworkListing, ArtworkShape } from '@/types'
 import type { ArtworkStatus } from '@/types/artwork'
 
-export type CatalogSort = 'newest' | 'oldest'
+export type CatalogSort = 'newest' | 'oldest' | 'price-asc' | 'price-desc'
 export type DimShapeFilter = ArtworkShape
 
 export interface BrowseFilters {
@@ -72,10 +72,32 @@ export const DIM_UNIT_OPTIONS: { value: ArtworkDimUnit; label: string }[] = [
   { value: 'ft', label: 'ft' },
 ]
 
-export const CATALOG_SORT_OPTIONS: { value: CatalogSort; label: string }[] = [
+const CATALOG_SORT_OPTIONS: {
+  value: CatalogSort
+  label: string
+  modes?: ArtworkListing[]
+}[] = [
   { value: 'newest', label: 'Newest first' },
   { value: 'oldest', label: 'Oldest first' },
+  { value: 'price-asc', label: 'Price: low to high', modes: ['shop'] },
+  { value: 'price-desc', label: 'Price: high to low', modes: ['shop'] },
 ]
+
+export function catalogSortOptionsForMode(mode: ArtworkListing) {
+  return CATALOG_SORT_OPTIONS.filter((option) => !option.modes || option.modes.includes(mode))
+}
+
+function parseCatalogSort(
+  value: string | null | undefined,
+  mode: ArtworkListing,
+): CatalogSort | undefined {
+  const normalized = normalizeParam(value ?? '')
+  if (normalized === 'newest' || normalized === 'oldest') return normalized
+  if (mode === 'shop' && (normalized === 'price-asc' || normalized === 'price-desc')) {
+    return normalized
+  }
+  return undefined
+}
 
 // Typed size inputs become inches so matching can compare pieces in one unit.
 export function dimValueToInches(value: number, unit: ArtworkDimUnit): number {
@@ -112,9 +134,10 @@ export function emptyBrowseFilters(): BrowseFilters {
   }
 }
 
-function parseOptionalDim(value: string | null): number | undefined {
-  if (!value) return undefined
-  const n = Number(value)
+export function parseBrowseDim(value: string | null | undefined): number | undefined {
+  const trimmed = value?.trim()
+  if (!trimmed) return undefined
+  const n = Number(trimmed)
   return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : undefined
 }
 
@@ -194,14 +217,12 @@ export function filtersFromBrowseSearchParams(
   params: URLSearchParams,
   mode: ArtworkListing = 'shop',
 ): BrowseFilters {
-  const sortRaw = normalizeParam(params.get('sort') ?? '')
-  const sort: CatalogSort | undefined =
-    sortRaw === 'newest' || sortRaw === 'oldest' ? sortRaw : undefined
+  const sort = parseCatalogSort(params.get('sort'), mode)
 
   const dimShape = parseDimShape(params.get('shape'))
-  const dimWidth = parseOptionalDim(params.get('w'))
-  const dimHeight = parseOptionalDim(params.get('h'))
-  const dimDiameter = parseOptionalDim(params.get('d'))
+  const dimWidth = parseBrowseDim(params.get('w'))
+  const dimHeight = parseBrowseDim(params.get('h'))
+  const dimDiameter = parseBrowseDim(params.get('d'))
   const dimUnit = parseDimUnit(params.get('unit'))
   const hasDims =
     dimShape != null || dimWidth != null || dimHeight != null || dimDiameter != null
@@ -301,166 +322,48 @@ export function browseQueriesEqual(a: string, b: string, mode: ArtworkListing = 
 }
 
 export function filtersHaveActive(filters: BrowseFilters, mode: ArtworkListing = 'shop'): boolean {
-  const nonDefaultSort = Boolean(filters.sort && filters.sort !== 'newest')
-  const shared = Boolean(
-    filters.categories.length ||
-      filters.mediums.length ||
-      hasDimensionFilter(filters) ||
-      filters.queries.length ||
-      nonDefaultSort,
-  )
-
-  if (mode === 'shop') {
-    return (
-      shared ||
-      filters.minPrice != null ||
-      filters.maxPrice != null ||
-      hasStatusFilter(filters)
-    )
-  }
-
-  return shared || Boolean(filters.dateFrom) || Boolean(filters.dateTo)
+  return countActiveBrowseFilters(filters, mode) > 0
 }
 
-export type ActiveBrowseFilterChip = {
-  key: string
-  label: string
-}
-
-function categoryChipLabel(value: string) {
-  return (
-    BROWSE_CATEGORY_OPTIONS.find((option) => option.value === value)?.label ??
-    value.replace(/\b\w/g, (char) => char.toUpperCase())
-  )
-}
-
-function mediumChipLabel(value: string) {
-  return (
-    BROWSE_MEDIUM_OPTIONS.find((option) => option.value === value)?.label ??
-    value.replace(/\b\w/g, (char) => char.toUpperCase())
-  )
-}
-
-function sizeChipLabel(filters: BrowseFilters): string {
-  const unit = filters.dimUnit || 'in'
-  const unitLabel = DIM_UNIT_OPTIONS.find((option) => option.value === unit)?.label ?? unit
-  if (filters.dimShape === 'circle') {
-    if (filters.dimDiameter != null) return `Ø${filters.dimDiameter} ${unitLabel}`
-    return 'Round'
-  }
-  if (filters.dimWidth != null || filters.dimHeight != null) {
-    const width = filters.dimWidth != null ? String(filters.dimWidth) : '–'
-    const height = filters.dimHeight != null ? String(filters.dimHeight) : '–'
-    return `${width}×${height} ${unitLabel}`
-  }
-  if (filters.dimShape === 'rectangle') return 'Rectangle'
-  return 'Size'
-}
-
-/** Dismissible chip labels for the active browse filter set. */
-export function activeBrowseFilterChips(
+/** Count active filters for badges. Sort can be excluded (mobile sheet chip count). */
+export function countActiveBrowseFilters(
   filters: BrowseFilters,
   mode: ArtworkListing = 'shop',
-): ActiveBrowseFilterChip[] {
-  const chips: ActiveBrowseFilterChip[] = []
-
-  for (const query of filters.queries) {
-    chips.push({ key: `query:${query}`, label: `“${query}”` })
-  }
-
-  for (const category of filters.categories) {
-    chips.push({ key: `category:${category}`, label: categoryChipLabel(category) })
-  }
-
-  for (const medium of filters.mediums) {
-    chips.push({ key: `medium:${medium}`, label: mediumChipLabel(medium) })
-  }
-
-  if (hasDimensionFilter(filters)) {
-    chips.push({ key: 'size', label: sizeChipLabel(filters) })
-  }
+  options?: { excludeSort?: boolean },
+): number {
+  let count = 0
+  count += filters.categories.length
+  count += filters.mediums.length
+  count += filters.queries.length
+  if (hasDimensionFilter(filters)) count += 1
+  if (!options?.excludeSort && filters.sort && filters.sort !== 'newest') count += 1
 
   if (mode === 'shop') {
-    if (hasStatusFilter(filters)) {
-      const status = filters.statuses[0]!
-      chips.push({
-        key: 'status',
-        label: BROWSE_STATUS_OPTIONS.find((option) => option.value === status)?.label ?? status,
-      })
-    }
-    if (filters.minPrice != null || filters.maxPrice != null) {
-      const min = filters.minPrice ?? BROWSE_PRICE_FLOOR
-      const max = filters.maxPrice ?? BROWSE_PRICE_CEILING
-      const maxSuffix = max >= BROWSE_PRICE_CEILING ? '+' : ''
-      chips.push({
-        key: 'price',
-        label: `$${min.toLocaleString('en-CA')}–$${max.toLocaleString('en-CA')}${maxSuffix}`,
-      })
-    }
+    if (hasStatusFilter(filters)) count += 1
+    if (filters.minPrice != null || filters.maxPrice != null) count += 1
   } else {
-    if (filters.dateFrom || filters.dateTo) {
-      const from = filters.dateFrom ?? '…'
-      const to = filters.dateTo ?? '…'
-      chips.push({ key: 'date', label: `${from} → ${to}` })
-    }
+    if (filters.dateFrom || filters.dateTo) count += 1
   }
 
-  if (filters.sort && filters.sort !== 'newest') {
-    chips.push({
-      key: 'sort',
-      label: CATALOG_SORT_OPTIONS.find((option) => option.value === filters.sort)?.label ?? 'Oldest',
-    })
-  }
-
-  return chips
+  return count
 }
 
-/** Remove one chip’s facet from the current filter set. */
-export function clearBrowseFilterChip(filters: BrowseFilters, key: string): BrowseFilters {
-  if (key.startsWith('query:')) {
-    const query = key.slice('query:'.length)
-    return { ...filters, queries: filters.queries.filter((item) => item !== query) }
-  }
-  if (key.startsWith('category:')) {
-    const category = key.slice('category:'.length)
-    return { ...filters, categories: filters.categories.filter((item) => item !== category) }
-  }
-  if (key.startsWith('medium:')) {
-    const medium = key.slice('medium:'.length)
-    return { ...filters, mediums: filters.mediums.filter((item) => item !== medium) }
-  }
-  if (key === 'size') {
-    return {
-      ...filters,
-      dimShape: undefined,
-      dimWidth: undefined,
-      dimHeight: undefined,
-      dimDiameter: undefined,
-      dimUnit: 'in',
-    }
-  }
-  if (key === 'status') {
-    return { ...filters, statuses: [] }
-  }
-  if (key === 'price') {
-    return { ...filters, minPrice: undefined, maxPrice: undefined }
-  }
-  if (key === 'date') {
-    return { ...filters, dateFrom: undefined, dateTo: undefined }
-  }
-  if (key === 'sort') {
-    return { ...filters, sort: undefined }
-  }
-  return filters
-}
-
-// Header search text lands on /shop?q=… so browse can filter without a separate search page.
-export function browseHrefFromQuery(query: string): string {
+// Header search text lands on /shop?q=… or /portfolio?q=… so browse can filter without a separate search page.
+export function browseHrefFromQuery(
+  query: string,
+  mode: ArtworkListing = 'shop',
+): string {
   const trimmed = query.trim()
-  if (!trimmed) return catalogHref('shop')
+  if (!trimmed) return catalogHref(mode)
 
-  return catalogHref('shop', {
+  return catalogHref(mode, {
     ...emptyBrowseFilters(),
     queries: [trimmed.toLowerCase()],
   })
+}
+
+/** Infer shop vs portfolio from the current route for header search. */
+export function listingModeFromPathname(pathname: string): ArtworkListing {
+  if (pathname === '/portfolio' || pathname.startsWith('/portfolio/')) return 'portfolio'
+  return 'shop'
 }

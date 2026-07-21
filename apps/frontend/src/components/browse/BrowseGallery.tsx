@@ -1,7 +1,6 @@
 'use client'
 
 import ArtworkCard from '@/components/artwork/ArtworkCard'
-import BrowseActiveFilterChips from '@/components/browse/BrowseActiveFilterChips'
 import BrowseFiltersSidebar from '@/components/browse/BrowseFiltersSidebar'
 import BrowseGalleryFallback from '@/components/browse/BrowseGalleryFallback'
 import CatalogBrowseShell from '@/components/browse/CatalogBrowseShell'
@@ -11,6 +10,7 @@ import {
   catalogHref,
   filtersHaveActive,
 } from '@/lib/browse/browseQuery'
+import { rememberCatalogScroll } from '@/lib/browse/catalogScrollRestore'
 import { filterArtworks } from '@/lib/browse/matchArtwork'
 import type { ArtworkListing } from '@/types'
 import Link from 'next/link'
@@ -32,12 +32,15 @@ export default function BrowseGallery({ mode }: BrowseGalleryProps) {
     goToPage,
     filtered,
     dateBounds,
+    priceBounds,
     totalPages,
     page,
     pageStart,
     pageSize,
     visibleArtworks,
     resultsTopRef,
+    pathname,
+    searchKey,
   } = useCatalogBrowse({
     mode,
     errorMessage: "We couldn't load these pieces. Try again in a moment.",
@@ -47,6 +50,16 @@ export default function BrowseGallery({ mode }: BrowseGalleryProps) {
     (draft: typeof filters) => filterArtworks(catalog, draft, mode).length,
     [catalog, mode],
   )
+
+  const onCardNavigate = useCallback(() => {
+    rememberCatalogScroll(pathname, searchKey)
+  }, [pathname, searchKey])
+
+  const hasActiveFilters = filtersHaveActive(filters, mode)
+  const rangeLabel =
+    filtered.length === 0
+      ? '0 pieces'
+      : `Showing ${pageStart + 1} to ${Math.min(pageStart + pageSize, filtered.length)} of ${filtered.length}`
 
   return (
     <CatalogBrowseShell
@@ -71,9 +84,11 @@ export default function BrowseGallery({ mode }: BrowseGalleryProps) {
         <BrowseFiltersSidebar
           mode={mode}
           filters={filters}
+          catalog={catalog}
           resultCount={filtered.length}
           previewCount={previewCount}
           dateBounds={dateBounds}
+          priceBounds={priceBounds}
           onChange={commitFilters}
           onClear={clearFilters}
         />
@@ -85,12 +100,16 @@ export default function BrowseGallery({ mode }: BrowseGalleryProps) {
         </p>
       ) : null}
 
-      <BrowseActiveFilterChips
-        mode={mode}
-        filters={filters}
-        onChange={commitFilters}
-        onClear={clearFilters}
-      />
+      <div className="browse-results__toolbar">
+        <p className="browse-results__range" aria-live="polite">
+          {loading ? 'Loading pieces…' : rangeLabel}
+        </p>
+        {hasActiveFilters ? (
+          <button type="button" className="browse-results__clear" onClick={clearFilters}>
+            Clear all
+          </button>
+        ) : null}
+      </div>
 
       {filtered.length === 0 ? (
         <div className="browse-empty">
@@ -99,7 +118,7 @@ export default function BrowseGallery({ mode }: BrowseGalleryProps) {
             Clear a filter or request a commission.
           </p>
           <div className="browse-empty__actions">
-            {filtersHaveActive(filters, mode) ? (
+            {hasActiveFilters ? (
               <button type="button" className="browse-empty__action" onClick={clearFilters}>
                 Clear filters
               </button>
@@ -113,24 +132,17 @@ export default function BrowseGallery({ mode }: BrowseGalleryProps) {
           </div>
         </div>
       ) : (
-        <>
-          <p className="browse-results__range">
-            Showing {pageStart + 1} to {Math.min(pageStart + pageSize, filtered.length)} of{' '}
-            {filtered.length}
-          </p>
+        <div className="browse-grid-wrap">
+          <ul className="product-grid">
+            {visibleArtworks.map((artwork) => (
+              <li key={artwork.id}>
+                <ArtworkCard artwork={artwork} onNavigate={onCardNavigate} />
+              </li>
+            ))}
+          </ul>
 
-          <div className="browse-grid-wrap">
-            <ul className="product-grid">
-              {visibleArtworks.map((artwork) => (
-                <li key={artwork.id}>
-                  <ArtworkCard artwork={artwork} />
-                </li>
-              ))}
-            </ul>
-
-            <CatalogPagination page={page} totalPages={totalPages} onPageChange={goToPage} />
-          </div>
-        </>
+          <CatalogPagination page={page} totalPages={totalPages} onPageChange={goToPage} />
+        </div>
       )}
     </CatalogBrowseShell>
   )

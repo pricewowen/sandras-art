@@ -1,3 +1,5 @@
+import { isValidEmail } from '@/lib/validation/email'
+
 export interface SignUpFormData {
   firstName: string
   lastName: string
@@ -7,8 +9,6 @@ export interface SignUpFormData {
 }
 
 export type SignUpFormErrors = Partial<Record<keyof SignUpFormData, string>>
-
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export const passwordRequirements = [
   {
@@ -53,7 +53,7 @@ function validateSignUpField(
 
   if (field === 'email') {
     if (typeof value !== 'string' || !value.trim()) return 'Email is required.'
-    if (!emailPattern.test(value.trim())) return 'Enter a valid email address.'
+    if (!isValidEmail(value)) return 'Enter a valid email address.'
     return undefined
   }
 

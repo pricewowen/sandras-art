@@ -9,6 +9,7 @@ import { useAuthModal } from '@/components/auth/AuthModalContext'
 import HeaderSearch from '@/components/layout/HeaderSearch'
 import { useAuth } from '@/hooks/useAuth'
 import { ADMIN_POST_LOGIN_PATH, CUSTOMER_POST_LOGIN_PATH, isAdminRole, isSuperAdminRole } from '@/lib/auth'
+import { acquireBodyScrollLock } from '@/lib/bodyScrollLock'
 import { adminHeaderNavLinks, headerNavLinks, superAdminHeaderNavLinks } from '@/lib/data/siteNav'
 
 function isActive(pathname: string, href: string) {
@@ -92,10 +93,8 @@ export default function Header() {
   }, [open, mobileSearchOpen])
 
   useEffect(() => {
-    document.body.style.overflow = open ? 'hidden' : ''
-    return () => {
-      document.body.style.overflow = ''
-    }
+    if (!open) return
+    return acquireBodyScrollLock()
   }, [open])
 
   function openMobileSearch() {

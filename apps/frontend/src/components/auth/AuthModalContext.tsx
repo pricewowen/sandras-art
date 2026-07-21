@@ -30,10 +30,9 @@ export function AuthModalProvider({ children }: { children: ReactNode }) {
   const [mode, setMode] = useState<AuthModalMode>('sign-in')
 
   const open = useCallback((nextMode: AuthModalMode) => {
-    // Mode plus open flag. Body scroll locks while the overlay is up.
+    // Mode plus open flag. Body scroll is locked by AuthModal while present.
     setMode(nextMode)
     setIsOpen(true)
-    document.body.style.overflow = 'hidden'
   }, [])
 
   const close = useCallback(() => {
@@ -45,19 +44,12 @@ export function AuthModalProvider({ children }: { children: ReactNode }) {
     setMode(nextMode)
   }, [])
 
-  useEffect(() => {
-    return () => {
-      document.body.style.overflow = ''
-    }
-  }, [])
-
   // Close overlay when the route changes (e.g. user clicked a nav link).
   const pathnameRef = useRef(pathname)
   useEffect(() => {
     if (pathnameRef.current === pathname) return
     pathnameRef.current = pathname
     setIsOpen(false)
-    document.body.style.overflow = ''
   }, [pathname])
 
   const value = useMemo(

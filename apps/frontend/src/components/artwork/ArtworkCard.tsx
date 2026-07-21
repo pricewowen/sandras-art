@@ -8,9 +8,11 @@ import type { Artwork } from '@/types/artwork'
 interface ArtworkCardProps {
   artwork: Artwork
   detailPath?: string
+  /** Called just before navigation so catalog pages can restore scroll on Back. */
+  onNavigate?: () => void
 }
 
-export default function ArtworkCard({ artwork, detailPath }: ArtworkCardProps) {
+export default function ArtworkCard({ artwork, detailPath, onNavigate }: ArtworkCardProps) {
   // listingType picks shop vs portfolio href and which meta block (price vs date) renders.
   const isShopListing = artwork.listingType === 'shop'
   const resolvedDetailPath = detailPath ?? (isShopListing ? '/shop' : '/portfolio')
@@ -23,6 +25,7 @@ export default function ArtworkCard({ artwork, detailPath }: ArtworkCardProps) {
     <Link
       href={href}
       className={`grid-product block${isSold ? ' grid-product--sold' : ''}`}
+      onClick={() => onNavigate?.()}
     >
       <div className="grid-product__content">
         <div className="grid-product__image-wrap media-hover">
@@ -32,7 +35,7 @@ export default function ArtworkCard({ artwork, detailPath }: ArtworkCardProps) {
               alt={`${artwork.title}, ${artwork.medium}`}
               fill
               className="grid-product__image object-cover"
-              sizes="(min-width: 1200px) 28vw, (min-width: 769px) 30vw, 46vw"
+              sizes="(min-width: 1200px) 22vw, (min-width: 769px) 30vw, 46vw"
             />
           </div>
           {isSold ? (

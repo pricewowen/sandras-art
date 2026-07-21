@@ -12,7 +12,8 @@ import {
   hrefWithPage,
   pageFromSearchParams,
 } from '@/lib/browse/catalogPagination'
-import { collectCreatedDateBounds, filterArtworks } from '@/lib/browse/matchArtwork'
+import { collectCreatedDateBounds, collectPriceBounds, filterArtworks } from '@/lib/browse/matchArtwork'
+import { restoreCatalogScroll } from '@/lib/browse/catalogScrollRestore'
 import { listedTime } from '@/lib/listedTime'
 import { scheduleScrollResultsUnderHeader } from '@/lib/scrollResultsUnderHeader'
 import { loadListingCatalog } from '@/lib/search/catalog'
@@ -121,6 +122,7 @@ export function useCatalogBrowse({
   const filtered = useMemo(() => {
     const matched = filterArtworks(catalog, filters, mode)
     if (!applyListedSort) return matched
+    if (filters.sort === 'price-asc' || filters.sort === 'price-desc') return matched
     const newestFirst = filters.sort !== 'oldest'
     return [...matched].sort((a, b) => {
       const delta = listedTime(a.listedAt) - listedTime(b.listedAt)
@@ -129,6 +131,7 @@ export function useCatalogBrowse({
   }, [applyListedSort, catalog, filters, mode])
 
   const dateBounds = useMemo(() => collectCreatedDateBounds(catalog), [catalog])
+  const priceBounds = useMemo(() => collectPriceBounds(catalog), [catalog])
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const page = Math.min(requestedPage, totalPages)
   const pageStart = (page - 1) * PAGE_SIZE
@@ -136,10 +139,15 @@ export function useCatalogBrowse({
 
   useEffect(() => {
     // Clamp an out-of-range page= in the URL after filters shrink the result set.
-    if (loading || filtered.length === 0) return
+    if (loading) return
     if (requestedPage === page) return
     router.replace(hrefWithPage(pathname, filters, mode, page), { scroll: false })
   }, [filtered.length, filters, loading, mode, page, pathname, requestedPage, router])
+
+  useEffect(() => {
+    if (loading) return
+    restoreCatalogScroll(pathname, searchKey)
+  }, [loading, pathname, searchKey])
 
   useEffect(() => {
     if (!shouldScrollToResultsRef.current || loading) return
@@ -166,11 +174,14 @@ export function useCatalogBrowse({
     goToPage,
     filtered,
     dateBounds,
+    priceBounds,
     totalPages,
     page,
     pageStart,
     pageSize: PAGE_SIZE,
     visibleArtworks,
     resultsTopRef,
+    pathname,
+    searchKey,
   }
 }

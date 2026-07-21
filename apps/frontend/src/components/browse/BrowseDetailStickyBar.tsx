@@ -39,7 +39,13 @@ export default function BrowseDetailStickyBar({ artwork }: BrowseDetailStickyBar
           <p className="browse-detail-sticky__title">{artwork.medium}</p>
           <p className="browse-detail-sticky__price font-display">{formatPrice(artwork.price)}</p>
         </div>
-        <Button type="button" className="browse-detail-sticky__cta">
+        <Button
+          type="button"
+          className="browse-detail-sticky__cta"
+          disabled
+          title="Coming soon"
+          aria-label="Purchase (coming soon)"
+        >
           Purchase
         </Button>
       </div>

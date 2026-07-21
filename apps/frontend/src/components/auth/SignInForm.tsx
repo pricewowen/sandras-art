@@ -146,9 +146,6 @@ export default function SignInForm({
                 />
                 <span>Remember me</span>
               </label>
-              <button type="button" className="sign-in-link field-control">
-                Forgot your password?
-              </button>
             </div>
 
             <Button type="submit" disabled={loading} className="sign-in-form__submit w-full">

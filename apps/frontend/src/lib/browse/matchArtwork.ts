@@ -1,6 +1,9 @@
 import type { Artwork } from '@/types/artwork'
 import type { ArtworkListing } from '@/types'
 import {
+  BROWSE_PRICE_CEILING,
+  BROWSE_PRICE_FLOOR,
+  BROWSE_PRICE_STEP,
   dimValueToInches,
   hasDimensionFilter,
   hasStatusFilter,
@@ -125,7 +128,7 @@ function artworkMatchesBrowseFilters(
 
   if (filters.categories.length > 0) {
     const category = normalize(artwork.category)
-    if (!filters.categories.some((value) => category === value || category.includes(value))) {
+    if (!filters.categories.some((value) => category === value)) {
       return false
     }
   }
@@ -177,14 +180,16 @@ export function filterArtworks(
     artworkMatchesBrowseFilters(artwork, filters, mode),
   )
 
-  // Shop: Available above Sold, then listedAt. Portfolio: listedAt only.
-  const newestFirst = filters.sort !== 'oldest'
+  // Shop: Available above Sold, then sort. Portfolio: sort only.
   return [...matched].sort((a, b) => {
     if (mode === 'shop') {
       const aSold = a.status === 'Sold' ? 1 : 0
       const bSold = b.status === 'Sold' ? 1 : 0
       if (aSold !== bSold) return aSold - bSold
     }
+    if (filters.sort === 'price-asc') return a.price - b.price
+    if (filters.sort === 'price-desc') return b.price - a.price
+    const newestFirst = filters.sort !== 'oldest'
     const delta = createdTime(a.listedAt) - createdTime(b.listedAt)
     return newestFirst ? -delta : delta
   })
@@ -206,4 +211,65 @@ export function collectCreatedDateBounds(catalog: Artwork[]): {
   }
 
   return { min, max }
+}
+
+/** Shop price slider bounds from real catalog prices (stepped). */
+export function collectPriceBounds(catalog: Artwork[]): { min: number; max: number } {
+  let min = Number.POSITIVE_INFINITY
+  let max = Number.NEGATIVE_INFINITY
+
+  for (const artwork of catalog) {
+    if (artwork.listingType !== 'shop') continue
+    if (!Number.isFinite(artwork.price) || artwork.price <= 0) continue
+    min = Math.min(min, artwork.price)
+    max = Math.max(max, artwork.price)
+  }
+
+  if (!Number.isFinite(min) || !Number.isFinite(max)) {
+    return { min: BROWSE_PRICE_FLOOR, max: BROWSE_PRICE_CEILING }
+  }
+
+  const steppedMin = Math.floor(min / BROWSE_PRICE_STEP) * BROWSE_PRICE_STEP
+  const steppedMax = Math.ceil(max / BROWSE_PRICE_STEP) * BROWSE_PRICE_STEP
+  if (steppedMax <= steppedMin) {
+    return { min: steppedMin, max: steppedMin + BROWSE_PRICE_STEP }
+  }
+  return { min: Math.max(0, steppedMin), max: steppedMax }
+}
+
+export type BrowseFacetKey = 'category' | 'medium' | 'status' | 'shape'
+
+/**
+ * Count matches if this facet value were the only selection in its group,
+ * while keeping filters from other groups.
+ */
+export function countBrowseFacet(
+  catalog: Artwork[],
+  filters: BrowseFilters,
+  mode: ArtworkListing,
+  facet: BrowseFacetKey,
+  value: string,
+): number {
+  const next: BrowseFilters = {
+    ...filters,
+    categories: [...filters.categories],
+    mediums: [...filters.mediums],
+    queries: [...filters.queries],
+    statuses: [...filters.statuses],
+  }
+
+  if (facet === 'category') {
+    next.categories = [value]
+  } else if (facet === 'medium') {
+    next.mediums = [value]
+  } else if (facet === 'status') {
+    next.statuses = [value as Artwork['status']]
+  } else if (facet === 'shape') {
+    next.dimShape = value as NonNullable<BrowseFilters['dimShape']>
+    next.dimWidth = undefined
+    next.dimHeight = undefined
+    next.dimDiameter = undefined
+  }
+
+  return filterArtworks(catalog, next, mode).length
 }

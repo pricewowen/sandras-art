@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import {
   CUSTOMER_POST_LOGIN_PATH,
@@ -17,7 +17,7 @@ export function useRequireAdmin(): AdminAuthStatus {
   const router = useRouter()
   const [status, setStatus] = useState<AdminAuthStatus>('loading')
 
-  useEffect(() => {
+  const refresh = useCallback(() => {
     const token = getJwtToken()
 
     // Missing token -> sign-in. Non-admin -> account. Else allow the admin tree.
@@ -36,6 +36,16 @@ export function useRequireAdmin(): AdminAuthStatus {
 
     setStatus('authenticated')
   }, [router])
+
+  useEffect(() => {
+    refresh()
+    window.addEventListener('auth-change', refresh)
+    window.addEventListener('focus', refresh)
+    return () => {
+      window.removeEventListener('auth-change', refresh)
+      window.removeEventListener('focus', refresh)
+    }
+  }, [refresh])
 
   return status
 }

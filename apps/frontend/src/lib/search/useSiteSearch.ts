@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 
 const emptyResults: SearchResults = { preview: [], totalCount: 0 }
 const EMPTY_RETRY_MS = 2500
+const MAX_EMPTY_RETRIES = 4
 
 export function useSiteSearch(query: string) {
   const [catalog, setCatalog] = useState<Artwork[]>([])
@@ -15,10 +16,11 @@ export function useSiteSearch(query: string) {
   const catalogRef = useRef(catalog)
   catalogRef.current = catalog
 
-  // Load artwork catalog on mount; retry when empty; refresh after auth/nav focus.
+  // Load artwork catalog on mount; lightly retry empty/error; refresh after auth/nav focus.
   useEffect(() => {
     let cancelled = false
     let retryTimer: ReturnType<typeof setTimeout> | undefined
+    let emptyRetries = 0
 
     async function load(force = false) {
       if (!cancelled) setLoading(true)
@@ -29,17 +31,23 @@ export function useSiteSearch(query: string) {
 
         setCatalog(items)
 
-        // Services may still be starting — keep trying until artworks appear.
-        if (items.length === 0) {
+        // Services may still be starting — retry a few times, then stop on a real empty catalog.
+        if (items.length === 0 && emptyRetries < MAX_EMPTY_RETRIES) {
+          emptyRetries += 1
+          retryTimer = setTimeout(() => {
+            void load(true)
+          }, EMPTY_RETRY_MS)
+        } else if (items.length > 0) {
+          emptyRetries = 0
+        }
+      } catch {
+        if (!cancelled) setCatalog([])
+        if (emptyRetries < MAX_EMPTY_RETRIES) {
+          emptyRetries += 1
           retryTimer = setTimeout(() => {
             void load(true)
           }, EMPTY_RETRY_MS)
         }
-      } catch {
-        if (!cancelled) setCatalog([])
-        retryTimer = setTimeout(() => {
-          void load(true)
-        }, EMPTY_RETRY_MS)
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -49,12 +57,14 @@ export function useSiteSearch(query: string) {
 
     function refreshIfEmpty() {
       if (catalogRef.current.length === 0) {
+        emptyRetries = 0
         void load(true)
       }
     }
 
     // Login/logout remounts or auth-change can leave an empty cached miss behind.
     function onAuthChange() {
+      emptyRetries = 0
       void load(true)
     }
 

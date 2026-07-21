@@ -1,7 +1,6 @@
 'use client'
 
 import AdminArtworkRow from '@/components/admin/AdminArtworkRow'
-import BrowseActiveFilterChips from '@/components/browse/BrowseActiveFilterChips'
 import BrowseFiltersSidebar from '@/components/browse/BrowseFiltersSidebar'
 import CatalogBrowseShell from '@/components/browse/CatalogBrowseShell'
 import CatalogPagination from '@/components/browse/CatalogPagination'
@@ -34,6 +33,7 @@ export default function AdminCatalogGallery({ listing }: AdminCatalogGalleryProp
     goToPage,
     filtered,
     dateBounds,
+    priceBounds,
     totalPages,
     page,
     pageStart,
@@ -93,20 +93,28 @@ export default function AdminCatalogGallery({ listing }: AdminCatalogGalleryProp
         <BrowseFiltersSidebar
           mode={listing}
           filters={filters}
+          catalog={catalog}
           resultCount={filtered.length}
           previewCount={previewCount}
           dateBounds={dateBounds}
+          priceBounds={priceBounds}
           onChange={commitFilters}
           onClear={clearFilters}
         />
       }
     >
-      <BrowseActiveFilterChips
-        mode={listing}
-        filters={filters}
-        onChange={commitFilters}
-        onClear={clearFilters}
-      />
+      <div className="browse-results__toolbar">
+        <p className="admin-catalog__range" aria-live="polite">
+          {filtered.length === 0
+            ? `0 ${nounPlural}`
+            : `Showing ${pageStart + 1} to ${Math.min(pageStart + pageSize, filtered.length)} of ${filtered.length}`}
+        </p>
+        {filtersHaveActive(filters, listing) ? (
+          <button type="button" className="browse-results__clear" onClick={clearFilters}>
+            Clear all
+          </button>
+        ) : null}
+      </div>
 
       {filtered.length === 0 ? (
         <div className="admin-dash-empty">
@@ -123,10 +131,6 @@ export default function AdminCatalogGallery({ listing }: AdminCatalogGalleryProp
         </div>
       ) : (
         <>
-          <p className="admin-catalog__range">
-            Showing {pageStart + 1} to {Math.min(pageStart + pageSize, filtered.length)} of{' '}
-            {filtered.length}
-          </p>
 
           <ul className="admin-desk-list">
             {visibleArtworks.map((artwork) => (
