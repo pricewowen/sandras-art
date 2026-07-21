@@ -1,7 +1,9 @@
 'use client'
 
 import ArtworkCard from '@/components/artwork/ArtworkCard'
+import BrowseActiveFilterChips from '@/components/browse/BrowseActiveFilterChips'
 import BrowseFiltersSidebar from '@/components/browse/BrowseFiltersSidebar'
+import BrowseGalleryFallback from '@/components/browse/BrowseGalleryFallback'
 import CatalogBrowseShell from '@/components/browse/CatalogBrowseShell'
 import CatalogPagination from '@/components/browse/CatalogPagination'
 import { useCatalogBrowse } from '@/hooks/useCatalogBrowse'
@@ -9,18 +11,19 @@ import {
   catalogHref,
   filtersHaveActive,
 } from '@/lib/browse/browseQuery'
+import { filterArtworks } from '@/lib/browse/matchArtwork'
 import type { ArtworkListing } from '@/types'
 import Link from 'next/link'
+import { useCallback } from 'react'
 
-interface CatalogGalleryProps {
+type BrowseGalleryProps = {
   mode: ArtworkListing
 }
 
-export default function BrowseGallery({ mode }: CatalogGalleryProps) {
-  const detailPath = mode === 'shop' ? '/shop' : '/portfolio'
-  // Hook owns URL → catalog → filtered page. This component only wires sidebar + grid UI.
+export default function BrowseGallery({ mode }: BrowseGalleryProps) {
   const {
     filters,
+    catalog,
     loading,
     error,
     retry,
@@ -40,31 +43,17 @@ export default function BrowseGallery({ mode }: CatalogGalleryProps) {
     errorMessage: "We couldn't load these pieces. Try again in a moment.",
   })
 
+  const previewCount = useCallback(
+    (draft: typeof filters) => filterArtworks(catalog, draft, mode).length,
+    [catalog, mode],
+  )
+
   return (
     <CatalogBrowseShell
       loading={loading}
       error={error}
       resultsTopRef={resultsTopRef}
-      loadingUI={
-        <div className="browse-layout">
-          <div className="browse-sidebar" aria-hidden>
-            <div className="skeleton h-64 w-full rounded-md" />
-          </div>
-          <ul className="product-grid browse-grid-wrap">
-            {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((key) => (
-              <li key={key}>
-                <div className="card-border overflow-hidden">
-                  <div className="skeleton aspect-square" />
-                  <div className="space-y-2 p-4">
-                    <div className="skeleton h-5 w-2/3 rounded-md" />
-                    <div className="skeleton h-4 w-1/3 rounded-md" />
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      }
+      loadingUI={<BrowseGalleryFallback />}
       errorUI={
         <div className="browse-empty" role="alert">
           <p className="browse-empty__lede">{error}</p>
@@ -83,6 +72,7 @@ export default function BrowseGallery({ mode }: CatalogGalleryProps) {
           mode={mode}
           filters={filters}
           resultCount={filtered.length}
+          previewCount={previewCount}
           dateBounds={dateBounds}
           onChange={commitFilters}
           onClear={clearFilters}
@@ -94,6 +84,13 @@ export default function BrowseGallery({ mode }: CatalogGalleryProps) {
           Results for {filters.queries.map((query) => `"${query}"`).join(', ')}
         </p>
       ) : null}
+
+      <BrowseActiveFilterChips
+        mode={mode}
+        filters={filters}
+        onChange={commitFilters}
+        onClear={clearFilters}
+      />
 
       {filtered.length === 0 ? (
         <div className="browse-empty">
@@ -126,12 +123,11 @@ export default function BrowseGallery({ mode }: CatalogGalleryProps) {
             <ul className="product-grid">
               {visibleArtworks.map((artwork) => (
                 <li key={artwork.id}>
-                  <ArtworkCard artwork={artwork} detailPath={detailPath} />
+                  <ArtworkCard artwork={artwork} />
                 </li>
               ))}
             </ul>
 
-            {/* Page clicks call goToPage which updates ?page= in the URL. */}
             <CatalogPagination page={page} totalPages={totalPages} onPageChange={goToPage} />
           </div>
         </>

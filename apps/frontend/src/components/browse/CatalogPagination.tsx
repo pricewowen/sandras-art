@@ -50,7 +50,7 @@ export default function CatalogPagination({
   totalPages,
   onPageChange,
 }: CatalogPaginationProps) {
-  // Parent owns page state in the URL. This UI only emits the next page number.
+  // Parent owns page state in the URL.
   const safeTotal = Math.max(1, totalPages)
   const safePage = Math.min(Math.max(1, page), safeTotal)
   const pages = pageWindow(safePage, safeTotal)

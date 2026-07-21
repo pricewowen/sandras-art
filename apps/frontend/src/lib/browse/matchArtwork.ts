@@ -177,17 +177,14 @@ export function filterArtworks(
     artworkMatchesBrowseFilters(artwork, filters, mode),
   )
 
-  // Shop keeps Available above Sold. Portfolio sorts by listedAt using filters.sort.
-  if (mode === 'shop') {
-    return [...matched].sort((a, b) => {
-      const aSold = a.status === 'Sold' ? 1 : 0
-      const bSold = b.status === 'Sold' ? 1 : 0
-      return aSold - bSold
-    })
-  }
-
+  // Shop: Available above Sold, then listedAt. Portfolio: listedAt only.
   const newestFirst = filters.sort !== 'oldest'
   return [...matched].sort((a, b) => {
+    if (mode === 'shop') {
+      const aSold = a.status === 'Sold' ? 1 : 0
+      const bSold = b.status === 'Sold' ? 1 : 0
+      if (aSold !== bSold) return aSold - bSold
+    }
     const delta = createdTime(a.listedAt) - createdTime(b.listedAt)
     return newestFirst ? -delta : delta
   })

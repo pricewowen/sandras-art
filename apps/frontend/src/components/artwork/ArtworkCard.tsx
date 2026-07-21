@@ -32,7 +32,7 @@ export default function ArtworkCard({ artwork, detailPath }: ArtworkCardProps) {
               alt={`${artwork.title}, ${artwork.medium}`}
               fill
               className="grid-product__image object-cover"
-              sizes="(min-width: 1024px) 25vw, (min-width: 640px) 46vw, 82vw"
+              sizes="(min-width: 1200px) 28vw, (min-width: 769px) 30vw, 46vw"
             />
           </div>
           {isSold ? (
@@ -42,7 +42,7 @@ export default function ArtworkCard({ artwork, detailPath }: ArtworkCardProps) {
         </div>
         {isShopListing ? (
           <div className="artwork-listing-meta artwork-listing-meta--shop grid-product__meta">
-            <p className="artwork-listing-meta__price artwork-listing-meta__price--hero artwork-listing-meta__price--available">
+            <p className="artwork-listing-meta__price artwork-listing-meta__price--hero">
               {formatPrice(artwork.price)}
             </p>
             <h3 className="artwork-listing-meta__title font-display">{artwork.medium || artwork.title}</h3>
@@ -67,7 +67,7 @@ export default function ArtworkCard({ artwork, detailPath }: ArtworkCardProps) {
             <h3 className="artwork-listing-meta__title font-display">{artwork.title}</h3>
             <div className="artwork-listing-meta__specs">
               {artwork.medium ? (
-                <span className="artwork-listing-meta__spec artwork-listing-meta__spec--truncate">
+                <span className="artwork-listing-meta__spec--truncate">
                   {artwork.medium}
                 </span>
               ) : null}
@@ -75,7 +75,7 @@ export default function ArtworkCard({ artwork, detailPath }: ArtworkCardProps) {
                 <span className="artwork-listing-meta__divider" aria-hidden="true" />
               ) : null}
               {artwork.dimensions ? (
-                <span className="artwork-listing-meta__spec artwork-listing-meta__spec--fixed">
+                <span className="artwork-listing-meta__spec--fixed">
                   {artwork.dimensions}
                 </span>
               ) : null}

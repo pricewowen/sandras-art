@@ -222,15 +222,14 @@ export function filtersFromBrowseSearchParams(
   if (dimWidth != null) filters.dimWidth = dimWidth
   if (dimHeight != null) filters.dimHeight = dimHeight
   if (dimDiameter != null) filters.dimDiameter = dimDiameter
+  filters.sort = sort
 
   if (mode === 'shop') {
     filters.minPrice = parseOptionalInt(params.get('minPrice'))
     filters.maxPrice = parseOptionalInt(params.get('maxPrice'))
-    filters.sort = sort
   } else {
     filters.dateFrom = parseDateParam(params.get('from'))
     filters.dateTo = parseDateParam(params.get('to'))
-    filters.sort = sort
   }
 
   return filters
@@ -267,12 +266,12 @@ export function browseQueryStringFromFilters(
     if (hasStatusFilter(filters)) {
       params.set('status', filters.statuses[0]!.toLowerCase())
     }
-    if (filters.sort && filters.sort !== 'newest') params.set('sort', filters.sort)
   } else {
     if (filters.dateFrom) params.set('from', filters.dateFrom)
     if (filters.dateTo) params.set('to', filters.dateTo)
-    if (filters.sort && filters.sort !== 'newest') params.set('sort', filters.sort)
   }
+
+  if (filters.sort && filters.sort !== 'newest') params.set('sort', filters.sort)
 
   const queries = uniqueSorted(filters.queries)
   if (queries.length > 0) params.set('q', queries.join(','))
@@ -302,11 +301,13 @@ export function browseQueriesEqual(a: string, b: string, mode: ArtworkListing = 
 }
 
 export function filtersHaveActive(filters: BrowseFilters, mode: ArtworkListing = 'shop'): boolean {
+  const nonDefaultSort = Boolean(filters.sort && filters.sort !== 'newest')
   const shared = Boolean(
     filters.categories.length ||
       filters.mediums.length ||
       hasDimensionFilter(filters) ||
-      filters.queries.length,
+      filters.queries.length ||
+      nonDefaultSort,
   )
 
   if (mode === 'shop') {
@@ -314,17 +315,143 @@ export function filtersHaveActive(filters: BrowseFilters, mode: ArtworkListing =
       shared ||
       filters.minPrice != null ||
       filters.maxPrice != null ||
-      hasStatusFilter(filters) ||
-      Boolean(filters.sort && filters.sort !== 'newest')
+      hasStatusFilter(filters)
     )
   }
 
+  return shared || Boolean(filters.dateFrom) || Boolean(filters.dateTo)
+}
+
+export type ActiveBrowseFilterChip = {
+  key: string
+  label: string
+}
+
+function categoryChipLabel(value: string) {
   return (
-    shared ||
-    Boolean(filters.dateFrom) ||
-    Boolean(filters.dateTo) ||
-    Boolean(filters.sort && filters.sort !== 'newest')
+    BROWSE_CATEGORY_OPTIONS.find((option) => option.value === value)?.label ??
+    value.replace(/\b\w/g, (char) => char.toUpperCase())
   )
+}
+
+function mediumChipLabel(value: string) {
+  return (
+    BROWSE_MEDIUM_OPTIONS.find((option) => option.value === value)?.label ??
+    value.replace(/\b\w/g, (char) => char.toUpperCase())
+  )
+}
+
+function sizeChipLabel(filters: BrowseFilters): string {
+  const unit = filters.dimUnit || 'in'
+  const unitLabel = DIM_UNIT_OPTIONS.find((option) => option.value === unit)?.label ?? unit
+  if (filters.dimShape === 'circle') {
+    if (filters.dimDiameter != null) return `Ø${filters.dimDiameter} ${unitLabel}`
+    return 'Round'
+  }
+  if (filters.dimWidth != null || filters.dimHeight != null) {
+    const width = filters.dimWidth != null ? String(filters.dimWidth) : '–'
+    const height = filters.dimHeight != null ? String(filters.dimHeight) : '–'
+    return `${width}×${height} ${unitLabel}`
+  }
+  if (filters.dimShape === 'rectangle') return 'Rectangle'
+  return 'Size'
+}
+
+/** Dismissible chip labels for the active browse filter set. */
+export function activeBrowseFilterChips(
+  filters: BrowseFilters,
+  mode: ArtworkListing = 'shop',
+): ActiveBrowseFilterChip[] {
+  const chips: ActiveBrowseFilterChip[] = []
+
+  for (const query of filters.queries) {
+    chips.push({ key: `query:${query}`, label: `“${query}”` })
+  }
+
+  for (const category of filters.categories) {
+    chips.push({ key: `category:${category}`, label: categoryChipLabel(category) })
+  }
+
+  for (const medium of filters.mediums) {
+    chips.push({ key: `medium:${medium}`, label: mediumChipLabel(medium) })
+  }
+
+  if (hasDimensionFilter(filters)) {
+    chips.push({ key: 'size', label: sizeChipLabel(filters) })
+  }
+
+  if (mode === 'shop') {
+    if (hasStatusFilter(filters)) {
+      const status = filters.statuses[0]!
+      chips.push({
+        key: 'status',
+        label: BROWSE_STATUS_OPTIONS.find((option) => option.value === status)?.label ?? status,
+      })
+    }
+    if (filters.minPrice != null || filters.maxPrice != null) {
+      const min = filters.minPrice ?? BROWSE_PRICE_FLOOR
+      const max = filters.maxPrice ?? BROWSE_PRICE_CEILING
+      const maxSuffix = max >= BROWSE_PRICE_CEILING ? '+' : ''
+      chips.push({
+        key: 'price',
+        label: `$${min.toLocaleString('en-CA')}–$${max.toLocaleString('en-CA')}${maxSuffix}`,
+      })
+    }
+  } else {
+    if (filters.dateFrom || filters.dateTo) {
+      const from = filters.dateFrom ?? '…'
+      const to = filters.dateTo ?? '…'
+      chips.push({ key: 'date', label: `${from} → ${to}` })
+    }
+  }
+
+  if (filters.sort && filters.sort !== 'newest') {
+    chips.push({
+      key: 'sort',
+      label: CATALOG_SORT_OPTIONS.find((option) => option.value === filters.sort)?.label ?? 'Oldest',
+    })
+  }
+
+  return chips
+}
+
+/** Remove one chip’s facet from the current filter set. */
+export function clearBrowseFilterChip(filters: BrowseFilters, key: string): BrowseFilters {
+  if (key.startsWith('query:')) {
+    const query = key.slice('query:'.length)
+    return { ...filters, queries: filters.queries.filter((item) => item !== query) }
+  }
+  if (key.startsWith('category:')) {
+    const category = key.slice('category:'.length)
+    return { ...filters, categories: filters.categories.filter((item) => item !== category) }
+  }
+  if (key.startsWith('medium:')) {
+    const medium = key.slice('medium:'.length)
+    return { ...filters, mediums: filters.mediums.filter((item) => item !== medium) }
+  }
+  if (key === 'size') {
+    return {
+      ...filters,
+      dimShape: undefined,
+      dimWidth: undefined,
+      dimHeight: undefined,
+      dimDiameter: undefined,
+      dimUnit: 'in',
+    }
+  }
+  if (key === 'status') {
+    return { ...filters, statuses: [] }
+  }
+  if (key === 'price') {
+    return { ...filters, minPrice: undefined, maxPrice: undefined }
+  }
+  if (key === 'date') {
+    return { ...filters, dateFrom: undefined, dateTo: undefined }
+  }
+  if (key === 'sort') {
+    return { ...filters, sort: undefined }
+  }
+  return filters
 }
 
 // Header search text lands on /shop?q=… so browse can filter without a separate search page.

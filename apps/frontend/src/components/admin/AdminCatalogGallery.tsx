@@ -1,13 +1,16 @@
 'use client'
 
 import AdminArtworkRow from '@/components/admin/AdminArtworkRow'
+import BrowseActiveFilterChips from '@/components/browse/BrowseActiveFilterChips'
 import BrowseFiltersSidebar from '@/components/browse/BrowseFiltersSidebar'
 import CatalogBrowseShell from '@/components/browse/CatalogBrowseShell'
 import CatalogPagination from '@/components/browse/CatalogPagination'
 import { useCatalogBrowse } from '@/hooks/useCatalogBrowse'
 import { filtersHaveActive } from '@/lib/browse/browseQuery'
+import { filterArtworks } from '@/lib/browse/matchArtwork'
 import type { ArtworkListing } from '@/types'
 import Link from 'next/link'
+import { useCallback } from 'react'
 
 type AdminCatalogGalleryProps = {
   listing: ArtworkListing
@@ -22,6 +25,7 @@ export default function AdminCatalogGallery({ listing }: AdminCatalogGalleryProp
   // Shared browse hook loads URL filters and paged artworks for this listing.
   const {
     filters,
+    catalog,
     loading,
     error,
     retry,
@@ -43,6 +47,11 @@ export default function AdminCatalogGallery({ listing }: AdminCatalogGalleryProp
     // Do not force-refresh on every mount — that wiped the shared search catalog
     // and left header search with only static About/Contact pages after login.
   })
+
+  const previewCount = useCallback(
+    (draft: typeof filters) => filterArtworks(catalog, draft, listing).length,
+    [catalog, listing],
+  )
 
   return (
     <CatalogBrowseShell
@@ -85,12 +94,20 @@ export default function AdminCatalogGallery({ listing }: AdminCatalogGalleryProp
           mode={listing}
           filters={filters}
           resultCount={filtered.length}
+          previewCount={previewCount}
           dateBounds={dateBounds}
           onChange={commitFilters}
           onClear={clearFilters}
         />
       }
     >
+      <BrowseActiveFilterChips
+        mode={listing}
+        filters={filters}
+        onChange={commitFilters}
+        onClear={clearFilters}
+      />
+
       {filtered.length === 0 ? (
         <div className="admin-dash-empty">
           <p className="admin-dash-empty__text">No {nounPlural} match these filters.</p>

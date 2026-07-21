@@ -43,22 +43,18 @@ export function useCatalogBrowse({
   const resultsTopRef = useRef<HTMLDivElement>(null)
   const shouldScrollToResultsRef = useRef(false)
 
-  // URL search string is the source of truth for filters and requested page.
+  const searchParamsObj = useMemo(() => new URLSearchParams(searchKey), [searchKey])
   const filters = useMemo(
-    () => filtersFromBrowseSearchParams(new URLSearchParams(searchKey), mode),
-    [searchKey, mode],
+    () => filtersFromBrowseSearchParams(searchParamsObj, mode),
+    [searchParamsObj, mode],
   )
-  const requestedPage = useMemo(
-    () => pageFromSearchParams(new URLSearchParams(searchKey)),
-    [searchKey],
-  )
+  const requestedPage = useMemo(() => pageFromSearchParams(searchParamsObj), [searchParamsObj])
 
   const [catalog, setCatalog] = useState<Artwork[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [retryCount, setRetryCount] = useState(0)
 
-  // Sidebar edits write filters back to the URL and drop page so results restart at 1.
   const commitFilters = useCallback(
     (next: BrowseFilters) => {
       const nextQuery = browseQueryStringFromFilters(next, mode)

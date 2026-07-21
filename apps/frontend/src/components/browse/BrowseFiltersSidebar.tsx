@@ -10,6 +10,8 @@ import {
   BROWSE_STATUS_OPTIONS,
   DIM_UNIT_OPTIONS,
   CATALOG_SORT_OPTIONS,
+  activeBrowseFilterChips,
+  emptyBrowseFilters,
   filtersHaveActive,
   type BrowseFilters,
   type DimShapeFilter,
@@ -18,15 +20,33 @@ import {
 import { formatPrice } from '@/lib/formatPrice'
 import type { ArtworkDimUnit, ArtworkListing } from '@/types'
 import type { ArtworkStatus } from '@/types/artwork'
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+} from 'react'
 
 interface BrowseFiltersSidebarProps {
   mode: ArtworkListing
   filters: BrowseFilters
   resultCount: number
+  /** Live match count for draft filters inside the mobile sheet. */
+  previewCount?: (draft: BrowseFilters) => number
   dateBounds?: { min?: string; max?: string }
   onChange: (next: BrowseFilters) => void
   onClear: () => void
+}
+
+const MOBILE_QUERY = '(max-width: 899px)'
+const SHEET_PEEK_HEIGHT = 72
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value))
 }
 
 function toggleValue<T extends string>(values: T[], value: T): T[] {
@@ -51,15 +71,31 @@ function parseDimInput(raw: string): number | undefined {
   return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : undefined
 }
 
+function cloneFilters(filters: BrowseFilters): BrowseFilters {
+  return {
+    ...filters,
+    categories: [...filters.categories],
+    mediums: [...filters.mediums],
+    queries: [...filters.queries],
+    statuses: [...filters.statuses],
+  }
+}
+
 export default function BrowseFiltersSidebar({
   mode,
   filters,
   resultCount,
+  previewCount,
   dateBounds,
   onChange,
   onClear,
 }: BrowseFiltersSidebarProps) {
-  const [mobileOpen, setMobileOpen] = useState(false)
+  const titleId = useId()
+  const [isMobile, setIsMobile] = useState(false)
+  const [expanded, setExpanded] = useState(false)
+  const [sheetOffset, setSheetOffset] = useState(800)
+  const [isDragging, setIsDragging] = useState(false)
+  const [draft, setDraft] = useState<BrowseFilters>(() => cloneFilters(filters))
   const [rangeMin, setRangeMin] = useState(filters.minPrice ?? BROWSE_PRICE_FLOOR)
   const [rangeMax, setRangeMax] = useState(filters.maxPrice ?? BROWSE_PRICE_CEILING)
   const [widthInput, setWidthInput] = useState(dimFieldValue(filters.dimWidth))
@@ -67,23 +103,58 @@ export default function BrowseFiltersSidebar({
   const [diameterInput, setDiameterInput] = useState(dimFieldValue(filters.dimDiameter))
   const commitTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const dimTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const filtersRef = useRef(filters)
+  const workingRef = useRef(filters)
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const handleRef = useRef<HTMLButtonElement>(null)
+  const maxOffsetRef = useRef(400)
+  const dragRef = useRef<{
+    pointerId: number
+    startY: number
+    startOffset: number
+    moved: boolean
+  } | null>(null)
+
+  const isShop = mode === 'shop'
+  const active = filtersHaveActive(filters, mode)
+  const sheetActive = filtersHaveActive(draft, mode)
+  const sheetCount = previewCount ? previewCount(draft) : resultCount
+  const workingSort: CatalogSort =
+    (expanded ? draft.sort : filters.sort) === 'oldest' ? 'oldest' : 'newest'
+  const activeChipCount = useMemo(
+    () => activeBrowseFilterChips(filters, mode).filter((chip) => chip.key !== 'sort').length,
+    [filters, mode],
+  )
+
+  function syncLocalFields(next: BrowseFilters) {
+    setRangeMin(next.minPrice ?? BROWSE_PRICE_FLOOR)
+    setRangeMax(next.maxPrice ?? BROWSE_PRICE_CEILING)
+    setWidthInput(dimFieldValue(next.dimWidth))
+    setHeightInput(dimFieldValue(next.dimHeight))
+    setDiameterInput(dimFieldValue(next.dimDiameter))
+  }
+
+  function measureSheet() {
+    const dialog = dialogRef.current
+    if (!dialog) return maxOffsetRef.current
+    const peek = handleRef.current?.offsetHeight ?? SHEET_PEEK_HEIGHT
+    const nextMax = Math.max(0, dialog.offsetHeight - peek)
+    maxOffsetRef.current = nextMax
+    return nextMax
+  }
 
   useEffect(() => {
-    filtersRef.current = filters
-  }, [filters])
-
-  // URL filters win when the browser back/forward updates min/max price.
-  useEffect(() => {
-    setRangeMin(filters.minPrice ?? BROWSE_PRICE_FLOOR)
-    setRangeMax(filters.maxPrice ?? BROWSE_PRICE_CEILING)
-  }, [filters.minPrice, filters.maxPrice])
+    const media = window.matchMedia(MOBILE_QUERY)
+    const sync = () => setIsMobile(media.matches)
+    sync()
+    media.addEventListener('change', sync)
+    return () => media.removeEventListener('change', sync)
+  }, [])
 
   useEffect(() => {
-    setWidthInput(dimFieldValue(filters.dimWidth))
-    setHeightInput(dimFieldValue(filters.dimHeight))
-    setDiameterInput(dimFieldValue(filters.dimDiameter))
-  }, [filters.dimWidth, filters.dimHeight, filters.dimDiameter])
+    if (expanded) return
+    workingRef.current = filters
+    syncLocalFields(filters)
+  }, [filters, expanded])
 
   useEffect(() => {
     return () => {
@@ -91,6 +162,38 @@ export default function BrowseFiltersSidebar({
       if (dimTimer.current) clearTimeout(dimTimer.current)
     }
   }, [])
+
+  useEffect(() => {
+    if (!expanded) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = previousOverflow
+    }
+  }, [expanded])
+
+  useLayoutEffect(() => {
+    if (!isMobile) return
+    const max = measureSheet()
+    if (!expanded && !isDragging) setSheetOffset(max)
+    if (expanded && !isDragging) setSheetOffset(0)
+  }, [isMobile, expanded, isDragging, sheetCount, draft, filters])
+
+  useEffect(() => {
+    if (!expanded) return
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return
+      collapseSheet(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [expanded, filters])
+
+  const working = expanded ? draft : filters
+
+  useEffect(() => {
+    workingRef.current = working
+  }, [working])
 
   const minPercent = useMemo(
     () =>
@@ -103,14 +206,31 @@ export default function BrowseFiltersSidebar({
     [rangeMax],
   )
 
-  // Local slider values debounce into onChange → URL so dragging does not spam history.
+  function commitWorking(next: BrowseFilters) {
+    if (expanded) {
+      setDraft(next)
+      return
+    }
+    onChange(next)
+  }
+
   function schedulePriceCommit(nextMin: number, nextMax: number) {
-    if (commitTimer.current) clearTimeout(commitTimer.current)
-    commitTimer.current = setTimeout(() => {
-      const current = filtersRef.current
+    if (expanded) {
       const atFloor = nextMin <= BROWSE_PRICE_FLOOR
       const atCeil = nextMax >= BROWSE_PRICE_CEILING
-      onChange({
+      commitWorking({
+        ...workingRef.current,
+        minPrice: atFloor && atCeil ? undefined : nextMin,
+        maxPrice: atFloor && atCeil ? undefined : nextMax,
+      })
+      return
+    }
+    if (commitTimer.current) clearTimeout(commitTimer.current)
+    commitTimer.current = setTimeout(() => {
+      const current = workingRef.current
+      const atFloor = nextMin <= BROWSE_PRICE_FLOOR
+      const atCeil = nextMax >= BROWSE_PRICE_CEILING
+      commitWorking({
         ...current,
         minPrice: atFloor && atCeil ? undefined : nextMin,
         maxPrice: atFloor && atCeil ? undefined : nextMax,
@@ -118,7 +238,6 @@ export default function BrowseFiltersSidebar({
     }, 180)
   }
 
-  // Size field keystrokes debounce into filter state (circle clears W/H rectangle clears Ø).
   function scheduleDimCommit(options: {
     nextWidth?: string
     nextHeight?: string
@@ -128,7 +247,7 @@ export default function BrowseFiltersSidebar({
   }) {
     if (dimTimer.current) clearTimeout(dimTimer.current)
     dimTimer.current = setTimeout(() => {
-      const current = filtersRef.current
+      const current = workingRef.current
       const shape = options.shape ?? current.dimShape
       const dimWidth = parseDimInput(options.nextWidth ?? widthInput)
       const dimHeight = parseDimInput(options.nextHeight ?? heightInput)
@@ -138,7 +257,7 @@ export default function BrowseFiltersSidebar({
         (shape !== 'circle' && (dimWidth != null || dimHeight != null)) ||
         shape != null
 
-      onChange({
+      commitWorking({
         ...current,
         dimShape: shape,
         dimWidth: shape === 'circle' ? undefined : dimWidth,
@@ -152,8 +271,8 @@ export default function BrowseFiltersSidebar({
   function onShapeChange(value: string) {
     const shape = (value || undefined) as DimShapeFilter | undefined
     if (!shape) {
-      onChange({
-        ...filters,
+      commitWorking({
+        ...working,
         dimShape: undefined,
         dimWidth: undefined,
         dimHeight: undefined,
@@ -165,12 +284,12 @@ export default function BrowseFiltersSidebar({
       setDiameterInput('')
       return
     }
-    onChange({
-      ...filters,
+    commitWorking({
+      ...working,
       dimShape: shape,
-      dimWidth: shape === 'circle' ? undefined : filters.dimWidth,
-      dimHeight: shape === 'circle' ? undefined : filters.dimHeight,
-      dimDiameter: shape === 'rectangle' ? undefined : filters.dimDiameter,
+      dimWidth: shape === 'circle' ? undefined : working.dimWidth,
+      dimHeight: shape === 'circle' ? undefined : working.dimHeight,
+      dimDiameter: shape === 'rectangle' ? undefined : working.dimDiameter,
     })
     if (shape === 'circle') {
       setWidthInput('')
@@ -194,10 +313,10 @@ export default function BrowseFiltersSidebar({
 
   function setDateFrom(value: string) {
     const nextFrom = value || undefined
-    let nextTo = filters.dateTo
+    let nextTo = working.dateTo
     if (nextFrom && nextTo && nextTo < nextFrom) nextTo = nextFrom
-    onChange({
-      ...filters,
+    commitWorking({
+      ...working,
       dateFrom: nextFrom,
       dateTo: nextTo,
     })
@@ -205,71 +324,211 @@ export default function BrowseFiltersSidebar({
 
   function setDateTo(value: string) {
     const nextTo = value || undefined
-    let nextFrom = filters.dateFrom
+    let nextFrom = working.dateFrom
     if (nextTo && nextFrom && nextFrom > nextTo) nextFrom = nextTo
-    onChange({
-      ...filters,
+    commitWorking({
+      ...working,
       dateFrom: nextFrom,
       dateTo: nextTo,
     })
   }
 
-  const active = filtersHaveActive(filters, mode)
-  const isShop = mode === 'shop'
-  const showAvailability = isShop
-  const currentSort: CatalogSort = filters.sort === 'oldest' ? 'oldest' : 'newest'
-  const currentUnit = filters.dimUnit || 'in'
-
   function toggleStatus(value: ArtworkStatus) {
-    // Availability is single-select: checking one status clears the other.
-    const current = filters.statuses[0]
-    onChange({
-      ...filters,
+    const current = working.statuses[0]
+    commitWorking({
+      ...working,
       statuses: current === value ? [] : [value],
     })
   }
 
+  function flushDraftFromLocalFields(): BrowseFilters {
+    if (commitTimer.current) {
+      clearTimeout(commitTimer.current)
+      commitTimer.current = null
+    }
+    if (dimTimer.current) {
+      clearTimeout(dimTimer.current)
+      dimTimer.current = null
+    }
+
+    let next = cloneFilters(workingRef.current)
+
+    if (isShop) {
+      const atFloor = rangeMin <= BROWSE_PRICE_FLOOR
+      const atCeil = rangeMax >= BROWSE_PRICE_CEILING
+      next = {
+        ...next,
+        minPrice: atFloor && atCeil ? undefined : rangeMin,
+        maxPrice: atFloor && atCeil ? undefined : rangeMax,
+      }
+    }
+
+    const shape = next.dimShape
+    const dimWidth = parseDimInput(widthInput)
+    const dimHeight = parseDimInput(heightInput)
+    const dimDiameter = parseDimInput(diameterInput)
+    const hasMeasure =
+      (shape === 'circle' && dimDiameter != null) ||
+      (shape !== 'circle' && (dimWidth != null || dimHeight != null)) ||
+      shape != null
+
+    next = {
+      ...next,
+      dimWidth: shape === 'circle' ? undefined : dimWidth,
+      dimHeight: shape === 'circle' ? undefined : dimHeight,
+      dimDiameter: shape === 'rectangle' ? undefined : dimDiameter,
+      dimUnit: hasMeasure ? next.dimUnit || 'in' : 'in',
+    }
+
+    setDraft(next)
+    workingRef.current = next
+    return next
+  }
+
+  function expandSheet() {
+    const next = cloneFilters(filters)
+    setDraft(next)
+    syncLocalFields(next)
+    workingRef.current = next
+    setExpanded(true)
+    setSheetOffset(0)
+  }
+
+  function collapseSheet(apply: boolean) {
+    if (apply) {
+      onChange(flushDraftFromLocalFields())
+    } else {
+      if (commitTimer.current) {
+        clearTimeout(commitTimer.current)
+        commitTimer.current = null
+      }
+      if (dimTimer.current) {
+        clearTimeout(dimTimer.current)
+        dimTimer.current = null
+      }
+      syncLocalFields(filters)
+    }
+    setExpanded(false)
+    setSheetOffset(measureSheet())
+  }
+
+  function clearSheet() {
+    const cleared = emptyBrowseFilters()
+    setDraft(cleared)
+    syncLocalFields(cleared)
+    workingRef.current = cleared
+    onChange(cleared)
+    setExpanded(false)
+    setSheetOffset(measureSheet())
+  }
+
+  function onHandlePointerDown(event: ReactPointerEvent<HTMLButtonElement>) {
+    if (event.button !== 0) return
+    const max = measureSheet()
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startY: event.clientY,
+      startOffset: expanded ? 0 : max,
+      moved: false,
+    }
+    event.currentTarget.setPointerCapture(event.pointerId)
+    setIsDragging(true)
+  }
+
+  function onHandlePointerMove(event: ReactPointerEvent<HTMLButtonElement>) {
+    const drag = dragRef.current
+    if (!drag || drag.pointerId !== event.pointerId) return
+    const max = maxOffsetRef.current
+    const dy = event.clientY - drag.startY
+    if (Math.abs(dy) > 4) drag.moved = true
+    setSheetOffset(clamp(drag.startOffset + dy, 0, max))
+  }
+
+  function onHandlePointerUp(event: ReactPointerEvent<HTMLButtonElement>) {
+    const drag = dragRef.current
+    if (!drag || drag.pointerId !== event.pointerId) return
+    const max = maxOffsetRef.current
+    const dy = event.clientY - drag.startY
+    const current = clamp(drag.startOffset + dy, 0, max)
+    const moved = drag.moved
+    dragRef.current = null
+    setIsDragging(false)
+
+    if (!moved) {
+      if (expanded) collapseSheet(false)
+      else expandSheet()
+      return
+    }
+
+    const shouldExpand = current < max * 0.55 || dy < -48
+    if (shouldExpand) {
+      if (!expanded) expandSheet()
+      else setSheetOffset(0)
+    } else if (expanded) {
+      collapseSheet(false)
+    } else {
+      setSheetOffset(max)
+    }
+  }
+
+  function setSort(sort: CatalogSort) {
+    commitWorking({
+      ...working,
+      sort: sort === 'newest' ? undefined : sort,
+    })
+  }
+
+  const currentUnit = working.dimUnit || 'in'
+  const panelCount = expanded ? sheetCount : resultCount
+
   const panel = (
     <div className="browse-sidebar__panel">
       <div className="browse-sidebar__header">
-        <h2 className="browse-sidebar__title">Filters</h2>
+        <h2 className="browse-sidebar__title" id={isMobile ? titleId : undefined}>
+          Filters
+        </h2>
         <div className="browse-sidebar__header-meta">
-          {active ? (
-            <button type="button" className="browse-sidebar__clear" onClick={onClear}>
+          {(expanded ? sheetActive : active) ? (
+            <button
+              type="button"
+              className="browse-sidebar__clear"
+              onClick={() => {
+                if (expanded) {
+                  const cleared = emptyBrowseFilters()
+                  setDraft(cleared)
+                  syncLocalFields(cleared)
+                  workingRef.current = cleared
+                  return
+                }
+                onClear()
+              }}
+            >
               Clear all
             </button>
           ) : null}
           <p className="browse-sidebar__count">
-            {resultCount} {resultCount === 1 ? 'piece' : 'pieces'}
+            {panelCount} {panelCount === 1 ? 'piece' : 'pieces'}
           </p>
         </div>
       </div>
 
-      {!isShop ? (
-        <div className="browse-sidebar__sort">
-          <label className="browse-sidebar__heading" htmlFor="catalog-sort">
-            Sort
-          </label>
-          <select
-            id="catalog-sort"
-            className="browse-sidebar__select"
-            value={currentSort}
-            onChange={(event) => {
-              const sort = event.target.value as CatalogSort
-              onChange({
-                ...filters,
-                sort: sort === 'newest' ? undefined : sort,
-              })
-            }}
-          >
-            {CATALOG_SORT_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </div>
-      ) : null}
+      <div className="browse-sidebar__sort">
+        <label className="browse-sidebar__heading" htmlFor="catalog-sort">
+          Sort
+        </label>
+        <select
+          id="catalog-sort"
+          className="browse-sidebar__select"
+          value={workingSort}
+          onChange={(event) => setSort(event.target.value as CatalogSort)}
+        >
+          {CATALOG_SORT_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </div>
 
       {!isShop ? (
         <section className="browse-sidebar__section" aria-labelledby="browse-filter-date">
@@ -283,9 +542,9 @@ export default function BrowseFiltersSidebar({
                 id="catalog-date-from"
                 className="browse-sidebar__date-input"
                 type="date"
-                value={filters.dateFrom ?? ''}
+                value={working.dateFrom ?? ''}
                 min={dateBounds?.min}
-                max={filters.dateTo ?? dateBounds?.max}
+                max={working.dateTo ?? dateBounds?.max}
                 onChange={(event) => setDateFrom(event.target.value)}
               />
             </label>
@@ -295,8 +554,8 @@ export default function BrowseFiltersSidebar({
                 id="catalog-date-to"
                 className="browse-sidebar__date-input"
                 type="date"
-                value={filters.dateTo ?? ''}
-                min={filters.dateFrom ?? dateBounds?.min}
+                value={working.dateTo ?? ''}
+                min={working.dateFrom ?? dateBounds?.min}
                 max={dateBounds?.max}
                 onChange={(event) => setDateTo(event.target.value)}
               />
@@ -305,7 +564,7 @@ export default function BrowseFiltersSidebar({
         </section>
       ) : null}
 
-      {showAvailability ? (
+      {isShop ? (
         <section className="browse-sidebar__section" aria-labelledby="browse-filter-status">
           <h3 id="browse-filter-status" className="browse-sidebar__heading">
             Availability
@@ -316,7 +575,7 @@ export default function BrowseFiltersSidebar({
                 <label className="browse-sidebar__option">
                   <input
                     type="checkbox"
-                    checked={filters.statuses.includes(option.value)}
+                    checked={working.statuses.includes(option.value)}
                     onChange={() => toggleStatus(option.value)}
                   />
                   <span>{option.label}</span>
@@ -337,11 +596,11 @@ export default function BrowseFiltersSidebar({
               <label className="browse-sidebar__option">
                 <input
                   type="checkbox"
-                  checked={filters.categories.includes(option.value)}
+                  checked={working.categories.includes(option.value)}
                   onChange={() =>
-                    onChange({
-                      ...filters,
-                      categories: toggleValue(filters.categories, option.value),
+                    commitWorking({
+                      ...working,
+                      categories: toggleValue(working.categories, option.value),
                     })
                   }
                 />
@@ -412,7 +671,7 @@ export default function BrowseFiltersSidebar({
         <select
           id="browse-dim-shape"
           className="browse-sidebar__select"
-          value={filters.dimShape ?? ''}
+          value={working.dimShape ?? ''}
           onChange={(event) => onShapeChange(event.target.value)}
         >
           <option value="">Any shape</option>
@@ -423,7 +682,7 @@ export default function BrowseFiltersSidebar({
           ))}
         </select>
 
-        {filters.dimShape === 'circle' ? (
+        {working.dimShape === 'circle' ? (
           <div className="browse-sidebar__dims browse-sidebar__dims--circle">
             <label className="sr-only" htmlFor="browse-dim-diameter">
               Diameter
@@ -491,7 +750,7 @@ export default function BrowseFiltersSidebar({
                   nextWidth: next,
                   nextHeight: heightInput,
                   unit: currentUnit,
-                  shape: filters.dimShape,
+                  shape: working.dimShape,
                 })
               }}
             />
@@ -517,7 +776,7 @@ export default function BrowseFiltersSidebar({
                   nextWidth: widthInput,
                   nextHeight: next,
                   unit: currentUnit,
-                  shape: filters.dimShape,
+                  shape: working.dimShape,
                 })
               }}
             />
@@ -534,7 +793,7 @@ export default function BrowseFiltersSidebar({
                   nextWidth: widthInput,
                   nextHeight: heightInput,
                   unit,
-                  shape: filters.dimShape,
+                  shape: working.dimShape,
                 })
               }}
             >
@@ -558,11 +817,11 @@ export default function BrowseFiltersSidebar({
               <label className="browse-sidebar__option">
                 <input
                   type="checkbox"
-                  checked={filters.mediums.includes(option.value)}
+                  checked={working.mediums.includes(option.value)}
                   onChange={() =>
-                    onChange({
-                      ...filters,
-                      mediums: toggleValue(filters.mediums, option.value),
+                    commitWorking({
+                      ...working,
+                      mediums: toggleValue(working.mediums, option.value),
                     })
                   }
                 />
@@ -580,18 +839,90 @@ export default function BrowseFiltersSidebar({
       className="browse-sidebar"
       aria-label={`${isShop ? 'Shop' : 'Portfolio'} filters`}
     >
-      <button
-        type="button"
-        className="browse-sidebar__mobile-toggle"
-        aria-expanded={mobileOpen}
-        onClick={() => setMobileOpen((open) => !open)}
-      >
-        {mobileOpen ? 'Hide filters' : 'Show filters'}
-        {active ? ' · On' : ''}
-      </button>
-      <div className={`browse-sidebar__body${mobileOpen ? ' browse-sidebar__body--open' : ''}`}>
-        {panel}
-      </div>
+      {!isMobile ? <div className="browse-sidebar__body browse-sidebar__body--desktop">{panel}</div> : null}
+
+      {isMobile ? (
+        <div
+          className={`browse-filter-sheet${expanded ? ' browse-filter-sheet--expanded' : ''}${
+            isDragging ? ' browse-filter-sheet--dragging' : ''
+          }`}
+          id="browse-filter-sheet"
+        >
+          <button
+            type="button"
+            className="browse-filter-sheet__backdrop"
+            aria-label="Close filters"
+            tabIndex={expanded ? 0 : -1}
+            onClick={() => collapseSheet(false)}
+          />
+          <div
+            ref={dialogRef}
+            className="browse-filter-sheet__dialog"
+            role="dialog"
+            aria-modal={expanded}
+            aria-labelledby={titleId}
+            style={{ transform: `translate3d(-50%, ${sheetOffset}px, 0)` }}
+          >
+            <button
+              type="button"
+              ref={handleRef}
+              className="browse-filter-sheet__handle"
+              aria-expanded={expanded}
+              aria-controls="browse-filter-sheet-body"
+              onPointerDown={onHandlePointerDown}
+              onPointerMove={onHandlePointerMove}
+              onPointerUp={onHandlePointerUp}
+              onPointerCancel={onHandlePointerUp}
+            >
+              <span className="browse-filter-sheet__grab" aria-hidden />
+              <span className="browse-filter-sheet__handle-row">
+                <span className="browse-filter-sheet__handle-leading">
+                  <span className="browse-filter-sheet__handle-label">Filters</span>
+                  {activeChipCount > 0 ? (
+                    <span className="browse-filter-sheet__handle-count">{activeChipCount}</span>
+                  ) : null}
+                </span>
+                <span className="browse-filter-sheet__handle-center">
+                  <span className="browse-filter-sheet__handle-swipe">
+                    {expanded ? 'Swipe down' : 'Swipe up'}
+                  </span>
+                  <span
+                    className={`browse-filter-sheet__chevron${expanded ? ' browse-filter-sheet__chevron--down' : ''}`}
+                    aria-hidden
+                  />
+                </span>
+                <span className="browse-filter-sheet__handle-trailing">
+                  <span className="browse-filter-sheet__handle-pieces">
+                    {expanded ? sheetCount : resultCount}{' '}
+                    {(expanded ? sheetCount : resultCount) === 1 ? 'piece' : 'pieces'}
+                  </span>
+                </span>
+              </span>
+            </button>
+
+            <div className="browse-filter-sheet__body" id="browse-filter-sheet-body">
+              <div className="browse-filter-sheet__scroll">{panel}</div>
+              <div className="browse-filter-sheet__footer">
+                <button
+                  type="button"
+                  className="browse-sidebar__clear browse-filter-sheet__clear-link"
+                  onClick={clearSheet}
+                  disabled={!sheetActive && !active}
+                >
+                  Clear all
+                </button>
+                <button
+                  type="button"
+                  className="btn-pill btn-pill--primary browse-filter-sheet__apply"
+                  onClick={() => collapseSheet(true)}
+                >
+                  Show {sheetCount} {sheetCount === 1 ? 'piece' : 'pieces'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </aside>
   )
 }

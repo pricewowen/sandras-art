@@ -14,10 +14,7 @@ type CatalogBrowseShellProps = {
   children: ReactNode
 }
 
-/**
- * Shared loading / error / sidebar + results chrome for public and admin catalogs.
- * Row rendering and empty-state copy stay in the parent.
- */
+/** Shared loading / error / sidebar + results chrome for public and admin catalogs. */
 export default function CatalogBrowseShell({
   className = 'browse-layout',
   loading,
@@ -28,7 +25,6 @@ export default function CatalogBrowseShell({
   resultsTopRef,
   children,
 }: CatalogBrowseShellProps) {
-  // Loading and error short-circuit before sidebar/results so skeletons stay full-width.
   if (loading) return <>{loadingUI}</>
   if (error) return <>{errorUI}</>
 
