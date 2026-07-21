@@ -42,7 +42,11 @@ export default function BrowseDetailView({
             <div
               className={`browse-detail__gallery${isSold ? ' browse-detail__gallery--sold' : ''}`}
             >
-              <ArtworkImageGallery images={artwork.images} alt={imageAlt} />
+              <ArtworkImageGallery
+                images={artwork.images}
+                alt={imageAlt}
+                previewTitle={artwork.title}
+              />
             </div>
 
             <aside className="browse-detail__sidebar">

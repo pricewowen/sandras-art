@@ -80,26 +80,17 @@ export default function FeatureRow({
 
   const imageVariant = imagePosition === 'left' ? 'slide-left' : 'slide-right'
   const textVariant = imagePosition === 'left' ? 'slide-right' : 'slide-left'
+  const rowClass =
+    imagePosition === 'right' ? 'feature-row feature-row--image-right' : 'feature-row'
 
   return (
     <section {...homeSectionAttrs(band)}>
       <div className="container-page feature-row-wrapper">
-        <div className="feature-row">
-          {imagePosition === 'left' ? (
-            <>
-              <ScrollReveal variant={imageVariant}>{imageBlock}</ScrollReveal>
-              <ScrollReveal variant={textVariant} delay={120}>
-                {textBlock}
-              </ScrollReveal>
-            </>
-          ) : (
-            <>
-              <ScrollReveal variant={textVariant}>{textBlock}</ScrollReveal>
-              <ScrollReveal variant={imageVariant} delay={120}>
-                {imageBlock}
-              </ScrollReveal>
-            </>
-          )}
+        <div className={rowClass}>
+          <ScrollReveal variant={imageVariant}>{imageBlock}</ScrollReveal>
+          <ScrollReveal variant={textVariant} delay={120}>
+            {textBlock}
+          </ScrollReveal>
         </div>
       </div>
     </section>

@@ -869,6 +869,7 @@ export default function BrowseFiltersSidebar({
               className="browse-filter-sheet__handle"
               aria-expanded={expanded}
               aria-controls="browse-filter-sheet-body"
+              aria-label={expanded ? 'Filters, collapse' : 'Filters, expand'}
               onPointerDown={onHandlePointerDown}
               onPointerMove={onHandlePointerMove}
               onPointerUp={onHandlePointerUp}
@@ -881,15 +882,6 @@ export default function BrowseFiltersSidebar({
                   {activeChipCount > 0 ? (
                     <span className="browse-filter-sheet__handle-count">{activeChipCount}</span>
                   ) : null}
-                </span>
-                <span className="browse-filter-sheet__handle-center">
-                  <span className="browse-filter-sheet__handle-swipe">
-                    {expanded ? 'Swipe down' : 'Swipe up'}
-                  </span>
-                  <span
-                    className={`browse-filter-sheet__chevron${expanded ? ' browse-filter-sheet__chevron--down' : ''}`}
-                    aria-hidden
-                  />
                 </span>
                 <span className="browse-filter-sheet__handle-trailing">
                   <span className="browse-filter-sheet__handle-pieces">
