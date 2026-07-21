@@ -12,10 +12,12 @@ export default function HeaderSearch({
   id = 'header-search',
   className = '',
   onNavigate,
+  autoFocus = false,
 }: {
   id?: string
   className?: string
   onNavigate?: () => void
+  autoFocus?: boolean
 }) {
   const router = useRouter()
   const listboxId = useId()
@@ -29,6 +31,12 @@ export default function HeaderSearch({
   const trimmed = query.trim()
   const hasActiveSearch = trimmed.length > 0
   const showDropdown = open
+
+  useEffect(() => {
+    if (!autoFocus) return
+    inputRef.current?.focus()
+    setOpen(true)
+  }, [autoFocus])
 
   useEffect(() => {
     function handlePointerDown(event: MouseEvent) {

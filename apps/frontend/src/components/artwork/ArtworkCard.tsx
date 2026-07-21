@@ -32,7 +32,7 @@ export default function ArtworkCard({ artwork, detailPath }: ArtworkCardProps) {
               alt={`${artwork.title}, ${artwork.medium}`}
               fill
               className="grid-product__image object-cover"
-              sizes="(min-width: 1100px) 28vw, (min-width: 769px) 40vw, 50vw"
+              sizes="(min-width: 1024px) 25vw, (min-width: 640px) 46vw, 82vw"
             />
           </div>
           {isSold ? (
