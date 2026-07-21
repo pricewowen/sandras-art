@@ -277,6 +277,114 @@ export async function registerCustomer(
   return json
 }
 
+export type AuthMeProfile = {
+  role: UserRole
+  email: string
+  firstName?: string
+  lastName?: string
+  phone?: string
+}
+
+export type UpdateProfilePayload = {
+  firstName?: string
+  lastName?: string
+  phone?: string
+}
+
+export async function getAuthMe(token: string): Promise<ApiResponse<AuthMeProfile>> {
+  const res = await apiFetch(`${BASE}/auth/me`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: 'no-store',
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  if (res.status === 401 || res.status === 403) throw new Error('Unauthorized')
+  if (!res.ok) throw new Error('Failed to load account')
+  const json = await readJson<ApiResponse<AuthMeProfile>>(res)
+  if (!json?.data) throw new Error('Failed to load account')
+  return json
+}
+
+export async function updateAuthMe(
+  token: string,
+  payload: UpdateProfilePayload,
+): Promise<ApiResponse<AuthMeProfile>> {
+  const res = await apiFetch(`${BASE}/auth/me`, {
+    method: 'PATCH',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  const json = await readJson<ApiResponse<AuthMeProfile>>(res)
+  if (res.status === 401 || res.status === 403) throw new Error('Unauthorized')
+  if (res.status === 409) throw new Error(json?.message?.trim() || 'That email is already registered')
+  if (!res.ok) throw new Error(json?.message?.trim() || 'Failed to update profile')
+  if (!json?.data) throw new Error('Failed to update profile')
+  return json
+}
+
+export async function changeAuthPassword(
+  token: string,
+  currentPassword: string,
+  newPassword: string,
+): Promise<void> {
+  const res = await apiFetch(`${BASE}/auth/me/password`, {
+    method: 'PATCH',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ currentPassword, newPassword }),
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  const json = await readJson<ApiResponse<null>>(res)
+  if (res.status === 401 || res.status === 403) throw new Error('Unauthorized')
+  if (!res.ok) throw new Error(json?.message?.trim() || 'Failed to update password')
+}
+
+export async function getMyCommissions(
+  token: string,
+): Promise<ApiResponse<Commission[]>> {
+  const res = await apiFetch(`${BASE}/commissions/my`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: 'no-store',
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  if (res.status === 401 || res.status === 403) throw new Error('Unauthorized')
+  if (!res.ok) {
+    return { success: false, data: [], message: 'Service unavailable' }
+  }
+  const json = await readJson<ApiResponse<Commission[]>>(res)
+  if (!json) {
+    return { success: false, data: [], message: 'Service unavailable' }
+  }
+  return { success: true, data: json.data ?? [], message: json.message }
+}
+
+export async function getMyOrders(token: string): Promise<ApiResponse<ShopOrder[]>> {
+  const res = await apiFetch(`${BASE}/orders/my`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: 'no-store',
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  if (res.status === 401 || res.status === 403) throw new Error('Unauthorized')
+  if (!res.ok) {
+    return { success: false, data: [], message: 'Service unavailable' }
+  }
+  const json = await readJson<ApiResponse<ShopOrder[]>>(res)
+  if (!json) {
+    return { success: false, data: [], message: 'Service unavailable' }
+  }
+  return { success: true, data: json.data ?? [], message: json.message }
+}
+
 export async function getCommissions(
   token: string
 ): Promise<ApiResponse<Commission[]>> {

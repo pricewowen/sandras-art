@@ -12,9 +12,13 @@ public class Admin {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Unique username for the admin account
-    @Column(name = "admin_username", nullable = false, unique = true, length = 100)
-    private String username;
+    // Given name (same profile model as customer)
+    @Column(name = "first_name", nullable = false, length = 100)
+    private String firstName;
+
+    // Family name (same profile model as customer)
+    @Column(name = "last_name", nullable = false, length = 100)
+    private String lastName;
 
     // Unique email address used for login
     @Column(name = "admin_email", nullable = false, unique = true, length = 254)
@@ -44,7 +48,8 @@ public class Admin {
     private LocalDateTime updatedAt = LocalDateTime.now();
 
     public Long getId() { return id; }
-    public String getUsername() { return username; }
+    public String getFirstName() { return firstName; }
+    public String getLastName() { return lastName; }
     public String getEmail() { return email; }
     public String getPasswordHash() { return passwordHash; }
     public String getPhone() { return phone; }
@@ -54,7 +59,8 @@ public class Admin {
     public LocalDateTime getUpdatedAt() { return updatedAt; }
 
     public void setId(Long id) { this.id = id; }
-    public void setUsername(String username) { this.username = username; }
+    public void setFirstName(String firstName) { this.firstName = firstName; }
+    public void setLastName(String lastName) { this.lastName = lastName; }
     public void setEmail(String email) { this.email = email; }
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
     public void setPhone(String phone) { this.phone = phone; }

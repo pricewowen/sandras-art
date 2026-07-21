@@ -254,7 +254,7 @@ Customer account **placeholder**. Commission / order history TBD. **Public revie
 
 ## Admin (CMS built)
 
-JWT-protected. Admin header nav (`siteNav.ts`): **Listings** · **Works** | **Requests** · **Orders** (+ **Users** for SUPER_ADMIN).
+JWT-protected. Admin header nav (`siteNav.ts`): **Dashboard** | **Listings** · **Works** | **Requests** · **Orders** (+ **Users** for SUPER_ADMIN).
 
 | Route | Purpose |
 |-------|---------|

@@ -40,7 +40,10 @@ apps/frontend/
 | `/contact` | Contact information (static; values in `contact.ts` are placeholders until confirmed) |
 | `/sign-in` | Shared sign-in (admin + customer); JWT `role` routes destination |
 | `/sign-up` | Customer registration; requires Terms + Privacy checkbox |
-| `/account` | Customer account placeholder (history TBD; public reviews cancelled) |
+| `/account` | Customer account settings (profile + password) |
+| `/account/commissions` | Customer commission request history |
+| `/account/orders` | Customer shop order history |
+| `/account/settings` | Redirects to `/account` |
 | `/admin` | Redirects toward admin home |
 | `/admin/login` | Legacy redirect → `/sign-in` |
 | `/admin/dashboard` | Admin overview |

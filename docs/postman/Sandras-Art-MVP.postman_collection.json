@@ -60,7 +60,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"username\": \"testadmin\",\n  \"email\": \"testadmin@sandrasart.ca\",\n  \"password\": \"admin123\",\n  \"phone\": \"403-555-9999\",\n  \"role\": \"ADMIN\"\n}",
+                  "raw": "{\n  \"firstName\": \"Test\",\n  \"lastName\": \"Admin\",\n  \"email\": \"testadmin@sandrasart.ca\",\n  \"password\": \"SandrasArt1!\",\n  \"phone\": \"403-555-9999\",\n  \"role\": \"ADMIN\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -612,7 +612,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"dev@sandrasart.ca\",\n  \"password\": \"admin123\"\n}",
+              "raw": "{\n  \"email\": \"dev@sandrasart.ca\",\n  \"password\": \"Admin123!\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

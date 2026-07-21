@@ -77,11 +77,11 @@ Footer links to both.
 
 ### Account
 
-Placeholder (`/account`). History TBD. Public reviews **cancelled**.
+Account settings (`/account`) — profile + password. Requests (`/account/commissions`) and Orders (`/account/orders`). `/account/settings` redirects to `/account`. Public reviews **cancelled**.
 
 ### Admin
 
-CMS built: dashboard, listings, works, artworks new/edit, commission requests, orders, users (SUPER_ADMIN). Legacy `/admin/login` → `/sign-in`.
+CMS built: dashboard, account settings, listings, works, artworks new/edit, commission requests, orders, users (SUPER_ADMIN). Legacy `/admin/login` → `/sign-in`.
 
 ---
 
@@ -89,13 +89,20 @@ CMS built: dashboard, listings, works, artworks new/edit, commission requests, o
 
 **Primary** (`mainNavLinks`): Home · Commission · Shop · Portfolio · About · Contact  
 
-**Header** (no Home): Commission · Shop · Portfolio · About · Contact  
+**Header** (discovery only; logo = Home):  
+`Commission · Shop · Portfolio · About · Contact`  
+
+**Guest:** same + Sign in  
+
+**Signed-in customer:** same + Account menu → Requests · Orders · Account settings · Sign out  
+
+**Admin desk:** `Dashboard · Listings · Works · Requests · Orders` + Account menu → Account settings · Sign out  
+
+**SUPER_ADMIN:** same desk nav; Users lives in Account menu  
 
 **Footer Explore:** primary routes + Sign in  
 
-**Footer Legal:** Privacy Policy · Terms of Use  
-
-**Admin header:** Listings · Works | Requests · Orders (+ Users for SUPER_ADMIN)
+**Footer Legal:** Privacy Policy · Terms of Use
 
 ---
 

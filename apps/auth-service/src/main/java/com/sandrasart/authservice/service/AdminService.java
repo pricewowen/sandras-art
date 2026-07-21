@@ -30,19 +30,17 @@ public class AdminService {
         return adminRepository.findAll();
     }
 
-    // Creates a new admin account; rejects duplicate email or username
+    // Creates a new admin account; rejects duplicate email
     public Admin create(CreateAdminRequest req) {
         if (adminRepository.existsByEmail(req.getEmail())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already registered");
         }
-        if (adminRepository.existsByUsername(req.getUsername())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Username already taken");
-        }
         Admin admin = new Admin();
-        admin.setUsername(req.getUsername());
-        admin.setEmail(req.getEmail());
+        admin.setFirstName(req.getFirstName().trim());
+        admin.setLastName(req.getLastName().trim());
+        admin.setEmail(req.getEmail().trim());
         admin.setPasswordHash(passwordEncoder.encode(req.getPassword()));
-        admin.setPhone(req.getPhone());
+        admin.setPhone(req.getPhone().trim());
         admin.setRole(req.getRole() != null ? req.getRole() : "ADMIN");
         return adminRepository.save(admin);
     }

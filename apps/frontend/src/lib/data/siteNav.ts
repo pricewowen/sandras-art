@@ -7,31 +7,63 @@ const mainNavLinks = [
   { href: '/contact', label: 'Contact' },
 ] as const
 
-/** Header nav excludes Home (logo links home). */
-export const headerNavLinks = mainNavLinks.filter((link) => link.href !== '/')
-
-export type AdminHeaderNavLink = {
+export type HeaderNavLink = {
   href: string
   label: string
   /** Insert a vertical divider before this item (desktop) / rule (mobile). */
   dividerBefore?: boolean
+  /** Exact pathname match only. */
+  exact?: boolean
 }
 
 /**
- * Admin header: Listings / Works, then Requests / Orders.
- * Page titles use Shop listings / Portfolio works.
- * Public pages use the customer nav, even when an admin is signed in.
+ * Guest + customer primary header (discovery only).
+ * Logo = Home. Keep ≤5–7 items; utilities live in Account (industry pattern).
  */
-export const adminHeaderNavLinks: readonly AdminHeaderNavLink[] = [
-  { href: '/admin/listings', label: 'Listings' },
-  { href: '/admin/works', label: 'Works' },
-  { href: '/admin/commissions', label: 'Requests', dividerBefore: true },
-  { href: '/admin/orders', label: 'Orders' },
+export const headerNavLinks: readonly HeaderNavLink[] = [
+  { href: '/commission', label: 'Commission' },
+  { href: '/shop', label: 'Shop' },
+  { href: '/portfolio', label: 'Portfolio' },
+  { href: '/about', label: 'About' },
+  { href: '/contact', label: 'Contact' },
 ]
 
-/** SUPER_ADMIN-only addition — appended to adminHeaderNavLinks when role is SUPER_ADMIN. */
-export const superAdminHeaderNavLinks: readonly AdminHeaderNavLink[] = [
-  { href: '/admin/users', label: 'Users', dividerBefore: true },
+export type AccountMenuLink = {
+  href: string
+  label: string
+  /** Exact pathname match only (avoid /account lighting up on /account/orders). */
+  exact?: boolean
+}
+
+/** Customer Account menu — my activity + settings (not primary nav). */
+export const customerAccountMenuLinks: readonly AccountMenuLink[] = [
+  { href: '/account/commissions', label: 'Requests' },
+  { href: '/account/orders', label: 'Orders' },
+  { href: '/account', label: 'Account settings', exact: true },
+]
+
+/** Admin Account menu on the desk. */
+export const adminAccountMenuLinks: readonly AccountMenuLink[] = [
+  { href: '/admin/account', label: 'Account settings', exact: true },
+]
+
+/** SUPER_ADMIN-only Account menu addition (keeps primary nav lean). */
+export const superAdminAccountMenuLinks: readonly AccountMenuLink[] = [
+  { href: '/admin/users', label: 'Users' },
+]
+
+export type AdminHeaderNavLink = HeaderNavLink
+
+/**
+ * Admin desk primary — hub + day-to-day CMS (5 items, no utility clutter).
+ * Public pages still use headerNavLinks when an admin is browsing the site.
+ */
+export const adminHeaderNavLinks: readonly AdminHeaderNavLink[] = [
+  { href: '/admin/dashboard', label: 'Dashboard' },
+  { href: '/admin/listings', label: 'Listings' },
+  { href: '/admin/works', label: 'Works' },
+  { href: '/admin/commissions', label: 'Requests' },
+  { href: '/admin/orders', label: 'Orders' },
 ]
 
 // Footer Explore adds Sign in which Header opens via the auth modal instead.

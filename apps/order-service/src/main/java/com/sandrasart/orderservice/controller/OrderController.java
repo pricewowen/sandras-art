@@ -8,6 +8,7 @@ import com.sandrasart.orderservice.service.OrderService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -29,6 +30,13 @@ public class OrderController {
         ShopOrder saved = orderService.create(req);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok(saved, "Order received. Thank you for your purchase."));
+    }
+
+    // Customer — orders matching the signed-in email
+    @GetMapping("/my")
+    public ApiResponse<List<ShopOrder>> getMine(Authentication authentication) {
+        String email = authentication != null ? authentication.getName() : null;
+        return ApiResponse.ok(orderService.getMine(email));
     }
 
     // Protected — admin list (JWT required)

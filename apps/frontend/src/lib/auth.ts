@@ -5,6 +5,7 @@ export type UserRole = 'ADMIN' | 'CUSTOMER' | 'SUPER_ADMIN'
 
 export const ADMIN_POST_LOGIN_PATH = '/admin/dashboard'
 export const CUSTOMER_POST_LOGIN_PATH = '/account'
+export const ADMIN_ACCOUNT_SETTINGS_PATH = '/admin/account'
 
 /** Matches auth-service JWT lifetime (24h). */
 const JWT_MAX_AGE_DEFAULT = 60 * 60 * 24
@@ -53,6 +54,23 @@ export function getUserRole(token?: string | null): UserRole | null {
   const payload = parseJwtPayload(jwt)
   if (!payload || isJwtExpired(payload)) return null
   return normalizeRole(payload.role)
+}
+
+/** Email subject from the current JWT, or null when signed out / unreadable. */
+export function getJwtEmail(token?: string | null): string | null {
+  const jwt = token ?? getJwtToken()
+  if (!jwt) return null
+
+  const payload = parseJwtPayload(jwt)
+  if (!payload || isJwtExpired(payload)) return null
+
+  const subject = payload.sub
+  if (typeof subject === 'string' && subject.trim()) return subject.trim()
+
+  const email = payload.email
+  if (typeof email === 'string' && email.trim()) return email.trim()
+
+  return null
 }
 
 export function isAdminRole(role: UserRole | null): boolean {

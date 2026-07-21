@@ -105,6 +105,9 @@ All admin/protected endpoints return errors in the standard `ApiResponse` shape:
 | POST | `/auth/register` | Public | Customer self-registration — returns 409 on duplicate email | ✅ |
 | POST | `/auth/forgot-password` | Public | Send password reset email — always returns 200 to prevent enumeration | ✅ |
 | POST | `/auth/reset-password` | Public | Reset password using token from email — token expires in 1 hour | ✅ |
+| GET | `/auth/me` | JWT | Current customer or admin profile | ✅ |
+| PATCH | `/auth/me` | JWT | Update profile (customer/admin: first/last name; admin also phone). Email never changes here | ✅ |
+| PATCH | `/auth/me/password` | JWT | Change password (requires current password) | ✅ |
 
 **POST `/auth/login` — Request Body**
 
@@ -229,6 +232,7 @@ All endpoints require `SUPER_ADMIN` JWT.
 | POST | `/commissions` | Public | Submit a commission request — sends email to Sandra | ✅ |
 | GET | `/commissions` | ADMIN JWT | Get all commission requests with pagination and status filter | ✅ |
 | GET | `/commissions/my` | CUSTOMER JWT | Get all commissions submitted by the authenticated customer | ✅ |
+| GET | `/orders/my` | CUSTOMER JWT | Get shop orders matching the authenticated customer email | ✅ |
 | GET | `/commissions/:id` | ADMIN JWT | Get single commission detail; transitions `New` → `In Progress` on first open | ✅ |
 | POST | `/commissions/:id/reply` | ADMIN JWT | Persist admin reply and notify customer via email | ✅ |
 | PATCH | `/commissions/:id/status` | ADMIN JWT | Accept → `Accepted` or Reject → `Closed`; sends status email to customer | ✅ |
@@ -287,8 +291,9 @@ All endpoints require `SUPER_ADMIN` JWT.
 | Column | Type | Notes |
 |---|---|---|
 | `id` | BIGSERIAL PK | Auto increment |
-| `admin_username` | VARCHAR(100) | Not null, unique |
-| `admin_email` | VARCHAR(254) | Not null, unique |
+| `first_name` | VARCHAR(100) | Not null |
+| `last_name` | VARCHAR(100) | Not null |
+| `admin_email` | VARCHAR(254) | Not null, unique — login identifier |
 | `admin_password_hash` | VARCHAR(255) | Not null |
 | `admin_phone` | VARCHAR(20) | Not null |
 | `role` | VARCHAR(20) | `ADMIN` or `SUPER_ADMIN` — default `ADMIN` |

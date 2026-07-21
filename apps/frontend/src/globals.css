@@ -769,6 +769,14 @@
     align-items: center;
   }
 
+  /* Mobile: image above copy (desktop keeps copy | media columns). */
+  @media (max-width: 899px) {
+    .about-invite__media-reveal,
+    .contact-invite__media-reveal {
+      order: -1;
+    }
+  }
+
   @media (min-width: 900px) {
     .about-invite__grid,
     .contact-invite__grid {
@@ -2801,7 +2809,8 @@
     opacity: 0.85;
   }
 
-  .header-account-control[aria-current='page'] {
+  .header-account-control[aria-current='page'],
+  .header-account-control--active {
     font-weight: 700;
     border-bottom-color: currentColor;
   }
@@ -2809,6 +2818,80 @@
   .header-account-control:focus-visible {
     outline: 2px solid currentColor;
     outline-offset: 2px;
+  }
+
+  .header-account-menu {
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .header-account-menu__chevron {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    opacity: 0.85;
+    transition: transform 0.15s ease;
+  }
+
+  .header-account-menu__chevron--open {
+    transform: rotate(180deg);
+  }
+
+  .header-account-menu__panel {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    width: max-content;
+    min-width: 11.5rem;
+    max-width: 16rem;
+    padding: 4px;
+    color: var(--color-text);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: 0 12px 32px color-mix(in srgb, var(--color-text) 14%, transparent);
+  }
+
+  .header-account-menu__item {
+    display: inline-flex;
+    min-height: 36px;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin: 0;
+    padding: 6px 10px;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    line-height: 1.2;
+    color: inherit;
+    text-align: left;
+    text-decoration: none;
+    white-space: nowrap;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+  }
+
+  .header-account-menu__item:hover,
+  .header-account-menu__item:focus-visible {
+    background: var(--color-surface-alt);
+    outline: none;
+  }
+
+  .header-account-menu__item[aria-current='page'] {
+    font-weight: 700;
+  }
+
+  .header-account-menu__item--button {
+    margin-top: 2px;
+    border-top: 1px solid var(--color-border);
   }
 
   .header-nav-icon {
@@ -5279,6 +5362,111 @@
     line-height: 1.65;
     /* Soft mute: opacity on same-color text (prefer over color-mix for ledes) */
     opacity: 0.85;
+  }
+
+  /* Account settings — same left-aligned desk form pattern as edit listing / commission */
+  .account-settings-page {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .account-settings-page > .page-intro {
+    margin-bottom: 8px;
+  }
+
+  .account-settings-page > .page-intro .page-intro__lede {
+    margin-top: 12px;
+    max-width: none;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 639px) {
+    .account-settings-page > .page-intro .page-intro__lede {
+      white-space: normal;
+    }
+  }
+
+  .account-settings-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+  }
+
+  .account-settings-page .studio-form {
+    margin-top: 0;
+  }
+
+  .account-settings__success {
+    margin: 0;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    line-height: 1.45;
+    color: var(--color-success);
+  }
+
+  .account-settings__hint {
+    margin: 0;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    line-height: 1.5;
+    color: color-mix(in srgb, var(--color-text) 62%, transparent);
+  }
+
+  .account-list__hint,
+  .account-list__empty {
+    margin: 20px 0 0;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    line-height: 1.5;
+    color: color-mix(in srgb, var(--color-text) 62%, transparent);
+  }
+
+  .account-list__error {
+    margin: 20px 0 0;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    line-height: 1.45;
+    color: var(--color-error);
+  }
+
+  .account-list__rows {
+    list-style: none;
+    margin: 28px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 40rem;
+  }
+
+  .account-list__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
+  }
+
+  .account-list__meta {
+    min-width: 0;
+  }
+
+  .account-list__title {
+    margin: 0;
+    font-size: var(--font-size-lg);
+    line-height: 1.25;
+  }
+
+  .account-list__detail {
+    margin: 4px 0 0;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    line-height: 1.45;
+    color: color-mix(in srgb, var(--color-text) 62%, transparent);
   }
 
   .admin-shell {

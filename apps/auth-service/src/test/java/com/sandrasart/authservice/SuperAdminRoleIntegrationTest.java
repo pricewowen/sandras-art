@@ -63,7 +63,8 @@ class SuperAdminRoleIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "username": "newadmin",
+                                  "firstName": "New",
+                                  "lastName": "Admin",
                                   "email": "newadmin@sandrasart.ca",
                                   "password": "SandrasArt1!",
                                   "phone": "(403) 555-0100",
@@ -87,7 +88,8 @@ class SuperAdminRoleIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "username": "fakeadmin",
+                                  "firstName": "Fake",
+                                  "lastName": "Admin",
                                   "email": "fakeadmin@sandrasart.ca",
                                   "password": "SandrasArt1!",
                                   "phone": "(403) 555-0199",
