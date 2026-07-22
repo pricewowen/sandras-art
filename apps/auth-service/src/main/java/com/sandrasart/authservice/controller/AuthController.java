@@ -1,10 +1,12 @@
 package com.sandrasart.authservice.controller;
 
 import com.sandrasart.authservice.dto.ApiResponse;
+import com.sandrasart.authservice.dto.ChangePasswordRequest;
 import com.sandrasart.authservice.dto.ForgotPasswordRequest;
 import com.sandrasart.authservice.dto.LoginRequest;
 import com.sandrasart.authservice.dto.RegisterRequest;
 import com.sandrasart.authservice.dto.ResetPasswordRequest;
+import com.sandrasart.authservice.dto.UpdateProfileRequest;
 import com.sandrasart.authservice.entity.Admin;
 import com.sandrasart.authservice.entity.Customer;
 import com.sandrasart.authservice.entity.PasswordResetToken;
@@ -16,10 +18,12 @@ import com.sandrasart.security.JwtTokenService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -202,6 +206,198 @@ public class AuthController {
         passwordResetTokenRepository.save(resetToken);
 
         return ResponseEntity.ok(ApiResponse.ok(null, "Password reset successful"));
+    }
+
+    // Returns the signed-in customer or admin profile (JWT required).
+    @GetMapping("/me")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> me(Authentication authentication) {
+        String email = authenticationEmail(authentication);
+        if (email == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(ApiResponse.error("Unauthorized"));
+        }
+
+        Optional<Admin> adminOpt = adminRepository.findByEmail(email);
+        if (adminOpt.isPresent()) {
+            Admin admin = adminOpt.get();
+            if (!admin.isEnabled()) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(ApiResponse.error("Account is disabled"));
+            }
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("role", admin.getRole());
+            data.put("email", admin.getEmail());
+            data.put("firstName", admin.getFirstName());
+            data.put("lastName", admin.getLastName());
+            data.put("phone", admin.getPhone());
+            return ResponseEntity.ok(ApiResponse.ok(data));
+        }
+
+        Optional<Customer> customerOpt = customerRepository.findByEmail(email);
+        if (customerOpt.isPresent()) {
+            Customer customer = customerOpt.get();
+            if (!customer.isEnabled()) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(ApiResponse.error("Account is disabled"));
+            }
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("role", "CUSTOMER");
+            data.put("email", customer.getEmail());
+            data.put("firstName", customer.getFirstName());
+            data.put("lastName", customer.getLastName());
+            return ResponseEntity.ok(ApiResponse.ok(data));
+        }
+
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(ApiResponse.error("Unauthorized"));
+    }
+
+    // Updates profile fields for the signed-in user. Email is never changed here.
+    @PatchMapping("/me")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> updateMe(
+            Authentication authentication,
+            @Valid @RequestBody UpdateProfileRequest req) {
+        String email = authenticationEmail(authentication);
+        if (email == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(ApiResponse.error("Unauthorized"));
+        }
+
+        Optional<Admin> adminOpt = adminRepository.findByEmail(email);
+        if (adminOpt.isPresent()) {
+            Admin admin = adminOpt.get();
+            if (!admin.isEnabled()) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(ApiResponse.error("Account is disabled"));
+            }
+
+            if (req.getFirstName() != null) {
+                String firstName = req.getFirstName().trim();
+                if (firstName.isEmpty()) {
+                    return ResponseEntity.badRequest()
+                            .body(ApiResponse.error("First name is required"));
+                }
+                admin.setFirstName(firstName);
+            }
+            if (req.getLastName() != null) {
+                String lastName = req.getLastName().trim();
+                if (lastName.isEmpty()) {
+                    return ResponseEntity.badRequest()
+                            .body(ApiResponse.error("Last name is required"));
+                }
+                admin.setLastName(lastName);
+            }
+            if (req.getPhone() != null) {
+                String phone = req.getPhone().trim();
+                if (phone.isEmpty()) {
+                    return ResponseEntity.badRequest()
+                            .body(ApiResponse.error("Phone is required"));
+                }
+                admin.setPhone(phone);
+            }
+            admin.setUpdatedAt(LocalDateTime.now());
+            adminRepository.save(admin);
+
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("role", admin.getRole());
+            data.put("email", admin.getEmail());
+            data.put("firstName", admin.getFirstName());
+            data.put("lastName", admin.getLastName());
+            data.put("phone", admin.getPhone());
+            return ResponseEntity.ok(ApiResponse.ok(data, "Profile updated"));
+        }
+
+        Optional<Customer> customerOpt = customerRepository.findByEmail(email);
+        if (customerOpt.isPresent()) {
+            Customer customer = customerOpt.get();
+            if (!customer.isEnabled()) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(ApiResponse.error("Account is disabled"));
+            }
+
+            if (req.getFirstName() != null) {
+                String firstName = req.getFirstName().trim();
+                if (firstName.isEmpty()) {
+                    return ResponseEntity.badRequest()
+                            .body(ApiResponse.error("First name is required"));
+                }
+                customer.setFirstName(firstName);
+            }
+            if (req.getLastName() != null) {
+                String lastName = req.getLastName().trim();
+                if (lastName.isEmpty()) {
+                    return ResponseEntity.badRequest()
+                            .body(ApiResponse.error("Last name is required"));
+                }
+                customer.setLastName(lastName);
+            }
+            customer.setUpdatedAt(LocalDateTime.now());
+            customerRepository.save(customer);
+
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("role", "CUSTOMER");
+            data.put("email", customer.getEmail());
+            data.put("firstName", customer.getFirstName());
+            data.put("lastName", customer.getLastName());
+            return ResponseEntity.ok(ApiResponse.ok(data, "Profile updated"));
+        }
+
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(ApiResponse.error("Unauthorized"));
+    }
+
+    // Changes password for the signed-in customer or admin (requires current password).
+    @PatchMapping("/me/password")
+    public ResponseEntity<ApiResponse<Void>> changePassword(
+            Authentication authentication,
+            @Valid @RequestBody ChangePasswordRequest req) {
+        String email = authenticationEmail(authentication);
+        if (email == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(ApiResponse.error("Unauthorized"));
+        }
+
+        Optional<Admin> adminOpt = adminRepository.findByEmail(email);
+        if (adminOpt.isPresent()) {
+            Admin admin = adminOpt.get();
+            if (!admin.isEnabled()) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(ApiResponse.error("Account is disabled"));
+            }
+            if (!passwordEncoder.matches(req.getCurrentPassword(), admin.getPasswordHash())) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .body(ApiResponse.error("Current password is incorrect"));
+            }
+            admin.setPasswordHash(passwordEncoder.encode(req.getNewPassword()));
+            admin.setUpdatedAt(LocalDateTime.now());
+            adminRepository.save(admin);
+            return ResponseEntity.ok(ApiResponse.ok(null, "Password updated"));
+        }
+
+        Optional<Customer> customerOpt = customerRepository.findByEmail(email);
+        if (customerOpt.isPresent()) {
+            Customer customer = customerOpt.get();
+            if (!customer.isEnabled()) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(ApiResponse.error("Account is disabled"));
+            }
+            if (!passwordEncoder.matches(req.getCurrentPassword(), customer.getPasswordHash())) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .body(ApiResponse.error("Current password is incorrect"));
+            }
+            customer.setPasswordHash(passwordEncoder.encode(req.getNewPassword()));
+            customer.setUpdatedAt(LocalDateTime.now());
+            customerRepository.save(customer);
+            return ResponseEntity.ok(ApiResponse.ok(null, "Password updated"));
+        }
+
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(ApiResponse.error("Unauthorized"));
+    }
+
+    private static String authenticationEmail(Authentication authentication) {
+        if (authentication == null || authentication.getName() == null) return null;
+        return normalizeEmail(authentication.getName());
     }
 
     private static String normalizeEmail(String email) {

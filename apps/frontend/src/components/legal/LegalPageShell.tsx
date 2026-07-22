@@ -1,0 +1,41 @@
+import Link from 'next/link'
+
+type LegalPageShellProps = {
+  title: string
+  lede: string
+  effectiveDate: string
+  children: React.ReactNode
+}
+
+/** Shared layout for Privacy Policy and Terms of Use. */
+export default function LegalPageShell({
+  title,
+  lede,
+  effectiveDate,
+  children,
+}: LegalPageShellProps) {
+  return (
+    <div className="legal-page">
+      <section className="legal-page__section" aria-labelledby="legal-page-heading">
+        <div className="container-page legal-page__inner">
+          <header className="page-intro legal-page__header">
+            <p className="subheading">Studio policies</p>
+            <h1 id="legal-page-heading" className="page-intro__title font-display">
+              {title}
+            </h1>
+            <p className="page-intro__lede">{lede}</p>
+            <p className="legal-page__meta">Effective {effectiveDate}</p>
+          </header>
+
+          <div className="rte legal-page__rte">
+            {children}
+
+            <p className="rte__footer legal-page__back">
+              <Link href="/">Back to home</Link>
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+  )
+}

@@ -41,7 +41,8 @@ export default function AdminUsersPage() {
   const [showForm, setShowForm] = useState(false)
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const [username, setUsername] = useState('')
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [phone, setPhone] = useState('')
@@ -74,7 +75,8 @@ export default function AdminUsersPage() {
   }, [loadAdmins])
 
   function resetForm() {
-    setUsername('')
+    setFirstName('')
+    setLastName('')
     setEmail('')
     setPassword('')
     setPhone('')
@@ -90,7 +92,7 @@ export default function AdminUsersPage() {
 
     setSubmitting(true)
     try {
-      await createAdminUser(token, { username, email, password, phone, role })
+      await createAdminUser(token, { firstName, lastName, email, password, phone, role })
       resetForm()
       setShowForm(false)
       await loadAdmins()
@@ -178,14 +180,26 @@ export default function AdminUsersPage() {
             <fieldset className="studio-form__fields" disabled={submitting}>
               <div className="studio-form__grid studio-form__grid--2">
                 <Input
-                  label="Username"
-                  name="username"
-                  id="admin-username"
-                  value={username}
+                  label="First name"
+                  name="firstName"
+                  id="admin-first-name"
+                  value={firstName}
                   required
-                  autoComplete="username"
-                  onChange={(e) => setUsername(e.target.value)}
+                  autoComplete="given-name"
+                  onChange={(e) => setFirstName(e.target.value)}
                 />
+                <Input
+                  label="Last name"
+                  name="lastName"
+                  id="admin-last-name"
+                  value={lastName}
+                  required
+                  autoComplete="family-name"
+                  onChange={(e) => setLastName(e.target.value)}
+                />
+              </div>
+
+              <div className="studio-form__grid studio-form__grid--2">
                 <Input
                   label="Email"
                   name="email"
@@ -195,6 +209,16 @@ export default function AdminUsersPage() {
                   required
                   autoComplete="email"
                   onChange={(e) => setEmail(e.target.value)}
+                />
+                <Input
+                  label="Phone"
+                  name="phone"
+                  id="admin-phone"
+                  type="tel"
+                  value={phone}
+                  required
+                  autoComplete="tel"
+                  onChange={(e) => setPhone(e.target.value)}
                 />
               </div>
 
@@ -209,29 +233,18 @@ export default function AdminUsersPage() {
                   autoComplete="new-password"
                   onChange={(e) => setPassword(e.target.value)}
                 />
-                <Input
-                  label="Phone"
-                  name="phone"
-                  id="admin-phone"
-                  type="tel"
-                  value={phone}
+                <Select
+                  label="Role"
+                  name="role"
+                  id="admin-role"
+                  value={role}
                   required
-                  autoComplete="tel"
-                  onChange={(e) => setPhone(e.target.value)}
+                  options={ROLE_OPTIONS}
+                  onChange={(e) =>
+                    setRole(e.target.value as 'ADMIN' | 'SUPER_ADMIN')
+                  }
                 />
               </div>
-
-              <Select
-                label="Role"
-                name="role"
-                id="admin-role"
-                value={role}
-                required
-                options={ROLE_OPTIONS}
-                onChange={(e) =>
-                  setRole(e.target.value as 'ADMIN' | 'SUPER_ADMIN')
-                }
-              />
             </fieldset>
           </form>
         </AdminResourceCard>
@@ -248,7 +261,7 @@ export default function AdminUsersPage() {
               <div className="admin-desk-row__meta">
                 <div className="admin-desk-row__primary">
                   <p className="admin-desk-row__title font-display">
-                    {admin.username}
+                    {[admin.firstName, admin.lastName].filter(Boolean).join(' ') || admin.email}
                   </p>
                   <p className="admin-desk-row__detail">
                     {[admin.email, admin.phone].filter(Boolean).join(' · ')}

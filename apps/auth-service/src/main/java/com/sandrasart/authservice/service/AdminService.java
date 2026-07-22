@@ -4,6 +4,7 @@ import com.sandrasart.authservice.dto.CreateAdminRequest;
 import com.sandrasart.authservice.dto.UpdateAdminRequest;
 import com.sandrasart.authservice.entity.Admin;
 import com.sandrasart.authservice.repository.AdminRepository;
+import com.sandrasart.authservice.repository.CustomerRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -11,17 +12,25 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 
 // Business logic for super admin user management — list, create, update, and soft delete admin accounts
 @Service
 public class AdminService {
 
+    private static final Set<String> ALLOWED_ROLES = Set.of("ADMIN", "SUPER_ADMIN");
+
     private final AdminRepository adminRepository;
+    private final CustomerRepository customerRepository;
     private final PasswordEncoder passwordEncoder;
 
-    // Injects admin repository and password encoder
-    public AdminService(AdminRepository adminRepository, PasswordEncoder passwordEncoder) {
+    // Injects admin repository, customer repository, and password encoder
+    public AdminService(
+            AdminRepository adminRepository,
+            CustomerRepository customerRepository,
+            PasswordEncoder passwordEncoder) {
         this.adminRepository = adminRepository;
+        this.customerRepository = customerRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -30,20 +39,26 @@ public class AdminService {
         return adminRepository.findAll();
     }
 
-    // Creates a new admin account; rejects duplicate email or username
+    // Creates a new admin account; rejects duplicate email (admin or customer) and invalid roles
     public Admin create(CreateAdminRequest req) {
-        if (adminRepository.existsByEmail(req.getEmail())) {
+        String email = normalizeEmail(req.getEmail());
+        if (email == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email is required");
+        }
+        if (adminRepository.existsByEmail(email) || customerRepository.existsByEmail(email)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already registered");
         }
-        if (adminRepository.existsByUsername(req.getUsername())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Username already taken");
+        String role = req.getRole() != null ? req.getRole().trim().toUpperCase() : "ADMIN";
+        if (!ALLOWED_ROLES.contains(role)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Role must be ADMIN or SUPER_ADMIN");
         }
         Admin admin = new Admin();
-        admin.setUsername(req.getUsername());
-        admin.setEmail(req.getEmail());
+        admin.setFirstName(req.getFirstName().trim());
+        admin.setLastName(req.getLastName().trim());
+        admin.setEmail(email);
         admin.setPasswordHash(passwordEncoder.encode(req.getPassword()));
-        admin.setPhone(req.getPhone());
-        admin.setRole(req.getRole() != null ? req.getRole() : "ADMIN");
+        admin.setPhone(req.getPhone().trim());
+        admin.setRole(role);
         return adminRepository.save(admin);
     }
 
@@ -68,5 +83,11 @@ public class AdminService {
         admin.setEnabled(false);
         admin.setUpdatedAt(LocalDateTime.now());
         adminRepository.save(admin);
+    }
+
+    private static String normalizeEmail(String email) {
+        if (email == null) return null;
+        String trimmed = email.trim().toLowerCase();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 }

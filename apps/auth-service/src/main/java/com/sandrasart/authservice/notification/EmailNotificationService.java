@@ -18,14 +18,19 @@ public class EmailNotificationService {
     private final JavaMailSender mailSender;
     private final String fromEmail;
     private final boolean emailEnabled;
+    private final String frontendBaseUrl;
 
-    // Injects mail sender, from address, and enabled flag
+    // Injects mail sender, from address, enabled flag, and frontend base URL for reset links
     public EmailNotificationService(JavaMailSender mailSender,
                                     @Value("${spring.mail.username}") String fromEmail,
-                                    @Value("${app.email.enabled:true}") boolean emailEnabled) {
+                                    @Value("${app.email.enabled:true}") boolean emailEnabled,
+                                    @Value("${app.frontend.base-url:http://localhost:3000}") String frontendBaseUrl) {
         this.mailSender = mailSender;
         this.fromEmail = fromEmail;
         this.emailEnabled = emailEnabled;
+        this.frontendBaseUrl = frontendBaseUrl.endsWith("/")
+                ? frontendBaseUrl.substring(0, frontendBaseUrl.length() - 1)
+                : frontendBaseUrl;
     }
 
     // Sends a welcome email to a newly registered customer
@@ -149,7 +154,7 @@ public class EmailNotificationService {
                   <p style="color: #6b4c2a;">— Sandra Armstrong<br>Sandra's Art · Calgary, AB</p>
                 </body>
                 </html>
-                """.formatted(firstName);
+                """.formatted(fmt(firstName));
     }
 
     // Builds HTML body for commission received email
@@ -165,7 +170,7 @@ public class EmailNotificationService {
                   <p style="color: #6b4c2a;">— Sandra Armstrong<br>Sandra's Art · Calgary, AB</p>
                 </body>
                 </html>
-                """.formatted(firstName, pieceType, commissionId);
+                """.formatted(fmt(firstName), fmt(pieceType), fmt(commissionId));
     }
 
     // Builds HTML body for commission reply email
@@ -183,7 +188,7 @@ public class EmailNotificationService {
                   <p style="color: #6b4c2a;">— Sandra Armstrong<br>Sandra's Art · Calgary, AB</p>
                 </body>
                 </html>
-                """.formatted(firstName, commissionId, adminReply);
+                """.formatted(fmt(firstName), fmt(commissionId), fmt(adminReply));
     }
 
     // Builds HTML body for commission status update email
@@ -204,7 +209,7 @@ public class EmailNotificationService {
                   <p style="color: #6b4c2a;">— Sandra Armstrong<br>Sandra's Art · Calgary, AB</p>
                 </body>
                 </html>
-                """.formatted(status, firstName, commissionId, message);
+                """.formatted(fmt(status), fmt(firstName), fmt(commissionId), message);
     }
 
     // Builds HTML body for password reset email
@@ -216,7 +221,7 @@ public class EmailNotificationService {
                   <p>Hi %s,</p>
                   <p>We received a request to reset your Sandra's Art password. Click the button below to reset it:</p>
                   <div style="text-align: center; margin: 32px 0;">
-                    <a href="http://localhost:3000/reset-password?token=%s"
+                    <a href="%s/reset-password?token=%s"
                        style="background: #6b4c2a; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-family: Georgia, serif;">
                       Reset My Password
                     </a>
@@ -226,6 +231,12 @@ public class EmailNotificationService {
                   <p style="color: #6b4c2a;">— Sandra Armstrong<br>Sandra's Art · Calgary, AB</p>
                 </body>
                 </html>
-                """.formatted(firstName, resetToken);
+                """.formatted(fmt(firstName), frontendBaseUrl, resetToken);
+    }
+
+    /** Escape %% for String.formatted so user text with % does not throw. */
+    private static String fmt(String value) {
+        if (value == null) return "";
+        return value.replace("%", "%%");
     }
 }

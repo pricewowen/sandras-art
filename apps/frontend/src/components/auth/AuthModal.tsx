@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type AnimationEvent } from 'react'
 import SignInForm from '@/components/auth/SignInForm'
 import SignUpForm from '@/components/auth/SignUpForm'
 import { useAuthModal } from '@/components/auth/AuthModalContext'
+import { acquireBodyScrollLock } from '@/lib/bodyScrollLock'
 
 export default function AuthModal() {
   const { isOpen, mode, close, switchMode } = useAuthModal()
@@ -19,7 +20,6 @@ export default function AuthModal() {
     if (isOpen) {
       setPresent(true)
       setClosing(false)
-      document.body.style.overflow = 'hidden'
       return
     }
 
@@ -40,6 +40,11 @@ export default function AuthModal() {
   }, [isOpen, present, closing, mode])
 
   useEffect(() => {
+    if (!present) return
+    return acquireBodyScrollLock()
+  }, [present])
+
+  useEffect(() => {
     if (!closing) return
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -47,7 +52,6 @@ export default function AuthModal() {
 
     setPresent(false)
     setClosing(false)
-    document.body.style.overflow = ''
   }, [closing])
 
   useEffect(() => {
@@ -91,7 +95,6 @@ export default function AuthModal() {
   function finishClose() {
     setPresent(false)
     setClosing(false)
-    document.body.style.overflow = ''
   }
 
   function handleDialogAnimationEnd(event: AnimationEvent<HTMLDivElement>) {

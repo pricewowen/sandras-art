@@ -128,9 +128,11 @@ Open: http://localhost:3000
 
 ## Admin Login (Dev Only)
 
-URL: http://localhost:3000/admin/login
-Email: admin@sandrasart.ca
-Password: admin123
+URL: http://localhost:3000/sign-in  
+Email: admin@sandrasart.ca  
+Password: SandrasArt1!
+
+> Prefer `/sign-in` over `/admin/login`.
 
 
 ---

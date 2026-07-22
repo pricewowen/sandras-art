@@ -17,6 +17,7 @@ import {
   getUserRole,
   setJwtToken,
 } from '@/lib/auth'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { FormEvent, useEffect, useState } from 'react'
 
@@ -146,9 +147,9 @@ export default function SignInForm({
                 />
                 <span>Remember me</span>
               </label>
-              <button type="button" className="sign-in-link field-control">
-                Forgot your password?
-              </button>
+              <Link href="/forgot-password" className="sign-in-link">
+                Forgot password?
+              </Link>
             </div>
 
             <Button type="submit" disabled={loading} className="sign-in-form__submit w-full">

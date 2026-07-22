@@ -3,7 +3,8 @@
 Next.js 16 App Router application. Public UI migrated from a local demo prototype (2026-06-18). API calls go through the **API gateway** (`NEXT_PUBLIC_API_URL`).
 
 **Team role:** Frontend — Owen (Anagha assistance)  
-**Related Jira:** PROJ-24, PROJ-25, PROJ-27
+**Related Jira:** PROJ-24, PROJ-25, PROJ-27  
+**Last aligned:** 2026-07-20
 
 ## Layout
 
@@ -11,16 +12,16 @@ Next.js 16 App Router application. Public UI migrated from a local demo prototyp
 apps/frontend/
 ├── src/
 │   ├── app/                    # App Router pages (public + admin)
-│   ├── components/             # UI components (home, portfolio, shop, layout, etc.)
+│   ├── components/             # UI (home, browse, auth, admin, legal, layout, …)
 │   ├── lib/
-│   │   ├── api.ts              # API client (catalog, commission, login)
-│   │   ├── data/               # Static mock data (contact, instagram, nav)
+│   │   ├── api.ts              # API client (catalog, commission, auth, orders)
+│   │   ├── data/               # Static content (contact placeholders, nav, Instagram)
 │   │   ├── mappers/            # API DTO → UI type mapping
-│   │   └── validation/         # Client-side form validation
+│   │   └── validation/         # Client-side form validation (incl. acceptedTerms)
 │   ├── types/
 │   │   ├── artwork.ts          # UI display types
 │   │   └── index.ts            # Backend DTO types
-│   └── globals.css             # Design system
+│   └── globals.css             # Design system + auth modal scroll + legal pages
 ├── public/                     # Images, videos, brand assets
 └── docs/                       # Design scope and page specs
 ```
@@ -32,31 +33,51 @@ apps/frontend/
 | `/` | Home — video hero, feature rows, Available Now strip, Instagram feed, category cards |
 | `/portfolio` | Portfolio gallery with filters and pagination |
 | `/portfolio/[id]` | Portfolio detail (API) |
-| `/shop` | Shop gallery (available pieces only, API) |
-| `/shop/[id]` | Shop detail with contact-to-purchase CTA (API) |
-| `/commission` | Commission request form (API) |
+| `/shop` | Shop gallery (available + sold, API) |
+| `/shop/[id]` | Shop detail; Purchase button is a **stub** until Helcim checkout is live |
+| `/commission` | Multi-step commission request form (API) |
 | `/about` | Artist bio and process |
-| `/contact` | Contact information |
-| `/sign-in` | Shared sign-in (admin + customer); JWT `role` → admin or customer destination |
-| `/account` | Customer account (placeholder; Sprint 5 reviews/history) |
-| `/admin` | Redirects to `/admin/commissions` |
+| `/contact` | Contact information (static; values in `contact.ts` are placeholders until confirmed) |
+| `/sign-in` | Shared sign-in (admin + customer); JWT `role` routes destination |
+| `/sign-up` | Customer registration; requires Terms + Privacy checkbox |
+| `/account` | Customer account settings (profile + password) |
+| `/account/commissions` | Customer commission request history |
+| `/account/orders` | Customer shop order history |
+| `/account/settings` | Redirects to `/account` |
+| `/admin` | Redirects toward admin home |
 | `/admin/login` | Legacy redirect → `/sign-in` |
-| `/admin/commissions` | Admin commission inbox (JWT; shared `/admin` layout guard) |
-| `/admin/commissions/[id]` | Commission request detail — reply, Accept / Decline |
+| `/admin/dashboard` | Admin overview |
+| `/admin/listings` | Admin shop listings |
+| `/admin/works` | Admin portfolio works |
+| `/admin/artworks/new`, `/admin/artworks/[id]/edit` | Artwork CMS create/edit |
+| `/admin/commissions` | Admin commission inbox (JWT) |
+| `/admin/commissions/[id]` | Commission detail — reply, Accept / Decline |
 | `/admin/orders` | Admin shop orders inbox |
-| `/admin/orders/[id]` | Order detail — fulfillment status updates |
-| `/privacy` | Privacy policy |
-| `/terms` | Terms of use |
+| `/admin/orders/[id]` | Order detail — fulfillment status |
+| `/admin/users` | Super-admin user management |
+| `/privacy` | Privacy Policy (Alberta PIPA; Sandra Armstrong) |
+| `/terms` | Terms of Use (Alberta Internet Sales Contract Regulation disclosures) |
+
+## Legal & consent
+
+| Item | Detail |
+|------|--------|
+| Shell | `components/legal/LegalPageShell.tsx` — warm full-width surface; `.subheading` brand accent on “Studio policies” only |
+| Identity on legal pages | **Sandra Armstrong** (do not use trade name “Sandra's Art” in these pages) |
+| Footer | `footerLegalLinks` in `siteNav.ts` → Privacy Policy, Terms of Use |
+| Sign-up | Required `acceptedTerms` checkbox linking to `/terms` and `/privacy` (`lib/validation/signUp.ts`). Validated client-side only; not sent to `/auth/register` |
+| Auth overflow (mobile) | `.auth-modal__body` and standalone `.auth-page .sign-in-card` scroll when content exceeds viewport |
 
 ## Data layer
 
 | Source | Path | Status |
 |--------|------|--------|
-| Mock contact / nav / Instagram | `src/lib/data/contact.ts`, `siteNav.ts`, `instagramPosts.ts` | **In use** (static content) |
-| API client | `src/lib/api.ts` | **In use** — catalog, detail, commission |
-| Artwork mapper | `src/lib/mappers/artwork.ts` | **In use** — list + detail pages |
+| Mock contact / nav / Instagram | `src/lib/data/contact.ts`, `siteNav.ts`, `instagramPosts.ts` | **In use** (contact is placeholder until client content) |
+| API client | `src/lib/api.ts` | **In use** — catalog, commission, auth, orders |
+| Artwork mapper | `src/lib/mappers/artwork.ts` | **In use** |
+| Commission mapper | `src/lib/mappers/commission.ts` | **In use** — packs UI fields into API payload |
 | Backend DTOs | `src/types/index.ts` | **In use** |
-| UI types | `src/types/artwork.ts` | **In use** — display shape after mapping |
+| UI types | `src/types/artwork.ts` | **In use** |
 
 ## Environment
 
@@ -66,7 +87,7 @@ Copy `.env.example` to `.env.local`:
 NEXT_PUBLIC_API_URL=http://localhost:8082/api/v1
 ```
 
-Required for local full-stack dev (portfolio, shop, commission, admin login).  
+Required for local full-stack dev (portfolio, shop, commission, auth, admin).  
 `next.config.js` includes Azure Blob `remotePatterns` for artwork images from API storage.
 
 ## API integration status
@@ -78,17 +99,21 @@ Required for local full-stack dev (portfolio, shop, commission, admin login).
 | Artwork detail | Complete | `getArtworkById()` | Yes |
 | Home Available Now | Complete | `getArtworks()` | Yes |
 | Commission submit | Complete | `submitCommission()` | Yes |
-| Sign-in | Complete | `login()` | Yes (`/sign-in`, shared admin + customer UI) |
+| Sign-in | Complete | `login()` | Yes |
+| Sign-up | Complete | `registerCustomer()` | Yes (+ terms checkbox) |
 | Admin commissions list | Complete | `getCommissions()` | Yes |
-| Admin commission detail | Complete | `getCommissionById()`, `replyToCommission()`, `updateCommissionStatus()` | Yes |
-| Admin orders list | Complete | `getOrders()` | Yes |
-| Admin order detail | Complete | `getOrderById()`, `updateOrderStatus()` | Yes |
-| Admin portfolio CMS | Not started | — | No |
+| Admin commission detail | Complete | `getCommissionById()`, reply, status | Yes |
+| Admin listings / works CMS | Complete | artwork CRUD helpers | Yes |
+| Admin orders list / detail | Complete | `getOrders()`, status | Yes |
+| Helcim checkout | Stub button | — | No |
 
 ## Remaining work
 
-1. **Build admin portfolio CMS** — Wire to artwork CRUD endpoints.
-2. **Admin dashboard layout** — Nav tabs per PROJ-140 (Dashboard, Portfolio, Requests).
+1. Wire forgot-password UI to auth-service.
+2. Live Helcim checkout (merchant account + payment adapter + ISCR review/confirm UI).
+3. Commission-form privacy notice at submit.
+4. Customer account history beyond placeholder.
+5. Admin artwork delete UI (API supports delete).
 
 ## Local dev
 

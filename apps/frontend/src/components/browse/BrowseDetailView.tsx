@@ -42,7 +42,11 @@ export default function BrowseDetailView({
             <div
               className={`browse-detail__gallery${isSold ? ' browse-detail__gallery--sold' : ''}`}
             >
-              <ArtworkImageGallery images={artwork.images} alt={imageAlt} />
+              <ArtworkImageGallery
+                images={artwork.images}
+                alt={imageAlt}
+                previewTitle={artwork.title}
+              />
             </div>
 
             <aside className="browse-detail__sidebar">
@@ -96,7 +100,13 @@ export default function BrowseDetailView({
               <div className="browse-detail__checkout">
                 <div id="browse-detail-cta" className="browse-detail__actions">
                   {isShopListing && !isSold ? (
-                    <Button type="button" className="w-full">
+                    <Button
+                      type="button"
+                      className="w-full"
+                      disabled
+                      title="Coming soon"
+                      aria-label="Purchase (coming soon)"
+                    >
                       Purchase
                     </Button>
                   ) : null}

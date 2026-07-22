@@ -10,9 +10,10 @@ Browser (:3000)
         → artwork-service   (:8080)  /api/v1/artworks/**
         → commission-service (:8081) /api/v1/commissions/**
         → auth-service      (:8083)  /api/v1/auth/**
+        → order-service     (:8084)  /api/v1/orders/**
 ```
 
-Frontend **never** calls `:8080`–`:8083` in production or local dev config.
+Frontend **never** calls `:8080`–`:8084` in production or local dev config.
 
 ## Components
 
@@ -23,6 +24,7 @@ Frontend **never** calls `:8080`–`:8083` in production or local dev config.
 | Artwork service | `apps/artwork-service` | 8080 | `artwork_db` |
 | Commission service | `apps/commission-service` | 8081 | `commission_db` |
 | Auth service | `apps/auth-service` | 8083 | `auth_db` |
+| Order service | `apps/order-service` | 8084 | `order_db` |
 | JWT library | `libs/common-security` | — | — |
 
 ## Gateway routes
@@ -34,20 +36,22 @@ Configured in `apps/api-gateway/src/main/resources/application.properties`:
 | `/api/v1/artworks/**` | `ARTWORK_SERVICE_URL` (default `http://localhost:8080`) |
 | `/api/v1/commissions/**` | `COMMISSION_SERVICE_URL` (`:8081`) |
 | `/api/v1/auth/**` | `AUTH_SERVICE_URL` (`:8083`) |
+| `/api/v1/orders/**` | `ORDER_SERVICE_URL` (`:8084`) |
 | `/api/v1/health` | artwork-service health |
 
 Gateway health (not proxied): `GET /actuator/health` on `:8082`.
 
 ## CORS (local dev)
 
-Browser CORS is configured **only on api-gateway** (`apps/api-gateway`). Microservices (`:8080`–`:8083`) are internal — no `CorsFilter`. Frontend calls gateway via `NEXT_PUBLIC_API_URL`.
+Browser CORS is configured **only on api-gateway** (`apps/api-gateway`). Microservices (`:8080`–`:8084`) are internal — no `CorsFilter`. Frontend calls gateway via `NEXT_PUBLIC_API_URL`.
 
 ## Authentication (ADR-001)
 
 - **Choice:** Custom JWT (not Entra ID for MVP).
-- **Login:** `POST /api/v1/auth/login` → `{ token, expiresIn }` (24h).
+- **Login:** `POST /api/v1/auth/login` → `{ token, expiresIn, role }` (24h). JWT includes `role` claim (`ADMIN` | `SUPER_ADMIN` | `CUSTOMER`).
+- **Register:** `POST /api/v1/auth/register` — customers only; sign-up UI requires Terms + Privacy checkbox (`acceptedTerms`, client-only).
 - **Protected routes:** `Authorization: Bearer <token>`.
-- **Default admin (dev):** `admin@sandrasart.ca` / `SandrasArt1!` (seeded in auth_db via Flyway).
+- **Default admin (dev):** `admin@sandrasart.ca` / `SandrasArt1!` (seeded in auth_db via Flyway). Roles: `ADMIN` and `SUPER_ADMIN` (user management).
 
 ## Data ownership
 
@@ -55,12 +59,17 @@ Browser CORS is configured **only on api-gateway** (`apps/api-gateway`). Microse
 |---------|----------------------------|
 | artwork-service | `artworks`, `artwork_images` |
 | commission-service | commission request fields per wireframe |
-| auth-service | admin user seed |
+| auth-service | admin + customer users (seed includes default admin) |
+| order-service | orders / order status |
 
 ## Storage
 
 - Artwork images: **Azure Blob** via `artwork-service` (`BlobStorageService`).
 - Local dev: `azure.storage.enabled=false` uses no-op storage unless configured.
+
+## Payments
+
+- Helcim planned; current backend uses **`LoggingPaymentAdapter`** stub only. Public Purchase button is inert.
 
 ## Build
 
@@ -71,6 +80,6 @@ Browser CORS is configured **only on api-gateway** (`apps/api-gateway`). Microse
 ./apps/artwork-service/mvnw.cmd -f pom.xml install -DskipTests
 ```
 
-## Azure (planned)
+## Azure (deployed)
 
-Five App Services (frontend + gateway + 3 backends), Postgres flexible server (3 DBs), Blob + CDN. See [`docs/devops/azure-resource-plan.md`](../docs/devops/azure-resource-plan.md).
+App Services (frontend + gateway + artwork, commission, auth, order) and Postgres flexible server (**4 DBs**) in **Canada Central**, with Blob storage. CD via `azure-deploy.yml` on push to `develop`. See [`docs/devops/azure-resource-plan.md`](../docs/devops/azure-resource-plan.md) and README Project Links.

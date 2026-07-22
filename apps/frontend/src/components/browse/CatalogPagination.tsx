@@ -1,5 +1,7 @@
 'use client'
 
+import { clamp } from '@/lib/clamp'
+
 interface CatalogPaginationProps {
   page: number
   totalPages: number
@@ -50,9 +52,9 @@ export default function CatalogPagination({
   totalPages,
   onPageChange,
 }: CatalogPaginationProps) {
-  // Parent owns page state in the URL. This UI only emits the next page number.
+  // Parent owns page state in the URL.
   const safeTotal = Math.max(1, totalPages)
-  const safePage = Math.min(Math.max(1, page), safeTotal)
+  const safePage = clamp(page, 1, safeTotal)
   const pages = pageWindow(safePage, safeTotal)
   const atFirst = safePage <= 1
   const atLast = safePage >= safeTotal

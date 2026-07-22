@@ -27,8 +27,8 @@ export default function SearchPreviewDropdown({
   onSelect,
 }: SearchPreviewDropdownProps) {
   const trimmed = query.trim()
-  // Enter and "view all" both land on /shop?q= from the same browse helper.
-  const viewAllHref = browseHrefFromQuery(trimmed)
+  const viewAllShopHref = browseHrefFromQuery(trimmed, 'shop')
+  const viewAllPortfolioHref = browseHrefFromQuery(trimmed, 'portfolio')
 
   function handleSelect() {
     onSelect?.()
@@ -90,8 +90,28 @@ export default function SearchPreviewDropdown({
 
       {hasActiveSearch ? (
         <div className="header-search__dropdown-footer">
-          <Link href={viewAllHref} className="header-search__view-all" onClick={handleSelect}>
-            See full results for <SearchHighlight text={trimmed} query={trimmed} />
+          <Link
+            href={viewAllShopHref}
+            className="header-search__view-all"
+            onClick={handleSelect}
+          >
+            View all in shop
+            <span className="header-search__view-all-term">
+              <SearchHighlight text={trimmed} query={trimmed} />
+            </span>
+            <span className="header-search__view-all-chevron" aria-hidden>
+              ›
+            </span>
+          </Link>
+          <Link
+            href={viewAllPortfolioHref}
+            className="header-search__view-all"
+            onClick={handleSelect}
+          >
+            View all in portfolio
+            <span className="header-search__view-all-term">
+              <SearchHighlight text={trimmed} query={trimmed} />
+            </span>
             <span className="header-search__view-all-chevron" aria-hidden>
               ›
             </span>

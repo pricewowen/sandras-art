@@ -10,6 +10,9 @@ export type ListingCatalogLoad = {
   unavailable: boolean
 }
 
+/** Browser event: catalogs were cleared after admin create/update/delete. */
+export const ARTWORK_CATALOG_CHANGED_EVENT = 'artwork-catalog-changed'
+
 // Page through the API then map each page into UI artworks until every listing row is loaded.
 async function fetchAllByListing(listing: 'portfolio' | 'shop'): Promise<ListingCatalogLoad> {
   const all: Artwork[] = []
@@ -19,8 +22,8 @@ async function fetchAllByListing(listing: 'portfolio' | 'shop'): Promise<Listing
   while (hasMore) {
     const res = await getArtworks('All', page, API_PAGE_SIZE, listing)
     if (!res) {
-      // Soft-fail without throwing. Keep any pages already loaded.
-      return { items: all, unavailable: all.length === 0 }
+      // Soft-fail without treating a partial page set as a complete catalog.
+      return { items: all, unavailable: true }
     }
     const incoming = mapArtworksToUi(res.data.items)
     const existingIds = new Set(all.map((item) => item.id))
@@ -38,11 +41,18 @@ const listingCatalogPromises: Partial<
 > = {}
 let catalogPromise: Promise<Artwork[]> | null = null
 
-/** Drop cached shop/portfolio/search catalogs after admin create/update/delete. */
-export function invalidateArtworkCatalogs() {
+function clearCatalogCaches() {
   delete listingCatalogPromises.portfolio
   delete listingCatalogPromises.shop
   catalogPromise = null
+}
+
+/** Drop cached shop/portfolio/search catalogs after admin create/update/delete. */
+export function invalidateArtworkCatalogs() {
+  clearCatalogCaches()
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(ARTWORK_CATALOG_CHANGED_EVENT))
+  }
 }
 
 /**
@@ -56,8 +66,6 @@ export function loadListingCatalog(
 ): Promise<ListingCatalogLoad> {
   if (options?.force) {
     delete listingCatalogPromises[listing]
-    // Keep search cache until a full search reload; clearing only this listing
-    // lets search rebuild from fresh listing data on the next loadSearchCatalog.
     catalogPromise = null
   }
 
@@ -77,15 +85,6 @@ export function loadListingCatalog(
     )
   }
   return listingCatalogPromises[listing]!
-}
-
-/** Convenience for callers that only need artwork rows. */
-export async function loadListingCatalogItems(
-  listing: 'portfolio' | 'shop',
-  options?: { force?: boolean },
-): Promise<Artwork[]> {
-  const result = await loadListingCatalog(listing, options)
-  return result.items
 }
 
 async function buildSearchCatalog(): Promise<Artwork[]> {
@@ -108,7 +107,8 @@ async function buildSearchCatalog(): Promise<Artwork[]> {
  */
 export function loadSearchCatalog(options?: { force?: boolean }): Promise<Artwork[]> {
   if (options?.force) {
-    catalogPromise = null
+    // Force must clear listing caches too — otherwise rebuild reuses stale shop/portfolio promises.
+    clearCatalogCaches()
   }
 
   if (!catalogPromise) {

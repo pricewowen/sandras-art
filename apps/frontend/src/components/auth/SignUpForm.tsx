@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import PasswordRequirements from '@/components/auth/PasswordRequirements'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -25,6 +26,7 @@ const initialForm: SignUpFormData = {
   lastName: '',
   email: '',
   password: '',
+  acceptedTerms: false,
 }
 
 type SignUpFormProps = {
@@ -47,7 +49,7 @@ export default function SignUpForm({
   const [loading, setLoading] = useState(false)
   const [formError, setFormError] = useState('')
 
-  function updateField(key: keyof SignUpFormData, value: string) {
+  function updateField(key: keyof SignUpFormData, value: string | boolean) {
     setForm((previous) => ({ ...previous, [key]: value }))
     setFormError('')
     if (key === 'password') {
@@ -87,12 +89,17 @@ export default function SignUpForm({
         password: form.password,
       })
 
-      // Sign in immediately so the guest lands in their account without a second form submit.
-      const response = await login(form.email.trim().toLowerCase(), form.password)
-      setJwtToken(response.data.token, false)
-      const role = response.data.role ?? getUserRole(response.data.token)
-      onSuccess?.()
-      router.push(getPostLoginPath(role))
+      try {
+        // Sign in immediately so the guest lands in their account without a second form submit.
+        const response = await login(form.email.trim().toLowerCase(), form.password)
+        setJwtToken(response.data.token, false)
+        const role = response.data.role ?? getUserRole(response.data.token)
+        onSuccess?.()
+        router.push(getPostLoginPath(role))
+      } catch {
+        setFormError('Account created. Please sign in with your new email and password.')
+        router.push('/sign-in')
+      }
     } catch (error) {
       const message =
         error instanceof Error && error.message.trim()
@@ -188,6 +195,40 @@ export default function SignUpForm({
             >
               <PasswordRequirements password={form.password} showFailures={passwordInvalid} />
             </PasswordInput>
+
+            <div className="sign-up-terms">
+              <label className="sign-in-remember field-control" htmlFor="sign-up-acceptedTerms">
+                <input
+                  id="sign-up-acceptedTerms"
+                  type="checkbox"
+                  name="acceptedTerms"
+                  checked={form.acceptedTerms}
+                  onChange={(event) => updateField('acceptedTerms', event.target.checked)}
+                  className="sign-in-remember__checkbox"
+                  aria-invalid={errors.acceptedTerms ? true : undefined}
+                  aria-describedby={errors.acceptedTerms ? 'sign-up-acceptedTerms-error' : undefined}
+                />
+                <span>
+                  I agree to the{' '}
+                  <Link href="/terms" className="sign-in-link" target="_blank" rel="noopener noreferrer">
+                    Terms of Use
+                  </Link>{' '}
+                  and{' '}
+                  <Link href="/privacy" className="sign-in-link" target="_blank" rel="noopener noreferrer">
+                    Privacy Policy
+                  </Link>
+                  .
+                </span>
+              </label>
+              {errors.acceptedTerms ? (
+                <p id="sign-up-acceptedTerms-error" className="form-field-error" role="alert">
+                  <span className="form-field-error__icon" aria-hidden>
+                    !
+                  </span>
+                  {errors.acceptedTerms}
+                </p>
+              ) : null}
+            </div>
           </div>
 
           <div className="sign-in-form__actions">

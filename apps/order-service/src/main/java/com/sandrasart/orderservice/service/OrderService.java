@@ -45,6 +45,13 @@ public class OrderService {
         return shopOrderRepository.findAllByOrderByDateCreatedDesc();
     }
 
+    public List<ShopOrder> getMine(String email) {
+        if (email == null || email.isBlank()) {
+            return List.of();
+        }
+        return shopOrderRepository.findByEmailIgnoreCaseOrderByDateCreatedDesc(email.trim());
+    }
+
     public ShopOrder getById(Long id) {
         return shopOrderRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));

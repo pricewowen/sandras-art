@@ -1,13 +1,14 @@
+import { isValidEmail } from '@/lib/validation/email'
+
 export interface SignUpFormData {
   firstName: string
   lastName: string
   email: string
   password: string
+  acceptedTerms: boolean
 }
 
 export type SignUpFormErrors = Partial<Record<keyof SignUpFormData, string>>
-
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export const passwordRequirements = [
   {
@@ -38,26 +39,31 @@ export function passwordMeetsRequirements(value: string): boolean {
 
 function validateSignUpField(
   field: keyof SignUpFormData,
-  value: string,
+  value: string | boolean,
 ): string | undefined {
   if (field === 'firstName') {
-    if (!value.trim()) return 'First name is required.'
+    if (typeof value !== 'string' || !value.trim()) return 'First name is required.'
     return undefined
   }
 
   if (field === 'lastName') {
-    if (!value.trim()) return 'Last name is required.'
+    if (typeof value !== 'string' || !value.trim()) return 'Last name is required.'
     return undefined
   }
 
   if (field === 'email') {
-    if (!value.trim()) return 'Email is required.'
-    if (!emailPattern.test(value.trim())) return 'Enter a valid email address.'
+    if (typeof value !== 'string' || !value.trim()) return 'Email is required.'
+    if (!isValidEmail(value)) return 'Enter a valid email address.'
     return undefined
   }
 
   if (field === 'password') {
     // Checklist plus red field state handle password rules. No text error.
+    return undefined
+  }
+
+  if (field === 'acceptedTerms') {
+    if (value !== true) return 'Please agree to the Terms of Use and Privacy Policy.'
     return undefined
   }
 
@@ -67,7 +73,7 @@ function validateSignUpField(
 export function validateSignUpForm(data: SignUpFormData): SignUpFormErrors {
   const errors: SignUpFormErrors = {}
 
-  ;(['firstName', 'lastName', 'email'] as const).forEach((field) => {
+  ;(['firstName', 'lastName', 'email', 'acceptedTerms'] as const).forEach((field) => {
     const error = validateSignUpField(field, data[field])
     if (error) errors[field] = error
   })

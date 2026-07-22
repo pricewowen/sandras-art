@@ -1,5 +1,7 @@
 # Sprint 3 - Kickoff, Meetings, Retro, and Risk Log
 
+> **Mid Sprint 4 note (2026-07-20):** `order-service` code and CD (`azure-deploy.yml`) exist; Azure Canada Central deploys include order-service. **Admin AI assist** remains open / not implemented. Historical Sprint 3 narrative below is unchanged.
+
 ## Description
 
 This file tracks Sprint 3 project coordination work (PROJ-132, PROJ-133, PROJ-134, PROJ-135, PROJ-136):
@@ -175,6 +177,7 @@ When listing next sprint tasks:
 - Mitigation: Sprint 4 devops priority — deploy order-service and clarify/fix up dev vs prod App Services
 - Owner: Nikitha
 - Related: `PROJ-212`, `PROJ-349`
+- Status: **Partially closed (mid Sprint 4)** — `order-service` code + CD deploy path exist on Azure Canada Central; clear dev vs prod App Service separation may still need hardening
 
 ### 5) Instagram feed API unreliable
 
@@ -189,6 +192,7 @@ When listing next sprint tasks:
 - Mitigation: Update Jira/scope docs; build **admin AI assist** for administration tasks instead of public review moderation
 - Owner: Owen (PM) · Anagha (backend)
 - Related: former review stories (e.g. `PROJ-369`, `PROJ-370`, `PROJ-373`)
+- Status: **Reviews cancelled (closed)**; **admin AI assist still open** — not implemented as of mid Sprint 4 (2026-07-20)
 
 ### 7) Team capacity — classes and work commitments
 
@@ -220,11 +224,12 @@ Canonical list for Erin/Sandra handoff: [`docs/client/open-questions.md`](../cli
 - 2026-07-02: Async mid-sprint checkpoint (PROJ-134 / PROJ-135) — meeting scarcity, client silence, Azure gaps
 - 2026-07-09: Async risk log pass (PROJ-135) — Instagram API, reviews→admin AI decision
 - 2026-07-10: Sprint 3 retro (PROJ-136) — Sprint 4 actions recorded; Anagha owns technical review backend
+- 2026-07-20: Mid Sprint 4 note — order-service code/CD on Azure; admin AI still open
 
 ## Sprint 2 risks closed or changed in Sprint 3
 
 | Sprint 2 risk | Sprint 3 disposition |
 |---------------|---------------------|
-| #10 Customer review system — Sprint 5 confirmed | **Changed** — customer reviews **dropped**; AI moved to admin automation |
-| #4 / Azure incomplete | **Still open** — order-service and clear dev vs prod App Services remain Sprint 4 work |
+| #10 Customer review system — Sprint 5 confirmed | **Changed** — customer reviews **dropped**; AI moved to admin automation (**still not built** mid-S4) |
+| #4 / Azure incomplete | **Partially closed mid-S4** — order-service code + CD exist; env separation may still need work |
 | #1 Client communication delay | **Still open** — mitigated with planned Erin video update |

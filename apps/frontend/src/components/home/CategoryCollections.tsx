@@ -58,7 +58,7 @@ export default function CategoryCollections({ band }: { band: HomeBand }) {
                       alt={item.alt}
                       fill
                       className="object-cover"
-                      sizes="(min-width: 769px) 33vw, 50vw"
+                      sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
                     />
                     <MediaHoverExplore label={item.hoverLabel} />
                   </div>

@@ -31,6 +31,32 @@ A full-stack web application for Sandra Armstrong, a Calgary-based wood mosaic a
 | Email | Gmail SMTP via `noreply.sandrasart@gmail.com` |
 | Payment | Helcim (pending merchant account — stub in place) |
 | Build | Maven wrapper (mvnw), npm |
+# Repository Structure
+
+```text
+sandras-art/
+├── apps/
+│   ├── frontend/              # Next.js
+│   ├── api-gateway/           # Spring Cloud Gateway (public API :8082)
+│   ├── artwork-service/       # Portfolio API + blob storage (:8080)
+│   ├── commission-service/    # Commission API (:8081)
+│   ├── auth-service/          # JWT login/register, admin + customer auth (:8083)
+│   └── order-service/         # Shop orders API (:8084)
+├── libs/
+│   └── common-security/       # Shared JWT validation library
+├── database/                  # Docker init scripts + per-service DB docs
+├── docs/
+│   ├── api/                   # Contracts, Postman
+│   ├── architecture/          # C4, ADRs
+│   ├── database/              # ERD, schema
+│   ├── design/                # Site map, tokens
+│   ├── devops/                # Repo layout, Azure, branching
+│   └── project/               # Milestones, PM
+├── infra/                     # Azure / IaC (placeholder)
+├── agents/                    # AI assistant onboarding & best practices
+├── .run/                      # Shared IntelliJ run configurations (see Local Development)
+└── docker-compose.yml         # Local PostgreSQL (4 databases, port 5433)
+```
 
 ---
 
@@ -85,6 +111,36 @@ docker compose up -d
 This starts PostgreSQL on port 5433 and pgAdmin on port 5050.
 
 ### 3. Install common-security
+On Windows, use `mvnw.cmd` instead of `./mvnw`.
+
+### 4. Open the project in IntelliJ
+
+- **File → Open** → select the `sandras-art` folder (the one that contains `docker-compose.yml`).
+- **Maven:** import the **root** [`pom.xml`](pom.xml) (reactor) so all modules and `libs/common-security` resolve — not just individual `apps/*/pom.xml` files.
+- Set **Project SDK** to **Java 21** under **File → Project Structure → Project** (not Java 25).
+
+## Run configurations (`.run/` folder)
+
+Shared run configs live in [`.run/`](.run/). After opening the project, they appear in the run dropdown (top toolbar). These files are committed in the repo — pull latest if your local configs look stale.
+
+**Postgres is not started by IntelliJ.** Start it manually in a terminal first (see [Daily workflow](#daily-workflow)).
+
+| Config | What it does |
+|--------|----------------|
+| **Start All Services** | Compound: 5 backends → api-gateway → frontend |
+| **frontend** | `npm run dev` → http://localhost:3000 |
+| **api-gateway** | Spring Cloud Gateway → port **8082** |
+| **artwork-service** | Portfolio API → port **8080** |
+| **commission-service** | Commission API → port **8081** |
+| **auth-service** | JWT login/register, admin + customer auth → port **8083** |
+| **order-service** | Shop orders API → port **8084** |
+
+Each Spring Boot config runs **Build** before launch, then starts the service. No Docker steps are attached to any run config.
+
+## Daily workflow
+
+1. **Open Docker Desktop** and wait until it is ready.  
+2. In a terminal, **cd to the repo root** (`sandras-art/`) and start Postgres:
 
 ```bash
 cd libs/common-security && ./mvnw install -DskipTests && cd ../..
@@ -107,11 +163,54 @@ cd apps/commission-service && ./mvnw spring-boot:run
 cd apps/frontend && npm run dev
 ```
 
-### 5. Verify
+### What starts automatically
 
-- Frontend: http://localhost:3000
-- API Gateway: http://localhost:8082/api/v1/health
-- pgAdmin: http://localhost:5050
+| Layer | What happens |
+|-------|----------------|
+| **Docker** | You start Postgres manually: `docker compose up -d postgres` from repo root — port **5433**; init scripts create `artwork_db`, `commission_db`, `auth_db`, `order_db` on first volume create |
+| **Spring Boot** | IntelliJ run configs start each service; **Flyway** applies migrations from `db/migration/` on startup |
+| **Frontend** | Next.js dev server on port **3000**; API calls go to the gateway at `http://localhost:8082/api/v1` |
+
+### URLs
+
+| What | URL |
+|------|-----|
+| Website | http://localhost:3000 |
+| Public API (frontend + Postman) | http://localhost:8082/api/v1 |
+| Gateway health (direct) | http://localhost:8082/actuator/health |
+| API health via gateway | http://localhost:8082/api/v1/health |
+| Artwork Swagger (direct) | http://localhost:8080/api/v1/swagger-ui.html |
+| Commission Swagger (direct) | http://localhost:8081/api/v1/swagger-ui.html |
+| Auth Swagger (direct) | http://localhost:8083/api/v1/swagger-ui.html |
+| Order Swagger (direct) | http://localhost:8084/api/v1/swagger-ui.html |
+
+### Run a single service
+
+| Goal | What to run |
+|------|-------------|
+| Full stack | Terminal: `docker compose up -d postgres` → IntelliJ **Start All Services** |
+| Gateway only | **api-gateway** (no database; proxy needs upstreams for API calls) |
+| One backend | Terminal: Postgres up → individual Spring Boot config |
+| Frontend only | **frontend** (API calls need gateway + backends running) |
+
+Running **api-gateway** alone is enough to verify the gateway process (`/actuator/health`). Proxy routes need the matching upstream service on `:8080` / `:8081` / `:8083` / `:8084`.
+
+## Troubleshooting
+
+| Issue | Fix |
+|-------|-----|
+| Connection refused on port 5433 | Docker Desktop not running, or Postgres not started — from repo root: `docker compose up -d postgres` |
+| Password authentication failed | Root `.env` password does not match the Docker volume — `docker compose down -v` then `docker compose up -d postgres` (wipes local DB data) |
+| `database "auth_db" does not exist` | Postgres volume created before init scripts — `docker compose down -v`, then `docker compose up -d postgres`, then restart Spring services |
+| Spring service won’t start | Import root `pom.xml`; run `mvnw -f pom.xml install -DskipTests`; confirm Project SDK is Java 21 |
+| `npm` / frontend missing in run list | Enable the **JavaScript and TypeScript** plugin; run `npm install` in `apps/frontend` |
+| Port already in use | Stop the old process or change the port in that service’s `application.properties` |
+| Gateway exits with code 130 | Usually IntelliJ stopped the process (compound re-run, Stop All) — not a gateway crash |
+| Config fails but **Run** on `main()` works | Set Project SDK to **Java 21**; remove any old Docker **Before launch** steps in Run → Edit Configurations |
+| `http://localhost:8082/` returns 404 | Normal — use `/actuator/health` or `/api/v1/...` |
+| API via gateway returns 502/503 | Upstream service not running — start artwork / commission / auth / order on `:8080`–`:8084` |
+
+See also [database/README.md](database/README.md) for database details.
 
 ---
 
@@ -190,6 +289,27 @@ git push origin backend
 ```
 
 Never commit to `main` directly. PRs are reviewed before merging.
+### Rules
+
+- Long-lived **role branches** (`frontend`, `backend`, `database`, `devops-cloud`, `dev-cloud`) merge to `develop` via PR
+- Branch from `develop` or your role branch
+- Open PR into `develop`
+- Require one review before merge
+- `main` is protected
+
+See [`docs/devops/branching-strategy.md`](docs/devops/branching-strategy.md).
+
+---
+
+# MVP Deliverables
+
+| Deliverable                            | Status      |
+| -------------------------------------- | ----------- |
+| Portfolio website with artwork content | In Progress — public catalog wired to API |
+| Commission request flow                | In Progress — public form + commission admin inbox wired |
+| SEO optimization                       | Planned     |
+| Social integrations                    | Planned     |
+| Client training / handoff              | Planned     |
 
 ---
 

@@ -1,6 +1,8 @@
 # Design scope
 
-What the Sandra's Art frontend demo covers for layout, pages, and user interaction.
+What the Sandra's Art frontend covers for layout, pages, and user interaction.
+
+**Status:** mid-Sprint 4 (2026-07-20)
 
 ## Public site (MVP)
 
@@ -8,33 +10,40 @@ What the Sandra's Art frontend demo covers for layout, pages, and user interacti
 |------|--------|
 | Home | `/` |
 | Portfolio | `/portfolio`, `/portfolio/[id]` |
-| Shop | `/shop`, `/shop/[id]` |
-| Commission | `/commission` |
+| Shop | `/shop`, `/shop/[id]` (Purchase / Helcim stub) |
+| Commission | `/commission` (multi-step) |
 | About | `/about` |
 | Contact | `/contact` |
-| Public sign-in | `/sign-in` (shared admin + customer) |
-| Customer account | `/account` (placeholder; Sprint 5) |
-| Admin | `/admin/commissions`, `/admin/commissions/[id]` (partial) |
+| Legal | `/privacy`, `/terms` (Alberta PIPA; Sandra Armstrong) |
+| Sign in | `/sign-in` + auth modal (shared admin + customer) |
+| Sign up | `/sign-up` + auth modal (Terms + Privacy checkbox) — **in MVP** |
+| Customer account | `/account` (placeholder; history TBD) |
+| Admin CMS | `/admin/dashboard`, listings, works, artworks new/edit, commissions, orders, users |
 
 ## Shared layout
 
 Every public page uses the same:
 
-- **Header** — logo (image), primary nav, utility **Sign in** link
-- **Footer** — social link(s), minimal height
+- **Header** — logo (image), primary nav (**Commission · Shop · Portfolio · About · Contact**), utility **Sign in**
+- **Footer** — Explore links (primary + Sign in), **Privacy Policy** · **Terms of Use**, social link(s), minimal height
 - **Color system** — white `#FFFFFF` and black `#000000`; single theme (see `ui-ux-practices.md`)
 - **Typography** — serif for display headings and quotes; sans for nav, body, and forms
 
-## In scope (demo)
+## In scope (mid-Sprint 4)
 
 - Static **Instagram** section on Home — mock image grid with links to the profile (not a live API feed)
+- Customer **sign-up** with required Terms + Privacy acceptance (`acceptedTerms`)
+- Admin portfolio/shop **CMS** (listings, works, artwork CRUD), dashboard, commission inbox, orders, SUPER_ADMIN users
+- Multi-step commission form with reference photo upload; client mapper packs extras into API fields
+- Auth modal with mobile-friendly scroll
 
-## Out of scope for this pass
+## Out of scope / deferred
 
-- Admin portfolio CMS — in progress (sign-in at `/sign-in` wired; commission inbox wired)
-- Checkout / pay online — later sprint
+- Forgot password UI — incomplete (API exists)
+- Checkout / pay online — Helcim **stub** only
 - Instagram **live** API feed — later sprint
-- Customer registration — Sprint 5 (sign-in reuses `/sign-in`)
+- Account commission/order **history** — TBD
+- **Public reviews** — **cancelled**
 
 ## Assets
 

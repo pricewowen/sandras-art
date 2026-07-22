@@ -59,7 +59,7 @@ https://github.com/pricewowen/sandras-art/actions/workflows/azure-deploy.yml
 | Field | Value |
 |---|---|
 | Email | admin@sandrasart.ca |
-| Password | admin123 |
+| Password | SandrasArt1! |
 
 ### Admin Flows Verified
 
@@ -75,7 +75,7 @@ https://github.com/pricewowen/sandras-art/actions/workflows/azure-deploy.yml
 
 #### Admin Login
 -  Sign in page accessible at http://localhost:3000/sign-in
--  Login with admin@sandrasart.ca / admin123
+-  Login with admin@sandrasart.ca / SandrasArt1!
 
 #### API Health Checks
 -  Gateway actuator: http://localhost:8082/actuator/health — status UP
@@ -84,11 +84,15 @@ https://github.com/pricewowen/sandras-art/actions/workflows/azure-deploy.yml
 
 ### Known Limitations
 
-> Azure services return 504 Gateway Timeout because Azure PostgreSQL
-> is not yet configured. Full Azure admin flow verification will be
-> completed once Azure PostgreSQL is set up in Sprint 3.
+> **Sprint 3 (at verification):** Azure services returned 504 Gateway Timeout
+> because Azure PostgreSQL was not yet configured. Admin flows were verified
+> successfully on local development.
 >
-> All admin flows verified successfully on local development environment.
+> **Mid–Sprint 4 (2026-07-20):** Commission admin inbox is wired. Notifications
+> default to Gmail SMTP (`GMAIL_*`). Helcim
+> payment integration is still a stub (`PAYMENT_MODE=logging`). Order service
+> runs locally on `:8084` (Azure App Service name `sandras-art-dev-order` in
+> `azure-deploy.yml`). Use password `SandrasArt1!` and prefer `/sign-in`.
 
 ---
 

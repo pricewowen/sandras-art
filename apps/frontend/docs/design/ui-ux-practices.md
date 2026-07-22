@@ -2,7 +2,8 @@
 
 **Purpose:** Rules for agents and developers when designing or implementing Sandra's Art frontend.  
 **Audience:** Coding agents, frontend — Owen (Anagha assistance), reviewers.  
-**Standards target:** WCAG **2.2 Level AA** where applicable; platform guidance (Apple HIG, Material) for touch targets.
+**Standards target:** WCAG **2.2 Level AA** where applicable; platform guidance (Apple HIG, Material) for touch targets.  
+**Status:** mid-Sprint 4 (2026-07-20) — align nav, auth, commission, and legal with `siteNav.ts` and page specs.
 
 ---
 
@@ -14,9 +15,9 @@ The industry-standard **60-30-10 rule** balances layout and color:
 
 | Share | Role | Examples |
 |-------|------|----------|
-| **~60%** | Dominant / neutral | `#F8EDE1` background (light) or `#A58158` (dark) |
+| **~60%** | Dominant / neutral | `#FFFFFF` page background (or `#EFEFEF` home bands) |
 | **~30%** | Secondary | Same palette — sections via spacing or subtle opacity, not new colors |
-| **~10%** | Accent | Buttons, active nav, focus — the **non-background** color of the pair |
+| **~10%** | Accent | Buttons, active nav, focus — black on light / white on dark |
 
 These are **visual weight** guides, not exact pixel math. They should sum to 100%.
 
@@ -171,21 +172,24 @@ Every async or destructive action needs feedback:
 | Dynamic status | Use **`aria-live="polite"`** (or role="status") for toasts and inline success/error so screen readers announce updates |
 | Filter with no results | Message + suggested next step |
 
-Required for Sprint 2: portfolio loading/empty (PROJ-59), commission success/errors (PROJ-61), detail error for invalid ID (PROJ-60).
+Required for public browse/forms: portfolio/shop loading/empty, commission success/errors (per step), detail error for invalid ID, auth submit feedback.
 
 ### Minimal cognitive load
 
 - One primary task per screen
-- Progressive disclosure: show detail on demand, not all at once
+- Progressive disclosure: show detail on demand, not all at once (e.g. commission multi-step)
 - Reduce caption density on cards (title + one line, not three)
 - Remove placeholder content that looks final (fake testimonials, duplicate rows)
+- Do not surface cancelled features (public reviews) or incomplete ones as finished (forgot password)
 
 ### Clear navigation
 
 - Users should know **where they are** (active nav, one main **H1**, back link on detail)
-- Primary nav: Home, Portfolio, Commission, Contact, About
-- Utility actions (Sign in) visually distinct from main nav when possible
-- Consistent labels ("Sign in" vs "LOGIN")
+- **Primary nav** (`siteNav.ts` `mainNavLinks`): Home · Commission · Shop · Portfolio · About · Contact. Header omits Home (logo links home).
+- Utility actions (**Sign in**) visually distinct from main nav; open auth modal (or `/sign-in`)
+- Footer Explore mirrors primary routes + Sign in; footer Legal: **Privacy Policy** · **Terms of Use**
+- Admin header (admin routes only): Listings · Works | Requests · Orders (+ Users for SUPER_ADMIN)
+- Consistent labels ("Sign in" / "Sign up")
 
 ---
 
@@ -197,7 +201,8 @@ Required for Sprint 2: portfolio loading/empty (PROJ-59), commission success/err
 - Mark **required** fields; match schema/API
 - Inline validation messages near the field; associate errors with `aria-describedby` / `aria-invalid` where appropriate
 - Correct `type`, `autocomplete`, and `for`/`id` label pairing
-- Group related fields (e.g. Style + Color Preferences)
+- **Commission:** multi-step (Contact → Project → Creative brief); optional phone; mapper packs extras into API fields
+- **Sign up:** require Terms + Privacy checkbox (`acceptedTerms`) with links to `/terms` and `/privacy`
 
 ### Affordance and interaction
 
@@ -218,13 +223,17 @@ Required for Sprint 2: portfolio loading/empty (PROJ-59), commission success/err
 - Confirm before delete (admin)
 - Disable submit while loading to prevent double submit
 - Friendly copy for 404 and invalid artwork ID
-- Do not show flows not in MVP (Sign Up, Forgot password) unless built
+- **Sign up is in MVP** (built). **Forgot password** control may show, but do not present it as complete until the UI is wired (API exists).
+- **Public reviews cancelled** — do not add review flows on account or public pages.
+- Shop **Purchase** / Helcim is a stub until checkout is live.
+- Auth modal: lock body scroll while open; dialog body must scroll on short/mobile viewports (`overflow-y: auto`)
 
 ### Content and hierarchy
 
 - **One main H1 per page** for document structure (best practice; do not skip heading levels)
 - Title case for artwork titles; avoid unnecessary ALL CAPS
 - Social proof needs attribution (name/source) or remove until real
+- Do not invent public reviews or testimonials (feature cancelled)
 
 ### Elevation and borders
 
@@ -238,13 +247,12 @@ Required for Sprint 2: portfolio loading/empty (PROJ-59), commission success/err
 - [ ] 60-30-10 visual weight: one clear primary action per section
 - [ ] Type scale uses **2 / 4 / 8** steps; **16px+ font-size on form inputs**
 - [ ] Focus visible on all interactive elements
-- [ ] **Two-color system:** light = `#F8EDE1` bg + `#A58158` text; dark = swapped
-- [ ] **One main text color** per theme (hierarchy via size/weight, not extra greys)
-- [ ] **`prefers-color-scheme`** implemented
+- [ ] **Single theme:** white `#FFFFFF` / black `#000000` (home alternate bands `#EFEFEF`); hierarchy via size/weight, not extra greys
 - [ ] Color semantics: red = errors; yellow = warnings; grey/opacity = disabled only; links need non-color cue
 - [ ] Spacing follows **2 / 4 / 8** scale; sections clearly separated
-- [ ] Same nav, footer, logo, and active-state pattern on all pages
-- [ ] Mobile: responsive nav, stacked layouts, ~44–48px touch targets on primary controls
+- [ ] Nav order matches `siteNav.ts`; footer Explore + Legal (Privacy / Terms); same logo treatment
+- [ ] Mobile: responsive nav, stacked layouts, ~44–48px touch targets; auth modal body scrolls
 - [ ] Loading, empty, error, and success states implemented
-- [ ] Forms: labels, required markers, inline errors
+- [ ] Forms: labels, required markers, inline errors; commission multi-step; sign-up `acceptedTerms`
 - [ ] Images: appropriate alt text, aspect-ratio, lazy-load where appropriate
+- [ ] No public-review UI; Purchase/Helcim remains stub until wired

@@ -106,13 +106,31 @@ Microsoft Entra ID remains a valid upgrade path if the project scales to multipl
 
 ---
 
+## Implementation status (2026-07-20)
+
+The original ADR chose JWT for a single-admin MVP. The same JWT approach now covers the expanded auth surface without changing the decision:
+
+| Area | Status |
+|------|--------|
+| Roles | JWT + login response include `role`: `ADMIN`, `SUPER_ADMIN`, `CUSTOMER` |
+| Register | `POST /auth/register` — customer self-registration (409 on duplicate email) |
+| Login | Shared `POST /auth/login` for admin and customer |
+| Password reset | `POST /auth/forgot-password`, `POST /auth/reset-password` (token ~1 hour; Flyway V9) |
+| Email normalization | `normalizeEmail` (trim + lowercase) on register, login, forgot-password |
+| Sign-up terms | Frontend `acceptedTerms` only — not in `RegisterRequest` |
+| Super admin | `/admin/users` and `/admin/customers` CRUD/soft-delete — implemented |
+| Flyway | Auth migrations **V1–V9** (`auth_db`: `admin`, `customer`, `password_reset_tokens`) |
+| Default admin password | `SandrasArt1!` (`admin@sandrasart.ca`) |
+
+---
+
 ## Links
 
-- `docs/api/mvp-api-contract.md` — Auth endpoint via gateway (`POST /api/v1/auth/login`)
+- `docs/api/mvp-api-contract.md` — Auth endpoints via gateway (`POST /api/v1/auth/login`, register, reset)
 - [auth-service-structure.md](../devops/auth-service-structure.md) — Auth service layout
 - [sandra-art-c4-microservices-v3.svg](sandra-art-c4-microservices-v3.svg) — Architecture diagram (see [architecture-scope.md](architecture-scope.md) for implemented vs aspirational)
 - PROJ-31 — Jira story
 
 ---
 
-*ADR-001 · Last updated: 2026-06-15 · Author: Shiyun Li*
+*ADR-001 · Last updated: 2026-07-20 · Author: Shiyun Li*

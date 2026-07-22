@@ -117,7 +117,8 @@ export interface ApiResponse<T> {
 
 export interface Admin {
   id: number
-  username: string
+  firstName: string
+  lastName: string
   email: string
   phone: string
   role: 'ADMIN' | 'SUPER_ADMIN'
@@ -127,7 +128,8 @@ export interface Admin {
 }
 
 export interface CreateAdminRequest {
-  username: string
+  firstName: string
+  lastName: string
   email: string
   password: string
   phone: string

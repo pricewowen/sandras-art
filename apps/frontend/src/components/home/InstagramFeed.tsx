@@ -27,7 +27,7 @@ function InstagramPostMedia({ post }: { post: (typeof instagramPosts)[number] })
       alt={post.alt}
       fill
       className="object-cover"
-      sizes="(max-width: 768px) 50vw, 20vw"
+      sizes="(max-width: 639px) 50vw, (max-width: 1023px) 50vw, 20vw"
     />
   )
 }

@@ -184,7 +184,10 @@ export async function submitCommission(
     credentials: 'omit',
     mode: 'cors',
   })
-  if (!res.ok) throw new Error('Failed to submit commission.')
+  if (!res.ok) {
+    const json = await readJson<ApiResponse<Commission>>(res)
+    throw new Error(json?.message?.trim() || 'Failed to submit commission.')
+  }
   const json = await readJson<ApiResponse<Commission>>(res)
   if (!json) throw new Error('Failed to submit commission.')
   return json
@@ -194,7 +197,7 @@ export async function submitCommission(
 export async function uploadCommissionImages(
   commissionId: number,
   files: File[],
-): Promise<ApiResponse<Commission>> {
+): Promise<ApiResponse<{ id: number }>> {
   const formData = new FormData()
   for (const file of files) {
     formData.append('images', file)
@@ -208,8 +211,11 @@ export async function uploadCommissionImages(
       mode: 'cors',
     },
   )
-  if (!res.ok) throw new Error('Failed to upload reference images.')
-  const json = await readJson<ApiResponse<Commission>>(res)
+  if (!res.ok) {
+    const json = await readJson<ApiResponse<{ id: number }>>(res)
+    throw new Error(json?.message?.trim() || 'Failed to upload reference images.')
+  }
+  const json = await readJson<ApiResponse<{ id: number }>>(res)
   if (!json) throw new Error('Failed to upload reference images.')
   return json
 }
@@ -277,6 +283,145 @@ export async function registerCustomer(
   return json
 }
 
+export async function requestPasswordReset(email: string): Promise<void> {
+  const res = await apiFetch(`${BASE}/auth/forgot-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: email.trim().toLowerCase() }),
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  // Always treat as success to avoid email enumeration (backend also returns 200).
+  if (!res.ok && res.status !== 200) {
+    throw new Error('Could not send reset email. Try again in a moment.')
+  }
+}
+
+export async function resetPasswordWithToken(
+  token: string,
+  newPassword: string,
+): Promise<void> {
+  const res = await apiFetch(`${BASE}/auth/reset-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token, newPassword }),
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  const json = await readJson<ApiResponse<null>>(res)
+  if (!res.ok) {
+    throw new Error(json?.message?.trim() || 'Invalid or expired reset link.')
+  }
+}
+
+export type AuthMeProfile = {
+  role: UserRole
+  email: string
+  firstName?: string
+  lastName?: string
+  phone?: string
+}
+
+export type UpdateProfilePayload = {
+  firstName?: string
+  lastName?: string
+  phone?: string
+}
+
+export async function getAuthMe(token: string): Promise<ApiResponse<AuthMeProfile>> {
+  const res = await apiFetch(`${BASE}/auth/me`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: 'no-store',
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  if (res.status === 401 || res.status === 403) throw new Error('Unauthorized')
+  if (!res.ok) throw new Error('Failed to load account')
+  const json = await readJson<ApiResponse<AuthMeProfile>>(res)
+  if (!json?.data) throw new Error('Failed to load account')
+  return json
+}
+
+export async function updateAuthMe(
+  token: string,
+  payload: UpdateProfilePayload,
+): Promise<ApiResponse<AuthMeProfile>> {
+  const res = await apiFetch(`${BASE}/auth/me`, {
+    method: 'PATCH',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  const json = await readJson<ApiResponse<AuthMeProfile>>(res)
+  if (res.status === 401 || res.status === 403) throw new Error('Unauthorized')
+  if (res.status === 409) throw new Error(json?.message?.trim() || 'That email is already registered')
+  if (!res.ok) throw new Error(json?.message?.trim() || 'Failed to update profile')
+  if (!json?.data) throw new Error('Failed to update profile')
+  return json
+}
+
+export async function changeAuthPassword(
+  token: string,
+  currentPassword: string,
+  newPassword: string,
+): Promise<void> {
+  const res = await apiFetch(`${BASE}/auth/me/password`, {
+    method: 'PATCH',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ currentPassword, newPassword }),
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  const json = await readJson<ApiResponse<null>>(res)
+  if (res.status === 401 || res.status === 403) throw new Error('Unauthorized')
+  if (!res.ok) throw new Error(json?.message?.trim() || 'Failed to update password')
+}
+
+export async function getMyCommissions(
+  token: string,
+): Promise<ApiResponse<Commission[]>> {
+  const res = await apiFetch(`${BASE}/commissions/my`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: 'no-store',
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  if (res.status === 401 || res.status === 403) throw new Error('Unauthorized')
+  if (!res.ok) {
+    return { success: false, data: [], message: 'Service unavailable' }
+  }
+  const json = await readJson<ApiResponse<Commission[]>>(res)
+  if (!json) {
+    return { success: false, data: [], message: 'Service unavailable' }
+  }
+  return { success: true, data: json.data ?? [], message: json.message }
+}
+
+export async function getMyOrders(token: string): Promise<ApiResponse<ShopOrder[]>> {
+  const res = await apiFetch(`${BASE}/orders/my`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: 'no-store',
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  if (res.status === 401 || res.status === 403) throw new Error('Unauthorized')
+  if (!res.ok) {
+    return { success: false, data: [], message: 'Service unavailable' }
+  }
+  const json = await readJson<ApiResponse<ShopOrder[]>>(res)
+  if (!json) {
+    return { success: false, data: [], message: 'Service unavailable' }
+  }
+  return { success: true, data: json.data ?? [], message: json.message }
+}
+
 export async function getCommissions(
   token: string
 ): Promise<ApiResponse<Commission[]>> {
@@ -301,11 +446,19 @@ export async function getCommissions(
     if (res.status === 401 || res.status === 403) throw new Error('Unauthorized')
     // Soft empty list when commission-service is down so the dashboard can still load other stats.
     if (!res.ok) {
-      return { success: false, data: [], message: 'Service unavailable' }
+      return {
+        success: false,
+        data: all,
+        message: all.length > 0 ? 'Some requests could not be loaded.' : 'Service unavailable',
+      }
     }
     const json = await readJson<ApiResponse<PagedResponse<Commission>>>(res)
     if (!json?.data) {
-      return { success: false, data: [], message: 'Service unavailable' }
+      return {
+        success: false,
+        data: all,
+        message: all.length > 0 ? 'Some requests could not be loaded.' : 'Service unavailable',
+      }
     }
     all.push(...(json.data.items ?? []))
     totalPages = Math.max(1, json.data.totalPages ?? 1)
@@ -498,17 +651,5 @@ export async function updateAdminUser(
   })
   if (res.status === 401 || res.status === 403) throw new Error('Unauthorized')
   if (!res.ok) throw new Error('Failed to update admin')
-  return res.json()
-}
-
-export async function deleteAdminUser(token: string, id: number): Promise<ApiResponse<null>> {
-  const res = await fetch(`${BASE}/admin/users/${id}`, {
-    method: 'DELETE',
-    headers: { Authorization: `Bearer ${token}` },
-    credentials: 'omit',
-    mode: 'cors',
-  })
-  if (res.status === 401 || res.status === 403) throw new Error('Unauthorized')
-  if (!res.ok) throw new Error('Failed to delete admin')
   return res.json()
 }

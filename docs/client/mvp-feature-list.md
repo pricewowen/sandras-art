@@ -1,10 +1,10 @@
 # MVP feature list
 
 **For:** Erin and Sandra  
-**Updated:** July 17, 2026  
+**Updated:** July 20, 2026  
 **Project deadline:** July 31, 2026
 
-What is in scope for the first live release of Sandra’s website. Items marked **later** are planned after MVP or as stretch if time allows.
+What is in scope for the first live release of Sandra’s website. Items marked **later** or **cancelled** are not part of the live MVP cut.
 
 ---
 
@@ -17,13 +17,13 @@ What is in scope for the first live release of Sandra’s website. Items marked 
 | Portfolio gallery + piece detail | Yes | Showcase only — **no prices** on portfolio cards |
 | Shop gallery + piece detail + public prices | Yes | Available and sold pieces; sold shown greyscale |
 | Commission request form | Yes | Saved in admin Requests; follow-up over email after accept/decline |
-| Contact page (email, Instagram, optional phone) | Yes | |
+| Contact page (email, Instagram, optional phone) | Yes | Details in `contact.ts` are **placeholders** until you confirm |
 | Site search (artwork + pages) | Yes | |
-| Sign in / sign up (customers) | Yes | Customer account home is basic for MVP |
+| Sign in / sign up (customers) | Yes | Sign-up requires agreeing to **Terms of Use + Privacy Policy** (checkbox); customer account home is basic for MVP |
 | Mobile-friendly layout | Yes | |
 | Brand colours, typography, logo | Yes | Interim direction until branding sign-off |
-| Online card payment (Helcim) on shop pieces | Yes (target) | Needs Sandra’s Helcim merchant account before live charges |
-| Customer reviews on public pages | Later | Sprint 5 stretch / post-MVP |
+| Online card payment (Helcim) on shop pieces | **Stub / not live** | Backend uses `LoggingPaymentAdapter` only — no live Helcim charges until merchant account + real adapter |
+| Customer reviews on public pages | **Cancelled** | Out of MVP — not scheduled for launch |
 | Live Instagram API feed | Partial | Curated workshop images on home for now; footer Instagram link when URL is set |
 
 ---
@@ -36,11 +36,11 @@ What is in scope for the first live release of Sandra’s website. Items marked 
 | Dashboard overview | Yes | |
 | Manage shop listings (add / edit / delete, mark sold) | Yes | |
 | Manage portfolio works (add / edit / delete) | Yes | |
-| Commission Requests inbox (view, accept / decline) | Yes | Reply / further talk with the client by email |
-| Shop orders list | Yes | When payments are live |
+| Commission Requests inbox (view, accept / decline) | Yes | Statuses: New → In Progress → Accepted / Closed; reply by email |
+| Shop orders list | Yes | When payments are live; admin list works against order-service (payments still stub) |
 | Upload artwork images | Yes | |
-| AI helpers (draft descriptions, summarize requests, moderation assist) | Yes (optional) | Admin only; can be turned off; customers never see it |
-| Super-admin user management UI | Partial / later | Super admin accounts exist for the team; day-to-day use is Admin |
+| AI helpers (draft descriptions, summarize requests, moderation assist) | **Planned — not built** | Documented only; `/admin/ai/**` is not implemented |
+| Super-admin user management UI | Yes (team) | Super admin accounts exist for the team; day-to-day use is Admin |
 
 ---
 
@@ -62,8 +62,9 @@ More detail: [How the site is managed and how commissions are stored](custom-adm
 - Spreadsheet as the main place for commission requests  
 - Squarespace / Wix / WordPress CMS  
 - Prices on portfolio cards  
-- Public customer reviews at launch  
-- Sandra creating other admin users from the everyday admin account  
+- Public customer reviews (**cancelled** for MVP — not “later stretch”)  
+- Live Helcim card charges until merchant account + adapter are ready  
+- Admin AI assistance until it is built  
 
 ---
 

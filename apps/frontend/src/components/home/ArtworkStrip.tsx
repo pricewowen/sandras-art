@@ -13,6 +13,7 @@ interface ArtworkStripProps {
 
 const LOOP_COPIES = 3
 const AUTO_SCROLL_MS = 2000
+const USER_IDLE_MS = 5000
 const SCROLL_END_FALLBACK_MS = 450
 
 function hasLeftContainer(
@@ -35,7 +36,10 @@ export default function ArtworkStrip({
   const setWidthRef = useRef(0)
   const isAdjustingRef = useRef(false)
   const isSmoothScrollingRef = useRef(false)
-  const autoScrollPausedRef = useRef(false)
+  const hoverPausedRef = useRef(false)
+  const interactionResumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  )
   const scrollEndTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pointerRef = useRef<{ x: number; y: number } | null>(null)
 
@@ -149,14 +153,6 @@ export default function ArtworkStrip({
     [getCardStep, normalizeScroll, scheduleNormalizeAfterScroll],
   )
 
-  const pauseAutoScroll = useCallback(() => {
-    autoScrollPausedRef.current = true
-  }, [])
-
-  const resumeAutoScroll = useCallback(() => {
-    autoScrollPausedRef.current = false
-  }, [])
-
   const isPointerOverStrip = useCallback(() => {
     const scroller = scrollerRef.current
     const pointer = pointerRef.current
@@ -170,9 +166,23 @@ export default function ArtworkStrip({
     )
   }, [])
 
+  const pauseForUserInteraction = useCallback(() => {
+    if (interactionResumeTimerRef.current) {
+      clearTimeout(interactionResumeTimerRef.current)
+    }
+
+    interactionResumeTimerRef.current = setTimeout(() => {
+      interactionResumeTimerRef.current = null
+    }, USER_IDLE_MS)
+  }, [])
+
+  const isInteractionPaused = useCallback(() => {
+    return interactionResumeTimerRef.current !== null
+  }, [])
+
   const shouldPauseAutoScroll = useCallback(() => {
-    return autoScrollPausedRef.current || isPointerOverStrip()
-  }, [isPointerOverStrip])
+    return hoverPausedRef.current || isInteractionPaused() || isPointerOverStrip()
+  }, [isInteractionPaused, isPointerOverStrip])
 
   useEffect(() => {
     const el = scrollerRef.current
@@ -206,6 +216,8 @@ export default function ArtworkStrip({
 
     const onScroll = () => {
       if (isAdjustingRef.current || isSmoothScrollingRef.current) return
+      // User swipe / drag — wait before autoplay continues.
+      pauseForUserInteraction()
       normalizeScroll()
     }
 
@@ -228,12 +240,12 @@ export default function ArtworkStrip({
         clearTimeout(scrollEndTimerRef.current)
       }
     }
-  }, [normalizeScroll, loopedItems])
+  }, [normalizeScroll, loopedItems, pauseForUserInteraction])
 
   useEffect(() => {
     if (artworks.length === 0) return
 
-    // Auto-advance one card unless the pointer or focus is over the strip.
+    // Auto-advance one card unless hover, recent user move, or mid-scroll.
     const id = window.setInterval(() => {
       if (
         shouldPauseAutoScroll() ||
@@ -248,25 +260,36 @@ export default function ArtworkStrip({
     return () => window.clearInterval(id)
   }, [artworks.length, scrollByCard, shouldPauseAutoScroll])
 
+  useEffect(() => {
+    return () => {
+      if (interactionResumeTimerRef.current) {
+        clearTimeout(interactionResumeTimerRef.current)
+      }
+    }
+  }, [])
+
   const handleManualScroll = (direction: -1 | 1) => {
-    pauseAutoScroll()
+    pauseForUserInteraction()
     scrollByCard(direction, 'smooth')
-    window.setTimeout(resumeAutoScroll, AUTO_SCROLL_MS * 3)
   }
 
   return (
     <div
       className="artwork-strip"
-      onPointerEnter={pauseAutoScroll}
+      onPointerEnter={() => {
+        hoverPausedRef.current = true
+      }}
       onPointerLeave={(event) => {
         if (hasLeftContainer(event.currentTarget, event.relatedTarget)) {
-          resumeAutoScroll()
+          hoverPausedRef.current = false
         }
       }}
-      onFocusCapture={pauseAutoScroll}
+      onFocusCapture={() => {
+        hoverPausedRef.current = true
+      }}
       onBlurCapture={(event) => {
         if (hasLeftContainer(event.currentTarget, event.relatedTarget)) {
-          resumeAutoScroll()
+          hoverPausedRef.current = false
         }
       }}
     >

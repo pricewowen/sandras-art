@@ -17,7 +17,7 @@ export default function HomePage() {
   return (
     <div className="home-page">
       <VideoHero
-        videoSrc="/videos/hero/hero-home-loop.mp4"
+        videoSrc="/videos/hero/hero-home-loop-v3.mp4"
         title="Handcrafted Wood Mosaic Art"
         subtitle="Handmade wood mosaic wall panels and custom installs in Calgary. Shop originals or request a piece for your space."
         primaryCta={{ href: '/portfolio', label: 'View portfolio' }}
