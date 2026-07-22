@@ -34,7 +34,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         if (header != null && header.startsWith("Bearer ")) {
             String token = header.substring(7);
-            if (jwtValidator.isValid(token)) {
+            if (jwtValidator.isValid(token) && jwtValidator.isEnabled(token)) {
                 String subject = jwtValidator.extractSubject(token);
                 String role = jwtValidator.extractRole(token);
 

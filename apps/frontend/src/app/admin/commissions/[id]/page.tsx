@@ -15,7 +15,6 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import { Textarea } from '@/components/ui/Textarea'
 import {
   getCommissionById,
-  replyToCommission,
   updateCommissionStatus,
 } from '@/lib/api'
 import { clearJwtToken, getJwtToken } from '@/lib/auth'
@@ -116,7 +115,7 @@ export default function AdminCommissionDetailPage() {
     setConfirmAction(action)
   }
 
-  // Reply posts first then Accept/Reject updates status on the same record.
+  // Single Accept/Reject call with reply — one status transition and one email.
   async function onConfirmDecision() {
     if (!confirmAction || !commission) return
     const token = getJwtToken()
@@ -126,11 +125,11 @@ export default function AdminCommissionDetailPage() {
     setBusy(true)
     setActionError('')
     try {
-      await replyToCommission(token, commission.id, message)
       const response = await updateCommissionStatus(
         token,
         commission.id,
-        confirmAction
+        confirmAction,
+        message,
       )
       setCommission(response.data)
       setReply(response.data.adminReply?.trim() ?? message)

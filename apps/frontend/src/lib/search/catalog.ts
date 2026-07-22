@@ -93,6 +93,11 @@ async function buildSearchCatalog(): Promise<Artwork[]> {
     loadListingCatalog('shop'),
   ])
 
+  // Do not treat a partial merge as a complete catalog (one side soft-failed).
+  if (portfolio.unavailable || shop.unavailable) {
+    throw new Error('Search catalog incomplete')
+  }
+
   const byId = new Map<string, Artwork>()
   for (const artwork of [...portfolio.items, ...shop.items]) {
     byId.set(artwork.id, artwork)
@@ -102,7 +107,7 @@ async function buildSearchCatalog(): Promise<Artwork[]> {
 
 /**
  * Merge portfolio and shop into one list for header search.
- * Never rejects. Empty or incomplete results are not cached so the next call retries
+ * Never rejects. Incomplete or empty results are not cached so the next call retries
  * (covers service startup races and login/logout remounts).
  */
 export function loadSearchCatalog(options?: { force?: boolean }): Promise<Artwork[]> {

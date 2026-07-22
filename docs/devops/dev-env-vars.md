@@ -53,6 +53,7 @@ Container names are **not** env vars — they are fixed in code as `artworks` (c
 | `COMMISSION_SERVICE_URL` | `http://localhost:8081` | Commission service URL |
 | `AUTH_SERVICE_URL` | `http://localhost:8083` | Auth service URL |
 | `ORDER_SERVICE_URL` | `http://localhost:8084` | Order service URL |
+| `GATEWAY_CORS_ORIGIN_PATTERNS` | *(optional)* | Comma-separated CORS origin patterns. **Replaces** the property default when set — include localhost and every Azure frontend origin you need. |
 
 ### Notifications (Gmail SMTP)
 
@@ -61,6 +62,7 @@ Container names are **not** env vars — they are fixed in code as `artworks` (c
 | `GMAIL_USERNAME` | `noreply.sandrasart@gmail.com` | Gmail SMTP username |
 | `GMAIL_APP_PASSWORD` | *(App Password — secret)* | Gmail App Password (**secret**) |
 | `EMAIL_ENABLED` | `true` (default) | Auth-service only: set `false` to skip welcome/reset emails locally |
+| `FRONTEND_BASE_URL` | `http://localhost:3000` | Auth-service: public site URL used in password-reset email links |
 
 > Email is Gmail-only. There is no SendGrid path and no `NOTIFICATION_MODE` switch.
 
@@ -109,7 +111,6 @@ In production and Azure dev, secrets are never stored in environment files or co
 | `AZURE-STORAGE-ACCOUNT-KEY` | Blob Storage access key |
 | `AZURE-STORAGE-CONNECTION-STRING` | Blob Storage connection string |
 | `GMAIL-APP-PASSWORD` | Gmail SMTP App Password (default notifications) |
-| `SENDGRID-API-KEY` | Email notification API key (optional/future only) |
 
 ### How It Works
 
@@ -132,11 +133,11 @@ Azure App Service reads secrets directly from Key Vault using managed identity �
 
 | Variable | Local Value | Description |
 |---|---|---|
-| `APP_CORS_ALLOWED_ORIGINS` | `http://localhost:3000` | Allowed CORS origins |
-| `AZURE_STORAGE_REFERENCES_CONTAINER` | `references` | Blob container for commission reference images |
+| `GATEWAY_CORS_ORIGIN_PATTERNS` | *(optional)* | Replaces gateway CORS defaults when set — include every needed origin |
 | `PAYMENT_MODE` | `logging` | `logging` (stub), `stripe`, or `helcim` |
 | `STRIPE_SECRET_KEY` | *(optional)* | Required only when `PAYMENT_MODE=stripe` |
-| `HELCIM_API_TOKEN` / `HELCIM_TERMINAL_ID` | *(optional)* | Helcim credentials when payment stub is replaced |
+| `HELCIM_API_TOKEN` | *(optional)* | Required only when `PAYMENT_MODE=helcim` |
+| `HELCIM_BASE_URL` | `https://api.helcim.com/v2` | Helcim API base URL |
 
 ---
 

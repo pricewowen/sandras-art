@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - "apps/frontend/**"
+      - ".github/workflows/frontend-ci.yml"
+      - ".github/workflows/azure-deploy.yml"
  
 
 jobs:
@@ -28,5 +30,7 @@ jobs:
  
       - name: Build frontend
         working-directory: apps/frontend
+        env:
+          NEXT_PUBLIC_API_URL: https://sandras-art-dev-gateway-d7aqgrg2f2awhwfn.canadacentral-01.azurewebsites.net/api/v1
         run: npm run build
 

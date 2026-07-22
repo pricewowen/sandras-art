@@ -73,6 +73,8 @@ export interface Commission {
   adminReply?: string | null
   dateCreated?: string
   dateUpdated?: string
+  /** Present only on create response — required for reference image upload. */
+  uploadToken?: string
   images?: CommissionImage[]
 }
 

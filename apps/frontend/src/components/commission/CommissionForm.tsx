@@ -655,7 +655,11 @@ export default function CommissionForm() {
       let photosFailed = false
       if (attachments.length > 0 && response.data?.id != null) {
         try {
-          await uploadCommissionImages(response.data.id, attachments)
+          const uploadToken = response.data.uploadToken
+          if (!uploadToken) {
+            throw new Error('Missing upload token')
+          }
+          await uploadCommissionImages(response.data.id, attachments, uploadToken)
         } catch {
           // Request already saved — do not re-submit the form body on retry.
           photosFailed = true

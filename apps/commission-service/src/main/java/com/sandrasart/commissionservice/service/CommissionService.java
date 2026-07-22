@@ -26,6 +26,7 @@ import java.io.UncheckedIOException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.Locale;
 
@@ -65,9 +66,13 @@ public class CommissionService {
         c.setTimeline(req.getTimeline());
         c.setBudgetRange(req.getBudgetRange());
         c.setDescription(req.getDescription());
+        String uploadToken = UUID.randomUUID().toString().replace("-", "");
+        c.setUploadToken(uploadToken);
         Commission saved = commissionRepository.save(c);
         notificationPort.notifyAdminNewCommission(saved);
-        return withImages(saved);
+        Commission response = withImages(saved);
+        response.setUploadTokenForClient(uploadToken);
+        return response;
     }
 
     // Return paginated commissions, optionally filtered by status; sorted by date_created desc
@@ -94,6 +99,11 @@ public class CommissionService {
     public Commission reply(Long id, CommissionReplyRequest req) {
         Commission c = commissionRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Commission not found"));
+        String current = c.getStatus();
+        if ("Accepted".equals(current) || "Closed".equals(current)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Cannot reply to a commission that is already " + current);
+        }
         c.setAdminReply(req.getMessage());
         c.setStatus("In Progress");
         c.setDateUpdated(LocalDateTime.now());
@@ -102,7 +112,7 @@ public class CommissionService {
         return withImages(saved);
     }
 
-    // Apply Accept -> Accepted or Reject -> Closed status transition
+    // Apply Accept -> Accepted or Reject -> Closed with reply in one step (one email)
     public Commission updateStatus(Long id, CommissionStatusRequest req) {
         Commission c = commissionRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Commission not found"));
@@ -117,6 +127,7 @@ public class CommissionService {
             default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Invalid action. Use Accept or Reject");
         }
+        c.setAdminReply(req.getMessage());
         c.setDateUpdated(LocalDateTime.now());
         Commission saved = commissionRepository.save(c);
         notificationPort.notifyCustomerStatusUpdate(saved);
@@ -136,12 +147,19 @@ public class CommissionService {
     }
 
     @Transactional
-    public Commission uploadImages(Long commissionId, List<MultipartFile> files) {
+    public Commission uploadImages(Long commissionId, String uploadToken, List<MultipartFile> files) {
         if (files == null || files.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one image is required.");
         }
+        if (uploadToken == null || uploadToken.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Upload token is required.");
+        }
         Commission c = commissionRepository.findById(commissionId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Commission not found"));
+
+        if (c.getUploadToken() == null || !c.getUploadToken().equals(uploadToken.trim())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Invalid upload token.");
+        }
 
         if (!"New".equals(c.getStatus())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,

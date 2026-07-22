@@ -197,6 +197,7 @@ export async function submitCommission(
 export async function uploadCommissionImages(
   commissionId: number,
   files: File[],
+  uploadToken: string,
 ): Promise<ApiResponse<{ id: number }>> {
   const formData = new FormData()
   for (const file of files) {
@@ -206,6 +207,7 @@ export async function uploadCommissionImages(
     `${BASE}/commissions/${encodeURIComponent(String(commissionId))}/images`,
     {
       method: 'POST',
+      headers: { 'X-Upload-Token': uploadToken },
       body: formData,
       credentials: 'omit',
       mode: 'cors',
@@ -516,7 +518,8 @@ export async function replyToCommission(
 export async function updateCommissionStatus(
   token: string,
   id: string | number,
-  action: 'Accept' | 'Reject'
+  action: 'Accept' | 'Reject',
+  message: string,
 ): Promise<ApiResponse<Commission>> {
   const res = await apiFetch(`${BASE}/commissions/${id}/status`, {
     method: 'PATCH',
@@ -524,7 +527,7 @@ export async function updateCommissionStatus(
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ action }),
+    body: JSON.stringify({ action, message }),
     cache: 'no-store',
     credentials: 'omit',
     mode: 'cors',

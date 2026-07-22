@@ -10,6 +10,7 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
+import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.Map;
@@ -30,8 +31,8 @@ public class StripePaymentAdapter implements PaymentPort {
     // Injects Stripe secret key and return URLs from environment
     public StripePaymentAdapter(
             @Value("${stripe.secret-key:}") String stripeSecretKey,
-            @Value("${stripe.success-url:http://localhost:3000/checkout/success}") String successUrl,
-            @Value("${stripe.cancel-url:http://localhost:3000/checkout/cancel}") String cancelUrl) {
+            @Value("${stripe.success-url:http://localhost:3000/account/orders}") String successUrl,
+            @Value("${stripe.cancel-url:http://localhost:3000/shop}") String cancelUrl) {
         this.stripeSecretKey = stripeSecretKey;
         this.successUrl = successUrl;
         this.cancelUrl = cancelUrl;
@@ -41,6 +42,10 @@ public class StripePaymentAdapter implements PaymentPort {
     // Creates a Stripe Checkout Session and returns the hosted checkout URL
     @Override
     public CheckoutResult initiateCheckout(PaymentRequest request) {
+        if (!StringUtils.hasText(stripeSecretKey)) {
+            log.error("[STRIPE] STRIPE_SECRET_KEY is not configured");
+            return new CheckoutResult(false, null, "Stripe secret key is not configured");
+        }
         try {
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);

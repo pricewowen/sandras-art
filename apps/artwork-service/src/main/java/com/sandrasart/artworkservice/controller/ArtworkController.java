@@ -59,15 +59,24 @@ public class ArtworkController {
         // Verify artwork exists and is available for purchase
         return artworkService.getById(id)
                 .map(artwork -> {
-                    if (!"Available".equalsIgnoreCase(artwork.getStatus()) || "sold".equalsIgnoreCase(artwork.getShopStatus())) {
+                    if (!"shop".equalsIgnoreCase(artwork.getListingType())) {
+                        return ResponseEntity.status(HttpStatus.CONFLICT)
+                                .body(ApiResponse.<CheckoutResult>error("Only shop listings can be purchased"));
+                    }
+                    if (!"Available".equalsIgnoreCase(artwork.getStatus())
+                            || !"available".equalsIgnoreCase(artwork.getShopStatus())) {
                         return ResponseEntity.status(HttpStatus.CONFLICT)
                                 .body(ApiResponse.<CheckoutResult>error("Artwork is not available for purchase"));
+                    }
+                    if (artwork.getPrice() == null || artwork.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
+                        return ResponseEntity.status(HttpStatus.CONFLICT)
+                                .body(ApiResponse.<CheckoutResult>error("Artwork must have a price greater than zero"));
                     }
 
                     PaymentRequest paymentRequest = new PaymentRequest(
                             String.valueOf(artwork.getId()),
                             "SHOP",
-                            artwork.getPrice() != null ? artwork.getPrice() : BigDecimal.ZERO,
+                            artwork.getPrice(),
                             artwork.getTitle(),
                             req != null ? req.getCustomerEmail() : null
                     );

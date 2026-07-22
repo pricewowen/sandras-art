@@ -1,6 +1,8 @@
 package com.sandrasart.commissionservice.entity;
 
 import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -69,6 +71,16 @@ public class Commission {
     @Column(name = "date_updated")
     private LocalDateTime dateUpdated = LocalDateTime.now();
 
+    /** One-time secret for anonymous image upload; never serialized on admin/customer GETs. */
+    @JsonIgnore
+    @Column(name = "upload_token", length = 64)
+    private String uploadToken;
+
+    /** Returned only on create so the client can upload images; not persisted in JSON responses otherwise. */
+    @Transient
+    @JsonProperty("uploadToken")
+    private String uploadTokenForClient;
+
     /** Reference photos (Azure references container). Loaded by service layer. */
     @Transient
     private List<CommissionImage> images = new ArrayList<>();
@@ -91,6 +103,8 @@ public class Commission {
     public String getAdminReply() { return adminReply; }
     public LocalDateTime getDateCreated() { return dateCreated; }
     public LocalDateTime getDateUpdated() { return dateUpdated; }
+    public String getUploadToken() { return uploadToken; }
+    public String getUploadTokenForClient() { return uploadTokenForClient; }
     public List<CommissionImage> getImages() { return images; }
 
     public void setId(Long id) { this.id = id; }
@@ -111,6 +125,10 @@ public class Commission {
     public void setAdminReply(String adminReply) { this.adminReply = adminReply; }
     public void setDateCreated(LocalDateTime dateCreated) { this.dateCreated = dateCreated; }
     public void setDateUpdated(LocalDateTime dateUpdated) { this.dateUpdated = dateUpdated; }
+    public void setUploadToken(String uploadToken) { this.uploadToken = uploadToken; }
+    public void setUploadTokenForClient(String uploadTokenForClient) {
+        this.uploadTokenForClient = uploadTokenForClient;
+    }
     public void setImages(List<CommissionImage> images) {
         this.images = images != null ? images : new ArrayList<>();
     }

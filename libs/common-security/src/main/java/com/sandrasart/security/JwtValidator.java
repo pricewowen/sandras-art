@@ -37,6 +37,15 @@ public class JwtValidator {
         return parseClaims(token).get("role", String.class);
     }
 
+    /**
+     * Returns whether the account was enabled when the token was issued.
+     * Missing claim is treated as enabled for tokens minted before this claim existed.
+     */
+    public boolean isEnabled(String token) {
+        Boolean enabled = parseClaims(token).get("enabled", Boolean.class);
+        return enabled == null || Boolean.TRUE.equals(enabled);
+    }
+
     // Parses and returns the claims payload from the signed JWT
     private Claims parseClaims(String token) {
         return Jwts.parser()

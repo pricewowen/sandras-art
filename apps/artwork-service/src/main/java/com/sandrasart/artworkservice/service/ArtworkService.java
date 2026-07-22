@@ -113,6 +113,7 @@ public class ArtworkService {
     }
 
     // Creates a new artwork, uploads its images to Blob storage, and saves image URLs
+    @Transactional
     public Artwork create(ArtworkCreateRequest request) {
         Artwork artwork = new Artwork();
         applyRequest(artwork, request, true);

@@ -22,17 +22,13 @@ jobs:
         working-directory: apps/frontend
         run: npm install
 
-      - name: Build frontend
+      - name: Build frontend (dev gateway)
         working-directory: apps/frontend
-        run: npm run build      
-    
-      - name: Copy static files to standalone
-        working-directory: apps/frontend
-        run: |
-          cp -r .next/static .next/standalone/.next/static
-          cp -r public .next/standalone/public
+        env:
+          NEXT_PUBLIC_API_URL: https://sandras-art-dev-gateway-d7aqgrg2f2awhwfn.canadacentral-01.azurewebsites.net/api/v1
+        run: npm run build
 
-      - name: Copy static files to standalone
+      - name: Copy static files to standalone (dev)
         run: |
           cp -r apps/frontend/.next/static apps/frontend/.next/standalone/.next/static
           cp -r apps/frontend/public apps/frontend/.next/standalone/public
@@ -43,6 +39,17 @@ jobs:
           app-name: sandras-art-dev-frontend
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_FRONTEND }}
           package: apps/frontend/.next/standalone
+
+      - name: Build frontend (staging gateway)
+        working-directory: apps/frontend
+        env:
+          NEXT_PUBLIC_API_URL: ${{ vars.STAGING_GATEWAY_API_URL || 'https://sandras-art-staging-gateway.azurewebsites.net/api/v1' }}
+        run: npm run build
+
+      - name: Copy static files to standalone (staging)
+        run: |
+          cp -r apps/frontend/.next/static apps/frontend/.next/standalone/.next/static
+          cp -r apps/frontend/public apps/frontend/.next/standalone/public
 
       - name: Deploy to Azure Staging
         uses: azure/webapps-deploy@v2
