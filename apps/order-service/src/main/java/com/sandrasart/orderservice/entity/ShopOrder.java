@@ -13,10 +13,10 @@ public class ShopOrder {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "first_name", nullable = false, length = 50)
+    @Column(name = "first_name", nullable = false, length = 100)
     private String firstName;
 
-    @Column(name = "last_name", nullable = false, length = 50)
+    @Column(name = "last_name", nullable = false, length = 100)
     private String lastName;
 
     @Column(nullable = false, length = 254)
@@ -27,6 +27,9 @@ public class ShopOrder {
 
     @Column(length = 100)
     private String city;
+
+    @Column(name = "postal_code", length = 7)
+    private String postalCode;
 
     @Column(name = "shipping_address", length = 500)
     private String shippingAddress;
@@ -57,6 +60,7 @@ public class ShopOrder {
     public String getEmail() { return email; }
     public String getPhone() { return phone; }
     public String getCity() { return city; }
+    public String getPostalCode() { return postalCode; }
     public String getShippingAddress() { return shippingAddress; }
     public Long getArtworkId() { return artworkId; }
     public String getArtworkTitle() { return artworkTitle; }
@@ -71,6 +75,7 @@ public class ShopOrder {
     public void setEmail(String email) { this.email = email; }
     public void setPhone(String phone) { this.phone = phone; }
     public void setCity(String city) { this.city = city; }
+    public void setPostalCode(String postalCode) { this.postalCode = postalCode; }
     public void setShippingAddress(String shippingAddress) { this.shippingAddress = shippingAddress; }
     public void setArtworkId(Long artworkId) { this.artworkId = artworkId; }
     public void setArtworkTitle(String artworkTitle) { this.artworkTitle = artworkTitle; }

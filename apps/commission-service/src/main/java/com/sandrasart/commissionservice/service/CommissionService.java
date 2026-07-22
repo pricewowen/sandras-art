@@ -1,7 +1,7 @@
 package com.sandrasart.commissionservice.service;
 
-import com.sandrasart.commissionservice.dto.CommissionRequest;
 import com.sandrasart.commissionservice.dto.CommissionReplyRequest;
+import com.sandrasart.commissionservice.dto.CommissionRequest;
 import com.sandrasart.commissionservice.dto.CommissionStatusRequest;
 import com.sandrasart.commissionservice.dto.PagedResponse;
 import com.sandrasart.commissionservice.entity.Commission;
@@ -58,9 +58,9 @@ public class CommissionService {
         c.setEmail(normalizeEmail(req.getEmail()));
         c.setPhone(req.getPhone());
         c.setCity(req.getCity());
-        c.setProvince(req.getProvince());
+        c.setProvince(normalizeProvince(req.getProvince()));
         c.setPieceType(req.getPieceType());
-        c.setDimensions(req.getDimensions());
+        applyDimensions(c, req);
         c.setColorPreferences(req.getColorPreferences());
         c.setStylePreferences(req.getStylePreferences());
         c.setTimeline(req.getTimeline());
@@ -187,7 +187,7 @@ public class CommissionService {
         int sortOrder = (int) existing;
         List<CommissionImage> savedImages = new ArrayList<>();
         for (MultipartFile file : nonEmpty) {
-            ReferenceImageConstraints.validateUploadBasics(file);
+            ReferenceImageConstraints.validate(file);
             String blobName = ReferenceBlobPaths.newImagePath(commissionId, file.getOriginalFilename());
             String contentType = normalizeContentType(file);
             String url;
@@ -235,6 +235,74 @@ public class CommissionService {
     private static String normalizeEmail(String email) {
         if (email == null) return null;
         String trimmed = email.trim().toLowerCase(Locale.ROOT);
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private static String normalizeProvince(String province) {
+        if (province == null || province.isBlank()) return null;
+        return province.trim().toUpperCase(Locale.ROOT);
+    }
+
+    private static void applyDimensions(Commission commission, CommissionRequest request) {
+        String shape = blankToNull(request.getShape());
+        String width = blankToNull(request.getWidth());
+        String height = blankToNull(request.getHeight());
+        String diameter = blankToNull(request.getDiameter());
+        String dimUnit = blankToNull(request.getDimUnit());
+
+        if (shape == null && (width != null || height != null)) {
+            shape = "rectangle";
+        }
+        if (shape == null && diameter != null) {
+            shape = "circle";
+        }
+        if (dimUnit == null && (width != null || height != null || diameter != null)) {
+            dimUnit = "in";
+        }
+
+        if ("circle".equalsIgnoreCase(shape)) {
+            width = null;
+            height = null;
+        } else if ("rectangle".equalsIgnoreCase(shape)) {
+            diameter = null;
+        }
+
+        commission.setShape(shape);
+        commission.setWidth(width);
+        commission.setHeight(height);
+        commission.setDiameter(diameter);
+        commission.setDimUnit(dimUnit);
+        String display = formatDimensionsDisplay(shape, width, height, diameter, dimUnit);
+        if (display == null) {
+            display = blankToNull(request.getDimensions());
+        }
+        commission.setDimensions(display);
+    }
+
+    /** Shared display string for commission + artwork (matches FE formatDimensionsDisplay). */
+    static String formatDimensionsDisplay(
+            String shape, String width, String height, String diameter, String dimUnit) {
+        String unitSuffix = dimUnit == null || dimUnit.isBlank() ? "" : " " + dimUnit.trim();
+        if ("circle".equalsIgnoreCase(shape)) {
+            if (diameter == null || diameter.isBlank()) return null;
+            String dims = ("Ø " + diameter.trim() + unitSuffix).trim();
+            return dims.length() <= 100 ? dims : dims.substring(0, 100);
+        }
+        String w = width == null ? "" : width.trim();
+        String h = height == null ? "" : height.trim();
+        if (w.isEmpty() && h.isEmpty()) return null;
+        String dims;
+        if (!w.isEmpty() && !h.isEmpty()) {
+            dims = (w + " × " + h + unitSuffix).trim();
+        } else {
+            dims = ((w.isEmpty() ? h : w) + unitSuffix).trim();
+        }
+        return dims.length() <= 100 ? dims : dims.substring(0, 100);
+    }
+
+    private static String blankToNull(String value) {
+        if (value == null) return null;
+        String trimmed = value.trim();
         return trimmed.isEmpty() ? null : trimmed;
     }
 }

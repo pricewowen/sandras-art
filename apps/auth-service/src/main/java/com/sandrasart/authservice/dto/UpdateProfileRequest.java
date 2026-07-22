@@ -1,5 +1,6 @@
 package com.sandrasart.authservice.dto;
 
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /**
@@ -9,9 +10,11 @@ import jakarta.validation.constraints.Size;
 public class UpdateProfileRequest {
 
     @Size(max = 100)
+    @Pattern(regexp = RegisterRequest.NAME_PATTERN, message = "First name can only include letters, spaces, hyphens, and apostrophes")
     private String firstName;
 
     @Size(max = 100)
+    @Pattern(regexp = RegisterRequest.NAME_PATTERN, message = "Last name can only include letters, spaces, hyphens, and apostrophes")
     private String lastName;
 
     @Size(max = 20)

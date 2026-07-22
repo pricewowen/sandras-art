@@ -31,6 +31,7 @@ type SignInFormProps = {
   titleId?: string
   onSuccess?: () => void
   onSwitchToSignUp?: () => void
+  onSwitchToForgotPassword?: () => void
 }
 
 export default function SignInForm({
@@ -38,6 +39,7 @@ export default function SignInForm({
   titleId,
   onSuccess,
   onSwitchToSignUp,
+  onSwitchToForgotPassword,
 }: SignInFormProps) {
   const router = useRouter()
   const [form, setForm] = useState<SignInFormData>(initialForm)
@@ -147,9 +149,19 @@ export default function SignInForm({
                 />
                 <span>Remember me</span>
               </label>
-              <Link href="/forgot-password" className="sign-in-link">
-                Forgot password?
-              </Link>
+              {onSwitchToForgotPassword ? (
+                <button
+                  type="button"
+                  className="sign-in-link field-control"
+                  onClick={onSwitchToForgotPassword}
+                >
+                  Forgot password?
+                </button>
+              ) : (
+                <Link href="/forgot-password" className="sign-in-link">
+                  Forgot password?
+                </Link>
+              )}
             </div>
 
             <Button type="submit" disabled={loading} className="sign-in-form__submit w-full">

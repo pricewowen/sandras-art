@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type AnimationEvent } from 'react'
 import SignInForm from '@/components/auth/SignInForm'
 import SignUpForm from '@/components/auth/SignUpForm'
+import ForgotPasswordForm from '@/components/auth/ForgotPasswordForm'
 import { useAuthModal } from '@/components/auth/AuthModalContext'
 import { acquireBodyScrollLock } from '@/lib/bodyScrollLock'
 
@@ -114,7 +115,7 @@ export default function AuthModal() {
       <button
         type="button"
         className="auth-modal__backdrop"
-        aria-label="Close sign in"
+        aria-label="Close"
         onClick={closing ? undefined : close}
         tabIndex={closing ? -1 : undefined}
       />
@@ -146,12 +147,19 @@ export default function AuthModal() {
               titleId={titleId}
               onSuccess={close}
               onSwitchToSignUp={() => switchMode('sign-up')}
+              onSwitchToForgotPassword={() => switchMode('forgot-password')}
             />
-          ) : (
+          ) : mode === 'sign-up' ? (
             <SignUpForm
               embedded
               titleId={titleId}
               onSuccess={close}
+              onSwitchToSignIn={() => switchMode('sign-in')}
+            />
+          ) : (
+            <ForgotPasswordForm
+              embedded
+              titleId={titleId}
               onSwitchToSignIn={() => switchMode('sign-in')}
             />
           )}

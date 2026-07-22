@@ -548,11 +548,10 @@ export default function CommissionForm() {
     return activeStep.fields.find((field) => Boolean(stepErrors[field]))
   }
 
-  function validateCurrentStep(): boolean {
-    // Gate Continue on the active step's fields (plus attachments on the brief step).
+  async function validateCurrentStep(): Promise<boolean> {
     const stepErrors = validateCommissionStep(currentStep, form)
     const briefAttachmentError =
-      activeStep.id === 'brief' ? validateCommissionAttachments(attachments) : undefined
+      activeStep.id === 'brief' ? await validateCommissionAttachments(attachments) : undefined
 
     if (briefAttachmentError) {
       setAttachmentError(briefAttachmentError)
@@ -590,8 +589,8 @@ export default function CommissionForm() {
     focusStepTitle()
   }
 
-  function handleContinue() {
-    if (!validateCurrentStep()) return
+  async function handleContinue() {
+    if (!(await validateCurrentStep())) return
     setErrors({})
     setAttachmentError(undefined)
     setCurrentStep((step) => Math.min(commissionSteps.length - 1, step + 1))
@@ -609,25 +608,24 @@ export default function CommissionForm() {
     if (isLastStep) {
       void handleFinalSubmit()
     } else {
-      handleContinue()
+      void handleContinue()
     }
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!isLastStep) {
-      handleContinue()
+      void handleContinue()
       return
     }
     void handleFinalSubmit()
   }
 
   async function handleFinalSubmit() {
-    if (!validateCurrentStep()) return
+    if (!(await validateCurrentStep())) return
 
-    // Full-form validate then map UI state → API body → create commission → upload images.
     const validationErrors = validateCommissionForm(form)
-    const attachmentsValidationError = validateCommissionAttachments(attachments)
+    const attachmentsValidationError = await validateCommissionAttachments(attachments)
     if (attachmentsValidationError) {
       setAttachmentError(attachmentsValidationError)
     }

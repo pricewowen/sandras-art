@@ -16,11 +16,10 @@ public class Commission {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Contact fields — lengths match Flyway V8
-    @Column(name = "first_name", nullable = false, length = 50)
+    @Column(name = "first_name", nullable = false, length = 100)
     private String firstName;
 
-    @Column(name = "last_name", nullable = false, length = 50)
+    @Column(name = "last_name", nullable = false, length = 100)
     private String lastName;
 
     @Column(nullable = false, length = 254)
@@ -32,20 +31,37 @@ public class Commission {
     @Column(nullable = false, length = 100)
     private String city;
 
-    @Column(length = 100)
+    @Column(length = 2)
     private String province;
 
-    // Work detail fields
     @Column(name = "piece_type", nullable = false, length = 100)
     private String pieceType;
 
+    /** Display cache (e.g. "24 × 36 in" or "Ø 48 in"). */
     @Column(length = 100)
     private String dimensions;
 
-    @Column(name = "color_preferences", columnDefinition = "TEXT")
+    /** rectangle | circle */
+    @Column(length = 20)
+    private String shape;
+
+    @Column(length = 10)
+    private String width;
+
+    @Column(length = 10)
+    private String height;
+
+    @Column(length = 10)
+    private String diameter;
+
+    /** in | cm | ft */
+    @Column(name = "dim_unit", length = 10)
+    private String dimUnit;
+
+    @Column(name = "color_preferences", length = 2000)
     private String colorPreferences;
 
-    @Column(name = "style_preferences", columnDefinition = "TEXT")
+    @Column(name = "style_preferences", length = 2000)
     private String stylePreferences;
 
     @Column(nullable = false, length = 100)
@@ -54,15 +70,14 @@ public class Commission {
     @Column(name = "budget_range", length = 50)
     private String budgetRange;
 
-    @Column(nullable = false, columnDefinition = "TEXT")
+    @Column(nullable = false, length = 2000)
     private String description;
 
     // Status: New | In Progress | Accepted | Closed
     @Column(nullable = false, length = 20)
     private String status = "New";
 
-    // Admin reply text persisted for customer email and audit
-    @Column(name = "admin_reply", columnDefinition = "TEXT")
+    @Column(name = "admin_reply", length = 2000)
     private String adminReply;
 
     @Column(name = "date_created", updatable = false)
@@ -94,6 +109,11 @@ public class Commission {
     public String getProvince() { return province; }
     public String getPieceType() { return pieceType; }
     public String getDimensions() { return dimensions; }
+    public String getShape() { return shape; }
+    public String getWidth() { return width; }
+    public String getHeight() { return height; }
+    public String getDiameter() { return diameter; }
+    public String getDimUnit() { return dimUnit; }
     public String getColorPreferences() { return colorPreferences; }
     public String getStylePreferences() { return stylePreferences; }
     public String getTimeline() { return timeline; }
@@ -116,6 +136,11 @@ public class Commission {
     public void setProvince(String province) { this.province = province; }
     public void setPieceType(String pieceType) { this.pieceType = pieceType; }
     public void setDimensions(String dimensions) { this.dimensions = dimensions; }
+    public void setShape(String shape) { this.shape = shape; }
+    public void setWidth(String width) { this.width = width; }
+    public void setHeight(String height) { this.height = height; }
+    public void setDiameter(String diameter) { this.diameter = diameter; }
+    public void setDimUnit(String dimUnit) { this.dimUnit = dimUnit; }
     public void setColorPreferences(String colorPreferences) { this.colorPreferences = colorPreferences; }
     public void setStylePreferences(String stylePreferences) { this.stylePreferences = stylePreferences; }
     public void setTimeline(String timeline) { this.timeline = timeline; }

@@ -64,6 +64,11 @@ export interface Commission {
   province?: string | null
   pieceType: string
   dimensions?: string
+  shape?: string | null
+  width?: string | null
+  height?: string | null
+  diameter?: string | null
+  dimUnit?: string | null
   colorPreferences?: string
   stylePreferences?: string
   timeline: string
@@ -86,6 +91,7 @@ export interface ShopOrder {
   email: string
   phone?: string
   city?: string
+  postalCode?: string | null
   shippingAddress?: string
   artworkId: number
   artworkTitle: string
@@ -103,6 +109,11 @@ export interface CommissionRequest {
   city: string
   province?: string
   pieceType: string
+  shape?: string
+  width?: string
+  height?: string
+  diameter?: string
+  dimUnit?: string
   dimensions?: string
   colorPreferences?: string
   stylePreferences?: string

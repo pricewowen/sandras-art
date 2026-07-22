@@ -54,7 +54,7 @@ public class ArtworkController {
     @PostMapping("/{id}/checkout")
     public ResponseEntity<ApiResponse<CheckoutResult>> checkout(
             @PathVariable Long id,
-            @RequestBody(required = false) CheckoutRequest req) {
+            @Valid @RequestBody(required = false) CheckoutRequest req) {
 
         // Verify artwork exists and is available for purchase
         return artworkService.getById(id)

@@ -284,7 +284,10 @@ function MobileAccountSection({ onNavigate }: { onNavigate?: () => void }) {
   const { authenticated, role, signOut } = useAuth()
   const { isOpen, mode, open } = useAuthModal()
   const menuLinks = useAccountMenuLinks()
-  const signInActive = (isOpen && mode === 'sign-in') || pathname === '/sign-in'
+  const signInActive =
+    (isOpen && (mode === 'sign-in' || mode === 'forgot-password')) ||
+    pathname === '/sign-in' ||
+    pathname === '/forgot-password'
 
   if (!authenticated || !role) {
     return (
@@ -350,7 +353,10 @@ function HeaderAccountControl({
   const [menuOpen, setMenuOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const menuId = useId()
-  const signInActive = (isOpen && mode === 'sign-in') || pathname === '/sign-in'
+  const signInActive =
+    (isOpen && (mode === 'sign-in' || mode === 'forgot-password')) ||
+    pathname === '/sign-in' ||
+    pathname === '/forgot-password'
   const accountActive = isAccountMenuPath(pathname, menuLinks)
 
   useEffect(() => {

@@ -16,6 +16,7 @@ import {
   type SignUpFormErrors,
   isSignUpFormValid,
   passwordMeetsRequirements,
+  signUpFieldMaxLength,
   validateSignUpForm,
 } from '@/lib/validation/signUp'
 import { useRouter } from 'next/navigation'
@@ -153,6 +154,7 @@ export default function SignUpForm({
                 error={errors.firstName}
                 autoComplete="given-name"
                 placeholder="First name"
+                maxLength={signUpFieldMaxLength.firstName}
               />
               <Input
                 id="sign-up-lastName"
@@ -165,6 +167,7 @@ export default function SignUpForm({
                 error={errors.lastName}
                 autoComplete="family-name"
                 placeholder="Last name"
+                maxLength={signUpFieldMaxLength.lastName}
               />
             </div>
 
@@ -180,6 +183,7 @@ export default function SignUpForm({
               autoComplete="email"
               inputMode="email"
               placeholder="you@example.com"
+              maxLength={signUpFieldMaxLength.email}
             />
 
             <PasswordInput
@@ -190,8 +194,10 @@ export default function SignUpForm({
               value={form.password}
               onChange={(event) => updateField('password', event.target.value)}
               invalid={passwordInvalid}
+              error={errors.password}
               autoComplete="new-password"
               placeholder="Create a password"
+              maxLength={signUpFieldMaxLength.password}
             >
               <PasswordRequirements password={form.password} showFailures={passwordInvalid} />
             </PasswordInput>

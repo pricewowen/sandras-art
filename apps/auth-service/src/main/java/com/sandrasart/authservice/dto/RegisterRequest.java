@@ -2,23 +2,31 @@ package com.sandrasart.authservice.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 // DTO for customer self-registration via POST /auth/register
 public class RegisterRequest {
 
+    public static final String NAME_PATTERN = "^[\\p{L}]+(?:[ '\\-][\\p{L}]+)*$";
+
     @NotBlank
+    @Size(max = 100)
+    @Pattern(regexp = NAME_PATTERN, message = "First name can only include letters, spaces, hyphens, and apostrophes")
     private String firstName;
 
     @NotBlank
+    @Size(max = 100)
+    @Pattern(regexp = NAME_PATTERN, message = "Last name can only include letters, spaces, hyphens, and apostrophes")
     private String lastName;
 
     @Email
     @NotBlank
+    @Size(max = 254)
     private String email;
 
     @NotBlank
-    @Size(min = 8, message = "Password must be at least 8 characters")
+    @Size(min = 8, max = 72, message = "Password must be 8–72 characters")
     private String password;
 
     public String getFirstName() { return firstName; }

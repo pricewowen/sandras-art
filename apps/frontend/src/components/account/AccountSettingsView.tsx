@@ -14,6 +14,12 @@ import {
 } from '@/lib/api'
 import { clearJwtToken, getJwtToken, isAdminRole, type UserRole } from '@/lib/auth'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
+import { validatePersonName, normalizePersonName } from '@/lib/validation/name'
+import { validatePasswordLength } from '@/lib/validation/password'
+import {
+  formatPhoneNumber,
+  isCompletePhoneNumber,
+} from '@/lib/formatPhoneNumber'
 import { useRouter } from 'next/navigation'
 
 type AccountSettingsViewProps = {
@@ -109,16 +115,26 @@ export default function AccountSettingsView({
     setProfileSuccess(null)
 
     try {
-      const trimmedFirst = firstName.trim()
-      const trimmedLast = lastName.trim()
-      if (!trimmedFirst) throw new Error('First name is required')
-      if (!trimmedLast) throw new Error('Last name is required')
+      const nameFirstErr = validatePersonName(firstName, 'First name')
+      if (nameFirstErr) throw new Error(nameFirstErr)
+      const nameLastErr = validatePersonName(lastName, 'Last name')
+      if (nameLastErr) throw new Error(nameLastErr)
+
+      const trimmedFirst = normalizePersonName(firstName)
+      const trimmedLast = normalizePersonName(lastName)
+
+      let phoneValue: string | undefined
+      if (admin) {
+        if (!phone.trim()) throw new Error('Phone is required')
+        if (!isCompletePhoneNumber(phone)) {
+          throw new Error('Enter a 10-digit phone number.')
+        }
+        phoneValue = formatPhoneNumber(phone)
+      }
 
       const payload = admin
-        ? { firstName: trimmedFirst, lastName: trimmedLast, phone: phone.trim() }
+        ? { firstName: trimmedFirst, lastName: trimmedLast, phone: phoneValue }
         : { firstName: trimmedFirst, lastName: trimmedLast }
-
-      if (admin && !payload.phone) throw new Error('Phone is required')
 
       const res = await updateAuthMe(token, payload)
       applyProfile(res.data)
@@ -144,12 +160,8 @@ export default function AccountSettingsView({
 
     try {
       if (!currentPassword) throw new Error('Current password is required')
-      if (newPassword.length < FieldLimits.passwordMin) {
-        throw new Error(`Password must be at least ${FieldLimits.passwordMin} characters`)
-      }
-      if (newPassword.length > FieldLimits.passwordMax) {
-        throw new Error(`Password must be ${FieldLimits.passwordMax} characters or fewer`)
-      }
+      const pwdErr = validatePasswordLength(newPassword)
+      if (pwdErr) throw new Error(pwdErr)
 
       await changeAuthPassword(token, currentPassword, newPassword)
       setCurrentPassword('')
@@ -231,16 +243,18 @@ export default function AccountSettingsView({
                     label="First name"
                     name="firstName"
                     value={firstName}
-                    maxLength={100}
+                    maxLength={FieldLimits.name}
                     required
+                    autoComplete="given-name"
                     onChange={(event) => setFirstName(event.target.value)}
                   />
                   <Input
                     label="Last name"
                     name="lastName"
                     value={lastName}
-                    maxLength={100}
+                    maxLength={FieldLimits.name}
                     required
+                    autoComplete="family-name"
                     onChange={(event) => setLastName(event.target.value)}
                   />
                 </div>
@@ -251,9 +265,11 @@ export default function AccountSettingsView({
                     name="phone"
                     type="tel"
                     value={phone}
-                    maxLength={20}
+                    maxLength={FieldLimits.phoneDisplay}
                     required
-                    onChange={(event) => setPhone(event.target.value)}
+                    autoComplete="tel"
+                    inputMode="tel"
+                    onChange={(event) => setPhone(formatPhoneNumber(event.target.value))}
                   />
                 ) : null}
               </fieldset>
@@ -307,6 +323,7 @@ export default function AccountSettingsView({
                     value={currentPassword}
                     autoComplete="current-password"
                     required
+                    maxLength={FieldLimits.passwordMax}
                     onChange={(event) => setCurrentPassword(event.target.value)}
                   />
                   <PasswordInput
@@ -315,6 +332,7 @@ export default function AccountSettingsView({
                     value={newPassword}
                     autoComplete="new-password"
                     required
+                    maxLength={FieldLimits.passwordMax}
                     onChange={(event) => setNewPassword(event.target.value)}
                   />
                 </div>

@@ -7,10 +7,11 @@ import jakarta.validation.constraints.Size;
 public class ResetPasswordRequest {
 
     @NotBlank
+    @Size(max = 255)
     private String token;
 
     @NotBlank
-    @Size(min = 8, message = "Password must be at least 8 characters")
+    @Size(min = 8, max = 72, message = "Password must be 8–72 characters")
     private String newPassword;
 
     public String getToken() { return token; }

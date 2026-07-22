@@ -21,6 +21,7 @@ import { clearJwtToken, getJwtToken } from '@/lib/auth'
 import { commissionStatusKind } from '@/lib/commissionStatus'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
 import { parseCommissionDescription } from '@/lib/mappers/commission'
+import { FieldLimits } from '@/lib/validation/fieldLimits'
 import type { Commission } from '@/types'
 
 type ConfirmAction = 'Accept' | 'Reject' | null
@@ -107,8 +108,8 @@ export default function AdminCommissionDetailPage() {
       setActionError('Write a reply to the customer before accepting or declining.')
       return
     }
-    if (message.length > 2000) {
-      setActionError('Reply must be 2000 characters or fewer.')
+    if (message.length > FieldLimits.textLong) {
+      setActionError(`Reply must be ${FieldLimits.textLong} characters or fewer.`)
       return
     }
     setActionError('')
@@ -309,7 +310,7 @@ export default function AdminCommissionDetailPage() {
                   name="adminReply"
                   id="commission-reply"
                   rows={6}
-                  maxLength={2000}
+                  maxLength={FieldLimits.textLong}
                   showCount
                   value={reply}
                   onChange={(e) => {

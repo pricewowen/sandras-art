@@ -2,17 +2,24 @@ package com.sandrasart.commissionservice.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 // DTO for incoming commission form submission — sizes match commission_requests columns.
 public class CommissionRequest {
 
+    public static final String NAME_PATTERN = "^[\\p{L}]+(?:[ '\\-][\\p{L}]+)*$";
+    public static final String PROVINCE_PATTERN =
+            "^(AB|BC|MB|NB|NL|NS|NT|NU|ON|PE|QC|SK|YT)$";
+
     @NotBlank
-    @Size(max = 50)
+    @Size(max = 100)
+    @Pattern(regexp = NAME_PATTERN, message = "First name can only include letters, spaces, hyphens, and apostrophes")
     private String firstName;
 
     @NotBlank
-    @Size(max = 50)
+    @Size(max = 100)
+    @Pattern(regexp = NAME_PATTERN, message = "Last name can only include letters, spaces, hyphens, and apostrophes")
     private String lastName;
 
     @Email
@@ -28,12 +35,32 @@ public class CommissionRequest {
     private String city;
 
     @NotBlank
-    @Size(max = 100)
+    @Size(min = 2, max = 2)
+    @Pattern(regexp = PROVINCE_PATTERN, message = "Province must be a valid Canadian code")
     private String province;
 
     @NotBlank
     @Size(max = 100)
     private String pieceType;
+
+    @NotBlank
+    @Size(max = 20)
+    @Pattern(regexp = "^(?i)(rectangle|circle)$", message = "Shape must be rectangle or circle")
+    private String shape;
+
+    @Size(max = 10)
+    private String width;
+
+    @Size(max = 10)
+    private String height;
+
+    @Size(max = 10)
+    private String diameter;
+
+    @NotBlank
+    @Size(max = 10)
+    @Pattern(regexp = "^(?i)(in|cm|ft)$", message = "Unit must be in, cm, or ft")
+    private String dimUnit;
 
     @Size(max = 100)
     private String dimensions;
@@ -52,7 +79,7 @@ public class CommissionRequest {
     private String budgetRange;
 
     @NotBlank
-    @Size(max = 2000)
+    @Size(min = 20, max = 2000)
     private String description;
 
     public String getFirstName() { return firstName; }
@@ -62,6 +89,11 @@ public class CommissionRequest {
     public String getCity() { return city; }
     public String getProvince() { return province; }
     public String getPieceType() { return pieceType; }
+    public String getShape() { return shape; }
+    public String getWidth() { return width; }
+    public String getHeight() { return height; }
+    public String getDiameter() { return diameter; }
+    public String getDimUnit() { return dimUnit; }
     public String getDimensions() { return dimensions; }
     public String getColorPreferences() { return colorPreferences; }
     public String getStylePreferences() { return stylePreferences; }
@@ -76,6 +108,11 @@ public class CommissionRequest {
     public void setCity(String city) { this.city = city; }
     public void setProvince(String province) { this.province = province; }
     public void setPieceType(String pieceType) { this.pieceType = pieceType; }
+    public void setShape(String shape) { this.shape = shape; }
+    public void setWidth(String width) { this.width = width; }
+    public void setHeight(String height) { this.height = height; }
+    public void setDiameter(String diameter) { this.diameter = diameter; }
+    public void setDimUnit(String dimUnit) { this.dimUnit = dimUnit; }
     public void setDimensions(String dimensions) { this.dimensions = dimensions; }
     public void setColorPreferences(String colorPreferences) { this.colorPreferences = colorPreferences; }
     public void setStylePreferences(String stylePreferences) { this.stylePreferences = stylePreferences; }

@@ -10,6 +10,15 @@ import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { createAdminUser, getAdminUsers, updateAdminUser } from '@/lib/api'
 import { clearJwtToken, getJwtToken } from '@/lib/auth'
+import { FieldLimits } from '@/lib/validation/fieldLimits'
+import { validatePersonName, normalizePersonName } from '@/lib/validation/name'
+import { validatePasswordLength } from '@/lib/validation/password'
+import { isValidEmail } from '@/lib/validation/email'
+import {
+  formatPhoneNumber,
+  isCompletePhoneNumber,
+} from '@/lib/formatPhoneNumber'
+import { PasswordInput } from '@/components/ui/PasswordInput'
 import type { Admin } from '@/types'
 
 const ROLE_OPTIONS = [
@@ -92,7 +101,30 @@ export default function AdminUsersPage() {
 
     setSubmitting(true)
     try {
-      await createAdminUser(token, { firstName, lastName, email, password, phone, role })
+      const firstErr = validatePersonName(firstName, 'First name')
+      if (firstErr) throw new Error(firstErr)
+      const lastErr = validatePersonName(lastName, 'Last name')
+      if (lastErr) throw new Error(lastErr)
+      if (!email.trim() || !isValidEmail(email)) {
+        throw new Error('Enter a valid email address.')
+      }
+      if (email.trim().length > FieldLimits.email) {
+        throw new Error(`Email must be ${FieldLimits.email} characters or fewer.`)
+      }
+      if (!isCompletePhoneNumber(phone)) {
+        throw new Error('Enter a 10-digit phone number.')
+      }
+      const pwdErr = validatePasswordLength(password)
+      if (pwdErr) throw new Error(pwdErr)
+
+      await createAdminUser(token, {
+        firstName: normalizePersonName(firstName),
+        lastName: normalizePersonName(lastName),
+        email: email.trim().toLowerCase(),
+        password,
+        phone: formatPhoneNumber(phone),
+        role,
+      })
       resetForm()
       setShowForm(false)
       await loadAdmins()
@@ -186,6 +218,7 @@ export default function AdminUsersPage() {
                   value={firstName}
                   required
                   autoComplete="given-name"
+                  maxLength={FieldLimits.name}
                   onChange={(e) => setFirstName(e.target.value)}
                 />
                 <Input
@@ -195,6 +228,7 @@ export default function AdminUsersPage() {
                   value={lastName}
                   required
                   autoComplete="family-name"
+                  maxLength={FieldLimits.name}
                   onChange={(e) => setLastName(e.target.value)}
                 />
               </div>
@@ -208,6 +242,8 @@ export default function AdminUsersPage() {
                   value={email}
                   required
                   autoComplete="email"
+                  inputMode="email"
+                  maxLength={FieldLimits.email}
                   onChange={(e) => setEmail(e.target.value)}
                 />
                 <Input
@@ -218,19 +254,21 @@ export default function AdminUsersPage() {
                   value={phone}
                   required
                   autoComplete="tel"
-                  onChange={(e) => setPhone(e.target.value)}
+                  inputMode="tel"
+                  maxLength={FieldLimits.phoneDisplay}
+                  onChange={(e) => setPhone(formatPhoneNumber(e.target.value))}
                 />
               </div>
 
               <div className="studio-form__grid studio-form__grid--2">
-                <Input
+                <PasswordInput
                   label="Password"
                   name="password"
                   id="admin-password"
-                  type="password"
                   value={password}
                   required
                   autoComplete="new-password"
+                  maxLength={FieldLimits.passwordMax}
                   onChange={(e) => setPassword(e.target.value)}
                 />
                 <Select

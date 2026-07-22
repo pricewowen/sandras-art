@@ -17,10 +17,10 @@ public class Artwork {
     @Column(nullable = false, length = 150)
     private String title;
 
-    @Column(columnDefinition = "TEXT")
+    @Column(length = 2000)
     private String description;
 
-    /** Display string (e.g. "24 x 36 in" or "Ø 48 in"); kept for browse/search. */
+    /** Display string (e.g. "24 × 36 in" or "Ø 48 in"); kept for browse/search. */
     @Column(length = 100)
     private String dimensions;
 
@@ -28,13 +28,13 @@ public class Artwork {
     @Column(nullable = false, length = 20)
     private String shape;
 
-    @Column(length = 40)
+    @Column(length = 10)
     private String width;
 
-    @Column(length = 40)
+    @Column(length = 10)
     private String height;
 
-    @Column(length = 40)
+    @Column(length = 10)
     private String diameter;
 
     /** in | cm | ft */

@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Size;
 public class ChangePasswordRequest {
 
     @NotBlank
+    @Size(max = 72)
     private String currentPassword;
 
     @NotBlank

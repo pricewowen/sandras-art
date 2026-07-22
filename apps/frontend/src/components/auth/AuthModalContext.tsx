@@ -12,7 +12,7 @@ import {
 } from 'react'
 import { usePathname } from 'next/navigation'
 
-export type AuthModalMode = 'sign-in' | 'sign-up'
+export type AuthModalMode = 'sign-in' | 'sign-up' | 'forgot-password'
 
 type AuthModalContextValue = {
   isOpen: boolean

@@ -2,6 +2,20 @@ import { FieldLimits } from '@/lib/validation/fieldLimits'
 import { isValidEmail } from '@/lib/validation/email'
 import { isCompletePhoneNumber } from '@/lib/formatPhoneNumber'
 import { todayDateInputValue } from '@/lib/formatCreatedDate'
+import { validatePersonName } from '@/lib/validation/name'
+import { validateProvinceCode } from '@/lib/validation/province'
+import { validateIsoDate } from '@/lib/validation/date'
+import {
+  dimUnitOptions,
+  shapeOptions,
+  validateDimPart,
+  isValidDimUnit,
+} from '@/lib/validation/dimensions'
+import {
+  IMAGE_ACCEPT,
+  imageSizeHint,
+  validateImageFiles,
+} from '@/lib/validation/imageUpload'
 
 export interface CommissionFormData {
   firstName: string
@@ -67,15 +81,7 @@ export const environmentOptions: { value: string; label: string }[] = [
   { value: 'unsure', label: 'Not sure yet' },
 ]
 
-export const shapeOptions: { value: string; label: string }[] = [
-  { value: 'rectangle', label: 'Rectangle' },
-  { value: 'circle', label: 'Round' },
-]
-
-export const dimUnitOptions: { value: string; label: string }[] = [
-  { value: 'in', label: 'in.' },
-  { value: 'cm', label: 'cm' },
-]
+export { shapeOptions, dimUnitOptions }
 
 export const mountingOptions: { value: string; label: string }[] = [
   { value: 'wall-mounted', label: 'Wall mounted' },
@@ -105,46 +111,22 @@ export const commissionFieldMaxLength = {
   lastName: FieldLimits.name,
   email: FieldLimits.email,
   phone: FieldLimits.phoneDisplay,
-  city: FieldLimits.cityInput,
+  city: FieldLimits.city,
   pieceTypeOther: FieldLimits.pieceTypeOther,
-  width: FieldLimits.dimNumber,
-  height: FieldLimits.dimNumber,
-  diameter: FieldLimits.dimNumber,
+  width: FieldLimits.dimPart,
+  height: FieldLimits.dimPart,
+  diameter: FieldLimits.dimPart,
   inspiration: FieldLimits.textLong,
   constraints: FieldLimits.textLong,
   description: FieldLimits.textLong,
   attachments: FieldLimits.attachments,
 } as const
 
-export const commissionAttachmentAccept = '.png,.jpg,.jpeg,image/png,image/jpeg'
+export const commissionAttachmentAccept = IMAGE_ACCEPT
+export const commissionImageSizeHint = imageSizeHint()
 
-const COMMISSION_ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024
-
-const ATTACHMENT_MIME_TYPES = new Set(['image/png', 'image/jpeg'])
-const ATTACHMENT_EXTENSION = /\.(png|jpe?g)$/i
-
-function isAllowedCommissionAttachment(file: File) {
-  const typeOk = !file.type || ATTACHMENT_MIME_TYPES.has(file.type)
-  const nameOk = ATTACHMENT_EXTENSION.test(file.name)
-  return typeOk && nameOk
-}
-
-export function validateCommissionAttachments(files: File[]): string | undefined {
-  // Client-side gate before multipart upload: count, PNG/JPEG only, 10 MB each.
-  if (files.length > commissionFieldMaxLength.attachments) {
-    return `You can upload up to ${commissionFieldMaxLength.attachments} images.`
-  }
-
-  for (const file of files) {
-    if (!isAllowedCommissionAttachment(file)) {
-      return 'Attachments must be PNG or JPEG images.'
-    }
-    if (file.size > COMMISSION_ATTACHMENT_MAX_BYTES) {
-      return 'Each image must be 10 MB or smaller.'
-    }
-  }
-
-  return undefined
+export async function validateCommissionAttachments(files: File[]): Promise<string | undefined> {
+  return validateImageFiles(files, 0)
 }
 
 export const commissionSteps: CommissionStep[] = [
@@ -181,13 +163,6 @@ export const commissionSteps: CommissionStep[] = [
   },
 ]
 
-
-
-function isPositiveNumber(value: string) {
-  const n = Number(value)
-  return Number.isFinite(n) && n > 0
-}
-
 function validateCommissionField(
   field: keyof CommissionFormData,
   value: string,
@@ -195,17 +170,9 @@ function validateCommissionField(
 ): string | undefined {
   switch (field) {
     case 'firstName':
-      if (!value.trim()) return 'First name is required.'
-      if (value.trim().length > FieldLimits.name) {
-        return `First name must be ${FieldLimits.name} characters or fewer.`
-      }
-      return undefined
+      return validatePersonName(value, 'First name')
     case 'lastName':
-      if (!value.trim()) return 'Last name is required.'
-      if (value.trim().length > FieldLimits.name) {
-        return `Last name must be ${FieldLimits.name} characters or fewer.`
-      }
-      return undefined
+      return validatePersonName(value, 'Last name')
     case 'email':
       if (!value.trim()) return 'Email is required.'
       if (value.trim().length > FieldLimits.email) {
@@ -221,13 +188,12 @@ function validateCommissionField(
       return undefined
     case 'city':
       if (!value.trim()) return 'City is required.'
-      if (value.trim().length > FieldLimits.cityInput) {
-        return `City must be ${FieldLimits.cityInput} characters or fewer.`
+      if (value.trim().length > FieldLimits.city) {
+        return `City must be ${FieldLimits.city} characters or fewer.`
       }
       return undefined
     case 'province':
-      if (!value.trim()) return 'Province is required.'
-      return undefined
+      return validateProvinceCode(value)
     case 'pieceType':
       if (!value.trim()) return 'Type of piece is required.'
       return undefined
@@ -246,19 +212,13 @@ function validateCommissionField(
       if (!value.trim()) return 'Shape is required.'
       return undefined
     case 'width':
-      if (data?.shape === 'rectangle' && !isPositiveNumber(value)) {
-        return 'Enter a width.'
-      }
-      return undefined
+      return validateDimPart(value, 'width', data?.shape === 'rectangle')
     case 'height':
-      if (data?.shape === 'rectangle' && !isPositiveNumber(value)) {
-        return 'Enter a height.'
-      }
-      return undefined
+      return validateDimPart(value, 'height', data?.shape === 'rectangle')
     case 'diameter':
-      if (data?.shape === 'circle' && !isPositiveNumber(value)) {
-        return 'Enter a diameter.'
-      }
+      return validateDimPart(value, 'diameter', data?.shape === 'circle')
+    case 'dimUnit':
+      if (!isValidDimUnit(value)) return 'Select a unit.'
       return undefined
     case 'mounting':
       if (!value.trim()) return 'Mounting preference is required.'
@@ -268,7 +228,8 @@ function validateCommissionField(
       return undefined
     case 'timelineDate':
       if (data?.timeline === 'specific-date') {
-        if (!value.trim()) return 'Choose a needed-by date.'
+        const dateErr = validateIsoDate(value, 'Needed-by date')
+        if (dateErr) return dateErr
         if (value < todayDateInputValue()) return 'Choose a future date.'
       }
       return undefined
@@ -280,7 +241,9 @@ function validateCommissionField(
       return undefined
     case 'description':
       if (!value.trim()) return 'Project description is required.'
-      if (value.trim().length < 20) return 'Please provide at least 20 characters.'
+      if (value.trim().length < FieldLimits.descriptionMin) {
+        return `Please provide at least ${FieldLimits.descriptionMin} characters.`
+      }
       if (value.trim().length > FieldLimits.textLong) {
         return `Description must be ${FieldLimits.textLong} characters or fewer.`
       }
@@ -294,7 +257,6 @@ export function validateCommissionStep(
   stepIndex: number,
   data: CommissionFormData,
 ): CommissionFormErrors {
-  // Only the active wizard step's fields are checked so Continue can advance early.
   const errors: CommissionFormErrors = {}
   const step = commissionSteps[stepIndex]
   if (!step) return errors
@@ -308,7 +270,6 @@ export function validateCommissionStep(
 }
 
 export function validateCommissionForm(data: CommissionFormData): CommissionFormErrors {
-  // Final submit walks every step so a skipped conditional field cannot slip through.
   const errors: CommissionFormErrors = {}
 
   for (const step of commissionSteps) {

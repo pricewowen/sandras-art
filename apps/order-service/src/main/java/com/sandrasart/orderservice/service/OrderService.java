@@ -33,6 +33,7 @@ public class OrderService {
         order.setEmail(req.getEmail());
         order.setPhone(req.getPhone());
         order.setCity(req.getCity());
+        order.setPostalCode(normalizePostalCode(req.getPostalCode()));
         order.setShippingAddress(req.getShippingAddress());
         order.setArtworkId(req.getArtworkId());
         order.setArtworkTitle(req.getArtworkTitle());
@@ -67,5 +68,16 @@ public class OrderService {
         order.setStatus(status);
         order.setDateUpdated(LocalDateTime.now());
         return shopOrderRepository.save(order);
+    }
+
+    /** Normalize Canadian postal to `A1A 1A1`, or null if blank/invalid. */
+    static String normalizePostalCode(String value) {
+        if (value == null || value.isBlank()) return null;
+        String compact = value.replaceAll("\\s+", "").toUpperCase();
+        if (!compact.matches("^[A-Z]\\d[A-Z]\\d[A-Z]\\d$")) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Enter a Canadian postal code (e.g. T2P 1J9)");
+        }
+        return compact.substring(0, 3) + " " + compact.substring(3);
     }
 }

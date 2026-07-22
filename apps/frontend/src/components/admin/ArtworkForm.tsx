@@ -411,6 +411,7 @@ export default function ArtworkForm({
                 inputMode="decimal"
                 value={form.price}
                 required
+                maxLength={artworkFieldMaxLength.price}
                 error={errors.price}
                 onChange={(e: ChangeEvent<HTMLInputElement>) =>
                   setField('price', e.target.value)

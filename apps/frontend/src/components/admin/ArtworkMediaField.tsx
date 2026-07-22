@@ -10,6 +10,7 @@ import {
 import {
   commissionAttachmentAccept,
   commissionFieldMaxLength,
+  commissionImageSizeHint,
 } from '@/lib/validation/commission'
 import {
   type ChangeEvent,
@@ -156,7 +157,7 @@ export default function ArtworkMediaField({
   const lede = isReferences
     ? 'Optional. Spaces, mood images, or materials that help show the vision.'
     : 'Your first image is the catalog cover. Drag to reorder. Images are watermarked when you save.'
-  const dropMeta = isReferences ? 'PNG or JPEG · up to 10 MB each' : artworkImageSizeHint
+  const dropMeta = isReferences ? commissionImageSizeHint : artworkImageSizeHint
   const gridLabel = isReferences ? 'Selected reference photos' : 'Artwork images'
   const accept = isReferences ? commissionAttachmentAccept : artworkImageAccept
 
