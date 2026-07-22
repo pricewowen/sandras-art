@@ -30,14 +30,14 @@ If a date slips, tell Owen early so we can plan around the demo and submission.
 
 ### Written content
 
-| Item | Who | Deadline | Status |
-|------|-----|----------|--------|
-| Artist bio (About) | Sandra | Jul 21 (draft) / Jul 28 (final) | Waiting on you |
-| Artist statement (About) | Sandra | Jul 21 (draft) / Jul 28 (final) | Waiting on you |
+| Item | Who | Deadline | Status                     |
+|------|-----|----------|----------------------------|
+| Artist bio (About) | Sandra | Jul 21 (draft) / Jul 28 (final) | Waiting on you             |
+| Artist statement (About) | Sandra | Jul 21 (draft) / Jul 28 (final) | Waiting on you             |
 | Home page headline / short intro (if you want changes) | Sandra / Erin | Jul 28 | Optional — placeholders OK |
-| Contact page email / phone / Instagram handle | Sandra / Erin | Jul 21 | Partial — confirm final |
-| Piece titles + short descriptions (shop & portfolio) | Sandra | With each photo batch | Waiting on you |
-| Site copy spreadsheet (Owen will send) | Sandra / Erin | Fill within ~1 week of receiving it | Not sent yet |
+| Contact page email / phone / Instagram handle | Sandra / Erin | Jul 21 | proceeding without client  |
+| Piece titles + short descriptions (shop & portfolio) | Sandra | With each photo batch | Waiting on you             |
+| Site copy spreadsheet (Owen will send) | Sandra / Erin | Fill within ~1 week of receiving it | Not sent yet               |
 
 Owen will send a **spreadsheet** listing each site text block so you can type what you want each section to say. Aim to return it within about a week of receiving it, and no later than **Jul 23** if you want changes live for the Jul 24 demo.
 

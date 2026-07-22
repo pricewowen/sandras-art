@@ -7,6 +7,14 @@ const nextConfig = {
         hostname: 'sandraartdevstorage.blob.core.windows.net',
         pathname: '/artworks/**',
       },
+      {
+        protocol: 'https',
+        hostname: '**.cdninstagram.com',
+      },
+      {
+        protocol: 'https',
+        hostname: '**.fbcdn.net',
+      },
     ],
   },
   async redirects() {

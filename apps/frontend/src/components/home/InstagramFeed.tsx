@@ -3,7 +3,8 @@ import InstagramCarousel from '@/components/home/InstagramCarousel'
 import InstagramVideo from '@/components/home/InstagramVideo'
 import InstagramIcon from '@/components/ui/InstagramIcon'
 import { contactInfo } from '@/lib/data/contact'
-import { instagramPosts } from '@/lib/data/instagramPosts'
+import { instagramPosts as fallbackPosts } from '@/lib/data/instagramPosts'
+import { fetchLiveInstagramPosts } from '@/lib/data/fetchLiveInstagramPosts'
 import type { HomeBand } from '@/components/home/homeBand'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import ScrollReveal from '@/components/ui/ScrollReveal'
@@ -32,7 +33,10 @@ function InstagramPostMedia({ post }: { post: (typeof instagramPosts)[number] })
   )
 }
 
-export default function InstagramFeed({ band }: { band: HomeBand }) {
+export default async function InstagramFeed({ band }: { band: HomeBand }) {
+  const livePosts = await fetchLiveInstagramPosts()
+  const instagramPosts = livePosts ?? fallbackPosts
+
   // Empty array = hide section. Curated posts are an intentional exception (see instagramPosts.ts).
   if (instagramPosts.length === 0) {
     return null
