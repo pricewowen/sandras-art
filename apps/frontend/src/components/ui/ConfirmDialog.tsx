@@ -1,6 +1,7 @@
 'use client'
 
 import { Button } from '@/components/ui/Button'
+import { acquireBodyScrollLock } from '@/lib/bodyScrollLock'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 
 type ConfirmDialogProps = {
@@ -47,12 +48,11 @@ export default function ConfirmDialog({
     }
 
     document.addEventListener('keydown', onKeyDown)
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    const releaseScrollLock = acquireBodyScrollLock()
 
     return () => {
       document.removeEventListener('keydown', onKeyDown)
-      document.body.style.overflow = previousOverflow
+      releaseScrollLock()
     }
   }, [open, onCancel, busy])
 

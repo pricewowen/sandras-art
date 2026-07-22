@@ -36,11 +36,9 @@ export default function ArtworkDeleteZone({
           Delete {noun}
         </h3>
         <p className="studio-danger-zone__lede">
-          Permanently remove {displayTitle} from the public {isShop ? 'shop' : 'portfolio'}{' '}
-          catalog. Photos for this {noun} will be deleted from storage
-          {isShop
-            ? '. Customer orders keep their purchased title and price.'
-            : ', and this cannot be undone here.'}
+          Remove {displayTitle} from the {isShop ? 'shop' : 'portfolio'}.
+          Photos are deleted
+          {isShop ? '. Existing orders keep their title and price.' : '. This cannot be undone.'}
         </p>
       </div>
 

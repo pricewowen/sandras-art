@@ -6,8 +6,10 @@ import CatalogBrowseShell from '@/components/browse/CatalogBrowseShell'
 import CatalogPagination from '@/components/browse/CatalogPagination'
 import { useCatalogBrowse } from '@/hooks/useCatalogBrowse'
 import { filtersHaveActive } from '@/lib/browse/browseQuery'
+import { filterArtworks } from '@/lib/browse/matchArtwork'
 import type { ArtworkListing } from '@/types'
 import Link from 'next/link'
+import { useCallback } from 'react'
 
 type AdminCatalogGalleryProps = {
   listing: ArtworkListing
@@ -22,6 +24,7 @@ export default function AdminCatalogGallery({ listing }: AdminCatalogGalleryProp
   // Shared browse hook loads URL filters and paged artworks for this listing.
   const {
     filters,
+    catalog,
     loading,
     error,
     retry,
@@ -30,6 +33,7 @@ export default function AdminCatalogGallery({ listing }: AdminCatalogGalleryProp
     goToPage,
     filtered,
     dateBounds,
+    priceBounds,
     totalPages,
     page,
     pageStart,
@@ -40,9 +44,13 @@ export default function AdminCatalogGallery({ listing }: AdminCatalogGalleryProp
     mode: listing,
     errorMessage: `Your ${nounPlural} did not load. Try again.`,
     applyListedSort: true,
-    // Do not force-refresh on every mount — that wiped the shared search catalog
-    // and left header search with only static About/Contact pages after login.
+    // Catalog refreshes via artwork-catalog-changed after create/update/delete.
   })
+
+  const previewCount = useCallback(
+    (draft: typeof filters) => filterArtworks(catalog, draft, listing).length,
+    [catalog, listing],
+  )
 
   return (
     <CatalogBrowseShell
@@ -84,13 +92,29 @@ export default function AdminCatalogGallery({ listing }: AdminCatalogGalleryProp
         <BrowseFiltersSidebar
           mode={listing}
           filters={filters}
+          catalog={catalog}
           resultCount={filtered.length}
+          previewCount={previewCount}
           dateBounds={dateBounds}
+          priceBounds={priceBounds}
           onChange={commitFilters}
           onClear={clearFilters}
         />
       }
     >
+      <div className="browse-results__toolbar">
+        <p className="admin-catalog__range" aria-live="polite">
+          {filtered.length === 0
+            ? `0 ${nounPlural}`
+            : `Showing ${pageStart + 1} to ${Math.min(pageStart + pageSize, filtered.length)} of ${filtered.length}`}
+        </p>
+        {filtersHaveActive(filters, listing) ? (
+          <button type="button" className="browse-results__clear" onClick={clearFilters}>
+            Clear all
+          </button>
+        ) : null}
+      </div>
+
       {filtered.length === 0 ? (
         <div className="admin-dash-empty">
           <p className="admin-dash-empty__text">No {nounPlural} match these filters.</p>
@@ -106,10 +130,6 @@ export default function AdminCatalogGallery({ listing }: AdminCatalogGalleryProp
         </div>
       ) : (
         <>
-          <p className="admin-catalog__range">
-            Showing {pageStart + 1} to {Math.min(pageStart + pageSize, filtered.length)} of{' '}
-            {filtered.length}
-          </p>
 
           <ul className="admin-desk-list">
             {visibleArtworks.map((artwork) => (

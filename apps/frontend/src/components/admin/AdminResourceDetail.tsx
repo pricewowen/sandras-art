@@ -45,13 +45,12 @@ export default function AdminResourceDetail({
       </header>
 
       {error ? (
-        <div
-          className="studio-form-error-banner admin-resource__error"
-          role="alert"
-          aria-live="polite"
-        >
-          <p>{error}</p>
-        </div>
+        <p className="form-field-error admin-resource__error" role="alert" aria-live="polite">
+          <span className="form-field-error__icon" aria-hidden>
+            !
+          </span>
+          <span>{error}</span>
+        </p>
       ) : null}
 
       <div className="admin-resource__grid">
@@ -82,7 +81,9 @@ export function AdminResourceCard({
         ) : null}
       </header>
       <div className="admin-resource__card-body">{children}</div>
-      {footer ? <div className="admin-resource__card-footer">{footer}</div> : null}
+      {footer ? (
+        <div className="studio-form-card__footer admin-resource__card-footer">{footer}</div>
+      ) : null}
     </section>
   )
 }

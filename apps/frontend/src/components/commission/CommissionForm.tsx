@@ -6,7 +6,8 @@ import FormStepReveal from '@/components/ui/FormStepReveal'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
-import { submitCommission, uploadCommissionImages } from '@/lib/api'
+import { getAuthMe, submitCommission, uploadCommissionImages } from '@/lib/api'
+import { getJwtToken, isAdminRole } from '@/lib/auth'
 import { formatPhoneNumber } from '@/lib/formatPhoneNumber'
 import { todayDateInputValue } from '@/lib/formatCreatedDate'
 import { mapCommissionFormToApi } from '@/lib/mappers/commission'
@@ -29,7 +30,7 @@ import {
   validateCommissionForm,
   validateCommissionStep,
 } from '@/lib/validation/commission'
-import { FormEvent, type ChangeEvent, type KeyboardEvent, useId, useState } from 'react'
+import { FormEvent, type ChangeEvent, type KeyboardEvent, useEffect, useId, useState } from 'react'
 
 const initialForm: CommissionFormData = {
   firstName: '',
@@ -436,33 +437,35 @@ function CommissionFormActions({
     ? loading
       ? 'Submitting…'
       : 'Submit request'
-    : 'Continue →'
+    : 'Continue'
 
   return (
-    <div className="studio-form__actions">
-      {showBack ? (
+    <div className="studio-form-card__footer">
+      <div className="studio-form__actions">
+        {showBack ? (
+          <Button
+            type="button"
+            variant="secondary"
+            className="studio-form__back"
+            onClick={onBack}
+            disabled={loading}
+          >
+            Back
+          </Button>
+        ) : (
+          <span className="studio-form__actions-spacer" aria-hidden />
+        )}
+
+        {/* Keep type="button" so Continue→Submit re-render cannot submit mid-click. */}
         <Button
           type="button"
-          variant="secondary"
-          className="studio-form__back"
-          onClick={onBack}
+          className={isLastStep ? 'studio-form__submit' : 'studio-form__continue'}
+          onClick={isLastStep ? onSubmit : onContinue}
           disabled={loading}
         >
-          ← Back
+          {primaryLabel}
         </Button>
-      ) : (
-        <span className="studio-form__actions-spacer" aria-hidden />
-      )}
-
-      {/* Keep type="button" so Continue→Submit re-render cannot submit mid-click. */}
-      <Button
-        type="button"
-        className={isLastStep ? 'studio-form__submit' : 'studio-form__continue'}
-        onClick={isLastStep ? onSubmit : onContinue}
-        disabled={loading}
-      >
-        {primaryLabel}
-      </Button>
+      </div>
     </div>
   )
 }
@@ -479,6 +482,38 @@ export default function CommissionForm() {
   const [submitError, setSubmitError] = useState<string | null>(null)
   const attachmentsInputId = useId()
   const stepTitleId = 'commission-step-title'
+
+  // Prefill contact fields from the signed-in customer profile when present.
+  useEffect(() => {
+    const token = getJwtToken()
+    if (!token) return
+
+    let cancelled = false
+    void (async () => {
+      try {
+        const res = await getAuthMe(token)
+        if (cancelled || isAdminRole(res.data.role)) return
+        const profile = res.data
+        setForm((previous) => ({
+          ...previous,
+          firstName: previous.firstName || profile.firstName?.trim() || '',
+          lastName: previous.lastName || profile.lastName?.trim() || '',
+          email: previous.email || profile.email?.trim() || '',
+          phone:
+            previous.phone ||
+            (profile.phone ? formatPhoneNumber(profile.phone) : ''),
+          city: previous.city || profile.city?.trim() || '',
+          province: previous.province || profile.province?.trim().toUpperCase() || '',
+        }))
+      } catch {
+        // Guest / unauthenticated visitors keep the blank form.
+      }
+    })()
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const activeStep = commissionSteps[currentStep]
   const isLastStep = currentStep === commissionSteps.length - 1
@@ -548,11 +583,10 @@ export default function CommissionForm() {
     return activeStep.fields.find((field) => Boolean(stepErrors[field]))
   }
 
-  function validateCurrentStep(): boolean {
-    // Gate Continue on the active step's fields (plus attachments on the brief step).
+  async function validateCurrentStep(): Promise<boolean> {
     const stepErrors = validateCommissionStep(currentStep, form)
     const briefAttachmentError =
-      activeStep.id === 'brief' ? validateCommissionAttachments(attachments) : undefined
+      activeStep.id === 'brief' ? await validateCommissionAttachments(attachments) : undefined
 
     if (briefAttachmentError) {
       setAttachmentError(briefAttachmentError)
@@ -590,8 +624,8 @@ export default function CommissionForm() {
     focusStepTitle()
   }
 
-  function handleContinue() {
-    if (!validateCurrentStep()) return
+  async function handleContinue() {
+    if (!(await validateCurrentStep())) return
     setErrors({})
     setAttachmentError(undefined)
     setCurrentStep((step) => Math.min(commissionSteps.length - 1, step + 1))
@@ -609,25 +643,24 @@ export default function CommissionForm() {
     if (isLastStep) {
       void handleFinalSubmit()
     } else {
-      handleContinue()
+      void handleContinue()
     }
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!isLastStep) {
-      handleContinue()
+      void handleContinue()
       return
     }
     void handleFinalSubmit()
   }
 
   async function handleFinalSubmit() {
-    if (!validateCurrentStep()) return
+    if (!(await validateCurrentStep())) return
 
-    // Full-form validate then map UI state → API body → create commission → upload images.
     const validationErrors = validateCommissionForm(form)
-    const attachmentsValidationError = validateCommissionAttachments(attachments)
+    const attachmentsValidationError = await validateCommissionAttachments(attachments)
     if (attachmentsValidationError) {
       setAttachmentError(attachmentsValidationError)
     }
@@ -652,12 +685,27 @@ export default function CommissionForm() {
 
     try {
       const response = await submitCommission(mapCommissionFormToApi(form, attachments))
+      let photosFailed = false
       if (attachments.length > 0 && response.data?.id != null) {
-        await uploadCommissionImages(response.data.id, attachments)
+        try {
+          const uploadToken = response.data.uploadToken
+          if (!uploadToken) {
+            throw new Error('Missing upload token')
+          }
+          await uploadCommissionImages(response.data.id, attachments, uploadToken)
+        } catch {
+          // Request already saved — do not re-submit the form body on retry.
+          photosFailed = true
+        }
       }
       setSuccess(true)
+      if (photosFailed) {
+        setSubmitError(
+          'Your request was received. Photo upload failed. Email reference photos separately if needed.',
+        )
+      }
     } catch {
-      setSubmitError("We couldn't send your request. Try again in a moment.")
+      setSubmitError('Your request did not send. Try again in a moment.')
     } finally {
       setLoading(false)
     }
@@ -672,7 +720,9 @@ export default function CommissionForm() {
         <h2 className="commission-success__title font-display">Request received</h2>
         <p className="commission-success__copy">
           Thank you for your brief. I will review your details and reply within a few business days.
+          If you are signed in, track it under Requests.
         </p>
+        {submitError ? <p className="commission-success__copy">{submitError}</p> : null}
       </div>
     )
   }
@@ -734,9 +784,12 @@ export default function CommissionForm() {
         </header>
 
         {submitError ? (
-          <div className="studio-form-error-banner" role="alert">
-            <p>{submitError}</p>
-          </div>
+          <p className="form-field-error" role="alert">
+            <span className="form-field-error__icon" aria-hidden>
+              !
+            </span>
+            <span>{submitError}</span>
+          </p>
         ) : null}
 
         <fieldset className="studio-form__fields" disabled={loading}>

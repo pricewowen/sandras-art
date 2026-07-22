@@ -48,8 +48,7 @@ function artworkToResult(artwork: Artwork): SearchResult {
       artwork.medium,
       artwork.dimensions,
       artwork.description,
-      isShop ? 'shop artworks artwork' : 'portfolio artworks artwork',
-      sold ? 'sold sold-out' : '',
+      sold ? 'sold' : '',
     ]
       .join(' ')
       .toLowerCase(),

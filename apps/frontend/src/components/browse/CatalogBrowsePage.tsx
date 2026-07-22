@@ -21,7 +21,7 @@ export default function CatalogBrowsePage({
   const { className: bandClass } = homeSectionAttrs('light')
 
   return (
-    <section className={`${bandClass} browse-page`}>
+    <section className={bandClass}>
       <div className="container-page">
         <ScrollReveal variant="fade-up">
           <header className="page-intro">
@@ -31,7 +31,6 @@ export default function CatalogBrowsePage({
           </header>
         </ScrollReveal>
 
-        {/* Suspense wraps useSearchParams so the gallery can read URL filters on the client. */}
         <Suspense fallback={<BrowseGalleryFallback />}>
           <BrowseGallery mode={mode} />
         </Suspense>

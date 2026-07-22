@@ -3,7 +3,7 @@
 
 ## Overview
 
-This document outlines the Azure CDN strategy and image optimization approach for serving Sandra's artwork images efficiently. Currently images are served directly from Azure Blob Storage. This plan describes how CDN will improve performance and reduce costs in production.
+This document outlines the Azure CDN strategy and image optimization approach for serving Sandra Armstrongwork images efficiently. Currently images are served directly from Azure Blob Storage. This plan describes how CDN will improve performance and reduce costs in production.
 
 ---
 
@@ -66,7 +66,7 @@ Cache miss → fetch from Blob Storage → cache → serve
 - Global load balancing
 - Best for: Enterprise level
 
-**Recommendation for Sandra's Art:** Start with **Option 1** (Azure CDN Standard from Microsoft) — affordable, simple to set up, sufficient for Sandra's traffic.
+**Recommendation for Sandra Armstrong:** Start with **Option 1** (Azure CDN Standard from Microsoft) — affordable, simple to set up, sufficient for Sandra's traffic.
 
 ---
 

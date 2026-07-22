@@ -10,6 +10,7 @@ import {
 import {
   commissionAttachmentAccept,
   commissionFieldMaxLength,
+  commissionImageSizeHint,
 } from '@/lib/validation/commission'
 import {
   type ChangeEvent,
@@ -154,9 +155,9 @@ export default function ArtworkMediaField({
   const describedBy = [hintId, error ? errorId : null].filter(Boolean).join(' ') || undefined
   const label = isReferences ? 'Reference photos' : 'Images'
   const lede = isReferences
-    ? 'Optional. Spaces, mood images, or materials that help show the vision.'
-    : 'Your first image is the catalog cover. Drag to reorder. Images are watermarked when you save.'
-  const dropMeta = isReferences ? 'PNG or JPEG · up to 10 MB each' : artworkImageSizeHint
+    ? 'Optional photos that show the vision.'
+    : 'First image is the cover. Drag to reorder. New uploads are watermarked when saved.'
+  const dropMeta = isReferences ? commissionImageSizeHint : artworkImageSizeHint
   const gridLabel = isReferences ? 'Selected reference photos' : 'Artwork images'
   const accept = isReferences ? commissionAttachmentAccept : artworkImageAccept
 
@@ -253,12 +254,12 @@ export default function ArtworkMediaField({
     if (!pendingSlot) return null
     if (isReferences) {
       return pendingSlot.kind === 'existing'
-        ? 'Are you sure you want to remove this reference photo? It will be permanently deleted when you submit.'
-        : 'Are you sure you want to remove this photo? It has not been uploaded yet.'
+        ? 'This reference photo will be deleted when you submit.'
+        : 'This photo has not been uploaded yet.'
     }
     return pendingSlot.kind === 'existing'
-      ? 'Are you sure you want to delete this image? It will be permanently removed from storage when you save.'
-      : 'Are you sure you want to remove this image? It has not been saved yet.'
+      ? 'This image is removed from storage when saved.'
+      : 'This image is not saved yet.'
   })()
   const confirmLabel = isReferences ? 'Remove' : 'Delete'
 
@@ -315,7 +316,7 @@ export default function ArtworkMediaField({
         onDrop={onDropZoneDrop}
       >
         <span className="artwork-media__dropzone-title">
-          {canAdd ? 'Drop images here, or browse' : 'Image limit reached'}
+          {canAdd ? 'Drop images here or browse' : 'Image limit reached'}
         </span>
         <span className="artwork-media__dropzone-meta">
           {dropMeta}

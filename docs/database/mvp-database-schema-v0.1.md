@@ -1,11 +1,11 @@
-# MVP Database Schema (v0.1) — Sandra's Art
+# MVP Database Schema (v0.1) — Sandra Armstrong
 
-**Project:** Sandra's Art  
+**Project:** Sandra Armstrong  
 **Author:** Jasmeen Garcha  
 **Version:** 0.3  
 **Last updated:** 2026-07-20
 
-Sandra's Art is an online platform where customers browse artwork and request custom commissions. The administrator manages artworks and commission requests.
+Sandra Armstrong is an online platform where customers browse artwork and request custom commissions. The administrator manages artworks and commission requests.
 
 **ERD:** [entity-relationship-diagram.svg](entity-relationship-diagram.svg) — physical **database-per-service** view (matches Flyway).
 
@@ -46,7 +46,8 @@ Spring Boot Hibernate maps entity `camelCase` ↔ database `snake_case` automati
 | DB column | Java / JSON field |
 |-----------|-------------------|
 | `id` | `id` or `artworkId` / `commissionId` in API responses *(see API contract)* |
-| `admin_username` | `adminUsername` |
+| `first_name` | `firstName` |
+| `last_name` | `lastName` |
 | `date_created` | `dateCreated` |
 | `date_updated` | `dateUpdated` |
 | `artwork_id` | `artworkId` |
@@ -62,8 +63,9 @@ Spring Boot Hibernate maps entity `camelCase` ↔ database `snake_case` automati
 | Column | Type | Constraints |
 |--------|------|-------------|
 | `id` | BIGSERIAL | PK, NOT NULL |
-| `admin_username` | VARCHAR(100) | NOT NULL, UNIQUE |
-| `admin_email` | VARCHAR(254) | NOT NULL, UNIQUE |
+| `first_name` | VARCHAR(100) | NOT NULL |
+| `last_name` | VARCHAR(100) | NOT NULL |
+| `admin_email` | VARCHAR(254) | NOT NULL, UNIQUE — login identifier |
 | `admin_password_hash` | VARCHAR(255) | NOT NULL |
 | `admin_phone` | VARCHAR(20) | NOT NULL |
 | `role` | VARCHAR(20) | `ADMIN` or `SUPER_ADMIN` — default `ADMIN` |
@@ -72,6 +74,7 @@ Spring Boot Hibernate maps entity `camelCase` ↔ database `snake_case` automati
 | `updated_at` | TIMESTAMP | Default now() |
 
 Default seed admin password: `SandrasArt1!` (email `admin@sandrasart.ca`).
+Default seed super admin password: `Admin123!` (email `dev@sandrasart.ca`).
 
 ---
 

@@ -10,6 +10,20 @@ import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { createAdminUser, getAdminUsers, updateAdminUser } from '@/lib/api'
 import { clearJwtToken, getJwtToken } from '@/lib/auth'
+import PasswordRequirements from '@/components/auth/PasswordRequirements'
+import { PasswordInput } from '@/components/ui/PasswordInput'
+import { FieldLimits } from '@/lib/validation/fieldLimits'
+import { validatePersonName, normalizePersonName } from '@/lib/validation/name'
+import {
+  isValidNewPassword,
+  passwordMeetsRequirements,
+  validateNewPassword,
+} from '@/lib/validation/password'
+import { isValidEmail } from '@/lib/validation/email'
+import {
+  formatPhoneNumber,
+  isCompletePhoneNumber,
+} from '@/lib/formatPhoneNumber'
 import type { Admin } from '@/types'
 
 const ROLE_OPTIONS = [
@@ -41,9 +55,11 @@ export default function AdminUsersPage() {
   const [showForm, setShowForm] = useState(false)
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const [username, setUsername] = useState('')
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [passwordChecked, setPasswordChecked] = useState(false)
   const [phone, setPhone] = useState('')
   const [role, setRole] = useState<'ADMIN' | 'SUPER_ADMIN'>('ADMIN')
 
@@ -74,9 +90,11 @@ export default function AdminUsersPage() {
   }, [loadAdmins])
 
   function resetForm() {
-    setUsername('')
+    setFirstName('')
+    setLastName('')
     setEmail('')
     setPassword('')
+    setPasswordChecked(false)
     setPhone('')
     setRole('ADMIN')
     setFormError('')
@@ -90,7 +108,34 @@ export default function AdminUsersPage() {
 
     setSubmitting(true)
     try {
-      await createAdminUser(token, { username, email, password, phone, role })
+      const firstErr = validatePersonName(firstName, 'First name')
+      if (firstErr) throw new Error(firstErr)
+      const lastErr = validatePersonName(lastName, 'Last name')
+      if (lastErr) throw new Error(lastErr)
+      if (!email.trim() || !isValidEmail(email)) {
+        throw new Error('Enter a valid email address.')
+      }
+      if (email.trim().length > FieldLimits.email) {
+        throw new Error(`Email must be ${FieldLimits.email} characters or fewer.`)
+      }
+      if (!isCompletePhoneNumber(phone)) {
+        throw new Error('Enter a 10-digit phone number.')
+      }
+      const pwdErr = validateNewPassword(password)
+      if (pwdErr) throw new Error(pwdErr)
+      setPasswordChecked(true)
+      if (!isValidNewPassword(password)) {
+        return
+      }
+
+      await createAdminUser(token, {
+        firstName: normalizePersonName(firstName),
+        lastName: normalizePersonName(lastName),
+        email: email.trim().toLowerCase(),
+        password,
+        phone: formatPhoneNumber(phone),
+        role,
+      })
       resetForm()
       setShowForm(false)
       await loadAdmins()
@@ -135,20 +180,23 @@ export default function AdminUsersPage() {
           </Button>
         </div>
         <p className="page-intro__lede">
-          Manage admin and super admin accounts. Super admin only.
+          Create and manage desk accounts. Super admin access only.
         </p>
       </header>
 
       {error ? (
-        <div className="studio-form-error-banner" role="alert" aria-live="polite">
-          <p>{error}</p>
-        </div>
+        <p className="form-field-error" role="alert" aria-live="polite">
+          <span className="form-field-error__icon" aria-hidden>
+            !
+          </span>
+          <span>{error}</span>
+        </p>
       ) : null}
 
       {showForm ? (
         <AdminResourceCard
           title="Create admin"
-          description="Add a new admin or super admin account. They can sign in right away with this password."
+          description="New admins can sign in with this password."
           footer={
             <>
               <Button
@@ -170,22 +218,39 @@ export default function AdminUsersPage() {
         >
           <form id="admin-users-create" className="studio-form" onSubmit={handleCreate} noValidate>
             {formError ? (
-              <div className="studio-form-error-banner" role="alert" aria-live="polite">
-                <p>{formError}</p>
-              </div>
+              <p className="form-field-error" role="alert" aria-live="polite">
+                <span className="form-field-error__icon" aria-hidden>
+                  !
+                </span>
+                <span>{formError}</span>
+              </p>
             ) : null}
 
             <fieldset className="studio-form__fields" disabled={submitting}>
               <div className="studio-form__grid studio-form__grid--2">
                 <Input
-                  label="Username"
-                  name="username"
-                  id="admin-username"
-                  value={username}
+                  label="First name"
+                  name="firstName"
+                  id="admin-first-name"
+                  value={firstName}
                   required
-                  autoComplete="username"
-                  onChange={(e) => setUsername(e.target.value)}
+                  autoComplete="given-name"
+                  maxLength={FieldLimits.name}
+                  onChange={(e) => setFirstName(e.target.value)}
                 />
+                <Input
+                  label="Last name"
+                  name="lastName"
+                  id="admin-last-name"
+                  value={lastName}
+                  required
+                  autoComplete="family-name"
+                  maxLength={FieldLimits.name}
+                  onChange={(e) => setLastName(e.target.value)}
+                />
+              </div>
+
+              <div className="studio-form__grid studio-form__grid--2">
                 <Input
                   label="Email"
                   name="email"
@@ -194,20 +259,9 @@ export default function AdminUsersPage() {
                   value={email}
                   required
                   autoComplete="email"
+                  inputMode="email"
+                  maxLength={FieldLimits.email}
                   onChange={(e) => setEmail(e.target.value)}
-                />
-              </div>
-
-              <div className="studio-form__grid studio-form__grid--2">
-                <Input
-                  label="Password"
-                  name="password"
-                  id="admin-password"
-                  type="password"
-                  value={password}
-                  required
-                  autoComplete="new-password"
-                  onChange={(e) => setPassword(e.target.value)}
                 />
                 <Input
                   label="Phone"
@@ -217,21 +271,44 @@ export default function AdminUsersPage() {
                   value={phone}
                   required
                   autoComplete="tel"
-                  onChange={(e) => setPhone(e.target.value)}
+                  inputMode="tel"
+                  maxLength={FieldLimits.phoneDisplay}
+                  onChange={(e) => setPhone(formatPhoneNumber(e.target.value))}
                 />
               </div>
 
-              <Select
-                label="Role"
-                name="role"
-                id="admin-role"
-                value={role}
-                required
-                options={ROLE_OPTIONS}
-                onChange={(e) =>
-                  setRole(e.target.value as 'ADMIN' | 'SUPER_ADMIN')
-                }
-              />
+              <div className="studio-form__grid studio-form__grid--2">
+                <PasswordInput
+                  label="Password"
+                  name="password"
+                  id="admin-password"
+                  value={password}
+                  required
+                  autoComplete="new-password"
+                  maxLength={FieldLimits.passwordMax}
+                  invalid={passwordChecked && !passwordMeetsRequirements(password)}
+                  onChange={(e) => {
+                    setPassword(e.target.value)
+                    setPasswordChecked(false)
+                  }}
+                >
+                  <PasswordRequirements
+                    password={password}
+                    showFailures={passwordChecked && !passwordMeetsRequirements(password)}
+                  />
+                </PasswordInput>
+                <Select
+                  label="Role"
+                  name="role"
+                  id="admin-role"
+                  value={role}
+                  required
+                  options={ROLE_OPTIONS}
+                  onChange={(e) =>
+                    setRole(e.target.value as 'ADMIN' | 'SUPER_ADMIN')
+                  }
+                />
+              </div>
             </fieldset>
           </form>
         </AdminResourceCard>
@@ -248,7 +325,7 @@ export default function AdminUsersPage() {
               <div className="admin-desk-row__meta">
                 <div className="admin-desk-row__primary">
                   <p className="admin-desk-row__title font-display">
-                    {admin.username}
+                    {[admin.firstName, admin.lastName].filter(Boolean).join(' ') || admin.email}
                   </p>
                   <p className="admin-desk-row__detail">
                     {[admin.email, admin.phone].filter(Boolean).join(' · ')}

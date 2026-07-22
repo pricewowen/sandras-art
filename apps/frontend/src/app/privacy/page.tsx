@@ -22,7 +22,7 @@ export default function PrivacyPage() {
   return (
     <LegalPageShell
       title="Privacy Policy"
-      lede="How Sandra Armstrong collects and uses personal information when you use this website."
+      lede="How this site collects and uses personal information."
       effectiveDate={EFFECTIVE_DATE}
     >
       <p>
@@ -64,7 +64,7 @@ export default function PrivacyPage() {
         </li>
       </ul>
       <p>
-        Card payments, when enabled, are processed by Helcim. We do not store full card numbers on
+        Card payments, when enabled, are processed by Stripe. We do not store full card numbers on
         studio systems.
       </p>
 
@@ -91,7 +91,7 @@ export default function PrivacyPage() {
       </p>
       <p>
         The site is hosted in Canada on Microsoft Azure. Transactional email may be sent through
-        Google mail services, which can process message data in the United States. Helcim payment
+        Google mail services, which can process message data in the United States. Stripe payment
         processing, when enabled, is handled in Canada.
       </p>
 

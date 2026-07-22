@@ -8,4 +8,6 @@ import java.util.List;
 // JPA repository for shop orders
 public interface ShopOrderRepository extends JpaRepository<ShopOrder, Long> {
     List<ShopOrder> findAllByOrderByDateCreatedDesc();
+
+    List<ShopOrder> findByEmailIgnoreCaseOrderByDateCreatedDesc(String email);
 }

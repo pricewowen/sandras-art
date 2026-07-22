@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "3dd5a8a4-0d73-4214-955d-ceb40b1a2b06",
-    "name": "Sandra's Art — MVP",
-    "description": "API collection for Sandra's Art capstone project. Stack: Spring Boot 3.5 · Java 21 · PostgreSQL · Azure Blob · JWT. See docs/api/mvp-api-contract.md for full spec.",
+    "name": "Sandra Armstrong — MVP",
+    "description": "API collection for Sandra Armstrong capstone project. Stack: Spring Boot 3.5 · Java 21 · PostgreSQL · Azure Blob · JWT. See docs/api/mvp-api-contract.md for full spec.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "_exporter_id": "48821047",
     "_collection_link": "https://go.postman.co/collection/48821047-3dd5a8a4-0d73-4214-955d-ceb40b1a2b06?source=collection_link"
@@ -60,7 +60,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"username\": \"testadmin\",\n  \"email\": \"testadmin@sandrasart.ca\",\n  \"password\": \"admin123\",\n  \"phone\": \"403-555-9999\",\n  \"role\": \"ADMIN\"\n}",
+                  "raw": "{\n  \"firstName\": \"Test\",\n  \"lastName\": \"Admin\",\n  \"email\": \"testadmin@sandrasart.ca\",\n  \"password\": \"SandrasArt1!\",\n  \"phone\": \"403-555-9999\",\n  \"role\": \"ADMIN\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -269,7 +269,9 @@
                       "pm.test('Success true', () => pm.expect(res.success).to.be.true);",
                       "pm.collectionVariables.set('customerId', res.data[0]?.id);"
                     ],
-                    "type": "text/javascript"
+                    "type": "text/javascript",
+                    "packages": {},
+                    "requests": {}
                   }
                 }
               ],
@@ -555,7 +557,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"testadmin@sandrasart.ca\",\n  \"password\": \"admin123\"\n}",
+              "raw": "{\n  \"email\": \"testadmin@sandrasart.ca\",\n  \"password\": \"SandrasArt1!\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -612,7 +614,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"dev@sandrasart.ca\",\n  \"password\": \"admin123\"\n}",
+              "raw": "{\n  \"email\": \"dev@sandrasart.ca\",\n  \"password\": \"Admin123!\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1102,6 +1104,164 @@
                     "v1",
                     "artworks",
                     "{{artworkId}}"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "PUT edit artwork/ shopStatus",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "title",
+                      "value": "Test Upload",
+                      "type": "text",
+                      "uuid": "418c2900-e353-4722-955c-74657ba919e0"
+                    },
+                    {
+                      "key": "price",
+                      "value": "1200.00",
+                      "type": "text",
+                      "uuid": "b3395434-f104-454a-a575-f8be22cda829"
+                    },
+                    {
+                      "key": "medium",
+                      "value": "Walnut, oak",
+                      "type": "text",
+                      "uuid": "8ab8d3f5-7bc7-49dd-9dc0-2d47762584ce"
+                    },
+                    {
+                      "key": "status",
+                      "value": "Available",
+                      "type": "text",
+                      "uuid": "9327078f-7af6-4f32-8bbf-6ec07fd030ad"
+                    },
+                    {
+                      "key": "shopStatus",
+                      "value": "sold",
+                      "type": "text",
+                      "uuid": "d9b5c717-b612-4811-9912-2c9419ecc2c1"
+                    },
+                    {
+                      "key": "shape",
+                      "value": "rectangular",
+                      "type": "text",
+                      "uuid": "6a4c69dc-86ea-4ab5-a2ec-c7d53a653126"
+                    },
+                    {
+                      "key": "dimUnit",
+                      "value": "inches",
+                      "type": "text",
+                      "uuid": "ade6524a-4a5c-4128-906d-d3b6679f4444"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "http://localhost:8082/api/v1/artworks/60",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8082",
+                  "path": [
+                    "api",
+                    "v1",
+                    "artworks",
+                    "60"
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Stripe checkout",
+          "item": [
+            {
+              "name": "POST /artworks/checkout",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"customerEmail\": \"yun11261016@gmail.com\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "http://localhost:8082/api/v1/artworks/60/checkout",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8082",
+                  "path": [
+                    "api",
+                    "v1",
+                    "artworks",
+                    "60",
+                    "checkout"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "POST /artworks/999/checkout --404",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "http://localhost:8082/api/v1/artworks/999/checkout",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8082",
+                  "path": [
+                    "api",
+                    "v1",
+                    "artworks",
+                    "999",
+                    "checkout"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "POST /artworks/checkout (without customerEmail)",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "http://localhost:8082/api/v1/artworks/60/checkout",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8082",
+                  "path": [
+                    "api",
+                    "v1",
+                    "artworks",
+                    "60",
+                    "checkout"
                   ]
                 }
               },

@@ -6,7 +6,7 @@ public class CheckoutResult {
     // Whether the checkout was successfully initiated
     private boolean success;
 
-    // Hosted checkout URL to redirect the customer (null for stub)
+    // Hosted checkout URL to redirect the customer (Stripe); null for stub
     private String checkoutUrl;
 
     // Human-readable message for logging or client display

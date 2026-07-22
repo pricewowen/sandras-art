@@ -64,6 +64,11 @@ export interface Commission {
   province?: string | null
   pieceType: string
   dimensions?: string
+  shape?: string | null
+  width?: string | null
+  height?: string | null
+  diameter?: string | null
+  dimUnit?: string | null
   colorPreferences?: string
   stylePreferences?: string
   timeline: string
@@ -73,6 +78,8 @@ export interface Commission {
   adminReply?: string | null
   dateCreated?: string
   dateUpdated?: string
+  /** Present only on create response — required for reference image upload. */
+  uploadToken?: string
   images?: CommissionImage[]
 }
 
@@ -84,6 +91,7 @@ export interface ShopOrder {
   email: string
   phone?: string
   city?: string
+  postalCode?: string | null
   shippingAddress?: string
   artworkId: number
   artworkTitle: string
@@ -101,6 +109,11 @@ export interface CommissionRequest {
   city: string
   province?: string
   pieceType: string
+  shape?: string
+  width?: string
+  height?: string
+  diameter?: string
+  dimUnit?: string
   dimensions?: string
   colorPreferences?: string
   stylePreferences?: string
@@ -117,7 +130,8 @@ export interface ApiResponse<T> {
 
 export interface Admin {
   id: number
-  username: string
+  firstName: string
+  lastName: string
   email: string
   phone: string
   role: 'ADMIN' | 'SUPER_ADMIN'
@@ -127,7 +141,8 @@ export interface Admin {
 }
 
 export interface CreateAdminRequest {
-  username: string
+  firstName: string
+  lastName: string
   email: string
   password: string
   phone: string

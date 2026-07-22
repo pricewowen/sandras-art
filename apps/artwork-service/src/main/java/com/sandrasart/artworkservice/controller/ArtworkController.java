@@ -1,26 +1,33 @@
 package com.sandrasart.artworkservice.controller;
 
 import com.sandrasart.artworkservice.dto.ApiResponse;
+import com.sandrasart.artworkservice.dto.ArtworkCreateRequest;
+import com.sandrasart.artworkservice.dto.CheckoutRequest;
 import com.sandrasart.artworkservice.dto.PagedResponse;
 import com.sandrasart.artworkservice.entity.Artwork;
+import com.sandrasart.artworkservice.payment.CheckoutResult;
+import com.sandrasart.artworkservice.payment.PaymentPort;
+import com.sandrasart.artworkservice.payment.PaymentRequest;
 import com.sandrasart.artworkservice.service.ArtworkService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import com.sandrasart.artworkservice.dto.ArtworkCreateRequest;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import jakarta.validation.Valid;
 
-// REST controller for public artwork listing and admin CRUD endpoints
+import java.math.BigDecimal;
+
+// REST controller for public artwork listing, admin CRUD, and Stripe checkout
 @RestController
 @RequestMapping("/artworks")
 public class ArtworkController {
 
     private final ArtworkService artworkService;
+    private final PaymentPort paymentPort;
 
-    // Injects the artwork service
-    public ArtworkController(ArtworkService artworkService) {
+    // Injects the artwork service and payment port
+    public ArtworkController(ArtworkService artworkService, PaymentPort paymentPort) {
         this.artworkService = artworkService;
+        this.paymentPort = paymentPort;
     }
 
     // Returns a paginated list of artworks, optionally filtered by category, listing type, and shop status
@@ -35,16 +42,54 @@ public class ArtworkController {
     }
 
     // Returns a single artwork by ID including nested images, or 404 if not found
-//    @GetMapping("/{id}")
-//    public ResponseEntity<ApiResponse<Artwork>> getById(@PathVariable Long id) {
-//        return artworkService.getById(id)
-//                .map(a -> ResponseEntity.ok(ApiResponse.ok(a)))
-//                .orElse(ResponseEntity.notFound().build());
-//    }
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<Artwork>> getById(@PathVariable Long id) {
         return artworkService.getById(id)
                 .map(a -> ResponseEntity.ok(ApiResponse.ok(a)))
+                .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body(ApiResponse.error("Artwork not found")));
+    }
+
+    // Public endpoint — initiates Stripe checkout session for an available shop artwork
+    @PostMapping("/{id}/checkout")
+    public ResponseEntity<ApiResponse<CheckoutResult>> checkout(
+            @PathVariable Long id,
+            @Valid @RequestBody(required = false) CheckoutRequest req) {
+
+        // Verify artwork exists and is available for purchase
+        return artworkService.getById(id)
+                .map(artwork -> {
+                    if (!"shop".equalsIgnoreCase(artwork.getListingType())) {
+                        return ResponseEntity.status(HttpStatus.CONFLICT)
+                                .body(ApiResponse.<CheckoutResult>error("Only shop listings can be purchased"));
+                    }
+                    if (!"Available".equalsIgnoreCase(artwork.getStatus())
+                            || !"available".equalsIgnoreCase(artwork.getShopStatus())) {
+                        return ResponseEntity.status(HttpStatus.CONFLICT)
+                                .body(ApiResponse.<CheckoutResult>error("Artwork is not available for purchase"));
+                    }
+                    if (artwork.getPrice() == null || artwork.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
+                        return ResponseEntity.status(HttpStatus.CONFLICT)
+                                .body(ApiResponse.<CheckoutResult>error("Artwork must have a price greater than zero"));
+                    }
+
+                    PaymentRequest paymentRequest = new PaymentRequest(
+                            String.valueOf(artwork.getId()),
+                            "SHOP",
+                            artwork.getPrice(),
+                            artwork.getTitle(),
+                            req != null ? req.getCustomerEmail() : null
+                    );
+
+                    CheckoutResult result = paymentPort.initiateCheckout(paymentRequest);
+
+                    if (!result.isSuccess()) {
+                        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                                .body(ApiResponse.<CheckoutResult>error(result.getMessage()));
+                    }
+
+                    return ResponseEntity.ok(ApiResponse.ok(result, "Checkout session created"));
+                })
                 .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND)
                         .body(ApiResponse.error("Artwork not found")));
     }

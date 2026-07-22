@@ -18,6 +18,7 @@ import {
   type OrderDeskFilters,
 } from '@/lib/adminDeskFilters'
 import { formatPrice } from '@/lib/formatPrice'
+import { clampToStep } from '@/lib/clamp'
 import type { CommissionStatusKind } from '@/lib/commissionStatus'
 import type { OrderStatusKind } from '@/lib/orderStatus'
 
@@ -43,10 +44,7 @@ type OrderSidebarProps = {
 type AdminDeskFiltersSidebarProps = CommissionSidebarProps | OrderSidebarProps
 
 function clampPrice(value: number, floor: number, ceiling: number) {
-  return Math.min(
-    ceiling,
-    Math.max(floor, Math.round(value / ORDER_PRICE_STEP) * ORDER_PRICE_STEP),
-  )
+  return clampToStep(value, floor, ceiling, ORDER_PRICE_STEP)
 }
 
 export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarProps) {

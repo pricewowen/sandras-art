@@ -1,4 +1,4 @@
-import { passwordRequirements } from '@/lib/validation/signUp'
+import { passwordRequirements } from '@/lib/validation/password'
 
 function RequirementIcon({ met, showFailure }: { met: boolean; showFailure: boolean }) {
   if (met) {

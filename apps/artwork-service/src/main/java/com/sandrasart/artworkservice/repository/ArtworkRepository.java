@@ -26,5 +26,10 @@ public interface ArtworkRepository extends JpaRepository<Artwork, Long> {
     Page<Artwork> findByListingTypeAndCategoryAndShopStatusAndDeletedAtIsNull(
             String listingType, String category, String shopStatus, Pageable pageable);
 
+    Page<Artwork> findByShopStatusAndDeletedAtIsNull(String shopStatus, Pageable pageable);
+
+    Page<Artwork> findByCategoryAndShopStatusAndDeletedAtIsNull(
+            String category, String shopStatus, Pageable pageable);
+
     List<Artwork> findByMediumAndDeletedAtIsNull(String medium);
 }

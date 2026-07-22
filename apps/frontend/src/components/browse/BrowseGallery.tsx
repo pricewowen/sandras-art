@@ -2,6 +2,7 @@
 
 import ArtworkCard from '@/components/artwork/ArtworkCard'
 import BrowseFiltersSidebar from '@/components/browse/BrowseFiltersSidebar'
+import BrowseGalleryFallback from '@/components/browse/BrowseGalleryFallback'
 import CatalogBrowseShell from '@/components/browse/CatalogBrowseShell'
 import CatalogPagination from '@/components/browse/CatalogPagination'
 import { useCatalogBrowse } from '@/hooks/useCatalogBrowse'
@@ -9,18 +10,20 @@ import {
   catalogHref,
   filtersHaveActive,
 } from '@/lib/browse/browseQuery'
+import { rememberCatalogScroll } from '@/lib/browse/catalogScrollRestore'
+import { filterArtworks } from '@/lib/browse/matchArtwork'
 import type { ArtworkListing } from '@/types'
 import Link from 'next/link'
+import { useCallback } from 'react'
 
-interface CatalogGalleryProps {
+type BrowseGalleryProps = {
   mode: ArtworkListing
 }
 
-export default function BrowseGallery({ mode }: CatalogGalleryProps) {
-  const detailPath = mode === 'shop' ? '/shop' : '/portfolio'
-  // Hook owns URL → catalog → filtered page. This component only wires sidebar + grid UI.
+export default function BrowseGallery({ mode }: BrowseGalleryProps) {
   const {
     filters,
+    catalog,
     loading,
     error,
     retry,
@@ -29,42 +32,41 @@ export default function BrowseGallery({ mode }: CatalogGalleryProps) {
     goToPage,
     filtered,
     dateBounds,
+    priceBounds,
     totalPages,
     page,
     pageStart,
     pageSize,
     visibleArtworks,
     resultsTopRef,
+    pathname,
+    searchKey,
   } = useCatalogBrowse({
     mode,
-    errorMessage: "We couldn't load these pieces. Try again in a moment.",
+    errorMessage: 'These pieces did not load. Try again in a moment.',
   })
+
+  const previewCount = useCallback(
+    (draft: typeof filters) => filterArtworks(catalog, draft, mode).length,
+    [catalog, mode],
+  )
+
+  const onCardNavigate = useCallback(() => {
+    rememberCatalogScroll(pathname, searchKey)
+  }, [pathname, searchKey])
+
+  const hasActiveFilters = filtersHaveActive(filters, mode)
+  const rangeLabel =
+    filtered.length === 0
+      ? '0 pieces'
+      : `Showing ${pageStart + 1} to ${Math.min(pageStart + pageSize, filtered.length)} of ${filtered.length}`
 
   return (
     <CatalogBrowseShell
       loading={loading}
       error={error}
       resultsTopRef={resultsTopRef}
-      loadingUI={
-        <div className="browse-layout">
-          <div className="browse-sidebar" aria-hidden>
-            <div className="skeleton h-64 w-full rounded-md" />
-          </div>
-          <ul className="product-grid browse-grid-wrap">
-            {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((key) => (
-              <li key={key}>
-                <div className="card-border overflow-hidden">
-                  <div className="skeleton aspect-square" />
-                  <div className="space-y-2 p-4">
-                    <div className="skeleton h-5 w-2/3 rounded-md" />
-                    <div className="skeleton h-4 w-1/3 rounded-md" />
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      }
+      loadingUI={<BrowseGalleryFallback />}
       errorUI={
         <div className="browse-empty" role="alert">
           <p className="browse-empty__lede">{error}</p>
@@ -82,8 +84,11 @@ export default function BrowseGallery({ mode }: CatalogGalleryProps) {
         <BrowseFiltersSidebar
           mode={mode}
           filters={filters}
+          catalog={catalog}
           resultCount={filtered.length}
+          previewCount={previewCount}
           dateBounds={dateBounds}
+          priceBounds={priceBounds}
           onChange={commitFilters}
           onClear={clearFilters}
         />
@@ -95,14 +100,25 @@ export default function BrowseGallery({ mode }: CatalogGalleryProps) {
         </p>
       ) : null}
 
+      <div className="browse-results__toolbar">
+        <p className="browse-results__range" aria-live="polite">
+          {loading ? 'Loading pieces…' : rangeLabel}
+        </p>
+        {hasActiveFilters ? (
+          <button type="button" className="browse-results__clear" onClick={clearFilters}>
+            Clear all
+          </button>
+        ) : null}
+      </div>
+
       {filtered.length === 0 ? (
         <div className="browse-empty">
           <p className="browse-empty__title">No matching pieces</p>
           <p className="browse-empty__lede">
-            Clear a filter or request a commission.
+            Adjust or clear your filters. You can also request a commission.
           </p>
           <div className="browse-empty__actions">
-            {filtersHaveActive(filters, mode) ? (
+            {hasActiveFilters ? (
               <button type="button" className="browse-empty__action" onClick={clearFilters}>
                 Clear filters
               </button>
@@ -111,30 +127,22 @@ export default function BrowseGallery({ mode }: CatalogGalleryProps) {
               Request a commission
             </Link>
             <Link href={catalogHref(mode)} className="browse-empty__action">
-              View all {mode === 'shop' ? 'shop' : 'portfolio'} pieces
+              View all pieces
             </Link>
           </div>
         </div>
       ) : (
-        <>
-          <p className="browse-results__range">
-            Showing {pageStart + 1} to {Math.min(pageStart + pageSize, filtered.length)} of{' '}
-            {filtered.length}
-          </p>
+        <div className="browse-grid-wrap">
+          <ul className="product-grid">
+            {visibleArtworks.map((artwork) => (
+              <li key={artwork.id}>
+                <ArtworkCard artwork={artwork} onNavigate={onCardNavigate} />
+              </li>
+            ))}
+          </ul>
 
-          <div className="browse-grid-wrap">
-            <ul className="product-grid">
-              {visibleArtworks.map((artwork) => (
-                <li key={artwork.id}>
-                  <ArtworkCard artwork={artwork} detailPath={detailPath} />
-                </li>
-              ))}
-            </ul>
-
-            {/* Page clicks call goToPage which updates ?page= in the URL. */}
-            <CatalogPagination page={page} totalPages={totalPages} onPageChange={goToPage} />
-          </div>
-        </>
+          <CatalogPagination page={page} totalPages={totalPages} onPageChange={goToPage} />
+        </div>
       )}
     </CatalogBrowseShell>
   )

@@ -3,7 +3,7 @@
 
 ## Overview
 
-This document describes all environment variables required to run the Sandra's Art project locally and on Azure dev. It also outlines the secrets management pattern used to keep credentials secure.
+This document describes all environment variables required to run the Sandra Armstrong project locally and on Azure dev. It also outlines the secrets management pattern used to keep credentials secure.
 
 All environment variables are defined in `.env.example` at the repo root. Copy this file to `.env` locally and never commit `.env` to GitHub.
 
@@ -53,16 +53,18 @@ Container names are **not** env vars — they are fixed in code as `artworks` (c
 | `COMMISSION_SERVICE_URL` | `http://localhost:8081` | Commission service URL |
 | `AUTH_SERVICE_URL` | `http://localhost:8083` | Auth service URL |
 | `ORDER_SERVICE_URL` | `http://localhost:8084` | Order service URL |
+| `GATEWAY_CORS_ORIGIN_PATTERNS` | *(optional)* | Comma-separated CORS origin patterns. **Replaces** the property default when set — include localhost and every Azure frontend origin you need. |
 
-### Notifications (Gmail default)
+### Notifications (Gmail SMTP)
 
 | Variable | Local Value | Description |
 |---|---|---|
-| `NOTIFICATION_MODE` | `gmail` | Default adapter; also `logging` / `queue`; `sendgrid` optional/future |
 | `GMAIL_USERNAME` | `noreply.sandrasart@gmail.com` | Gmail SMTP username |
 | `GMAIL_APP_PASSWORD` | *(App Password — secret)* | Gmail App Password (**secret**) |
+| `EMAIL_ENABLED` | `true` (default) | Auth-service only: set `false` to skip welcome/reset emails locally |
+| `FRONTEND_BASE_URL` | `http://localhost:3000` | Auth-service: public site URL used in password-reset email links |
 
-> SendGrid (`SENDGRID_API_KEY`, `SENDGRID_FROM_EMAIL`) is optional/future — not the default path.
+> Email is Gmail-only. There is no SendGrid path and no `NOTIFICATION_MODE` switch.
 
 ### Frontend
 
@@ -109,7 +111,6 @@ In production and Azure dev, secrets are never stored in environment files or co
 | `AZURE-STORAGE-ACCOUNT-KEY` | Blob Storage access key |
 | `AZURE-STORAGE-CONNECTION-STRING` | Blob Storage connection string |
 | `GMAIL-APP-PASSWORD` | Gmail SMTP App Password (default notifications) |
-| `SENDGRID-API-KEY` | Email notification API key (optional/future only) |
 
 ### How It Works
 
@@ -132,10 +133,10 @@ Azure App Service reads secrets directly from Key Vault using managed identity �
 
 | Variable | Local Value | Description |
 |---|---|---|
-| `APP_CORS_ALLOWED_ORIGINS` | `http://localhost:3000` | Allowed CORS origins |
-| `AZURE_STORAGE_REFERENCES_CONTAINER` | `references` | Blob container for commission reference images |
-| `PAYMENT_MODE` | `logging` | Helcim still stub — logging mode until live payments |
-| `HELCIM_API_TOKEN` / `HELCIM_TERMINAL_ID` | *(optional)* | Helcim credentials when payment stub is replaced |
+| `GATEWAY_CORS_ORIGIN_PATTERNS` | *(optional)* | Replaces gateway CORS defaults when set — include every needed origin |
+| `STRIPE_SECRET_KEY` | *(optional)* | When set, enables Stripe Checkout; when unset, logging stub |
+| `STRIPE_SUCCESS_URL` | `http://localhost:3000/checkout/success` | Return URL after Stripe Checkout |
+| `STRIPE_CANCEL_URL` | `http://localhost:3000/checkout/cancel` | Return URL if Checkout is cancelled |
 
 ---
 

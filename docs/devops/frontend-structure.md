@@ -34,13 +34,16 @@ apps/frontend/
 | `/portfolio` | Portfolio gallery with filters and pagination |
 | `/portfolio/[id]` | Portfolio detail (API) |
 | `/shop` | Shop gallery (available + sold, API) |
-| `/shop/[id]` | Shop detail; Purchase button is a **stub** until Helcim checkout is live |
+| `/shop/[id]` | Shop detail; Purchase button is a **stub** until Stripe checkout is live |
 | `/commission` | Multi-step commission request form (API) |
 | `/about` | Artist bio and process |
 | `/contact` | Contact information (static; values in `contact.ts` are placeholders until confirmed) |
 | `/sign-in` | Shared sign-in (admin + customer); JWT `role` routes destination |
 | `/sign-up` | Customer registration; requires Terms + Privacy checkbox |
-| `/account` | Customer account placeholder (history TBD; public reviews cancelled) |
+| `/account` | Customer account settings (profile + password) |
+| `/account/commissions` | Customer commission request history |
+| `/account/orders` | Customer shop order history |
+| `/account/settings` | Redirects to `/account` |
 | `/admin` | Redirects toward admin home |
 | `/admin/login` | Legacy redirect → `/sign-in` |
 | `/admin/dashboard` | Admin overview |
@@ -60,7 +63,7 @@ apps/frontend/
 | Item | Detail |
 |------|--------|
 | Shell | `components/legal/LegalPageShell.tsx` — warm full-width surface; `.subheading` brand accent on “Studio policies” only |
-| Identity on legal pages | **Sandra Armstrong** (do not use trade name “Sandra's Art” in these pages) |
+| Identity on legal pages | **Sandra Armstrong** |
 | Footer | `footerLegalLinks` in `siteNav.ts` → Privacy Policy, Terms of Use |
 | Sign-up | Required `acceptedTerms` checkbox linking to `/terms` and `/privacy` (`lib/validation/signUp.ts`). Validated client-side only; not sent to `/auth/register` |
 | Auth overflow (mobile) | `.auth-modal__body` and standalone `.auth-page .sign-in-card` scroll when content exceeds viewport |
@@ -102,12 +105,12 @@ Required for local full-stack dev (portfolio, shop, commission, auth, admin).
 | Admin commission detail | Complete | `getCommissionById()`, reply, status | Yes |
 | Admin listings / works CMS | Complete | artwork CRUD helpers | Yes |
 | Admin orders list / detail | Complete | `getOrders()`, status | Yes |
-| Helcim checkout | Stub button | — | No |
+| Stripe checkout | Stub button | — | No |
 
 ## Remaining work
 
 1. Wire forgot-password UI to auth-service.
-2. Live Helcim checkout (merchant account + payment adapter + ISCR review/confirm UI).
+2. Live Stripe checkout (merchant account + payment adapter + ISCR review/confirm UI).
 3. Commission-form privacy notice at submit.
 4. Customer account history beyond placeholder.
 5. Admin artwork delete UI (API supports delete).

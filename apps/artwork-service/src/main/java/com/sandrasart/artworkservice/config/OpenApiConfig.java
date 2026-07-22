@@ -17,7 +17,7 @@ public class OpenApiConfig {
     public OpenAPI openAPI() {
         return new OpenAPI()
             .info(new Info()
-                .title("Sandra's Art API")
+                .title("Sandra Armstrong API")
                 .description("REST API for Sandra Armstrong's wood mosaic art portfolio and commission website.")
                 .version("1.0.0")
                 .contact(new Contact()

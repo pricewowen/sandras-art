@@ -6,13 +6,12 @@ export const metadata: Metadata = {
 }
 
 export default function ShopPage() {
-  // Thin route shell: mode="shop" picks shop filters and catalog load.
   return (
     <CatalogBrowsePage
       mode="shop"
       subheading="Studio shop"
       title="Shop"
-      lede="Available originals and sold work from the studio."
+      lede="Browse original pieces for sale. Sold work remains for reference."
     />
   )
 }

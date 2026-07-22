@@ -9,9 +9,11 @@ import { useParams, useSearchParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
 function resolveListing(raw: string | null, artwork?: Artwork | null): ArtworkListing {
-  // Query hint wins then artwork.listingType picks shop vs portfolio shell.
+  // Prefer the artwork's real listing type so ?listing= cannot convert shop ↔ portfolio on save.
+  if (artwork?.listingType === 'shop' || artwork?.listingType === 'portfolio') {
+    return artwork.listingType
+  }
   if (raw === 'shop' || raw === 'portfolio') return raw
-  if (artwork?.listingType === 'shop') return 'shop'
   return 'portfolio'
 }
 
@@ -90,7 +92,9 @@ export default function EditArtworkClient() {
         <p className="subheading">Studio desk</p>
         <h1 className="page-intro__title font-display">Edit {pageKind(listing)}</h1>
         <p className="page-intro__lede">
-          Update a few fields to keep your catalog current.
+          {listing === 'shop'
+            ? 'Update details and photos for this listing.'
+            : 'Update details and photos for this work.'}
         </p>
       </header>
 

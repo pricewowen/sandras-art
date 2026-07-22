@@ -1,4 +1,5 @@
 import { FieldLimits } from '@/lib/validation/fieldLimits'
+import { isValidEmail } from '@/lib/validation/email'
 
 export interface SignInFormData {
   email: string
@@ -6,8 +7,6 @@ export interface SignInFormData {
 }
 
 export type SignInFormErrors = Partial<Record<keyof SignInFormData, string>>
-
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 function validateSignInField(
   field: keyof SignInFormData,
@@ -18,7 +17,7 @@ function validateSignInField(
     if (value.trim().length > FieldLimits.email) {
       return `Email must be ${FieldLimits.email} characters or fewer.`
     }
-    if (!emailPattern.test(value.trim())) return 'Enter a valid email address.'
+    if (!isValidEmail(value)) return 'Enter a valid email address.'
     return undefined
   }
 

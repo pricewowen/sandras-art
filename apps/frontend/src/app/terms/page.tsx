@@ -24,7 +24,7 @@ export default function TermsPage() {
   return (
     <LegalPageShell
       title="Terms of Use"
-      lede="Terms for using this website and for shop purchases or commissions with Sandra Armstrong."
+      lede="Rules for this site, shop purchases, and commissions."
       effectiveDate={EFFECTIVE_DATE}
     >
       <p>
@@ -73,7 +73,7 @@ export default function TermsPage() {
         buyer where that is disclosed at checkout.
       </p>
       <p>
-        When live payments are enabled, cards are processed through Helcim. We do not store full
+        When live payments are enabled, cards are processed through Stripe. We do not store full
         card numbers. Until checkout is live for a purchase, payment details may be confirmed
         directly with the studio.
       </p>

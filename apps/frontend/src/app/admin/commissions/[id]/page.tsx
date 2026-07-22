@@ -15,13 +15,13 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import { Textarea } from '@/components/ui/Textarea'
 import {
   getCommissionById,
-  replyToCommission,
   updateCommissionStatus,
 } from '@/lib/api'
 import { clearJwtToken, getJwtToken } from '@/lib/auth'
 import { commissionStatusKind } from '@/lib/commissionStatus'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
 import { parseCommissionDescription } from '@/lib/mappers/commission'
+import { FieldLimits } from '@/lib/validation/fieldLimits'
 import type { Commission } from '@/types'
 
 type ConfirmAction = 'Accept' | 'Reject' | null
@@ -105,18 +105,18 @@ export default function AdminCommissionDetailPage() {
   function requestDecision(action: 'Accept' | 'Reject') {
     const message = reply.trim()
     if (!message) {
-      setActionError('Write a reply to the customer before accepting or declining.')
+      setActionError('Write a message before accepting or declining.')
       return
     }
-    if (message.length > 2000) {
-      setActionError('Reply must be 2000 characters or fewer.')
+    if (message.length > FieldLimits.textLong) {
+      setActionError(`Reply must be ${FieldLimits.textLong} characters or fewer.`)
       return
     }
     setActionError('')
     setConfirmAction(action)
   }
 
-  // Reply posts first then Accept/Reject updates status on the same record.
+  // Single Accept/Reject call with reply — one status transition and one email.
   async function onConfirmDecision() {
     if (!confirmAction || !commission) return
     const token = getJwtToken()
@@ -126,11 +126,11 @@ export default function AdminCommissionDetailPage() {
     setBusy(true)
     setActionError('')
     try {
-      await replyToCommission(token, commission.id, message)
       const response = await updateCommissionStatus(
         token,
         commission.id,
-        confirmAction
+        confirmAction,
+        message,
       )
       setCommission(response.data)
       setReply(response.data.adminReply?.trim() ?? message)
@@ -236,7 +236,7 @@ export default function AdminCommissionDetailPage() {
         disabled={busy}
         onClick={() => requestDecision('Accept')}
       >
-        {busy ? 'Sending…' : 'Accept & send reply'}
+        {busy ? 'Sending…' : 'Accept and send'}
       </Button>
     </div>
   )
@@ -290,11 +290,11 @@ export default function AdminCommissionDetailPage() {
             </AdminResourceCard>
 
             <AdminResourceCard
-              title={settled ? 'Reply sent' : 'Your reply'}
+              title={settled ? 'Message sent' : 'Your message'}
               description={
                 settled
                   ? undefined
-                  : 'The customer is notified by email when you accept or decline.'
+                  : 'The customer receives an email.'
               }
               footer={settled ? undefined : decisionActions}
             >
@@ -302,15 +302,15 @@ export default function AdminCommissionDetailPage() {
                 commission.adminReply ? (
                   <p className="admin-resource__brief">{commission.adminReply}</p>
                 ) : (
-                  <p className="admin-resource__muted">No reply was recorded.</p>
+                  <p className="admin-resource__muted">No message was recorded.</p>
                 )
               ) : (
                 <Textarea
-                  label="Message to customer"
+                  label="Message"
                   name="adminReply"
                   id="commission-reply"
                   rows={6}
-                  maxLength={2000}
+                  maxLength={FieldLimits.textLong}
                   showCount
                   value={reply}
                   onChange={(e) => {
@@ -337,7 +337,7 @@ export default function AdminCommissionDetailPage() {
       <ConfirmDialog
         open={confirmAction === 'Accept'}
         title="Accept this request?"
-        confirmLabel="Accept & send reply"
+        confirmLabel="Accept and send"
         cancelLabel="Keep reviewing"
         busy={busy}
         onCancel={() => {
@@ -348,7 +348,7 @@ export default function AdminCommissionDetailPage() {
         }}
       >
         <p>
-          The customer will be notified by email with your reply, and request #
+          The customer receives your message by email. Request #
           {commission.id} will be marked accepted.
         </p>
       </ConfirmDialog>
@@ -356,7 +356,7 @@ export default function AdminCommissionDetailPage() {
       <ConfirmDialog
         open={confirmAction === 'Reject'}
         title="Decline this request?"
-        confirmLabel="Decline & send reply"
+        confirmLabel="Decline and send"
         cancelLabel="Keep reviewing"
         danger
         busy={busy}
@@ -368,7 +368,7 @@ export default function AdminCommissionDetailPage() {
         }}
       >
         <p>
-          The customer will be notified by email with your reply, and request #
+          The customer receives your message by email. Request #
           {commission.id} will be closed.
         </p>
       </ConfirmDialog>

@@ -46,13 +46,13 @@ public class SecurityConfig {
                         .accessDeniedHandler((request, response, accessDeniedException) -> {
                             response.setStatus(HttpServletResponse.SC_FORBIDDEN);
                             response.setContentType("application/json;charset=UTF-8");
-                            response.getWriter().write("{\"success\":false,\"data\":null,\"message\":\"Forbidden — ADMIN role required\"}");
+                            response.getWriter().write("{\"success\":false,\"data\":null,\"message\":\"Forbidden. ADMIN role required\"}");
                         })
                 )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/commissions").permitAll()
                         .requestMatchers(HttpMethod.GET, "/commissions/my").hasAnyRole("CUSTOMER", "ADMIN", "SUPER_ADMIN")
-                        // Public for anonymous form; service enforces New + 15-minute window
+                        // Public with X-Upload-Token from create response; service also enforces New + 15-minute window
                         .requestMatchers(HttpMethod.POST, "/commissions/*/images").permitAll()
                         .requestMatchers("/health", "/swagger-ui.html", "/swagger-ui/**", "/api-docs/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/commissions").hasAnyRole("ADMIN", "SUPER_ADMIN")

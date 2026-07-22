@@ -13,7 +13,7 @@ Use this before saying a feature "works end-to-end."
 | Portfolio gallery (`/portfolio`) | Done | `getArtworks()` | **Yes** — via gateway + `lib/mappers/artwork.ts` |
 | Shop gallery (`/shop`) | Done | `getArtworks()` | **Yes** — `listing=shop`, `shopStatus=available` |
 | Artwork detail (`/portfolio/[id]`, `/shop/[id]`) | Done | `getArtworkById()` | **Yes** |
-| Shop Purchase button | Present | — | **No** — UI stub; Helcim checkout not live (`LoggingPaymentAdapter` on backend) |
+| Shop Purchase button | Present | — | **No** — UI stub; Stripe checkout not live (`LoggingPaymentAdapter` on backend) |
 | Commission form | Done | `submitCommission()` | **Yes** — multi-step UI; `POST /commissions` (+ reference image upload) |
 | Sign-in (`/sign-in`) | Done | `login()` | **Yes** — shared admin + customer; JWT `role` → admin or customer destination |
 | Sign-up (`/sign-up` + auth modal) | Done | `registerCustomer()` | **Yes** — requires **Terms of Use + Privacy Policy** checkbox (`acceptedTerms`, client-only; not sent to API) |
@@ -35,7 +35,7 @@ Use this before saying a feature "works end-to-end."
 
 1. Admin artwork delete UI (API already supports `DELETE /artworks/:id`)
 2. Wire forgot-password UI to auth-service endpoints
-3. Live Helcim checkout UI (blocked on merchant account + adapter)
+3. Live Stripe checkout UI (blocked on merchant account + adapter)
 4. Commission-form privacy notice (signup terms checkbox already done)
 5. Customer account history beyond placeholder
 
@@ -59,9 +59,9 @@ Use this before saying a feature "works end-to-end."
 | `POST /auth/register` | Implemented (customers only) |
 | `POST /auth/forgot-password` | Implemented |
 | `POST /auth/reset-password` | Implemented |
-| Commission / auth email | **Gmail SMTP** default (`NOTIFICATION_MODE=gmail`); logging stub when `logging`; SendGrid not primary |
+| Commission / auth email | **Gmail SMTP** (`GMAIL_*`); auth can disable with `EMAIL_ENABLED=false` |
 | Orders API (`order-service`) | Implemented (CRUD/status); public checkout not live |
-| Helcim card payments | **Stub** — `LoggingPaymentAdapter` only |
+| Stripe card payments | **Stub** — `LoggingPaymentAdapter` only |
 | Admin AI (`/admin/ai/**`) | **Not implemented** (planned admin-only assist) |
 
 ## Infrastructure

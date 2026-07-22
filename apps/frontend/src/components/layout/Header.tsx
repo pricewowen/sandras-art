@@ -3,16 +3,38 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { Fragment, useEffect, useState, type ReactNode } from 'react'
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 
 import { useAuthModal } from '@/components/auth/AuthModalContext'
 import HeaderSearch from '@/components/layout/HeaderSearch'
 import { useAuth } from '@/hooks/useAuth'
-import { ADMIN_POST_LOGIN_PATH, CUSTOMER_POST_LOGIN_PATH, isAdminRole, isSuperAdminRole } from '@/lib/auth'
-import { adminHeaderNavLinks, headerNavLinks, superAdminHeaderNavLinks } from '@/lib/data/siteNav'
+import {
+  ADMIN_ACCOUNT_SETTINGS_PATH,
+  ADMIN_POST_LOGIN_PATH,
+  CUSTOMER_POST_LOGIN_PATH,
+  isAdminRole,
+  isSuperAdminRole,
+} from '@/lib/auth'
+import { acquireBodyScrollLock } from '@/lib/bodyScrollLock'
+import {
+  adminAccountMenuLinks,
+  adminHeaderNavLinks,
+  customerAccountMenuLinks,
+  headerNavLinks,
+  superAdminAccountMenuLinks,
+  type AccountMenuLink,
+  type HeaderNavLink,
+} from '@/lib/data/siteNav'
 
-function isActive(pathname: string, href: string) {
-  if (href === '/') return pathname === '/'
+function isActive(pathname: string, href: string, exact = false) {
+  if (exact || href === '/') return pathname === href
   return pathname === href || pathname.startsWith(`${href}/`)
 }
 
@@ -20,16 +42,38 @@ function isAdminAppPath(pathname: string) {
   return pathname === '/admin' || pathname.startsWith('/admin/')
 }
 
-/** Admin Listings / Works then Requests / Orders when signed in on /admin*. */
-function useHeaderNavLinks() {
+function isAccountMenuPath(pathname: string, links: readonly AccountMenuLink[]) {
+  return links.some((link) => isActive(pathname, link.href, link.exact))
+}
+
+/** Admin desk nav on /admin*; everyone else gets public discovery links. */
+function useHeaderNavLinks(): readonly HeaderNavLink[] {
   const pathname = usePathname()
   const { authenticated, role } = useAuth()
-    if (authenticated && isAdminRole(role) && isAdminAppPath(pathname)) {
-        return isSuperAdminRole(role)
-            ? [...adminHeaderNavLinks, ...superAdminHeaderNavLinks]
-            : adminHeaderNavLinks
+  if (authenticated && isAdminRole(role) && isAdminAppPath(pathname)) {
+    return adminHeaderNavLinks
+  }
+  return headerNavLinks
+}
+
+function useAccountMenuLinks(): readonly AccountMenuLink[] {
+  const pathname = usePathname()
+  const { authenticated, role } = useAuth()
+  if (!authenticated || !role) return []
+  if (isAdminRole(role)) {
+    const deskLinks = isSuperAdminRole(role)
+      ? [...adminAccountMenuLinks, ...superAdminAccountMenuLinks]
+      : adminAccountMenuLinks
+    // On the public site, offer a clear return path into the desk.
+    if (!isAdminAppPath(pathname)) {
+      return [
+        { href: ADMIN_POST_LOGIN_PATH, label: 'Back to dashboard' },
+        ...deskLinks,
+      ]
     }
-    return headerNavLinks
+    return deskLinks
+  }
+  return customerAccountMenuLinks
 }
 
 function NavLinkList({
@@ -37,7 +81,7 @@ function NavLinkList({
   pathname,
   onNavigate,
 }: {
-  links: readonly { href: string; label: string; dividerBefore?: boolean }[]
+  links: readonly HeaderNavLink[]
   pathname: string
   onNavigate?: () => void
 }) {
@@ -51,7 +95,7 @@ function NavLinkList({
           <NavLink
             href={link.href}
             label={link.label}
-            active={isActive(pathname, link.href)}
+            active={isActive(pathname, link.href, link.exact)}
             onNavigate={onNavigate}
           />
         </Fragment>
@@ -65,56 +109,100 @@ export default function Header() {
   const searchParams = useSearchParams()
   const search = searchParams.toString()
   const [open, setOpen] = useState(false)
+  // Mobile expandable search (Material pattern): icon → full-width field.
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
   // Auth role plus /admin path swap public nav for admin catalog links.
   const navLinks = useHeaderNavLinks()
 
   useEffect(() => {
     setOpen(false)
+    setMobileSearchOpen(false)
   }, [pathname, search])
 
   useEffect(() => {
-    if (!open) return
+    if (!open && !mobileSearchOpen) return
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
+      if (event.key !== 'Escape') return
+      if (mobileSearchOpen) {
+        setMobileSearchOpen(false)
+        return
+      }
+      setOpen(false)
     }
 
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [open])
+  }, [open, mobileSearchOpen])
 
   useEffect(() => {
-    document.body.style.overflow = open ? 'hidden' : ''
-    return () => {
-      document.body.style.overflow = ''
-    }
+    if (!open) return
+    return acquireBodyScrollLock()
   }, [open])
+
+  function openMobileSearch() {
+    setOpen(false)
+    setMobileSearchOpen(true)
+  }
+
+  function closeMobileSearch() {
+    setMobileSearchOpen(false)
+  }
 
   return (
     <header className="site-header" aria-label="Site header">
       <div className="container-page header-inner">
-        <div className="header-bar lg:hidden">
-          <HeaderLogo />
-          <HeaderSearch
-            id="header-search-mobile"
-            className="header-search--mobile-bar"
-          />
-          <div className="header-mobile-actions">
-            <HeaderAccountControl compact onNavigate={() => setOpen(false)} />
-            <button
-              type="button"
-              className="header-menu-btn"
-              aria-expanded={open}
-              aria-controls="mobile-nav"
-              aria-label={open ? 'Close menu' : 'Open menu'}
-              onClick={() => setOpen((value) => !value)}
-            >
-              {open ? <CloseMenuIcon /> : <HamburgerMenuIcon />}
-            </button>
-          </div>
+        <div
+          className={`header-bar lg:hidden${mobileSearchOpen ? ' header-bar--search-open' : ''}`}
+        >
+          {mobileSearchOpen ? (
+            <>
+              <button
+                type="button"
+                className="header-menu-btn header-search-dismiss"
+                aria-label="Close search"
+                onClick={closeMobileSearch}
+              >
+                <CloseMenuIcon />
+              </button>
+              <HeaderSearch
+                id="header-search-mobile"
+                className="header-search--mobile-bar header-search--mobile-expanded"
+                autoFocus
+                onNavigate={closeMobileSearch}
+              />
+            </>
+          ) : (
+            <>
+              <HeaderLogo />
+              <div className="header-mobile-actions">
+                <button
+                  type="button"
+                  className="header-menu-btn header-search-toggle"
+                  aria-label="Search"
+                  aria-expanded={false}
+                  aria-controls="header-search-mobile"
+                  onClick={openMobileSearch}
+                >
+                  <HeaderSearchGlyph />
+                </button>
+                <HeaderAccountControl compact onNavigate={() => setOpen(false)} />
+                <button
+                  type="button"
+                  className="header-menu-btn"
+                  aria-expanded={open}
+                  aria-controls="mobile-nav"
+                  aria-label={open ? 'Close menu' : 'Open menu'}
+                  onClick={() => setOpen((value) => !value)}
+                >
+                  {open ? <CloseMenuIcon /> : <HamburgerMenuIcon />}
+                </button>
+              </div>
+            </>
+          )}
         </div>
 
-        {open && (
+        {open && !mobileSearchOpen && (
           <nav
             id="mobile-nav"
             className="header-mobile-nav lg:hidden"
@@ -125,8 +213,7 @@ export default function Header() {
               pathname={pathname}
               onNavigate={() => setOpen(false)}
             />
-            <HeaderAuthNavLinks onNavigate={() => setOpen(false)} />
-            <HeaderMobileSignOut onNavigate={() => setOpen(false)} />
+            <MobileAccountSection onNavigate={() => setOpen(false)} />
           </nav>
         )}
 
@@ -146,6 +233,23 @@ export default function Header() {
         </div>
       </div>
     </header>
+  )
+}
+
+function HeaderSearchGlyph() {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      aria-hidden="true"
+      className="header-menu-icon"
+    >
+      <circle cx="11" cy="11" r="6" />
+      <path d="M16 16l4.5 4.5" />
+    </svg>
   )
 }
 
@@ -173,43 +277,67 @@ function NavLink({
   )
 }
 
-function HeaderAuthNavLinks({ onNavigate }: { onNavigate?: () => void }) {
+/** Mobile: account links after primary nav (flat section, not nested dropdown). */
+function MobileAccountSection({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname()
-  const { authenticated, role } = useAuth()
+  const router = useRouter()
+  const { authenticated, role, signOut } = useAuth()
   const { isOpen, mode, open } = useAuthModal()
-  const signInActive = (isOpen && mode === 'sign-in') || pathname === '/sign-in'
+  const menuLinks = useAccountMenuLinks()
+  const signInActive =
+    (isOpen && (mode === 'sign-in' || mode === 'forgot-password')) ||
+    pathname === '/sign-in' ||
+    pathname === '/forgot-password'
 
   if (!authenticated || !role) {
     return (
-      <button
-        type="button"
-        className="header-nav-link header-mobile-auth-link"
-        aria-current={signInActive ? 'page' : undefined}
-        onClick={() => {
-          onNavigate?.()
-          open('sign-in')
-        }}
-      >
-        <UserIcon />
-        <span>Sign in</span>
-      </button>
+      <>
+        <div className="header-nav-divider" aria-hidden="true" />
+        <button
+          type="button"
+          className="header-nav-link header-mobile-auth-link"
+          aria-current={signInActive ? 'page' : undefined}
+          onClick={() => {
+            onNavigate?.()
+            open('sign-in')
+          }}
+        >
+          <UserIcon />
+          <span>Sign in</span>
+        </button>
+      </>
     )
   }
 
-  // Admin already has management links in main nav so skip the Account row here.
-  if (isAdminRole(role)) return null
-
   return (
-    <NavLink
-      href={CUSTOMER_POST_LOGIN_PATH}
-      label="Account"
-      active={pathname.startsWith('/account')}
-      onNavigate={onNavigate}
-    />
+    <>
+      <div className="header-nav-divider" aria-hidden="true" />
+      {menuLinks.map((link) => (
+        <NavLink
+          key={link.href}
+          href={link.href}
+          label={link.label}
+          active={isActive(pathname, link.href, link.exact)}
+          onNavigate={onNavigate}
+        />
+      ))}
+      <button
+        type="button"
+        className="header-nav-link header-mobile-sign-out"
+        onClick={() => {
+          signOut()
+          onNavigate?.()
+          router.push('/')
+        }}
+      >
+        <SignOutIcon />
+        <span>Sign out</span>
+      </button>
+    </>
   )
 }
 
-/** Person icon opens the auth modal when signed out or routes by role when signed in. */
+/** Person icon opens Sign in when signed out, or a compact Account menu when signed in. */
 function HeaderAccountControl({
   compact = false,
   onNavigate,
@@ -221,57 +349,105 @@ function HeaderAccountControl({
   const router = useRouter()
   const { authenticated, role, signOut } = useAuth()
   const { isOpen, mode, open } = useAuthModal()
-  const signInActive = (isOpen && mode === 'sign-in') || pathname === '/sign-in'
+  const menuLinks = useAccountMenuLinks()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const menuId = useId()
+  const signInActive =
+    (isOpen && (mode === 'sign-in' || mode === 'forgot-password')) ||
+    pathname === '/sign-in' ||
+    pathname === '/forgot-password'
+  const accountActive = isAccountMenuPath(pathname, menuLinks)
 
-  if (authenticated && role) {
-    const isAdmin = isAdminRole(role)
-    const accountHref = isAdmin ? ADMIN_POST_LOGIN_PATH : CUSTOMER_POST_LOGIN_PATH
-    const accountLabel = isAdmin ? 'Admin' : 'Account'
+  useEffect(() => {
+    setMenuOpen(false)
+  }, [pathname])
 
-    if (compact) {
-      return (
-        <Link
-          href={accountHref}
-          className="header-account-control header-account-control--compact"
-          aria-label={accountLabel}
-          onClick={onNavigate}
-        >
-          <UserIcon />
-        </Link>
-      )
+  useEffect(() => {
+    if (!menuOpen) return
+
+    function onPointerDown(event: MouseEvent) {
+      if (!rootRef.current?.contains(event.target as Node)) {
+        setMenuOpen(false)
+      }
     }
 
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+
+    document.addEventListener('mousedown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [menuOpen])
+
+  if (authenticated && role) {
     return (
-      <div className="header-auth-actions">
-        <Link
-          href={accountHref}
-          className="header-account-control"
-          aria-current={
-            isAdmin
-              ? isActive(pathname, ADMIN_POST_LOGIN_PATH)
-                ? 'page'
-                : undefined
-              : pathname.startsWith('/account')
-                ? 'page'
-                : undefined
-          }
-          onClick={onNavigate}
-        >
-          <UserIcon />
-          <span>{accountLabel}</span>
-        </Link>
+      <div
+        className={`header-account-menu${compact ? ' header-account-menu--compact' : ''}`}
+        ref={rootRef}
+      >
         <button
           type="button"
-          className="header-account-control"
-          onClick={() => {
-            signOut()
-            onNavigate?.()
-            router.push('/')
-          }}
+          className={`header-account-control${compact ? ' header-account-control--compact' : ''}${
+            accountActive || menuOpen ? ' header-account-control--active' : ''
+          }`}
+          aria-label="Account menu"
+          aria-expanded={menuOpen}
+          aria-haspopup="menu"
+          aria-controls={menuId}
+          onClick={() => setMenuOpen((value) => !value)}
         >
-          <SignOutIcon />
-          <span>Sign out</span>
+          <UserIcon />
+          {compact ? null : <span>Account</span>}
+          {compact ? null : <ChevronIcon open={menuOpen} />}
         </button>
+
+        {menuOpen ? (
+          <div
+            id={menuId}
+            className="header-account-menu__panel"
+            role="menu"
+            aria-label="Account"
+          >
+            {menuLinks.map((link) => {
+              const active = isActive(pathname, link.href, link.exact)
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  role="menuitem"
+                  className="header-account-menu__item"
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => {
+                    setMenuOpen(false)
+                    onNavigate?.()
+                  }}
+                >
+                  <NavIcon href={link.href} />
+                  <span>{link.label}</span>
+                </Link>
+              )
+            })}
+            <button
+              type="button"
+              role="menuitem"
+              className="header-account-menu__item header-account-menu__item--button"
+              onClick={() => {
+                setMenuOpen(false)
+                signOut()
+                onNavigate?.()
+                router.push('/')
+              }}
+            >
+              <SignOutIcon />
+              <span>Sign out</span>
+            </button>
+          </div>
+        ) : null}
       </div>
     )
   }
@@ -311,30 +487,10 @@ function HeaderAccountControl({
   )
 }
 
-function HeaderMobileSignOut({ onNavigate }: { onNavigate?: () => void }) {
-  const router = useRouter()
-  const { authenticated, signOut } = useAuth()
-
-  if (!authenticated) return null
-
-  return (
-    <button
-      type="button"
-      className="header-nav-link header-mobile-sign-out"
-      onClick={() => {
-        signOut()
-        onNavigate?.()
-        router.push('/')
-      }}
-    >
-      <SignOutIcon />
-      <span>Sign out</span>
-    </button>
-  )
-}
-
 function NavIcon({ href }: { href: string }) {
   switch (href) {
+    case '/':
+      return <HomeIcon />
     case '/commission':
       return <CommissionIcon />
     case '/shop':
@@ -345,17 +501,25 @@ function NavIcon({ href }: { href: string }) {
       return <AboutIcon />
     case '/contact':
       return <ContactIcon />
+    case '/admin/dashboard':
+      return <DashboardIcon />
     case '/admin/listings':
       return <AdminListingsIcon />
     case '/admin/works':
       return <AdminWorksIcon />
     case '/admin/orders':
+    case '/account/orders':
       return <OrdersIcon />
     case '/admin/commissions':
+    case '/account/commissions':
       return <RequestsIcon />
+    case '/admin/users':
+      return <UsersIcon />
     case ADMIN_POST_LOGIN_PATH:
+      return <DashboardIcon />
+    case ADMIN_ACCOUNT_SETTINGS_PATH:
     case CUSTOMER_POST_LOGIN_PATH:
-      return <UserIcon />
+      return <SettingsIcon />
     default:
       return null
   }
@@ -376,6 +540,16 @@ function HeaderIcon({ children }: { children: ReactNode }) {
     >
       {children}
     </svg>
+  )
+}
+
+function HomeIcon() {
+  return (
+    <HeaderIcon>
+      <path d="M3 10.5 12 3l9 7.5" />
+      <path d="M5 9.5V20h14V9.5" />
+      <path d="M10 20v-6h4v6" />
+    </HeaderIcon>
   )
 }
 
@@ -460,11 +634,42 @@ function ContactIcon() {
   )
 }
 
+function DashboardIcon() {
+  return (
+    <HeaderIcon>
+      <rect x="3" y="3" width="7" height="9" rx="1" />
+      <rect x="14" y="3" width="7" height="5" rx="1" />
+      <rect x="14" y="12" width="7" height="9" rx="1" />
+      <rect x="3" y="16" width="7" height="5" rx="1" />
+    </HeaderIcon>
+  )
+}
+
 function UserIcon() {
   return (
     <HeaderIcon>
       <circle cx="12" cy="8" r="3.5" />
       <path d="M5.5 19.5c0-3.5 2.9-6 6.5-6s6.5 2.5 6.5 6" />
+    </HeaderIcon>
+  )
+}
+
+function UsersIcon() {
+  return (
+    <HeaderIcon>
+      <circle cx="9" cy="8" r="3" />
+      <path d="M2.5 19.5c0-3 2.5-5 5.5-5" />
+      <circle cx="16.5" cy="8.5" r="2.5" />
+      <path d="M14 19.5c0-2.5 2-4.5 4.5-4.5.8 0 1.6.2 2.2.5" />
+    </HeaderIcon>
+  )
+}
+
+function SettingsIcon() {
+  return (
+    <HeaderIcon>
+      <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.47a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+      <circle cx="12" cy="12" r="3" />
     </HeaderIcon>
   )
 }
@@ -489,6 +694,24 @@ function RequestsIcon() {
       <path d="M3 12h.01" />
       <path d="M3 18h.01" />
     </HeaderIcon>
+  )
+}
+
+function ChevronIcon({ open }: { open: boolean }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={`header-account-menu__chevron${open ? ' header-account-menu__chevron--open' : ''}`}
+    >
+      <path d="m6 9 6 6 6-6" />
+    </svg>
   )
 }
 

@@ -32,20 +32,34 @@ public class CommissionController {
     // Public endpoint — accepts commission form submission
     @PostMapping
     public ResponseEntity<ApiResponse<Commission>> submit(
-            @Valid @RequestBody CommissionRequest req) {
+            @Valid @RequestBody CommissionRequest req,
+            Authentication authentication) {
+        // Signed-in customers cannot attach someone else's email to /my history.
+        if (authentication != null
+                && authentication.isAuthenticated()
+                && authentication.getName() != null
+                && !authentication.getName().isBlank()
+                && !"anonymousUser".equalsIgnoreCase(authentication.getName())) {
+            req.setEmail(authentication.getName());
+        }
         Commission saved = commissionService.submit(req);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok(saved, "Commission request submitted. Sandra will be in touch soon."));
     }
 
-    // Public endpoint — upload reference photos after submit (no watermark)
+    // Public endpoint — upload reference photos after submit (no watermark).
+    // Requires uploadToken from the create response (closes sequential-id IDOR).
+    // Returns id only — never echo PII on this unauthenticated route.
     @PostMapping(path = "/{id}/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<ApiResponse<Commission>> uploadImages(
+    public ResponseEntity<ApiResponse<java.util.Map<String, Object>>> uploadImages(
             @PathVariable Long id,
+            @RequestHeader(value = "X-Upload-Token", required = false) String uploadToken,
+            @RequestParam(value = "uploadToken", required = false) String uploadTokenParam,
             @RequestParam("images") List<MultipartFile> images) {
-        Commission updated = commissionService.uploadImages(id, images);
+        String token = uploadToken != null && !uploadToken.isBlank() ? uploadToken : uploadTokenParam;
+        commissionService.uploadImages(id, token, images);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.ok(updated, "Reference images uploaded."));
+                .body(ApiResponse.ok(java.util.Map.of("id", id), "Reference images uploaded."));
     }
 
     // Protected endpoint — returns paginated commissions, optionally filtered by status (ADMIN JWT required)
@@ -64,7 +78,8 @@ public class CommissionController {
         return ApiResponse.ok(commissionService.getMyCommissions(email));
     }
 
-    // Protected endpoint — fetch single commission; transitions New -> In Progress on first open (ADMIN JWT required)
+    // Protected endpoint — fetch single commission (ADMIN JWT required).
+    // Status stays New until reply/accept so customer photo upload is not blocked.
     @GetMapping("/{id}")
     public ApiResponse<Commission> getById(@PathVariable Long id) {
         return ApiResponse.ok(commissionService.getById(id));

@@ -1,7 +1,7 @@
 package com.sandrasart.commissionservice.service;
 
-import com.sandrasart.commissionservice.dto.CommissionRequest;
 import com.sandrasart.commissionservice.dto.CommissionReplyRequest;
+import com.sandrasart.commissionservice.dto.CommissionRequest;
 import com.sandrasart.commissionservice.dto.CommissionStatusRequest;
 import com.sandrasart.commissionservice.dto.PagedResponse;
 import com.sandrasart.commissionservice.entity.Commission;
@@ -26,6 +26,7 @@ import java.io.UncheckedIOException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.Locale;
 
@@ -54,20 +55,24 @@ public class CommissionService {
         Commission c = new Commission();
         c.setFirstName(req.getFirstName());
         c.setLastName(req.getLastName());
-        c.setEmail(req.getEmail());
+        c.setEmail(normalizeEmail(req.getEmail()));
         c.setPhone(req.getPhone());
         c.setCity(req.getCity());
-        c.setProvince(req.getProvince());
+        c.setProvince(normalizeProvince(req.getProvince()));
         c.setPieceType(req.getPieceType());
-        c.setDimensions(req.getDimensions());
+        applyDimensions(c, req);
         c.setColorPreferences(req.getColorPreferences());
         c.setStylePreferences(req.getStylePreferences());
         c.setTimeline(req.getTimeline());
         c.setBudgetRange(req.getBudgetRange());
         c.setDescription(req.getDescription());
+        String uploadToken = UUID.randomUUID().toString().replace("-", "");
+        c.setUploadToken(uploadToken);
         Commission saved = commissionRepository.save(c);
         notificationPort.notifyAdminNewCommission(saved);
-        return withImages(saved);
+        Commission response = withImages(saved);
+        response.setUploadTokenForClient(uploadToken);
+        return response;
     }
 
     // Return paginated commissions, optionally filtered by status; sorted by date_created desc
@@ -83,15 +88,10 @@ public class CommissionService {
         return new PagedResponse<>(items, page, size, result.getTotalElements());
     }
 
-    // Fetch a single commission by id; transition New -> In Progress on first open
+    // Fetch a single commission by id (no status side effects)
     public Commission getById(Long id) {
         Commission c = commissionRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Commission not found"));
-        if ("New".equals(c.getStatus())) {
-            c.setStatus("In Progress");
-            c.setDateUpdated(LocalDateTime.now());
-            commissionRepository.save(c);
-        }
         return withImages(c);
     }
 
@@ -99,6 +99,11 @@ public class CommissionService {
     public Commission reply(Long id, CommissionReplyRequest req) {
         Commission c = commissionRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Commission not found"));
+        String current = c.getStatus();
+        if ("Accepted".equals(current) || "Closed".equals(current)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Cannot reply to a commission that is already " + current);
+        }
         c.setAdminReply(req.getMessage());
         c.setStatus("In Progress");
         c.setDateUpdated(LocalDateTime.now());
@@ -107,16 +112,22 @@ public class CommissionService {
         return withImages(saved);
     }
 
-    // Apply Accept -> Accepted or Reject -> Closed status transition
+    // Apply Accept -> Accepted or Reject -> Closed with reply in one step (one email)
     public Commission updateStatus(Long id, CommissionStatusRequest req) {
         Commission c = commissionRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Commission not found"));
+        String current = c.getStatus();
+        if ("Accepted".equals(current) || "Closed".equals(current)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "This commission is already " + current);
+        }
         switch (req.getAction()) {
             case "Accept" -> c.setStatus("Accepted");
             case "Reject" -> c.setStatus("Closed");
             default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Invalid action. Use Accept or Reject");
         }
+        c.setAdminReply(req.getMessage());
         c.setDateUpdated(LocalDateTime.now());
         Commission saved = commissionRepository.save(c);
         notificationPort.notifyCustomerStatusUpdate(saved);
@@ -129,19 +140,26 @@ public class CommissionService {
      * Public uploads allowed only while status is New and within 15 minutes of creation
      * (covers the anonymous form flow; blocks open-ended ID guessing abuse).
      */
-    @Transactional
     // Returns all commissions for the authenticated customer by email
     public List<Commission> getMyCommissions(String email) {
-        return commissionRepository.findByEmailOrderByDateCreatedDesc(email)
+        return commissionRepository.findByEmailIgnoreCaseOrderByDateCreatedDesc(email)
                 .stream().map(this::withImages).collect(java.util.stream.Collectors.toList());
     }
 
-    public Commission uploadImages(Long commissionId, List<MultipartFile> files) {
+    @Transactional
+    public Commission uploadImages(Long commissionId, String uploadToken, List<MultipartFile> files) {
         if (files == null || files.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one image is required.");
         }
+        if (uploadToken == null || uploadToken.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Upload token is required.");
+        }
         Commission c = commissionRepository.findById(commissionId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Commission not found"));
+
+        if (c.getUploadToken() == null || !c.getUploadToken().equals(uploadToken.trim())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Invalid upload token.");
+        }
 
         if (!"New".equals(c.getStatus())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
@@ -169,7 +187,7 @@ public class CommissionService {
         int sortOrder = (int) existing;
         List<CommissionImage> savedImages = new ArrayList<>();
         for (MultipartFile file : nonEmpty) {
-            ReferenceImageConstraints.validateUploadBasics(file);
+            ReferenceImageConstraints.validate(file);
             String blobName = ReferenceBlobPaths.newImagePath(commissionId, file.getOriginalFilename());
             String contentType = normalizeContentType(file);
             String url;
@@ -212,5 +230,79 @@ public class CommissionService {
     private static String truncateFilename(String name) {
         if (name == null || name.isBlank()) return null;
         return name.length() <= 255 ? name : name.substring(0, 255);
+    }
+
+    private static String normalizeEmail(String email) {
+        if (email == null) return null;
+        String trimmed = email.trim().toLowerCase(Locale.ROOT);
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private static String normalizeProvince(String province) {
+        if (province == null || province.isBlank()) return null;
+        return province.trim().toUpperCase(Locale.ROOT);
+    }
+
+    private static void applyDimensions(Commission commission, CommissionRequest request) {
+        String shape = blankToNull(request.getShape());
+        String width = blankToNull(request.getWidth());
+        String height = blankToNull(request.getHeight());
+        String diameter = blankToNull(request.getDiameter());
+        String dimUnit = blankToNull(request.getDimUnit());
+
+        if (shape == null && (width != null || height != null)) {
+            shape = "rectangle";
+        }
+        if (shape == null && diameter != null) {
+            shape = "circle";
+        }
+        if (dimUnit == null && (width != null || height != null || diameter != null)) {
+            dimUnit = "in";
+        }
+
+        if ("circle".equalsIgnoreCase(shape)) {
+            width = null;
+            height = null;
+        } else if ("rectangle".equalsIgnoreCase(shape)) {
+            diameter = null;
+        }
+
+        commission.setShape(shape);
+        commission.setWidth(width);
+        commission.setHeight(height);
+        commission.setDiameter(diameter);
+        commission.setDimUnit(dimUnit);
+        String display = formatDimensionsDisplay(shape, width, height, diameter, dimUnit);
+        if (display == null) {
+            display = blankToNull(request.getDimensions());
+        }
+        commission.setDimensions(display);
+    }
+
+    /** Shared display string for commission + artwork (matches FE formatDimensionsDisplay). */
+    static String formatDimensionsDisplay(
+            String shape, String width, String height, String diameter, String dimUnit) {
+        String unitSuffix = dimUnit == null || dimUnit.isBlank() ? "" : " " + dimUnit.trim();
+        if ("circle".equalsIgnoreCase(shape)) {
+            if (diameter == null || diameter.isBlank()) return null;
+            String dims = ("Ø " + diameter.trim() + unitSuffix).trim();
+            return dims.length() <= 100 ? dims : dims.substring(0, 100);
+        }
+        String w = width == null ? "" : width.trim();
+        String h = height == null ? "" : height.trim();
+        if (w.isEmpty() && h.isEmpty()) return null;
+        String dims;
+        if (!w.isEmpty() && !h.isEmpty()) {
+            dims = (w + " × " + h + unitSuffix).trim();
+        } else {
+            dims = ((w.isEmpty() ? h : w) + unitSuffix).trim();
+        }
+        return dims.length() <= 100 ? dims : dims.substring(0, 100);
+    }
+
+    private static String blankToNull(String value) {
+        if (value == null) return null;
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 }

@@ -1,6 +1,6 @@
 # Site map
 
-**Project:** Sandra's Art  
+**Project:** Sandra Armstrong  
 **Version:** 0.4  
 **Status:** mid-Sprint 4 (2026-07-20)
 
@@ -16,7 +16,7 @@ Visual diagram: `mvp-site-map-diagram.svg` (may lag behind this table; prefer th
 | `/portfolio` | Portfolio gallery |
 | `/portfolio/[id]` | Artwork detail |
 | `/shop` | Shop gallery (available pieces) |
-| `/shop/[id]` | Shop detail (Purchase / Helcim stub) |
+| `/shop/[id]` | Shop detail (Purchase / Stripe stub) |
 | `/commission` | Multi-step commission form |
 | `/about` | About |
 | `/contact` | Contact |
@@ -24,10 +24,14 @@ Visual diagram: `mvp-site-map-diagram.svg` (may lag behind this table; prefer th
 | `/terms` | Terms of Use |
 | `/sign-in` | Shared sign-in (admin + customer); JWT `role` sets destination |
 | `/sign-up` | Customer registration (Terms + Privacy checkbox) |
-| `/account` | Customer account placeholder (history TBD; reviews cancelled) |
+| `/account` | Customer account settings (profile + password) |
+| `/account/commissions` | Customer commission request history |
+| `/account/orders` | Customer shop order history |
+| `/account/settings` | Redirects to `/account` |
 | `/admin` | Redirects toward admin dashboard |
 | `/admin/login` | Legacy redirect → `/sign-in` |
 | `/admin/dashboard` | Admin dashboard |
+| `/admin/account` | Admin account settings |
 | `/admin/listings` | Shop listings CMS |
 | `/admin/works` | Portfolio works CMS |
 | `/admin/artworks/new` | Create artwork |
@@ -40,15 +44,15 @@ Visual diagram: `mvp-site-map-diagram.svg` (may lag behind this table; prefer th
 
 **Primary nav** (`siteNav.ts` `mainNavLinks`, left to right): Home · Commission · Shop · Portfolio · About · Contact  
 
-**Header nav** (Home omitted; logo links home): Commission · Shop · Portfolio · About · Contact  
+**Header nav:** `Commission · Shop · Portfolio · About · Contact` (logo = Home)  
 
-**Utility:** Sign in (auth modal; visually separate from primary nav)
+**Utility:** Sign in (auth modal). Customer Account menu → Requests · Orders · Account settings · Sign out. Admin desk on `/admin*`: `Dashboard · Listings · Works · Requests · Orders`; Account menu → Account settings · Sign out (+ Users for SUPER_ADMIN; Back to dashboard when on public pages).
 
 **Footer Explore:** Home · Commission · Shop · Portfolio · About · Contact · Sign in  
 
 **Footer Legal:** Privacy Policy · Terms of Use  
 
-**Admin header:** Listings · Works | Requests · Orders (+ Users for SUPER_ADMIN)
+**Admin header:** Dashboard | Listings · Works | Requests · Orders (+ Users for SUPER_ADMIN)
 
 ---
 
@@ -62,7 +66,7 @@ On detail, user can go **Back to Portfolio** or tap **Request Similar Piece** �
 
 ### Browse shop
 
-Home → Shop → click piece → Shop detail → **Purchase** (Helcim stub; not live checkout)
+Home → Shop → click piece → Shop detail → **Purchase** (Stripe stub; not live checkout)
 
 ### Request a commission
 

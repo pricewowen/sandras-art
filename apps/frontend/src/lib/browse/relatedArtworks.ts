@@ -26,14 +26,28 @@ function sharedTagCount(seed: Artwork, candidate: Artwork): number {
   return shared
 }
 
-function dimensionArea(dimensions: string): number | null {
+function dimensionArea(artwork: Artwork): number | null {
+  const dims = artwork.dimensions ?? ''
   const nums =
-    dimensions
-      .match(/[\d.]+/g)
+    dims
+      .match(/(\d+(?:\.\d+)?)/g)
       ?.map(Number)
       .filter((n) => Number.isFinite(n) && n > 0) ?? []
-  if (nums.length < 2) return null
-  return nums[0] * nums[1]
+
+  if (artwork.shape === 'circle' || artwork.diameter) {
+    const d = Number(artwork.diameter)
+    if (Number.isFinite(d) && d > 0) return Math.PI * (d / 2) ** 2
+  }
+
+  const width = Number(artwork.width)
+  const height = Number(artwork.height)
+  if (Number.isFinite(width) && width > 0 && Number.isFinite(height) && height > 0) {
+    return width * height
+  }
+
+  if (nums.length >= 2) return nums[0]! * nums[1]!
+  if (nums.length === 1) return Math.PI * (nums[0]! / 2) ** 2
+  return null
 }
 
 /** Rank primarily by shared tags with price and size as light tie-breakers. */
@@ -45,8 +59,8 @@ function similarityScore(seed: Artwork, candidate: Artwork): number {
     score += ratio * 10
   }
 
-  const seedArea = dimensionArea(seed.dimensions)
-  const candidateArea = dimensionArea(candidate.dimensions)
+  const seedArea = dimensionArea(seed)
+  const candidateArea = dimensionArea(candidate)
   if (seedArea && candidateArea) {
     const ratio = Math.min(seedArea, candidateArea) / Math.max(seedArea, candidateArea)
     score += ratio * 5
@@ -61,8 +75,9 @@ function similarityScore(seed: Artwork, candidate: Artwork): number {
  */
 export async function getSimilarArtworks(seed: Artwork, size = 10): Promise<Artwork[]> {
   try {
-    // Always pull the shop catalog then rank by shared category/medium tags.
-    const { items: catalog } = await loadListingCatalog('shop')
+    // Always force-refresh: this runs from RSC (Node module cache) and must not reuse
+    // a shop catalog that was filled before an admin edit in another request.
+    const { items: catalog } = await loadListingCatalog('shop', { force: true })
     return catalog
       .filter((artwork) => artwork.id !== seed.id && artwork.status === 'Available')
       .map((artwork) => ({

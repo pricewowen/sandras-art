@@ -2,7 +2,7 @@
 
 Architecture restructure (database-per-service, auth-service, API gateway) is **implemented** on `develop`. Remaining items below.
 
-> **Status note (2026-07-20, mid Sprint 4):** Admin commissions, portfolio CMS UI, and Azure deploy are largely done — see Completed. Email default is **Gmail SMTP**, not SendGrid.
+> **Status note (2026-07-20, mid Sprint 4):** Admin commissions, portfolio CMS UI, and Azure deploy are largely done — see Completed. Email is **Gmail SMTP only**.
 
 ---
 
@@ -31,13 +31,12 @@ Architecture restructure (database-per-service, auth-service, API gateway) is **
 
 | Item | Notes |
 |------|-------|
-| Helcim card checkout | `LoggingPaymentAdapter` stub only; Purchase button inert |
+| Stripe card checkout | `LoggingPaymentAdapter` stub only; Purchase button inert |
 | Forgot-password UI | Auth-service endpoints exist; sign-in UI not fully wired |
 | Admin artwork delete UI | `DELETE` API exists; admin UI not yet |
 | Contact page details | `Contact.ts` / contact content still placeholders until client confirms |
 | Admin AI assist | Planned (not public reviews); **not implemented** |
-| SendGrid email | Optional — default is **Gmail SMTP** (`NOTIFICATION_MODE=gmail`); set `sendgrid` only if switching providers |
-| Async queue notifications | Set `notification.mode=queue`; implement `QueueNotificationAdapter` |
+| Async queue notifications | Optional later enhancement (not implemented) |
 | JWKS endpoint | Replace shared `JWT_SECRET` with auth-service public key |
 | Production Key Vault / IaC | Per [azure-resource-plan.md](../devops/azure-resource-plan.md); deploy via `azure-deploy.yml` |
 

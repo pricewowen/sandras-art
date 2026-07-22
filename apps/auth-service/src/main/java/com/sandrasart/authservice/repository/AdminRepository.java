@@ -13,7 +13,4 @@ public interface AdminRepository extends JpaRepository<Admin, Long> {
 
     // Checks if an email is already registered
     boolean existsByEmail(String email);
-
-    // Checks if a username is already taken
-    boolean existsByUsername(String username);
 }

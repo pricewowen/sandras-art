@@ -6,13 +6,12 @@ export const metadata: Metadata = {
 }
 
 export default function PortfolioPage() {
-  // Thin route shell: mode="portfolio" picks date filters and archive catalog.
   return (
     <CatalogBrowsePage
       mode="portfolio"
       subheading="Studio archive"
       title="Portfolio"
-      lede="Finished commissions and past studio work."
+      lede="Browse past commissions and completed studio work."
     />
   )
 }

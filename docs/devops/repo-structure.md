@@ -1,6 +1,6 @@
 # Monorepo structure
 
-**Sandra's Art** (`sandras-art`) — one Git repo, multiple deployable apps, shared documentation.
+**Sandra Armstrong** (`sandras-art`) — one Git repo, multiple deployable apps, shared documentation.
 
 ## Directory tree
 

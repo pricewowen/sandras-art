@@ -2,7 +2,6 @@ import type { CommissionRequest } from '@/types'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import {
   budgetOptions,
-  canadianProvinceOptions,
   environmentOptions,
   mountingOptions,
   optionLabel,
@@ -10,41 +9,15 @@ import {
   timelineOptions,
   type CommissionFormData,
 } from '@/lib/validation/commission'
+import { formatDimensionsDisplay } from '@/lib/validation/dimensions'
+import { normalizePersonName } from '@/lib/validation/name'
 import {
   formatPhoneNumber,
   hasPhoneNumber,
 } from '@/lib/formatPhoneNumber'
 
-function provinceLabel(code: string) {
-  return canadianProvinceOptions.find((option) => option.value === code)?.label ?? code
-}
-
-function unitLabel(unit: string) {
-  return unit === 'cm' ? 'cm' : 'in'
-}
-
 function clamp(value: string, max: number) {
   return value.length <= max ? value : value.slice(0, max)
-}
-
-function formatCommissionDimensions(form: CommissionFormData): string | undefined {
-  const unit = unitLabel(form.dimUnit || 'in')
-
-  // Pack shape and sizes into one dimensions string the commission API accepts.
-  if (form.shape === 'circle') {
-    const diameter = form.diameter.trim()
-    if (!diameter) return undefined
-    return clamp(`Circle Ø ${diameter} ${unit}`, FieldLimits.dimensions)
-  }
-
-  if (form.shape === 'rectangle') {
-    const width = form.width.trim()
-    const height = form.height.trim()
-    if (!width || !height) return undefined
-    return clamp(`Rectangle ${width} × ${height} ${unit}`, FieldLimits.dimensions)
-  }
-
-  return undefined
 }
 
 function formatCommissionTimeline(form: CommissionFormData): string {
@@ -68,11 +41,16 @@ export function mapCommissionFormToApi(
   attachments: File[] = [],
 ): CommissionRequest {
   const city = form.city.trim()
-  const provinceCode = form.province.trim()
+  const provinceCode = form.province.trim().toUpperCase()
   const phoneProvided = hasPhoneNumber(form.phone)
-  const dimensions = formatCommissionDimensions(form)
+  const shape = form.shape.trim()
+  const width = form.width.trim() || undefined
+  const height = form.height.trim() || undefined
+  const diameter = form.diameter.trim() || undefined
+  const dimUnit = form.dimUnit.trim() || 'in'
+  const dimensions =
+    formatDimensionsDisplay(shape, width, height, diameter, dimUnit) ?? undefined
 
-  // Environment and mounting (and selected filenames) are packed into description until the API has structured fields.
   const projectContext = [
     `Environment: ${optionLabel(environmentOptions, form.environment)}`,
     `Mounting: ${optionLabel(mountingOptions, form.mounting)}`,
@@ -89,21 +67,24 @@ export function mapCommissionFormToApi(
   )
 
   return {
-    firstName: clamp(form.firstName.trim(), FieldLimits.name),
-    lastName: clamp(form.lastName.trim(), FieldLimits.name),
+    firstName: clamp(normalizePersonName(form.firstName), FieldLimits.name),
+    lastName: clamp(normalizePersonName(form.lastName), FieldLimits.name),
     email: clamp(form.email.trim(), FieldLimits.email),
     phone: phoneProvided
       ? clamp(formatPhoneNumber(form.phone), FieldLimits.phoneDisplay)
       : undefined,
-    city: clamp(city, FieldLimits.cityInput),
-    province: provinceCode
-      ? clamp(provinceLabel(provinceCode), FieldLimits.province)
-      : undefined,
+    city: clamp(city, FieldLimits.city),
+    province: provinceCode || undefined,
     pieceType:
       form.pieceType === 'other'
         ? clamp(`Other: ${form.pieceTypeOther.trim()}`, FieldLimits.pieceType)
         : clamp(optionLabel(pieceTypeOptions, form.pieceType), FieldLimits.pieceType),
-    dimensions,
+    shape: shape || undefined,
+    width: shape === 'rectangle' ? width : undefined,
+    height: shape === 'rectangle' ? height : undefined,
+    diameter: shape === 'circle' ? diameter : undefined,
+    dimUnit,
+    dimensions: dimensions ? clamp(dimensions, FieldLimits.dimensions) : undefined,
     stylePreferences: form.inspiration.trim()
       ? clamp(form.inspiration.trim(), FieldLimits.textLong)
       : undefined,
@@ -111,10 +92,9 @@ export function mapCommissionFormToApi(
       ? clamp(form.constraints.trim(), FieldLimits.textLong)
       : undefined,
     timeline: formatCommissionTimeline(form),
-    budgetRange:
-      form.budgetRange.trim()
-        ? clamp(optionLabel(budgetOptions, form.budgetRange), FieldLimits.budgetRange)
-        : undefined,
+    budgetRange: form.budgetRange.trim()
+      ? clamp(optionLabel(budgetOptions, form.budgetRange), FieldLimits.budgetRange)
+      : undefined,
     description,
   }
 }
@@ -123,7 +103,6 @@ export type ParsedCommissionDescription = {
   environment?: string
   mounting?: string
   referenceImages?: string
-  /** Customer project vision (body after structured preamble). */
   vision: string
 }
 
@@ -135,11 +114,9 @@ const DESCRIPTION_KEYS = [
 
 /**
  * Unpack the structured preamble written by mapCommissionFormToApi.
- * Older seed rows with a plain description return the full text as vision.
- * Legacy Primary contact lines are ignored if still present.
  */
 export function parseCommissionDescription(
-  description: string
+  description: string,
 ): ParsedCommissionDescription {
   const raw = description?.trim() ?? ''
   if (!raw) return { vision: '' }
@@ -149,7 +126,6 @@ export function parseCommissionDescription(
   let bodyStart = 0
   let sawPreamble = false
 
-  // Walk line by line until the blank line that separates metadata from the customer vision.
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim()
     if (!line) {

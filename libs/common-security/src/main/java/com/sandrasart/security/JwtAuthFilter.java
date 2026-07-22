@@ -30,19 +30,11 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                                     FilterChain filterChain)
             throws ServletException, IOException {
 
-//        String header = request.getHeader("Authorization");
-//
-//        if (header != null && header.startsWith("Bearer ")) {
-//            String token = header.substring(7);
-//            if (jwtValidator.isValid(token)) {
         String header = request.getHeader("Authorization");
-        System.out.println("DEBUG Authorization header: " + header);
 
         if (header != null && header.startsWith("Bearer ")) {
             String token = header.substring(7);
-            boolean valid = jwtValidator.isValid(token);
-            System.out.println("DEBUG token valid? " + valid);
-            if (valid) {
+            if (jwtValidator.isValid(token) && jwtValidator.isEnabled(token)) {
                 String subject = jwtValidator.extractSubject(token);
                 String role = jwtValidator.extractRole(token);
 

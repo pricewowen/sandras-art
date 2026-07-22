@@ -1,6 +1,6 @@
-# MVP API Contract — Sandra's Art
+# MVP API Contract — Sandra Armstrong
 
-**Project:** Capstone Project - Sandra's Art (PROJ-3)  
+**Project:** Capstone Project - Sandra Armstrong (PROJ-3)  
 **Epic:** Discovery, Architecture & API Planning  
 **Author:** Shiyun Li  
 **Version:** 1.10.0  
@@ -14,7 +14,7 @@
 >
 > | Pending / planned item | Owner | Notes |
 > |---|---|---|
-> | Helcim live checkout | Shiyun | `LoggingPaymentAdapter` stub only — no `HelcimPaymentAdapter` class yet. Endpoints `POST /artworks/:id/checkout`, `POST /commissions/:id/payment` remain planned (PROJ-261). |
+> | Stripe live checkout | Shiyun | `LoggingPaymentAdapter` stub only — no `StripePaymentAdapter` class yet. Endpoints `POST /artworks/:id/checkout`, `POST /commissions/:id/payment` remain planned (PROJ-261). |
 > | Admin AI assistance | Anagha | `POST /admin/ai/**` **documented as planned — not implemented** (PROJ-266). |
 
 ---
@@ -73,7 +73,7 @@ Gmail SMTP (`noreply.sandrasart@gmail.com`) configured in auth-service and commi
 | Commission Closed | Customer | Decline notification |
 | Forgot password | Customer | Reset link (expires 1 hour) |
 
-Default: Gmail SMTP (`NOTIFICATION_MODE=gmail` / `notification.mode=gmail`). Logging stub available (`NOTIFICATION_MODE=logging`). SendGrid is not the primary path.
+Default: Gmail SMTP (`GMAIL_USERNAME` / `GMAIL_APP_PASSWORD`). Auth can disable sends with `EMAIL_ENABLED=false`.
 
 ---
 
@@ -105,6 +105,9 @@ All admin/protected endpoints return errors in the standard `ApiResponse` shape:
 | POST | `/auth/register` | Public | Customer self-registration — returns 409 on duplicate email | ✅ |
 | POST | `/auth/forgot-password` | Public | Send password reset email — always returns 200 to prevent enumeration | ✅ |
 | POST | `/auth/reset-password` | Public | Reset password using token from email — token expires in 1 hour | ✅ |
+| GET | `/auth/me` | JWT | Current customer or admin profile | ✅ |
+| PATCH | `/auth/me` | JWT | Update profile (customer/admin: first/last name; admin also phone). Email never changes here | ✅ |
+| PATCH | `/auth/me/password` | JWT | Change password (requires current password) | ✅ |
 
 **POST `/auth/login` — Request Body**
 
@@ -207,7 +210,7 @@ All endpoints require `SUPER_ADMIN` JWT.
 | POST | `/artworks` | ADMIN JWT | Create new artwork + upload images to Azure Blob | ✅ |
 | PUT | `/artworks/:id` | ADMIN JWT | Update artwork metadata; optional new image | ✅ |
 | DELETE | `/artworks/:id` | ADMIN JWT | Delete artwork, its DB rows, and Blob images | ✅ |
-| POST | `/artworks/:id/checkout` | Public | Initiate Helcim checkout for shop purchase | Planned — stub only (`LoggingPaymentAdapter`) |
+| POST | `/artworks/:id/checkout` | Public | Initiate Stripe checkout for shop purchase | Planned — stub only (`LoggingPaymentAdapter`) |
 
 **GET `/artworks` — Query Parameters**
 
@@ -229,10 +232,11 @@ All endpoints require `SUPER_ADMIN` JWT.
 | POST | `/commissions` | Public | Submit a commission request — sends email to Sandra | ✅ |
 | GET | `/commissions` | ADMIN JWT | Get all commission requests with pagination and status filter | ✅ |
 | GET | `/commissions/my` | CUSTOMER JWT | Get all commissions submitted by the authenticated customer | ✅ |
+| GET | `/orders/my` | CUSTOMER JWT | Get shop orders matching the authenticated customer email | ✅ |
 | GET | `/commissions/:id` | ADMIN JWT | Get single commission detail; transitions `New` → `In Progress` on first open | ✅ |
 | POST | `/commissions/:id/reply` | ADMIN JWT | Persist admin reply and notify customer via email | ✅ |
 | PATCH | `/commissions/:id/status` | ADMIN JWT | Accept → `Accepted` or Reject → `Closed`; sends status email to customer | ✅ |
-| POST | `/commissions/:id/payment` | Public | Initiate Helcim deposit after admin accepts | Planned — stub only (`LoggingPaymentAdapter`) |
+| POST | `/commissions/:id/payment` | Public | Initiate Stripe deposit after admin accepts | Planned — stub only (`LoggingPaymentAdapter`) |
 
 **Commission statuses:** `New`, `In Progress`, `Accepted`, `Closed` (not “In review” / pending).
 
@@ -273,8 +277,8 @@ All endpoints require `SUPER_ADMIN` JWT.
 | JWT token expiry | 24 hours |
 | Secrets management | Azure Key Vault |
 | Region | Canada Central (PIPEDA compliant) |
-| Email | Gmail SMTP default (`NOTIFICATION_MODE=gmail`); logging stub optional |
-| Payment | Helcim selected — `LoggingPaymentAdapter` stub only; no live charges yet |
+| Email | Gmail SMTP (`GMAIL_USERNAME` / `GMAIL_APP_PASSWORD`) |
+| Payment | Stripe selected — `LoggingPaymentAdapter` stub only; no live charges yet |
 
 ---
 
@@ -287,8 +291,9 @@ All endpoints require `SUPER_ADMIN` JWT.
 | Column | Type | Notes |
 |---|---|---|
 | `id` | BIGSERIAL PK | Auto increment |
-| `admin_username` | VARCHAR(100) | Not null, unique |
-| `admin_email` | VARCHAR(254) | Not null, unique |
+| `first_name` | VARCHAR(100) | Not null |
+| `last_name` | VARCHAR(100) | Not null |
+| `admin_email` | VARCHAR(254) | Not null, unique — login identifier |
 | `admin_password_hash` | VARCHAR(255) | Not null |
 | `admin_phone` | VARCHAR(20) | Not null |
 | `role` | VARCHAR(20) | `ADMIN` or `SUPER_ADMIN` — default `ADMIN` |
@@ -378,7 +383,7 @@ Also: `commission_images` (Flyway V12) for reference image URLs.
 
 ### `order_db` (order-service)
 
-Shop order persistence (Flyway V1–V5). Public Helcim checkout is not live; admin order list/status uses this DB.
+Shop order persistence (Flyway V1–V5). Public Stripe checkout is not live; admin order list/status uses this DB.
 
 ---
 
@@ -392,11 +397,11 @@ See `docs/architecture/adr-auth.md` for full decision record.
 
 ---
 
-## Payment ADR — Decision: Helcim
+## Payment ADR — Decision: Stripe
 
 **Confirmed by Owen · 2026-07-14**
 
-Helcim selected as payment provider. Canadian company, PIPEDA-compliant, native fee pass-through support. Adapter pattern: `LoggingPaymentAdapter` is the **only** implementation today (stub). There is **no** `HelcimPaymentAdapter` class yet — live Helcim wiring waits on merchant account setup.
+Stripe selected as payment provider. Canadian company, PIPEDA-compliant, native fee pass-through support. Adapter pattern: `LoggingPaymentAdapter` is the **only** implementation today (stub). There is **no** `StripePaymentAdapter` class yet — live Stripe wiring waits on merchant account setup.
 
 See `docs/architecture/adr-payment.md` for full decision record.
 

@@ -9,7 +9,7 @@
 import type { ArtworkDimUnit, ArtworkListing, ArtworkShape } from '@/types'
 import type { ArtworkStatus } from '@/types/artwork'
 
-export type CatalogSort = 'newest' | 'oldest'
+export type CatalogSort = 'newest' | 'oldest' | 'price-asc' | 'price-desc'
 export type DimShapeFilter = ArtworkShape
 
 export interface BrowseFilters {
@@ -72,10 +72,32 @@ export const DIM_UNIT_OPTIONS: { value: ArtworkDimUnit; label: string }[] = [
   { value: 'ft', label: 'ft' },
 ]
 
-export const CATALOG_SORT_OPTIONS: { value: CatalogSort; label: string }[] = [
+const CATALOG_SORT_OPTIONS: {
+  value: CatalogSort
+  label: string
+  modes?: ArtworkListing[]
+}[] = [
   { value: 'newest', label: 'Newest first' },
   { value: 'oldest', label: 'Oldest first' },
+  { value: 'price-asc', label: 'Price: low to high', modes: ['shop'] },
+  { value: 'price-desc', label: 'Price: high to low', modes: ['shop'] },
 ]
+
+export function catalogSortOptionsForMode(mode: ArtworkListing) {
+  return CATALOG_SORT_OPTIONS.filter((option) => !option.modes || option.modes.includes(mode))
+}
+
+function parseCatalogSort(
+  value: string | null | undefined,
+  mode: ArtworkListing,
+): CatalogSort | undefined {
+  const normalized = normalizeParam(value ?? '')
+  if (normalized === 'newest' || normalized === 'oldest') return normalized
+  if (mode === 'shop' && (normalized === 'price-asc' || normalized === 'price-desc')) {
+    return normalized
+  }
+  return undefined
+}
 
 // Typed size inputs become inches so matching can compare pieces in one unit.
 export function dimValueToInches(value: number, unit: ArtworkDimUnit): number {
@@ -112,9 +134,10 @@ export function emptyBrowseFilters(): BrowseFilters {
   }
 }
 
-function parseOptionalDim(value: string | null): number | undefined {
-  if (!value) return undefined
-  const n = Number(value)
+export function parseBrowseDim(value: string | null | undefined): number | undefined {
+  const trimmed = value?.trim()
+  if (!trimmed) return undefined
+  const n = Number(trimmed)
   return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : undefined
 }
 
@@ -194,14 +217,12 @@ export function filtersFromBrowseSearchParams(
   params: URLSearchParams,
   mode: ArtworkListing = 'shop',
 ): BrowseFilters {
-  const sortRaw = normalizeParam(params.get('sort') ?? '')
-  const sort: CatalogSort | undefined =
-    sortRaw === 'newest' || sortRaw === 'oldest' ? sortRaw : undefined
+  const sort = parseCatalogSort(params.get('sort'), mode)
 
   const dimShape = parseDimShape(params.get('shape'))
-  const dimWidth = parseOptionalDim(params.get('w'))
-  const dimHeight = parseOptionalDim(params.get('h'))
-  const dimDiameter = parseOptionalDim(params.get('d'))
+  const dimWidth = parseBrowseDim(params.get('w'))
+  const dimHeight = parseBrowseDim(params.get('h'))
+  const dimDiameter = parseBrowseDim(params.get('d'))
   const dimUnit = parseDimUnit(params.get('unit'))
   const hasDims =
     dimShape != null || dimWidth != null || dimHeight != null || dimDiameter != null
@@ -222,15 +243,14 @@ export function filtersFromBrowseSearchParams(
   if (dimWidth != null) filters.dimWidth = dimWidth
   if (dimHeight != null) filters.dimHeight = dimHeight
   if (dimDiameter != null) filters.dimDiameter = dimDiameter
+  filters.sort = sort
 
   if (mode === 'shop') {
     filters.minPrice = parseOptionalInt(params.get('minPrice'))
     filters.maxPrice = parseOptionalInt(params.get('maxPrice'))
-    filters.sort = sort
   } else {
     filters.dateFrom = parseDateParam(params.get('from'))
     filters.dateTo = parseDateParam(params.get('to'))
-    filters.sort = sort
   }
 
   return filters
@@ -267,12 +287,12 @@ export function browseQueryStringFromFilters(
     if (hasStatusFilter(filters)) {
       params.set('status', filters.statuses[0]!.toLowerCase())
     }
-    if (filters.sort && filters.sort !== 'newest') params.set('sort', filters.sort)
   } else {
     if (filters.dateFrom) params.set('from', filters.dateFrom)
     if (filters.dateTo) params.set('to', filters.dateTo)
-    if (filters.sort && filters.sort !== 'newest') params.set('sort', filters.sort)
   }
+
+  if (filters.sort && filters.sort !== 'newest') params.set('sort', filters.sort)
 
   const queries = uniqueSorted(filters.queries)
   if (queries.length > 0) params.set('q', queries.join(','))
@@ -302,38 +322,48 @@ export function browseQueriesEqual(a: string, b: string, mode: ArtworkListing = 
 }
 
 export function filtersHaveActive(filters: BrowseFilters, mode: ArtworkListing = 'shop'): boolean {
-  const shared = Boolean(
-    filters.categories.length ||
-      filters.mediums.length ||
-      hasDimensionFilter(filters) ||
-      filters.queries.length,
-  )
-
-  if (mode === 'shop') {
-    return (
-      shared ||
-      filters.minPrice != null ||
-      filters.maxPrice != null ||
-      hasStatusFilter(filters) ||
-      Boolean(filters.sort && filters.sort !== 'newest')
-    )
-  }
-
-  return (
-    shared ||
-    Boolean(filters.dateFrom) ||
-    Boolean(filters.dateTo) ||
-    Boolean(filters.sort && filters.sort !== 'newest')
-  )
+  return countActiveBrowseFilters(filters, mode) > 0
 }
 
-// Header search text lands on /shop?q=… so browse can filter without a separate search page.
-export function browseHrefFromQuery(query: string): string {
-  const trimmed = query.trim()
-  if (!trimmed) return catalogHref('shop')
+/** Count active filters for badges. Sort can be excluded (mobile sheet chip count). */
+export function countActiveBrowseFilters(
+  filters: BrowseFilters,
+  mode: ArtworkListing = 'shop',
+  options?: { excludeSort?: boolean },
+): number {
+  let count = 0
+  count += filters.categories.length
+  count += filters.mediums.length
+  count += filters.queries.length
+  if (hasDimensionFilter(filters)) count += 1
+  if (!options?.excludeSort && filters.sort && filters.sort !== 'newest') count += 1
 
-  return catalogHref('shop', {
+  if (mode === 'shop') {
+    if (hasStatusFilter(filters)) count += 1
+    if (filters.minPrice != null || filters.maxPrice != null) count += 1
+  } else {
+    if (filters.dateFrom || filters.dateTo) count += 1
+  }
+
+  return count
+}
+
+// Header search text lands on /shop?q=… or /portfolio?q=… so browse can filter without a separate search page.
+export function browseHrefFromQuery(
+  query: string,
+  mode: ArtworkListing = 'shop',
+): string {
+  const trimmed = query.trim()
+  if (!trimmed) return catalogHref(mode)
+
+  return catalogHref(mode, {
     ...emptyBrowseFilters(),
     queries: [trimmed.toLowerCase()],
   })
+}
+
+/** Infer shop vs portfolio from the current route for header search. */
+export function listingModeFromPathname(pathname: string): ArtworkListing {
+  if (pathname === '/portfolio' || pathname.startsWith('/portfolio/')) return 'portfolio'
+  return 'shop'
 }

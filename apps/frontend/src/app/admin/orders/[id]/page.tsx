@@ -194,7 +194,7 @@ export default function AdminOrderDetailPage() {
 
             <AdminResourceCard
               title="Fulfillment"
-              description="Move this order through packing, shipping, and delivery."
+              description="Update packing, shipping, and delivery status."
               footer={
                 <Button
                   type="submit"

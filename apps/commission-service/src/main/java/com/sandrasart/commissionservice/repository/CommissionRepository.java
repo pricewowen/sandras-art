@@ -17,5 +17,5 @@ public interface CommissionRepository extends JpaRepository<Commission, Long> {
     Page<Commission> findAll(Pageable pageable);
 
     // Returns all commissions submitted by a specific email — for customer history
-    List<Commission> findByEmailOrderByDateCreatedDesc(String email);
+    List<Commission> findByEmailIgnoreCaseOrderByDateCreatedDesc(String email);
 }

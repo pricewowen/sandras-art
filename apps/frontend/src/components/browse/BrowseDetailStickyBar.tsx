@@ -9,9 +9,15 @@ const CTA_OBSERVE_ID = 'browse-detail-cta'
 
 interface BrowseDetailStickyBarProps {
   artwork: Artwork
+  busy?: boolean
+  onPurchase?: () => void
 }
 
-export default function BrowseDetailStickyBar({ artwork }: BrowseDetailStickyBarProps) {
+export default function BrowseDetailStickyBar({
+  artwork,
+  busy = false,
+  onPurchase,
+}: BrowseDetailStickyBarProps) {
   const [showBar, setShowBar] = useState(false)
 
   useEffect(() => {
@@ -39,8 +45,22 @@ export default function BrowseDetailStickyBar({ artwork }: BrowseDetailStickyBar
           <p className="browse-detail-sticky__title">{artwork.medium}</p>
           <p className="browse-detail-sticky__price font-display">{formatPrice(artwork.price)}</p>
         </div>
-        <Button type="button" className="browse-detail-sticky__cta">
-          Purchase
+        <Button
+          type="button"
+          className="browse-detail-sticky__cta"
+          disabled={busy || artwork.price <= 0 || !onPurchase}
+          aria-busy={busy}
+          aria-disabled={busy || artwork.price <= 0 || !onPurchase}
+          aria-label={
+            artwork.price <= 0
+              ? 'Purchase unavailable. Price not set'
+              : busy
+                ? 'Starting checkout'
+                : 'Purchase'
+          }
+          onClick={() => onPurchase?.()}
+        >
+          {busy ? 'Starting…' : 'Purchase'}
         </Button>
       </div>
     </div>

@@ -20,19 +20,19 @@ export const metadata: Metadata = {
 const faqs = [
   {
     name: 'What payment methods do you accept?',
-    note: 'Shop and commission payments go through the studio payment process. I confirm details when you purchase or when a commission is approved.',
+    note: 'Payment details are confirmed at checkout or when a commission is approved.',
   },
   {
     name: 'When do I pay for a commission?',
-    note: 'Payment is due after I review and approve your commission details. That confirms the project and studio work can begin.',
+    note: 'Payment is due after Sandra approves your request. Approval confirms the project can begin.',
   },
   {
     name: 'How long do commissions usually take?',
-    note: 'Most take several weeks from approval to completion. Timing depends on size, materials, and my studio schedule.',
+    note: 'Most take several weeks from approval to completion. Timing depends on size, materials, and studio schedule.',
   },
   {
     name: 'Do you ship, or can I pick up in Calgary?',
-    note: 'Both options work. Pick up finished work at the studio by appointment, or arrange shipping. Cost depends on size and destination.',
+    note: 'Both are available. Pickup is by appointment. Shipping cost depends on size and destination.',
   },
 ]
 
@@ -75,13 +75,13 @@ export default function ContactPage() {
     ...(hasContactHours() ? [{ name: 'Hours', note: contactInfo.hours! }] : []),
     {
       name: 'How to book',
-      note: 'Email with a few preferred dates. I will confirm and send visit details.',
-    },
-    {
-      name: 'What to expect',
-      note: 'Plan for 45 to 60 minutes to see materials, finished work, and ask project questions.',
-    },
-  ]
+    note: 'Email a few preferred dates. Sandra will confirm your visit and send details.',
+  },
+  {
+    name: 'What to expect',
+    note: 'Plan for 45 to 60 minutes to see materials, finished work, and ask project questions.',
+  },
+]
 
   const showMap = hasContactLocation()
   const mapEmbedSrc = showMap
@@ -112,8 +112,7 @@ export default function ContactPage() {
                 Contact
               </h1>
               <p className="contact-meet__lede">
-                I reply to every message within 1 to 3 business days. Write for
-                commissions, shop questions, or a studio visit.
+                Ask about commissions, shop pieces, or studio visits. Sandra replies within one to three business days.
               </p>
 
               <ul className="contact-meet__channels">
@@ -148,8 +147,7 @@ export default function ContactPage() {
                 Studio visits
               </h2>
               <p className="contact-visit__lede">
-                Visits are by appointment in Calgary. See materials and finished
-                work before you commission or buy.
+                Visit by appointment in Calgary. See materials and finished work before you commission or buy.
               </p>
 
               <ul className="contact-visit__list">
@@ -212,14 +210,12 @@ export default function ContactPage() {
         <div className="container-page contact-invite__grid">
           <ScrollReveal variant="fade-up">
             <div className="contact-invite__copy">
-              <p className="subheading">Another path</p>
+              <p className="subheading">Next step</p>
               <h2 id="contact-invite-heading" className="contact-invite__title font-display">
-                Prefer to begin another way?
+                Start another way
               </h2>
               <p className="contact-invite__lede">
-                If you already know you want custom work, start a commission
-                request. If you want to browse finished pieces first, the shop
-                is open.
+                Request custom work or browse original pieces in the shop.
               </p>
               <div className="contact-invite__actions">
                 <Link

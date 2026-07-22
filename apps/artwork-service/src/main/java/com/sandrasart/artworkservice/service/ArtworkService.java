@@ -91,6 +91,13 @@ public class ArtworkService {
         if (hasListing) {
             return artworkRepository.findByListingTypeAndDeletedAtIsNull(listing, pageRequest);
         }
+        if (hasShopStatus && hasCategory) {
+            return artworkRepository.findByCategoryAndShopStatusAndDeletedAtIsNull(
+                    category, shopStatus, pageRequest);
+        }
+        if (hasShopStatus) {
+            return artworkRepository.findByShopStatusAndDeletedAtIsNull(shopStatus, pageRequest);
+        }
         if (hasCategory) {
             return artworkRepository.findByCategoryAndDeletedAtIsNull(category, pageRequest);
         }
@@ -106,6 +113,7 @@ public class ArtworkService {
     }
 
     // Creates a new artwork, uploads its images to Blob storage, and saves image URLs
+    @Transactional
     public Artwork create(ArtworkCreateRequest request) {
         Artwork artwork = new Artwork();
         applyRequest(artwork, request, true);
@@ -126,6 +134,7 @@ public class ArtworkService {
     }
 
     // Updates artwork metadata; replaces images in Blob storage if new files are provided
+    @Transactional
     public Optional<Artwork> update(Long id, ArtworkCreateRequest request) {
         Optional<Artwork> existingOpt = artworkRepository.findByIdAndDeletedAtIsNull(id);
         if (existingOpt.isEmpty()) return Optional.empty();
@@ -225,9 +234,10 @@ public class ArtworkService {
         java.util.Set<String> keepSet = new java.util.HashSet<>(keepUrls);
         List<ArtworkImage> oldImages =
                 artworkImageRepository.findByArtworkIdOrderBySortOrderAscIdAsc(artworkId);
+        List<String> orphanUrls = new ArrayList<>();
         for (ArtworkImage img : oldImages) {
-            if (!keepSet.contains(img.getImageUrl())) {
-                blobStorageService.delete(img.getImageUrl());
+            if (img.getImageUrl() != null && !keepSet.contains(img.getImageUrl())) {
+                orphanUrls.add(img.getImageUrl());
             }
         }
         artworkImageRepository.deleteByArtworkId(artworkId);
@@ -251,7 +261,31 @@ public class ArtworkService {
                         artworkId, artwork.getListingType(), newFiles.get(newIdx++), sortOrder++));
             }
         }
+
+        // Delete orphaned blobs only after DB commit (same pattern as soft-delete).
+        scheduleBlobDeletesAfterCommit(orphanUrls);
         return gallery;
+    }
+
+    private void scheduleBlobDeletesAfterCommit(List<String> blobUrls) {
+        if (blobUrls == null || blobUrls.isEmpty()) return;
+        if (org.springframework.transaction.support.TransactionSynchronizationManager
+                .isSynchronizationActive()) {
+            org.springframework.transaction.support.TransactionSynchronizationManager
+                    .registerSynchronization(
+                            new org.springframework.transaction.support.TransactionSynchronization() {
+                                @Override
+                                public void afterCommit() {
+                                    for (String url : blobUrls) {
+                                        blobStorageService.delete(url);
+                                    }
+                                }
+                            });
+        } else {
+            for (String url : blobUrls) {
+                blobStorageService.delete(url);
+            }
+        }
     }
 
     private ArtworkImage saveUploadedImage(
@@ -359,7 +393,12 @@ public class ArtworkService {
         String w = width == null ? "" : width.trim();
         String h = height == null ? "" : height.trim();
         if (w.isEmpty() && h.isEmpty()) return null;
-        String dims = (w + " x " + h + unitSuffix).trim();
+        String dims;
+        if (!w.isEmpty() && !h.isEmpty()) {
+            dims = (w + " × " + h + unitSuffix).trim();
+        } else {
+            dims = ((w.isEmpty() ? h : w) + unitSuffix).trim();
+        }
         return dims.length() <= 100 ? dims : dims.substring(0, 100);
     }
 
