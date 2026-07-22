@@ -5,12 +5,7 @@ import PasswordRequirements from '@/components/auth/PasswordRequirements'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { PasswordInput } from '@/components/ui/PasswordInput'
-import { login, registerCustomer } from '@/lib/api'
-import {
-  getPostLoginPath,
-  getUserRole,
-  setJwtToken,
-} from '@/lib/auth'
+import { registerCustomer } from '@/lib/api'
 import {
   type SignUpFormData,
   type SignUpFormErrors,
@@ -19,7 +14,6 @@ import {
   signUpFieldMaxLength,
   validateSignUpForm,
 } from '@/lib/validation/signUp'
-import { useRouter } from 'next/navigation'
 import { FormEvent, useState } from 'react'
 
 const initialForm: SignUpFormData = {
@@ -43,12 +37,12 @@ export default function SignUpForm({
   onSuccess,
   onSwitchToSignIn,
 }: SignUpFormProps) {
-  const router = useRouter()
   const [form, setForm] = useState<SignUpFormData>(initialForm)
   const [errors, setErrors] = useState<SignUpFormErrors>({})
   const [passwordChecked, setPasswordChecked] = useState(false)
   const [loading, setLoading] = useState(false)
   const [formError, setFormError] = useState('')
+  const [registeredEmail, setRegisteredEmail] = useState<string | null>(null)
 
   function updateField(key: keyof SignUpFormData, value: string | boolean) {
     setForm((previous) => ({ ...previous, [key]: value }))
@@ -83,24 +77,15 @@ export default function SignUpForm({
 
     try {
       // Create customer only (auth-service rejects admin emails and never creates ADMIN).
-      await registerCustomer({
+      const response = await registerCustomer({
         firstName: form.firstName,
         lastName: form.lastName,
         email: form.email,
         password: form.password,
       })
-
-      try {
-        // Sign in immediately so the guest lands in their account without a second form submit.
-        const response = await login(form.email.trim().toLowerCase(), form.password)
-        setJwtToken(response.data.token, false)
-        const role = response.data.role ?? getUserRole(response.data.token)
-        onSuccess?.()
-        router.push(getPostLoginPath(role))
-      } catch {
-        setFormError('Account created. Please sign in with your new email and password.')
-        router.push('/sign-in')
-      }
+      setRegisteredEmail(
+        response.data?.email ?? form.email.trim().toLowerCase(),
+      )
     } catch (error) {
       const message =
         error instanceof Error && error.message.trim()
@@ -130,9 +115,36 @@ export default function SignUpForm({
         <TitleTag id={titleId} className="sign-in-card__title font-display">
           Sign up
         </TitleTag>
-        <p className="sign-in-card__lede">Track commissions and orders.</p>
+        <p className="sign-in-card__lede">
+          {registeredEmail
+            ? 'Check your inbox to activate your account.'
+            : 'Track commissions and orders.'}
+        </p>
       </header>
 
+      {registeredEmail ? (
+        <>
+          <p className="sign-in-card__footer" role="status">
+            We sent a verification link to <strong>{registeredEmail}</strong>. Open
+            it to verify your email, then you can sign in.
+          </p>
+          <p className="sign-in-card__footer">
+            {onSwitchToSignIn ? (
+              <button
+                type="button"
+                className="sign-in-link sign-in-link--emphasis field-control"
+                onClick={onSwitchToSignIn}
+              >
+                Back to sign in
+              </button>
+            ) : (
+              <Link href="/sign-in" className="sign-in-link sign-in-link--emphasis">
+                Back to sign in
+              </Link>
+            )}
+          </p>
+        </>
+      ) : (
       <form onSubmit={handleSubmit} className="sign-in-form" noValidate aria-busy={loading}>
         {formError ? (
           <p className="sign-in-error" role="alert" aria-live="assertive">
@@ -244,17 +256,20 @@ export default function SignUpForm({
           </div>
         </fieldset>
       </form>
+      )}
 
-      <p className="sign-in-card__footer">
-        Already have an account?{' '}
-        <button
-          type="button"
-          className="sign-in-link sign-in-link--emphasis field-control"
-          onClick={onSwitchToSignIn}
-        >
-          Sign in
-        </button>
-      </p>
+      {!registeredEmail && onSwitchToSignIn ? (
+        <p className="sign-in-card__footer">
+          Already have an account?{' '}
+          <button
+            type="button"
+            className="sign-in-link sign-in-link--emphasis field-control"
+            onClick={onSwitchToSignIn}
+          >
+            Sign in
+          </button>
+        </p>
+      ) : null}
     </div>
   )
 }

@@ -113,6 +113,26 @@ public class EmailNotificationService {
         }
     }
 
+    /** Signup verification link — must succeed before first login. */
+    public void sendSignupVerificationEmail(String toEmail, String firstName, String verifyToken) {
+        if (!emailEnabled) {
+            log.info("[EMAIL STUB] Signup verification to {} — disabled", toEmail);
+            return;
+        }
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom(fromEmail, "Sandra's Art");
+            helper.setTo(toEmail);
+            helper.setSubject("Verify your Sandra's Art email");
+            helper.setText(buildSignupVerificationHtml(firstName, verifyToken), true);
+            mailSender.send(message);
+            log.info("[EMAIL] Signup verification sent to {}", toEmail);
+        } catch (Exception e) {
+            log.error("[EMAIL] Failed to send signup verification to {}: {}", toEmail, e.getMessage());
+        }
+    }
+
     // Sends a password reset email with a reset token link
     public void sendPasswordResetEmail(String toEmail, String firstName, String resetToken) {
         if (!emailEnabled) {
@@ -195,6 +215,27 @@ public class EmailNotificationService {
                 </body>
                 </html>
                 """.formatted(fmt(firstName));
+    }
+
+    private String buildSignupVerificationHtml(String firstName, String verifyToken) {
+        return """
+                <html>
+                <body style="font-family: Georgia, serif; color: #2c2c2c; max-width: 600px; margin: auto; padding: 32px;">
+                  <h2 style="color: #6b4c2a;">Verify your email</h2>
+                  <p>Hi %s,</p>
+                  <p>Thanks for signing up for Sandra's Art. Click the button below to verify your email and activate your account:</p>
+                  <div style="text-align: center; margin: 32px 0;">
+                    <a href="%s/verify-email?token=%s"
+                       style="background: #6b4c2a; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-family: Georgia, serif;">
+                      Verify my email
+                    </a>
+                  </div>
+                  <p style="color: #888; font-size: 14px;">This link expires in 1 hour. If you did not create an account, you can ignore this email.</p>
+                  <br>
+                  <p style="color: #6b4c2a;">— Sandra Armstrong<br>Sandra's Art · Calgary, AB</p>
+                </body>
+                </html>
+                """.formatted(fmt(firstName), frontendBaseUrl, verifyToken);
     }
 
     // Builds HTML body for commission received email

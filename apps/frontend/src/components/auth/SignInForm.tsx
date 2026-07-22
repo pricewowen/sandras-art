@@ -10,7 +10,7 @@ import {
   signInFieldMaxLength,
   validateSignInForm,
 } from '@/lib/validation/signIn'
-import { login } from '@/lib/api'
+import { login, resendSignupVerification } from '@/lib/api'
 import {
   getJwtToken,
   getPostLoginPath,
@@ -46,6 +46,10 @@ export default function SignInForm({
   const [errors, setErrors] = useState<SignInFormErrors>({})
   const [rememberMe, setRememberMe] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [formError, setFormError] = useState('')
+  const [needsVerification, setNeedsVerification] = useState(false)
+  const [resendBusy, setResendBusy] = useState(false)
+  const [resendMessage, setResendMessage] = useState('')
 
   useEffect(() => {
     // Existing cookie skips the form and goes straight to the role home.
@@ -58,6 +62,9 @@ export default function SignInForm({
 
   function updateField(key: keyof SignInFormData, value: string) {
     setForm((previous) => ({ ...previous, [key]: value }))
+    setFormError('')
+    setNeedsVerification(false)
+    setResendMessage('')
     setErrors((previous) => {
       if (!previous[key]) return previous
       const next = { ...previous }
@@ -78,6 +85,9 @@ export default function SignInForm({
     }
 
     setLoading(true)
+    setFormError('')
+    setNeedsVerification(false)
+    setResendMessage('')
 
     try {
       // Login stores the JWT then routes by role from the response or token.
@@ -86,10 +96,31 @@ export default function SignInForm({
       const role = response.data.role ?? getUserRole(response.data.token)
       onSuccess?.()
       router.push(getPostLoginPath(role))
-    } catch {
-      setErrors({ email: 'Invalid email or password.' })
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Login failed'
+      if (/verify your email/i.test(message)) {
+        setNeedsVerification(true)
+        setFormError(message.endsWith('.') ? message : `${message}.`)
+      } else {
+        setErrors({ email: 'Invalid email or password.' })
+      }
     } finally {
       setLoading(false)
+    }
+  }
+
+  async function handleResendVerification() {
+    setResendBusy(true)
+    setResendMessage('')
+    try {
+      const message = await resendSignupVerification(form.email)
+      setResendMessage(message)
+    } catch (error) {
+      setResendMessage(
+        error instanceof Error ? error.message : 'Could not resend verification email.',
+      )
+    } finally {
+      setResendBusy(false)
     }
   }
 
@@ -106,6 +137,30 @@ export default function SignInForm({
       </header>
 
       <form onSubmit={handleSubmit} className="sign-in-form" noValidate aria-busy={loading}>
+        {formError ? (
+          <p className="sign-in-error" role="alert" aria-live="assertive">
+            {formError}
+          </p>
+        ) : null}
+
+        {needsVerification ? (
+          <div className="sign-in-form__actions">
+            <Button
+              type="button"
+              disabled={resendBusy || !form.email.trim()}
+              className="sign-in-form__submit w-full"
+              onClick={() => void handleResendVerification()}
+            >
+              {resendBusy ? 'Sending…' : 'Resend verification email'}
+            </Button>
+            {resendMessage ? (
+              <p className="sign-in-card__footer" role="status">
+                {resendMessage}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
         <fieldset className="sign-in-form__fieldset" disabled={loading}>
           <div className="sign-in-form__fields">
             <Input

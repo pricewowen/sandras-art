@@ -271,9 +271,11 @@ export async function login(
     credentials: 'omit',
     mode: 'cors',
   })
-  if (!res.ok) throw new Error('Login failed')
   const json = await readJson<ApiResponse<LoginResponse>>(res)
-  if (!json) throw new Error('Login failed')
+  if (!res.ok) {
+    throw new Error(json?.message?.trim() || 'Login failed')
+  }
+  if (!json?.data?.token) throw new Error('Login failed')
   return json
 }
 
@@ -490,6 +492,44 @@ export async function confirmEmailChange(
     throw new Error('Could not confirm email change.')
   }
   return json.data
+}
+
+export async function verifySignupEmail(
+  verifyToken: string,
+): Promise<ConfirmEmailChangeResult> {
+  const res = await apiFetch(`${BASE}/auth/verify-email`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token: verifyToken }),
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  const json = await readJson<ApiResponse<ConfirmEmailChangeResult>>(res)
+  if (!res.ok) {
+    throw new Error(json?.message?.trim() || 'Invalid or expired verification link.')
+  }
+  if (!json?.data?.token) {
+    throw new Error('Could not verify email.')
+  }
+  return json.data
+}
+
+export async function resendSignupVerification(email: string): Promise<string> {
+  const res = await apiFetch(`${BASE}/auth/resend-verification`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: email.trim().toLowerCase() }),
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  const json = await readJson<ApiResponse<null>>(res)
+  if (!res.ok) {
+    throw new Error(json?.message?.trim() || 'Could not resend verification email.')
+  }
+  return (
+    json?.message?.trim() ||
+    'If an unverified account exists with this email, a new link has been sent.'
+  )
 }
 
 export async function getMyCommissions(

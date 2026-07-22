@@ -34,6 +34,10 @@ public class Customer {
     @Column(nullable = false)
     private boolean enabled = true;
 
+    /** False until the signup verification link is confirmed. */
+    @Column(name = "email_verified", nullable = false)
+    private boolean emailVerified = false;
+
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -46,6 +50,7 @@ public class Customer {
     public String getEmail() { return email; }
     public String getPasswordHash() { return passwordHash; }
     public boolean isEnabled() { return enabled; }
+    public boolean isEmailVerified() { return emailVerified; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
 
@@ -55,6 +60,7 @@ public class Customer {
     public void setEmail(String email) { this.email = email; }
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
+    public void setEmailVerified(boolean emailVerified) { this.emailVerified = emailVerified; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
 }

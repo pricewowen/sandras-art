@@ -7,16 +7,20 @@ import com.sandrasart.authservice.dto.ForgotPasswordRequest;
 import com.sandrasart.authservice.dto.LoginRequest;
 import com.sandrasart.authservice.dto.RegisterRequest;
 import com.sandrasart.authservice.dto.RequestEmailChangeRequest;
+import com.sandrasart.authservice.dto.ResendVerificationRequest;
 import com.sandrasart.authservice.dto.ResetPasswordRequest;
 import com.sandrasart.authservice.dto.UpdateProfileRequest;
+import com.sandrasart.authservice.dto.VerifyEmailRequest;
 import com.sandrasart.authservice.entity.Admin;
 import com.sandrasart.authservice.entity.Customer;
 import com.sandrasart.authservice.entity.EmailChangeToken;
+import com.sandrasart.authservice.entity.EmailVerificationToken;
 import com.sandrasart.authservice.entity.PasswordResetToken;
 import com.sandrasart.authservice.notification.EmailNotificationService;
 import com.sandrasart.authservice.repository.AdminRepository;
 import com.sandrasart.authservice.repository.CustomerRepository;
 import com.sandrasart.authservice.repository.EmailChangeTokenRepository;
+import com.sandrasart.authservice.repository.EmailVerificationTokenRepository;
 import com.sandrasart.authservice.repository.PasswordResetTokenRepository;
 import com.sandrasart.security.JwtTokenService;
 import jakarta.validation.Valid;
@@ -44,6 +48,7 @@ public class AuthController {
     private final CustomerRepository customerRepository;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final EmailChangeTokenRepository emailChangeTokenRepository;
+    private final EmailVerificationTokenRepository emailVerificationTokenRepository;
     private final EmailNotificationService emailNotificationService;
 
     // Injects all dependencies
@@ -53,6 +58,7 @@ public class AuthController {
                           CustomerRepository customerRepository,
                           PasswordResetTokenRepository passwordResetTokenRepository,
                           EmailChangeTokenRepository emailChangeTokenRepository,
+                          EmailVerificationTokenRepository emailVerificationTokenRepository,
                           EmailNotificationService emailNotificationService) {
         this.jwtTokenService = jwtTokenService;
         this.passwordEncoder = passwordEncoder;
@@ -60,6 +66,7 @@ public class AuthController {
         this.customerRepository = customerRepository;
         this.passwordResetTokenRepository = passwordResetTokenRepository;
         this.emailChangeTokenRepository = emailChangeTokenRepository;
+        this.emailVerificationTokenRepository = emailVerificationTokenRepository;
         this.emailNotificationService = emailNotificationService;
     }
 
@@ -86,15 +93,15 @@ public class AuthController {
         customer.setEmail(email);
         customer.setPasswordHash(passwordEncoder.encode(req.getPassword()));
         customer.setEnabled(true);
+        customer.setEmailVerified(false);
         customerRepository.save(customer);
 
-        // Send welcome email to newly registered customer
-        emailNotificationService.sendWelcomeEmail(customer.getEmail(), customer.getFirstName());
+        issueSignupVerification(customer);
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok(
                         Map.of("email", customer.getEmail(), "firstName", customer.getFirstName()),
-                        "Registration successful"
+                        "Check your email to verify your account before signing in."
                 ));
     }
 
@@ -139,6 +146,11 @@ public class AuthController {
             if (!passwordEncoder.matches(req.getPassword(), customer.getPasswordHash())) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                         .body(ApiResponse.error("Invalid email or password"));
+            }
+            if (!customer.isEmailVerified()) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(ApiResponse.error(
+                                "Please verify your email before signing in. Check your inbox for the link."));
             }
             String token = jwtTokenService.generateToken(customer.getEmail(), "CUSTOMER");
             return ResponseEntity.ok(ApiResponse.ok(
@@ -536,6 +548,100 @@ public class AuthController {
         data.put("lastName", customer.getLastName());
 
         return ResponseEntity.ok(ApiResponse.ok(data, "Email updated"));
+    }
+
+    /** Confirms signup email from the verification link; issues JWT so the first session can start. */
+    @PostMapping("/verify-email")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> verifyEmail(
+            @Valid @RequestBody VerifyEmailRequest req) {
+
+        Optional<EmailVerificationToken> tokenOpt =
+                emailVerificationTokenRepository.findByToken(req.getToken());
+        if (tokenOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error("Invalid or expired verification link"));
+        }
+
+        EmailVerificationToken verificationToken = tokenOpt.get();
+        if (verificationToken.isUsed()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error("Verification link has already been used"));
+        }
+        if (verificationToken.getExpiresAt().isBefore(LocalDateTime.now())) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error("Verification link has expired"));
+        }
+
+        Customer customer = verificationToken.getCustomer();
+        if (!customer.isEnabled()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(ApiResponse.error("Account is disabled"));
+        }
+
+        boolean firstVerify = !customer.isEmailVerified();
+        customer.setEmailVerified(true);
+        customer.setUpdatedAt(LocalDateTime.now());
+        customerRepository.save(customer);
+
+        verificationToken.setUsed(true);
+        emailVerificationTokenRepository.save(verificationToken);
+
+        if (firstVerify) {
+            emailNotificationService.sendWelcomeEmail(customer.getEmail(), customer.getFirstName());
+        }
+
+        String jwt = jwtTokenService.generateToken(customer.getEmail(), "CUSTOMER");
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("token", jwt);
+        data.put("expiresIn", "24h");
+        data.put("role", "CUSTOMER");
+        data.put("email", customer.getEmail());
+        data.put("firstName", customer.getFirstName());
+        data.put("lastName", customer.getLastName());
+
+        return ResponseEntity.ok(ApiResponse.ok(data, "Email verified"));
+    }
+
+    /** Resend signup verification — always 200 to avoid email enumeration. */
+    @PostMapping("/resend-verification")
+    public ResponseEntity<ApiResponse<Void>> resendVerification(
+            @Valid @RequestBody ResendVerificationRequest req) {
+
+        String email = normalizeEmail(req.getEmail());
+        if (email != null) {
+            Optional<Customer> customerOpt = customerRepository.findByEmail(email);
+            if (customerOpt.isPresent()) {
+                Customer customer = customerOpt.get();
+                if (customer.isEnabled() && !customer.isEmailVerified()) {
+                    issueSignupVerification(customer);
+                }
+            }
+        }
+
+        return ResponseEntity.ok(ApiResponse.ok(
+                null,
+                "If an unverified account exists with this email, a new link has been sent."));
+    }
+
+    private void issueSignupVerification(Customer customer) {
+        List<EmailVerificationToken> pending =
+                emailVerificationTokenRepository.findByCustomerAndUsedFalse(customer);
+        for (EmailVerificationToken old : pending) {
+            old.setUsed(true);
+        }
+        if (!pending.isEmpty()) {
+            emailVerificationTokenRepository.saveAll(pending);
+        }
+
+        String token = UUID.randomUUID().toString();
+        EmailVerificationToken verificationToken = new EmailVerificationToken();
+        verificationToken.setCustomer(customer);
+        verificationToken.setToken(token);
+        verificationToken.setExpiresAt(LocalDateTime.now().plusHours(1));
+        emailVerificationTokenRepository.save(verificationToken);
+
+        emailNotificationService.sendSignupVerificationEmail(
+                customer.getEmail(), customer.getFirstName(), token);
     }
 
     private static String authenticationEmail(Authentication authentication) {
