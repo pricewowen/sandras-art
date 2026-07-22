@@ -54,15 +54,15 @@ Container names are **not** env vars — they are fixed in code as `artworks` (c
 | `AUTH_SERVICE_URL` | `http://localhost:8083` | Auth service URL |
 | `ORDER_SERVICE_URL` | `http://localhost:8084` | Order service URL |
 
-### Notifications (Gmail default)
+### Notifications (Gmail SMTP)
 
 | Variable | Local Value | Description |
 |---|---|---|
-| `NOTIFICATION_MODE` | `gmail` | Default adapter; also `logging` / `queue`; `sendgrid` optional/future |
 | `GMAIL_USERNAME` | `noreply.sandrasart@gmail.com` | Gmail SMTP username |
 | `GMAIL_APP_PASSWORD` | *(App Password — secret)* | Gmail App Password (**secret**) |
+| `EMAIL_ENABLED` | `true` (default) | Auth-service only: set `false` to skip welcome/reset emails locally |
 
-> SendGrid (`SENDGRID_API_KEY`, `SENDGRID_FROM_EMAIL`) is optional/future — not the default path.
+> Email is Gmail-only. There is no SendGrid path and no `NOTIFICATION_MODE` switch.
 
 ### Frontend
 

@@ -20,6 +20,7 @@ function mapListedAt(dateCreated?: string): string {
 // Shop sold/available becomes the UI Sold/Available badge used on cards.
 function mapStatus(api: ApiArtwork): ArtworkStatus {
   if (api.shopStatus?.toLowerCase() === 'sold') return 'Sold'
+  if (api.status?.toLowerCase() === 'sold') return 'Sold'
   return 'Available'
 }
 

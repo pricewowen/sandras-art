@@ -27,7 +27,7 @@ Public (via gateway): `GET http://localhost:8082/api/v1/commissions`
 
 ## Resources
 
-- `src/main/resources/application.properties` — datasource (`commission_db` on port **5433**), Flyway enabled, `notification.mode=${NOTIFICATION_MODE:gmail}`
+- `src/main/resources/application.properties` — datasource (`commission_db` on port **5433**), Flyway enabled, Gmail SMTP via `GMAIL_*`
 - `src/main/resources/db/migration/` — **V1–V13** (verified 2026-07-20), including:
 
 | Script | Purpose |
@@ -44,16 +44,7 @@ Public (via gateway): `GET http://localhost:8082/api/v1/commissions`
 
 ## Notifications
 
-`NotificationPort` with:
-
-| Mode | Adapter | Notes |
-|------|---------|--------|
-| `gmail` (**default**) | `GmailNotificationAdapter` | `NOTIFICATION_MODE=gmail` |
-| `logging` | `LoggingNotificationAdapter` | Stub — logs only |
-| `queue` | `QueueNotificationAdapter` | Stub |
-| `sendgrid` | — | Not primary; do not treat as default |
-
-Set `NOTIFICATION_MODE=gmail|logging|queue` (and related SMTP env for Gmail).
+Gmail SMTP only via `GmailNotificationAdapter` (`NotificationPort`). Requires `GMAIL_USERNAME` and `GMAIL_APP_PASSWORD`.
 
 ## Payments
 

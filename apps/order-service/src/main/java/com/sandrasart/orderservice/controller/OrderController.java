@@ -24,9 +24,16 @@ public class OrderController {
         this.orderService = orderService;
     }
 
-    // Public endpoint — records a shop purchase (checkout placeholder)
+    // Authenticated checkout placeholder — email always taken from the JWT subject
     @PostMapping
-    public ResponseEntity<ApiResponse<ShopOrder>> create(@Valid @RequestBody OrderCreateRequest req) {
+    public ResponseEntity<ApiResponse<ShopOrder>> create(
+            @Valid @RequestBody OrderCreateRequest req,
+            Authentication authentication) {
+        if (authentication == null || authentication.getName() == null || authentication.getName().isBlank()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(ApiResponse.error("Unauthorized"));
+        }
+        req.setEmail(authentication.getName());
         ShopOrder saved = orderService.create(req);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok(saved, "Order received. Thank you for your purchase."));

@@ -69,6 +69,7 @@ public class SecurityConfig {
                         .requestMatchers("/health", "/auth/login", "/auth/register", "/auth/forgot-password", "/auth/reset-password",
                                 "/swagger-ui.html", "/swagger-ui/**", "/api-docs/**").permitAll()
                         .requestMatchers("/admin/users", "/admin/users/**").hasRole("SUPER_ADMIN")
+                        .requestMatchers("/admin/customers", "/admin/customers/**").hasRole("SUPER_ADMIN")
                         .anyRequest().authenticated()
                 )
                 .anonymous(anonymous -> anonymous.disable())

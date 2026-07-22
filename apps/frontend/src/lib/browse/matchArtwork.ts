@@ -27,18 +27,30 @@ function inferShape(artwork: Artwork): 'rectangle' | 'circle' | null {
 
 /** Parse numeric sides from structured fields or legacy dimension strings, as inches. */
 function dimensionSidesInches(artwork: Artwork): number[] | null {
-  // Prefer width/height/diameter columns then fall back to parsing the free-text dimensions string.
+  // Detect units even when glued to numbers ("8ft", "30cm"). `\bft\b` fails on those.
   const unitFactor = (unit?: string | null) => {
     const lower = (unit ?? '').toLowerCase()
-    if (lower === 'cm' || /\bcm\b/.test(lower)) return 1 / 2.54
-    if (lower === 'ft' || /\bft\b/.test(lower) || /\bfeet\b/.test(lower)) return 12
+    if (!lower) return 1
+    if (lower === 'cm' || /cm\b/.test(lower) || /centimet/.test(lower)) return 1 / 2.54
+    if (
+      lower === 'ft' ||
+      /ft\b/.test(lower) ||
+      /feet\b/.test(lower) ||
+      /foot\b/.test(lower)
+    ) {
+      return 12
+    }
     return 1
   }
+
+  // Prefer unit hints from the display string when present (legacy rows often have wrong dimUnit).
+  const dimsText = artwork.dimensions?.trim() ?? ''
+  const factor = unitFactor(dimsText || artwork.dimUnit)
 
   if (artwork.shape === 'circle' || artwork.diameter) {
     const d = Number(artwork.diameter)
     if (Number.isFinite(d) && d > 0) {
-      return [d * unitFactor(artwork.dimUnit)]
+      return [d * factor]
     }
   }
 
@@ -46,20 +58,30 @@ function dimensionSidesInches(artwork: Artwork): number[] | null {
     const nums = [artwork.width, artwork.height]
       .map((v) => Number(v))
       .filter((n) => Number.isFinite(n) && n > 0)
-      .map((n) => n * unitFactor(artwork.dimUnit))
+      .map((n) => n * factor)
     if (nums.length > 0) return nums
   }
 
-  const dimensions = artwork.dimensions ?? ''
-  const nums = dimensions.match(/[\d.]+/g)?.map(Number).filter((n) => Number.isFinite(n) && n > 0) ?? []
-  if (nums.length === 0) return null
+  const dimensions = dimsText
+  if (!dimensions) return null
 
-  const lower = dimensions.toLowerCase()
-  let factor = 1
-  if (/\bcm\b/.test(lower) || /centimet/.test(lower)) factor = 1 / 2.54
-  else if (/\bft\b/.test(lower) || /\bfeet\b/.test(lower) || /\bfoot\b/.test(lower)) factor = 12
+  // Prefer "8ft x 4ft" / "30 cm × 20cm" pairs so each number keeps its own unit when mixed.
+  const pairs = Array.from(
+    dimensions.matchAll(/(\d+(?:\.\d+)?)\s*(in|inch|inches|ft|feet|foot|cm)?\b/gi),
+  )
+  if (pairs.length > 0) {
+    const nums = pairs
+      .map((match) => {
+        const value = Number(match[1])
+        if (!Number.isFinite(value) || value <= 0) return null
+        const unitToken = match[2] ?? dimsText
+        return value * unitFactor(unitToken)
+      })
+      .filter((n): n is number => n != null)
+    if (nums.length > 0) return nums
+  }
 
-  return nums.map((n) => n * factor)
+  return null
 }
 
 function createdTime(isoDate: string): number {

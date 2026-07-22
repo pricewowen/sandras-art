@@ -54,7 +54,7 @@ public class CommissionService {
         Commission c = new Commission();
         c.setFirstName(req.getFirstName());
         c.setLastName(req.getLastName());
-        c.setEmail(req.getEmail());
+        c.setEmail(normalizeEmail(req.getEmail()));
         c.setPhone(req.getPhone());
         c.setCity(req.getCity());
         c.setProvince(req.getProvince());
@@ -83,15 +83,10 @@ public class CommissionService {
         return new PagedResponse<>(items, page, size, result.getTotalElements());
     }
 
-    // Fetch a single commission by id; transition New -> In Progress on first open
+    // Fetch a single commission by id (no status side effects)
     public Commission getById(Long id) {
         Commission c = commissionRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Commission not found"));
-        if ("New".equals(c.getStatus())) {
-            c.setStatus("In Progress");
-            c.setDateUpdated(LocalDateTime.now());
-            commissionRepository.save(c);
-        }
         return withImages(c);
     }
 
@@ -111,6 +106,11 @@ public class CommissionService {
     public Commission updateStatus(Long id, CommissionStatusRequest req) {
         Commission c = commissionRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Commission not found"));
+        String current = c.getStatus();
+        if ("Accepted".equals(current) || "Closed".equals(current)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "This commission is already " + current);
+        }
         switch (req.getAction()) {
             case "Accept" -> c.setStatus("Accepted");
             case "Reject" -> c.setStatus("Closed");
@@ -129,13 +129,13 @@ public class CommissionService {
      * Public uploads allowed only while status is New and within 15 minutes of creation
      * (covers the anonymous form flow; blocks open-ended ID guessing abuse).
      */
-    @Transactional
     // Returns all commissions for the authenticated customer by email
     public List<Commission> getMyCommissions(String email) {
-        return commissionRepository.findByEmailOrderByDateCreatedDesc(email)
+        return commissionRepository.findByEmailIgnoreCaseOrderByDateCreatedDesc(email)
                 .stream().map(this::withImages).collect(java.util.stream.Collectors.toList());
     }
 
+    @Transactional
     public Commission uploadImages(Long commissionId, List<MultipartFile> files) {
         if (files == null || files.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one image is required.");
@@ -212,5 +212,11 @@ public class CommissionService {
     private static String truncateFilename(String name) {
         if (name == null || name.isBlank()) return null;
         return name.length() <= 255 ? name : name.substring(0, 255);
+    }
+
+    private static String normalizeEmail(String email) {
+        if (email == null) return null;
+        String trimmed = email.trim().toLowerCase(Locale.ROOT);
+        return trimmed.isEmpty() ? null : trimmed;
     }
 }

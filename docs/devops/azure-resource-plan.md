@@ -51,7 +51,7 @@ All resources follow `<project>-<environment>-<resource>` for clarity in the Azu
 |---------|----------------|
 | API Gateway | Single public entry (`/api/v1/*`), routes to internal services, CORS |
 | Artwork Service | Artwork listings, admin CRUD, Azure Blob image URLs |
-| Commission Service | Commission requests; notification adapter (Gmail SMTP default; logging / queue; SendGrid optional) |
+| Commission Service | Commission requests; Gmail SMTP notifications |
 | Auth Service | JWT login/register, admin + customer users, password reset email |
 | Order Service | Shop orders CRUD and status (`order_db`; local `:8084`; Azure App Service `sandras-art-dev-order`) |
 
@@ -68,7 +68,7 @@ All resources follow `<project>-<environment>-<resource>` for clarity in the Azu
 
 ### Security
 
-- Azure Key Vault — `JWT_SECRET`, per-service database connection strings, Blob credentials, Gmail SMTP credentials; SendGrid API key only if/when enabled
+- Azure Key Vault — `JWT_SECRET`, per-service database connection strings, Blob credentials, Gmail SMTP credentials
 
 ---
 

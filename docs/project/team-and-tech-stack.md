@@ -67,7 +67,7 @@ Task tracking and sprint board: Jira (PROJ board). Detailed Jira specs live in t
 | **Database** | PostgreSQL — **database-per-service** (`artwork_db`, `commission_db`, `auth_db`, `order_db`), Flyway per app |
 | **Local dev** | Terminal: `docker compose up -d postgres`; IntelliJ `.run/` (**Start All Services**); root `pom.xml` Maven reactor; Project SDK Java 21 |
 | **Hosting** | Microsoft Azure Canada Central (App Services: frontend + gateway + artwork, commission, auth, order; Postgres flexible server; Blob in artwork-service) |
-| **Email** | Gmail SMTP default (`NOTIFICATION_MODE=gmail`); SendGrid optional, not primary |
+| **Email** | Gmail SMTP (`GMAIL_USERNAME` / `GMAIL_APP_PASSWORD`) |
 | **Payments** | Helcim planned; `LoggingPaymentAdapter` stub only mid Sprint 4 |
 | **CI/CD** | GitHub Actions (`backend-ci.yml`, `frontend-ci.yml`, `azure-deploy.yml` on push to `develop`) |
 | **PM / docs** | Jira, shared Drive/Teams folders, Markdown in `docs/` |

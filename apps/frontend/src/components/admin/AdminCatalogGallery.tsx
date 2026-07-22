@@ -44,8 +44,7 @@ export default function AdminCatalogGallery({ listing }: AdminCatalogGalleryProp
     mode: listing,
     errorMessage: `Your ${nounPlural} did not load. Try again.`,
     applyListedSort: true,
-    // Do not force-refresh on every mount — that wiped the shared search catalog
-    // and left header search with only static About/Contact pages after login.
+    // Catalog refreshes via artwork-catalog-changed after create/update/delete.
   })
 
   const previewCount = useCallback(

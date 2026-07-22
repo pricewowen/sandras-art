@@ -89,12 +89,17 @@ export default function SignUpForm({
         password: form.password,
       })
 
-      // Sign in immediately so the guest lands in their account without a second form submit.
-      const response = await login(form.email.trim().toLowerCase(), form.password)
-      setJwtToken(response.data.token, false)
-      const role = response.data.role ?? getUserRole(response.data.token)
-      onSuccess?.()
-      router.push(getPostLoginPath(role))
+      try {
+        // Sign in immediately so the guest lands in their account without a second form submit.
+        const response = await login(form.email.trim().toLowerCase(), form.password)
+        setJwtToken(response.data.token, false)
+        const role = response.data.role ?? getUserRole(response.data.token)
+        onSuccess?.()
+        router.push(getPostLoginPath(role))
+      } catch {
+        setFormError('Account created. Please sign in with your new email and password.')
+        router.push('/sign-in')
+      }
     } catch (error) {
       const message =
         error instanceof Error && error.message.trim()

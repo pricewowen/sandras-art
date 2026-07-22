@@ -126,7 +126,7 @@ MVP targets **WCAG 2.1 Level AA** unless the client requests additional requirem
 | Fallback region | Canada East |
 | Environments | dev (`sandras-art-dev-rg`) · staging (`sandras-art-staging-rg`) · prod (`sandras-art-prod-rg`) |
 | Naming convention | `<project>-<environment>-<resource>` |
-| Secrets management | Azure Key Vault — JWT_SECRET, DB connection strings, Gmail SMTP credentials (SendGrid not primary) |
+| Secrets management | Azure Key Vault — JWT_SECRET, DB connection strings, Gmail SMTP credentials |
 | Access control | Azure RBAC — Owner (instructor), Contributor (all 5 members), Reader (Sandra, optional) |
 | Cost management | College App Service Plans for dev/staging; cost alerts configured |
 

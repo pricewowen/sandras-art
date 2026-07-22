@@ -9,9 +9,11 @@ import { useParams, useSearchParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
 function resolveListing(raw: string | null, artwork?: Artwork | null): ArtworkListing {
-  // Query hint wins then artwork.listingType picks shop vs portfolio shell.
+  // Prefer the artwork's real listing type so ?listing= cannot convert shop ↔ portfolio on save.
+  if (artwork?.listingType === 'shop' || artwork?.listingType === 'portfolio') {
+    return artwork.listingType
+  }
   if (raw === 'shop' || raw === 'portfolio') return raw
-  if (artwork?.listingType === 'shop') return 'shop'
   return 'portfolio'
 }
 

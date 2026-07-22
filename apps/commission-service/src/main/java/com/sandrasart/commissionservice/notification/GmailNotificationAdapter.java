@@ -5,14 +5,12 @@ import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Component;
 
-// Gmail SMTP notification adapter for commission events — replaces LoggingNotificationAdapter
+// Gmail SMTP notifications for commission events
 @Component
-@ConditionalOnProperty(name = "notification.mode", havingValue = "gmail", matchIfMissing = false)
 public class GmailNotificationAdapter implements NotificationPort {
 
     private static final Logger log = LoggerFactory.getLogger(GmailNotificationAdapter.class);
@@ -109,12 +107,12 @@ public class GmailNotificationAdapter implements NotificationPort {
                 </html>
                 """.formatted(
                 commission.getId(),
-                commission.getFirstName(), commission.getLastName(), commission.getEmail(),
-                commission.getPieceType(),
-                commission.getBudgetRange(),
-                commission.getTimeline(),
-                commission.getCity(),
-                commission.getDescription()
+                fmt(commission.getFirstName()), fmt(commission.getLastName()), fmt(commission.getEmail()),
+                fmt(commission.getPieceType()),
+                fmt(commission.getBudgetRange()),
+                fmt(commission.getTimeline()),
+                fmt(commission.getCity()),
+                fmt(commission.getDescription())
         );
     }
 
@@ -134,7 +132,7 @@ public class GmailNotificationAdapter implements NotificationPort {
                   <p style="color: #6b4c2a;">— Sandra Armstrong<br>Sandra's Art · Calgary, AB</p>
                 </body>
                 </html>
-                """.formatted(commission.getFirstName(), commission.getId(), commission.getAdminReply());
+                """.formatted(fmt(commission.getFirstName()), commission.getId(), fmt(commission.getAdminReply()));
     }
 
     // Builds HTML for customer status update notification
@@ -155,6 +153,17 @@ public class GmailNotificationAdapter implements NotificationPort {
                   <p style="color: #6b4c2a;">— Sandra Armstrong<br>Sandra's Art · Calgary, AB</p>
                 </body>
                 </html>
-                """.formatted(commission.getStatus(), commission.getFirstName(), commission.getId(), statusMessage);
+                """.formatted(
+                fmt(commission.getStatus()),
+                fmt(commission.getFirstName()),
+                commission.getId(),
+                statusMessage
+        );
+    }
+
+    /** Escape %% for String.formatted so user text with % does not throw. */
+    private static String fmt(Object value) {
+        if (value == null) return "";
+        return String.valueOf(value).replace("%", "%%");
     }
 }

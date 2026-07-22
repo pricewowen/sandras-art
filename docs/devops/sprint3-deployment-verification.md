@@ -89,7 +89,7 @@ https://github.com/pricewowen/sandras-art/actions/workflows/azure-deploy.yml
 > successfully on local development.
 >
 > **Mid–Sprint 4 (2026-07-20):** Commission admin inbox is wired. Notifications
-> default to Gmail SMTP (`GMAIL_*`); SendGrid remains optional/future. Helcim
+> default to Gmail SMTP (`GMAIL_*`). Helcim
 > payment integration is still a stub (`PAYMENT_MODE=logging`). Order service
 > runs locally on `:8084` (Azure App Service name `sandras-art-dev-order` in
 > `azure-deploy.yml`). Use password `SandrasArt1!` and prefer `/sign-in`.

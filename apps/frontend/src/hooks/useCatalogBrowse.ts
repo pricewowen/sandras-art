@@ -16,7 +16,7 @@ import { collectCreatedDateBounds, collectPriceBounds, filterArtworks } from '@/
 import { restoreCatalogScroll } from '@/lib/browse/catalogScrollRestore'
 import { listedTime } from '@/lib/listedTime'
 import { scheduleScrollResultsUnderHeader } from '@/lib/scrollResultsUnderHeader'
-import { loadListingCatalog } from '@/lib/search/catalog'
+import { loadListingCatalog, ARTWORK_CATALOG_CHANGED_EVENT } from '@/lib/search/catalog'
 import type { Artwork } from '@/types/artwork'
 import type { ArtworkListing } from '@/types'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
@@ -87,34 +87,42 @@ export function useCatalogBrowse({
 
   useEffect(() => {
     let cancelled = false
+    let requestId = 0
 
-    async function load() {
+    async function load(force = forceRefresh) {
+      const myId = ++requestId
       setLoading(true)
       setError(null)
 
       try {
         // Pull the full listing catalog once then filter in the browser so URL changes stay instant.
         const result = await loadListingCatalog(mode, {
-          force: forceRefresh,
+          force,
         })
-        if (!cancelled) {
-          setCatalog(result.items)
-          setError(result.unavailable ? errorMessage : null)
-        }
+        if (cancelled || myId !== requestId) return
+        setCatalog(result.items)
+        setError(result.unavailable ? errorMessage : null)
       } catch {
         // Catalog load is soft-fail and should not reject; keep a safety net.
-        if (!cancelled) {
-          setCatalog([])
-          setError(errorMessage)
-        }
+        if (cancelled || myId !== requestId) return
+        setCatalog([])
+        setError(errorMessage)
       } finally {
-        if (!cancelled) setLoading(false)
+        if (!cancelled && myId === requestId) setLoading(false)
       }
     }
 
     void load()
+
+    function onCatalogChanged() {
+      void load(true)
+    }
+
+    window.addEventListener(ARTWORK_CATALOG_CHANGED_EVENT, onCatalogChanged)
+
     return () => {
       cancelled = true
+      window.removeEventListener(ARTWORK_CATALOG_CHANGED_EVENT, onCatalogChanged)
     }
   }, [mode, errorMessage, forceRefresh, retryCount])
 

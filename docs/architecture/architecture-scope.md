@@ -40,7 +40,7 @@ There is no separate user-service. Admin and customer credentials live in Postgr
 |-----------|--------|
 | API Gateway (`apps/api-gateway`) | Implemented — port 8082; JWT validate on protected routes |
 | Artwork service | Implemented — `artwork_db`, Azure Blob adapter |
-| Commission service | Implemented — `commission_db`, **Gmail SMTP default** (`NOTIFICATION_MODE=gmail`); logging stub optional |
+| Commission service | Implemented — `commission_db`, **Gmail SMTP** notifications |
 | Auth service | Implemented — `auth_db`, JWT issuance, register, forgot/reset password, admin + customer APIs |
 | Order service | Implemented — `order_db`; admin order list/status; public Helcim checkout not live |
 | Cart / payment microservice | **Not built** — Helcim via `LoggingPaymentAdapter` stub only (no `HelcimPaymentAdapter` class yet) |

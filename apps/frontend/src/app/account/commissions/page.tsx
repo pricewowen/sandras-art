@@ -5,11 +5,13 @@ import { useEffect, useState } from 'react'
 import { CommissionStatusBadge } from '@/components/admin/AdminStatusBadge'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import { getMyCommissions } from '@/lib/api'
-import { getJwtToken } from '@/lib/auth'
+import { clearJwtToken, getJwtToken } from '@/lib/auth'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
 import type { Commission } from '@/types'
+import { useRouter } from 'next/navigation'
 
 export default function CustomerCommissionsPage() {
+  const router = useRouter()
   const { className: bandClass } = homeSectionAttrs('light')
   const [items, setItems] = useState<Commission[]>([])
   const [loading, setLoading] = useState(true)
@@ -37,7 +39,13 @@ export default function CustomerCommissionsPage() {
         setError(null)
       } catch (err) {
         if (cancelled) return
-        setError(err instanceof Error ? err.message : 'Your requests did not load. Try again.')
+        const message = err instanceof Error ? err.message : 'Your requests did not load. Try again.'
+        if (/unauthorized/i.test(message)) {
+          clearJwtToken()
+          router.replace('/sign-in')
+          return
+        }
+        setError(message)
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -46,7 +54,7 @@ export default function CustomerCommissionsPage() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [router])
 
   return (
     <section className={bandClass}>

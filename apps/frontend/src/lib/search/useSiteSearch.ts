@@ -1,6 +1,6 @@
 'use client'
 
-import { loadSearchCatalog } from '@/lib/search/catalog'
+import { ARTWORK_CATALOG_CHANGED_EVENT, loadSearchCatalog } from '@/lib/search/catalog'
 import { searchSite } from '@/lib/search/searchSite'
 import type { SearchResults } from '@/lib/search/types'
 import type { Artwork } from '@/types/artwork'
@@ -21,13 +21,15 @@ export function useSiteSearch(query: string) {
     let cancelled = false
     let retryTimer: ReturnType<typeof setTimeout> | undefined
     let emptyRetries = 0
+    let requestId = 0
 
     async function load(force = false) {
+      const myId = ++requestId
       if (!cancelled) setLoading(true)
 
       try {
         const items = await loadSearchCatalog(force ? { force: true } : undefined)
-        if (cancelled) return
+        if (cancelled || myId !== requestId) return
 
         setCatalog(items)
 
@@ -41,7 +43,8 @@ export function useSiteSearch(query: string) {
           emptyRetries = 0
         }
       } catch {
-        if (!cancelled) setCatalog([])
+        if (cancelled || myId !== requestId) return
+        setCatalog([])
         if (emptyRetries < MAX_EMPTY_RETRIES) {
           emptyRetries += 1
           retryTimer = setTimeout(() => {
@@ -49,7 +52,7 @@ export function useSiteSearch(query: string) {
           }, EMPTY_RETRY_MS)
         }
       } finally {
-        if (!cancelled) setLoading(false)
+        if (!cancelled && myId === requestId) setLoading(false)
       }
     }
 
@@ -68,14 +71,22 @@ export function useSiteSearch(query: string) {
       void load(true)
     }
 
+    // Admin create/update/delete cleared the module cache — refetch into React state.
+    function onCatalogChanged() {
+      emptyRetries = 0
+      void load(true)
+    }
+
     window.addEventListener('focus', refreshIfEmpty)
     window.addEventListener('auth-change', onAuthChange)
+    window.addEventListener(ARTWORK_CATALOG_CHANGED_EVENT, onCatalogChanged)
 
     return () => {
       cancelled = true
       if (retryTimer) clearTimeout(retryTimer)
       window.removeEventListener('focus', refreshIfEmpty)
       window.removeEventListener('auth-change', onAuthChange)
+      window.removeEventListener(ARTWORK_CATALOG_CHANGED_EVENT, onCatalogChanged)
     }
   }, [])
 

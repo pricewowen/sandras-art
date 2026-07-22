@@ -652,10 +652,21 @@ export default function CommissionForm() {
 
     try {
       const response = await submitCommission(mapCommissionFormToApi(form, attachments))
+      let photosFailed = false
       if (attachments.length > 0 && response.data?.id != null) {
-        await uploadCommissionImages(response.data.id, attachments)
+        try {
+          await uploadCommissionImages(response.data.id, attachments)
+        } catch {
+          // Request already saved — do not re-submit the form body on retry.
+          photosFailed = true
+        }
       }
       setSuccess(true)
+      if (photosFailed) {
+        setSubmitError(
+          'Your request was received, but photo upload failed. Email your reference photos separately if needed.',
+        )
+      }
     } catch {
       setSubmitError("We couldn't send your request. Try again in a moment.")
     } finally {
@@ -673,6 +684,7 @@ export default function CommissionForm() {
         <p className="commission-success__copy">
           Thank you for your brief. I will review your details and reply within a few business days.
         </p>
+        {submitError ? <p className="commission-success__copy">{submitError}</p> : null}
       </div>
     )
   }

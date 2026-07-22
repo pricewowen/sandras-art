@@ -819,7 +819,7 @@ export default function BrowseFiltersSidebar({
               ))}
             </select>
           </div>
-        ) : (
+        ) : working.dimShape === 'rectangle' ? (
           <div className="browse-sidebar__dims">
             <label className="sr-only" htmlFor="browse-dim-width">
               Width
@@ -894,6 +894,8 @@ export default function BrowseFiltersSidebar({
               ))}
             </select>
           </div>
+        ) : (
+          <p className="browse-sidebar__hint">Choose a shape to filter by size.</p>
         )}
       </section>
 

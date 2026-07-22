@@ -12,8 +12,9 @@ import {
   updateAuthMe,
   type AuthMeProfile,
 } from '@/lib/api'
-import { getJwtToken, isAdminRole, type UserRole } from '@/lib/auth'
+import { clearJwtToken, getJwtToken, isAdminRole, type UserRole } from '@/lib/auth'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
+import { useRouter } from 'next/navigation'
 
 type AccountSettingsViewProps = {
   eyebrow?: string
@@ -30,6 +31,7 @@ export default function AccountSettingsView({
   lede,
   withPageFrame = true,
 }: AccountSettingsViewProps) {
+  const router = useRouter()
   const { className: bandClass } = homeSectionAttrs('light')
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -69,7 +71,13 @@ export default function AccountSettingsView({
         setLoadError(null)
       } catch (error) {
         if (cancelled) return
-        setLoadError(error instanceof Error ? error.message : 'Failed to load account')
+        const message = error instanceof Error ? error.message : 'Failed to load account'
+        if (/unauthorized/i.test(message)) {
+          clearJwtToken()
+          router.replace('/sign-in')
+          return
+        }
+        setLoadError(message)
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -78,7 +86,7 @@ export default function AccountSettingsView({
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [router])
 
   function applyProfile(profile: AuthMeProfile) {
     setRole(profile.role)

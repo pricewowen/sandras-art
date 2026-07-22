@@ -73,7 +73,7 @@ Gmail SMTP (`noreply.sandrasart@gmail.com`) configured in auth-service and commi
 | Commission Closed | Customer | Decline notification |
 | Forgot password | Customer | Reset link (expires 1 hour) |
 
-Default: Gmail SMTP (`NOTIFICATION_MODE=gmail` / `notification.mode=gmail`). Logging stub available (`NOTIFICATION_MODE=logging`). SendGrid is not the primary path.
+Default: Gmail SMTP (`GMAIL_USERNAME` / `GMAIL_APP_PASSWORD`). Auth can disable sends with `EMAIL_ENABLED=false`.
 
 ---
 
@@ -277,7 +277,7 @@ All endpoints require `SUPER_ADMIN` JWT.
 | JWT token expiry | 24 hours |
 | Secrets management | Azure Key Vault |
 | Region | Canada Central (PIPEDA compliant) |
-| Email | Gmail SMTP default (`NOTIFICATION_MODE=gmail`); logging stub optional |
+| Email | Gmail SMTP (`GMAIL_USERNAME` / `GMAIL_APP_PASSWORD`) |
 | Payment | Helcim selected — `LoggingPaymentAdapter` stub only; no live charges yet |
 
 ---

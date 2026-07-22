@@ -51,7 +51,7 @@ See full details: [image-storage-plan.md](image-storage-plan.md)
 |---|---|
 | Purpose | Stores sensitive credentials and secrets |
 | Region | Canada Central |
-| Secrets Stored | `JWT_SECRET`, per-service DB connection strings, Blob credentials, Gmail SMTP credentials (`GMAIL_USERNAME` / `GMAIL_APP_PASSWORD`); SendGrid API key only if/when SendGrid mode is enabled |
+| Secrets Stored | `JWT_SECRET`, per-service DB connection strings, Blob credentials, Gmail SMTP credentials (`GMAIL_USERNAME` / `GMAIL_APP_PASSWORD`) |
 | Access | App Service managed identity |
 
 ### 5. Azure Static Web Apps (optional alternative for frontend)
@@ -79,6 +79,4 @@ All services require environment variables, stored in Azure Key Vault in product
 | `AUTH_SERVICE_URL` | api-gateway |
 | `ORDER_SERVICE_URL` | api-gateway |
 | `AZURE_STORAGE_CONNECTION_STRING` | artwork-service |
-| `NOTIFICATION_MODE` | commission-service (`gmail` default; also `logging`, `queue`; `sendgrid` optional/future) |
-| `GMAIL_USERNAME` / `GMAIL_APP_PASSWORD` | commission-service (and related mail) when `gmail` mode |
-| `SENDGRID_API_KEY` | commission-service only when `sendgrid` mode is enabled (optional/future) |
+| `GMAIL_USERNAME` / `GMAIL_APP_PASSWORD` | commission-service and auth-service (Gmail SMTP) |

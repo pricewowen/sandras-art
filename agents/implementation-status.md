@@ -59,7 +59,7 @@ Use this before saying a feature "works end-to-end."
 | `POST /auth/register` | Implemented (customers only) |
 | `POST /auth/forgot-password` | Implemented |
 | `POST /auth/reset-password` | Implemented |
-| Commission / auth email | **Gmail SMTP** default (`NOTIFICATION_MODE=gmail`); logging stub when `logging`; SendGrid not primary |
+| Commission / auth email | **Gmail SMTP** (`GMAIL_*`); auth can disable with `EMAIL_ENABLED=false` |
 | Orders API (`order-service`) | Implemented (CRUD/status); public checkout not live |
 | Helcim card payments | **Stub** — `LoggingPaymentAdapter` only |
 | Admin AI (`/admin/ai/**`) | **Not implemented** (planned admin-only assist) |
