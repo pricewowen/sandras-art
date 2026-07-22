@@ -1,8 +1,8 @@
-# AI agent guide — Sandra's Art
+# AI agent guide — Sandra Armstrong
 
 **Start here** if you are an AI assistant working in this repo.
 
-Sandra's Art is a capstone e-commerce/portfolio site for independent wood-mosaic artist **Sandra Armstrong** (client liaison: **Erin Gates**). Five-person student team (JASON), course **PROJ-309-SDB**.
+Sandra Armstrong is a capstone e-commerce/portfolio site for the independent wood-mosaic artist (client liaison: **Erin Gates**). Five-person student team (JASON), course **PROJ-309-SDB**.
 
 ## Read order
 

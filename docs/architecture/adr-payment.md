@@ -10,7 +10,7 @@
 
 ## Context
 
-Sandra's Art requires online payment for shop purchases (`POST /artworks/:id/checkout`). Commission deposits may follow later.
+Sandra Armstrong requires online payment for shop purchases (`POST /artworks/:id/checkout`). Commission deposits may follow later.
 
 Constraints:
 

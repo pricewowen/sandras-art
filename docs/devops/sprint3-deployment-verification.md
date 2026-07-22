@@ -64,7 +64,7 @@ https://github.com/pricewowen/sandras-art/actions/workflows/azure-deploy.yml
 ### Admin Flows Verified
 
 #### Website Homepage
--  Sandra's Art website loads at http://localhost:3000
+-  Sandra Armstrong website loads at http://localhost:3000
 -  Navigation works (Home, Portfolio, Shop, Commission, About, Contact)
 -  Footer shows Sandra's contact details
 

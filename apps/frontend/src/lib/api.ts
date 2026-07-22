@@ -362,12 +362,20 @@ export type AuthMeProfile = {
   firstName?: string
   lastName?: string
   phone?: string
+  city?: string
+  province?: string
+  shippingAddress?: string
+  postalCode?: string
 }
 
 export type UpdateProfilePayload = {
   firstName?: string
   lastName?: string
   phone?: string
+  city?: string
+  province?: string
+  shippingAddress?: string
+  postalCode?: string
 }
 
 export async function getAuthMe(token: string): Promise<ApiResponse<AuthMeProfile>> {

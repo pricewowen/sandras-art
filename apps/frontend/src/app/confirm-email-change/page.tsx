@@ -3,7 +3,13 @@
 import { Button } from '@/components/ui/Button'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import { confirmEmailChange } from '@/lib/api'
-import { setJwtToken } from '@/lib/auth'
+import {
+  ADMIN_ACCOUNT_SETTINGS_PATH,
+  CUSTOMER_POST_LOGIN_PATH,
+  getUserRole,
+  isAdminRole,
+  setJwtToken,
+} from '@/lib/auth'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { FormEvent, Suspense, useState } from 'react'
@@ -16,6 +22,7 @@ function ConfirmEmailChangeForm() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
+  const [accountHref, setAccountHref] = useState(CUSTOMER_POST_LOGIN_PATH)
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -29,8 +36,11 @@ function ConfirmEmailChangeForm() {
     try {
       const result = await confirmEmailChange(token)
       setJwtToken(result.token)
+      const role = getUserRole(result.token)
+      const next = isAdminRole(role) ? ADMIN_ACCOUNT_SETTINGS_PATH : CUSTOMER_POST_LOGIN_PATH
+      setAccountHref(next)
       setDone(true)
-      window.setTimeout(() => router.replace('/account'), 1500)
+      window.setTimeout(() => router.replace(next), 1500)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not confirm email change.')
     } finally {
@@ -44,21 +54,21 @@ function ConfirmEmailChangeForm() {
         <p className="subheading">Account</p>
         <h1 className="sign-in-card__title font-display">Confirm email</h1>
         <p className="sign-in-card__lede">
-          Confirm to finish changing your Sandra&apos;s Art sign-in email.
+          Confirm your new sign-in email.
         </p>
       </header>
 
       {!token ? (
         <p className="sign-in-card__footer" role="alert">
           This confirmation link is missing or invalid.{' '}
-          <Link href="/account" className="sign-in-link sign-in-link--emphasis">
-            Back to account
+          <Link href="/sign-in" className="sign-in-link sign-in-link--emphasis">
+            Sign in
           </Link>
           .
         </p>
       ) : done ? (
         <p className="sign-in-card__footer" role="status">
-          Email updated. Redirecting to account settings…
+          Email updated. Opening account settings…
         </p>
       ) : (
         <form onSubmit={handleSubmit} className="sign-in-form" noValidate aria-busy={loading}>
@@ -70,7 +80,7 @@ function ConfirmEmailChangeForm() {
           <fieldset className="sign-in-form__fieldset" disabled={loading}>
             <div className="sign-in-form__actions">
               <Button type="submit" disabled={loading} className="sign-in-form__submit w-full">
-                {loading ? 'Confirming…' : 'Confirm email change'}
+                {loading ? 'Confirming…' : 'Confirm email'}
               </Button>
             </div>
           </fieldset>
@@ -78,7 +88,7 @@ function ConfirmEmailChangeForm() {
       )}
 
       <p className="sign-in-card__footer">
-        <Link href="/account" className="sign-in-link sign-in-link--emphasis">
+        <Link href={accountHref} className="sign-in-link sign-in-link--emphasis">
           Back to account
         </Link>
       </p>

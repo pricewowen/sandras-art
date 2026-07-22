@@ -260,12 +260,7 @@ public class AuthController {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                         .body(ApiResponse.error("Account is disabled"));
             }
-            Map<String, Object> data = new LinkedHashMap<>();
-            data.put("role", "CUSTOMER");
-            data.put("email", customer.getEmail());
-            data.put("firstName", customer.getFirstName());
-            data.put("lastName", customer.getLastName());
-            return ResponseEntity.ok(ApiResponse.ok(data));
+            return ResponseEntity.ok(ApiResponse.ok(customerProfileMap(customer)));
         }
 
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
@@ -351,14 +346,36 @@ public class AuthController {
                 }
                 customer.setLastName(lastName);
             }
+            if (req.getPhone() != null) {
+                customer.setPhone(blankToNull(req.getPhone()));
+            }
+            if (req.getCity() != null) {
+                customer.setCity(blankToNull(req.getCity()));
+            }
+            if (req.getProvince() != null) {
+                String province = blankToNull(req.getProvince());
+                customer.setProvince(province == null ? null : province.toUpperCase());
+            }
+            if (req.getShippingAddress() != null) {
+                customer.setShippingAddress(blankToNull(req.getShippingAddress()));
+            }
+            if (req.getPostalCode() != null) {
+                String raw = req.getPostalCode().trim();
+                if (raw.isEmpty()) {
+                    customer.setPostalCode(null);
+                } else {
+                    String normalized = normalizeCanadianPostal(raw);
+                    if (normalized == null) {
+                        return ResponseEntity.badRequest()
+                                .body(ApiResponse.error("Enter a valid Canadian postal code"));
+                    }
+                    customer.setPostalCode(normalized);
+                }
+            }
             customer.setUpdatedAt(LocalDateTime.now());
             customerRepository.save(customer);
 
-            Map<String, Object> data = new LinkedHashMap<>();
-            data.put("role", "CUSTOMER");
-            data.put("email", customer.getEmail());
-            data.put("firstName", customer.getFirstName());
-            data.put("lastName", customer.getLastName());
+            Map<String, Object> data = customerProfileMap(customer);
             return ResponseEntity.ok(ApiResponse.ok(data, "Profile updated"));
         }
 
@@ -416,8 +433,8 @@ public class AuthController {
     }
 
     /**
-     * Starts a customer email change: password gate, then confirm link to the new inbox.
-     * Admins are rejected — staff email is staff-managed.
+     * Starts an email change for the signed-in customer or admin: password gate,
+     * then a confirmation link to the new inbox (1 hour, one-time).
      */
     @PostMapping("/me/email-change")
     public ResponseEntity<ApiResponse<Void>> requestEmailChange(
@@ -429,9 +446,15 @@ public class AuthController {
                     .body(ApiResponse.error("Unauthorized"));
         }
 
-        if (adminRepository.findByEmail(email).isPresent()) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                    .body(ApiResponse.error("Admin email cannot be changed here"));
+        String newEmail = normalizeEmail(req.getNewEmail());
+        if (newEmail == null) {
+            return ResponseEntity.badRequest()
+                    .body(ApiResponse.error("Email is required"));
+        }
+
+        Optional<Admin> adminOpt = adminRepository.findByEmail(email);
+        if (adminOpt.isPresent()) {
+            return requestAdminEmailChange(adminOpt.get(), req.getCurrentPassword(), newEmail);
         }
 
         Optional<Customer> customerOpt = customerRepository.findByEmail(email);
@@ -440,38 +463,65 @@ public class AuthController {
                     .body(ApiResponse.error("Unauthorized"));
         }
 
-        Customer customer = customerOpt.get();
+        return requestCustomerEmailChange(customerOpt.get(), req.getCurrentPassword(), newEmail);
+    }
+
+    private ResponseEntity<ApiResponse<Void>> requestAdminEmailChange(
+            Admin admin, String currentPassword, String newEmail) {
+        if (!admin.isEnabled()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(ApiResponse.error("Account is disabled"));
+        }
+        if (!passwordEncoder.matches(currentPassword, admin.getPasswordHash())) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(ApiResponse.error("Current password is incorrect"));
+        }
+        if (newEmail.equals(admin.getEmail())) {
+            return ResponseEntity.badRequest()
+                    .body(ApiResponse.error("New email must be different from your current email"));
+        }
+        if (emailAlreadyRegistered(newEmail)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(ApiResponse.error("Email already registered"));
+        }
+
+        invalidatePendingEmailChangeTokens(emailChangeTokenRepository.findByAdminAndUsedFalse(admin));
+
+        String token = UUID.randomUUID().toString();
+        EmailChangeToken changeToken = new EmailChangeToken();
+        changeToken.setAdmin(admin);
+        changeToken.setToken(token);
+        changeToken.setNewEmail(newEmail);
+        changeToken.setExpiresAt(LocalDateTime.now().plusHours(1));
+        emailChangeTokenRepository.save(changeToken);
+
+        emailNotificationService.sendEmailChangeConfirmEmail(newEmail, admin.getFirstName(), token);
+
+        return ResponseEntity.ok(ApiResponse.ok(
+                null,
+                "Check your new inbox for a confirmation link."));
+    }
+
+    private ResponseEntity<ApiResponse<Void>> requestCustomerEmailChange(
+            Customer customer, String currentPassword, String newEmail) {
         if (!customer.isEnabled()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(ApiResponse.error("Account is disabled"));
         }
-
-        if (!passwordEncoder.matches(req.getCurrentPassword(), customer.getPasswordHash())) {
+        if (!passwordEncoder.matches(currentPassword, customer.getPasswordHash())) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(ApiResponse.error("Current password is incorrect"));
-        }
-
-        String newEmail = normalizeEmail(req.getNewEmail());
-        if (newEmail == null) {
-            return ResponseEntity.badRequest()
-                    .body(ApiResponse.error("Email is required"));
         }
         if (newEmail.equals(customer.getEmail())) {
             return ResponseEntity.badRequest()
                     .body(ApiResponse.error("New email must be different from your current email"));
         }
-        if (adminRepository.existsByEmail(newEmail) || customerRepository.existsByEmail(newEmail)) {
+        if (emailAlreadyRegistered(newEmail)) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(ApiResponse.error("Email already registered"));
         }
 
-        List<EmailChangeToken> pending = emailChangeTokenRepository.findByCustomerAndUsedFalse(customer);
-        for (EmailChangeToken old : pending) {
-            old.setUsed(true);
-        }
-        if (!pending.isEmpty()) {
-            emailChangeTokenRepository.saveAll(pending);
-        }
+        invalidatePendingEmailChangeTokens(emailChangeTokenRepository.findByCustomerAndUsedFalse(customer));
 
         String token = UUID.randomUUID().toString();
         EmailChangeToken changeToken = new EmailChangeToken();
@@ -486,6 +536,19 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.ok(
                 null,
                 "Check your new inbox for a confirmation link."));
+    }
+
+    private void invalidatePendingEmailChangeTokens(List<EmailChangeToken> pending) {
+        for (EmailChangeToken old : pending) {
+            old.setUsed(true);
+        }
+        if (!pending.isEmpty()) {
+            emailChangeTokenRepository.saveAll(pending);
+        }
+    }
+
+    private boolean emailAlreadyRegistered(String newEmail) {
+        return adminRepository.existsByEmail(newEmail) || customerRepository.existsByEmail(newEmail);
     }
 
     /** Confirms email change from the link sent to the new address; returns a fresh JWT. */
@@ -509,21 +572,71 @@ public class AuthController {
                     .body(ApiResponse.error("Confirmation link has expired"));
         }
 
-        Customer customer = changeToken.getCustomer();
-        if (!customer.isEnabled()) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(ApiResponse.error("Account is disabled"));
-        }
-
         String newEmail = normalizeEmail(changeToken.getNewEmail());
         if (newEmail == null) {
             return ResponseEntity.badRequest()
                     .body(ApiResponse.error("Invalid confirmation link"));
         }
 
+        Admin admin = changeToken.getAdmin();
+        if (admin != null) {
+            return confirmAdminEmailChange(changeToken, admin, newEmail);
+        }
+
+        Customer customer = changeToken.getCustomer();
+        if (customer == null) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error("Invalid or expired confirmation link"));
+        }
+
+        return confirmCustomerEmailChange(changeToken, customer, newEmail);
+    }
+
+    private ResponseEntity<ApiResponse<Map<String, Object>>> confirmAdminEmailChange(
+            EmailChangeToken changeToken, Admin admin, String newEmail) {
+        if (!admin.isEnabled()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(ApiResponse.error("Account is disabled"));
+        }
+
+        String oldEmail = admin.getEmail();
+        if (!newEmail.equals(oldEmail) && emailAlreadyRegistered(newEmail)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(ApiResponse.error("Email already registered"));
+        }
+
+        admin.setEmail(newEmail);
+        admin.setUpdatedAt(LocalDateTime.now());
+        adminRepository.save(admin);
+
+        changeToken.setUsed(true);
+        emailChangeTokenRepository.save(changeToken);
+
+        emailNotificationService.sendEmailChangeNotifyOldEmail(
+                oldEmail, admin.getFirstName(), newEmail);
+
+        String role = admin.getRole();
+        String jwt = jwtTokenService.generateToken(admin.getEmail(), role);
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("token", jwt);
+        data.put("expiresIn", "24h");
+        data.put("role", role);
+        data.put("email", admin.getEmail());
+        data.put("firstName", admin.getFirstName());
+        data.put("lastName", admin.getLastName());
+
+        return ResponseEntity.ok(ApiResponse.ok(data, "Email updated"));
+    }
+
+    private ResponseEntity<ApiResponse<Map<String, Object>>> confirmCustomerEmailChange(
+            EmailChangeToken changeToken, Customer customer, String newEmail) {
+        if (!customer.isEnabled()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(ApiResponse.error("Account is disabled"));
+        }
+
         String oldEmail = customer.getEmail();
-        if (!newEmail.equals(oldEmail)
-                && (adminRepository.existsByEmail(newEmail) || customerRepository.existsByEmail(newEmail))) {
+        if (!newEmail.equals(oldEmail) && emailAlreadyRegistered(newEmail)) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(ApiResponse.error("Email already registered"));
         }
@@ -677,5 +790,33 @@ public class AuthController {
         if (email == null) return null;
         String trimmed = email.trim().toLowerCase();
         return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private static Map<String, Object> customerProfileMap(Customer customer) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("role", "CUSTOMER");
+        data.put("email", customer.getEmail());
+        data.put("firstName", customer.getFirstName());
+        data.put("lastName", customer.getLastName());
+        data.put("phone", customer.getPhone());
+        data.put("city", customer.getCity());
+        data.put("province", customer.getProvince());
+        data.put("shippingAddress", customer.getShippingAddress());
+        data.put("postalCode", customer.getPostalCode());
+        return data;
+    }
+
+    private static String blankToNull(String value) {
+        if (value == null) return null;
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    /** Normalize to {@code A1A 1A1}, or null if invalid. */
+    private static String normalizeCanadianPostal(String value) {
+        if (value == null) return null;
+        String compact = value.replaceAll("\\s+", "").toUpperCase();
+        if (!compact.matches("^[A-Z]\\d[A-Z]\\d[A-Z]\\d$")) return null;
+        return compact.substring(0, 3) + " " + compact.substring(3);
     }
 }

@@ -24,7 +24,7 @@ export default function TermsPage() {
   return (
     <LegalPageShell
       title="Terms of Use"
-      lede="Terms for using this website and for shop purchases or commissions with Sandra Armstrong."
+      lede="Rules for this site, shop purchases, and commissions."
       effectiveDate={EFFECTIVE_DATE}
     >
       <p>

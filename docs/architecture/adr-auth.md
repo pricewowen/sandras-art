@@ -1,6 +1,6 @@
 # ADR-001: Admin Authentication Approach
 
-**Project:** Capstone Project - Sandra's Art (PROJ-3)  
+**Project:** Capstone Project - Sandra Armstrong (PROJ-3)  
 **Status:** Accepted  
 **Deciders:** Owen Price, Shiyun Li  
 **Date:** 2026-05-22  
@@ -10,7 +10,7 @@
 
 ## Context
 
-Sandra's Art requires a simple admin panel that allows Sandra Armstrong (the sole administrator) to manage artwork listings, view commission requests, and update site content. An authentication mechanism is needed to protect these admin routes.
+Sandra Armstrong requires a simple admin panel for the sole administrator to manage artwork listings, view commission requests, and update site content. An authentication mechanism is needed to protect these admin routes.
 
 The system is deployed on Azure using a Next.js frontend and Spring Boot microservices backend. Only one admin user exists — there is no requirement for multi-user roles, SSO, or enterprise identity management at this stage.
 

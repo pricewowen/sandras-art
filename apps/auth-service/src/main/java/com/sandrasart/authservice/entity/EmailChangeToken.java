@@ -3,7 +3,7 @@ package com.sandrasart.authservice.entity;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
-/** Pending customer email change — confirmed via link to the new address. */
+/** Pending email change — confirmed via link to the new address (customer or admin). */
 @Entity
 @Table(name = "email_change_tokens")
 public class EmailChangeToken {
@@ -13,8 +13,12 @@ public class EmailChangeToken {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "customer_id", nullable = false)
+    @JoinColumn(name = "customer_id")
     private Customer customer;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "admin_id")
+    private Admin admin;
 
     @Column(nullable = false, unique = true, length = 255)
     private String token;
@@ -33,6 +37,7 @@ public class EmailChangeToken {
 
     public Long getId() { return id; }
     public Customer getCustomer() { return customer; }
+    public Admin getAdmin() { return admin; }
     public String getToken() { return token; }
     public String getNewEmail() { return newEmail; }
     public LocalDateTime getExpiresAt() { return expiresAt; }
@@ -41,6 +46,7 @@ public class EmailChangeToken {
 
     public void setId(Long id) { this.id = id; }
     public void setCustomer(Customer customer) { this.customer = customer; }
+    public void setAdmin(Admin admin) { this.admin = admin; }
     public void setToken(String token) { this.token = token; }
     public void setNewEmail(String newEmail) { this.newEmail = newEmail; }
     public void setExpiresAt(LocalDateTime expiresAt) { this.expiresAt = expiresAt; }

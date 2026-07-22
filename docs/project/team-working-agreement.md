@@ -1,6 +1,6 @@
-# Team Working Agreement — Sandra's Art
+# Team Working Agreement — Sandra Armstrong
 
-**Project:** Capstone Project - Sandra's Art (PROJ-309-SDB)  
+**Project:** Capstone Project - Sandra Armstrong (PROJ-309-SDB)  
 **Team name:** JASON  
 **Author:** Jasmeen Garcha  
 **PROJ:** PROJ-9  

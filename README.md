@@ -1,4 +1,4 @@
-# Sandra's Art — Capstone Project
+# Sandra Armstrong — Capstone Project
 
 A full-stack web application for Sandra Armstrong, a Calgary-based wood mosaic artist. Built by team JASON as part of the SAIT Software Development Capstone.
 
@@ -313,4 +313,4 @@ See [`docs/devops/branching-strategy.md`](docs/devops/branching-strategy.md).
 
 ---
 
-*Sandra's Art · SAIT Capstone 2026 · Team JASON*
+*Sandra Armstrong · SAIT Capstone 2026 · Team JASON*

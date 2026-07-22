@@ -24,7 +24,7 @@ export default function BrowseDetailShopCheckout({ artwork }: BrowseDetailShopCh
             aria-disabled={busy || artwork.price <= 0}
             aria-label={
               artwork.price <= 0
-                ? 'Purchase unavailable — price not set'
+                ? 'Purchase unavailable. Price not set'
                 : busy
                   ? 'Starting checkout'
                   : 'Purchase'

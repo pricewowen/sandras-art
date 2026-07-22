@@ -1,6 +1,6 @@
 # Infrastructure (`infra/`)
 
-Azure deployment automation and environment templates for Sandra's Art.
+Azure deployment automation and environment templates for Sandra Armstrong.
 
 **Status:** Placeholder for Bicep/Terraform — App Services deploy via GitHub Actions [`azure-deploy.yml`](../.github/workflows/azure-deploy.yml) on push to `develop`.
 

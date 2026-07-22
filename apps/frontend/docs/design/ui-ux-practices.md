@@ -1,6 +1,6 @@
 # UI/UX Best Practices (Agent Guide)
 
-**Purpose:** Rules for agents and developers when designing or implementing Sandra's Art frontend.  
+**Purpose:** Rules for agents and developers when designing or implementing Sandra Armstrong frontend.  
 **Audience:** Coding agents, frontend — Owen (Anagha assistance), reviewers.  
 **Standards target:** WCAG **2.2 Level AA** where applicable; platform guidance (Apple HIG, Material) for touch targets.  
 **Status:** mid-Sprint 4 (2026-07-20) — align nav, auth, commission, and legal with `siteNav.ts` and page specs.

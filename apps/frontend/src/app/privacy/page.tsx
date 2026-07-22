@@ -22,7 +22,7 @@ export default function PrivacyPage() {
   return (
     <LegalPageShell
       title="Privacy Policy"
-      lede="How Sandra Armstrong collects and uses personal information when you use this website."
+      lede="How this site collects and uses personal information."
       effectiveDate={EFFECTIVE_DATE}
     >
       <p>

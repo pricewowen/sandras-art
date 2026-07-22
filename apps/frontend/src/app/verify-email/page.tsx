@@ -49,7 +49,7 @@ function VerifyEmailForm() {
         <p className="subheading">Account</p>
         <h1 className="sign-in-card__title font-display">Verify email</h1>
         <p className="sign-in-card__lede">
-          Confirm your email to activate your Sandra&apos;s Art account.
+          Confirm your email to activate your account.
         </p>
       </header>
 
@@ -63,7 +63,7 @@ function VerifyEmailForm() {
         </p>
       ) : done ? (
         <p className="sign-in-card__footer" role="status">
-          Email verified. Taking you to your account…
+          Email verified. Signing you in…
         </p>
       ) : (
         <form onSubmit={handleSubmit} className="sign-in-form" noValidate aria-busy={loading}>

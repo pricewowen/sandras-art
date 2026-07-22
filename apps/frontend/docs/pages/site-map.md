@@ -1,6 +1,6 @@
 # Site map
 
-**Project:** Sandra's Art  
+**Project:** Sandra Armstrong  
 **Version:** 0.4  
 **Status:** mid-Sprint 4 (2026-07-20)
 

@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "3dd5a8a4-0d73-4214-955d-ceb40b1a2b06",
-    "name": "Sandra's Art — MVP",
-    "description": "API collection for Sandra's Art capstone project. Stack: Spring Boot 3.5 · Java 21 · PostgreSQL · Azure Blob · JWT. See docs/api/mvp-api-contract.md for full spec.",
+    "name": "Sandra Armstrong — MVP",
+    "description": "API collection for Sandra Armstrong capstone project. Stack: Spring Boot 3.5 · Java 21 · PostgreSQL · Azure Blob · JWT. See docs/api/mvp-api-contract.md for full spec.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "_exporter_id": "48821047",
     "_collection_link": "https://go.postman.co/collection/48821047-3dd5a8a4-0d73-4214-955d-ceb40b1a2b06?source=collection_link"

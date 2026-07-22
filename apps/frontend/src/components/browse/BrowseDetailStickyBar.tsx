@@ -53,7 +53,7 @@ export default function BrowseDetailStickyBar({
           aria-disabled={busy || artwork.price <= 0 || !onPurchase}
           aria-label={
             artwork.price <= 0
-              ? 'Purchase unavailable — price not set'
+              ? 'Purchase unavailable. Price not set'
               : busy
                 ? 'Starting checkout'
                 : 'Purchase'

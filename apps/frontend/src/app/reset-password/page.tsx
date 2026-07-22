@@ -63,7 +63,9 @@ function ResetPasswordForm() {
       <header className="sign-in-card__header">
         <p className="subheading">Account</p>
         <h1 className="sign-in-card__title font-display">Reset password</h1>
-        <p className="sign-in-card__lede">Choose a new password for your account.</p>
+        <p className="sign-in-card__lede">
+          Choose a new password.
+        </p>
       </header>
 
       {!token ? (
@@ -76,7 +78,7 @@ function ResetPasswordForm() {
         </p>
       ) : done ? (
         <p className="sign-in-card__footer" role="status">
-          Password updated. Redirecting to sign in…
+          Password updated. Signing you in…
         </p>
       ) : (
         <form onSubmit={handleSubmit} className="sign-in-form" noValidate aria-busy={loading}>

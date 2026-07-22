@@ -6,7 +6,8 @@ import FormStepReveal from '@/components/ui/FormStepReveal'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
-import { submitCommission, uploadCommissionImages } from '@/lib/api'
+import { getAuthMe, submitCommission, uploadCommissionImages } from '@/lib/api'
+import { getJwtToken, isAdminRole } from '@/lib/auth'
 import { formatPhoneNumber } from '@/lib/formatPhoneNumber'
 import { todayDateInputValue } from '@/lib/formatCreatedDate'
 import { mapCommissionFormToApi } from '@/lib/mappers/commission'
@@ -29,7 +30,7 @@ import {
   validateCommissionForm,
   validateCommissionStep,
 } from '@/lib/validation/commission'
-import { FormEvent, type ChangeEvent, type KeyboardEvent, useId, useState } from 'react'
+import { FormEvent, type ChangeEvent, type KeyboardEvent, useEffect, useId, useState } from 'react'
 
 const initialForm: CommissionFormData = {
   firstName: '',
@@ -436,7 +437,7 @@ function CommissionFormActions({
     ? loading
       ? 'Submitting…'
       : 'Submit request'
-    : 'Continue →'
+    : 'Continue'
 
   return (
     <div className="studio-form-card__footer">
@@ -449,7 +450,7 @@ function CommissionFormActions({
             onClick={onBack}
             disabled={loading}
           >
-            ← Back
+            Back
           </Button>
         ) : (
           <span className="studio-form__actions-spacer" aria-hidden />
@@ -481,6 +482,38 @@ export default function CommissionForm() {
   const [submitError, setSubmitError] = useState<string | null>(null)
   const attachmentsInputId = useId()
   const stepTitleId = 'commission-step-title'
+
+  // Prefill contact fields from the signed-in customer profile when present.
+  useEffect(() => {
+    const token = getJwtToken()
+    if (!token) return
+
+    let cancelled = false
+    void (async () => {
+      try {
+        const res = await getAuthMe(token)
+        if (cancelled || isAdminRole(res.data.role)) return
+        const profile = res.data
+        setForm((previous) => ({
+          ...previous,
+          firstName: previous.firstName || profile.firstName?.trim() || '',
+          lastName: previous.lastName || profile.lastName?.trim() || '',
+          email: previous.email || profile.email?.trim() || '',
+          phone:
+            previous.phone ||
+            (profile.phone ? formatPhoneNumber(profile.phone) : ''),
+          city: previous.city || profile.city?.trim() || '',
+          province: previous.province || profile.province?.trim().toUpperCase() || '',
+        }))
+      } catch {
+        // Guest / unauthenticated visitors keep the blank form.
+      }
+    })()
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const activeStep = commissionSteps[currentStep]
   const isLastStep = currentStep === commissionSteps.length - 1
@@ -668,11 +701,11 @@ export default function CommissionForm() {
       setSuccess(true)
       if (photosFailed) {
         setSubmitError(
-          'Your request was received, but photo upload failed. Email your reference photos separately if needed.',
+          'Your request was received. Photo upload failed. Email reference photos separately if needed.',
         )
       }
     } catch {
-      setSubmitError("We couldn't send your request. Try again in a moment.")
+      setSubmitError('Your request did not send. Try again in a moment.')
     } finally {
       setLoading(false)
     }
@@ -687,6 +720,7 @@ export default function CommissionForm() {
         <h2 className="commission-success__title font-display">Request received</h2>
         <p className="commission-success__copy">
           Thank you for your brief. I will review your details and reply within a few business days.
+          If you are signed in, track it under Requests.
         </p>
         {submitError ? <p className="commission-success__copy">{submitError}</p> : null}
       </div>

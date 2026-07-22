@@ -1,6 +1,6 @@
-# Azure Resource Plan — Sandra's Art
+# Azure Resource Plan — Sandra Armstrong
 
-**Project:** Sandra's Art  
+**Project:** Sandra Armstrong  
 **Author:** Nikitha Kommidi  
 **Version:** 1.2  
 **Last updated:** 2026-07-20

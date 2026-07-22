@@ -334,7 +334,8 @@
 
   .section-header__description {
     margin: 16px auto 0;
-    max-width: 800px;
+    width: max-content;
+    max-width: 100%;
     font-family: var(--font-ui);
     font-size: var(--font-size-md);
     line-height: 1.5;
@@ -411,7 +412,8 @@
   }
 
   .legal-page__header .page-intro__lede {
-    max-width: 48rem;
+    width: max-content;
+    max-width: 100%;
   }
 
   .legal-page__meta {
@@ -497,7 +499,8 @@
 
   .contact-block-header__lede {
     margin: 20px 0 0;
-    max-width: 40rem;
+    width: max-content;
+    max-width: 100%;
     font-family: var(--font-ui);
     font-size: var(--story-lead);
     line-height: 1.55;
@@ -718,6 +721,8 @@
   .contact-meet__lede,
   .contact-visit__lede {
     margin: 20px 0 0;
+    width: max-content;
+    max-width: 100%;
     font-family: var(--font-ui);
     font-size: var(--story-lead);
     line-height: 1.55;
@@ -796,7 +801,8 @@
   .about-invite__lede,
   .contact-invite__lede {
     margin: 22px 0 0;
-    max-width: 36rem;
+    width: max-content;
+    max-width: 100%;
     font-family: var(--font-ui);
     font-size: var(--story-lead);
     line-height: 1.55;
@@ -1330,11 +1336,11 @@
 
   .video-hero__description {
     margin: 24px auto 0;
-    max-width: 640px;
+    width: max-content;
+    max-width: 100%;
     font-size: var(--font-size-md);
     line-height: 1.55;
     opacity: 0.92;
-    text-wrap: balance;
   }
 
   .video-hero__actions {
@@ -3914,7 +3920,8 @@
 
   .sign-in-card__lede {
     margin: 12px auto 0;
-    max-width: 352px;
+    width: max-content;
+    max-width: 100%;
     font-family: var(--font-ui);
     font-size: var(--font-size-sm);
     line-height: 1.55;
@@ -4041,7 +4048,7 @@
     padding: clamp(20px, 3vw, 28px);
   }
 
-  /* Edge-to-edge action footer for studio cards (account, commission, etc.) */
+  /* Edge-to-edge action footer for studio cards (account, commission, admin, etc.) */
   .studio-form-card__footer {
     display: flex;
     justify-content: flex-end;
@@ -4058,6 +4065,14 @@
   .studio-form-card__footer .studio-form__actions {
     width: 100%;
     margin: 0;
+    padding-top: 0;
+    align-items: center;
+  }
+
+  .studio-form-card__footer .admin-resource__actions {
+    width: 100%;
+    margin: 0;
+    padding-top: 0;
   }
 
   .commission-stepper__list {
@@ -4160,6 +4175,8 @@
 
   .studio-form__description {
     margin: 10px 0 0;
+    width: max-content;
+    max-width: 100%;
     font-family: var(--font-ui);
     font-size: var(--font-size-sm);
     line-height: 1.55;
@@ -4300,7 +4317,7 @@
     }
   }
 
-  /* Danger zone — separate from save actions (GitHub-style) */
+  /* Danger zone — copy + action on one row */
   .studio-danger-zone {
     display: flex;
     flex-wrap: wrap;
@@ -5333,7 +5350,8 @@
 
   .browse-empty__lede {
     margin: 12px 0 0;
-    max-width: 36rem;
+    width: max-content;
+    max-width: 100%;
     font-family: var(--font-ui);
     font-size: var(--font-size-md);
     line-height: 1.65;
@@ -5378,7 +5396,7 @@
   /* —— Page intros —— */
 
   .page-intro {
-    max-width: 640px;
+    max-width: none;
     margin-bottom: 40px;
   }
 
@@ -5396,7 +5414,8 @@
 
   .page-intro__lede {
     margin: 20px 0 0;
-    max-width: 640px;
+    width: max-content;
+    max-width: 100%;
     font-family: var(--font-ui);
     font-size: var(--font-size-md);
     line-height: 1.65;
@@ -5430,8 +5449,29 @@
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
 
-    .account-settings-grid--customer .account-settings-card--profile {
+    .account-settings-grid--admin .account-settings-card--profile {
       grid-column: 1 / -1;
+    }
+
+    .account-settings-grid--customer {
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+      grid-template-rows: auto auto;
+      align-items: stretch;
+    }
+
+    .account-settings-grid--customer .account-settings-card--profile {
+      grid-column: 1;
+      grid-row: 1 / span 2;
+    }
+
+    .account-settings-grid--customer .account-settings-card--email {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .account-settings-grid--customer .account-settings-card--password {
+      grid-column: 2;
+      grid-row: 2;
     }
   }
 
@@ -5507,6 +5547,38 @@
     font-size: var(--font-size-sm);
     line-height: 1.5;
     color: color-mix(in srgb, var(--color-text) 62%, transparent);
+  }
+
+  .account-settings__section {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin-top: 4px;
+    padding-top: 18px;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .account-settings__section-header {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .account-settings__section-title {
+    margin: 0;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--color-text);
+  }
+
+  .account-settings__section-lede {
+    margin: 0;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    line-height: 1.45;
+    color: color-mix(in srgb, var(--color-text) 65%, transparent);
   }
 
   .account-list__hint,
@@ -5709,6 +5781,11 @@
     justify-content: space-between;
     gap: 16px 24px;
     margin-top: 24px;
+    margin-inline: calc(-1 * clamp(24px, 3vw, 32px));
+    margin-bottom: calc(-1 * clamp(24px, 3vw, 32px));
+    padding: 14px clamp(24px, 3vw, 32px);
+    border-top: 1px solid var(--color-border);
+    background: var(--color-surface-alt);
   }
 
   .admin-dash-card__foot-copy {
@@ -6714,6 +6791,17 @@
     opacity: 0.7;
   }
 
+  .artwork-media__actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .artwork-media__actions:not(:has(.artwork-media__action:nth-child(2))) {
+    grid-template-columns: 1fr;
+  }
+
   .artwork-media__actions--spacer {
     visibility: hidden;
     min-height: 44px;
@@ -6753,13 +6841,6 @@
     border: 1px solid var(--color-border);
   }
 
-  .artwork-media__actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 8px;
-    width: 100%;
-  }
-
   .artwork-media__action {
     display: inline-flex;
     align-items: center;
@@ -6773,7 +6854,7 @@
     background: var(--color-surface);
     color: var(--color-text);
     font-family: var(--font-ui);
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-sm);
     font-weight: 600;
     line-height: 1.2;
     cursor: pointer;
@@ -6945,12 +7026,8 @@
     gap: 16px;
   }
 
-  .admin-resource__card-footer {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 12px;
-    margin-top: 16px;
+  .admin-resource__card-footer.studio-form-card__footer {
+    margin-top: 20px;
   }
 
   .admin-resource__brief {
@@ -8046,7 +8123,8 @@
     .home-page .section-header__description {
       margin-top: 10px;
       margin-inline: 0;
-      max-width: 36ch;
+      width: max-content;
+      max-width: 100%;
       font-size: 18px;
       line-height: 1.5;
       text-align: left;
@@ -8086,7 +8164,8 @@
 
     .video-hero__description {
       margin-top: 20px;
-      max-width: 38ch;
+      width: max-content;
+      max-width: 100%;
       font-size: 20px;
       line-height: 1.5;
     }

@@ -105,7 +105,7 @@ export default function AdminCommissionDetailPage() {
   function requestDecision(action: 'Accept' | 'Reject') {
     const message = reply.trim()
     if (!message) {
-      setActionError('Write a reply to the customer before accepting or declining.')
+      setActionError('Write a message before accepting or declining.')
       return
     }
     if (message.length > FieldLimits.textLong) {
@@ -236,7 +236,7 @@ export default function AdminCommissionDetailPage() {
         disabled={busy}
         onClick={() => requestDecision('Accept')}
       >
-        {busy ? 'Sending…' : 'Accept & send reply'}
+        {busy ? 'Sending…' : 'Accept and send'}
       </Button>
     </div>
   )
@@ -290,11 +290,11 @@ export default function AdminCommissionDetailPage() {
             </AdminResourceCard>
 
             <AdminResourceCard
-              title={settled ? 'Reply sent' : 'Your reply'}
+              title={settled ? 'Message sent' : 'Your message'}
               description={
                 settled
                   ? undefined
-                  : 'The customer is notified by email when you accept or decline.'
+                  : 'The customer receives an email.'
               }
               footer={settled ? undefined : decisionActions}
             >
@@ -302,11 +302,11 @@ export default function AdminCommissionDetailPage() {
                 commission.adminReply ? (
                   <p className="admin-resource__brief">{commission.adminReply}</p>
                 ) : (
-                  <p className="admin-resource__muted">No reply was recorded.</p>
+                  <p className="admin-resource__muted">No message was recorded.</p>
                 )
               ) : (
                 <Textarea
-                  label="Message to customer"
+                  label="Message"
                   name="adminReply"
                   id="commission-reply"
                   rows={6}
@@ -337,7 +337,7 @@ export default function AdminCommissionDetailPage() {
       <ConfirmDialog
         open={confirmAction === 'Accept'}
         title="Accept this request?"
-        confirmLabel="Accept & send reply"
+        confirmLabel="Accept and send"
         cancelLabel="Keep reviewing"
         busy={busy}
         onCancel={() => {
@@ -348,7 +348,7 @@ export default function AdminCommissionDetailPage() {
         }}
       >
         <p>
-          The customer will be notified by email with your reply, and request #
+          The customer receives your message by email. Request #
           {commission.id} will be marked accepted.
         </p>
       </ConfirmDialog>
@@ -356,7 +356,7 @@ export default function AdminCommissionDetailPage() {
       <ConfirmDialog
         open={confirmAction === 'Reject'}
         title="Decline this request?"
-        confirmLabel="Decline & send reply"
+        confirmLabel="Decline and send"
         cancelLabel="Keep reviewing"
         danger
         busy={busy}
@@ -368,7 +368,7 @@ export default function AdminCommissionDetailPage() {
         }}
       >
         <p>
-          The customer will be notified by email with your reply, and request #
+          The customer receives your message by email. Request #
           {commission.id} will be closed.
         </p>
       </ConfirmDialog>

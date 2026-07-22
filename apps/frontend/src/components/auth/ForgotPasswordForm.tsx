@@ -60,12 +60,14 @@ export default function ForgotPasswordForm({
         <TitleTag id={titleId} className="sign-in-card__title font-display">
           Forgot password
         </TitleTag>
-        <p className="sign-in-card__lede">Enter your email and we&apos;ll send a reset link.</p>
+        <p className="sign-in-card__lede">
+          Enter your email. We&apos;ll send a reset link.
+        </p>
       </header>
 
       {sent ? (
         <p className="sign-in-card__footer" role="status">
-          If an account exists for that email, a reset link is on the way. Check your inbox.
+          If an account exists, check your inbox and spam for a reset link.
         </p>
       ) : (
         <form onSubmit={handleSubmit} className="sign-in-form" noValidate aria-busy={loading}>

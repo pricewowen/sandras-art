@@ -1,5 +1,6 @@
 package com.sandrasart.authservice.repository;
 
+import com.sandrasart.authservice.entity.Admin;
 import com.sandrasart.authservice.entity.Customer;
 import com.sandrasart.authservice.entity.EmailChangeToken;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -12,4 +13,6 @@ public interface EmailChangeTokenRepository extends JpaRepository<EmailChangeTok
     Optional<EmailChangeToken> findByToken(String token);
 
     List<EmailChangeToken> findByCustomerAndUsedFalse(Customer customer);
+
+    List<EmailChangeToken> findByAdminAndUsedFalse(Admin admin);
 }

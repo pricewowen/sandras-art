@@ -108,7 +108,9 @@ export default function SignInForm({
         <TitleTag id={titleId} className="sign-in-card__title font-display">
           Sign in
         </TitleTag>
-        <p className="sign-in-card__lede">Access your account.</p>
+        <p className="sign-in-card__lede">
+          Manage your commissions, orders, and account.
+        </p>
       </header>
 
       <form onSubmit={handleSubmit} className="sign-in-form" noValidate aria-busy={loading}>

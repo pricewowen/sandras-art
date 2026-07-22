@@ -4,7 +4,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-/** Authenticated request to start a customer email change. */
+/** Authenticated request to start an email change (customer or admin). */
 public class RequestEmailChangeRequest {
 
     @NotBlank

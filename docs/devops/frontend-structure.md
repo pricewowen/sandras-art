@@ -63,7 +63,7 @@ apps/frontend/
 | Item | Detail |
 |------|--------|
 | Shell | `components/legal/LegalPageShell.tsx` — warm full-width surface; `.subheading` brand accent on “Studio policies” only |
-| Identity on legal pages | **Sandra Armstrong** (do not use trade name “Sandra's Art” in these pages) |
+| Identity on legal pages | **Sandra Armstrong** |
 | Footer | `footerLegalLinks` in `siteNav.ts` → Privacy Policy, Terms of Use |
 | Sign-up | Required `acceptedTerms` checkbox linking to `/terms` and `/privacy` (`lib/validation/signUp.ts`). Validated client-side only; not sent to `/auth/register` |
 | Auth overflow (mobile) | `.auth-modal__body` and standalone `.auth-page .sign-in-card` scroll when content exceeds viewport |

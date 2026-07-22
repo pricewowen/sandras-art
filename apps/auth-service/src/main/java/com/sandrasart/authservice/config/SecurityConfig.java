@@ -62,7 +62,7 @@ public class SecurityConfig {
                         .accessDeniedHandler((request, response, accessDeniedException) -> {
                             response.setStatus(HttpServletResponse.SC_FORBIDDEN);
                             response.setContentType("application/json;charset=UTF-8");
-                            response.getWriter().write("{\"success\":false,\"data\":null,\"message\":\"Forbidden — insufficient role\"}");
+                            response.getWriter().write("{\"success\":false,\"data\":null,\"message\":\"Forbidden. Insufficient role\"}");
                         })
                 )
                 .authorizeHttpRequests(auth -> auth

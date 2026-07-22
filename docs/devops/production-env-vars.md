@@ -1,6 +1,6 @@
 # Production Environment Variables Reference
 
-**Project:** Sandra's Art  
+**Project:** Sandra Armstrong  
 **Last updated:** 2026-07-19  
 **Author:** Shiyun Li  
 

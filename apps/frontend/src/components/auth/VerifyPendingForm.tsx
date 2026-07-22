@@ -53,15 +53,15 @@ export default function VerifyPendingForm({
           Verify email
         </TitleTag>
         <p className="sign-in-card__lede">
-          Please verify your email before signing in.
+          Check your inbox to verify your email.
         </p>
       </header>
 
       <p className="sign-in-card__footer" role="status">
         {trimmedEmail ? (
           <>
-            We sent a link to <strong>{trimmedEmail}</strong>. Open it to activate your
-            account, then sign in.
+            We sent a verification link to <strong>{trimmedEmail}</strong>. Open it to
+            confirm your email.
           </>
         ) : (
           <>Check your inbox for the verification link, then sign in.</>
@@ -88,7 +88,7 @@ export default function VerifyPendingForm({
             className="sign-in-form__submit w-full"
             onClick={() => void handleResend()}
           >
-            {loading ? 'Sending…' : 'Resend verification email'}
+            {loading ? 'Sending…' : 'Resend verification'}
           </Button>
         </div>
       </div>

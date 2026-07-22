@@ -54,16 +54,16 @@ function sectionCopy(mode: ArtworkFormMode, listing: ArtworkListing) {
       title: mode === 'edit' ? 'Listing details' : 'New listing',
       description:
         mode === 'edit'
-          ? 'Update your fields below. Reorder or replace photos in Images.'
-          : 'Fill in your listing details. Add photos when you have them.',
+          ? 'Update details and photos.'
+          : 'Add details and photos.',
     }
   }
   return {
     title: mode === 'edit' ? 'Work details' : 'New work',
     description:
       mode === 'edit'
-        ? 'Update your fields below. Reorder or replace photos in Images.'
-        : 'Fill in your work details. Add photos when you have them.',
+        ? 'Update details and photos.'
+        : 'Add details and photos.',
   }
 }
 
@@ -276,7 +276,7 @@ export default function ArtworkForm({
                 maxLength={artworkFieldMaxLength.title}
                 error={errors.title}
                 reserveHint
-                hint='Type the name between the quotes.'
+                hint='Enter the title between the quotes.'
                 onValueChange={(next) => setField('title', next)}
               />
               <Select
@@ -304,7 +304,7 @@ export default function ArtworkForm({
                 required
                 error={errors.shape}
                 options={artworkShapeOptions}
-                hint="Pick Round for round pieces. Only diameter is stored. Rectangle uses width and height."
+                hint="Round uses diameter. Rectangle uses width and height."
                 onChange={(e: ChangeEvent<HTMLSelectElement>) =>
                   setField('shape', e.target.value)
                 }
@@ -429,7 +429,7 @@ export default function ArtworkForm({
               value={form.style}
               maxLength={artworkFieldMaxLength.style}
               error={errors.style}
-              hint="Optional tag for search and filters. Example: river, rings."
+              hint="Optional. Used for search and filters."
               onChange={(e: ChangeEvent<HTMLInputElement>) =>
                 setField('style', e.target.value)
               }
@@ -445,7 +445,7 @@ export default function ArtworkForm({
                 error={errors.shopStatus}
                 options={artworkShopStatusOptions}
                 placeholder="Select status"
-                hint="Sold greys photos in the shop and hides Add to cart for buyers."
+                hint="Sold dims photos and hides Add to cart."
                 onChange={(e: ChangeEvent<HTMLSelectElement>) =>
                   setField('shopStatus', e.target.value)
                 }
@@ -462,8 +462,8 @@ export default function ArtworkForm({
               error={errors.listedAt}
               hint={
                 listing === 'shop'
-                  ? 'Sets the sort date for this shop listing.'
-                  : 'Shown on portfolio cards as the piece date.'
+                  ? 'Sets the shop sort order.'
+                  : 'Shown on portfolio cards.'
               }
               onChange={(e: ChangeEvent<HTMLInputElement>) =>
                 setField('listedAt', e.target.value)
@@ -477,7 +477,7 @@ export default function ArtworkForm({
               value={form.description}
               maxLength={artworkFieldMaxLength.description}
               showCount
-              hint="Optional public notes. Materials, care, or extra details."
+              hint="Optional. Add materials, care, or other notes."
               error={errors.description}
               rows={5}
               onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
@@ -495,24 +495,25 @@ export default function ArtworkForm({
             />
           </fieldset>
 
-          <div className="studio-form__actions">
-            <Button
-              type="button"
-              variant="secondary"
-              href={cancelHref}
-              className="studio-form__back"
-            >
-              Cancel
-            </Button>
-            <span className="studio-form__actions-spacer" aria-hidden />
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={submitting || (mode === 'edit' && !isDirty)}
-              className="studio-form__submit"
-            >
-              {submitting ? 'Saving…' : primaryLabel(mode, listing)}
-            </Button>
+          <div className="studio-form-card__footer">
+            <div className="studio-form__actions">
+              <Button
+                type="button"
+                variant="secondary"
+                href={cancelHref}
+                className="studio-form__back"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={submitting || (mode === 'edit' && !isDirty)}
+                className="studio-form__submit"
+              >
+                {submitting ? 'Saving…' : primaryLabel(mode, listing)}
+              </Button>
+            </div>
           </div>
         </form>
       </div>

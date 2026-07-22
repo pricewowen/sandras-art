@@ -117,16 +117,16 @@ export default function SignUpForm({
         </TitleTag>
         <p className="sign-in-card__lede">
           {registeredEmail
-            ? 'Check your inbox to activate your account.'
-            : 'Track commissions and orders.'}
+            ? 'Confirm your email to activate your account.'
+            : 'Track commissions and shop orders.'}
         </p>
       </header>
 
       {registeredEmail ? (
         <>
           <p className="sign-in-card__footer" role="status">
-            We sent a verification link to <strong>{registeredEmail}</strong>. Open
-            it to verify your email, then you can sign in.
+            We sent a verification link to <strong>{registeredEmail}</strong>. Open it to
+            confirm your email.
           </p>
           <p className="sign-in-card__footer">
             {onSwitchToSignIn ? (

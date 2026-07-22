@@ -81,7 +81,9 @@ export function AdminResourceCard({
         ) : null}
       </header>
       <div className="admin-resource__card-body">{children}</div>
-      {footer ? <div className="admin-resource__card-footer">{footer}</div> : null}
+      {footer ? (
+        <div className="studio-form-card__footer admin-resource__card-footer">{footer}</div>
+      ) : null}
     </section>
   )
 }

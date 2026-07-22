@@ -5,6 +5,7 @@ import { FormEvent, useEffect, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { PasswordInput } from '@/components/ui/PasswordInput'
+import { Select } from '@/components/ui/Select'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import {
   changeAuthPassword,
@@ -22,6 +23,9 @@ import {
   passwordMeetsRequirements,
   validateNewPassword,
 } from '@/lib/validation/password'
+import { normalizePostalCode, validatePostalCode } from '@/lib/validation/postal'
+import { isValidProvinceCode } from '@/lib/validation/province'
+import { canadianProvinceOptions } from '@/lib/validation/commission'
 import PasswordRequirements from '@/components/auth/PasswordRequirements'
 import {
   formatPhoneNumber,
@@ -54,12 +58,20 @@ export default function AccountSettingsView({
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [phone, setPhone] = useState('')
+  const [city, setCity] = useState('')
+  const [province, setProvince] = useState('')
+  const [shippingAddress, setShippingAddress] = useState('')
+  const [postalCode, setPostalCode] = useState('')
 
   const [profileBusy, setProfileBusy] = useState(false)
   const [profileErrors, setProfileErrors] = useState<{
     firstName?: string
     lastName?: string
     phone?: string
+    city?: string
+    province?: string
+    shippingAddress?: string
+    postalCode?: string
   }>({})
   const [profileSuccess, setProfileSuccess] = useState<string | null>(null)
 
@@ -123,10 +135,23 @@ export default function AccountSettingsView({
     setEmail(profile.email ?? '')
     setFirstName(profile.firstName ?? '')
     setLastName(profile.lastName ?? '')
-    setPhone(profile.phone ?? '')
+    setPhone(profile.phone ? formatPhoneNumber(profile.phone) : '')
+    setCity(profile.city ?? '')
+    setProvince(profile.province ?? '')
+    setShippingAddress(profile.shippingAddress ?? '')
+    setPostalCode(profile.postalCode ?? '')
   }
 
-  function clearProfileError(key: 'firstName' | 'lastName' | 'phone') {
+  type ProfileErrorKey =
+    | 'firstName'
+    | 'lastName'
+    | 'phone'
+    | 'city'
+    | 'province'
+    | 'shippingAddress'
+    | 'postalCode'
+
+  function clearProfileError(key: ProfileErrorKey) {
     setProfileErrors((previous) => {
       if (!previous[key]) return previous
       const next = { ...previous }
@@ -172,7 +197,7 @@ export default function AccountSettingsView({
       const nameLastErr = validatePersonName(lastName, 'Last name')
       if (nameLastErr) nextErrors.lastName = nameLastErr
 
-      let phoneValue: string | undefined
+      let phoneValue = ''
       if (admin) {
         if (!phone.trim()) nextErrors.phone = 'Phone is required'
         else if (!isCompletePhoneNumber(phone)) {
@@ -180,6 +205,26 @@ export default function AccountSettingsView({
         } else {
           phoneValue = formatPhoneNumber(phone)
         }
+      } else if (phone.trim()) {
+        if (!isCompletePhoneNumber(phone)) {
+          nextErrors.phone = 'Enter a 10-digit phone number.'
+        } else {
+          phoneValue = formatPhoneNumber(phone)
+        }
+      }
+
+      if (!admin) {
+        if (city.trim().length > FieldLimits.city) {
+          nextErrors.city = `City must be ${FieldLimits.city} characters or fewer.`
+        }
+        if (province.trim() && !isValidProvinceCode(province)) {
+          nextErrors.province = 'Select a valid province or territory.'
+        }
+        if (shippingAddress.trim().length > FieldLimits.shippingAddress) {
+          nextErrors.shippingAddress = `Address must be ${FieldLimits.shippingAddress} characters or fewer.`
+        }
+        const postalErr = validatePostalCode(postalCode, false)
+        if (postalErr) nextErrors.postalCode = postalErr
       }
 
       if (Object.keys(nextErrors).length > 0) {
@@ -191,7 +236,17 @@ export default function AccountSettingsView({
       const trimmedLast = normalizePersonName(lastName)
       const payload = admin
         ? { firstName: trimmedFirst, lastName: trimmedLast, phone: phoneValue }
-        : { firstName: trimmedFirst, lastName: trimmedLast }
+        : {
+            firstName: trimmedFirst,
+            lastName: trimmedLast,
+            phone: phoneValue,
+            city: city.trim(),
+            province: province.trim().toUpperCase(),
+            shippingAddress: shippingAddress.trim(),
+            postalCode: postalCode.trim()
+              ? normalizePostalCode(postalCode.trim()) ?? postalCode.trim()
+              : '',
+          }
 
       const res = await updateAuthMe(token, payload)
       applyProfile(res.data)
@@ -327,12 +382,10 @@ export default function AccountSettingsView({
                 <header className="studio-form__header">
                   <p className="subheading">Profile</p>
                   <h2 className="studio-form__title font-display">
-                    {admin ? 'Desk details' : 'Your details'}
+                    {admin ? 'Edit desk profile' : 'Edit profile'}
                   </h2>
                   <p className="studio-form__description">
-                    {admin
-                      ? 'Name and phone only. Email is fixed.'
-                      : 'Update your name. Change email in the section below.'}
+                    Update your name and phone.
                   </p>
                 </header>
 
@@ -354,11 +407,10 @@ export default function AccountSettingsView({
                       value={email}
                       readOnly
                       disabled
+                      aria-describedby="account-email-hint"
                     />
-                    <p className="form-field__hint">
-                      {admin
-                        ? 'Email cannot be changed here.'
-                        : 'Shown for sign-in. Use Change email below to update it.'}
+                    <p id="account-email-hint" className="form-field__hint">
+                      Sign-in email. Update it under Change email.
                     </p>
                   </div>
 
@@ -391,22 +443,88 @@ export default function AccountSettingsView({
                     />
                   </div>
 
-                  {admin ? (
-                    <Input
-                      label="Phone"
-                      name="phone"
-                      type="tel"
-                      value={phone}
-                      maxLength={FieldLimits.phoneDisplay}
-                      required
-                      autoComplete="tel"
-                      inputMode="tel"
-                      error={profileErrors.phone}
-                      onChange={(event) => {
-                        setPhone(formatPhoneNumber(event.target.value))
-                        clearProfileError('phone')
-                      }}
-                    />
+                  <Input
+                    label="Phone"
+                    name="phone"
+                    type="tel"
+                    value={phone}
+                    maxLength={FieldLimits.phoneDisplay}
+                    required={admin}
+                    autoComplete="tel"
+                    inputMode="tel"
+                    placeholder={admin ? undefined : 'Optional'}
+                    error={profileErrors.phone}
+                    onChange={(event) => {
+                      setPhone(formatPhoneNumber(event.target.value))
+                      clearProfileError('phone')
+                    }}
+                  />
+
+                  {!admin ? (
+                    <div className="account-settings__section">
+                      <div className="account-settings__section-header">
+                        <p className="account-settings__section-title">Shipping</p>
+                        <p className="account-settings__section-lede">
+                          Optional. Prefills commission requests.
+                        </p>
+                      </div>
+
+                      <Input
+                        label="Street address"
+                        name="shippingAddress"
+                        value={shippingAddress}
+                        maxLength={FieldLimits.shippingAddress}
+                        autoComplete="street-address"
+                        placeholder="Optional"
+                        error={profileErrors.shippingAddress}
+                        onChange={(event) => {
+                          setShippingAddress(event.target.value)
+                          clearProfileError('shippingAddress')
+                        }}
+                      />
+
+                      <div className="studio-form__grid studio-form__grid--2">
+                        <Input
+                          label="City"
+                          name="city"
+                          value={city}
+                          maxLength={FieldLimits.city}
+                          autoComplete="address-level2"
+                          placeholder="Optional"
+                          error={profileErrors.city}
+                          onChange={(event) => {
+                            setCity(event.target.value)
+                            clearProfileError('city')
+                          }}
+                        />
+                        <Select
+                          label="Province / territory"
+                          name="province"
+                          value={province}
+                          placeholder="Optional"
+                          options={canadianProvinceOptions}
+                          error={profileErrors.province}
+                          onChange={(event) => {
+                            setProvince(event.target.value)
+                            clearProfileError('province')
+                          }}
+                        />
+                      </div>
+
+                      <Input
+                        label="Postal code"
+                        name="postalCode"
+                        value={postalCode}
+                        maxLength={FieldLimits.postalCode}
+                        autoComplete="postal-code"
+                        placeholder="Optional"
+                        error={profileErrors.postalCode}
+                        onChange={(event) => {
+                          setPostalCode(event.target.value.toUpperCase())
+                          clearProfileError('postalCode')
+                        }}
+                      />
+                    </div>
                   ) : null}
                 </fieldset>
               </div>
@@ -424,74 +542,72 @@ export default function AccountSettingsView({
             </form>
           </div>
 
-          {!admin ? (
-            <div className="studio-form-shell account-settings-card account-settings-card--email">
-              <form
-                className="studio-form"
-                onSubmit={onRequestEmailChange}
-                noValidate
-                aria-busy={emailChangeBusy}
-              >
-                <div className="account-settings-card__body">
-                  <header className="studio-form__header">
-                    <p className="subheading">Sign-in</p>
-                    <h2 className="studio-form__title font-display">Change email</h2>
-                    <p className="studio-form__description">
-                      Re-enter your password, then confirm the new address from your inbox.
-                    </p>
-                  </header>
+          <div className="studio-form-shell account-settings-card account-settings-card--email">
+            <form
+              className="studio-form"
+              onSubmit={onRequestEmailChange}
+              noValidate
+              aria-busy={emailChangeBusy}
+            >
+              <div className="account-settings-card__body">
+                <header className="studio-form__header">
+                  <p className="subheading">Sign-in</p>
+                  <h2 className="studio-form__title font-display">Change email</h2>
+                  <p className="studio-form__description">
+                    Confirm with your password. We&apos;ll email a link to the new address.
+                  </p>
+                </header>
 
-                  {emailChangeSuccess ? (
-                    <p className="account-settings__success" role="status">
-                      {emailChangeSuccess}
-                    </p>
-                  ) : null}
+                {emailChangeSuccess ? (
+                  <p className="account-settings__success" role="status">
+                    {emailChangeSuccess}
+                  </p>
+                ) : null}
 
-                  <fieldset className="studio-form__fields" disabled={emailChangeBusy}>
-                    <PasswordInput
-                      label="Current password"
-                      name="emailChangePassword"
-                      value={emailChangePassword}
-                      autoComplete="current-password"
-                      required
-                      maxLength={FieldLimits.passwordMax}
-                      error={emailChangeErrors.emailChangePassword}
-                      onChange={(event) => {
-                        setEmailChangePassword(event.target.value)
-                        clearEmailChangeError('emailChangePassword')
-                      }}
-                    />
-                    <Input
-                      label="New email"
-                      name="newEmail"
-                      type="email"
-                      value={newEmail}
-                      maxLength={FieldLimits.email}
-                      required
-                      autoComplete="email"
-                      inputMode="email"
-                      error={emailChangeErrors.newEmail}
-                      onChange={(event) => {
-                        setNewEmail(event.target.value)
-                        clearEmailChangeError('newEmail')
-                      }}
-                    />
-                  </fieldset>
-                </div>
+                <fieldset className="studio-form__fields" disabled={emailChangeBusy}>
+                  <PasswordInput
+                    label="Current password"
+                    name="emailChangePassword"
+                    value={emailChangePassword}
+                    autoComplete="current-password"
+                    required
+                    maxLength={FieldLimits.passwordMax}
+                    error={emailChangeErrors.emailChangePassword}
+                    onChange={(event) => {
+                      setEmailChangePassword(event.target.value)
+                      clearEmailChangeError('emailChangePassword')
+                    }}
+                  />
+                  <Input
+                    label="New email"
+                    name="newEmail"
+                    type="email"
+                    value={newEmail}
+                    maxLength={FieldLimits.email}
+                    required
+                    autoComplete="email"
+                    inputMode="email"
+                    error={emailChangeErrors.newEmail}
+                    onChange={(event) => {
+                      setNewEmail(event.target.value)
+                      clearEmailChangeError('newEmail')
+                    }}
+                  />
+                </fieldset>
+              </div>
 
-                <div className="studio-form-card__footer">
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    disabled={emailChangeBusy}
-                    className="studio-form__submit"
-                  >
-                    {emailChangeBusy ? 'Sending…' : 'Send confirmation'}
-                  </Button>
-                </div>
-              </form>
-            </div>
-          ) : null}
+              <div className="studio-form-card__footer">
+                <Button
+                  type="submit"
+                  variant="primary"
+                  disabled={emailChangeBusy}
+                  className="studio-form__submit"
+                >
+                  {emailChangeBusy ? 'Sending…' : 'Send confirmation'}
+                </Button>
+              </div>
+            </form>
+          </div>
 
           <div className="studio-form-shell account-settings-card account-settings-card--password">
             <form
@@ -502,10 +618,10 @@ export default function AccountSettingsView({
             >
               <div className="account-settings-card__body">
                 <header className="studio-form__header">
-                  <p className="subheading">Security</p>
-                  <h2 className="studio-form__title font-display">Password</h2>
+                  <p className="subheading">Sign-in</p>
+                  <h2 className="studio-form__title font-display">Change password</h2>
                   <p className="studio-form__description">
-                    Current password required to set a new one.
+                    Confirm with your current password, then choose a new one.
                   </p>
                 </header>
 

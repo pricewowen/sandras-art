@@ -12,7 +12,7 @@ export default function AdminAccountSettingsPage() {
   return (
     <AccountSettingsView
       eyebrow="Studio desk"
-      lede="Edit your name, phone, and password. Email stays for sign-in."
+      lede="Manage your desk profile, email, and password."
       withPageFrame={false}
     />
   )

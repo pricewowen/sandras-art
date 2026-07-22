@@ -47,7 +47,7 @@ export default function SearchPreviewDropdown({
           <p className="header-search__dropdown-status">Searching…</p>
         ) : results.preview.length === 0 ? (
           <p className="header-search__dropdown-status">
-            No matches. Try another term or use filters.
+            No matches. Try different words or browse with filters.
           </p>
         ) : (
           <ul className="header-search__results">
@@ -80,10 +80,10 @@ export default function SearchPreviewDropdown({
       ) : (
         <div className="header-search__dropdown-guide">
           <p className="header-search__dropdown-lead">
-            Search artwork, commissions, and pages.
+            Search the shop, portfolio, and site pages.
           </p>
           <p className="header-search__dropdown-hint">
-            Pick a result or press Enter to browse matches.
+            Select a result or press Enter to view all matches.
           </p>
         </div>
       )}

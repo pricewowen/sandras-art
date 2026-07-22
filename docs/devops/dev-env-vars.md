@@ -3,7 +3,7 @@
 
 ## Overview
 
-This document describes all environment variables required to run the Sandra's Art project locally and on Azure dev. It also outlines the secrets management pattern used to keep credentials secure.
+This document describes all environment variables required to run the Sandra Armstrong project locally and on Azure dev. It also outlines the secrets management pattern used to keep credentials secure.
 
 All environment variables are defined in `.env.example` at the repo root. Copy this file to `.env` locally and never commit `.env` to GitHub.
 

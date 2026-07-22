@@ -63,7 +63,7 @@ export default function CustomerOrdersPage() {
         <p className="subheading">Account</p>
         <h1 className="page-intro__title font-display">Your orders</h1>
         <p className="page-intro__lede">
-          Shop purchases linked to your account email, with status and total.
+          Shop purchases for this account, with status and total.
         </p>
 
         {loading ? (
@@ -80,8 +80,7 @@ export default function CustomerOrdersPage() {
 
         {!loading && !error && items.length === 0 ? (
           <p className="account-list__empty">
-            No orders yet. When you complete a shop purchase with your account email, it will show
-          here.
+            No orders yet. Purchases made while signed in appear here.
           </p>
         ) : null}
 

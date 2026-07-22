@@ -1,7 +1,7 @@
-# Team & Tech Stack — Sandra's Art
+# Team & Tech Stack — Sandra Armstrong
 
 **Course:** PROJ-309-SDB (Spring Capstone)  
-**Client:** Sandra's Art (via **Erin Gates**)  
+**Client:** Sandra Armstrong (via **Erin Gates**)  
 **Repo:** `sandras-art` monorepo on GitHub · branch `develop` for integration
 
 ---

@@ -180,7 +180,7 @@ export default function AdminUsersPage() {
           </Button>
         </div>
         <p className="page-intro__lede">
-          Manage admin and super admin accounts. Super admin only.
+          Create and manage desk accounts. Super admin access only.
         </p>
       </header>
 
@@ -196,7 +196,7 @@ export default function AdminUsersPage() {
       {showForm ? (
         <AdminResourceCard
           title="Create admin"
-          description="Add a new admin or super admin account. They can sign in right away with this password."
+          description="New admins can sign in with this password."
           footer={
             <>
               <Button

@@ -1,4 +1,4 @@
-# Local Development Setup — Sandra's Art
+# Local Development Setup — Sandra Armstrong
 
 
 

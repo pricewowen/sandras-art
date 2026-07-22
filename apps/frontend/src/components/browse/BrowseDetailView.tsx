@@ -136,8 +136,8 @@ export default function BrowseDetailView({
         band={commissionBand}
       >
         <p>
-          Share size, wood preference, and the mood you want. I will design a one-of-a-kind mosaic
-          inspired by this piece.
+          Share the size, wood preferences, and style you want. Sandra will create a piece
+          inspired by this work.
         </p>
       </FeatureRow>
     </>

@@ -41,10 +41,10 @@ export default function AdminOrdersPage() {
   return (
     <AdminDeskListPage
       title="Orders"
-      lede="Pack and ship shop purchases. Mark orders complete when done."
+      lede="Review orders. Update fulfillment."
       emptyMessage="No shop orders yet."
       noMatchMessage="No orders match these filters."
-      loadErrorMessage="Your shop orders did not load. Try again."
+      loadErrorMessage="Shop orders did not load. Try again."
       load={load}
       emptyFilters={emptyOrderDeskFilters}
       filtersActive={orderDeskFiltersActive}

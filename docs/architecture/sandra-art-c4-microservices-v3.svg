@@ -1,5 +1,5 @@
 <svg width="100%" viewBox="0 0 780 840" role="img" xmlns="http://www.w3.org/2000/svg">
-  <title>Sandra's Art — C4 Container Diagram (implemented microservices)</title>
+  <title>Sandra Armstrong — C4 Container Diagram (implemented microservices)</title>
   <desc>C4 container diagram: Next.js frontend, Spring Cloud Gateway, three Spring Boot services (artwork, commission, auth), database-per-service, Azure Blob in artwork-service, email adapter in commission-service.</desc>
 
   <defs>
@@ -12,7 +12,7 @@
   </defs>
 
   <!-- Title -->
-  <text x="390" y="30" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="16" font-weight="600" fill="#141413">Sandra's Art — C4 container diagram</text>
+  <text x="390" y="30" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="16" font-weight="600" fill="#141413">Sandra Armstrong — C4 container diagram</text>
   <text x="390" y="50" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12" fill="#5f5e5a">PROJ-28 · v4 · implemented architecture (Azure target)</text>
 
   <!-- Actors (outside Azure boundary) -->

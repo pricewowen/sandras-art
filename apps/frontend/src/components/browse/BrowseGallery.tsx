@@ -43,7 +43,7 @@ export default function BrowseGallery({ mode }: BrowseGalleryProps) {
     searchKey,
   } = useCatalogBrowse({
     mode,
-    errorMessage: "We couldn't load these pieces. Try again in a moment.",
+    errorMessage: 'These pieces did not load. Try again in a moment.',
   })
 
   const previewCount = useCallback(
@@ -115,7 +115,7 @@ export default function BrowseGallery({ mode }: BrowseGalleryProps) {
         <div className="browse-empty">
           <p className="browse-empty__title">No matching pieces</p>
           <p className="browse-empty__lede">
-            Clear a filter or request a commission.
+            Adjust or clear your filters. You can also request a commission.
           </p>
           <div className="browse-empty__actions">
             {hasActiveFilters ? (
@@ -127,7 +127,7 @@ export default function BrowseGallery({ mode }: BrowseGalleryProps) {
               Request a commission
             </Link>
             <Link href={catalogHref(mode)} className="browse-empty__action">
-              View all {mode === 'shop' ? 'shop' : 'portfolio'} pieces
+              View all pieces
             </Link>
           </div>
         </div>

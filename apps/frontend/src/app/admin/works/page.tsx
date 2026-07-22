@@ -11,8 +11,8 @@ export default function AdminWorksPage() {
     <AdminCatalogPage
       listing="portfolio"
       title="Portfolio works"
-      lede="Open any work to update details, photos, or placement in your portfolio."
-      addLabel="+ Add Work"
+      lede="Edit details, photos, and visibility."
+      addLabel="Add work"
       addHref="/admin/artworks/new?listing=portfolio"
     />
   )

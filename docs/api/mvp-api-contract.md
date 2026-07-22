@@ -1,6 +1,6 @@
-# MVP API Contract — Sandra's Art
+# MVP API Contract — Sandra Armstrong
 
-**Project:** Capstone Project - Sandra's Art (PROJ-3)  
+**Project:** Capstone Project - Sandra Armstrong (PROJ-3)  
 **Epic:** Discovery, Architecture & API Planning  
 **Author:** Shiyun Li  
 **Version:** 1.10.0  

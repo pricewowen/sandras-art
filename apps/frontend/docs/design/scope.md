@@ -1,6 +1,6 @@
 # Design scope
 
-What the Sandra's Art frontend covers for layout, pages, and user interaction.
+What the Sandra Armstrong frontend covers for layout, pages, and user interaction.
 
 **Status:** mid-Sprint 4 (2026-07-20)
 

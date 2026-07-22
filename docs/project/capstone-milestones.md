@@ -1,4 +1,4 @@
-# Capstone Milestones — Sandra's Art
+# Capstone Milestones — Sandra Armstrong
 
 **Team:** JASON  
 **Instructor:** Mehdi Shokrani  

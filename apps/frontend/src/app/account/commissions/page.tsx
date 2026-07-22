@@ -62,7 +62,7 @@ export default function CustomerCommissionsPage() {
         <p className="subheading">Account</p>
         <h1 className="page-intro__title font-display">Your requests</h1>
         <p className="page-intro__lede">
-          Commission inquiries you have sent, with status and when they were submitted.
+          Commission requests you submitted, with status and date.
         </p>
 
         {loading ? (
@@ -79,7 +79,7 @@ export default function CustomerCommissionsPage() {
 
         {!loading && !error && items.length === 0 ? (
           <p className="account-list__empty">
-            You have not submitted any commission requests yet.
+            No commission requests yet. Submitted requests appear here with their status.
           </p>
         ) : null}
 

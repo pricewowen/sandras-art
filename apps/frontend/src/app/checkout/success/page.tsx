@@ -12,8 +12,8 @@ function CheckoutSuccessContent() {
   return (
     <CheckoutResultShell
       eyebrow="Checkout"
-      title="Thanks — checking with Stripe"
-      lede="Stripe sent you back here after Checkout. This page is not proof that payment or the order is final. We are confirming with Stripe; Sandra will follow up by email when fulfillment is ready. Linked orders may show under Your orders after processing."
+      title="Thanks. Payment is confirming"
+      lede="This is not a receipt. You will receive an email when fulfillment begins. Your order will appear under Orders after processing."
       primaryHref="/account/orders"
       primaryLabel="View your orders"
       secondaryHref={pieceHref}
@@ -28,7 +28,7 @@ export default function CheckoutSuccessPage() {
       fallback={
         <CheckoutResultShell
           eyebrow="Checkout"
-          title="Thanks — checking with Stripe"
+          title="Thanks. Payment is confirming"
           lede="Loading…"
           primaryHref="/shop"
           primaryLabel="Back to the shop"

@@ -1,6 +1,6 @@
-# Branching Strategy — Sandra's Art
+# Branching Strategy — Sandra Armstrong
 
-**Project:** Sandra's Art (PROJ-309-SDB)  
+**Project:** Sandra Armstrong (PROJ-309-SDB)  
 **Author:** Owen Price  
 **PROJ:** PROJ-45  
 **Last updated:** 2026-06-05
