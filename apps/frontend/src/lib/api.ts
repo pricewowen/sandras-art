@@ -173,6 +173,44 @@ export async function deleteArtwork(
   invalidateArtworkCatalogs()
 }
 
+export type ArtworkCheckoutResult = {
+  success: boolean
+  checkoutUrl?: string | null
+  message?: string | null
+}
+
+/** Public shop checkout — Stripe returns checkoutUrl when STRIPE_SECRET_KEY is set. */
+export async function checkoutArtwork(
+  artworkId: string | number,
+  customerEmail?: string | null,
+): Promise<ArtworkCheckoutResult> {
+  const res = await apiFetch(
+    `${BASE}/artworks/${encodeURIComponent(String(artworkId))}/checkout`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(
+        customerEmail?.trim() ? { customerEmail: customerEmail.trim() } : {},
+      ),
+      credentials: 'omit',
+      mode: 'cors',
+    },
+  )
+  const json = await readJson<ApiResponse<ArtworkCheckoutResult>>(res)
+  if (!res.ok) {
+    throw new Error(
+      json?.message?.trim() ||
+        (res.status === 409
+          ? 'This piece is not available for purchase.'
+          : 'Checkout could not start.'),
+    )
+  }
+  if (!json?.data) {
+    throw new Error(json?.message?.trim() || 'Checkout could not start.')
+  }
+  return json.data
+}
+
 // Mutations still throw so the commission form can show an inline error.
 export async function submitCommission(
   data: CommissionRequest

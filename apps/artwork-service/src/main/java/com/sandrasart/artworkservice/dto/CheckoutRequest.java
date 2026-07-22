@@ -1,6 +1,6 @@
 package com.sandrasart.artworkservice.dto;
 
-// DTO for initiating a Helcim checkout session for an available artwork
+// DTO for initiating a Stripe checkout session for an available artwork
 public class CheckoutRequest {
 
     // Customer email for receipt delivery

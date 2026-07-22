@@ -225,7 +225,7 @@ Required for public browse/forms: portfolio/shop loading/empty, commission succe
 - Friendly copy for 404 and invalid artwork ID
 - **Sign up is in MVP** (built). **Forgot password** control may show, but do not present it as complete until the UI is wired (API exists).
 - **Public reviews cancelled** — do not add review flows on account or public pages.
-- Shop **Purchase** / Helcim is a stub until checkout is live.
+- Shop **Purchase** / Stripe is a stub until checkout is live.
 - Auth modal: lock body scroll while open; dialog body must scroll on short/mobile viewports (`overflow-y: auto`)
 
 ### Content and hierarchy
@@ -255,4 +255,4 @@ Required for public browse/forms: portfolio/shop loading/empty, commission succe
 - [ ] Loading, empty, error, and success states implemented
 - [ ] Forms: labels, required markers, inline errors; commission multi-step; sign-up `acceptedTerms`
 - [ ] Images: appropriate alt text, aspect-ratio, lazy-load where appropriate
-- [ ] No public-review UI; Purchase/Helcim remains stub until wired
+- [ ] No public-review UI; Purchase/Stripe remains stub until wired

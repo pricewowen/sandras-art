@@ -123,7 +123,7 @@ Layout follows the E J Wood Fine Art reference pattern (Impulse theme): full-wid
 
 ## Shop (`/shop`, `/shop/[id]`)
 
-Browse available pieces. Detail shows price and a **Purchase** CTA (Helcim checkout stub — not live payment).
+Browse available pieces. Detail shows price and a **Purchase** CTA (Stripe checkout stub — not live payment).
 
 ---
 
@@ -291,7 +291,7 @@ Public pages keep the customer header even when an admin is signed in.
 | Item | Status |
 |------|--------|
 | Forgot password UI | Incomplete (API exists) |
-| Purchase / Helcim checkout | Stub only |
+| Purchase / Stripe checkout | Stub only |
 | Account history | TBD |
 | Public reviews | **Cancelled** |
 | Instagram **live** API feed | Later |

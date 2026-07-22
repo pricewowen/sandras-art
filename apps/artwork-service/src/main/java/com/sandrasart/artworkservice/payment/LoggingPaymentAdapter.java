@@ -2,12 +2,8 @@ package com.sandrasart.artworkservice.payment;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
 
-// Logging stub for payment processing — replace with HelcimPaymentAdapter when merchant account is live (PROJ-325)
-@Component
-@ConditionalOnProperty(name = "payment.mode", havingValue = "logging", matchIfMissing = true)
+// Logging stub — used when stripe.secret-key is unset (local/CI without Stripe)
 public class LoggingPaymentAdapter implements PaymentPort {
 
     private static final Logger log = LoggerFactory.getLogger(LoggingPaymentAdapter.class);
@@ -21,10 +17,6 @@ public class LoggingPaymentAdapter implements PaymentPort {
                 request.getAmount(),
                 request.getCustomerEmail());
         return CheckoutResult.stub(
-                String.format("Stub checkout logged for %s reference %s — CAD %s",
-                        request.getPaymentType(),
-                        request.getReferenceId(),
-                        request.getAmount())
-        );
+                "Online checkout is not configured yet. Add STRIPE_SECRET_KEY to enable Stripe.");
     }
 }

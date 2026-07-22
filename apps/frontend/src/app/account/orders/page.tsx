@@ -80,7 +80,8 @@ export default function CustomerOrdersPage() {
 
         {!loading && !error && items.length === 0 ? (
           <p className="account-list__empty">
-            No orders yet. When checkout is available, purchases with your email will show here.
+            No orders yet. When you complete a shop purchase with your account email, it will show
+          here.
           </p>
         ) : null}
 

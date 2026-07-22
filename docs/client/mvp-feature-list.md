@@ -22,7 +22,7 @@ What is in scope for the first live release of Sandra’s website. Items marked 
 | Sign in / sign up (customers) | Yes | Sign-up requires agreeing to **Terms of Use + Privacy Policy** (checkbox); customer account home is basic for MVP |
 | Mobile-friendly layout | Yes | |
 | Brand colours, typography, logo | Yes | Interim direction until branding sign-off |
-| Online card payment (Helcim) on shop pieces | **Stub / not live** | Backend uses `LoggingPaymentAdapter` only — no live Helcim charges until merchant account + real adapter |
+| Online card payment (Stripe) on shop pieces | **Stub / not live** | Backend uses `LoggingPaymentAdapter` only — no live Stripe charges until merchant account + real adapter |
 | Customer reviews on public pages | **Cancelled** | Out of MVP — not scheduled for launch |
 | Live Instagram API feed | Partial | Curated workshop images on home for now; footer Instagram link when URL is set |
 
@@ -51,7 +51,7 @@ What is in scope for the first live release of Sandra’s website. Items marked 
 | Shop listings and portfolio pieces | Home / About / Contact wording and layout |
 | Commission request status (accept / decline) | Branding or design system changes |
 | Artwork photos and prices (shop) | Domain DNS (after you purchase the domain) |
-| | Helcim live keys / production config |
+| | Stripe live keys / production config |
 
 More detail: [How the site is managed and how commissions are stored](custom-admin-and-commission-storage.md).
 
@@ -63,7 +63,7 @@ More detail: [How the site is managed and how commissions are stored](custom-adm
 - Squarespace / Wix / WordPress CMS  
 - Prices on portfolio cards  
 - Public customer reviews (**cancelled** for MVP — not “later stretch”)  
-- Live Helcim card charges until merchant account + adapter are ready  
+- Live Stripe card charges until merchant account + adapter are ready  
 - Admin AI assistance until it is built  
 
 ---

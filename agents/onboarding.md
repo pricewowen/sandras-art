@@ -10,7 +10,7 @@ A custom website for Sandra to:
 - Capture commission inquiries (lead form, not live checkout)
 - Let customers register/sign in; let Sandra manage artwork, commissions, orders, and users in an **admin panel**
 
-**Not live yet:** Helcim card checkout (backend has `LoggingPaymentAdapter` stub only; Purchase button inert), live Instagram API, admin AI assist (planned, not built), forgot-password UI (API exists).
+**Not live yet:** Stripe card checkout (backend has `LoggingPaymentAdapter` stub only; Purchase button inert), live Instagram API, admin AI assist (planned, not built), forgot-password UI (API exists).
 
 ## Repo layout
 
@@ -76,7 +76,7 @@ Defined in `apps/frontend/src/globals.css` `:root`.
 3. **Adding Postgres to IntelliJ run configs** — team runs `docker compose up -d postgres` in terminal first.
 4. **Using Java 25** — project targets **Java 21**.
 5. **Assuming artwork CRUD is missing** — POST/PUT/DELETE exist on backend; admin add/edit UI is wired; delete UI is not yet.
-6. **Assuming Helcim payments are live** — `LoggingPaymentAdapter` stub only; Purchase button is inert until Helcim is wired.
+6. **Assuming Stripe payments are live** — `LoggingPaymentAdapter` stub only; Purchase button is inert until Stripe is wired.
 7. **Treating Contact details as final** — `Contact.ts` / contact page values are still placeholders until the client confirms.
 8. **Hardcoding absolute paths** (`C:\Users\...`) — use repo-relative paths only.
 9. **Committing `.env`** — secrets stay local; use `.env.example` as template.
@@ -87,7 +87,7 @@ Defined in `apps/frontend/src/globals.css` `:root`.
 
 1. Admin artwork delete UI (API already supports delete)
 2. Wire forgot-password UI to auth-service endpoints (API exists)
-3. Live Helcim checkout when merchant account + adapter are ready (stub in place)
+3. Live Stripe checkout when merchant account + adapter are ready (stub in place)
 4. Sign-in/sign-up are at `/sign-in` and `/sign-up`; `/admin/*` routes are layout-protected
 
 See [implementation-status.md](implementation-status.md) for current truth.

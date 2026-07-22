@@ -164,7 +164,7 @@ Goal: Implement all MVP features — artwork CRUD, commission form, admin auth, 
 | Postman admin flows | PROJ-173 | Shiyun | Collection updated |
 | **Public artwork pricing on shop (not portfolio)** | PROJ-218 | Anagha | Shop cards/detail show price; portfolio does not |
 | **Super admin role + user management** | PROJ-227 | Shiyun | ADMIN vs SUPER_ADMIN; UI PROJ-224 → Anagha |
-| **Payment ADR + Helcim-ready stub** | PROJ-236 | Shiyun | Future Helcim; fees to client |
+| **Payment ADR + Stripe-ready stub** | PROJ-236 | Shiyun | Future Stripe; fees to client |
 | **Client doc: custom admin + commission storage** | PROJ-215 | Owen | `docs/client/custom-admin-and-commission-storage.md` |
 
 **Milestone check — end of Sprint 3 (Jul 10):**
@@ -194,8 +194,8 @@ Goal: Complete admin panel, RFP public-site requirements, SEO, branding, social 
 | Google Business Profile setup | PROJ-250 | Owen | Search Visibility (#1) |
 | Instagram account + footer social links | PROJ-298 | Anagha | Social Media Integration (#8) |
 | Instagram feed on home page | PROJ-301 | Jasmeen | Social Media Integration (#8) |
-| Helcim payment checkout | PROJ-325 | Shiyun | Online payments — **stub only mid-S4** (`LoggingPaymentAdapter`; Purchase button inert) |
-| Pay online UI on artwork detail | PROJ-295 | Owen | Helcim checkout — **UI present, not live** |
+| Stripe payment checkout | PROJ-325 | Shiyun | Online payments — **stub only mid-S4** (`LoggingPaymentAdapter`; Purchase button inert) |
+| Pay online UI on artwork detail | PROJ-295 | Owen | Stripe checkout — **UI present, not live** |
 | Production Azure + Blob/CDN + CI/CD | PROJ-349 | Nikitha | App live on Azure (Canada Central; includes order-service) |
 | Production PostgreSQL | PROJ-331 | Jasmeen | DB migrated to production (**4 DBs**) |
 | **Customer register + login** | PROJ-364–366 | Shiyun / Owen | **Largely done mid-S4** — register/login wired; sign-up Terms+Privacy checkbox; forgot-password API exists (UI incomplete) |
@@ -222,7 +222,7 @@ Goal: Complete admin panel, RFP public-site requirements, SEO, branding, social 
 | Task | PROJ | Owner | Deliverable |
 |---|---|---|---|
 | Admin guide for Sandra | PROJ-253 | Owen | Portfolio/commissions; can/cannot edit |
-| Payments handover guide | PROJ-265 | Owen | Helcim + fee policy |
+| Payments handover guide | PROJ-265 | Owen | Stripe + fee policy |
 | Instagram posting guidance | PROJ-259 | Owen | Social maintenance |
 | Customer accounts guide | PROJ-398 | Owen | Sign-up + account flows (reviews cancelled) |
 | Production support guide | PROJ-268 | Owen | Escalation paths |

@@ -38,7 +38,7 @@ Main gallery with categories:
 
 ### Shop
 
-Available pieces for purchase (Purchase / Helcim checkout stub on detail).
+Available pieces for purchase (Purchase / Stripe checkout stub on detail).
 
 ### Commission Form
 

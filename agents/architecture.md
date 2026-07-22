@@ -69,7 +69,7 @@ Browser CORS is configured **only on api-gateway** (`apps/api-gateway`). Microse
 
 ## Payments
 
-- Helcim planned; current backend uses **`LoggingPaymentAdapter`** stub only. Public Purchase button is inert.
+- Stripe planned; current backend uses **`LoggingPaymentAdapter`** stub only. Public Purchase button is inert.
 
 ## Build
 

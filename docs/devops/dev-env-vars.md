@@ -134,10 +134,9 @@ Azure App Service reads secrets directly from Key Vault using managed identity â
 | Variable | Local Value | Description |
 |---|---|---|
 | `GATEWAY_CORS_ORIGIN_PATTERNS` | *(optional)* | Replaces gateway CORS defaults when set â€” include every needed origin |
-| `PAYMENT_MODE` | `logging` | `logging` (stub), `stripe`, or `helcim` |
-| `STRIPE_SECRET_KEY` | *(optional)* | Required only when `PAYMENT_MODE=stripe` |
-| `HELCIM_API_TOKEN` | *(optional)* | Required only when `PAYMENT_MODE=helcim` |
-| `HELCIM_BASE_URL` | `https://api.helcim.com/v2` | Helcim API base URL |
+| `STRIPE_SECRET_KEY` | *(optional)* | When set, enables Stripe Checkout; when unset, logging stub |
+| `STRIPE_SUCCESS_URL` | `http://localhost:3000/checkout/success` | Return URL after Stripe Checkout |
+| `STRIPE_CANCEL_URL` | `http://localhost:3000/checkout/cancel` | Return URL if Checkout is cancelled |
 
 ---
 

@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 
-// REST controller for public artwork listing, admin CRUD, and Helcim checkout
+// REST controller for public artwork listing, admin CRUD, and Stripe checkout
 @RestController
 @RequestMapping("/artworks")
 public class ArtworkController {
@@ -50,7 +50,7 @@ public class ArtworkController {
                         .body(ApiResponse.error("Artwork not found")));
     }
 
-    // Public endpoint — initiates Helcim checkout session for an available artwork
+    // Public endpoint — initiates Stripe checkout session for an available shop artwork
     @PostMapping("/{id}/checkout")
     public ResponseEntity<ApiResponse<CheckoutResult>> checkout(
             @PathVariable Long id,

@@ -16,7 +16,7 @@ Visual diagram: `mvp-site-map-diagram.svg` (may lag behind this table; prefer th
 | `/portfolio` | Portfolio gallery |
 | `/portfolio/[id]` | Artwork detail |
 | `/shop` | Shop gallery (available pieces) |
-| `/shop/[id]` | Shop detail (Purchase / Helcim stub) |
+| `/shop/[id]` | Shop detail (Purchase / Stripe stub) |
 | `/commission` | Multi-step commission form |
 | `/about` | About |
 | `/contact` | Contact |
@@ -66,7 +66,7 @@ On detail, user can go **Back to Portfolio** or tap **Request Similar Piece** �
 
 ### Browse shop
 
-Home → Shop → click piece → Shop detail → **Purchase** (Helcim stub; not live checkout)
+Home → Shop → click piece → Shop detail → **Purchase** (Stripe stub; not live checkout)
 
 ### Request a commission
 

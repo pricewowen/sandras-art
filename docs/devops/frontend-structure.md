@@ -34,7 +34,7 @@ apps/frontend/
 | `/portfolio` | Portfolio gallery with filters and pagination |
 | `/portfolio/[id]` | Portfolio detail (API) |
 | `/shop` | Shop gallery (available + sold, API) |
-| `/shop/[id]` | Shop detail; Purchase button is a **stub** until Helcim checkout is live |
+| `/shop/[id]` | Shop detail; Purchase button is a **stub** until Stripe checkout is live |
 | `/commission` | Multi-step commission request form (API) |
 | `/about` | Artist bio and process |
 | `/contact` | Contact information (static; values in `contact.ts` are placeholders until confirmed) |
@@ -105,12 +105,12 @@ Required for local full-stack dev (portfolio, shop, commission, auth, admin).
 | Admin commission detail | Complete | `getCommissionById()`, reply, status | Yes |
 | Admin listings / works CMS | Complete | artwork CRUD helpers | Yes |
 | Admin orders list / detail | Complete | `getOrders()`, status | Yes |
-| Helcim checkout | Stub button | — | No |
+| Stripe checkout | Stub button | — | No |
 
 ## Remaining work
 
 1. Wire forgot-password UI to auth-service.
-2. Live Helcim checkout (merchant account + payment adapter + ISCR review/confirm UI).
+2. Live Stripe checkout (merchant account + payment adapter + ISCR review/confirm UI).
 3. Commission-form privacy notice at submit.
 4. Customer account history beyond placeholder.
 5. Admin artwork delete UI (API supports delete).

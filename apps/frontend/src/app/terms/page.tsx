@@ -73,7 +73,7 @@ export default function TermsPage() {
         buyer where that is disclosed at checkout.
       </p>
       <p>
-        When live payments are enabled, cards are processed through Helcim. We do not store full
+        When live payments are enabled, cards are processed through Stripe. We do not store full
         card numbers. Until checkout is live for a purchase, payment details may be confirmed
         directly with the studio.
       </p>

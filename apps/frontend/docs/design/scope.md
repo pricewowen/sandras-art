@@ -10,7 +10,7 @@ What the Sandra's Art frontend covers for layout, pages, and user interaction.
 |------|--------|
 | Home | `/` |
 | Portfolio | `/portfolio`, `/portfolio/[id]` |
-| Shop | `/shop`, `/shop/[id]` (Purchase / Helcim stub) |
+| Shop | `/shop`, `/shop/[id]` (Purchase / Stripe stub) |
 | Commission | `/commission` (multi-step) |
 | About | `/about` |
 | Contact | `/contact` |
@@ -40,7 +40,7 @@ Every public page uses the same:
 ## Out of scope / deferred
 
 - Forgot password UI — incomplete (API exists)
-- Checkout / pay online — Helcim **stub** only
+- Checkout / pay online — Stripe **stub** only
 - Instagram **live** API feed — later sprint
 - Account commission/order **history** — TBD
 - **Public reviews** — **cancelled**

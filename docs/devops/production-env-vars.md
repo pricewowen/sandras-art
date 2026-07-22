@@ -50,12 +50,9 @@
 | `AZURE_STORAGE_CONNECTION_STRING` | `blob-connection-string` | From Azure Portal → Access keys |
 | `AZURE_STORAGE_ENABLED` | — | `true` in prod |
 | `AZURE_CDN_ENDPOINT` | `cdn-endpoint` | CDN URL for image delivery |
-| `PAYMENT_MODE` | — | `logging` (default stub), `stripe`, or `helcim` |
-| `STRIPE_SECRET_KEY` | `stripe-secret-key` | Required only when `PAYMENT_MODE=stripe` |
-| `STRIPE_SUCCESS_URL` | — | e.g. `https://<frontend>/account/orders` |
-| `STRIPE_CANCEL_URL` | — | e.g. `https://<frontend>/shop` |
-| `HELCIM_API_TOKEN` | `helcim-api-token` | From Helcim merchant account |
-| `HELCIM_BASE_URL` | — | `https://api.helcim.com/v2` |
+| `STRIPE_SECRET_KEY` | `stripe-secret-key` | When set, enables Stripe Checkout; omit/blank for stub |
+| `STRIPE_SUCCESS_URL` | — | e.g. `https://<frontend>/checkout/success` |
+| `STRIPE_CANCEL_URL` | — | e.g. `https://<frontend>/checkout/cancel` |
 
 ---
 

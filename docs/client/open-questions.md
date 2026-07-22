@@ -26,7 +26,7 @@ A short list of things we are still assuming until we hear from you. When you an
 | Where commissions are stored | **Submitted on the site** → Sandra accepts/declines in admin → **follow-up over email** with client contact info from the request |
 | Where prices show | **Shop** shows prices; the **portfolio** does not (showcase only) |
 | Customer reviews on the public site | Not part of the first release |
-| Online payments | **Helcim** planned for shop purchases; card fees **borne by the buyer** — checkout is still a stub until Sandra’s Helcim merchant account and live adapter are ready — see [Paying online](payments-overview.md) |
+| Online payments | **Stripe** planned for shop purchases; card fees **borne by the buyer** — checkout is still a stub until Sandra’s Stripe merchant account and live adapter are ready — see [Paying online](payments-overview.md) |
 | Commissions vs ready-made | **Both** — Commission form + Shop for available originals |
 | Portfolio size at launch | **No fixed count** — as many high-quality photos as Sandra can provide before go-live |
 | Written content | Sandra will provide bio, statement, and descriptions; testimonials later |

@@ -5440,6 +5440,52 @@
     color: var(--color-error);
   }
 
+  .checkout-result__inner {
+    max-width: 40rem;
+  }
+
+  .checkout-result__lede {
+    max-width: 36rem;
+  }
+
+  .checkout-result__body {
+    margin-top: 20px;
+  }
+
+  .checkout-result__meta {
+    margin: 0;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    line-height: 1.5;
+    opacity: 0.75;
+  }
+
+  .checkout-result__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 28px;
+  }
+
+  .checkout-result__cta {
+    min-width: 10rem;
+  }
+
+  .browse-detail__purchase-status {
+    margin: 12px 0 0;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    line-height: 1.45;
+  }
+
+  .browse-detail__purchase-status--error {
+    color: var(--color-error);
+  }
+
+  .browse-detail__purchase-status--ok {
+    color: var(--color-success);
+  }
+
   .account-list__rows {
     list-style: none;
     margin: 28px 0 0;
