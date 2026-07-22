@@ -3,8 +3,9 @@
 **Project:** Capstone Project - Sandra's Art (PROJ-3)  
 **Status:** Accepted  
 **Deciders:** Owen Price, Shiyun Li  
-**Date:** 2026-07-08  
-**PROJ:** PROJ-236
+**Date:** 2026-07-14  
+**Updated:** 2026-07-19 — Helcim API research complete  
+**PROJ:** PROJ-236, PROJ-261
 
 ---
 
@@ -15,8 +16,6 @@ Sandra's Art requires online payment capability for two flows:
 1. **Shop purchases** — customers buy available artwork directly (`POST /artworks/:id/checkout`)
 2. **Commission deposits** — customers pay a deposit after Sandra accepts a commission request (`POST /commissions/:id/payment`)
 
-A payment provider must be selected and integrated into the Spring Boot microservices backend. The integration must comply with Canadian privacy law (PIPEDA), support fee pass-through to buyers, and be achievable within the remaining sprint capacity.
-
 Sandra does not yet have a live merchant account. The integration must be designed so that a logging stub can be replaced with a real provider adapter without changing business logic.
 
 ---
@@ -24,98 +23,126 @@ Sandra does not yet have a live merchant account. The integration must be design
 ## Decision drivers
 
 - Sandra is a small Canadian independent artist — provider must support Canadian merchants
-- Credit card processing fees should be passed through to the buyer, not absorbed by Sandra
+- Credit card processing fees should be passed through to the buyer (Fee Saver / fee pass-through)
 - PIPEDA compliance — customer payment data must remain in Canada or with a compliant provider
 - Adapter pattern required — real Helcim integration deferred until Sandra's merchant account is live
-- MVP scope: stub only; no live transactions in Sprint 3
+- MVP scope: stub in Sprint 3; HelcimPay.js integration in Sprint 4
 
 ---
 
 ## Options considered
 
-### Option A: Helcim
+### Option A: Helcim ✅ Selected
 
-A Canadian payment processor headquartered in Calgary, AB. Supports card-present and card-not-present transactions, hosted payment pages, and a REST API. Natively supports interchange-plus pricing with fee pass-through to the buyer.
+A Canadian payment processor headquartered in Calgary, AB.
 
 **Pros**
 - Canadian company — PIPEDA-compliant by default; data stays in Canada
-- Native fee pass-through support — Sandra keeps the full sale price
-- Competitive interchange-plus pricing for small merchants
-- REST API with webhook support — integrates cleanly with Spring Boot
+- Native Fee Saver support — card processing fees passed through to buyer
+- HelcimPay.js — hosted payment modal, no PCI-DSS scope on our backend
+- REST API with webhook support
 - Calgary-based — aligns with Sandra's local business context
+- No extra API fees
 
 **Cons**
 - Smaller developer ecosystem than Stripe
-- API documentation less mature than Stripe or Square
-- Requires a live merchant account before integration can be tested end-to-end
+- Requires live merchant account before sandbox testing
 
 ### Option B: Stripe
 
-A globally dominant payment processor with extensive API documentation, SDKs, and developer tooling.
-
-**Pros**
-- Excellent developer experience and documentation
-- Widely used — team familiarity likely
-- Strong webhook and event model
-
-**Cons**
-- US-headquartered — PIPEDA compliance requires additional configuration
-- Fee pass-through requires Stripe Connect, which adds significant complexity
-- Higher effective cost for small Canadian merchants compared to Helcim interchange-plus
+**Pros:** Excellent DX, widely used  
+**Cons:** US-headquartered; fee pass-through requires Stripe Connect (complex); higher cost for Canadian merchants
 
 ### Option C: Square
 
-A payment processor with strong in-person and e-commerce support.
-
-**Pros**
-- Good API and sandbox environment
-- Supports Canadian merchants
-
-**Cons**
-- Fee pass-through not natively supported — Sandra would absorb processing costs
-- Less suited to a pure API integration without a Square-hosted checkout page
+**Pros:** Good API; supports Canadian merchants  
+**Cons:** No native fee pass-through support
 
 ---
 
 ## Decision
 
-**Chosen: Option A — Helcim**
-
-Helcim is selected as the payment provider for Sandra's Art.
-
-The primary factors are PIPEDA compliance (Canadian data residency), native fee pass-through support (Sandra keeps the full sale price), and alignment with Sandra's local Calgary business context. Stripe's fee pass-through via Stripe Connect adds unnecessary complexity for a single-merchant MVP. Square does not support fee pass-through natively.
-
-The integration will follow an adapter pattern: a `PaymentPort` interface defines the contract, a `LoggingPaymentAdapter` serves as the stub until Sandra's Helcim merchant account is live, and a future `HelcimPaymentAdapter` will replace it without changing any controller or service logic.
-
-Further research is required before full implementation: Helcim API integration approach, merchant account setup requirements, and what information Sandra needs to provide.
+**Chosen: Option A — Helcim with HelcimPay.js**
 
 ---
 
-## Fee pass-through policy
+## Helcim API Research (Sprint 4, Jul 2026)
 
-Credit card processing fees are passed through to the buyer.
+### Integration approach: HelcimPay.js
+
+HelcimPay.js is the recommended approach for web integrations. It embeds a hosted payment modal and keeps our backend out of PCI-DSS scope.
+
+**Flow:**
+1. Customer clicks "Pay Online" on artwork detail page
+2. Frontend sends amount + artworkId to backend
+3. Backend calls `POST https://api.helcim.com/v2/helcim-pay/initialize`
+4. Backend receives `checkoutToken` + `secretToken`
+5. Backend returns `checkoutToken` to frontend
+6. Frontend renders HelcimPay.js modal using `checkoutToken`
+7. Customer completes payment in modal
+8. Helcim calls our webhook or redirects to return URL
+9. Backend validates transaction using `secretToken`
+
+**Initialize endpoint:**
+```
+POST https://api.helcim.com/v2/helcim-pay/initialize
+Headers:
+  api-token: <HELCIM_API_TOKEN>
+  Content-Type: application/json
+
+Body:
+{
+  "paymentType": "purchase",
+  "amount": 150.00,
+  "currency": "CAD",
+  "paymentMethod": "cc",
+  "feeSaver": true
+}
+
+Response:
+{
+  "checkoutToken": "<token>",
+  "secretToken": "<secret>"
+}
+```
+
+**Fee Saver:** Set `feeSaver: true` — Helcim displays and charges the processing fee to the buyer. Sandra receives the full listed price.
+
+### What Sandra needs to provide
+
+1. **Helcim merchant account** — Sign up at helcim.com (free, no monthly fees)
+2. **API Access Configuration** — In Helcim dashboard → Developers → API Access → Create Configuration
+   - Check "Checkout Integration" checkbox
+   - Enter production frontend URL as allowed domain
+   - Set permissions: HelcimPay.js checkout
+3. **API token** — Generated from the Access Configuration above
+4. **Production frontend URL** — Required for CORS whitelist in Helcim dashboard
+
+---
+
+## Fee Pass-Through Policy
 
 - Sandra receives the full listed price for every transaction
 - The buyer pays the listed price plus the applicable processing fee at checkout
-- Helcim calculates and displays the surcharge on the hosted payment page
+- Helcim calculates and displays the surcharge on the hosted payment modal (`feeSaver: true`)
 - This policy applies to both shop purchases and commission deposits
-- Fee pass-through must be disclosed to the buyer before payment confirmation (Helcim handles this on the hosted page)
+- Fee disclosure handled by Helcim's hosted modal — no additional frontend work required
 
 ---
 
-## Adapter pattern
+## Adapter Pattern
 
 ```
-CommissionController / ArtworkController
+ArtworkController / CommissionController
         │
         ▼
   PaymentPort (interface)
         │
         ├── LoggingPaymentAdapter   ← active now (stub, logs only)
-        └── HelcimPaymentAdapter    ← future (real Helcim API calls)
+        └── HelcimPaymentAdapter    ← Sprint 4 (HelcimPay.js initialize call)
 ```
 
-`PaymentPort` defines a single method:
+`PaymentPort` defines:
 ```java
 CheckoutResult initiateCheckout(PaymentRequest request);
 ```
@@ -124,45 +151,51 @@ Switching from stub to real implementation requires only a Spring bean swap — 
 
 ---
 
-## Consequences
+## Environment Variables
 
-**Positive**
-- Sandra absorbs zero processing fees — fee pass-through handled by Helcim
-- PIPEDA-compliant by default — no additional data residency configuration needed
-- Adapter pattern isolates payment logic — safe to develop and test without a live merchant account
-- Clean integration path: stub now, real adapter when merchant account is ready
-
-**Negative / risks**
-- Helcim merchant account must be obtained before live payments can be tested
-- Helcim API requires further research — integration approach and merchant requirements TBD
-- No sandbox environment available until merchant account is active
+| Variable | Key Vault Secret | Notes |
+|---|---|---|
+| `HELCIM_API_TOKEN` | `helcim-api-token` | From Sandra's Helcim API Access Configuration |
+| `HELCIM_BASE_URL` | — | `https://api.helcim.com/v2` |
+| `PAYMENT_MODE` | — | `logging` (stub) or `helcim` (live) |
 
 ---
 
-## Implementation notes
+## Consequences
 
-- **Interface:** `PaymentPort.java` in `apps/artwork-service` (and/or `commission-service` for deposits)
-- **Stub:** `LoggingPaymentAdapter.java` — logs payment intent, returns a mock success response
-- **Future:** `HelcimPaymentAdapter.java` — calls Helcim REST API, handles hosted checkout redirect
-- **Environment variables** (documented in `.env.example`):
-  - `HELCIM_API_TOKEN` — Helcim API key (never commit to git)
-  - `HELCIM_TERMINAL_ID` — Helcim terminal identifier
-  - `HELCIM_BASE_URL` — Helcim API base URL
-- **Endpoints (planned Sprint 4):**
-  - `POST /api/v1/artworks/:id/checkout` — shop purchase (PROJ-325)
-  - `POST /api/v1/commissions/:id/payment` — commission deposit (PROJ-328)
+**Positive**
+- Sandra absorbs zero processing fees — Fee Saver handled by Helcim
+- PIPEDA-compliant by default
+- Adapter pattern isolates payment logic — safe to develop without live merchant account
+- HelcimPay.js keeps backend out of PCI-DSS scope
+
+**Negative / Risks**
+- Helcim merchant account must be obtained before live payments can be tested
+- Sandra needs to whitelist the production frontend URL in Helcim dashboard
+- No sandbox environment until merchant account is active
+
+---
+
+## Implementation Notes
+
+- **Interface:** `PaymentPort.java` in `apps/artwork-service/.../payment/`
+- **Stub:** `LoggingPaymentAdapter.java` — logs intent, returns mock success
+- **Live:** `HelcimPaymentAdapter.java` — calls `POST /helcim-pay/initialize`, returns `checkoutToken`
+- **Endpoints (Sprint 4):**
+  - `POST /api/v1/artworks/:id/checkout` — shop purchase
+  - `POST /api/v1/commissions/:id/payment` — commission deposit
 
 ---
 
 ## Links
 
-- `docs/api/mvp-api-contract.md` — Payment endpoints (planned S4)
-- [`docs/client/payments-overview.md`](../client/payments-overview.md) — Erin/Sandra summary
+- `docs/api/mvp-api-contract.md` — Payment endpoints
 - `adr-auth.md` — ADR-001 for reference format
-- PROJ-236 — Jira story
-- PROJ-237 — Write payment integration ADR
-- PROJ-238 — Implement PaymentPort and LoggingPaymentAdapter stub
+- [Helcim API Docs](https://devdocs.helcim.com)
+- [HelcimPay.js Overview](https://devdocs.helcim.com/docs/overview-of-helcimpayjs)
+- PROJ-236 — Payment ADR story
+- PROJ-261 — Helcim checkout implementation
 
 ---
 
-*ADR-002 · Last updated: 2026-07-14 · Author: Shiyun Li*
+*ADR-002 · Last updated: 2026-07-19 · Author: Shiyun Li*

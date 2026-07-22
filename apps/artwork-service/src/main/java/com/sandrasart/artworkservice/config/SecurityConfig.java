@@ -55,6 +55,7 @@ public class SecurityConfig {
                                 "/swagger-ui.html", "/swagger-ui/**", "/api-docs/**"
                         ).permitAll()
                         .requestMatchers(HttpMethod.GET, "/artworks", "/artworks/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/artworks/*/checkout").permitAll()
                         .requestMatchers(HttpMethod.POST, "/artworks").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/artworks/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/artworks/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
