@@ -29,7 +29,7 @@ public class StripePaymentAdapter implements PaymentPort {
 
     // Injects Stripe secret key and return URLs from environment
     public StripePaymentAdapter(
-            @Value("${stripe.secret-key}") String stripeSecretKey,
+            @Value("${stripe.secret-key:}") String stripeSecretKey,
             @Value("${stripe.success-url:http://localhost:3000/checkout/success}") String successUrl,
             @Value("${stripe.cancel-url:http://localhost:3000/checkout/cancel}") String cancelUrl) {
         this.stripeSecretKey = stripeSecretKey;

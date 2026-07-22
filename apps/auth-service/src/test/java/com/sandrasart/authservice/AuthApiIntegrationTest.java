@@ -4,8 +4,10 @@ import com.sandrasart.authservice.config.SecurityConfig;
 import com.sandrasart.authservice.controller.AuthController;
 import com.sandrasart.authservice.entity.Admin;
 import com.sandrasart.authservice.entity.Customer;
+import com.sandrasart.authservice.notification.EmailNotificationService;
 import com.sandrasart.authservice.repository.AdminRepository;
 import com.sandrasart.authservice.repository.CustomerRepository;
+import com.sandrasart.authservice.repository.PasswordResetTokenRepository;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -53,6 +55,12 @@ class AuthApiIntegrationTest {
 
     @MockitoBean
     private CustomerRepository customerRepository;
+
+    @MockitoBean
+    private PasswordResetTokenRepository passwordResetTokenRepository;
+
+    @MockitoBean
+    private EmailNotificationService emailNotificationService;
 
     @Test
     void login_withValidAdminCredentials_returnsToken() throws Exception {

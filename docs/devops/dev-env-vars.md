@@ -134,7 +134,8 @@ Azure App Service reads secrets directly from Key Vault using managed identity â
 |---|---|---|
 | `APP_CORS_ALLOWED_ORIGINS` | `http://localhost:3000` | Allowed CORS origins |
 | `AZURE_STORAGE_REFERENCES_CONTAINER` | `references` | Blob container for commission reference images |
-| `PAYMENT_MODE` | `logging` | Helcim still stub â€” logging mode until live payments |
+| `PAYMENT_MODE` | `logging` | `logging` (stub), `stripe`, or `helcim` |
+| `STRIPE_SECRET_KEY` | *(optional)* | Required only when `PAYMENT_MODE=stripe` |
 | `HELCIM_API_TOKEN` / `HELCIM_TERMINAL_ID` | *(optional)* | Helcim credentials when payment stub is replaced |
 
 ---

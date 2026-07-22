@@ -157,7 +157,8 @@ Switching from stub to real implementation requires only a Spring bean swap — 
 |---|---|---|
 | `HELCIM_API_TOKEN` | `helcim-api-token` | From Sandra's Helcim API Access Configuration |
 | `HELCIM_BASE_URL` | — | `https://api.helcim.com/v2` |
-| `PAYMENT_MODE` | — | `logging` (stub) or `helcim` (live) |
+| `PAYMENT_MODE` | — | `logging` (stub), `stripe`, or `helcim` (live) |
+| `STRIPE_SECRET_KEY` | `stripe-secret-key` | Required only when `PAYMENT_MODE=stripe` |
 
 ---
 

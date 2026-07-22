@@ -557,7 +557,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"testadmin@sandrasart.ca\",\n  \"password\": \"admin123\"\n}",
+              "raw": "{\n  \"email\": \"testadmin@sandrasart.ca\",\n  \"password\": \"SandrasArt1!\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

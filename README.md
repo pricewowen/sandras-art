@@ -218,8 +218,8 @@ See also [database/README.md](database/README.md) for database details.
 
 | Role | Email | Password |
 |---|---|---|
-| ADMIN | admin@sandrasart.ca | admin123 |
-| SUPER_ADMIN | dev@sandrasart.ca | admin123 |
+| ADMIN | admin@sandrasart.ca | SandrasArt1! |
+| SUPER_ADMIN | dev@sandrasart.ca | Admin123! |
 
 ---
 

@@ -50,7 +50,8 @@ CORS allowed origins set in `application.properties` — update with production 
 | `AZURE_STORAGE_CONNECTION_STRING` | `blob-connection-string` | From Azure Portal → Access keys |
 | `AZURE_STORAGE_ENABLED` | — | `true` in prod |
 | `AZURE_CDN_ENDPOINT` | `cdn-endpoint` | CDN URL for image delivery |
-| `PAYMENT_MODE` | — | `logging` until Helcim live |
+| `PAYMENT_MODE` | — | `logging` (default stub), `stripe`, or `helcim` |
+| `STRIPE_SECRET_KEY` | `stripe-secret-key` | Required only when `PAYMENT_MODE=stripe` |
 | `HELCIM_API_TOKEN` | `helcim-api-token` | From Helcim merchant account |
 | `HELCIM_BASE_URL` | — | `https://api.helcim.com/v2` |
 
@@ -66,7 +67,7 @@ CORS allowed origins set in `application.properties` — update with production 
 | `APP_JWT_SECRET` | `jwt-secret` | Same secret as auth-service |
 | `GMAIL_USERNAME` | `gmail-username` | `noreply.sandrasart@gmail.com` |
 | `GMAIL_APP_PASSWORD` | `gmail-app-password` | 16-char Gmail App Password |
-| `NOTIFICATION_MODE` | — | `gmail` in prod |
+| `FRONTEND_BASE_URL` | — | Public site URL (password-reset links) |
 | `APP_ADMIN_EMAIL` | `admin-notification-email` | Sandra's email for new commission alerts |
 
 ---
