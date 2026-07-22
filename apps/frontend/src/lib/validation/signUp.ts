@@ -1,7 +1,11 @@
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import { isValidEmail } from '@/lib/validation/email'
 import { validatePersonName, normalizePersonName } from '@/lib/validation/name'
-import { validatePasswordLength } from '@/lib/validation/password'
+import {
+  passwordMeetsRequirements,
+  passwordRequirements,
+  validateNewPassword,
+} from '@/lib/validation/password'
 
 export interface SignUpFormData {
   firstName: string
@@ -13,19 +17,7 @@ export interface SignUpFormData {
 
 export type SignUpFormErrors = Partial<Record<keyof SignUpFormData, string>>
 
-/** NIST length tip — single soft requirement for the checklist UI. */
-export const passwordRequirements = [
-  {
-    id: 'length',
-    label: `At least ${FieldLimits.passwordMin} characters (max ${FieldLimits.passwordMax}).`,
-    test: (value: string) =>
-      value.length >= FieldLimits.passwordMin && value.length <= FieldLimits.passwordMax,
-  },
-] as const
-
-export function passwordMeetsRequirements(value: string): boolean {
-  return passwordRequirements.every((requirement) => requirement.test(value))
-}
+export { passwordMeetsRequirements, passwordRequirements }
 
 export const signUpFieldMaxLength = {
   firstName: FieldLimits.name,
@@ -56,7 +48,7 @@ function validateSignUpField(
   }
 
   if (field === 'password') {
-    return validatePasswordLength(typeof value === 'string' ? value : '')
+    return validateNewPassword(typeof value === 'string' ? value : '')
   }
 
   if (field === 'acceptedTerms') {

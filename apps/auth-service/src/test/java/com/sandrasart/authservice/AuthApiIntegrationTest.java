@@ -133,7 +133,7 @@ class AuthApiIntegrationTest {
                                   "firstName": "Guest",
                                   "lastName": "User",
                                   "email": "Guest@Example.com",
-                                  "password": "SecurePass1"
+                                  "password": "SecurePass1!"
                                 }
                                 """))
                 .andExpect(status().isCreated())
@@ -145,7 +145,7 @@ class AuthApiIntegrationTest {
         Customer saved = captor.getValue();
         assertEquals("guest@example.com", saved.getEmail());
         assertEquals("Guest", saved.getFirstName());
-        assertTrue(passwordEncoder.matches("SecurePass1", saved.getPasswordHash()));
+        assertTrue(passwordEncoder.matches("SecurePass1!", saved.getPasswordHash()));
         org.junit.jupiter.api.Assertions.assertFalse(saved.isEmailVerified());
         verify(emailNotificationService).sendSignupVerificationEmail(
                 org.mockito.ArgumentMatchers.eq("guest@example.com"),
@@ -164,7 +164,7 @@ class AuthApiIntegrationTest {
                                   "firstName": "Not",
                                   "lastName": "Admin",
                                   "email": "admin@sandrasart.ca",
-                                  "password": "SecurePass1"
+                                  "password": "SecurePass1!"
                                 }
                                 """))
                 .andExpect(status().isConflict())

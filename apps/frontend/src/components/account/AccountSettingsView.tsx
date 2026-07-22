@@ -17,7 +17,11 @@ import { clearJwtToken, getJwtToken, isAdminRole, type UserRole } from '@/lib/au
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import { isValidEmail } from '@/lib/validation/email'
 import { validatePersonName, normalizePersonName } from '@/lib/validation/name'
-import { validatePasswordLength } from '@/lib/validation/password'
+import {
+  passwordMeetsRequirements,
+  validateNewPassword,
+} from '@/lib/validation/password'
+import PasswordRequirements from '@/components/auth/PasswordRequirements'
 import {
   formatPhoneNumber,
   isCompletePhoneNumber,
@@ -59,6 +63,7 @@ export default function AccountSettingsView({
   const [passwordBusy, setPasswordBusy] = useState(false)
   const [passwordError, setPasswordError] = useState<string | null>(null)
   const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null)
+  const [passwordChecked, setPasswordChecked] = useState(false)
 
   const [emailChangePassword, setEmailChangePassword] = useState('')
   const [newEmail, setNewEmail] = useState('')
@@ -165,10 +170,11 @@ export default function AccountSettingsView({
     setPasswordBusy(true)
     setPasswordError(null)
     setPasswordSuccess(null)
+    setPasswordChecked(true)
 
     try {
       if (!currentPassword) throw new Error('Current password is required')
-      const pwdErr = validatePasswordLength(newPassword)
+      const pwdErr = validateNewPassword(newPassword)
       if (pwdErr) throw new Error(pwdErr)
 
       await changeAuthPassword(token, currentPassword, newPassword)
@@ -431,26 +437,33 @@ export default function AccountSettingsView({
               ) : null}
 
               <fieldset className="studio-form__fields" disabled={passwordBusy}>
-                <div className="studio-form__grid studio-form__grid--2">
-                  <PasswordInput
-                    label="Current password"
-                    name="currentPassword"
-                    value={currentPassword}
-                    autoComplete="current-password"
-                    required
-                    maxLength={FieldLimits.passwordMax}
-                    onChange={(event) => setCurrentPassword(event.target.value)}
+                <PasswordInput
+                  label="Current password"
+                  name="currentPassword"
+                  value={currentPassword}
+                  autoComplete="current-password"
+                  required
+                  maxLength={FieldLimits.passwordMax}
+                  onChange={(event) => setCurrentPassword(event.target.value)}
+                />
+                <PasswordInput
+                  label="New password"
+                  name="newPassword"
+                  value={newPassword}
+                  autoComplete="new-password"
+                  required
+                  maxLength={FieldLimits.passwordMax}
+                  invalid={passwordChecked && !passwordMeetsRequirements(newPassword)}
+                  onChange={(event) => {
+                    setNewPassword(event.target.value)
+                    setPasswordChecked(false)
+                  }}
+                >
+                  <PasswordRequirements
+                    password={newPassword}
+                    showFailures={passwordChecked && !passwordMeetsRequirements(newPassword)}
                   />
-                  <PasswordInput
-                    label="New password"
-                    name="newPassword"
-                    value={newPassword}
-                    autoComplete="new-password"
-                    required
-                    maxLength={FieldLimits.passwordMax}
-                    onChange={(event) => setNewPassword(event.target.value)}
-                  />
-                </div>
+                </PasswordInput>
               </fieldset>
 
               <div className="studio-form__actions">

@@ -24,7 +24,8 @@ public class CreateAdminRequest {
     private String email;
 
     @NotBlank
-    @Size(min = 8, max = 72, message = "Password must be 8–72 characters")
+    @Size(min = 8, max = 72, message = RegisterRequest.PASSWORD_MESSAGE)
+    @Pattern(regexp = RegisterRequest.PASSWORD_PATTERN, message = RegisterRequest.PASSWORD_MESSAGE)
     private String password;
 
     @NotBlank

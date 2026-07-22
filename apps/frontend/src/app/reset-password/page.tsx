@@ -5,7 +5,7 @@ import { PasswordInput } from '@/components/ui/PasswordInput'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import { resetPasswordWithToken } from '@/lib/api'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
-import { validatePasswordLength } from '@/lib/validation/password'
+import { validateNewPassword } from '@/lib/validation/password'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { FormEvent, Suspense, useState } from 'react'
@@ -26,7 +26,7 @@ function ResetPasswordForm() {
       setError('This reset link is missing or invalid.')
       return
     }
-    const pwdErr = validatePasswordLength(password)
+    const pwdErr = validateNewPassword(password)
     if (pwdErr) {
       setError(pwdErr)
       return

@@ -12,7 +12,7 @@ import { createAdminUser, getAdminUsers, updateAdminUser } from '@/lib/api'
 import { clearJwtToken, getJwtToken } from '@/lib/auth'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import { validatePersonName, normalizePersonName } from '@/lib/validation/name'
-import { validatePasswordLength } from '@/lib/validation/password'
+import { validateNewPassword } from '@/lib/validation/password'
 import { isValidEmail } from '@/lib/validation/email'
 import {
   formatPhoneNumber,
@@ -114,7 +114,7 @@ export default function AdminUsersPage() {
       if (!isCompletePhoneNumber(phone)) {
         throw new Error('Enter a 10-digit phone number.')
       }
-      const pwdErr = validatePasswordLength(password)
+      const pwdErr = validateNewPassword(password)
       if (pwdErr) throw new Error(pwdErr)
 
       await createAdminUser(token, {

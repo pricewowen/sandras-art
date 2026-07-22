@@ -10,6 +10,11 @@ public class RegisterRequest {
 
     public static final String NAME_PATTERN = "^[\\p{L}]+(?:[ '\\-][\\p{L}]+)*$";
 
+    /** 8–72 chars, at least one digit and one non-alphanumeric symbol. */
+    public static final String PASSWORD_PATTERN = "^(?=.*\\d)(?=.*[^A-Za-z0-9]).{8,72}$";
+    public static final String PASSWORD_MESSAGE =
+            "Password must be 8–72 characters and include a number and a symbol";
+
     @NotBlank
     @Size(max = 100)
     @Pattern(regexp = NAME_PATTERN, message = "First name can only include letters, spaces, hyphens, and apostrophes")
@@ -26,7 +31,8 @@ public class RegisterRequest {
     private String email;
 
     @NotBlank
-    @Size(min = 8, max = 72, message = "Password must be 8–72 characters")
+    @Size(min = 8, max = 72, message = PASSWORD_MESSAGE)
+    @Pattern(regexp = PASSWORD_PATTERN, message = PASSWORD_MESSAGE)
     private String password;
 
     public String getFirstName() { return firstName; }
