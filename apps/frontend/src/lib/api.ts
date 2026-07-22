@@ -420,8 +420,76 @@ export async function changeAuthPassword(
     mode: 'cors',
   })
   const json = await readJson<ApiResponse<null>>(res)
-  if (res.status === 401 || res.status === 403) throw new Error('Unauthorized')
+  if (res.status === 401 || res.status === 403) {
+    throw new Error(json?.message?.trim() || 'Unauthorized')
+  }
   if (!res.ok) throw new Error(json?.message?.trim() || 'Failed to update password')
+}
+
+export async function requestEmailChange(
+  token: string,
+  currentPassword: string,
+  newEmail: string,
+): Promise<string> {
+  const res = await apiFetch(`${BASE}/auth/me/email-change`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      currentPassword,
+      newEmail: newEmail.trim().toLowerCase(),
+    }),
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  const json = await readJson<ApiResponse<null>>(res)
+  if (res.status === 401) {
+    throw new Error(json?.message?.trim() || 'Current password is incorrect')
+  }
+  if (res.status === 403) throw new Error(json?.message?.trim() || 'Unauthorized')
+  if (res.status === 409) {
+    throw new Error(json?.message?.trim() || 'That email is already registered')
+  }
+  if (!res.ok) {
+    throw new Error(json?.message?.trim() || 'Could not start email change')
+  }
+  return (
+    json?.message?.trim() ||
+    'Check your new inbox for a confirmation link.'
+  )
+}
+
+export type ConfirmEmailChangeResult = {
+  token: string
+  role: UserRole
+  email: string
+  firstName?: string
+  lastName?: string
+}
+
+export async function confirmEmailChange(
+  confirmToken: string,
+): Promise<ConfirmEmailChangeResult> {
+  const res = await apiFetch(`${BASE}/auth/confirm-email-change`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token: confirmToken }),
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  const json = await readJson<ApiResponse<ConfirmEmailChangeResult>>(res)
+  if (res.status === 409) {
+    throw new Error(json?.message?.trim() || 'That email is already registered')
+  }
+  if (!res.ok) {
+    throw new Error(json?.message?.trim() || 'Invalid or expired confirmation link.')
+  }
+  if (!json?.data?.token) {
+    throw new Error('Could not confirm email change.')
+  }
+  return json.data
 }
 
 export async function getMyCommissions(

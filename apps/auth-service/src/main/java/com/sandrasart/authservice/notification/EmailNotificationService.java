@@ -133,6 +133,46 @@ public class EmailNotificationService {
         }
     }
 
+    /** Confirm link to the proposed new email address. */
+    public void sendEmailChangeConfirmEmail(String toEmail, String firstName, String confirmToken) {
+        if (!emailEnabled) {
+            log.info("[EMAIL STUB] Email-change confirm to {} — disabled", toEmail);
+            return;
+        }
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom(fromEmail, "Sandra's Art");
+            helper.setTo(toEmail);
+            helper.setSubject("Confirm your new Sandra's Art email");
+            helper.setText(buildEmailChangeConfirmHtml(firstName, confirmToken), true);
+            mailSender.send(message);
+            log.info("[EMAIL] Email-change confirm sent to {}", toEmail);
+        } catch (Exception e) {
+            log.error("[EMAIL] Failed to send email-change confirm to {}: {}", toEmail, e.getMessage());
+        }
+    }
+
+    /** Security notice to the previous email after a successful change. */
+    public void sendEmailChangeNotifyOldEmail(String toEmail, String firstName, String newEmail) {
+        if (!emailEnabled) {
+            log.info("[EMAIL STUB] Email-change notify to {} — disabled", toEmail);
+            return;
+        }
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom(fromEmail, "Sandra's Art");
+            helper.setTo(toEmail);
+            helper.setSubject("Your Sandra's Art sign-in email was changed");
+            helper.setText(buildEmailChangeNotifyHtml(firstName, newEmail), true);
+            mailSender.send(message);
+            log.info("[EMAIL] Email-change notify sent to {}", toEmail);
+        } catch (Exception e) {
+            log.error("[EMAIL] Failed to send email-change notify to {}: {}", toEmail, e.getMessage());
+        }
+    }
+
     // Returns subject line based on commission status
     private String getStatusSubject(String status) {
         return switch (status) {
@@ -232,6 +272,42 @@ public class EmailNotificationService {
                 </body>
                 </html>
                 """.formatted(fmt(firstName), frontendBaseUrl, resetToken);
+    }
+
+    private String buildEmailChangeConfirmHtml(String firstName, String confirmToken) {
+        return """
+                <html>
+                <body style="font-family: Georgia, serif; color: #2c2c2c; max-width: 600px; margin: auto; padding: 32px;">
+                  <h2 style="color: #6b4c2a;">Confirm your new email</h2>
+                  <p>Hi %s,</p>
+                  <p>We received a request to use this address as your Sandra's Art sign-in email. Click the button below to confirm:</p>
+                  <div style="text-align: center; margin: 32px 0;">
+                    <a href="%s/confirm-email-change?token=%s"
+                       style="background: #6b4c2a; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-family: Georgia, serif;">
+                      Confirm email change
+                    </a>
+                  </div>
+                  <p style="color: #888; font-size: 14px;">This link expires in 1 hour. If you did not request this change, you can ignore this email — your current sign-in email stays the same.</p>
+                  <br>
+                  <p style="color: #6b4c2a;">— Sandra Armstrong<br>Sandra's Art · Calgary, AB</p>
+                </body>
+                </html>
+                """.formatted(fmt(firstName), frontendBaseUrl, confirmToken);
+    }
+
+    private String buildEmailChangeNotifyHtml(String firstName, String newEmail) {
+        return """
+                <html>
+                <body style="font-family: Georgia, serif; color: #2c2c2c; max-width: 600px; margin: auto; padding: 32px;">
+                  <h2 style="color: #6b4c2a;">Sign-in email changed</h2>
+                  <p>Hi %s,</p>
+                  <p>Your Sandra's Art sign-in email was changed to <strong>%s</strong>.</p>
+                  <p>If you made this change, no further action is needed. If you did not, please contact us right away so we can help secure your account.</p>
+                  <br>
+                  <p style="color: #6b4c2a;">— Sandra Armstrong<br>Sandra's Art · Calgary, AB</p>
+                </body>
+                </html>
+                """.formatted(fmt(firstName), fmt(newEmail));
     }
 
     /** Escape %% for String.formatted so user text with % does not throw. */

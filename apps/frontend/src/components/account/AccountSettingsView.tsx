@@ -9,11 +9,13 @@ import { homeSectionAttrs } from '@/components/home/homeBand'
 import {
   changeAuthPassword,
   getAuthMe,
+  requestEmailChange,
   updateAuthMe,
   type AuthMeProfile,
 } from '@/lib/api'
 import { clearJwtToken, getJwtToken, isAdminRole, type UserRole } from '@/lib/auth'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
+import { isValidEmail } from '@/lib/validation/email'
 import { validatePersonName, normalizePersonName } from '@/lib/validation/name'
 import { validatePasswordLength } from '@/lib/validation/password'
 import {
@@ -57,6 +59,12 @@ export default function AccountSettingsView({
   const [passwordBusy, setPasswordBusy] = useState(false)
   const [passwordError, setPasswordError] = useState<string | null>(null)
   const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null)
+
+  const [emailChangePassword, setEmailChangePassword] = useState('')
+  const [newEmail, setNewEmail] = useState('')
+  const [emailChangeBusy, setEmailChangeBusy] = useState(false)
+  const [emailChangeError, setEmailChangeError] = useState<string | null>(null)
+  const [emailChangeSuccess, setEmailChangeSuccess] = useState<string | null>(null)
 
   const admin = isAdminRole(role)
 
@@ -174,6 +182,43 @@ export default function AccountSettingsView({
     }
   }
 
+  async function onRequestEmailChange(event: FormEvent) {
+    event.preventDefault()
+    const token = getJwtToken()
+    if (!token) {
+      setEmailChangeError('You need to sign in again.')
+      return
+    }
+
+    setEmailChangeBusy(true)
+    setEmailChangeError(null)
+    setEmailChangeSuccess(null)
+
+    try {
+      if (!emailChangePassword) throw new Error('Current password is required')
+      const trimmedNew = newEmail.trim().toLowerCase()
+      if (!trimmedNew) throw new Error('New email is required')
+      if (trimmedNew.length > FieldLimits.email) {
+        throw new Error(`Email must be ${FieldLimits.email} characters or fewer.`)
+      }
+      if (!isValidEmail(trimmedNew)) throw new Error('Enter a valid email address.')
+      if (trimmedNew === email.trim().toLowerCase()) {
+        throw new Error('New email must be different from your current email.')
+      }
+
+      const message = await requestEmailChange(token, emailChangePassword, trimmedNew)
+      setEmailChangePassword('')
+      setNewEmail('')
+      setEmailChangeSuccess(message)
+    } catch (error) {
+      setEmailChangeError(
+        error instanceof Error ? error.message : 'Could not start email change',
+      )
+    } finally {
+      setEmailChangeBusy(false)
+    }
+  }
+
   const body = (
     <div className="account-settings-page">
       <header className="page-intro">
@@ -206,7 +251,7 @@ export default function AccountSettingsView({
                 <p className="studio-form__description">
                   {admin
                     ? 'Name and phone only. Email is fixed.'
-                    : 'Name only. Email is fixed.'}
+                    : 'Update your name. Change email in the section below.'}
                 </p>
               </header>
 
@@ -235,7 +280,11 @@ export default function AccountSettingsView({
                     readOnly
                     disabled
                   />
-                  <p className="form-field__hint">Email cannot be changed here.</p>
+                  <p className="form-field__hint">
+                    {admin
+                      ? 'Email cannot be changed here.'
+                      : 'Shown for sign-in. Use Change email below to update it.'}
+                  </p>
                 </div>
 
                 <div className="studio-form__grid studio-form__grid--2">
@@ -287,6 +336,72 @@ export default function AccountSettingsView({
               </div>
             </form>
           </div>
+
+          {!admin ? (
+            <div className="studio-form-shell">
+              <form
+                className="studio-form"
+                onSubmit={onRequestEmailChange}
+                noValidate
+                aria-busy={emailChangeBusy}
+              >
+                <header className="studio-form__header">
+                  <p className="subheading">Sign-in</p>
+                  <h2 className="studio-form__title font-display">Change email</h2>
+                  <p className="studio-form__description">
+                    Re-enter your password, then confirm the new address from your inbox.
+                  </p>
+                </header>
+
+                {emailChangeError ? (
+                  <div className="studio-form-error-banner" role="alert">
+                    <p>{emailChangeError}</p>
+                  </div>
+                ) : null}
+
+                {emailChangeSuccess ? (
+                  <p className="account-settings__success" role="status">
+                    {emailChangeSuccess}
+                  </p>
+                ) : null}
+
+                <fieldset className="studio-form__fields" disabled={emailChangeBusy}>
+                  <PasswordInput
+                    label="Current password"
+                    name="emailChangePassword"
+                    value={emailChangePassword}
+                    autoComplete="current-password"
+                    required
+                    maxLength={FieldLimits.passwordMax}
+                    onChange={(event) => setEmailChangePassword(event.target.value)}
+                  />
+                  <Input
+                    label="New email"
+                    name="newEmail"
+                    type="email"
+                    value={newEmail}
+                    maxLength={FieldLimits.email}
+                    required
+                    autoComplete="email"
+                    inputMode="email"
+                    onChange={(event) => setNewEmail(event.target.value)}
+                  />
+                </fieldset>
+
+                <div className="studio-form__actions">
+                  <span className="studio-form__actions-spacer" aria-hidden />
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    disabled={emailChangeBusy}
+                    className="studio-form__submit"
+                  >
+                    {emailChangeBusy ? 'Sending…' : 'Send confirmation'}
+                  </Button>
+                </div>
+              </form>
+            </div>
+          ) : null}
 
           <div className="studio-form-shell">
             <form

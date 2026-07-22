@@ -10,6 +10,6 @@ export const metadata: Metadata = {
 
 export default function AccountPage() {
   return (
-    <AccountSettingsView lede="Edit your name and password. Email stays for sign-in." />
+    <AccountSettingsView lede="Edit your name, email, and password." />
   )
 }

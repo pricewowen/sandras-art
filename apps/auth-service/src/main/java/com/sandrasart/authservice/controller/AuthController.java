@@ -2,17 +2,21 @@ package com.sandrasart.authservice.controller;
 
 import com.sandrasart.authservice.dto.ApiResponse;
 import com.sandrasart.authservice.dto.ChangePasswordRequest;
+import com.sandrasart.authservice.dto.ConfirmEmailChangeRequest;
 import com.sandrasart.authservice.dto.ForgotPasswordRequest;
 import com.sandrasart.authservice.dto.LoginRequest;
 import com.sandrasart.authservice.dto.RegisterRequest;
+import com.sandrasart.authservice.dto.RequestEmailChangeRequest;
 import com.sandrasart.authservice.dto.ResetPasswordRequest;
 import com.sandrasart.authservice.dto.UpdateProfileRequest;
 import com.sandrasart.authservice.entity.Admin;
 import com.sandrasart.authservice.entity.Customer;
+import com.sandrasart.authservice.entity.EmailChangeToken;
 import com.sandrasart.authservice.entity.PasswordResetToken;
 import com.sandrasart.authservice.notification.EmailNotificationService;
 import com.sandrasart.authservice.repository.AdminRepository;
 import com.sandrasart.authservice.repository.CustomerRepository;
+import com.sandrasart.authservice.repository.EmailChangeTokenRepository;
 import com.sandrasart.authservice.repository.PasswordResetTokenRepository;
 import com.sandrasart.security.JwtTokenService;
 import jakarta.validation.Valid;
@@ -24,6 +28,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -38,6 +43,7 @@ public class AuthController {
     private final AdminRepository adminRepository;
     private final CustomerRepository customerRepository;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
+    private final EmailChangeTokenRepository emailChangeTokenRepository;
     private final EmailNotificationService emailNotificationService;
 
     // Injects all dependencies
@@ -46,12 +52,14 @@ public class AuthController {
                           AdminRepository adminRepository,
                           CustomerRepository customerRepository,
                           PasswordResetTokenRepository passwordResetTokenRepository,
+                          EmailChangeTokenRepository emailChangeTokenRepository,
                           EmailNotificationService emailNotificationService) {
         this.jwtTokenService = jwtTokenService;
         this.passwordEncoder = passwordEncoder;
         this.adminRepository = adminRepository;
         this.customerRepository = customerRepository;
         this.passwordResetTokenRepository = passwordResetTokenRepository;
+        this.emailChangeTokenRepository = emailChangeTokenRepository;
         this.emailNotificationService = emailNotificationService;
     }
 
@@ -393,6 +401,141 @@ public class AuthController {
 
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(ApiResponse.error("Unauthorized"));
+    }
+
+    /**
+     * Starts a customer email change: password gate, then confirm link to the new inbox.
+     * Admins are rejected — staff email is staff-managed.
+     */
+    @PostMapping("/me/email-change")
+    public ResponseEntity<ApiResponse<Void>> requestEmailChange(
+            Authentication authentication,
+            @Valid @RequestBody RequestEmailChangeRequest req) {
+        String email = authenticationEmail(authentication);
+        if (email == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(ApiResponse.error("Unauthorized"));
+        }
+
+        if (adminRepository.findByEmail(email).isPresent()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(ApiResponse.error("Admin email cannot be changed here"));
+        }
+
+        Optional<Customer> customerOpt = customerRepository.findByEmail(email);
+        if (customerOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(ApiResponse.error("Unauthorized"));
+        }
+
+        Customer customer = customerOpt.get();
+        if (!customer.isEnabled()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(ApiResponse.error("Account is disabled"));
+        }
+
+        if (!passwordEncoder.matches(req.getCurrentPassword(), customer.getPasswordHash())) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(ApiResponse.error("Current password is incorrect"));
+        }
+
+        String newEmail = normalizeEmail(req.getNewEmail());
+        if (newEmail == null) {
+            return ResponseEntity.badRequest()
+                    .body(ApiResponse.error("Email is required"));
+        }
+        if (newEmail.equals(customer.getEmail())) {
+            return ResponseEntity.badRequest()
+                    .body(ApiResponse.error("New email must be different from your current email"));
+        }
+        if (adminRepository.existsByEmail(newEmail) || customerRepository.existsByEmail(newEmail)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(ApiResponse.error("Email already registered"));
+        }
+
+        List<EmailChangeToken> pending = emailChangeTokenRepository.findByCustomerAndUsedFalse(customer);
+        for (EmailChangeToken old : pending) {
+            old.setUsed(true);
+        }
+        if (!pending.isEmpty()) {
+            emailChangeTokenRepository.saveAll(pending);
+        }
+
+        String token = UUID.randomUUID().toString();
+        EmailChangeToken changeToken = new EmailChangeToken();
+        changeToken.setCustomer(customer);
+        changeToken.setToken(token);
+        changeToken.setNewEmail(newEmail);
+        changeToken.setExpiresAt(LocalDateTime.now().plusHours(1));
+        emailChangeTokenRepository.save(changeToken);
+
+        emailNotificationService.sendEmailChangeConfirmEmail(newEmail, customer.getFirstName(), token);
+
+        return ResponseEntity.ok(ApiResponse.ok(
+                null,
+                "Check your new inbox for a confirmation link."));
+    }
+
+    /** Confirms email change from the link sent to the new address; returns a fresh JWT. */
+    @PostMapping("/confirm-email-change")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> confirmEmailChange(
+            @Valid @RequestBody ConfirmEmailChangeRequest req) {
+
+        Optional<EmailChangeToken> tokenOpt = emailChangeTokenRepository.findByToken(req.getToken());
+        if (tokenOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error("Invalid or expired confirmation link"));
+        }
+
+        EmailChangeToken changeToken = tokenOpt.get();
+        if (changeToken.isUsed()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error("Confirmation link has already been used"));
+        }
+        if (changeToken.getExpiresAt().isBefore(LocalDateTime.now())) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error("Confirmation link has expired"));
+        }
+
+        Customer customer = changeToken.getCustomer();
+        if (!customer.isEnabled()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(ApiResponse.error("Account is disabled"));
+        }
+
+        String newEmail = normalizeEmail(changeToken.getNewEmail());
+        if (newEmail == null) {
+            return ResponseEntity.badRequest()
+                    .body(ApiResponse.error("Invalid confirmation link"));
+        }
+
+        String oldEmail = customer.getEmail();
+        if (!newEmail.equals(oldEmail)
+                && (adminRepository.existsByEmail(newEmail) || customerRepository.existsByEmail(newEmail))) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(ApiResponse.error("Email already registered"));
+        }
+
+        customer.setEmail(newEmail);
+        customer.setUpdatedAt(LocalDateTime.now());
+        customerRepository.save(customer);
+
+        changeToken.setUsed(true);
+        emailChangeTokenRepository.save(changeToken);
+
+        emailNotificationService.sendEmailChangeNotifyOldEmail(
+                oldEmail, customer.getFirstName(), newEmail);
+
+        String jwt = jwtTokenService.generateToken(customer.getEmail(), "CUSTOMER");
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("token", jwt);
+        data.put("expiresIn", "24h");
+        data.put("role", "CUSTOMER");
+        data.put("email", customer.getEmail());
+        data.put("firstName", customer.getFirstName());
+        data.put("lastName", customer.getLastName());
+
+        return ResponseEntity.ok(ApiResponse.ok(data, "Email updated"));
     }
 
     private static String authenticationEmail(Authentication authentication) {
