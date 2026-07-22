@@ -6,7 +6,7 @@ import { verifySignupEmail } from '@/lib/api'
 import { getPostLoginPath, setJwtToken } from '@/lib/auth'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { FormEvent, Suspense, useState } from 'react'
+import { FormEvent, Suspense, useRef, useState } from 'react'
 
 function VerifyEmailForm() {
   const router = useRouter()
@@ -16,6 +16,7 @@ function VerifyEmailForm() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
+  const submittingRef = useRef(false)
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -23,6 +24,9 @@ function VerifyEmailForm() {
       setError('This verification link is missing or invalid.')
       return
     }
+    // Guard before React re-renders; loading/disabled alone can miss a double-click.
+    if (submittingRef.current || done) return
+    submittingRef.current = true
 
     setLoading(true)
     setError(null)
@@ -32,6 +36,7 @@ function VerifyEmailForm() {
       setDone(true)
       window.setTimeout(() => router.replace(getPostLoginPath(result.role)), 1500)
     } catch (err) {
+      submittingRef.current = false
       setError(err instanceof Error ? err.message : 'Could not verify email.')
     } finally {
       setLoading(false)

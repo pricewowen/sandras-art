@@ -11,7 +11,7 @@ Rule: **UI `maxLength` = API `@Size` = DB column** for shared editable fields.
 | firstName / lastName | 100 + name charset | `@Size(100)` + `@Pattern` letters/spaces/`-`/`'` | `VARCHAR(100)` | Auth already 100; commission/order raised in V15/V6 |
 | email | 254 | `@Email` + `@Size(254)` | `VARCHAR(254)` | RFC practical max |
 | phone | display 14 / store 20 | `@Size(20)` | `VARCHAR(20)` | NA mask `(403) 555-1122` |
-| password (plaintext, new) | 8–72 + digit + symbol | `@Size` + `@Pattern` | n/a | Composition on **new** passwords only; login accepts existing |
+| password (plaintext, new) | 8–72 + upper + digit + symbol | `@Size` + `@Pattern` | n/a | Composition on **new** passwords only; login accepts existing |
 | password_hash | n/a | n/a | `VARCHAR(255)` | Stores bcrypt digest — **cannot** enforce composition in DB |
 
 ## Canadian address

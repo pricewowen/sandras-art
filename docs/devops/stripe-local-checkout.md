@@ -48,8 +48,8 @@ Order-service is not required for Checkout redirect alone (sold/order creation s
 2. Click **Purchase** (sidebar or sticky bar).
 3. Expect redirect to Stripe hosted Checkout (`checkout.stripe.com`).
 4. Pay with a [Stripe test card](https://docs.stripe.com/testing) (e.g. `4242 4242 4242 4242`).
-5. Land on `/checkout/success?reference=<artworkId>` — copy is informational; it is **not** proof the order is finalized.
-6. Cancel from Stripe Checkout → `/checkout/cancel?reference=<artworkId>`.
+5. Land on `/checkout/success?id=<artworkId>` — copy is informational; it is **not** proof the order is finalized.
+6. Cancel from Stripe Checkout → `/checkout/cancel?id=<artworkId>`.
 
 ---
 

@@ -52,8 +52,8 @@ public class StripePaymentAdapter implements PaymentPort {
             body.add("line_items[0][price_data][unit_amount]", String.valueOf(amountInCents));
             body.add("line_items[0][price_data][product_data][name]", request.getDescription());
             body.add("line_items[0][quantity]", "1");
-            body.add("success_url", successUrl + "?reference=" + request.getReferenceId());
-            body.add("cancel_url", cancelUrl + "?reference=" + request.getReferenceId());
+            body.add("success_url", successUrl + "?id=" + request.getReferenceId());
+            body.add("cancel_url", cancelUrl + "?id=" + request.getReferenceId());
 
             if (request.getCustomerEmail() != null && !request.getCustomerEmail().isBlank()) {
                 body.add("customer_email", request.getCustomerEmail());

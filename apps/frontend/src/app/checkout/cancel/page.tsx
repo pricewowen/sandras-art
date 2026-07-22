@@ -6,8 +6,8 @@ import { Suspense } from 'react'
 
 function CheckoutCancelContent() {
   const params = useSearchParams()
-  const reference = params.get('reference')?.trim() || ''
-  const pieceHref = reference ? `/shop/${encodeURIComponent(reference)}` : '/shop'
+  const id = params.get('id')?.trim() || ''
+  const pieceHref = id ? `/shop/${encodeURIComponent(id)}` : '/shop'
 
   return (
     <CheckoutResultShell
@@ -15,16 +15,10 @@ function CheckoutCancelContent() {
       title="Checkout cancelled"
       lede="No charge went through. Return to the piece when you are ready to try again."
       primaryHref={pieceHref}
-      primaryLabel={reference ? 'Return to this piece' : 'Back to the shop'}
+      primaryLabel={id ? 'Return to this piece' : 'Back to the shop'}
       secondaryHref="/shop"
       secondaryLabel="Browse the shop"
-    >
-      {reference ? (
-        <p className="checkout-result__meta" aria-live="polite">
-          Reference {reference}
-        </p>
-      ) : null}
-    </CheckoutResultShell>
+    />
   )
 }
 

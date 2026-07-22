@@ -6,8 +6,8 @@ import { Suspense } from 'react'
 
 function CheckoutSuccessContent() {
   const params = useSearchParams()
-  const reference = params.get('reference')?.trim() || ''
-  const pieceHref = reference ? `/shop/${encodeURIComponent(reference)}` : '/shop'
+  const id = params.get('id')?.trim() || ''
+  const pieceHref = id ? `/shop/${encodeURIComponent(id)}` : '/shop'
 
   return (
     <CheckoutResultShell
@@ -17,14 +17,8 @@ function CheckoutSuccessContent() {
       primaryHref="/account/orders"
       primaryLabel="View your orders"
       secondaryHref={pieceHref}
-      secondaryLabel={reference ? 'Back to this piece' : 'Back to the shop'}
-    >
-      {reference ? (
-        <p className="checkout-result__meta" aria-live="polite">
-          Reference {reference}
-        </p>
-      ) : null}
-    </CheckoutResultShell>
+      secondaryLabel={id ? 'Back to this piece' : 'Back to the shop'}
+    />
   )
 }
 

@@ -1,5 +1,5 @@
-import { Button } from '@/components/ui/Button'
 import { homeSectionAttrs } from '@/components/home/homeBand'
+import Link from 'next/link'
 import type { ReactNode } from 'react'
 
 type CheckoutResultShellProps = {
@@ -13,9 +13,7 @@ type CheckoutResultShellProps = {
   secondaryLabel?: string
 }
 
-/**
- * Full-bleed light band + constrained intro — same shell as account/commission pages.
- */
+/** Same left-aligned intro + text-link actions as the site not-found page. */
 export default function CheckoutResultShell({
   eyebrow,
   title,
@@ -29,23 +27,25 @@ export default function CheckoutResultShell({
   const { className: bandClass } = homeSectionAttrs('light')
 
   return (
-    <section className={`${bandClass} checkout-result`}>
-      <div className="container-page page-intro checkout-result__inner">
-        <p className="subheading">{eyebrow}</p>
-        <h1 className="page-intro__title font-display">{title}</h1>
-        <p className="page-intro__lede checkout-result__lede">{lede}</p>
+    <section className={`${bandClass} section-gap checkout-result`}>
+      <div className="container-page">
+        <div className="page-intro">
+          <p className="subheading">{eyebrow}</p>
+          <h1 className="page-intro__title font-display">{title}</h1>
+          <p className="page-intro__lede">{lede}</p>
 
-        {children ? <div className="checkout-result__body">{children}</div> : null}
+          {children ? <div className="checkout-result__body">{children}</div> : null}
 
-        <div className="checkout-result__actions">
-          <Button href={primaryHref} className="checkout-result__cta">
-            {primaryLabel}
-          </Button>
-          {secondaryHref && secondaryLabel ? (
-            <Button href={secondaryHref} variant="secondary" className="checkout-result__cta">
-              {secondaryLabel}
-            </Button>
-          ) : null}
+          <div className="browse-empty__actions">
+            <Link href={primaryHref} className="browse-empty__action">
+              {primaryLabel}
+            </Link>
+            {secondaryHref && secondaryLabel ? (
+              <Link href={secondaryHref} className="browse-empty__action">
+                {secondaryLabel}
+              </Link>
+            ) : null}
+          </div>
         </div>
       </div>
     </section>

@@ -257,9 +257,12 @@ export default function ArtworkForm({
           </header>
 
           {formError ? (
-            <div className="studio-form-error-banner" role="alert" aria-live="polite">
-              <p>{formError}</p>
-            </div>
+            <p className="form-field-error" role="alert" aria-live="polite">
+              <span className="form-field-error__icon" aria-hidden>
+                !
+              </span>
+              <span>{formError}</span>
+            </p>
           ) : null}
 
           <fieldset className="studio-form__fields" disabled={submitting}>

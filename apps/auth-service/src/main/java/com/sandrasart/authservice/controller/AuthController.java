@@ -96,7 +96,7 @@ public class AuthController {
         customer.setEmailVerified(false);
         customerRepository.save(customer);
 
-        issueSignupVerification(customer);
+        issueSignupVerification(customer, false);
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok(
@@ -563,19 +563,31 @@ public class AuthController {
         }
 
         EmailVerificationToken verificationToken = tokenOpt.get();
-        if (verificationToken.isUsed()) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(ApiResponse.error("Verification link has already been used"));
-        }
-        if (verificationToken.getExpiresAt().isBefore(LocalDateTime.now())) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(ApiResponse.error("Verification link has expired"));
-        }
-
         Customer customer = verificationToken.getCustomer();
+        if (customer == null) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error("Invalid or expired verification link"));
+        }
         if (!customer.isEnabled()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(ApiResponse.error("Account is disabled"));
+        }
+
+        // Idempotent: link already consumed but account is verified → treat as success
+        // (covers double-submit / refresh races where the first request already won).
+        if (verificationToken.isUsed()) {
+            if (customer.isEmailVerified()) {
+                return ResponseEntity.ok(ApiResponse.ok(
+                        customerAuthPayload(customer), "Email already verified"));
+            }
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error(
+                            "This verification link is no longer valid. Request a new one from sign in."));
+        }
+
+        if (verificationToken.getExpiresAt().isBefore(LocalDateTime.now())) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error("Verification link has expired"));
         }
 
         boolean firstVerify = !customer.isEmailVerified();
@@ -585,21 +597,13 @@ public class AuthController {
 
         verificationToken.setUsed(true);
         emailVerificationTokenRepository.save(verificationToken);
+        invalidateOtherUnusedVerificationTokens(customer, verificationToken.getId());
 
         if (firstVerify) {
             emailNotificationService.sendWelcomeEmail(customer.getEmail(), customer.getFirstName());
         }
 
-        String jwt = jwtTokenService.generateToken(customer.getEmail(), "CUSTOMER");
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("token", jwt);
-        data.put("expiresIn", "24h");
-        data.put("role", "CUSTOMER");
-        data.put("email", customer.getEmail());
-        data.put("firstName", customer.getFirstName());
-        data.put("lastName", customer.getLastName());
-
-        return ResponseEntity.ok(ApiResponse.ok(data, "Email verified"));
+        return ResponseEntity.ok(ApiResponse.ok(customerAuthPayload(customer), "Email verified"));
     }
 
     /** Resend signup verification — always 200 to avoid email enumeration. */
@@ -613,7 +617,7 @@ public class AuthController {
             if (customerOpt.isPresent()) {
                 Customer customer = customerOpt.get();
                 if (customer.isEnabled() && !customer.isEmailVerified()) {
-                    issueSignupVerification(customer);
+                    issueSignupVerification(customer, true);
                 }
             }
         }
@@ -623,16 +627,12 @@ public class AuthController {
                 "If an unverified account exists with this email, a new link has been sent."));
     }
 
-    private void issueSignupVerification(Customer customer) {
-        List<EmailVerificationToken> pending =
-                emailVerificationTokenRepository.findByCustomerAndUsedFalse(customer);
-        for (EmailVerificationToken old : pending) {
-            old.setUsed(true);
-        }
-        if (!pending.isEmpty()) {
-            emailVerificationTokenRepository.saveAll(pending);
-        }
-
+    /**
+     * Issue a new signup verification link.
+     * Prior unused links stay valid until expiry or until one succeeds (avoids
+     * "already used" when the user opens an older inbox message after a resend).
+     */
+    private void issueSignupVerification(Customer customer, boolean resent) {
         String token = UUID.randomUUID().toString();
         EmailVerificationToken verificationToken = new EmailVerificationToken();
         verificationToken.setCustomer(customer);
@@ -641,7 +641,31 @@ public class AuthController {
         emailVerificationTokenRepository.save(verificationToken);
 
         emailNotificationService.sendSignupVerificationEmail(
-                customer.getEmail(), customer.getFirstName(), token);
+                customer.getEmail(), customer.getFirstName(), token, resent);
+    }
+
+    private void invalidateOtherUnusedVerificationTokens(Customer customer, Long keepId) {
+        List<EmailVerificationToken> pending =
+                emailVerificationTokenRepository.findByCustomerAndUsedFalse(customer);
+        List<EmailVerificationToken> toInvalidate = pending.stream()
+                .filter(t -> keepId == null || !keepId.equals(t.getId()))
+                .peek(t -> t.setUsed(true))
+                .toList();
+        if (!toInvalidate.isEmpty()) {
+            emailVerificationTokenRepository.saveAll(toInvalidate);
+        }
+    }
+
+    private Map<String, Object> customerAuthPayload(Customer customer) {
+        String jwt = jwtTokenService.generateToken(customer.getEmail(), "CUSTOMER");
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("token", jwt);
+        data.put("expiresIn", "24h");
+        data.put("role", "CUSTOMER");
+        data.put("email", customer.getEmail());
+        data.put("firstName", customer.getFirstName());
+        data.put("lastName", customer.getLastName());
+        return data;
     }
 
     private static String authenticationEmail(Authentication authentication) {

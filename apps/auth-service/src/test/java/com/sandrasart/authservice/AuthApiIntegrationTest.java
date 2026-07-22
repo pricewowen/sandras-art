@@ -122,8 +122,6 @@ class AuthApiIntegrationTest {
             saved.setId(42L);
             return saved;
         });
-        when(emailVerificationTokenRepository.findByCustomerAndUsedFalse(any(Customer.class)))
-                .thenReturn(java.util.List.of());
         when(emailVerificationTokenRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         mockMvc.perform(post("/auth/register")

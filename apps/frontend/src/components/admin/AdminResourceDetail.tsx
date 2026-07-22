@@ -45,13 +45,12 @@ export default function AdminResourceDetail({
       </header>
 
       {error ? (
-        <div
-          className="studio-form-error-banner admin-resource__error"
-          role="alert"
-          aria-live="polite"
-        >
-          <p>{error}</p>
-        </div>
+        <p className="form-field-error admin-resource__error" role="alert" aria-live="polite">
+          <span className="form-field-error__icon" aria-hidden>
+            !
+          </span>
+          <span>{error}</span>
+        </p>
       ) : null}
 
       <div className="admin-resource__grid">

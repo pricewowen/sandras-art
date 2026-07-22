@@ -3450,6 +3450,19 @@
     border-color: var(--color-focus-ring);
   }
 
+  .form-field__input:disabled,
+  .form-field__input[readonly] {
+    background: var(--color-disabled-bg);
+    color: var(--color-disabled-text);
+    cursor: not-allowed;
+  }
+
+  .form-field__input:disabled:hover,
+  .form-field__input[readonly]:hover {
+    border-color: var(--color-border);
+    background: var(--color-disabled-bg);
+  }
+
   .form-field__password-wrap {
     position: relative;
   }
@@ -3850,7 +3863,7 @@
     font-family: var(--font-ui);
     font-size: var(--font-size-sm);
     line-height: 1.35;
-    color: color-mix(in srgb, var(--color-text) 55%, transparent);
+    color: color-mix(in srgb, var(--color-text) 72%, transparent);
   }
 
   .password-requirements__item.is-met {
@@ -4026,6 +4039,25 @@
 
   .studio-form-shell {
     padding: clamp(20px, 3vw, 28px);
+  }
+
+  /* Edge-to-edge action footer for studio cards (account, commission, etc.) */
+  .studio-form-card__footer {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+    margin-top: 24px;
+    margin-inline: calc(-1 * clamp(20px, 3vw, 28px));
+    margin-bottom: calc(-1 * clamp(20px, 3vw, 28px));
+    padding: 14px clamp(20px, 3vw, 28px);
+    border-top: 1px solid var(--color-border);
+    background: var(--color-surface-alt);
+  }
+
+  .studio-form-card__footer .studio-form__actions {
+    width: 100%;
+    margin: 0;
   }
 
   .commission-stepper__list {
@@ -5372,35 +5404,89 @@
     opacity: 0.85;
   }
 
-  /* Account settings — same left-aligned desk form pattern as edit listing / commission */
+  /* Account settings — profile full-width, email + password side-by-side */
   .account-settings-page {
     display: flex;
     flex-direction: column;
     gap: 12px;
     width: 100%;
+    max-width: none;
   }
 
   .account-settings-page > .page-intro {
     margin-bottom: 8px;
   }
 
-  .account-settings-page > .page-intro .page-intro__lede {
-    margin-top: 12px;
-    max-width: none;
-    white-space: nowrap;
+  .account-settings-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    width: 100%;
+    align-items: stretch;
   }
 
-  @media (max-width: 639px) {
-    .account-settings-page > .page-intro .page-intro__lede {
-      white-space: normal;
+  @media (min-width: 900px) {
+    .account-settings-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .account-settings-grid--customer .account-settings-card--profile {
+      grid-column: 1 / -1;
     }
   }
 
-  .account-settings-stack {
+  .studio-form-shell.account-settings-card {
     display: flex;
     flex-direction: column;
-    gap: 20px;
-    width: 100%;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .account-settings-card .studio-form {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    margin-top: 0;
+    gap: 0;
+    min-height: 100%;
+    height: 100%;
+  }
+
+  .account-settings-card__body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 16px;
+    padding: clamp(20px, 3vw, 28px);
+    padding-bottom: clamp(20px, 3vw, 28px);
+    min-height: 0;
+  }
+
+  .account-settings-card__body .studio-form__header,
+  .account-settings-card__body .account-settings__success,
+  .account-settings-card__body .studio-form__fields {
+    padding-inline: 0;
+    margin-inline: 0;
+  }
+
+  .account-settings-card__body .studio-form__header {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  .account-settings-card__body .studio-form__fields {
+    flex: 1 1 auto;
+    gap: 18px;
+    padding-bottom: 0;
+  }
+
+  .account-settings-card .studio-form-card__footer {
+    margin-top: auto;
+    margin-inline: 0;
+    margin-bottom: 0;
+    flex-shrink: 0;
   }
 
   .account-settings-page .studio-form {
@@ -5440,35 +5526,8 @@
     color: var(--color-error);
   }
 
-  .checkout-result__inner {
-    max-width: 40rem;
-  }
-
-  .checkout-result__lede {
-    max-width: 36rem;
-  }
-
   .checkout-result__body {
     margin-top: 20px;
-  }
-
-  .checkout-result__meta {
-    margin: 0;
-    font-family: var(--font-ui);
-    font-size: var(--font-size-sm);
-    line-height: 1.5;
-    opacity: 0.75;
-  }
-
-  .checkout-result__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-top: 28px;
-  }
-
-  .checkout-result__cta {
-    min-width: 10rem;
   }
 
   .browse-detail__purchase-status {

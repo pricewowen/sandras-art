@@ -439,30 +439,32 @@ function CommissionFormActions({
     : 'Continue →'
 
   return (
-    <div className="studio-form__actions">
-      {showBack ? (
+    <div className="studio-form-card__footer">
+      <div className="studio-form__actions">
+        {showBack ? (
+          <Button
+            type="button"
+            variant="secondary"
+            className="studio-form__back"
+            onClick={onBack}
+            disabled={loading}
+          >
+            ← Back
+          </Button>
+        ) : (
+          <span className="studio-form__actions-spacer" aria-hidden />
+        )}
+
+        {/* Keep type="button" so Continue→Submit re-render cannot submit mid-click. */}
         <Button
           type="button"
-          variant="secondary"
-          className="studio-form__back"
-          onClick={onBack}
+          className={isLastStep ? 'studio-form__submit' : 'studio-form__continue'}
+          onClick={isLastStep ? onSubmit : onContinue}
           disabled={loading}
         >
-          ← Back
+          {primaryLabel}
         </Button>
-      ) : (
-        <span className="studio-form__actions-spacer" aria-hidden />
-      )}
-
-      {/* Keep type="button" so Continue→Submit re-render cannot submit mid-click. */}
-      <Button
-        type="button"
-        className={isLastStep ? 'studio-form__submit' : 'studio-form__continue'}
-        onClick={isLastStep ? onSubmit : onContinue}
-        disabled={loading}
-      >
-        {primaryLabel}
-      </Button>
+      </div>
     </div>
   )
 }
@@ -748,9 +750,12 @@ export default function CommissionForm() {
         </header>
 
         {submitError ? (
-          <div className="studio-form-error-banner" role="alert">
-            <p>{submitError}</p>
-          </div>
+          <p className="form-field-error" role="alert">
+            <span className="form-field-error__icon" aria-hidden>
+              !
+            </span>
+            <span>{submitError}</span>
+          </p>
         ) : null}
 
         <fieldset className="studio-form__fields" disabled={loading}>

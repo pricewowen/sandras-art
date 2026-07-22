@@ -2,6 +2,7 @@ import { FieldLimits } from '@/lib/validation/fieldLimits'
 import { isValidEmail } from '@/lib/validation/email'
 import { validatePersonName, normalizePersonName } from '@/lib/validation/name'
 import {
+  isValidNewPassword,
   passwordMeetsRequirements,
   passwordRequirements,
   validateNewPassword,
@@ -48,6 +49,7 @@ function validateSignUpField(
   }
 
   if (field === 'password') {
+    // Empty/weak: checklist only — no "Password is required" prose.
     return validateNewPassword(typeof value === 'string' ? value : '')
   }
 
@@ -77,6 +79,7 @@ function hasSignUpErrors(errors: SignUpFormErrors): boolean {
 }
 
 export function isSignUpFormValid(data: SignUpFormData): boolean {
+  if (!isValidNewPassword(data.password)) return false
   return !hasSignUpErrors(validateSignUpForm(data))
 }
 

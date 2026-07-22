@@ -115,8 +115,17 @@ public class EmailNotificationService {
 
     /** Signup verification link — must succeed before first login. */
     public void sendSignupVerificationEmail(String toEmail, String firstName, String verifyToken) {
+        sendSignupVerificationEmail(toEmail, firstName, verifyToken, false);
+    }
+
+    /**
+     * @param resent when true, subject/body differ so Gmail does not hide the message as
+     *               "trimmed content" in the same thread as the original signup email.
+     */
+    public void sendSignupVerificationEmail(
+            String toEmail, String firstName, String verifyToken, boolean resent) {
         if (!emailEnabled) {
-            log.info("[EMAIL STUB] Signup verification to {} — disabled", toEmail);
+            log.info("[EMAIL STUB] Signup verification to {} — disabled (resent={})", toEmail, resent);
             return;
         }
         try {
@@ -124,10 +133,12 @@ public class EmailNotificationService {
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
             helper.setFrom(fromEmail, "Sandra's Art");
             helper.setTo(toEmail);
-            helper.setSubject("Verify your Sandra's Art email");
-            helper.setText(buildSignupVerificationHtml(firstName, verifyToken), true);
+            helper.setSubject(resent
+                    ? "New verification link for Sandra's Art"
+                    : "Verify your Sandra's Art email");
+            helper.setText(buildSignupVerificationHtml(firstName, verifyToken, resent), true);
             mailSender.send(message);
-            log.info("[EMAIL] Signup verification sent to {}", toEmail);
+            log.info("[EMAIL] Signup verification sent to {} (resent={})", toEmail, resent);
         } catch (Exception e) {
             log.error("[EMAIL] Failed to send signup verification to {}: {}", toEmail, e.getMessage());
         }
@@ -217,13 +228,17 @@ public class EmailNotificationService {
                 """.formatted(fmt(firstName));
     }
 
-    private String buildSignupVerificationHtml(String firstName, String verifyToken) {
+    private String buildSignupVerificationHtml(String firstName, String verifyToken, boolean resent) {
+        String intro = resent
+                ? "You asked for a new verification link. Click the button below to verify your email and activate your account:"
+                : "Thanks for signing up for Sandra's Art. Click the button below to verify your email and activate your account:";
+        String heading = resent ? "New verification link" : "Verify your email";
         return """
                 <html>
                 <body style="font-family: Georgia, serif; color: #2c2c2c; max-width: 600px; margin: auto; padding: 32px;">
-                  <h2 style="color: #6b4c2a;">Verify your email</h2>
+                  <h2 style="color: #6b4c2a;">%s</h2>
                   <p>Hi %s,</p>
-                  <p>Thanks for signing up for Sandra's Art. Click the button below to verify your email and activate your account:</p>
+                  <p>%s</p>
                   <div style="text-align: center; margin: 32px 0;">
                     <a href="%s/verify-email?token=%s"
                        style="background: #6b4c2a; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-family: Georgia, serif;">
@@ -235,7 +250,7 @@ public class EmailNotificationService {
                   <p style="color: #6b4c2a;">— Sandra Armstrong<br>Sandra's Art · Calgary, AB</p>
                 </body>
                 </html>
-                """.formatted(fmt(firstName), frontendBaseUrl, verifyToken);
+                """.formatted(heading, fmt(firstName), intro, frontendBaseUrl, verifyToken);
     }
 
     // Builds HTML body for commission received email

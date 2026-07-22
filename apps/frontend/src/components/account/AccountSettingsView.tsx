@@ -18,6 +18,7 @@ import { FieldLimits } from '@/lib/validation/fieldLimits'
 import { isValidEmail } from '@/lib/validation/email'
 import { validatePersonName, normalizePersonName } from '@/lib/validation/name'
 import {
+  isValidNewPassword,
   passwordMeetsRequirements,
   validateNewPassword,
 } from '@/lib/validation/password'
@@ -55,20 +56,30 @@ export default function AccountSettingsView({
   const [phone, setPhone] = useState('')
 
   const [profileBusy, setProfileBusy] = useState(false)
-  const [profileError, setProfileError] = useState<string | null>(null)
+  const [profileErrors, setProfileErrors] = useState<{
+    firstName?: string
+    lastName?: string
+    phone?: string
+  }>({})
   const [profileSuccess, setProfileSuccess] = useState<string | null>(null)
 
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [passwordBusy, setPasswordBusy] = useState(false)
-  const [passwordError, setPasswordError] = useState<string | null>(null)
+  const [passwordErrors, setPasswordErrors] = useState<{
+    currentPassword?: string
+    newPassword?: string
+  }>({})
   const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null)
   const [passwordChecked, setPasswordChecked] = useState(false)
 
   const [emailChangePassword, setEmailChangePassword] = useState('')
   const [newEmail, setNewEmail] = useState('')
   const [emailChangeBusy, setEmailChangeBusy] = useState(false)
-  const [emailChangeError, setEmailChangeError] = useState<string | null>(null)
+  const [emailChangeErrors, setEmailChangeErrors] = useState<{
+    emailChangePassword?: string
+    newEmail?: string
+  }>({})
   const [emailChangeSuccess, setEmailChangeSuccess] = useState<string | null>(null)
 
   const admin = isAdminRole(role)
@@ -115,36 +126,69 @@ export default function AccountSettingsView({
     setPhone(profile.phone ?? '')
   }
 
+  function clearProfileError(key: 'firstName' | 'lastName' | 'phone') {
+    setProfileErrors((previous) => {
+      if (!previous[key]) return previous
+      const next = { ...previous }
+      delete next[key]
+      return next
+    })
+  }
+
+  function clearPasswordError(key: 'currentPassword' | 'newPassword') {
+    setPasswordErrors((previous) => {
+      if (!previous[key]) return previous
+      const next = { ...previous }
+      delete next[key]
+      return next
+    })
+  }
+
+  function clearEmailChangeError(key: 'emailChangePassword' | 'newEmail') {
+    setEmailChangeErrors((previous) => {
+      if (!previous[key]) return previous
+      const next = { ...previous }
+      delete next[key]
+      return next
+    })
+  }
+
   async function onSaveProfile(event: FormEvent) {
     event.preventDefault()
     const token = getJwtToken()
     if (!token) {
-      setProfileError('You need to sign in again.')
+      setProfileErrors({ firstName: 'You need to sign in again.' })
       return
     }
 
     setProfileBusy(true)
-    setProfileError(null)
+    setProfileErrors({})
     setProfileSuccess(null)
 
     try {
+      const nextErrors: typeof profileErrors = {}
       const nameFirstErr = validatePersonName(firstName, 'First name')
-      if (nameFirstErr) throw new Error(nameFirstErr)
+      if (nameFirstErr) nextErrors.firstName = nameFirstErr
       const nameLastErr = validatePersonName(lastName, 'Last name')
-      if (nameLastErr) throw new Error(nameLastErr)
-
-      const trimmedFirst = normalizePersonName(firstName)
-      const trimmedLast = normalizePersonName(lastName)
+      if (nameLastErr) nextErrors.lastName = nameLastErr
 
       let phoneValue: string | undefined
       if (admin) {
-        if (!phone.trim()) throw new Error('Phone is required')
-        if (!isCompletePhoneNumber(phone)) {
-          throw new Error('Enter a 10-digit phone number.')
+        if (!phone.trim()) nextErrors.phone = 'Phone is required'
+        else if (!isCompletePhoneNumber(phone)) {
+          nextErrors.phone = 'Enter a 10-digit phone number.'
+        } else {
+          phoneValue = formatPhoneNumber(phone)
         }
-        phoneValue = formatPhoneNumber(phone)
       }
 
+      if (Object.keys(nextErrors).length > 0) {
+        setProfileErrors(nextErrors)
+        return
+      }
+
+      const trimmedFirst = normalizePersonName(firstName)
+      const trimmedLast = normalizePersonName(lastName)
       const payload = admin
         ? { firstName: trimmedFirst, lastName: trimmedLast, phone: phoneValue }
         : { firstName: trimmedFirst, lastName: trimmedLast }
@@ -153,7 +197,9 @@ export default function AccountSettingsView({
       applyProfile(res.data)
       setProfileSuccess(res.message?.trim() || 'Profile updated')
     } catch (error) {
-      setProfileError(error instanceof Error ? error.message : 'Failed to update profile')
+      setProfileErrors({
+        firstName: error instanceof Error ? error.message : 'Failed to update profile',
+      })
     } finally {
       setProfileBusy(false)
     }
@@ -163,26 +209,38 @@ export default function AccountSettingsView({
     event.preventDefault()
     const token = getJwtToken()
     if (!token) {
-      setPasswordError('You need to sign in again.')
+      setPasswordErrors({ currentPassword: 'You need to sign in again.' })
       return
     }
 
     setPasswordBusy(true)
-    setPasswordError(null)
+    setPasswordErrors({})
     setPasswordSuccess(null)
     setPasswordChecked(true)
 
     try {
-      if (!currentPassword) throw new Error('Current password is required')
+      const nextErrors: typeof passwordErrors = {}
+      if (!currentPassword) nextErrors.currentPassword = 'Current password is required'
       const pwdErr = validateNewPassword(newPassword)
-      if (pwdErr) throw new Error(pwdErr)
+      if (pwdErr) nextErrors.newPassword = pwdErr
+
+      if (Object.keys(nextErrors).length > 0 || !isValidNewPassword(newPassword)) {
+        setPasswordErrors(nextErrors)
+        return
+      }
 
       await changeAuthPassword(token, currentPassword, newPassword)
       setCurrentPassword('')
       setNewPassword('')
+      setPasswordChecked(false)
       setPasswordSuccess('Password updated')
     } catch (error) {
-      setPasswordError(error instanceof Error ? error.message : 'Failed to update password')
+      const message = error instanceof Error ? error.message : 'Failed to update password'
+      const onCurrent =
+        /current password|incorrect password|wrong password|invalid password/i.test(message)
+      setPasswordErrors(
+        onCurrent ? { currentPassword: message } : { newPassword: message },
+      )
     } finally {
       setPasswordBusy(false)
     }
@@ -192,24 +250,32 @@ export default function AccountSettingsView({
     event.preventDefault()
     const token = getJwtToken()
     if (!token) {
-      setEmailChangeError('You need to sign in again.')
+      setEmailChangeErrors({ emailChangePassword: 'You need to sign in again.' })
       return
     }
 
     setEmailChangeBusy(true)
-    setEmailChangeError(null)
+    setEmailChangeErrors({})
     setEmailChangeSuccess(null)
 
     try {
-      if (!emailChangePassword) throw new Error('Current password is required')
-      const trimmedNew = newEmail.trim().toLowerCase()
-      if (!trimmedNew) throw new Error('New email is required')
-      if (trimmedNew.length > FieldLimits.email) {
-        throw new Error(`Email must be ${FieldLimits.email} characters or fewer.`)
+      const nextErrors: typeof emailChangeErrors = {}
+      if (!emailChangePassword) {
+        nextErrors.emailChangePassword = 'Current password is required'
       }
-      if (!isValidEmail(trimmedNew)) throw new Error('Enter a valid email address.')
-      if (trimmedNew === email.trim().toLowerCase()) {
-        throw new Error('New email must be different from your current email.')
+      const trimmedNew = newEmail.trim().toLowerCase()
+      if (!trimmedNew) nextErrors.newEmail = 'New email is required'
+      else if (trimmedNew.length > FieldLimits.email) {
+        nextErrors.newEmail = `Email must be ${FieldLimits.email} characters or fewer.`
+      } else if (!isValidEmail(trimmedNew)) {
+        nextErrors.newEmail = 'Enter a valid email address.'
+      } else if (trimmedNew === email.trim().toLowerCase()) {
+        nextErrors.newEmail = 'New email must be different from your current email.'
+      }
+
+      if (Object.keys(nextErrors).length > 0) {
+        setEmailChangeErrors(nextErrors)
+        return
       }
 
       const message = await requestEmailChange(token, emailChangePassword, trimmedNew)
@@ -217,8 +283,11 @@ export default function AccountSettingsView({
       setNewEmail('')
       setEmailChangeSuccess(message)
     } catch (error) {
-      setEmailChangeError(
-        error instanceof Error ? error.message : 'Could not start email change',
+      const message =
+        error instanceof Error ? error.message : 'Could not start email change'
+      const onPassword = /password/i.test(message)
+      setEmailChangeErrors(
+        onPassword ? { emailChangePassword: message } : { newEmail: message },
       )
     } finally {
       setEmailChangeBusy(false)
@@ -240,97 +309,109 @@ export default function AccountSettingsView({
       ) : null}
 
       {loadError ? (
-        <div className="studio-form-error-banner" role="alert">
-          <p>{loadError}</p>
-        </div>
+        <p className="form-field-error" role="alert">
+          <span className="form-field-error__icon" aria-hidden>
+            !
+          </span>
+          <span>{loadError}</span>
+        </p>
       ) : null}
 
       {!loading && !loadError ? (
-        <div className="account-settings-stack">
-          <div className="studio-form-shell">
+        <div
+          className={`account-settings-grid${admin ? ' account-settings-grid--admin' : ' account-settings-grid--customer'}`}
+        >
+          <div className="studio-form-shell account-settings-card account-settings-card--profile">
             <form className="studio-form" onSubmit={onSaveProfile} noValidate aria-busy={profileBusy}>
-              <header className="studio-form__header">
-                <p className="subheading">Profile</p>
-                <h2 className="studio-form__title font-display">
-                  {admin ? 'Desk details' : 'Your details'}
-                </h2>
-                <p className="studio-form__description">
-                  {admin
-                    ? 'Name and phone only. Email is fixed.'
-                    : 'Update your name. Change email in the section below.'}
-                </p>
-              </header>
-
-              {profileError ? (
-                <div className="studio-form-error-banner" role="alert">
-                  <p>{profileError}</p>
-                </div>
-              ) : null}
-
-              {profileSuccess ? (
-                <p className="account-settings__success" role="status">
-                  {profileSuccess}
-                </p>
-              ) : null}
-
-              <fieldset className="studio-form__fields" disabled={profileBusy}>
-                <div className="form-field">
-                  <label className="form-field__label" htmlFor="account-email">
-                    Email
-                  </label>
-                  <input
-                    id="account-email"
-                    className="form-field__input"
-                    type="email"
-                    value={email}
-                    readOnly
-                    disabled
-                  />
-                  <p className="form-field__hint">
+              <div className="account-settings-card__body">
+                <header className="studio-form__header">
+                  <p className="subheading">Profile</p>
+                  <h2 className="studio-form__title font-display">
+                    {admin ? 'Desk details' : 'Your details'}
+                  </h2>
+                  <p className="studio-form__description">
                     {admin
-                      ? 'Email cannot be changed here.'
-                      : 'Shown for sign-in. Use Change email below to update it.'}
+                      ? 'Name and phone only. Email is fixed.'
+                      : 'Update your name. Change email in the section below.'}
                   </p>
-                </div>
+                </header>
 
-                <div className="studio-form__grid studio-form__grid--2">
-                  <Input
-                    label="First name"
-                    name="firstName"
-                    value={firstName}
-                    maxLength={FieldLimits.name}
-                    required
-                    autoComplete="given-name"
-                    onChange={(event) => setFirstName(event.target.value)}
-                  />
-                  <Input
-                    label="Last name"
-                    name="lastName"
-                    value={lastName}
-                    maxLength={FieldLimits.name}
-                    required
-                    autoComplete="family-name"
-                    onChange={(event) => setLastName(event.target.value)}
-                  />
-                </div>
-
-                {admin ? (
-                  <Input
-                    label="Phone"
-                    name="phone"
-                    type="tel"
-                    value={phone}
-                    maxLength={FieldLimits.phoneDisplay}
-                    required
-                    autoComplete="tel"
-                    inputMode="tel"
-                    onChange={(event) => setPhone(formatPhoneNumber(event.target.value))}
-                  />
+                {profileSuccess ? (
+                  <p className="account-settings__success" role="status">
+                    {profileSuccess}
+                  </p>
                 ) : null}
-              </fieldset>
 
-              <div className="studio-form__actions">
-                <span className="studio-form__actions-spacer" aria-hidden />
+                <fieldset className="studio-form__fields" disabled={profileBusy}>
+                  <div className="form-field">
+                    <label className="form-field__label" htmlFor="account-email">
+                      Email
+                    </label>
+                    <input
+                      id="account-email"
+                      className="form-field__input"
+                      type="email"
+                      value={email}
+                      readOnly
+                      disabled
+                    />
+                    <p className="form-field__hint">
+                      {admin
+                        ? 'Email cannot be changed here.'
+                        : 'Shown for sign-in. Use Change email below to update it.'}
+                    </p>
+                  </div>
+
+                  <div className="studio-form__grid studio-form__grid--2">
+                    <Input
+                      label="First name"
+                      name="firstName"
+                      value={firstName}
+                      maxLength={FieldLimits.name}
+                      required
+                      autoComplete="given-name"
+                      error={profileErrors.firstName}
+                      onChange={(event) => {
+                        setFirstName(event.target.value)
+                        clearProfileError('firstName')
+                      }}
+                    />
+                    <Input
+                      label="Last name"
+                      name="lastName"
+                      value={lastName}
+                      maxLength={FieldLimits.name}
+                      required
+                      autoComplete="family-name"
+                      error={profileErrors.lastName}
+                      onChange={(event) => {
+                        setLastName(event.target.value)
+                        clearProfileError('lastName')
+                      }}
+                    />
+                  </div>
+
+                  {admin ? (
+                    <Input
+                      label="Phone"
+                      name="phone"
+                      type="tel"
+                      value={phone}
+                      maxLength={FieldLimits.phoneDisplay}
+                      required
+                      autoComplete="tel"
+                      inputMode="tel"
+                      error={profileErrors.phone}
+                      onChange={(event) => {
+                        setPhone(formatPhoneNumber(event.target.value))
+                        clearProfileError('phone')
+                      }}
+                    />
+                  ) : null}
+                </fieldset>
+              </div>
+
+              <div className="studio-form-card__footer">
                 <Button
                   type="submit"
                   variant="primary"
@@ -344,58 +425,61 @@ export default function AccountSettingsView({
           </div>
 
           {!admin ? (
-            <div className="studio-form-shell">
+            <div className="studio-form-shell account-settings-card account-settings-card--email">
               <form
                 className="studio-form"
                 onSubmit={onRequestEmailChange}
                 noValidate
                 aria-busy={emailChangeBusy}
               >
-                <header className="studio-form__header">
-                  <p className="subheading">Sign-in</p>
-                  <h2 className="studio-form__title font-display">Change email</h2>
-                  <p className="studio-form__description">
-                    Re-enter your password, then confirm the new address from your inbox.
-                  </p>
-                </header>
+                <div className="account-settings-card__body">
+                  <header className="studio-form__header">
+                    <p className="subheading">Sign-in</p>
+                    <h2 className="studio-form__title font-display">Change email</h2>
+                    <p className="studio-form__description">
+                      Re-enter your password, then confirm the new address from your inbox.
+                    </p>
+                  </header>
 
-                {emailChangeError ? (
-                  <div className="studio-form-error-banner" role="alert">
-                    <p>{emailChangeError}</p>
-                  </div>
-                ) : null}
+                  {emailChangeSuccess ? (
+                    <p className="account-settings__success" role="status">
+                      {emailChangeSuccess}
+                    </p>
+                  ) : null}
 
-                {emailChangeSuccess ? (
-                  <p className="account-settings__success" role="status">
-                    {emailChangeSuccess}
-                  </p>
-                ) : null}
+                  <fieldset className="studio-form__fields" disabled={emailChangeBusy}>
+                    <PasswordInput
+                      label="Current password"
+                      name="emailChangePassword"
+                      value={emailChangePassword}
+                      autoComplete="current-password"
+                      required
+                      maxLength={FieldLimits.passwordMax}
+                      error={emailChangeErrors.emailChangePassword}
+                      onChange={(event) => {
+                        setEmailChangePassword(event.target.value)
+                        clearEmailChangeError('emailChangePassword')
+                      }}
+                    />
+                    <Input
+                      label="New email"
+                      name="newEmail"
+                      type="email"
+                      value={newEmail}
+                      maxLength={FieldLimits.email}
+                      required
+                      autoComplete="email"
+                      inputMode="email"
+                      error={emailChangeErrors.newEmail}
+                      onChange={(event) => {
+                        setNewEmail(event.target.value)
+                        clearEmailChangeError('newEmail')
+                      }}
+                    />
+                  </fieldset>
+                </div>
 
-                <fieldset className="studio-form__fields" disabled={emailChangeBusy}>
-                  <PasswordInput
-                    label="Current password"
-                    name="emailChangePassword"
-                    value={emailChangePassword}
-                    autoComplete="current-password"
-                    required
-                    maxLength={FieldLimits.passwordMax}
-                    onChange={(event) => setEmailChangePassword(event.target.value)}
-                  />
-                  <Input
-                    label="New email"
-                    name="newEmail"
-                    type="email"
-                    value={newEmail}
-                    maxLength={FieldLimits.email}
-                    required
-                    autoComplete="email"
-                    inputMode="email"
-                    onChange={(event) => setNewEmail(event.target.value)}
-                  />
-                </fieldset>
-
-                <div className="studio-form__actions">
-                  <span className="studio-form__actions-spacer" aria-hidden />
+                <div className="studio-form-card__footer">
                   <Button
                     type="submit"
                     variant="primary"
@@ -409,65 +493,70 @@ export default function AccountSettingsView({
             </div>
           ) : null}
 
-          <div className="studio-form-shell">
+          <div className="studio-form-shell account-settings-card account-settings-card--password">
             <form
               className="studio-form"
               onSubmit={onSavePassword}
               noValidate
               aria-busy={passwordBusy}
             >
-              <header className="studio-form__header">
-                <p className="subheading">Security</p>
-                <h2 className="studio-form__title font-display">Password</h2>
-                <p className="studio-form__description">
-                  Current password required to set a new one.
-                </p>
-              </header>
+              <div className="account-settings-card__body">
+                <header className="studio-form__header">
+                  <p className="subheading">Security</p>
+                  <h2 className="studio-form__title font-display">Password</h2>
+                  <p className="studio-form__description">
+                    Current password required to set a new one.
+                  </p>
+                </header>
 
-              {passwordError ? (
-                <div className="studio-form-error-banner" role="alert">
-                  <p>{passwordError}</p>
-                </div>
-              ) : null}
+                {passwordSuccess ? (
+                  <p className="account-settings__success" role="status">
+                    {passwordSuccess}
+                  </p>
+                ) : null}
 
-              {passwordSuccess ? (
-                <p className="account-settings__success" role="status">
-                  {passwordSuccess}
-                </p>
-              ) : null}
-
-              <fieldset className="studio-form__fields" disabled={passwordBusy}>
-                <PasswordInput
-                  label="Current password"
-                  name="currentPassword"
-                  value={currentPassword}
-                  autoComplete="current-password"
-                  required
-                  maxLength={FieldLimits.passwordMax}
-                  onChange={(event) => setCurrentPassword(event.target.value)}
-                />
-                <PasswordInput
-                  label="New password"
-                  name="newPassword"
-                  value={newPassword}
-                  autoComplete="new-password"
-                  required
-                  maxLength={FieldLimits.passwordMax}
-                  invalid={passwordChecked && !passwordMeetsRequirements(newPassword)}
-                  onChange={(event) => {
-                    setNewPassword(event.target.value)
-                    setPasswordChecked(false)
-                  }}
-                >
-                  <PasswordRequirements
-                    password={newPassword}
-                    showFailures={passwordChecked && !passwordMeetsRequirements(newPassword)}
+                <fieldset className="studio-form__fields" disabled={passwordBusy}>
+                  <PasswordInput
+                    label="Current password"
+                    name="currentPassword"
+                    value={currentPassword}
+                    autoComplete="current-password"
+                    required
+                    maxLength={FieldLimits.passwordMax}
+                    error={passwordErrors.currentPassword}
+                    onChange={(event) => {
+                      setCurrentPassword(event.target.value)
+                      clearPasswordError('currentPassword')
+                    }}
                   />
-                </PasswordInput>
-              </fieldset>
+                  <PasswordInput
+                    label="New password"
+                    name="newPassword"
+                    value={newPassword}
+                    autoComplete="new-password"
+                    required
+                    maxLength={FieldLimits.passwordMax}
+                    error={passwordErrors.newPassword}
+                    invalid={
+                      !passwordErrors.newPassword
+                      && passwordChecked
+                      && !passwordMeetsRequirements(newPassword)
+                    }
+                    onChange={(event) => {
+                      setNewPassword(event.target.value)
+                      setPasswordChecked(false)
+                      clearPasswordError('newPassword')
+                    }}
+                  >
+                    <PasswordRequirements
+                      password={newPassword}
+                      showFailures={passwordChecked && !passwordMeetsRequirements(newPassword)}
+                    />
+                  </PasswordInput>
+                </fieldset>
+              </div>
 
-              <div className="studio-form__actions">
-                <span className="studio-form__actions-spacer" aria-hidden />
+              <div className="studio-form-card__footer">
                 <Button
                   type="submit"
                   variant="primary"

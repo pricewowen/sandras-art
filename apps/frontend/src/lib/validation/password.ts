@@ -1,6 +1,7 @@
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 
-/** New passwords: 8–72 chars, at least one digit, at least one symbol. */
+/** New passwords: 8–72 chars, uppercase, digit, and symbol. */
+const HAS_UPPER = /[A-Z]/
 const HAS_DIGIT = /\d/
 const HAS_SYMBOL = /[^A-Za-z0-9]/
 
@@ -9,6 +10,11 @@ export const passwordRequirements = [
     id: 'length',
     label: `At least ${FieldLimits.passwordMin} characters`,
     test: (value: string) => value.length >= FieldLimits.passwordMin,
+  },
+  {
+    id: 'upper',
+    label: 'At least one capital letter',
+    test: (value: string) => HAS_UPPER.test(value),
   },
   {
     id: 'number',
@@ -27,15 +33,21 @@ export function passwordMeetsRequirements(value: string): boolean {
   return passwordRequirements.every((requirement) => requirement.test(value))
 }
 
+/**
+ * Prose error for new-password fields.
+ * Empty / weak passwords rely on the PasswordRequirements checklist — no
+ * "Password is required" or composition sentence under the field.
+ */
 export function validateNewPassword(value: string): string | undefined {
-  if (!value) return 'Password is required.'
   if (value.length > FieldLimits.passwordMax) {
     return `Password must be ${FieldLimits.passwordMax} characters or fewer.`
   }
-  if (!passwordMeetsRequirements(value)) {
-    return `Password must be at least ${FieldLimits.passwordMin} characters and include a number and a symbol.`
-  }
   return undefined
+}
+
+/** True when a new password may be submitted. */
+export function isValidNewPassword(value: string): boolean {
+  return passwordMeetsRequirements(value)
 }
 
 /** @deprecated Prefer validateNewPassword — kept for call sites during transition. */
