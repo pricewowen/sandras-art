@@ -43,7 +43,8 @@ public class StripePaymentAdapter implements PaymentPort {
             headers.setBasicAuth(stripeSecretKey, "");
 
             // Convert amount to cents (Stripe uses smallest currency unit)
-            long amountInCents = request.getAmount().multiply(java.math.BigDecimal.valueOf(100)).longValue();
+            long amountInCents = request.getAmount()
+                    .multiply(java.math.BigDecimal.valueOf(100)).longValue();
 
             MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
             body.add("payment_method_types[]", "card");
@@ -54,6 +55,10 @@ public class StripePaymentAdapter implements PaymentPort {
             body.add("line_items[0][quantity]", "1");
             body.add("success_url", successUrl + "?id=" + request.getReferenceId());
             body.add("cancel_url", cancelUrl + "?id=" + request.getReferenceId());
+
+            // Add artworkId to metadata so webhook can mark it as sold
+            body.add("metadata[artworkId]", request.getReferenceId());
+            body.add("metadata[paymentType]", request.getPaymentType());
 
             if (request.getCustomerEmail() != null && !request.getCustomerEmail().isBlank()) {
                 body.add("customer_email", request.getCustomerEmail());
