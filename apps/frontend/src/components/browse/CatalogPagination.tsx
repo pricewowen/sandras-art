@@ -2,12 +2,14 @@
 
 import { clamp } from '@/lib/clamp'
 
+// Page number controls for the mapped artwork grid
 interface CatalogPaginationProps {
   page: number
   totalPages: number
   onPageChange: (page: number) => void
 }
 
+// Build a sliding window of page numbers around the current page
 function pageWindow(current: number, total: number, size = 5): number[] {
   if (total <= size) {
     return Array.from({ length: total }, (_, index) => index + 1)

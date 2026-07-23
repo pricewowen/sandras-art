@@ -1,4 +1,4 @@
-/** Same arrow as catalog “open” affordance. */
+// Chevron affordance on desk rows that link to detail pages.
 export default function AdminRowOpenArrow() {
   return (
     <span className="admin-desk-row__edit" aria-hidden>

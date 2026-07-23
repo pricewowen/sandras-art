@@ -20,6 +20,7 @@ import java.util.List;
 public class OrderController {
 
     private final OrderService orderService;
+    // Shared secret for artwork-service webhook calls, not a JWT
     private final String internalSharedSecret;
 
     public OrderController(
@@ -29,63 +30,68 @@ public class OrderController {
         this.internalSharedSecret = internalSharedSecret;
     }
 
-    // Authenticated checkout placeholder — email always taken from the JWT subject
+    // POST /orders, public checkout path, JWT required by SecurityConfig
+    // Email in the body is ignored, JWT subject is the buyer identity
     @PostMapping
     public ResponseEntity<ApiResponse<ShopOrder>> create(
             @Valid @RequestBody OrderCreateRequest req,
             Authentication authentication) {
+        // JwtAuthFilter should always set this for POST /orders
         if (authentication == null || authentication.getName() == null || authentication.getName().isBlank()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(ApiResponse.error("Unauthorized"));
         }
+        // Overwrite request email so clients cannot order on someone else's account
         req.setEmail(authentication.getName());
         ShopOrder saved = orderService.create(req);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok(saved, "Order received. Thank you for your purchase."));
     }
 
-    /**
-     * Service-to-service create (Stripe webhook via artwork-service).
-     * Requires X-Internal-Secret matching app.internal.shared-secret.
-     */
+    // POST /orders/internal, service-to-service path from artwork-service Stripe webhook
+    // SecurityConfig permits this without JWT, trust comes from X-Internal-Secret header
     @PostMapping("/internal")
     public ResponseEntity<ApiResponse<ShopOrder>> createInternal(
             @RequestHeader(value = "X-Internal-Secret", required = false) String secret,
             @Valid @RequestBody OrderCreateRequest req) {
+        // Reject when secret is missing, blank, or does not match app.internal.shared-secret
         if (internalSharedSecret == null || internalSharedSecret.isBlank()
                 || secret == null || !internalSharedSecret.equals(secret)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(ApiResponse.error("Unauthorized"));
         }
+        // Webhook payload must include buyer email because there is no JWT subject
         if (req.getEmail() == null || req.getEmail().isBlank()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(ApiResponse.error("Email is required"));
         }
+        // Same persistence logic as public create, including idempotent artwork guard
         ShopOrder saved = orderService.createFromInternal(req);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok(saved, "Order received."));
     }
 
-    // Customer — orders matching the signed-in email
+    // GET /orders/my, customer order list scoped to JWT email
     @GetMapping("/my")
     public ApiResponse<List<ShopOrder>> getMine(Authentication authentication) {
         String email = authentication != null ? authentication.getName() : null;
         return ApiResponse.ok(orderService.getMine(email));
     }
 
-    // Protected — admin list (JWT required)
+    // GET /orders, admin inbox, JWT role ADMIN or SUPER_ADMIN required
     @GetMapping
     public ApiResponse<List<ShopOrder>> getAll() {
         return ApiResponse.ok(orderService.getAll());
     }
 
-    // Protected — admin detail (JWT required)
+    // GET /orders/{id}, admin detail view, JWT admin role required
     @GetMapping("/{id}")
     public ApiResponse<ShopOrder> getById(@PathVariable Long id) {
         return ApiResponse.ok(orderService.getById(id));
     }
 
-    // Protected — update fulfillment status (JWT required)
+    // PATCH /orders/{id}/status, admin fulfillment update, JWT admin role required
+    // Body uses OrderStatusRequest, validated again in OrderService
     @PatchMapping("/{id}/status")
     public ApiResponse<ShopOrder> updateStatus(
             @PathVariable Long id,

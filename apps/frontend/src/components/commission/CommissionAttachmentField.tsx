@@ -1,5 +1,6 @@
 'use client'
 
+// Reference photo picker for the commission brief step.
 import ArtworkMediaField, {
   type ArtworkMediaSlot,
 } from '@/components/admin/ArtworkMediaField'
@@ -7,6 +8,7 @@ import { commissionFieldMaxLength } from '@/lib/validation/commission'
 import { useMemo } from 'react'
 
 type CommissionAttachmentFieldProps = {
+  // Raw File objects upload after submitCommission returns an id and token.
   files: File[]
   onFilesChange: (files: File[]) => void
   error?: string
@@ -15,7 +17,7 @@ type CommissionAttachmentFieldProps = {
   inputId?: string
 }
 
-/** Commission reference photos. ArtworkMediaField in references mode (no reorder). */
+// Commission reference photos. ArtworkMediaField in references mode with no reorder.
 export default function CommissionAttachmentField({
   files,
   onFilesChange,
@@ -24,7 +26,7 @@ export default function CommissionAttachmentField({
   maxFiles = commissionFieldMaxLength.attachments,
   inputId,
 }: CommissionAttachmentFieldProps) {
-  // Parent keeps File[]. Slots are the media-field shape used for previews and remove.
+  // Parent keeps File[]. Slots match the media field shape for previews and remove.
   const slots: ArtworkMediaSlot[] = useMemo(
     () =>
       files.map((file, index) => ({
@@ -40,7 +42,7 @@ export default function CommissionAttachmentField({
       variant="references"
       slots={slots}
       onSlotsChange={(next) => {
-        // Slots → File[] so submit can upload the same objects the user picked.
+        // Convert slots back to File[] for uploadCommissionImages after submit.
         onFilesChange(
           next
             .filter((slot): slot is Extract<ArtworkMediaSlot, { kind: 'file' }> =>

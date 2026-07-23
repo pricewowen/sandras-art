@@ -1,5 +1,6 @@
 'use client'
 
+// Responsive site header with nav, search, account menu, and mobile drawer.
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
@@ -33,20 +34,23 @@ import {
   type HeaderNavLink,
 } from '@/lib/data/siteNav'
 
+// exact=true matches only the href itself, otherwise child paths count as active.
 function isActive(pathname: string, href: string, exact = false) {
   if (exact || href === '/') return pathname === href
   return pathname === href || pathname.startsWith(`${href}/`)
 }
 
+// Admin desk routes live under /admin and swap the primary nav set.
 function isAdminAppPath(pathname: string) {
   return pathname === '/admin' || pathname.startsWith('/admin/')
 }
 
+// True when any account menu href matches the current pathname.
 function isAccountMenuPath(pathname: string, links: readonly AccountMenuLink[]) {
   return links.some((link) => isActive(pathname, link.href, link.exact))
 }
 
-/** Admin desk nav on /admin*; everyone else gets public discovery links. */
+/** Admin desk nav on /admin paths. Everyone else gets public discovery links. */
 function useHeaderNavLinks(): readonly HeaderNavLink[] {
   const pathname = usePathname()
   const { authenticated, role } = useAuth()
@@ -64,7 +68,7 @@ function useAccountMenuLinks(): readonly AccountMenuLink[] {
     const deskLinks = isSuperAdminRole(role)
       ? [...adminAccountMenuLinks, ...superAdminAccountMenuLinks]
       : adminAccountMenuLinks
-    // Desk ↔ public site: opposite escape hatches in the Account menu.
+    // Desk and public site get opposite escape hatches in the Account menu.
     if (isAdminAppPath(pathname)) {
       return [
         { href: '/', label: 'View as customer', exact: true },
@@ -79,6 +83,7 @@ function useAccountMenuLinks(): readonly AccountMenuLink[] {
   return customerAccountMenuLinks
 }
 
+// Renders primary nav links with optional divider rows from siteNav config.
 function NavLinkList({
   links,
   pathname,
@@ -112,16 +117,18 @@ export default function Header() {
   const searchParams = useSearchParams()
   const search = searchParams.toString()
   const [open, setOpen] = useState(false)
-  // Mobile expandable search (Material pattern): icon → full-width field.
+  // Mobile expandable search (Material pattern). The icon opens into a full-width field.
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
   // Auth role plus /admin path swap public nav for admin catalog links.
   const navLinks = useHeaderNavLinks()
 
+  // Close mobile menu and search when route or query string changes.
   useEffect(() => {
     setOpen(false)
     setMobileSearchOpen(false)
   }, [pathname, search])
 
+  // Escape closes mobile search first, then the nav drawer.
   useEffect(() => {
     if (!open && !mobileSearchOpen) return
 
@@ -138,6 +145,7 @@ export default function Header() {
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [open, mobileSearchOpen])
 
+  // Lock page scroll while the mobile nav drawer is open.
   useEffect(() => {
     if (!open) return
     return acquireBodyScrollLock()
@@ -160,6 +168,7 @@ export default function Header() {
         >
           {mobileSearchOpen ? (
             <>
+              {/* Expanded mobile search replaces logo and action buttons */}
               <button
                 type="button"
                 className="header-menu-btn header-search-dismiss"
@@ -211,6 +220,7 @@ export default function Header() {
             className="header-mobile-nav lg:hidden"
             aria-label="Main navigation"
           >
+            {/* Primary links plus flat account section on small screens */}
             <NavLinkList
               links={navLinks}
               pathname={pathname}
@@ -267,6 +277,7 @@ function NavLink({
   active: boolean
   onNavigate?: () => void
 }) {
+  // Icon plus label row used in desktop nav, mobile drawer, and account menu.
   return (
     <Link
       href={href}
@@ -362,10 +373,12 @@ function HeaderAccountControl({
     pathname === '/forgot-password'
   const accountActive = isAccountMenuPath(pathname, menuLinks)
 
+  // Close the account dropdown after navigation.
   useEffect(() => {
     setMenuOpen(false)
   }, [pathname])
 
+  // Outside click and Escape dismiss the signed in account menu.
   useEffect(() => {
     if (!menuOpen) return
 
@@ -491,6 +504,7 @@ function HeaderAccountControl({
 }
 
 function NavIcon({ href }: { href: string }) {
+  // Small inline icons keyed by known nav hrefs from siteNav.
   switch (href) {
     case '/':
       return <HomeIcon />
@@ -752,6 +766,7 @@ function HeaderLogo() {
   const pathname = usePathname()
   const onHome = pathname === '/'
 
+  // Favicon image with sr-only text for screen readers.
   return (
     <Link
       href="/"

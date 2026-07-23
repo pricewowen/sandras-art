@@ -1,3 +1,4 @@
+// Terms of use route. Body copy is static JSX inside LegalPageShell.
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import LegalPageShell from '@/components/legal/LegalPageShell'
@@ -15,8 +16,10 @@ export const metadata: Metadata = {
 
 const EFFECTIVE_DATE = 'July 20, 2026'
 
+// Terms of use page content rendered inside LegalPageShell.
 export default function TermsPage() {
   const phoneLine = hasContactPhone() ? contactInfo.phoneDisplay : null
+  // Fall back to city copy when a street address is not configured.
   const addressLine = hasContactLocation()
     ? contactInfo.location
     : 'Calgary, Alberta, Canada'

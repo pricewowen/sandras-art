@@ -1,5 +1,6 @@
 'use client'
 
+// Footer light and dark mode toggle backed by localStorage and data-theme.
 import { useEffect, useState } from 'react'
 import {
   THEME_STORAGE_KEY,
@@ -46,6 +47,7 @@ function readEffectiveTheme(): ThemePreference {
   const stored = getStoredTheme()
   if (stored) return stored
 
+  // ThemeScript may have already stamped data-theme before hydration.
   const attr = document.documentElement.getAttribute('data-theme')
   if (attr === 'light' || attr === 'dark') return attr
 
@@ -61,6 +63,7 @@ export default function ThemeToggle() {
     setMounted(true)
 
     const media = window.matchMedia('(prefers-color-scheme: dark)')
+    // Follow system theme only when the user has not stored a preference.
     const onSystemChange = () => {
       if (!getStoredTheme()) {
         const next = media.matches ? 'dark' : 'light'
@@ -90,6 +93,7 @@ export default function ThemeToggle() {
   const label = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
   const text = theme === 'dark' ? 'Light mode' : 'Dark mode'
 
+  // Disabled until mounted so label and aria-pressed match the hydrated theme.
   return (
     <button
       type="button"

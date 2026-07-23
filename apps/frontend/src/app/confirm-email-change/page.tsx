@@ -1,5 +1,6 @@
 'use client'
 
+// Confirm email change. Reads the token from the URL, calls confirmEmailChange, stores the JWT cookie, then sends the user to their account.
 import { Button } from '@/components/ui/Button'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import { confirmEmailChange } from '@/lib/api'
@@ -14,6 +15,7 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { FormEvent, Suspense, useState } from 'react'
 
+// Reads ?token= from the email-change confirmation link.
 function ConfirmEmailChangeForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -22,8 +24,10 @@ function ConfirmEmailChangeForm() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
+  // Footer link target updates after JWT role is known.
   const [accountHref, setAccountHref] = useState(CUSTOMER_POST_LOGIN_PATH)
 
+  // api.ts confirms new email, returns fresh JWT, redirect goes to account settings.
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     if (!token) {
@@ -34,6 +38,7 @@ function ConfirmEmailChangeForm() {
     setLoading(true)
     setError(null)
     try {
+      // api.ts POST /auth/confirm-email-change returns updated JWT.
       const result = await confirmEmailChange(token)
       setJwtToken(result.token)
       const role = getUserRole(result.token)
@@ -59,6 +64,7 @@ function ConfirmEmailChangeForm() {
       </header>
 
       {!token ? (
+        // Invalid confirmation link from account settings email change.
         <p className="sign-in-card__footer" role="alert">
           This confirmation link is missing or invalid.{' '}
           <Link href="/sign-in" className="sign-in-link sign-in-link--emphasis">
@@ -67,6 +73,7 @@ function ConfirmEmailChangeForm() {
           .
         </p>
       ) : done ? (
+        // Fresh JWT stored, redirect to account settings follows.
         <p className="sign-in-card__footer" role="status">
           Email updated. Opening account settings…
         </p>
@@ -96,6 +103,7 @@ function ConfirmEmailChangeForm() {
   )
 }
 
+// Page shell with Suspense for useSearchParams.
 export default function ConfirmEmailChangePage() {
   const { className: bandClass } = homeSectionAttrs('light')
   return (

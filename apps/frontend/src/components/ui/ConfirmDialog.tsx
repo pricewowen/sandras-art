@@ -1,5 +1,6 @@
 'use client'
 
+// Modal confirm dialog with backdrop dismiss, Escape, and body scroll lock.
 import { Button } from '@/components/ui/Button'
 import { acquireBodyScrollLock } from '@/lib/bodyScrollLock'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
@@ -19,7 +20,7 @@ type ConfirmDialogProps = {
 }
 
 /**
- * Centered confirm dialog matching auth modal backdrop / surface language.
+ * Centered confirm dialog matching auth modal backdrop and surface language.
  */
 export default function ConfirmDialog({
   open,
@@ -60,6 +61,7 @@ export default function ConfirmDialog({
 
   return (
     <div className="studio-confirm" role="presentation">
+      {/* Backdrop click cancels unless an async confirm is in flight */}
       <button
         type="button"
         className="studio-confirm__backdrop"

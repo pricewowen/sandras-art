@@ -1,5 +1,6 @@
 'use client'
 
+// Header search preview listbox with result rows and browse-all footer links.
 import SearchHighlight from '@/components/search/SearchHighlight'
 import SearchResultRow from '@/components/search/SearchResultRow'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
@@ -30,6 +31,7 @@ export default function SearchPreviewDropdown({
   const viewAllShopHref = browseHrefFromQuery(trimmed, 'shop')
   const viewAllPortfolioHref = browseHrefFromQuery(trimmed, 'portfolio')
 
+  // Clears the field and notifies header chrome after a result click.
   function handleSelect() {
     onSelect?.()
     onNavigate?.()
@@ -46,6 +48,7 @@ export default function SearchPreviewDropdown({
         loading ? (
           <p className="header-search__dropdown-status">Searching…</p>
         ) : results.preview.length === 0 ? (
+          // Empty state when the catalog hook returns no preview matches.
           <p className="header-search__dropdown-status">
             No matches. Try different words or browse with filters.
           </p>
@@ -78,6 +81,7 @@ export default function SearchPreviewDropdown({
           </ul>
         )
       ) : (
+        // Idle helper copy before the visitor types a query.
         <div className="header-search__dropdown-guide">
           <p className="header-search__dropdown-lead">
             Search the shop, portfolio, and site pages.
@@ -90,6 +94,7 @@ export default function SearchPreviewDropdown({
 
       {hasActiveSearch ? (
         <div className="header-search__dropdown-footer">
+          {/* Footer links open full shop or portfolio browse with the same q term */}
           <Link
             href={viewAllShopHref}
             className="header-search__view-all"

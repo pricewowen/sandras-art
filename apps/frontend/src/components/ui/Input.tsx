@@ -1,3 +1,4 @@
+// Labeled text input with optional hint spacer and prefix or suffix adornments.
 import { InputHTMLAttributes, ReactNode, forwardRef } from 'react'
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -37,6 +38,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       [error ? errorId : null, hintId].filter(Boolean).join(' ') || undefined
     const adorned = startAdornment != null || endAdornment != null
 
+    // Adorned inputs use a wrapper control so prefix and suffix align with the field.
     const control = (
       <input
         ref={ref}
@@ -65,6 +67,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           ) : null}
         </label>
         {showHintSlot ? (
+          // reserveHint keeps paired fields aligned when only one side has copy.
           <p
             id={hintId}
             className={`form-field__hint${hint ? '' : ' form-field__hint--spacer'}`}

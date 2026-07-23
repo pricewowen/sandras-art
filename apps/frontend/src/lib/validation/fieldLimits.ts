@@ -3,7 +3,7 @@
  * Keep UI maxLength and client validation in sync with these constants.
  */
 export const FieldLimits = {
-  /** Person given / family name — FE = API = DB. */
+  /** Person given / family name. FE = API = DB. */
   name: 100,
   /** RFC 5321 practical max for email mailbox. */
   email: 254,
@@ -11,14 +11,16 @@ export const FieldLimits = {
   phone: 20,
   /** North American display mask `(403) 555-1122`. */
   phoneDisplay: 14,
+  // Commission piece type select and free-text other value.
   pieceType: 100,
   pieceTypeOther: 80,
+  // Legacy combined dimensions string on older records.
   dimensions: 100,
-  /** Shared width/height/diameter digit string — commission + artwork. */
+  /** Shared width/height/diameter digit string. Commission + artwork. */
   dimPart: 10,
   timeline: 100,
   budgetRange: 50,
-  /** Long text — FE = API = DB VARCHAR(2000). */
+  /** Long text. FE = API = DB VARCHAR(2000). */
   textLong: 2000,
   /** Commission description minimum. */
   descriptionMin: 20,
@@ -26,6 +28,7 @@ export const FieldLimits = {
   addressLine: 200,
   /** Optional fulfillment notes (buzzer, unit, window, preferred time). */
   fulfillmentNotes: 500,
+  // Artwork catalog metadata columns.
   artworkTitle: 150,
   artworkMedium: 100,
   artworkCategory: 100,
@@ -38,6 +41,7 @@ export const FieldLimits = {
   /** NIST / bcrypt plaintext password bounds. */
   passwordMin: 8,
   passwordMax: 72,
+  // Max image attachments per commission or artwork record.
   attachments: 5,
   /** Shared image upload constraints (commission + artwork). */
   imageMaxBytes: 10 * 1024 * 1024,

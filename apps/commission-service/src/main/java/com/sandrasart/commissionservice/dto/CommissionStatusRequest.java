@@ -3,14 +3,14 @@ package com.sandrasart.commissionservice.dto;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-// DTO for admin status transition: Accept -> Accepted, Reject -> Closed
+// Admin status change with customer message in one email
 public class CommissionStatusRequest {
 
-    // Expected values: "Accept" or "Reject"
+    // Accept maps to Accepted. Reject maps to Closed
     @NotBlank
     private String action;
 
-    /** Customer-facing reply sent with the Accept/Reject decision (one email). */
+    // Customer facing reply stored in admin_reply and emailed once
     @NotBlank
     @Size(max = 2000)
     private String message;

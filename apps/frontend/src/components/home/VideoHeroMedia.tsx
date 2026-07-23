@@ -14,11 +14,13 @@ import {
   unregisterHeroVideo,
 } from '@/components/home/videoHeroState'
 
+// Mounts and reuses a single shared video element for the home hero
 interface VideoHeroMediaProps {
   src: string
 }
 
 function applyVideoAttributes(video: HTMLVideoElement, src: string) {
+  // Background hero must autoplay muted inline without native controls
   video.className = 'video-hero__video'
   if (getHeroVideoRevealed()) {
     video.classList.add('video-hero__video--ready', 'video-hero__video--ready-instant')
@@ -41,6 +43,7 @@ function applyVideoAttributes(video: HTMLVideoElement, src: string) {
 }
 
 function revealVideo(video: HTMLVideoElement) {
+  // Fade in the video once the first frame is ready
   if (getHeroVideoRevealed()) return
 
   setHeroVideoRevealed(true)
@@ -91,7 +94,7 @@ function attachRevealHandler(video: HTMLVideoElement) {
 export default function VideoHeroMedia({ src }: VideoHeroMediaProps) {
   const hostRef = useRef<HTMLDivElement>(null)
 
-  // Reuse the same video node across navigations then park it on body before teardown.
+  // Reuse the same video node across navigations then park it on body before teardown
   useEffect(() => {
     const host = hostRef.current
     if (!host) return

@@ -5,6 +5,7 @@ export const metadata: Metadata = {
   title: 'Shop',
 }
 
+// Shop catalog route. BrowseGallery loads getArtworks and maps to grid cards.
 export default function ShopPage() {
   return (
     <CatalogBrowsePage

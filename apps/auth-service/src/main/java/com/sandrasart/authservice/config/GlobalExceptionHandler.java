@@ -10,13 +10,14 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.stream.Collectors;
 
-// Catches validation and business-rule failures across all controllers and formats them using ApiResponse
+// Maps validation and service errors to ApiResponse JSON for all controllers
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    // Triggered when @Valid fails on a request body (e.g. blank email, missing password)
+    // @Valid failures on LoginRequest, RegisterRequest, and other DTOs
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiResponse<Void>> handleValidationErrors(MethodArgumentNotValidException ex) {
+        // Join field errors into one message string for the client
         String message = ex.getBindingResult().getFieldErrors().stream()
                 .map(error -> error.getField() + ": " + error.getDefaultMessage())
                 .collect(Collectors.joining("; "));
@@ -25,8 +26,7 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error(message.isEmpty() ? "Validation failed" : message));
     }
 
-    // Catches ResponseStatusException thrown directly in service layer (404, 409, etc.)
-    // and reformats it into the standard ApiResponse shape instead of Spring's default body
+    // AdminService and CustomerService throw these for 404 and 409 cases
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<ApiResponse<Void>> handleResponseStatus(ResponseStatusException ex) {
         String reason = ex.getReason();
@@ -34,7 +34,7 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error(reason != null ? reason : "Request failed"));
     }
 
-    // Catch-all fallback so nothing leaks Spring's default error shape
+    // Last resort handler hides stack traces from API clients
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleGeneric(Exception ex) {
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)

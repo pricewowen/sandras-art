@@ -1,5 +1,6 @@
 'use client'
 
+// One artwork row in the admin shop or portfolio catalog list.
 import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
 import AdminRowOpenArrow from '@/components/admin/AdminRowOpenArrow'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
@@ -17,6 +18,7 @@ type AdminArtworkRowProps = {
 export default function AdminArtworkRow({ artwork, listing }: AdminArtworkRowProps) {
   const isShop = listing === 'shop'
   const isSold = isShop && artwork.status === 'Sold'
+  // Edit route carries listing query so form knows shop vs portfolio context.
   const editHref = `/admin/artworks/${artwork.id}/edit?listing=${listing}`
   const actionLabel = isShop ? 'Edit listing' : 'Edit work'
 
@@ -26,6 +28,7 @@ export default function AdminArtworkRow({ artwork, listing }: AdminArtworkRowPro
     .join(' · ')
 
   return (
+    // Whole row is a link into multipart edit form for this artwork id.
     <Link
       href={editHref}
       className={`admin-desk-row${isSold ? ' admin-desk-row--sold' : ''}`}
@@ -59,6 +62,7 @@ export default function AdminArtworkRow({ artwork, listing }: AdminArtworkRowPro
 
       <div className="admin-desk-row__actions">
         {isShop ? (
+          // Sold shop listings get muted row styling and complete pip.
           <AdminStatusBadge
             label={isSold ? 'Sold' : 'Listed'}
             pip={isSold ? 'complete' : 'incomplete'}

@@ -2,6 +2,7 @@ import { getArtworks } from '@/lib/api'
 import { mapArtworksToUi } from '@/lib/mappers/artwork'
 import type { Artwork } from '@/types/artwork'
 
+// Module-level catalog cache shared by browse grids and header search.
 const API_PAGE_SIZE = 20
 
 export type ListingCatalogLoad = {
@@ -26,6 +27,7 @@ async function fetchAllByListing(listing: 'portfolio' | 'shop'): Promise<Listing
       return { items: all, unavailable: true }
     }
     const incoming = mapArtworksToUi(res.data.items)
+    // Skip duplicate ids if the API repeats rows across pages.
     const existingIds = new Set(all.map((item) => item.id))
     all.push(...incoming.filter((item) => !existingIds.has(item.id)))
     hasMore = res.data.page + 1 < res.data.totalPages
@@ -39,6 +41,7 @@ async function fetchAllByListing(listing: 'portfolio' | 'shop'): Promise<Listing
 const listingCatalogPromises: Partial<
   Record<'portfolio' | 'shop', Promise<ListingCatalogLoad>>
 > = {}
+// Merged portfolio plus shop list for site search only.
 let catalogPromise: Promise<Artwork[]> | null = null
 
 function clearCatalogCaches() {
@@ -58,7 +61,7 @@ export function invalidateArtworkCatalogs() {
 /**
  * Loads a listing catalog with in-flight dedupe.
  * Failed loads are not cached so Try again can recover after the API comes back.
- * Never rejects — connection failures return `{ items: [], unavailable: true }`.
+ * Never rejects and connection failures return `{ items: [], unavailable: true }`.
  */
 export function loadListingCatalog(
   listing: 'portfolio' | 'shop',
@@ -66,13 +69,14 @@ export function loadListingCatalog(
 ): Promise<ListingCatalogLoad> {
   if (options?.force) {
     delete listingCatalogPromises[listing]
+    // Clearing one listing also drops the merged search cache.
     catalogPromise = null
   }
 
   if (!listingCatalogPromises[listing]) {
     listingCatalogPromises[listing] = fetchAllByListing(listing).then(
       (result) => {
-        // Never permanently cache a hard miss — services may still be starting.
+        // Never permanently cache a hard miss because services may still be starting.
         if (result.unavailable) {
           delete listingCatalogPromises[listing]
         }
@@ -99,6 +103,7 @@ async function buildSearchCatalog(): Promise<Artwork[]> {
   }
 
   const byId = new Map<string, Artwork>()
+  // Later duplicate ids from shop overwrite portfolio rows with the same id.
   for (const artwork of [...portfolio.items, ...shop.items]) {
     byId.set(artwork.id, artwork)
   }
@@ -112,14 +117,14 @@ async function buildSearchCatalog(): Promise<Artwork[]> {
  */
 export function loadSearchCatalog(options?: { force?: boolean }): Promise<Artwork[]> {
   if (options?.force) {
-    // Force must clear listing caches too — otherwise rebuild reuses stale shop/portfolio promises.
+    // Force must clear listing caches too or rebuild reuses stale shop or portfolio promises.
     clearCatalogCaches()
   }
 
   if (!catalogPromise) {
     catalogPromise = buildSearchCatalog()
       .then((items) => {
-        // Empty means services were likely down or still booting — do not pin that forever.
+        // Empty means services were likely down or still booting so do not pin that forever.
         if (items.length === 0) {
           catalogPromise = null
         }

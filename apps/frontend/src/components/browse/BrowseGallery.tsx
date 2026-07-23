@@ -1,5 +1,6 @@
 'use client'
 
+// Main shop and portfolio grid. Data comes from useCatalogBrowse which calls getArtworks and mapArtworksToUi.
 import ArtworkCard from '@/components/artwork/ArtworkCard'
 import BrowseFiltersSidebar from '@/components/browse/BrowseFiltersSidebar'
 import BrowseGalleryFallback from '@/components/browse/BrowseGalleryFallback'
@@ -21,6 +22,7 @@ type BrowseGalleryProps = {
 }
 
 export default function BrowseGallery({ mode }: BrowseGalleryProps) {
+  // Hook loads API catalog, maps to UI Artwork[], filters, paginates, and handles errors
   const {
     filters,
     catalog,
@@ -43,14 +45,17 @@ export default function BrowseGallery({ mode }: BrowseGalleryProps) {
     searchKey,
   } = useCatalogBrowse({
     mode,
+    // Soft fail message when getArtworks throws or returns null
     errorMessage: 'These pieces did not load. Try again in a moment.',
   })
 
+  // Mobile filter sheet preview count before filters are committed to the URL
   const previewCount = useCallback(
     (draft: typeof filters) => filterArtworks(catalog, draft, mode).length,
     [catalog, mode],
   )
 
+  // Remember scroll position when navigating to a detail page
   const onCardNavigate = useCallback(() => {
     rememberCatalogScroll(pathname, searchKey)
   }, [pathname, searchKey])
@@ -66,7 +71,9 @@ export default function BrowseGallery({ mode }: BrowseGalleryProps) {
       loading={loading}
       error={error}
       resultsTopRef={resultsTopRef}
+      // Skeleton while getArtworks is in flight
       loadingUI={<BrowseGalleryFallback />}
+      // Soft fail when the catalog fetch fails
       errorUI={
         <div className="browse-empty" role="alert">
           <p className="browse-empty__lede">{error}</p>
@@ -81,6 +88,7 @@ export default function BrowseGallery({ mode }: BrowseGalleryProps) {
         </div>
       }
       sidebar={
+        // Filter sidebar receives the full mapped catalog for facet counts
         <BrowseFiltersSidebar
           mode={mode}
           filters={filters}
@@ -112,6 +120,7 @@ export default function BrowseGallery({ mode }: BrowseGalleryProps) {
       </div>
 
       {filtered.length === 0 ? (
+        // Empty state after a successful fetch with no matching mapped artworks
         <div className="browse-empty">
           <p className="browse-empty__title">No matching pieces</p>
           <p className="browse-empty__lede">
@@ -134,6 +143,7 @@ export default function BrowseGallery({ mode }: BrowseGalleryProps) {
       ) : (
         <div className="browse-grid-wrap">
           <ul className="product-grid">
+            {/* Each card receives one mapped Artwork from visibleArtworks */}
             {visibleArtworks.map((artwork) => (
               <li key={artwork.id}>
                 <ArtworkCard artwork={artwork} onNavigate={onCardNavigate} />

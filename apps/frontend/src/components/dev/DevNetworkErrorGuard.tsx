@@ -1,5 +1,6 @@
 'use client'
 
+// Dev-only guard that suppresses expected offline network errors from the Next overlay.
 import { isNetworkFailureMessage } from '@/lib/http/softFetch'
 import { useEffect } from 'react'
 
@@ -21,7 +22,7 @@ export default function DevNetworkErrorGuard() {
       event.stopImmediatePropagation()
     }
 
-    // Capture phase so we run before Next's overlay listeners.
+    // Capture phase runs before Next overlay listeners on the same events.
     window.addEventListener('unhandledrejection', onUnhandledRejection, true)
     window.addEventListener('error', onError, true)
 

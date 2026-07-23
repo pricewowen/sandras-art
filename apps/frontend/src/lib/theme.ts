@@ -1,12 +1,15 @@
+// localStorage key for persisting light or dark theme preference.
 export const THEME_STORAGE_KEY = 'theme'
 
 export type ThemePreference = 'light' | 'dark'
 
+// Read the OS color scheme when no saved preference exists.
 export function getSystemTheme(): ThemePreference {
   if (typeof window === 'undefined') return 'light'
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
+// Return saved theme from localStorage or null when unset or blocked.
 export function getStoredTheme(): ThemePreference | null {
   if (typeof window === 'undefined') return null
 

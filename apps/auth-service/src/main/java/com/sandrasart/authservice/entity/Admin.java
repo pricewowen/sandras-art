@@ -3,7 +3,7 @@ package com.sandrasart.authservice.entity;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
-// JPA entity representing an admin or super admin user in auth_db
+// JPA entity for admin and super admin staff in auth_db
 @Entity
 @Table(name = "admin")
 public class Admin {
@@ -12,38 +12,40 @@ public class Admin {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Given name (same profile model as customer)
+    // Given name, same profile model as customer
     @Column(name = "first_name", nullable = false, length = 100)
     private String firstName;
 
-    // Family name (same profile model as customer)
+    // Family name, same profile model as customer
     @Column(name = "last_name", nullable = false, length = 100)
     private String lastName;
 
-    // Unique email address used for login
+    // Unique login email, normalized lowercase in service layer
     @Column(name = "admin_email", nullable = false, unique = true, length = 254)
     private String email;
 
-    // BCrypt hashed password
+    // BCrypt hash, never returned in JSON responses
     @Column(name = "admin_password_hash", nullable = false, length = 255)
     @com.fasterxml.jackson.annotation.JsonIgnore
     private String passwordHash;
 
-    // Contact phone number
+    // Required contact phone for staff profile
     @Column(name = "admin_phone", nullable = false, length = 20)
     private String phone;
 
-    // Role: ADMIN or SUPER_ADMIN
+    // ADMIN or SUPER_ADMIN, used in JWT role claim
     @Column(nullable = false, length = 20)
     private String role = "ADMIN";
 
-    // Whether the account is active; false means disabled
+    // false means soft-deleted or disabled, login blocked
     @Column(nullable = false)
     private boolean enabled = true;
 
+    // Set on insert, not updated on row changes
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
+    // Bumped on profile, password, or disable updates
     @Column(name = "updated_at")
     private LocalDateTime updatedAt = LocalDateTime.now();
 

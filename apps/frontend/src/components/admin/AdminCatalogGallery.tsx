@@ -1,5 +1,6 @@
 'use client'
 
+// Client catalog grid. Loads artworks through the gateway with admin JWT context.
 import AdminArtworkRow from '@/components/admin/AdminArtworkRow'
 import BrowseFiltersSidebar from '@/components/browse/BrowseFiltersSidebar'
 import CatalogBrowseShell from '@/components/browse/CatalogBrowseShell'
@@ -26,7 +27,7 @@ export default function AdminCatalogGallery({
   const nounPlural = isShop ? 'listings' : 'works'
   const nounSingular = isShop ? 'listing' : 'work'
 
-  // Shared browse hook loads URL filters and paged artworks for this listing.
+  // Shared browse hook hits artwork API and syncs URL filters plus pagination.
   const {
     filters,
     catalog,
@@ -49,9 +50,10 @@ export default function AdminCatalogGallery({
     mode: listing,
     errorMessage: `Your ${nounPlural} did not load. Try again.`,
     applyListedSort: true,
-    // Catalog refreshes via artwork-catalog-changed after create/update/delete.
+    // List refetches after multipart create, update, or delete via custom event.
   })
 
+  // Sidebar shows how many rows would match draft filters before commit.
   const previewCount = useCallback(
     (draft: typeof filters) => filterArtworks(catalog, draft, listing).length,
     [catalog, listing],
@@ -61,6 +63,7 @@ export default function AdminCatalogGallery({
   const catalogEmpty = !loading && catalog.length === 0
   const filtersEmpty = !loading && catalog.length > 0 && filtered.length === 0
 
+  // Three empty states. No catalog, no filter match, or normal row list.
   return (
     <CatalogBrowseShell
       className="browse-layout admin-catalog"
@@ -68,6 +71,7 @@ export default function AdminCatalogGallery({
       error={error}
       resultsTopRef={resultsTopRef}
       loadingUI={
+        // Skeleton mirrors desk row layout while artwork catalog loads.
         <div className="browse-layout admin-catalog">
           <div className="browse-sidebar" aria-hidden>
             <div className="skeleton h-64 w-full rounded-md" />
@@ -90,6 +94,7 @@ export default function AdminCatalogGallery({
         </div>
       }
       errorUI={
+        // Gateway or network failure with retry that re-runs useCatalogBrowse.
         <div className="admin-error-block" role="alert">
           <p className="admin-notice">{error}</p>
           <button type="button" className="browse-empty__action" onClick={retry}>
@@ -130,6 +135,7 @@ export default function AdminCatalogGallery({
       </div>
 
       {catalogEmpty ? (
+        // No rows yet for this listing type. CTA goes to multipart create form.
         <div className="admin-dash-empty admin-catalog__empty">
           <p className="admin-dash-empty__text">No {nounPlural} yet.</p>
           <p className="admin-catalog__empty-hint">
@@ -140,6 +146,7 @@ export default function AdminCatalogGallery({
           </Button>
         </div>
       ) : filtersEmpty ? (
+        // Catalog has items but active URL filters exclude every row.
         <div className="admin-dash-empty admin-catalog__empty">
           <p className="admin-dash-empty__text">No {nounPlural} match these filters.</p>
           <button type="button" className="browse-empty__action" onClick={clearFilters}>

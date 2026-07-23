@@ -13,24 +13,21 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
-// Security configuration for commission-service — public submit, ADMIN-only review routes
+// JWT rules for public create and token upload vs admin review routes
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
 
-    // Configures the JWT validator for verifying incoming tokens
     @Bean
     public JwtValidator jwtValidator(@Value("${app.jwt.secret}") String secret) {
         return new JwtValidator(secret);
     }
 
-    // Configures the JWT auth filter using the validator
     @Bean
     public JwtAuthFilter jwtAuthFilter(JwtValidator jwtValidator) {
         return new JwtAuthFilter(jwtValidator);
     }
 
-    // Configures security filter chain — public commission submit, ADMIN-only review routes
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http, JwtAuthFilter jwtAuthFilter) throws Exception {
         http
@@ -50,11 +47,13 @@ public class SecurityConfig {
                         })
                 )
                 .authorizeHttpRequests(auth -> auth
+                        // Step 1 public commission form submit
                         .requestMatchers(HttpMethod.POST, "/commissions").permitAll()
                         .requestMatchers(HttpMethod.GET, "/commissions/my").hasAnyRole("CUSTOMER", "ADMIN", "SUPER_ADMIN")
-                        // Public with X-Upload-Token from create response; service also enforces New + 15-minute window
+                        // Step 2 public image upload. Service enforces X-Upload-Token plus New plus 15 min
                         .requestMatchers(HttpMethod.POST, "/commissions/*/images").permitAll()
                         .requestMatchers("/health", "/swagger-ui.html", "/swagger-ui/**", "/api-docs/**").permitAll()
+                        // Admin JWT for list, detail, reply, and status hops
                         .requestMatchers(HttpMethod.GET, "/commissions").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers(HttpMethod.GET, "/commissions/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers(HttpMethod.POST, "/commissions/*/reply").hasAnyRole("ADMIN", "SUPER_ADMIN")

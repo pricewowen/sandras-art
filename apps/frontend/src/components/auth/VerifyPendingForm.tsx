@@ -1,5 +1,6 @@
 'use client'
 
+// Verify-pending UI: resendSignupVerification() in api.ts (no JWT until email link is opened).
 import { Button } from '@/components/ui/Button'
 import { resendSignupVerification } from '@/lib/api'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
@@ -14,6 +15,7 @@ type VerifyPendingFormProps = {
 }
 
 /** Shown after sign-in fails because the account is not email-verified yet. */
+// Email comes from sign-in error handler or /verify-pending?email= query param.
 export default function VerifyPendingForm({
   email,
   embedded = false,
@@ -25,6 +27,7 @@ export default function VerifyPendingForm({
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
+  // Ask api.ts to resend the signup verification email for this address.
   async function handleResend() {
     if (!trimmedEmail) {
       setError('Email is missing. Go back and sign in again.')
@@ -34,6 +37,7 @@ export default function VerifyPendingForm({
     setError(null)
     setMessage(null)
     try {
+      // api.ts POST /auth/resend-verification, still no JWT until /verify-email completes.
       const result = await resendSignupVerification(trimmedEmail)
       setMessage(result)
     } catch (err) {

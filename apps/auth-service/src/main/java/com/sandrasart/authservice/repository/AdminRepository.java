@@ -5,12 +5,12 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;
 
-// JPA repository for Admin entities in auth_db
+// Spring Data JPA access to admin table
 public interface AdminRepository extends JpaRepository<Admin, Long> {
 
-    // Finds an admin by email address for login lookup
+    // Login and JWT me lookup by normalized email
     Optional<Admin> findByEmail(String email);
 
-    // Checks if an email is already registered
+    // Register and email change uniqueness check against staff
     boolean existsByEmail(String email);
 }

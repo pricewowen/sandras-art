@@ -11,16 +11,17 @@ import java.io.InputStream;
 import java.util.Locale;
 import java.util.Set;
 
-/**
- * Reference photos: PNG/JPEG, ≤10 MB, same pixel bounds as artwork catalog images.
- * Max: 1920×1080 (either orientation). Min: 800×600 (either orientation).
- */
+// Reference photo rules for token upload route. PNG or JPEG only. No watermark
 public final class ReferenceImageConstraints {
 
+    // Max files per commission including prior uploads in same window
     public static final int MAX_FILES = 5;
+    // Per file byte cap before pixel read
     public static final long MAX_BYTES = 10L * 1024L * 1024L;
+    // Max pixel box. Portrait or landscape both allowed
     public static final int MAX_WIDTH = 1920;
     public static final int MAX_HEIGHT = 1080;
+    // Min pixel box
     public static final int MIN_WIDTH = 800;
     public static final int MIN_HEIGHT = 600;
 
@@ -32,6 +33,7 @@ public final class ReferenceImageConstraints {
 
     private ReferenceImageConstraints() {}
 
+    // Full validate on multipart file including pixel read
     public static void validate(MultipartFile file) {
         validateUploadBasics(file);
 
@@ -51,6 +53,7 @@ public final class ReferenceImageConstraints {
         validateDimensions(image.getWidth(), image.getHeight());
     }
 
+    // Size and type only before stream is consumed for upload
     public static void validateUploadBasics(MultipartFile file) {
         if (file == null || file.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Image file is required.");
@@ -69,6 +72,7 @@ public final class ReferenceImageConstraints {
         }
     }
 
+    // Pixel bounds match artwork catalog upload rules
     public static void validateDimensions(int width, int height) {
         if (width < 1 || height < 1) {
             throw new ResponseStatusException(

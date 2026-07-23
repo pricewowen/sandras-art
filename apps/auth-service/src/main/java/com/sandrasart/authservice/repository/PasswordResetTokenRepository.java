@@ -5,9 +5,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;
 
-// JPA repository for PasswordResetToken entities
+// Spring Data JPA access to password_reset_tokens table
 public interface PasswordResetTokenRepository extends JpaRepository<PasswordResetToken, Long> {
 
-    // Finds a reset token by its value for validation
+    // POST /auth/reset-password looks up token from email link
     Optional<PasswordResetToken> findByToken(String token);
 }

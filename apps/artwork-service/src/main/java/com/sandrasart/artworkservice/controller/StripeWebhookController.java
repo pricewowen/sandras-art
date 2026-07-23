@@ -23,7 +23,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
-// Stripe webhook controller — handles payment events from Stripe
+// Stripe webhook entry. Paid checkout marks artwork sold then calls order-service.
 @RestController
 @RequestMapping("/payments")
 public class StripeWebhookController {
@@ -31,6 +31,7 @@ public class StripeWebhookController {
     private static final Logger log = LoggerFactory.getLogger(StripeWebhookController.class);
 
     private final ArtworkRepository artworkRepository;
+    // HTTP client hop to order-service after local DB update
     private final OrderCreateClient orderCreateClient;
     private final String webhookSecret;
 
@@ -43,6 +44,7 @@ public class StripeWebhookController {
         this.webhookSecret = webhookSecret;
     }
 
+    // Public route secured by Stripe signature, not JWT
     @PostMapping("/webhook")
     public ResponseEntity<String> handleWebhook(
             @RequestBody String payload,
@@ -55,6 +57,7 @@ public class StripeWebhookController {
 
         Event event;
         try {
+            // Verify payload came from Stripe before any side effects
             event = Webhook.constructEvent(payload, sigHeader, webhookSecret);
         } catch (SignatureVerificationException e) {
             log.error("[STRIPE WEBHOOK] Invalid signature: {}", e.getMessage());
@@ -66,6 +69,7 @@ public class StripeWebhookController {
 
         log.info("[STRIPE WEBHOOK] Received event: {}", event.getType());
 
+        // Main post-payment hop triggered when buyer completes Stripe Checkout
         if ("checkout.session.completed".equals(event.getType())) {
             try {
                 ObjectMapper mapper = new ObjectMapper();
@@ -73,10 +77,12 @@ public class StripeWebhookController {
                 JsonNode data = root.path("data").path("object");
                 JsonNode metadata = data.path("metadata");
 
+                // Resolve artwork id from metadata set during checkout initiation
                 String artworkIdStr = text(metadata, "artworkId");
                 if (artworkIdStr == null) {
                     artworkIdStr = text(metadata, "referenceId");
                 }
+                // Fallback parse from success_url query if metadata is missing
                 if (artworkIdStr == null) {
                     JsonNode successUrlNode = data.path("success_url");
                     if (!successUrlNode.isMissingNode()) {
@@ -101,6 +107,7 @@ public class StripeWebhookController {
                 }
 
                 Artwork artwork = artworkOpt.get();
+                // Mark sold in artwork DB so catalog hides the listing from other buyers
                 if (!"sold".equalsIgnoreCase(artwork.getShopStatus())) {
                     artwork.setShopStatus("sold");
                     artwork.setDateUpdated(LocalDateTime.now());
@@ -110,6 +117,7 @@ public class StripeWebhookController {
                     log.info("[STRIPE WEBHOOK] Artwork #{} already sold (idempotent)", artworkId);
                 }
 
+                // Pull buyer and fulfillment fields echoed from checkout metadata
                 String email = text(metadata, "customerEmail");
                 if (email == null) {
                     email = text(data, "customer_email");
@@ -130,6 +138,7 @@ public class StripeWebhookController {
                     totalAmount = artwork.getPrice();
                 }
 
+                // Final hop: create shop order row in order-service via internal API
                 orderCreateClient.createShopOrder(
                         artworkId,
                         artworkTitle,
@@ -154,6 +163,7 @@ public class StripeWebhookController {
         return ResponseEntity.ok("Received");
     }
 
+    // Parses totalAmount metadata from checkout session. Falls back to artwork price
     private static BigDecimal parseAmount(String value) {
         if (!StringUtils.hasText(value)) {
             return null;
@@ -165,6 +175,7 @@ public class StripeWebhookController {
         }
     }
 
+    // Reads trimmed non blank string from JSON node field
     private static String text(JsonNode node, String field) {
         if (node == null || node.isMissingNode() || !node.has(field) || node.get(field).isNull()) {
             return null;
@@ -173,6 +184,7 @@ public class StripeWebhookController {
         return StringUtils.hasText(value) ? value.trim() : null;
     }
 
+    // Reads nested JSON field through parent node
     private static String text(JsonNode node, String parent, String field) {
         if (node == null || node.isMissingNode()) {
             return null;
@@ -180,6 +192,7 @@ public class StripeWebhookController {
         return text(node.path(parent), field);
     }
 
+    // Fallback artwork id parse from success_url query when metadata is missing
     private static String queryParam(String url, String name) {
         if (url == null || url.isBlank()) {
             return null;

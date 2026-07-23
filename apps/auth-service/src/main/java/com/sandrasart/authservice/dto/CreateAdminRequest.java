@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-// DTO for super admin creating a new admin account
+// Request body for POST /admin/users, SUPER_ADMIN only
 public class CreateAdminRequest {
 
     @NotBlank
@@ -18,11 +18,13 @@ public class CreateAdminRequest {
     @Pattern(regexp = RegisterRequest.NAME_PATTERN, message = "Last name can only include letters, spaces, hyphens, and apostrophes")
     private String lastName;
 
+    // Must not exist on admin or customer row
     @Email
     @NotBlank
     @Size(max = 254)
     private String email;
 
+    // Stored as BCrypt hash in AdminService
     @NotBlank
     @Size(min = 8, max = 72, message = RegisterRequest.PASSWORD_MESSAGE)
     @Pattern(regexp = RegisterRequest.PASSWORD_PATTERN, message = RegisterRequest.PASSWORD_MESSAGE)
@@ -32,7 +34,7 @@ public class CreateAdminRequest {
     @Size(max = 20)
     private String phone;
 
-    // Role defaults to ADMIN; SUPER_ADMIN can also be set
+    // Defaults to ADMIN when omitted
     private String role = "ADMIN";
 
     public String getFirstName() { return firstName; }

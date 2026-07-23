@@ -8,10 +8,14 @@ import java.util.Optional;
 
 // JPA repository for shop orders
 public interface ShopOrderRepository extends JpaRepository<ShopOrder, Long> {
+
+    // Admin GET /orders inbox query
     List<ShopOrder> findAllByOrderByDateCreatedDesc();
 
+    // Customer GET /orders/my query, case-insensitive email match
     List<ShopOrder> findByEmailIgnoreCaseOrderByDateCreatedDesc(String email);
 
+    // Webhook idempotency, newest open order for artwork excluding Cancelled
     Optional<ShopOrder> findFirstByArtworkIdAndStatusNotIgnoreCaseOrderByDateCreatedDesc(
             Long artworkId, String status);
 }

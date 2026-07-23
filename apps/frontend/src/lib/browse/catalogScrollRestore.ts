@@ -1,6 +1,8 @@
 const STORAGE_KEY = 'sandra-catalog-scroll'
 
+// Session storage scroll restore when returning from artwork detail via browser Back.
 type SavedScroll = {
+  // pathname plus search string identifies one filtered catalog view.
   href: string
   y: number
 }
@@ -19,7 +21,7 @@ export function rememberCatalogScroll(pathname: string, searchKey: string) {
   try {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(payload))
   } catch {
-    // Private mode / quota — ignore.
+    // Private mode or quota errors are ignored.
   }
 }
 
@@ -46,6 +48,7 @@ export function restoreCatalogScroll(pathname: string, searchKey: string): boole
     }
     sessionStorage.removeItem(STORAGE_KEY)
     const y = Math.max(0, saved.y)
+    // Double rAF waits for the grid to paint before scrolling.
     window.requestAnimationFrame(() => {
       window.requestAnimationFrame(() => {
         window.scrollTo({ top: y, left: 0, behavior: 'auto' })

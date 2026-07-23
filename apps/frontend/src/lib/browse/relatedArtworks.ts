@@ -1,6 +1,7 @@
 import { loadListingCatalog } from '@/lib/search/catalog'
 import type { Artwork } from '@/types/artwork'
 
+// Similar pieces on detail pages ranked from the live shop catalog cache.
 /** Treat category + medium materials as matching tags. */
 function artworkTags(artwork: Artwork): Set<string> {
   const tags = new Set<string>()
@@ -20,6 +21,7 @@ function artworkTags(artwork: Artwork): Set<string> {
 function sharedTagCount(seed: Artwork, candidate: Artwork): number {
   const seedTags = artworkTags(seed)
   let shared = 0
+  // Count overlapping category and medium tokens between two UI artworks.
   artworkTags(candidate).forEach((tag) => {
     if (seedTags.has(tag)) shared += 1
   })
@@ -34,6 +36,7 @@ function dimensionArea(artwork: Artwork): number | null {
       ?.map(Number)
       .filter((n) => Number.isFinite(n) && n > 0) ?? []
 
+  // Prefer structured shape fields then fall back to parsed dimensions text.
   if (artwork.shape === 'circle' || artwork.diameter) {
     const d = Number(artwork.diameter)
     if (Number.isFinite(d) && d > 0) return Math.PI * (d / 2) ** 2
@@ -56,6 +59,7 @@ function similarityScore(seed: Artwork, candidate: Artwork): number {
 
   if (seed.price > 0 && candidate.price > 0) {
     const ratio = Math.min(seed.price, candidate.price) / Math.max(seed.price, candidate.price)
+    // Nudge score when prices are in a similar band.
     score += ratio * 10
   }
 
@@ -75,8 +79,7 @@ function similarityScore(seed: Artwork, candidate: Artwork): number {
  */
 export async function getSimilarArtworks(seed: Artwork, size = 10): Promise<Artwork[]> {
   try {
-    // Always force-refresh: this runs from RSC (Node module cache) and must not reuse
-    // a shop catalog that was filled before an admin edit in another request.
+    // Force refresh because RSC may hold a stale shop catalog from a prior request.
     const { items: catalog } = await loadListingCatalog('shop', { force: true })
     return catalog
       .filter((artwork) => artwork.id !== seed.id && artwork.status === 'Available')

@@ -16,21 +16,21 @@ import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 
-// REST controller for public artwork listing, admin CRUD, and Stripe checkout
+// REST entry point for artwork reads, admin writes, and shop checkout
 @RestController
 @RequestMapping("/artworks")
 public class ArtworkController {
 
     private final ArtworkService artworkService;
+    // Swapped at runtime by PaymentConfig (Stripe or logging stub)
     private final PaymentPort paymentPort;
 
-    // Injects the artwork service and payment port
     public ArtworkController(ArtworkService artworkService, PaymentPort paymentPort) {
         this.artworkService = artworkService;
         this.paymentPort = paymentPort;
     }
 
-    // Returns a paginated list of artworks, optionally filtered by category, listing type, and shop status
+    // Public catalog read. No blob or payment hops.
     @GetMapping
     public ApiResponse<PagedResponse<Artwork>> getAll(
             @RequestParam(required = false) String category,
@@ -41,7 +41,7 @@ public class ArtworkController {
         return ApiResponse.ok(artworkService.getAll(category, listing, shopStatus, page, size));
     }
 
-    // Returns a single artwork by ID including nested images, or 404 if not found
+    // Public detail read. Loads artwork row plus image URL rows from DB.
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<Artwork>> getById(@PathVariable Long id) {
         return artworkService.getById(id)
@@ -50,12 +50,13 @@ public class ArtworkController {
                         .body(ApiResponse.error("Artwork not found")));
     }
 
-    // Public endpoint — initiates Stripe checkout session for an available shop artwork
+    // Public checkout hop. Validates artwork then hands off to Stripe via PaymentPort.
     @PostMapping("/{id}/checkout")
     public ResponseEntity<ApiResponse<CheckoutResult>> checkout(
             @PathVariable Long id,
             @Valid @RequestBody CheckoutRequest req) {
 
+        // Drop-off fulfillment needs a ship-to address in the checkout payload
         String method = req.getFulfillmentMethod() == null
                 ? ""
                 : req.getFulfillmentMethod().trim().toLowerCase();
@@ -65,9 +66,10 @@ public class ArtworkController {
                     .body(ApiResponse.error("Address line 1 is required for drop-off"));
         }
 
-        // Verify artwork exists and is available for purchase
+        // Load artwork from DB before any payment call
         return artworkService.getById(id)
                 .map(artwork -> {
+                    // Only shop listings with available status can enter Stripe checkout
                     if (!"shop".equalsIgnoreCase(artwork.getListingType())) {
                         return ResponseEntity.status(HttpStatus.CONFLICT)
                                 .body(ApiResponse.<CheckoutResult>error("Only shop listings can be purchased"));
@@ -82,6 +84,7 @@ public class ArtworkController {
                                 .body(ApiResponse.<CheckoutResult>error("Artwork must have a price greater than zero"));
                     }
 
+                    // Build payment DTO. referenceId is artwork id for webhook lookup later.
                     PaymentRequest paymentRequest = new PaymentRequest(
                             String.valueOf(artwork.getId()),
                             "SHOP",
@@ -89,6 +92,7 @@ public class ArtworkController {
                             artwork.getTitle(),
                             req.getCustomerEmail()
                     );
+                    // Customer and fulfillment fields ride in Stripe session metadata
                     paymentRequest.setFirstName(req.getFirstName());
                     paymentRequest.setLastName(req.getLastName());
                     paymentRequest.setPhone(req.getPhone());
@@ -97,6 +101,7 @@ public class ArtworkController {
                     paymentRequest.setAddressLine2(req.getAddressLine2());
                     paymentRequest.setFulfillmentNotes(req.getFulfillmentNotes());
 
+                    // Checkout hop. StripePaymentAdapter creates session and returns hosted URL
                     CheckoutResult result = paymentPort.initiateCheckout(paymentRequest);
 
                     if (!result.isSuccess()) {
@@ -104,20 +109,22 @@ public class ArtworkController {
                                 .body(ApiResponse.<CheckoutResult>error(result.getMessage()));
                     }
 
+                    // Client redirects buyer to result.checkoutUrl. Sold status comes from webhook.
                     return ResponseEntity.ok(ApiResponse.ok(result, "Checkout session created"));
                 })
                 .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND)
                         .body(ApiResponse.error("Artwork not found")));
     }
 
-    // Admin-only: creates a new artwork with multipart image upload to Blob storage
+    // Admin only. Multipart upload enters ArtworkService create pipeline.
     @PostMapping(consumes = "multipart/form-data")
     public ResponseEntity<ApiResponse<Artwork>> create(@Valid @ModelAttribute ArtworkCreateRequest request) {
+        // Inside the service, validate the file, apply watermark, upload to Azure blob, then save the image URL to DB.
         Artwork created = artworkService.create(request);
         return ResponseEntity.ok(ApiResponse.ok(created));
     }
 
-    // Admin-only: updates artwork metadata and optionally replaces images in Blob storage
+    // Admin only. Metadata update plus optional gallery replace through same upload pipeline.
     @PutMapping(value = "/{id}", consumes = "multipart/form-data")
     public ResponseEntity<ApiResponse<Artwork>> update(
             @PathVariable Long id,
@@ -127,7 +134,7 @@ public class ArtworkController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    // Admin-only: deletes an artwork and its associated Blob images
+    // Admin only. Soft delete in DB then blob cleanup after commit.
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Long id) {
         if (!artworkService.delete(id)) return ResponseEntity.notFound().build();

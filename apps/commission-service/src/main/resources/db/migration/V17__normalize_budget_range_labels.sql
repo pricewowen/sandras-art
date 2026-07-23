@@ -1,6 +1,7 @@
--- V17: Normalize seeded budget_range labels to match the commission form slider
--- (en-CA currency style: $1,500 - $2,200).
+-- V17: Normalize seeded budget_range labels to match the commission form slider.
+-- en-CA currency style: $1,500 - $2,200.
 
+-- Parse low and high dollar amounts and reformat with thousands separators
 UPDATE commission_requests
 SET budget_range =
     '$' || to_char(

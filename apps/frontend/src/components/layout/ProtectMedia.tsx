@@ -1,7 +1,9 @@
 'use client'
 
+// Site-wide guard that blocks drag and right-click save on images and videos.
 import { useEffect } from 'react'
 
+// Only direct img and video nodes are protected. Parent links still navigate.
 function isProtectedMedia(target: EventTarget | null): boolean {
   return target instanceof HTMLImageElement || target instanceof HTMLVideoElement
 }

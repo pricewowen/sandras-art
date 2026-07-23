@@ -1,5 +1,6 @@
 'use client'
 
+// Pickup or drop-off fields shared by commission and shop purchase forms.
 import { type ChangeEvent } from 'react'
 
 import FormStepReveal from '@/components/ui/FormStepReveal'
@@ -19,7 +20,7 @@ type FulfillmentFieldsProps = {
   values: FulfillmentFormData
   errors: FulfillmentFormErrors
   onChange: (key: keyof FulfillmentFormData, value: string) => void
-  /** When true, drop-off uses the account address and hides address inputs. */
+  // When true, drop-off uses the account address and hides address inputs.
   hideAddressFields?: boolean
 }
 
@@ -35,7 +36,9 @@ export default function FulfillmentFields({
       onChange(key, event.target.value)
 
   const dropoffOpen = values.fulfillmentMethod === 'dropoff'
+  // Address inputs only show for drop-off when the profile has no saved address.
   const showAddressInputs = dropoffOpen && !hideAddressFields
+  // Hint copy switches between pickup and drop-off guidance.
   const notesHint =
     values.fulfillmentMethod === 'pickup'
       ? 'Optional. Preferred pickup time or other notes.'
@@ -90,6 +93,7 @@ export default function FulfillmentFields({
         </FormStepReveal>
       </div>
 
+      {/* Notes travel with commission submit or checkoutArtwork fulfillment payload. */}
       <Textarea
         id="fulfillmentNotes"
         name="fulfillmentNotes"

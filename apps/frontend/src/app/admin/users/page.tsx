@@ -1,5 +1,6 @@
 'use client'
 
+// Admin user management. Super admin JWT for list, create, and enable or disable.
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 
@@ -32,6 +33,7 @@ const ROLE_OPTIONS = [
   { value: 'SUPER_ADMIN', label: 'Super Admin' },
 ]
 
+// Visual role chip on each admin row from auth gateway record.
 function AdminRoleBadge({ role }: { role: Admin['role'] }) {
   const isSuper = role === 'SUPER_ADMIN'
   return (
@@ -71,6 +73,7 @@ export default function AdminUsersPage() {
     setLoading(true)
     setError('')
     try {
+      // GET admin users through auth gateway. Requires super admin JWT.
       const response = await getAdminUsers(token)
       setAdmins(response.data ?? [])
     } catch (err) {
@@ -109,6 +112,7 @@ export default function AdminUsersPage() {
 
     setSubmitting(true)
     try {
+      // Client-side validation before POST createAdminUser to auth gateway.
       const firstErr = validatePersonName(firstName, 'First name')
       if (firstErr) throw new Error(firstErr)
       const lastErr = validatePersonName(lastName, 'Last name')
@@ -139,6 +143,7 @@ export default function AdminUsersPage() {
       })
       resetForm()
       setShowForm(false)
+      // Reload list so new admin appears without full page refresh.
       await loadAdmins()
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Failed to create admin')
@@ -152,6 +157,7 @@ export default function AdminUsersPage() {
     if (!token) return
 
     try {
+      // PATCH enabled flag through auth gateway updateAdminUser.
       await updateAdminUser(token, admin.id, { enabled: !admin.enabled })
       await loadAdmins()
     } catch {

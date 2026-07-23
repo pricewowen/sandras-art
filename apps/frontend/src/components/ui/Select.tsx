@@ -1,3 +1,4 @@
+// Labeled native select with optional placeholder row and hint spacer.
 import { SelectHTMLAttributes, forwardRef } from 'react'
 
 interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
@@ -64,6 +65,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           {...props}
         >
           {placeholder ? <option value="">{placeholder}</option> : null}
+          {/* options map value and label pairs from the caller */}
           {options.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}

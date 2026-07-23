@@ -22,16 +22,17 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
-// Service layer for artwork CRUD, pagination, filtering, and Azure Blob image management
+// Core artwork logic. Upload path is multipart, watermark, blob, DB image row.
 @Service
 public class ArtworkService {
 
     private final ArtworkRepository artworkRepository;
     private final ArtworkImageRepository artworkImageRepository;
+    // Real Azure upload when enabled. NoOp refuses fake URLs in local dev
     private final BlobStorageService blobStorageService;
+    // Applies brand watermark before bytes go to blob storage
     private final ImageWatermarkService imageWatermarkService;
 
-    // Injects artwork repository, image repository, and blob storage service
     public ArtworkService(ArtworkRepository artworkRepository,
                           ArtworkImageRepository artworkImageRepository,
                           BlobStorageService blobStorageService,
@@ -42,10 +43,12 @@ public class ArtworkService {
         this.imageWatermarkService = imageWatermarkService;
     }
 
+    // Legacy MIME guard. Main upload path uses ArtworkImageConstraints instead
     private static final Set<String> ALLOWED_IMAGE_TYPES = Set.of(
             "image/jpeg", "image/png", "image/webp", "image/gif"
     );
 
+    // Legacy guard used outside the main upload pipeline
     private void validateImageType(MultipartFile file) {
         String contentType = file.getContentType();
         if (contentType == null || !ALLOWED_IMAGE_TYPES.contains(contentType.toLowerCase())) {
@@ -56,20 +59,21 @@ public class ArtworkService {
         }
     }
 
-    // Returns a paginated list of artworks with optional filters; hydrates images for each result
+    // Read path. DB artwork rows plus joined image URL rows per item.
     public PagedResponse<Artwork> getAll(String category, String listing, String shopStatus,
                                          int page, int size) {
         PageRequest pageRequest = PageRequest.of(page, size);
         Page<Artwork> result = queryPage(category, listing, shopStatus, pageRequest);
 
         List<Artwork> artworks = result.getContent();
+        // Hydrate gallery from artwork_images table (URLs point at Azure blobs)
         artworks.forEach(a -> a.setImages(
                 artworkImageRepository.findByArtworkIdOrderBySortOrderAscIdAsc(a.getId())));
 
         return new PagedResponse<>(artworks, page, size, result.getTotalElements());
     }
 
-    // Selects the appropriate repository query based on which filter params are present
+    // Picks the repository query from whichever filters the client sent
     private Page<Artwork> queryPage(String category, String listing, String shopStatus,
                                     PageRequest pageRequest) {
         boolean hasCategory = category != null && !category.isBlank();
@@ -104,7 +108,7 @@ public class ArtworkService {
         return artworkRepository.findByDeletedAtIsNull(pageRequest);
     }
 
-    // Returns a single artwork by ID with nested images, or empty if not found
+    // Single artwork read with gallery URLs loaded from DB
     public Optional<Artwork> getById(Long id) {
         return artworkRepository.findByIdAndDeletedAtIsNull(id).map(a -> {
             a.setImages(artworkImageRepository.findByArtworkIdOrderBySortOrderAscIdAsc(a.getId()));
@@ -112,11 +116,12 @@ public class ArtworkService {
         });
     }
 
-    // Creates a new artwork, uploads its images to Blob storage, and saves image URLs
+    // Create hop step 1: save artwork metadata row, then upload each multipart file
     @Transactional
     public Artwork create(ArtworkCreateRequest request) {
         Artwork artwork = new Artwork();
         applyRequest(artwork, request, true);
+        // Persist artwork first so we have an id for blob paths and image rows
         Artwork saved = artworkRepository.save(artwork);
 
         List<ArtworkImage> savedImages = new ArrayList<>();
@@ -124,6 +129,7 @@ public class ArtworkService {
         if (request.getImages() != null) {
             for (MultipartFile file : request.getImages()) {
                 if (file == null || file.isEmpty()) continue;
+                // Each file runs validate, watermark, blob upload, DB image row
                 savedImages.add(saveUploadedImage(
                         saved.getId(), saved.getListingType(), file, sortOrder++));
             }
@@ -133,7 +139,7 @@ public class ArtworkService {
         return saved;
     }
 
-    // Updates artwork metadata; replaces images in Blob storage if new files are provided
+    // Update metadata row. Optional gallery rebuild reruns the upload pipeline for new files.
     @Transactional
     public Optional<Artwork> update(Long id, ArtworkCreateRequest request) {
         Optional<Artwork> existingOpt = artworkRepository.findByIdAndDeletedAtIsNull(id);
@@ -158,11 +164,7 @@ public class ArtworkService {
         return Optional.of(saved);
     }
 
-    /**
-     * Soft-deletes an artwork so catalogs hide it while the row (and soft order refs) remain.
-     * Gallery image rows are removed in the same DB transaction; blob files are deleted only
-     * after a successful commit so we never leave DB URLs pointing at missing blobs.
-     */
+    // Soft delete hides catalog rows. Blob files removed only after DB commit succeeds.
     @Transactional
     public boolean delete(Long id) {
         Optional<Artwork> existingOpt = artworkRepository.findById(id);
@@ -175,6 +177,7 @@ public class ArtworkService {
 
         List<ArtworkImage> images =
                 artworkImageRepository.findByArtworkIdOrderBySortOrderAscIdAsc(id);
+        // Collect blob URLs before image rows are deleted from DB
         List<String> blobUrls = images.stream()
                 .map(ArtworkImage::getImageUrl)
                 .filter(url -> url != null && !url.isBlank())
@@ -185,7 +188,7 @@ public class ArtworkService {
         artworkRepository.save(artwork);
         artworkImageRepository.deleteByArtworkId(id);
 
-        // Blobs after commit: orphaned blobs are acceptable; dangling URL rows are not.
+        // Delete Azure blobs after commit so DB never keeps URLs to missing files
         if (org.springframework.transaction.support.TransactionSynchronizationManager
                 .isSynchronizationActive()) {
             org.springframework.transaction.support.TransactionSynchronizationManager
@@ -206,6 +209,7 @@ public class ArtworkService {
         return true;
     }
 
+    // Reorders kept URLs and new uploads, then deletes orphaned blobs after commit
     private List<ArtworkImage> rebuildGallery(Artwork artwork, ArtworkCreateRequest request) {
         Long artworkId = artwork.getId();
         java.util.List<String> keepUrls = new ArrayList<>();
@@ -225,7 +229,7 @@ public class ArtworkService {
         if (request.getImageSequence() != null) {
             sequence.addAll(request.getImageSequence());
         }
-        // If no sequence provided, keep existing first then append new uploads.
+        // Default order keeps existing URLs first then appends new uploads
         if (sequence.isEmpty()) {
             for (int i = 0; i < keepUrls.size(); i++) sequence.add("existing");
             for (int i = 0; i < newFiles.size(); i++) sequence.add("new");
@@ -250,6 +254,7 @@ public class ArtworkService {
             if (kind == null) continue;
             if ("existing".equalsIgnoreCase(kind.trim())) {
                 if (keepIdx >= keepUrls.size()) continue;
+                // Reuse prior blob URL, only rewrite the DB image row
                 ArtworkImage image = new ArtworkImage();
                 image.setArtworkId(artworkId);
                 image.setImageUrl(keepUrls.get(keepIdx++));
@@ -257,16 +262,17 @@ public class ArtworkService {
                 gallery.add(artworkImageRepository.save(image));
             } else if ("new".equalsIgnoreCase(kind.trim())) {
                 if (newIdx >= newFiles.size()) continue;
+                // New multipart file goes through watermark and blob upload
                 gallery.add(saveUploadedImage(
                         artworkId, artwork.getListingType(), newFiles.get(newIdx++), sortOrder++));
             }
         }
 
-        // Delete orphaned blobs only after DB commit (same pattern as soft-delete).
         scheduleBlobDeletesAfterCommit(orphanUrls);
         return gallery;
     }
 
+    // Defers Azure delete until the DB transaction commits
     private void scheduleBlobDeletesAfterCommit(List<String> blobUrls) {
         if (blobUrls == null || blobUrls.isEmpty()) return;
         if (org.springframework.transaction.support.TransactionSynchronizationManager
@@ -288,24 +294,30 @@ public class ArtworkService {
         }
     }
 
+    // Central upload hop: multipart in, watermarked JPEG out, blob URL saved to DB
     private ArtworkImage saveUploadedImage(
             Long artworkId, String listingType, MultipartFile file, int sortOrder) {
+        // Step 1: size and content type check before reading pixels again
         ArtworkImageConstraints.validateUploadBasics(file);
         ImageWatermarkService.WatermarkedImage watermarked;
         try {
+            // Step 2: read multipart stream, validate dimensions, apply watermark, encode JPEG
             watermarked = imageWatermarkService.process(
                     file.getInputStream(), file.getOriginalFilename());
         } catch (IOException e) {
             throw new UncheckedIOException("Failed to read uploaded image", e);
         }
 
+        // Step 3: build blob key under listings/ or pieces/ for this artwork id
         String blobName = ArtworkBlobPaths.newImagePath(listingType, artworkId);
+        // Step 4: upload watermarked bytes to Azure and get public URL back
         String url = blobStorageService.upload(
                 blobName,
                 watermarked.inputStream(),
                 watermarked.length(),
                 watermarked.contentType());
 
+        // Step 5: persist blob URL in artwork_images for catalog and checkout display
         ArtworkImage image = new ArtworkImage();
         image.setArtworkId(artworkId);
         image.setImageUrl(url);
@@ -313,6 +325,7 @@ public class ArtworkService {
         return artworkImageRepository.save(image);
     }
 
+    // Maps create/update form fields onto the Artwork entity
     private void applyRequest(Artwork artwork, ArtworkCreateRequest request, boolean isCreate) {
         artwork.setTitle(request.getTitle());
         artwork.setCategory(request.getType());
@@ -335,6 +348,7 @@ public class ArtworkService {
         applyDateCreated(artwork, request.getDateCreated(), isCreate);
     }
 
+    // Parses optional dateCreated from create form. Ignores bad input
     private static void applyDateCreated(Artwork artwork, String raw, boolean isCreate) {
         if (raw == null || raw.isBlank()) {
             if (isCreate && artwork.getDateCreated() == null) {
@@ -349,6 +363,7 @@ public class ArtworkService {
         }
     }
 
+    // Maps shape and size fields from form onto artwork columns
     private static void applyDimensions(Artwork artwork, ArtworkCreateRequest request) {
         String shape = blankToNull(request.getShape());
         String width = blankToNull(request.getWidth());
@@ -381,7 +396,7 @@ public class ArtworkService {
         artwork.setDimensions(formatDimensionsDisplay(shape, width, height, diameter, dimUnit));
     }
 
-    /** Build display string for browse cards / legacy filter parsing. */
+    // Human readable dimensions string for cards and legacy filters
     private static String formatDimensionsDisplay(
             String shape, String width, String height, String diameter, String dimUnit) {
         String unitSuffix = dimUnit == null || dimUnit.isBlank() ? "" : " " + dimUnit.trim();
@@ -402,6 +417,7 @@ public class ArtworkService {
         return dims.length() <= 100 ? dims : dims.substring(0, 100);
     }
 
+    // Normalizes optional form strings to null when blank
     private static String blankToNull(String value) {
         if (value == null) return null;
         String trimmed = value.trim();

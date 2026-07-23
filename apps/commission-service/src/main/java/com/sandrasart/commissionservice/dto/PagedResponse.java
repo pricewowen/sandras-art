@@ -2,16 +2,20 @@ package com.sandrasart.commissionservice.dto;
 
 import java.util.List;
 
-// Generic paginated response wrapper for list endpoints (same field names as artwork-service)
+// Paginated list wrapper for admin GET /commissions
 public class PagedResponse<T> {
 
+    // Current page of commission rows
     private List<T> items;
+    // Zero based page index from request
     private int page;
+    // Page size from request
     private int size;
+    // Total rows matching filter across all pages
     private long totalItems;
+    // Derived page count from totalItems and size
     private int totalPages;
 
-    // Constructs a paged response from items and pagination metadata
     public PagedResponse(List<T> items, int page, int size, long totalItems) {
         this.items = items;
         this.page = page;

@@ -7,6 +7,7 @@ export function todayDateInputValue(): string {
  * Catalog / listing date display helpers (absolute labels + YYYY-MM-DD keys).
  */
 
+// Long-form English date for artwork detail and admin read views.
 export function formatCreatedDate(isoDate: string): string | undefined {
   if (!isoDate) return undefined
   const date = new Date(isoDate.includes('T') ? isoDate : `${isoDate}T12:00:00`)
@@ -20,7 +21,7 @@ export function formatCreatedDate(isoDate: string): string | undefined {
 
 /** Normalize artwork / filter dates to YYYY-MM-DD for range compares. */
 export function toDateKey(isoDate: string): string | null {
-  // listedAt (ISO or date-only) → YYYY-MM-DD so portfolio from/to filters can string-compare.
+  // listedAt (ISO or date-only) to YYYY-MM-DD so portfolio from/to filters can string-compare.
   if (!isoDate) return null
   const date = new Date(isoDate.includes('T') ? isoDate : `${isoDate}T12:00:00`)
   if (!Number.isFinite(date.getTime())) return null

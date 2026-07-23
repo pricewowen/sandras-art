@@ -7,12 +7,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
 
-// Health check endpoint for the commission service
+// Liveness probe for load balancers and docker healthcheck
 @RestController
 @RequestMapping("/health")
 public class HealthController {
 
-    // Returns service name and UP status
     @GetMapping
     public ApiResponse<Map<String, String>> health() {
         return ApiResponse.ok(Map.of("service", "commission-service", "status", "UP"));

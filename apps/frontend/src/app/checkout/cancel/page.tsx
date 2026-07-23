@@ -1,11 +1,13 @@
 'use client'
 
+// Stripe cancel return URL. No charge when the customer leaves hosted checkout.
 import CheckoutResultShell from '@/components/checkout/CheckoutResultShell'
 import { useSearchParams } from 'next/navigation'
 import { Suspense } from 'react'
 
 function CheckoutCancelContent() {
   const params = useSearchParams()
+  // Optional artwork id from query string for return link to the piece.
   const id = params.get('id')?.trim() || ''
   const pieceHref = id ? `/shop/${encodeURIComponent(id)}` : '/shop'
 

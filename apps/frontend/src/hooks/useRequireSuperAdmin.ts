@@ -1,5 +1,6 @@
 'use client'
 
+// Route gate for super-admin only features. Stricter than useRequireAdmin.
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
 
@@ -12,11 +13,12 @@ import {
 
 export type SuperAdminAuthStatus = 'loading' | 'authenticated' | 'unauthenticated' | 'forbidden'
 
-/** Requires SUPER_ADMIN JWT. Guests → `/sign-in`; regular admins → `/admin/dashboard`. */
+// Requires SUPER_ADMIN jwt. Guests go to sign-in. Regular admins go to admin dashboard.
 export function useRequireSuperAdmin(): SuperAdminAuthStatus {
   const router = useRouter()
   const [status, setStatus] = useState<SuperAdminAuthStatus>('loading')
 
+  // Only SUPER_ADMIN in the jwt role claim may remain on this route.
   const refresh = useCallback(() => {
     const token = getJwtToken()
 
@@ -27,6 +29,7 @@ export function useRequireSuperAdmin(): SuperAdminAuthStatus {
     }
 
     const role = getUserRole(token)
+    // Regular ADMIN passes useRequireAdmin but must leave super-admin routes.
     if (!isSuperAdminRole(role)) {
       setStatus('forbidden')
       router.replace(ADMIN_POST_LOGIN_PATH)

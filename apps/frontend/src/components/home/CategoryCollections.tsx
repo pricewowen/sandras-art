@@ -5,6 +5,7 @@ import type { HomeBand } from '@/components/home/homeBand'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import ScrollReveal from '@/components/ui/ScrollReveal'
 
+// Static links to portfolio, shop, and commission entry points
 const collections = [
   {
     title: 'Portfolio',

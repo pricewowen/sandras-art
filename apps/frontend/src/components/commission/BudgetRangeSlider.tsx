@@ -1,5 +1,6 @@
 'use client'
 
+// Dual-handle budget slider for the commission project step.
 import {
   COMMISSION_BUDGET_CEILING,
   COMMISSION_BUDGET_FLOOR,
@@ -13,9 +14,11 @@ type BudgetRangeSliderProps = {
   budgetMin: string
   budgetMax: string
   error?: string
+  // Parent stores budget as strings on CommissionFormData.
   onChange: (budgetMin: string, budgetMax: string) => void
 }
 
+// Keep slider values inside allowed floor and ceiling.
 function clampBudget(value: number, floor: number, ceiling: number) {
   return Math.min(ceiling, Math.max(floor, value))
 }
@@ -30,21 +33,25 @@ export default function BudgetRangeSlider({
   const ceiling = COMMISSION_BUDGET_CEILING
   const span = Math.max(ceiling - floor, 1)
 
+  // Parse string props back to numbers for the range inputs.
   const rangeMin =
     parseCommissionBudgetAmount(budgetMin) ?? COMMISSION_BUDGET_FLOOR
   const rangeMax =
     parseCommissionBudgetAmount(budgetMax) ?? COMMISSION_BUDGET_CEILING
 
+  // CSS custom properties position the filled track between the two handles.
   const minPercent = ((rangeMin - floor) / span) * 100
   const maxPercent = ((rangeMax - floor) / span) * 100
   const errorId = 'budgetRange-error'
   const hintId = 'budgetRange-hint'
 
+  // Min handle cannot move past the current max.
   function onMinChange(value: number) {
     const nextMin = clampBudget(value, floor, rangeMax)
     onChange(String(nextMin), String(rangeMax))
   }
 
+  // Max handle cannot move below the current min.
   function onMaxChange(value: number) {
     const nextMax = clampBudget(value, rangeMin, ceiling)
     onChange(String(rangeMin), String(nextMax))
@@ -61,6 +68,7 @@ export default function BudgetRangeSlider({
       <p id={hintId} className="form-field__hint">
         Drag the handles to set your low and high budget.
       </p>
+      {/* Live summary shown above the slider track. */}
       <p className="browse-sidebar__price-current" aria-live="polite">
         {formatCommissionBudgetRange(rangeMin, rangeMax)}
       </p>

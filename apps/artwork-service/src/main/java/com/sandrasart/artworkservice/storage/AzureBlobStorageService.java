@@ -15,6 +15,7 @@ import java.io.InputStream;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 
+// Azure blob hop after watermark. Active when azure.storage.enabled and account-key are set.
 @Service
 @ConditionalOnExpression(
         "'${azure.storage.enabled:false}'.equals('true') && T(org.springframework.util.StringUtils).hasText('${azure.storage.account-key:}')"
@@ -22,6 +23,7 @@ import java.nio.charset.StandardCharsets;
 public class AzureBlobStorageService implements BlobStorageService {
 
     private final BlobServiceClient serviceClient;
+    // Catalog images land in the artworks container
     private final BlobContainerClient artworksContainer;
 
     public AzureBlobStorageService(
@@ -36,6 +38,7 @@ public class AzureBlobStorageService implements BlobStorageService {
         this.artworksContainer = serviceClient.getBlobContainerClient(AzureBlobContainers.ARTWORKS);
     }
 
+    // Upload hop. Watermarked stream in, public blob URL out for artwork_images row
     @Override
     public String upload(String blobName, InputStream data, long length, String contentType) {
         BlobClient blobClient = artworksContainer.getBlobClient(blobName);
@@ -44,9 +47,11 @@ public class AzureBlobStorageService implements BlobStorageService {
             BlobHttpHeaders headers = new BlobHttpHeaders().setContentType(contentType);
             blobClient.setHttpHeaders(headers);
         }
+        // URL stored in DB and served to catalog clients
         return blobClient.getBlobUrl();
     }
 
+    // Delete hop after DB commit when gallery rows or artwork are removed
     @Override
     public void delete(String blobUrl) {
         ParsedBlob parsed = parseBlobUrl(blobUrl);
@@ -54,10 +59,7 @@ public class AzureBlobStorageService implements BlobStorageService {
         serviceClient.getBlobContainerClient(parsed.container()).getBlobClient(parsed.blobName()).deleteIfExists();
     }
 
-    /**
-     * Resolves container + blob path from a stored URL. Supports artworks and references;
-     * falls back to the artworks container for legacy URLs.
-     */
+    // Maps stored URL back to container and blob path for delete
     static ParsedBlob parseBlobUrl(String blobUrl) {
         if (blobUrl == null || blobUrl.isBlank()) return null;
 
@@ -73,6 +75,7 @@ public class AzureBlobStorageService implements BlobStorageService {
         } else if (artworksIdx >= 0) {
             raw = blobUrl.substring(artworksIdx + artworksMarker.length());
         } else {
+            // Legacy URLs may only contain the blob file name
             raw = blobUrl.substring(blobUrl.lastIndexOf('/') + 1);
         }
 
@@ -83,5 +86,6 @@ public class AzureBlobStorageService implements BlobStorageService {
         return new ParsedBlob(container, blobName);
     }
 
+    // Parsed URL parts used when deleting blobs by stored public URL
     record ParsedBlob(String container, String blobName) {}
 }

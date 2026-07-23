@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-// DTO for incoming commission form submission — sizes match commission_requests columns.
+// Incoming public commission form. Field sizes match commission_requests columns
 public class CommissionRequest {
 
     public static final String NAME_PATTERN = "^[\\p{L}]+(?:[ '\\-][\\p{L}]+)*$";
@@ -34,6 +34,7 @@ public class CommissionRequest {
     @Pattern(regexp = FULFILLMENT_PATTERN, message = "Fulfillment must be pickup or dropoff")
     private String fulfillmentMethod;
 
+    // Required in service layer when fulfillment is dropoff
     @Size(max = 200)
     private String addressLine1;
 
@@ -66,6 +67,7 @@ public class CommissionRequest {
     @Pattern(regexp = "^(?i)(in|cm|ft)$", message = "Unit must be in, cm, or ft")
     private String dimUnit;
 
+    // Optional legacy display override when shape fields are incomplete
     @Size(max = 100)
     private String dimensions;
 

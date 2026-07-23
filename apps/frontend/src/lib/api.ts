@@ -1,3 +1,4 @@
+// Gateway client for the Next.js browser app. All hops go through BASE, not microservices directly.
 import type {
   ApiResponse,
   Commission,
@@ -13,6 +14,7 @@ import { softFetch } from '@/lib/http/softFetch'
 import { invalidateArtworkCatalogs } from '@/lib/search/catalog'
 import type { Admin, CreateAdminRequest, UpdateAdminRequest } from '@/types'
 
+// Login body from auth-service. The token is stored in the jwt cookie by the login page.
 export interface LoginResponse {
   token: string
   expiresIn: string
@@ -20,6 +22,7 @@ export interface LoginResponse {
 }
 
 // Browser talks to the gateway only. Microservices sit behind :8082.
+// NEXT_PUBLIC_API_URL overrides the default when deployed behind another host.
 const BASE =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '') ||
   'http://localhost:8082/api/v1'
@@ -30,8 +33,9 @@ const CATEGORY_PARAM: Record<string, string> = {
   'Tables': 'table',
 }
 
-// Soft HTTP: never throws. Down gateway → 503. Uses XHR in the browser so Next.js
+// Soft HTTP: never throws. Down gateway becomes 503. Uses XHR in the browser so Next.js
 // cannot open the runtime overlay on connection-refused TypeErrors from fetch.
+// Every public catalog read and most mutations route through here.
 async function apiFetch(input: string, init?: RequestInit): Promise<Response> {
   return softFetch(input, init)
 }
@@ -55,6 +59,7 @@ export async function getArtworks(
 ): Promise<ApiResponse<PagedResponse<Artwork>> | null> {
   const params = new URLSearchParams()
 
+  // UI filter chips use display labels. Gateway expects slug query params.
   if (category && category !== 'All') {
     const param = CATEGORY_PARAM[category] ?? category.toLowerCase()
     params.append('category', param)
@@ -71,8 +76,10 @@ export async function getArtworks(
   params.append('page', page.toString())
   params.append('size', size.toString())
 
+  // Public read. No jwt cookie sent. Gateway routes to artwork-service.
   const res = await apiFetch(`${BASE}/artworks?${params.toString()}`, {
     cache: 'no-store',
+    // Session lives in a first-party cookie. Bearer header is used for admin writes instead.
     credentials: 'omit',
     mode: 'cors',
   })
@@ -80,6 +87,7 @@ export async function getArtworks(
   // Soft-fail: null means unavailable or a bad payload, never throw on reads.
   if (!res.ok) return null
 
+  // ApiResponse wraps the paged DTO from types/index.ts. Pages map rows to UI Artwork separately.
   const json = await readJson<ApiResponse<PagedResponse<Artwork>>>(res)
   if (!json?.data?.items) return null
   return json
@@ -87,6 +95,7 @@ export async function getArtworks(
 
 // Missing and offline both return null. Callers decide between not-found and retry copy.
 export async function getArtworkById(id: string): Promise<Artwork | null> {
+  // Detail hop returns one API Artwork DTO. Detail pages map it before render.
   const res = await apiFetch(`${BASE}/artworks/${encodeURIComponent(id)}`, {
     cache: 'no-store',
     credentials: 'omit',
@@ -107,6 +116,7 @@ function asFormErrorMessage(message: string): string {
 
 // Prefer the API message when present so the form can show a concrete reason.
 async function artworkMutationError(res: Response, fallback: string): Promise<Error> {
+  // 401 and 403 usually mean an expired jwt. Caller should send the user back to login.
   if (res.status === 401 || res.status === 403) {
     return new Error('Please sign in again to save.')
   }
@@ -124,6 +134,7 @@ export async function createArtwork(
   token: string,
   formData: FormData
 ): Promise<ApiResponse<Artwork>> {
+  // token comes from getJwtToken(). Gateway checks role before artwork-service accepts the upload.
   const res = await apiFetch(`${BASE}/artworks`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}` },
@@ -144,6 +155,7 @@ export async function updateArtwork(
   id: string | number,
   formData: FormData
 ): Promise<ApiResponse<Artwork>> {
+  // PUT returns the updated API Artwork DTO. Admin forms map it back to UI state if needed.
   const res = await apiFetch(`${BASE}/artworks/${encodeURIComponent(String(id))}`, {
     method: 'PUT',
     headers: { Authorization: `Bearer ${token}` },
@@ -179,7 +191,7 @@ export type ArtworkCheckoutResult = {
   message?: string | null
 }
 
-/** Public shop checkout — Stripe returns checkoutUrl when STRIPE_SECRET_KEY is set. */
+// Public shop checkout. Stripe returns checkoutUrl when STRIPE_SECRET_KEY is set on the gateway.
 export type ArtworkCheckoutBuyer = {
   customerEmail: string
   firstName: string
@@ -214,6 +226,7 @@ export async function checkoutArtwork(
     }
   }
 
+  // No jwt required. Buyer email and fulfillment hop to order-service via the gateway.
   const res = await apiFetch(
     `${BASE}/artworks/${encodeURIComponent(String(artworkId))}/checkout`,
     {
@@ -243,6 +256,7 @@ export async function checkoutArtwork(
 export async function submitCommission(
   data: CommissionRequest
 ): Promise<ApiResponse<Commission>> {
+  // Public POST. Response may include uploadToken for a follow-up image hop.
   const res = await apiFetch(`${BASE}/commissions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -269,6 +283,7 @@ export async function uploadCommissionImages(
   for (const file of files) {
     formData.append('images', file)
   }
+  // uploadToken is a one-time hop from the create response, not the jwt cookie.
   const res = await apiFetch(
     `${BASE}/commissions/${encodeURIComponent(String(commissionId))}/images`,
     {
@@ -288,6 +303,7 @@ export async function uploadCommissionImages(
   return json
 }
 
+// Returns a fresh JWT. The login form writes it into the jwt cookie via setJwtToken.
 export async function login(
   email: string,
   password: string
@@ -319,7 +335,7 @@ export type RegisterCustomerResponse = {
   firstName: string
 }
 
-/** Public customer signup only — never creates admin accounts. */
+// Public customer signup only. Never creates admin accounts.
 export async function registerCustomer(
   payload: RegisterCustomerPayload,
 ): Promise<ApiResponse<RegisterCustomerResponse>> {
@@ -385,6 +401,7 @@ export async function resetPasswordWithToken(
 }
 
 export type AuthMeProfile = {
+  // Mirrors jwt role claim plus editable profile fields from auth-service.
   role: UserRole
   email: string
   firstName?: string
@@ -402,6 +419,7 @@ export type UpdateProfilePayload = {
   addressLine2?: string
 }
 
+// Profile read for account settings. Callers pass the jwt cookie value as Bearer token.
 export async function getAuthMe(token: string): Promise<ApiResponse<AuthMeProfile>> {
   const res = await apiFetch(`${BASE}/auth/me`, {
     headers: { Authorization: `Bearer ${token}` },
@@ -503,6 +521,7 @@ export type ConfirmEmailChangeResult = {
   lastName?: string
 }
 
+// Email change confirmation returns a new JWT. Callers replace the jwt cookie with it.
 export async function confirmEmailChange(
   confirmToken: string,
 ): Promise<ConfirmEmailChangeResult> {
@@ -526,6 +545,7 @@ export async function confirmEmailChange(
   return json.data
 }
 
+// Signup verification also returns a JWT so the user can sign in without a second login hop.
 export async function verifySignupEmail(
   verifyToken: string,
 ): Promise<ConfirmEmailChangeResult> {
@@ -564,6 +584,7 @@ export async function resendSignupVerification(email: string): Promise<string> {
   )
 }
 
+// Customer inbox read. Soft-fails to an empty list when commission-service is down.
 export async function getMyCommissions(
   token: string,
 ): Promise<ApiResponse<Commission[]>> {
@@ -584,6 +605,7 @@ export async function getMyCommissions(
   return { success: true, data: json.data ?? [], message: json.message }
 }
 
+// Customer order history. Same soft empty list pattern as getMyCommissions.
 export async function getMyOrders(token: string): Promise<ApiResponse<ShopOrder[]>> {
   const res = await apiFetch(`${BASE}/orders/my`, {
     headers: { Authorization: `Bearer ${token}` },
@@ -617,6 +639,7 @@ export async function getCommissions(
       page: String(page),
       size: String(size),
     })
+    // Admin Bearer token required. Gateway forwards to commission-service.
     const res = await apiFetch(`${BASE}/commissions?${params}`, {
       headers: { Authorization: `Bearer ${token}` },
       cache: 'no-store',
@@ -781,6 +804,7 @@ export async function updateOrderStatus(
   return json
 }
 
+// Admin desk only. Uses raw fetch because these paths are behind auth and errors should surface.
 export async function getAdminUsers(token: string): Promise<ApiResponse<Admin[]>> {
   const res = await fetch(`${BASE}/admin/users`, {
     headers: { Authorization: `Bearer ${token}` },

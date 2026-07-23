@@ -8,6 +8,7 @@ export function formatRelativeDay(value?: string | null): string {
   const date = new Date(value.includes('T') ? value : `${value}T12:00:00`)
   if (Number.isNaN(date.getTime())) return 'Date unknown'
 
+  // Compare calendar days at local midnight, not raw timestamps.
   const startOfToday = new Date()
   startOfToday.setHours(0, 0, 0, 0)
   const startOfDate = new Date(date)
@@ -16,6 +17,7 @@ export function formatRelativeDay(value?: string | null): string {
   const dayMs = 24 * 60 * 60 * 1000
   const days = Math.round((startOfToday.getTime() - startOfDate.getTime()) / dayMs)
 
+  // Future dates fall back to an absolute short date label.
   if (days < 0) {
     return date.toLocaleDateString(undefined, {
       month: 'short',
@@ -31,6 +33,7 @@ export function formatRelativeDay(value?: string | null): string {
     return weeks === 1 ? '1 week ago' : `${weeks} weeks ago`
   }
 
+  // Older items show month day year instead of large day counts.
   return date.toLocaleDateString(undefined, {
     month: 'short',
     day: 'numeric',

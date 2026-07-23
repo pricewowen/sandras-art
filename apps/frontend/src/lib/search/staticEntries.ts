@@ -1,5 +1,6 @@
 import type { SearchResultType } from '@/lib/search/types'
 
+// Static nav and commission prompts merged into live artwork search results.
 interface StaticSearchEntry {
   id: string
   title: string
@@ -7,6 +8,7 @@ interface StaticSearchEntry {
   href: string
   type: SearchResultType
   image?: string
+  // Extra lowercase tokens for keyword matching in searchSite.
   keywords: string
 }
 

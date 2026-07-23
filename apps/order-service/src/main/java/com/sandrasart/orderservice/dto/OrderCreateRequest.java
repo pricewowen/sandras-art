@@ -10,7 +10,8 @@ import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 
-// Public checkout payload — sizes match shop_orders columns.
+// Request body for POST /orders and POST /orders/internal
+// Sizes match shop_orders columns
 public class OrderCreateRequest {
 
     public static final String NAME_PATTERN = "^[\\p{L}]+(?:[ '\\-][\\p{L}]+)*$";
@@ -26,6 +27,7 @@ public class OrderCreateRequest {
     @Pattern(regexp = NAME_PATTERN, message = "Last name can only include letters, spaces, hyphens, and apostrophes")
     private String lastName;
 
+    // Required on internal webhook create, overwritten from JWT on public POST /orders
     @NotBlank
     @Email
     @Size(max = 254)
@@ -38,6 +40,7 @@ public class OrderCreateRequest {
     @Pattern(regexp = "^$|" + FULFILLMENT_PATTERN, message = "Fulfillment must be pickup or dropoff")
     private String fulfillmentMethod;
 
+    // Required when fulfillmentMethod is dropoff, validated in OrderService
     @Size(max = 200)
     private String addressLine1;
 
@@ -47,6 +50,7 @@ public class OrderCreateRequest {
     @Size(max = 500)
     private String fulfillmentNotes;
 
+    // Ties order to catalog item, drives webhook idempotency lookup
     @NotNull
     private Long artworkId;
 

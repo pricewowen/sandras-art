@@ -7,15 +7,14 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.io.InputStream;
 
-/**
- * Local/dev fallback when Azure Blob is disabled or credentials are missing.
- */
+// Active when Azure is disabled or account key is missing
 @Service
 @ConditionalOnExpression(
         "!'${azure.storage.enabled:false}'.equals('true') || !T(org.springframework.util.StringUtils).hasText('${azure.storage.account-key:}')"
 )
 public class NoOpBlobStorageService implements BlobStorageService {
 
+    // Fails fast so local dev never stores fake blob URLs
     @Override
     public String uploadReference(String blobName, InputStream data, long length, String contentType) {
         throw new ResponseStatusException(

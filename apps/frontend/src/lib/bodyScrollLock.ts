@@ -1,9 +1,10 @@
 /**
- * Nested overlay scroll lock — acquire/release so closing one overlay
+ * Nested overlay scroll lock. Acquire and release so closing one overlay
  * (menu, auth, gallery, filter sheet) does not unlock while another is open.
  */
 let lockCount = 0
 
+// Increment lock count and hide body scroll. Returns a release function.
 export function acquireBodyScrollLock(): () => void {
   if (typeof document === 'undefined') return () => {}
 

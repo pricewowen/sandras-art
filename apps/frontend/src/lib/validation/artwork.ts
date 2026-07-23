@@ -1,3 +1,4 @@
+// Admin artwork create/edit form validation and default values.
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import { stripArtworkTitleQuotes, wrapArtworkTitleQuotes } from '@/lib/formatArtworkTitle'
 import { todayDateInputValue } from '@/lib/formatCreatedDate'
@@ -16,6 +17,7 @@ import {
 
 export type ArtworkCategoryValue = 'wall-art' | 'table'
 
+// Controlled form state for the admin artwork editor.
 export interface ArtworkFormValues {
   title: string
   type: ArtworkCategoryValue | ''
@@ -44,6 +46,7 @@ export const artworkCategoryOptions: { value: ArtworkCategoryValue; label: strin
   { value: 'table', label: 'Tables' },
 ]
 
+// Re-use shared dimension option lists from the validation module.
 export const artworkShapeOptions = shapeOptions
 
 export const artworkDimUnitOptions = dimUnitOptions
@@ -53,6 +56,7 @@ export const artworkShopStatusOptions: { value: ShopStatus; label: string }[] = 
   { value: 'sold', label: 'Sold' },
 ]
 
+// maxLength map for every text input in the artwork form.
 export const artworkFieldMaxLength = {
   title: FieldLimits.artworkTitle,
   type: FieldLimits.artworkCategory,
@@ -76,10 +80,11 @@ export const artworkImageAccept = IMAGE_ACCEPT
 
 export const artworkImageSizeHint = imageSizeHint()
 
+// Shop price must be a non-negative decimal with up to two fraction digits.
 function validatePrice(value: string): string | undefined {
   const trimmed = value.trim()
   if (!trimmed) return 'Price is required.'
-  // Digits and optional `.` fraction only — no locale commas.
+  // Digits and optional period fraction only. No locale commas.
   if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) {
     return 'Enter a valid price using a period for decimals (up to 2 places).'
   }
@@ -94,6 +99,7 @@ function validatePrice(value: string): string | undefined {
   return undefined
 }
 
+// Single-field validator. Shape drives which dimension fields are required.
 function validateArtworkField(
   field: keyof ArtworkFormValues,
   value: string,
@@ -159,6 +165,7 @@ function validateArtworkField(
       }
       return undefined
     case 'shopStatus':
+      // Shop status matters only when listing type is shop.
       if (data.listingType === 'shop') {
         if (!value.trim()) return 'Shop status is required.'
         if (value !== 'available' && value !== 'sold') {
@@ -176,6 +183,7 @@ function validateArtworkField(
   }
 }
 
+// Validate all scalar fields plus new and existing image attachments.
 export async function validateArtworkForm(
   data: ArtworkFormValues,
   images: File[],
@@ -215,8 +223,9 @@ export function hasArtworkErrors(errors: ArtworkFormErrors): boolean {
   return Object.keys(errors).length > 0
 }
 
+// Sensible defaults when opening the create form for shop or portfolio.
 export function emptyArtworkForm(listing: ArtworkListing): ArtworkFormValues {
-  // Create defaults pin listing type, today's date, and shop status when needed.
+  // Pin listing type, today's date, and shop status when the listing is shop.
   return {
     title: '""',
     type: '',

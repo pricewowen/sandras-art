@@ -3,7 +3,7 @@ package com.sandrasart.authservice.entity;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
-/** Pending email change — confirmed via link to the new address (customer or admin). */
+// Pending email change confirmed via link to the new address
 @Entity
 @Table(name = "email_change_tokens")
 public class EmailChangeToken {
@@ -12,26 +12,33 @@ public class EmailChangeToken {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // Set when customer requests email change, admin null
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "customer_id")
     private Customer customer;
 
+    // Set when admin requests email change, customer null
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "admin_id")
     private Admin admin;
 
+    // UUID string sent to new inbox for confirm-email-change
     @Column(nullable = false, unique = true, length = 255)
     private String token;
 
+    // Proposed email stored until confirm succeeds
     @Column(name = "new_email", nullable = false, length = 254)
     private String newEmail;
 
+    // Typically one hour after request
     @Column(name = "expires_at", nullable = false)
     private LocalDateTime expiresAt;
 
+    // true after confirm-email-change succeeds
     @Column(nullable = false)
     private boolean used = false;
 
+    // Audit timestamp for token creation
     @Column(name = "created_at")
     private LocalDateTime createdAt = LocalDateTime.now();
 

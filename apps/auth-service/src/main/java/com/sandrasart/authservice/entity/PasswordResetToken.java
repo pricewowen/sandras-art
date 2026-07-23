@@ -3,7 +3,7 @@ package com.sandrasart.authservice.entity;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
-// JPA entity representing a password reset token for a customer account
+// One-time forgot-password token row linked to a customer
 @Entity
 @Table(name = "password_reset_tokens")
 public class PasswordResetToken {
@@ -12,23 +12,24 @@ public class PasswordResetToken {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Customer this token belongs to
+    // Owner of this reset link
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "customer_id", nullable = false)
     private Customer customer;
 
-    // Unique reset token sent to the customer's email
+    // UUID string sent in reset email query param
     @Column(nullable = false, unique = true, length = 255)
     private String token;
 
-    // Token expiry time — 1 hour from creation
+    // Typically one hour after creation
     @Column(name = "expires_at", nullable = false)
     private LocalDateTime expiresAt;
 
-    // Whether this token has already been used
+    // true after successful reset-password call
     @Column(nullable = false)
     private boolean used = false;
 
+    // Audit timestamp for token creation
     @Column(name = "created_at")
     private LocalDateTime createdAt = LocalDateTime.now();
 

@@ -1,4 +1,6 @@
--- V15: Optional customer contact / shipping profile (nullable — signup unchanged).
+-- V15: Optional customer contact and shipping profile.
+-- All columns nullable so signup flow stays unchanged.
+
 ALTER TABLE customer
     ADD COLUMN IF NOT EXISTS phone VARCHAR(20),
     ADD COLUMN IF NOT EXISTS city VARCHAR(100),

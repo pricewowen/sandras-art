@@ -1,5 +1,6 @@
 /** Quoted artwork title helpers. Titles are stored in the DB as `"Name"`. */
 
+// Match straight and curly quote characters stripped during editing.
 const QUOTE_CHARS = /["\u201C\u201D]/g
 
 /** Strip surrounding/interior quote characters for caret math and validation. */
@@ -24,7 +25,7 @@ export function formatQuotedTitleMask(
   const beforeCaret = raw.slice(0, sel)
   const significantBefore = stripArtworkTitleQuotes(beforeCaret).length
   const value = wrapArtworkTitleQuotes(raw)
-  // Caret lives after the opening quote + the same number of name characters
+  // Caret lives after the opening quote plus the same number of name characters.
   const caret = Math.min(1 + significantBefore, Math.max(1, value.length - 1))
   return { value, caret }
 }

@@ -1,3 +1,4 @@
+// API artwork ↔ admin edit form and multipart upload builder.
 import type { ArtworkFormValues, ArtworkCategoryValue } from '@/lib/validation/artwork'
 import { emptyArtworkForm } from '@/lib/validation/artwork'
 import { todayDateInputValue } from '@/lib/formatCreatedDate'
@@ -24,6 +25,7 @@ function parseDimensions(dimensions?: string | null): {
   }
   const raw = dimensions.trim()
   const lower = raw.toLowerCase()
+  // Guess unit from free text when structured dimUnit is missing on old rows.
   let dimUnit: ArtworkDimUnit = 'in'
   if (/\bcm\b/.test(lower) || /centimet/.test(lower)) dimUnit = 'cm'
   else if (/\bft\b/.test(lower) || /\bfeet\b/.test(lower) || /\bfoot\b/.test(lower)) dimUnit = 'ft'
@@ -54,12 +56,14 @@ function parseDimensions(dimensions?: string | null): {
 }
 
 function mapCategoryToType(category: Artwork['category']): ArtworkCategoryValue | '' {
+  // wall-art and table API values map to form select options.
   if (category === 'table') return 'table'
   if (category === 'wall-art') return 'wall-art'
   return ''
 }
 
 function formatPriceForInput(price: number): string {
+  // Two decimal places for number inputs regardless of API float noise.
   if (!Number.isFinite(price)) return ''
   return (Math.round(price * 100) / 100).toFixed(2)
 }
@@ -88,6 +92,7 @@ export function mapArtworkToFormValues(
   const parsed = parseDimensions(artwork.dimensions)
   const base = emptyArtworkForm(listing)
 
+  // Infer shape from columns, diameter, or parsed legacy dimensions text.
   const shape =
     resolveShape(artwork.shape) ||
     (artwork.diameter ? 'circle' : '') ||
@@ -141,6 +146,7 @@ export function buildArtworkFormData(
 ): FormData {
   const formData = new FormData()
 
+  // Scalar fields mirror API request property names for create and update.
   formData.append('title', values.title.trim())
   if (values.type) formData.append('type', values.type)
   formData.append('shape', values.shape)
@@ -160,6 +166,7 @@ export function buildArtworkFormData(
   formData.append('price', values.price.trim())
   formData.append('listingType', values.listingType)
   if (values.listedAt.trim()) {
+    // dateCreated on API is the portfolio listed date from the form.
     formData.append('dateCreated', values.listedAt.trim())
   }
   // Shop status also drives the display status string the service stores.
@@ -192,6 +199,7 @@ export function buildArtworkFormData(
 }
 
 export function resolveExistingImageUrls(artwork: Artwork | null | undefined): string[] {
+  // Same sort order as catalog cards for the admin image reorder UI.
   if (!artwork?.images?.length) return []
   return sortArtworkImages(artwork.images)
     .map((img) => img.imageUrl?.trim())

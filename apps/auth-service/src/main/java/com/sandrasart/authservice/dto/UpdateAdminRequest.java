@@ -3,13 +3,13 @@ package com.sandrasart.authservice.dto;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-// DTO for super admin updating an admin account — disable or reset password
+// Request body for PATCH /admin/users/{id}, SUPER_ADMIN only
 public class UpdateAdminRequest {
 
-    // Set to false to disable the account
+    // Set false to soft-disable staff login
     private Boolean enabled;
 
-    // New password — optional; only updated if provided
+    // Optional new password, BCrypt re-hash when provided
     @Size(min = 8, max = 72, message = RegisterRequest.PASSWORD_MESSAGE)
     @Pattern(regexp = RegisterRequest.PASSWORD_PATTERN, message = RegisterRequest.PASSWORD_MESSAGE)
     private String password;

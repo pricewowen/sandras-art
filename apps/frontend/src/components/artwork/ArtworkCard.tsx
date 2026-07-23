@@ -1,3 +1,4 @@
+// Catalog grid card for shop and portfolio browse pages.
 import Link from 'next/link'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import MediaHoverExplore from '@/components/ui/MediaHoverExplore'
@@ -44,6 +45,7 @@ export default function ArtworkCard({ artwork, detailPath, onNavigate }: Artwork
           <MediaHoverExplore label={hoverLabel} />
         </div>
         {isShopListing ? (
+          // Shop cards lead with price then title and category metadata.
           <div className="artwork-listing-meta artwork-listing-meta--shop grid-product__meta">
             <p className="artwork-listing-meta__price artwork-listing-meta__price--hero">
               {formatPrice(artwork.price)}
@@ -66,6 +68,7 @@ export default function ArtworkCard({ artwork, detailPath, onNavigate }: Artwork
             </div>
           </div>
         ) : (
+          // Portfolio cards lead with title and listed date instead of price.
           <div className="artwork-listing-meta artwork-listing-meta--portfolio grid-product__meta">
             <h3 className="artwork-listing-meta__title font-display">{artwork.title}</h3>
             <div className="artwork-listing-meta__specs">

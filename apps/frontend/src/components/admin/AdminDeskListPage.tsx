@@ -1,5 +1,6 @@
 'use client'
 
+// Generic desk list shell. JWT load, filters, pagination for commissions and orders.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 
@@ -23,6 +24,7 @@ type AdminDeskListPageProps<T extends { dateCreated?: string }, F> = {
   emptyMessage: string
   noMatchMessage: string
   loadErrorMessage: string
+  // Page supplies gateway fetch. Usually getCommissions or getOrders with JWT.
   load: (token: string) => Promise<T[]>
   emptyFilters: () => F
   filtersActive: (filters: F) => boolean
@@ -54,7 +56,7 @@ export default function AdminDeskListPage<T extends { dateCreated?: string }, F>
   const resultsTopRef = useRef<HTMLDivElement>(null)
   const shouldScrollRef = useRef(false)
 
-  // Cookie JWT unlocks the page-supplied loader which fills the in-memory desk list.
+  // Cookie JWT unlocks the page load callback which fills the in-memory desk list.
   const loadItems = useCallback(async () => {
     const token = getJwtToken()
     if (!token) return
@@ -66,7 +68,7 @@ export default function AdminDeskListPage<T extends { dateCreated?: string }, F>
       const next = await load(token)
       setItems(next)
     } catch (err) {
-      // Auth failure clears the session cookie and sends the admin back to sign-in.
+      // Auth failure clears session cookie and sends admin back to sign in.
       if (err instanceof Error && err.message === 'Unauthorized') {
         clearJwtToken()
         router.replace('/sign-in')
@@ -107,7 +109,7 @@ export default function AdminDeskListPage<T extends { dateCreated?: string }, F>
     return scheduleScrollResultsUnderHeader(resultsTopRef.current)
   }, [safePage, pageStart])
 
-  // Filter changes jump back to page 1 so an empty window is not left open.
+  // Filter changes jump back to page 1 so an empty page window is not left open.
   useEffect(() => {
     setPage(1)
   }, [filters])
@@ -142,6 +144,7 @@ export default function AdminDeskListPage<T extends { dateCreated?: string }, F>
       ) : null}
 
       {loading ? (
+        // Skeleton layout matches sidebar plus row list while JWT load runs.
         <div className="browse-layout admin-catalog">
           <div className="browse-sidebar" aria-hidden>
             <div className="skeleton h-64 w-full rounded-md" />

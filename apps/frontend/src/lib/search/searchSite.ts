@@ -3,9 +3,11 @@ import { staticSearchEntries } from '@/lib/search/staticEntries'
 import type { SearchResult, SearchResults } from '@/lib/search/types'
 import type { Artwork } from '@/types/artwork'
 
+// Client-side search over cached UI artworks plus static site pages.
 const PREVIEW_LIMIT = 5
 
 function normalize(value: string) {
+  // Case-insensitive matching for titles and matchText haystacks.
   return value.trim().toLowerCase()
 }
 
@@ -21,6 +23,7 @@ function scoreField(field: string, query: string): number {
 }
 
 function scoreText(fields: string[], query: string): number {
+  // Best score wins across all searchable fields on one result row.
   return fields.reduce((best, field) => Math.max(best, scoreField(field, query)), 0)
 }
 
@@ -71,6 +74,7 @@ function staticToResult(entry: (typeof staticSearchEntries)[number]): SearchResu
 }
 
 function scoreResult(result: SearchResult, query: string): number {
+  // Title matches weigh slightly higher than body and metadata fields.
   return Math.max(
     scoreField(result.title, query) * 1.2,
     scoreText(
@@ -96,6 +100,7 @@ function buildCatalog(catalog: Artwork[]): SearchResult[] {
 
   for (const result of [...artworkResults, ...staticResults]) {
     const key = `${result.href}:${result.title}`
+    // Same href and title from static plus live catalog only appear once.
     if (seen.has(key)) continue
     seen.add(key)
     deduped.push(result)
@@ -108,6 +113,7 @@ function buildCatalog(catalog: Artwork[]): SearchResult[] {
 export function searchSite(query: string, catalog: Artwork[]): SearchResults {
   const draft = query.trim()
   if (!draft) {
+    // Empty query means closed dropdown with no highlighted rows.
     return { preview: [], totalCount: 0 }
   }
 
@@ -115,7 +121,7 @@ export function searchSite(query: string, catalog: Artwork[]): SearchResults {
     .map((result) => ({ ...result, score: scoreResult(result, draft) }))
     .filter((result) => result.score > 0)
     .sort((a, b) => {
-      // Available shop pieces first; sold matches still appear but last.
+      // Available shop pieces first and sold matches still appear but last.
       const aSold = a.sold ? 1 : 0
       const bSold = b.sold ? 1 : 0
       if (aSold !== bSold) return aSold - bSold
@@ -125,6 +131,7 @@ export function searchSite(query: string, catalog: Artwork[]): SearchResults {
 
   return {
     preview: results.slice(0, PREVIEW_LIMIT),
+    // totalCount is full match count even when preview is capped at five rows.
     totalCount: results.length,
   }
 }

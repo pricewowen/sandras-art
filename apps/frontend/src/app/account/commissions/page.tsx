@@ -1,5 +1,6 @@
 'use client'
 
+// Signed-in customer list of commission requests from getMyCommissions.
 import { useEffect, useState } from 'react'
 
 import { CommissionStatusBadge } from '@/components/admin/AdminStatusBadge'
@@ -17,6 +18,7 @@ export default function CustomerCommissionsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
+  // Fetch the signed-in customer commission list on mount.
   useEffect(() => {
     const token = getJwtToken()
     if (!token) {

@@ -5,6 +5,7 @@ import ArtworkCard from '@/components/artwork/ArtworkCard'
 import ScrollReveal from '@/components/ui/ScrollReveal'
 import type { Artwork } from '@/types/artwork'
 
+// Horizontal carousel of mapped Artwork cards for home and detail pages
 interface ArtworkStripProps {
   artworks: Artwork[]
   title: string
@@ -16,6 +17,7 @@ const AUTO_SCROLL_MS = 2000
 const USER_IDLE_MS = 5000
 const SCROLL_END_FALLBACK_MS = 450
 
+// True when pointer focus leaves the strip container entirely
 function hasLeftContainer(
   container: HTMLElement,
   relatedTarget: EventTarget | null,
@@ -55,6 +57,7 @@ export default function ArtworkStrip({
     [artworks],
   )
 
+  // Measure one full set width from DOM offsets for infinite scroll math
   const measureSetWidth = useCallback(() => {
     const el = scrollerRef.current
     if (!el || artworks.length === 0) return 0
@@ -78,6 +81,7 @@ export default function ArtworkStrip({
     return firstItem.offsetWidth + gap
   }, [])
 
+  // Scroll one card width without snap animation for loop jumps
   const jumpScroll = useCallback((nextLeft: number) => {
     const el = scrollerRef.current
     if (!el) return
@@ -216,7 +220,7 @@ export default function ArtworkStrip({
 
     const onScroll = () => {
       if (isAdjustingRef.current || isSmoothScrollingRef.current) return
-      // User swipe / drag — wait before autoplay continues.
+      // User swipe or drag. Wait before autoplay continues.
       pauseForUserInteraction()
       normalizeScroll()
     }

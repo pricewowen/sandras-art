@@ -2,12 +2,12 @@ package com.sandrasart.artworkservice.storage;
 
 import java.io.InputStream;
 
-/** Uploads artwork images to cloud blob storage. */
+// Blob storage port between watermark step and artwork_images DB row
 public interface BlobStorageService {
 
-    /** Uploads a file and returns the public URL stored in artwork_images. */
+    // Upload watermarked bytes and return the public URL to persist
     String upload(String blobName, InputStream data, long length, String contentType);
 
-    /** Deletes a blob given its stored URL (no-op if not exist). */
+    // Remove blob by stored URL after DB rows are gone
     void delete(String blobUrl);
 }

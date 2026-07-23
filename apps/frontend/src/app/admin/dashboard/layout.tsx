@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 
+// Document title only. Page content is client rendered dashboard.
 export const metadata: Metadata = {
   title: 'Dashboard',
 }

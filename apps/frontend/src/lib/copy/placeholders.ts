@@ -3,6 +3,7 @@
  * Do not use "Optional", field names, or instructions as placeholders.
  */
 export const Placeholders = {
+  // Contact and account profile fields.
   firstName: 'Jordan',
   lastName: 'Lee',
   email: 'you@example.com',
@@ -11,6 +12,7 @@ export const Placeholders = {
   addressLine2: 'Unit 4',
   fulfillmentNotes: 'Buzzer code or preferred time',
 
+  // Commission wizard text areas and dimension hints.
   pieceTypeOther: 'Bench, shelf, or custom furniture',
   inspiration: 'Warm wood tones for a calm living room',
   constraints: 'Prefer light maple. Avoid bold epoxy.',
@@ -20,6 +22,7 @@ export const Placeholders = {
   height: '36',
   diameter: '48',
 
+  // Admin artwork editor fields.
   medium: 'Wood mosaic',
   price: '1200.00',
   style: 'Abstract',
@@ -29,6 +32,7 @@ export const Placeholders = {
 
   search: 'Search shop, portfolio, and pages',
 
+  // Generic select placeholders when no value is chosen yet.
   selectType: 'Select a type',
   selectEnvironment: 'Select an environment',
   selectMounting: 'Select a preference',

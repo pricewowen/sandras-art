@@ -10,11 +10,11 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.stream.Collectors;
 
-// Catches validation and business-rule failures across all controllers and formats them using ApiResponse
+// Catches validation and business rule failures and returns ApiResponse shape
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    // Triggered when @Valid fails on a request body (e.g. blank name, missing email)
+    // @Valid failures on commission form and admin bodies
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiResponse<Void>> handleValidationErrors(MethodArgumentNotValidException ex) {
         String message = ex.getBindingResult().getFieldErrors().stream()
@@ -25,8 +25,7 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error(message.isEmpty() ? "Validation failed" : message));
     }
 
-    // Catches ResponseStatusException thrown directly in service layer (404, 400, 403, etc.)
-    // and reformats it into the standard ApiResponse shape instead of Spring's default body
+    // Service layer throws for bad token, expired upload window, not found, etc
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<ApiResponse<Void>> handleResponseStatus(ResponseStatusException ex) {
         String reason = ex.getReason();

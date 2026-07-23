@@ -1,5 +1,6 @@
 'use client'
 
+// Masked title input. Stored value is always wrapped in quote characters.
 import { Input } from '@/components/ui/Input'
 import {
   clampQuotedTitleCaret,
@@ -24,10 +25,7 @@ type QuotedTitleInputProps = Omit<
   onValueChange: (quotedTitle: string) => void
 }
 
-/**
- * Phone-mask style title. Value is always "name". Quotes are part of the
- * formatted string and the caret stays between them so arrow keys and typing work.
- */
+// Caret stays between quotes so typing and arrow keys feel like a mask.
 export default function QuotedTitleInput({
   value,
   onValueChange,
@@ -38,6 +36,7 @@ export default function QuotedTitleInput({
   const [caret, setCaret] = useState<number | null>(null)
   const display = value?.startsWith('"') ? value : wrapArtworkTitleQuotes(value ?? '')
 
+  // Restore caret after React re-renders the masked display string.
   useLayoutEffect(() => {
     if (caret == null || !inputRef.current) return
     const pos = clampQuotedTitleCaret(display, caret)
@@ -60,6 +59,7 @@ export default function QuotedTitleInput({
     const len = el.value.length
     const collapsed = start === end
 
+    // Block caret and deletion from leaving the inner title region.
     if (event.key === 'ArrowLeft' && collapsed && start <= 1) {
       event.preventDefault()
       setCaret(1)
@@ -103,7 +103,7 @@ export default function QuotedTitleInput({
         el.setSelectionRange(pos, pos)
       }
     } else {
-      // Clamp selection inside quotes
+      // Clamp multi select so it never includes the outer quote characters.
       const a = clampQuotedTitleCaret(el.value, start)
       const b = clampQuotedTitleCaret(el.value, end)
       if (a !== start || b !== end) el.setSelectionRange(a, b)

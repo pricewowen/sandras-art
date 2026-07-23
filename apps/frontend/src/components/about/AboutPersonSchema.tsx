@@ -2,7 +2,7 @@ import { contactInfo } from '@/lib/data/contact'
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://sandraarmstrong.com'
 
-// contactInfo plus site URL become JSON-LD for the about page <head>.
+// contactInfo plus site URL become JSON-LD for the about page head.
 const personSchema = {
   '@context': 'https://schema.org',
   '@type': 'Person',
@@ -28,6 +28,7 @@ const personSchema = {
   ...(contactInfo.instagramUrl ? { sameAs: [contactInfo.instagramUrl] } : {}),
 }
 
+// Injects schema.org Person JSON for SEO on the about route.
 export default function AboutPersonSchema() {
   return (
     <script

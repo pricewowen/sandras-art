@@ -1,5 +1,6 @@
 'use client'
 
+// Commission detail. Reply textarea plus Accept or Reject through updateCommissionStatus.
 import { useCallback, useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 
@@ -25,9 +26,10 @@ import { FieldLimits } from '@/lib/validation/fieldLimits'
 import { Placeholders } from '@/lib/copy/placeholders'
 import type { Commission } from '@/types'
 
+// Which confirm dialog is open before a status PATCH.
 type ConfirmAction = 'Accept' | 'Reject' | null
 
-/** Always show the field so admins see every customer input slot. */
+// Always show the field so admins see every customer input slot.
 function field(
   label: string,
   value: string | null | undefined,
@@ -42,6 +44,7 @@ function field(
 }
 
 function parseReferenceFilenames(raw?: string): string[] {
+  // Comma separated filenames stored inside description blob from submit.
   if (!raw?.trim()) return []
   return raw
     .split(',')
@@ -49,6 +52,7 @@ function parseReferenceFilenames(raw?: string): string[] {
     .filter(Boolean)
 }
 
+// Short extension label for reference thumbnails without a URL.
 function referenceExtLabel(filename: string): string {
   const ext = filename.includes('.')
     ? filename.slice(filename.lastIndexOf('.') + 1).trim()
@@ -65,12 +69,13 @@ export default function AdminCommissionDetailPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
+  // Draft admin reply before Accept or Reject is confirmed.
   const [reply, setReply] = useState('')
   const [actionError, setActionError] = useState('')
   const [busy, setBusy] = useState(false)
   const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null)
 
-  // Detail fetch seeds the reply box from any saved adminReply on the record.
+  // Detail fetch seeds reply box from saved adminReply on gateway record.
   const loadCommission = useCallback(async () => {
     const token = getJwtToken()
     if (!token || !id) return
@@ -103,8 +108,10 @@ export default function AdminCommissionDetailPage() {
     void loadCommission()
   }, [loadCommission])
 
+  // Open confirm dialog after validating reply length and presence.
   function requestDecision(action: 'Accept' | 'Reject') {
     const message = reply.trim()
+    // Reply is required before gateway status transition and customer email.
     if (!message) {
       setActionError('Write a message before accepting or declining.')
       return
@@ -117,7 +124,7 @@ export default function AdminCommissionDetailPage() {
     setConfirmAction(action)
   }
 
-  // Single Accept/Reject call with reply — one status transition and one email.
+  // Single Accept or Reject call with reply. One status transition and one email.
   async function onConfirmDecision() {
     if (!confirmAction || !commission) return
     const token = getJwtToken()
@@ -127,6 +134,7 @@ export default function AdminCommissionDetailPage() {
     setBusy(true)
     setActionError('')
     try {
+      // PATCH commission status and adminReply through gateway with JWT.
       const response = await updateCommissionStatus(
         token,
         commission.id,
@@ -169,15 +177,16 @@ export default function AdminCommissionDetailPage() {
   }
 
   const name = `${commission.firstName} ${commission.lastName}`.trim()
-  // Accepted or closed locks the reply editor and shows the stored message.
+  // Accepted or closed locks reply editor and shows stored admin message.
   const settled =
     commissionStatusKind(commission.status) === 'accepted' ||
     commissionStatusKind(commission.status) === 'closed'
-  // Description blob plus uploaded images fill the reference slots for display.
+  // Description blob plus uploaded images fill reference slots for display.
   const parsed = parseCommissionDescription(commission.description)
   const referenceFiles = parseReferenceFilenames(parsed.referenceImages)
   const uploadedImages = commission.images ?? []
 
+  // Show at least three reference slots. Cap at five when images exist.
   const REFERENCE_SLOT_COUNT = Math.max(
     3,
     Math.min(5, uploadedImages.length || referenceFiles.length),
@@ -194,6 +203,7 @@ export default function AdminCommissionDetailPage() {
     return filename ? { filename, url: null as string | null } : null
   })
 
+  // Customer contact and fulfillment fields for the aside card.
   const customerItems: AdminMetaItem[] = [
     field('First name', commission.firstName),
     field('Last name', commission.lastName),
@@ -212,6 +222,7 @@ export default function AdminCommissionDetailPage() {
     field('Fulfillment notes', commission.fulfillmentNotes, { pre: true }),
   ]
 
+  // Project brief fields parsed from commission columns and description blob.
   const projectItems: AdminMetaItem[] = [
     field('Piece type', commission.pieceType),
     field('Dimensions', commission.dimensions),
@@ -223,11 +234,13 @@ export default function AdminCommissionDetailPage() {
     field('Must-haves & avoid', commission.colorPreferences, { pre: true }),
   ]
 
+  // Created and updated timestamps for the activity aside card.
   const activityItems: AdminMetaItem[] = [
     field('Submitted', formatRelativeDay(commission.dateCreated)),
     field('Updated', formatRelativeDay(commission.dateUpdated)),
   ]
 
+  // Accept and Decline buttons shown only while request is still open.
   const decisionActions = (
     <div className="admin-resource__actions">
       <Button

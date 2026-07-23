@@ -1,3 +1,4 @@
+// Privacy policy route. Body copy is static JSX inside LegalPageShell.
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import LegalPageShell from '@/components/legal/LegalPageShell'
@@ -15,6 +16,7 @@ export const metadata: Metadata = {
 
 const EFFECTIVE_DATE = 'July 20, 2026'
 
+// Privacy policy page content rendered inside LegalPageShell.
 export default function PrivacyPage() {
   const phoneLine = hasContactPhone() ? contactInfo.phoneDisplay : null
   const addressLine = hasContactLocation() ? contactInfo.location : null

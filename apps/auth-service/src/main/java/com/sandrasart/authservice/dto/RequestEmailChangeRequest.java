@@ -4,13 +4,15 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-/** Authenticated request to start an email change (customer or admin). */
+// Request body for POST /auth/me/email-change, JWT required
 public class RequestEmailChangeRequest {
 
+    // Proves caller knows current password before change token is issued
     @NotBlank
     @Size(max = 72)
     private String currentPassword;
 
+    // Proposed email, confirm link is sent here not to old inbox
     @NotBlank
     @Email
     @Size(max = 254)

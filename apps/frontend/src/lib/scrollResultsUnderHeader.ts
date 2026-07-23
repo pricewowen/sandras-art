@@ -3,6 +3,7 @@ export function scrollResultsUnderHeader(el: HTMLElement) {
   const header = document.querySelector('.site-header')
   const headerHeight =
     header instanceof HTMLElement ? header.getBoundingClientRect().height : 0
+  // Sixteen pixels of breathing room below the sticky header.
   const top = window.scrollY + el.getBoundingClientRect().top - headerHeight - 16
   window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
 }

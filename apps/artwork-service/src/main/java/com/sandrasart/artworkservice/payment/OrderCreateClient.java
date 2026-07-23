@@ -15,15 +15,14 @@ import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Calls order-service POST /orders/internal after Stripe checkout completes.
- */
+// Outbound hop from Stripe webhook to order-service internal create endpoint
 @Component
 public class OrderCreateClient {
 
     private static final Logger log = LoggerFactory.getLogger(OrderCreateClient.class);
 
     private final String orderServiceBaseUrl;
+    // Shared secret header so order-service trusts this internal call
     private final String internalSharedSecret;
     private final RestTemplate restTemplate = new RestTemplate();
 
@@ -34,6 +33,7 @@ public class OrderCreateClient {
         this.internalSharedSecret = internalSharedSecret;
     }
 
+    // Called after artwork shopStatus is set to sold in the webhook handler
     public void createShopOrder(
             Long artworkId,
             String artworkTitle,
@@ -65,6 +65,7 @@ public class OrderCreateClient {
 
         String url = orderServiceBaseUrl + "/api/v1/orders/internal";
 
+        // JSON body mirrors checkout metadata collected during Stripe session creation
         Map<String, Object> body = new HashMap<>();
         body.put("firstName", firstName.trim());
         body.put("lastName", lastName.trim());
@@ -93,6 +94,7 @@ public class OrderCreateClient {
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.set("X-Internal-Secret", internalSharedSecret);
 
+        // POST hop to order-service. Failure surfaces as webhook 500
         ResponseEntity<String> response = restTemplate.postForEntity(
                 url, new HttpEntity<>(body, headers), String.class);
 
@@ -103,6 +105,7 @@ public class OrderCreateClient {
         log.info("[ORDER CLIENT] Created/ensured shop order for artwork #{}", artworkId);
     }
 
+    // Default order-service base URL when env var is unset
     private static String trimTrailingSlash(String url) {
         if (url == null || url.isBlank()) {
             return "http://localhost:8084";

@@ -1,5 +1,6 @@
 'use client'
 
+// Multi-step commission wizard. Validates locally then calls submitCommission and uploadCommissionImages.
 import BudgetRangeSlider from '@/components/commission/BudgetRangeSlider'
 import CommissionAttachmentField from '@/components/commission/CommissionAttachmentField'
 import SignedInContactSummary from '@/components/account/SignedInContactSummary'
@@ -51,6 +52,7 @@ import {
 } from '@/lib/validation/commission'
 import { FormEvent, type ChangeEvent, type KeyboardEvent, useEffect, useId, useState } from 'react'
 
+// Default field values for a new guest request.
 const initialForm: CommissionFormData = {
   firstName: '',
   lastName: '',
@@ -77,6 +79,7 @@ const initialForm: CommissionFormData = {
 
 type CommissionStepId = (typeof commissionSteps)[number]['id']
 
+// Props for one wizard step. Parent owns form state and API callbacks.
 type CommissionStepFieldsProps = {
   stepId: CommissionStepId
   form: CommissionFormData
@@ -92,6 +95,7 @@ type CommissionStepFieldsProps = {
   onAttachmentsChange: (files: File[]) => void
 }
 
+// Renders contact, project, or brief fields based on stepId.
 function CommissionStepFields({
   stepId,
   form,
@@ -106,15 +110,18 @@ function CommissionStepFields({
   onBudgetChange,
   onAttachmentsChange,
 }: CommissionStepFieldsProps) {
+  // Shared onChange helper for text inputs and selects.
   const change = (key: keyof CommissionFormData) =>
     (event: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
       onFieldChange(key, event.target.value)
 
+  // Conditional sections open when the user picks "other" or shape-specific options.
   const pieceTypeOpen = form.pieceType === 'other'
   const rectangleOpen = form.shape === 'rectangle'
   const circleOpen = form.shape === 'circle'
   const timelineOpen = form.timeline === 'specific-date'
 
+  // Signed-in customers skip fields already stored on their profile.
   const signedIn = profilePresence != null
   const showFirstName = !signedIn || !profilePresence.firstName
   const showLastName = !signedIn || !profilePresence.lastName
@@ -122,12 +129,14 @@ function CommissionStepFields({
   const showPhone = !signedIn || !profilePresence.phone
   const hideAddressFields = Boolean(signedIn && profilePresence.addressLine1)
   const showNameRow = showFirstName || showLastName
+  // Hint when submit will also save missing profile fields via updateAuthMe.
   const showSyncHint =
     signedIn &&
     (hasMissingContactInputs(profilePresence) || !profilePresence.addressLine1)
 
   return (
     <>
+      {/* Step 1: contact info and Calgary fulfillment method. */}
       {stepId === 'contact' ? (
         <>
           {savedContact ? (
@@ -237,6 +246,7 @@ function CommissionStepFields({
         </>
       ) : null}
 
+      {/* Step 2: piece type, size, timeline, and budget range. */}
       {stepId === 'project' ? (
         <>
           <div className="studio-form__group">
@@ -422,6 +432,7 @@ function CommissionStepFields({
         </>
       ) : null}
 
+      {/* Step 3: inspiration, reference photos, and project vision. */}
       {stepId === 'brief' ? (
         <>
           <Textarea
@@ -473,6 +484,7 @@ function CommissionStepFields({
   )
 }
 
+// Back and Continue or Submit buttons for the wizard footer.
 function CommissionFormActions({
   currentStep,
   isLastStep,
@@ -489,6 +501,7 @@ function CommissionFormActions({
   onSubmit: () => void
 }) {
   const showBack = currentStep > 0
+  // Last step label switches to Submit request while the API call runs.
   const primaryLabel = isLastStep
     ? loading
       ? 'Submitting…'
@@ -511,7 +524,7 @@ function CommissionFormActions({
           <span className="studio-form__actions-spacer" aria-hidden />
         )}
 
-        {/* Keep type="button" so Continue→Submit re-render cannot submit mid-click. */}
+        {/* Keep type="button" so a Continue-to-Submit re-render cannot submit mid-click. */}
         <Button
           type="button"
           className={isLastStep ? 'studio-form__submit' : 'studio-form__continue'}
@@ -525,7 +538,7 @@ function CommissionFormActions({
 }
 
 export default function CommissionForm() {
-  // Wizard state: form fields + File attachments + step index drive validate → map → API.
+  // Wizard state. Form fields, File attachments, and step index drive validate, map, then API submit.
   const [form, setForm] = useState<CommissionFormData>(initialForm)
   const [attachments, setAttachments] = useState<File[]>([])
   const [attachmentError, setAttachmentError] = useState<string | undefined>()
@@ -579,6 +592,7 @@ export default function CommissionForm() {
   const progressPercent = ((currentStep + 1) / commissionSteps.length) * 100
   const minTimelineDate = todayDateInputValue()
 
+  // Move screen reader focus to the step heading after navigation.
   function focusStepTitle() {
     window.requestAnimationFrame(() => {
       document.getElementById(stepTitleId)?.focus()
@@ -636,12 +650,14 @@ export default function CommissionForm() {
     })
   }
 
+  // Reference photos stay in local state until after submitCommission succeeds.
   function handleAttachmentsChange(files: File[]) {
     setAttachments(files)
     setAttachmentError(undefined)
     setSubmitError(null)
   }
 
+  // Jump to the step that owns a field then focus its input.
   function focusField(key: keyof CommissionFormData) {
     const stepIndex = getStepIndexForField(key)
     if (stepIndex >= 0 && stepIndex !== currentStep) {
@@ -658,6 +674,7 @@ export default function CommissionForm() {
     return activeStep.fields.find((field) => Boolean(stepErrors[field]))
   }
 
+  // Validate only the active step before Continue or final submit.
   async function validateCurrentStep(): Promise<boolean> {
     const stepErrors = validateCommissionStep(currentStep, form)
     const briefAttachmentError =
@@ -691,6 +708,7 @@ export default function CommissionForm() {
     return true
   }
 
+  // Clear step errors when the user moves backward.
   function handleBack() {
     setSubmitError(null)
     setErrors({})
@@ -731,9 +749,11 @@ export default function CommissionForm() {
     void handleFinalSubmit()
   }
 
+  // Full validate, submitCommission, uploadCommissionImages, then optional profile sync.
   async function handleFinalSubmit() {
     if (!(await validateCurrentStep())) return
 
+    // Drop-off may reuse the saved account address without showing inputs.
     const resolvedForm = {
       ...form,
       ...withProfileAddressForDropoff(form, savedContact),
@@ -764,6 +784,7 @@ export default function CommissionForm() {
     setSubmitError(null)
 
     try {
+      // POST commission JSON first. Photos upload in a separate request.
       const response = await submitCommission(mapCommissionFormToApi(resolvedForm, attachments))
       let photosFailed = false
       if (attachments.length > 0 && response.data?.id != null) {
@@ -772,13 +793,15 @@ export default function CommissionForm() {
           if (!uploadToken) {
             throw new Error('Missing upload token')
           }
+          // uploadCommissionImages uses the token from submitCommission.
           await uploadCommissionImages(response.data.id, attachments, uploadToken)
         } catch {
-          // Request already saved — do not re-submit the form body on retry.
+          // Request already saved. Do not re-submit the form body on retry.
           photosFailed = true
         }
       }
 
+      // Best-effort profile fill-in for signed-in customers with missing fields.
       if (profilePresence) {
         const token = getJwtToken()
         const payload = buildMissingProfileUpdate(profilePresence, form)
@@ -804,6 +827,7 @@ export default function CommissionForm() {
     }
   }
 
+  // Success screen replaces the wizard after submitCommission completes.
   if (success) {
     return (
       <div className="commission-success" role="status" aria-live="polite">

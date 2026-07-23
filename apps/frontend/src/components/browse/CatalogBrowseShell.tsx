@@ -2,6 +2,7 @@
 
 import type { ReactNode, Ref } from 'react'
 
+// Shared layout shell for shop, portfolio, and admin catalog grids
 type CatalogBrowseShellProps = {
   /** Extra classes on the browse layout (e.g. admin-catalog). */
   className?: string
@@ -14,7 +15,7 @@ type CatalogBrowseShellProps = {
   children: ReactNode
 }
 
-/** Shared loading / error / sidebar + results chrome for public and admin catalogs. */
+/** Shared loading, error, sidebar, and results chrome for public and admin catalogs. */
 export default function CatalogBrowseShell({
   className = 'browse-layout',
   loading,
@@ -25,7 +26,9 @@ export default function CatalogBrowseShell({
   resultsTopRef,
   children,
 }: CatalogBrowseShellProps) {
+  // Show skeleton until getArtworks and mapper finish
   if (loading) return <>{loadingUI}</>
+  // Soft fail replaces the whole layout with retry actions
   if (error) return <>{errorUI}</>
 
   return (

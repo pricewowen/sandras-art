@@ -4,6 +4,7 @@ import VideoHeroMedia from '@/components/home/VideoHeroMedia'
 import VideoHeroPause from '@/components/home/VideoHeroPause'
 import ScrollReveal from '@/components/ui/ScrollReveal'
 
+// Full-width looping video hero for the home page
 interface VideoHeroCta {
   href: string
   label: string

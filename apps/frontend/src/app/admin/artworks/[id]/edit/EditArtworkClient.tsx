@@ -1,5 +1,7 @@
 'use client'
 
+// Client shell for the admin artwork edit page.
+// Loads the record by route id then maps it into the multipart ArtworkForm.
 import ArtworkForm from '@/components/admin/ArtworkForm'
 import { adminCatalogPath } from '@/lib/adminCatalogPath'
 import { getArtworkById } from '@/lib/api'
@@ -8,19 +10,24 @@ import type { Artwork, ArtworkListing } from '@/types'
 import { useParams, useSearchParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
+// Resolve shop vs portfolio context for labels, cancel link, and form defaults.
 function resolveListing(raw: string | null, artwork?: Artwork | null): ArtworkListing {
-  // Prefer the artwork's real listing type so ?listing= cannot convert shop ↔ portfolio on save.
+  // Prefer artwork listingType so query param cannot flip shop and portfolio on save.
   if (artwork?.listingType === 'shop' || artwork?.listingType === 'portfolio') {
     return artwork.listingType
   }
+  // Fall back to query hint when artwork is not loaded yet.
   if (raw === 'shop' || raw === 'portfolio') return raw
+  // Default to portfolio when neither source is available.
   return 'portfolio'
 }
 
+// Back link target depends on which admin catalog the user came from.
 function backHref(listing: ArtworkListing): string {
   return adminCatalogPath(listing)
 }
 
+// Human label for page title: shop listings vs portfolio works.
 function pageKind(listing: ArtworkListing): string {
   return listing === 'shop' ? 'listing' : 'work'
 }
@@ -30,15 +37,17 @@ export default function EditArtworkClient() {
   const searchParams = useSearchParams()
   const id = params.id
 
+  // undefined = loading, null = not found or fetch error, Artwork = ready.
   const [artwork, setArtwork] = useState<Artwork | null | undefined>(undefined)
   const [loadError, setLoadError] = useState<string | undefined>()
 
+  // Fetch artwork whenever the route id changes.
   useEffect(() => {
     let cancelled = false
     setArtwork(undefined)
     setLoadError(undefined)
 
-    // Route id loads the artwork then maps into form values below.
+    // Route id loads artwork from gateway then maps into form values below.
     getArtworkById(id)
       .then((data) => {
         if (!cancelled) setArtwork(data)
@@ -50,6 +59,7 @@ export default function EditArtworkClient() {
         }
       })
 
+    // Ignore stale responses when id changes before fetch completes.
     return () => {
       cancelled = true
     }
@@ -59,6 +69,7 @@ export default function EditArtworkClient() {
   const listing = resolveListing(listingHint, artwork)
   const cancelHref = backHref(listing)
 
+  // Loading state while fetch is in flight.
   if (artwork === undefined) {
     return (
       <div className="artwork-editor-page">
@@ -71,6 +82,7 @@ export default function EditArtworkClient() {
     )
   }
 
+  // Error or missing record after fetch finished.
   if (!artwork) {
     return (
       <div className="artwork-editor-page">
@@ -83,9 +95,10 @@ export default function EditArtworkClient() {
     )
   }
 
+  // Map API DTO into ArtworkForm field values for edit mode.
   const initialValues = mapArtworkToFormValues(artwork, listing)
 
-  // key remounts the form when switching listing context for the same id.
+  // key remounts form when listing context changes for the same artwork id.
   return (
     <div className="artwork-editor-page">
       <header className="page-intro">

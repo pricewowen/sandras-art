@@ -19,12 +19,14 @@ public class ShopOrder {
     @Column(name = "last_name", nullable = false, length = 100)
     private String lastName;
 
+    // Buyer email from JWT subject on public create or webhook body on internal create
     @Column(nullable = false, length = 254)
     private String email;
 
     @Column(length = 20)
     private String phone;
 
+    // Legacy shipping field, cleared on new pickup and dropoff orders
     @Column(length = 100)
     private String city;
 
@@ -34,6 +36,7 @@ public class ShopOrder {
     @Column(name = "shipping_address", length = 500)
     private String shippingAddress;
 
+    // pickup or dropoff, normalized to lowercase in OrderService
     @Column(name = "fulfillment_method", length = 20)
     private String fulfillmentMethod;
 
@@ -47,6 +50,7 @@ public class ShopOrder {
     private String fulfillmentNotes;
 
     // Soft reference to artwork-service catalog (no cross-DB FK)
+    // Used for idempotent create when webhook retries after Stripe payment
     @Column(name = "artwork_id", nullable = false)
     private Long artworkId;
 
@@ -57,12 +61,14 @@ public class ShopOrder {
     private BigDecimal totalAmount;
 
     // Pending | Processing | Shipped | Delivered | Cancelled
+    // Set to Pending on create, changed only via admin PATCH /orders/{id}/status
     @Column(nullable = false, length = 20)
     private String status = "Pending";
 
     @Column(name = "date_created", updatable = false)
     private LocalDateTime dateCreated = LocalDateTime.now();
 
+    // Bumped on every admin status update
     @Column(name = "date_updated")
     private LocalDateTime dateUpdated = LocalDateTime.now();
 

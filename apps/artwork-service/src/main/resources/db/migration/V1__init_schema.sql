@@ -1,5 +1,7 @@
--- V1: Artwork service schema (artwork_db only)
+-- V1: Initial artwork service schema (artwork_db only).
+-- Creates core catalog tables for pieces and their gallery images.
 
+-- Main catalog row: title, pricing, category, and freeform dimensions text
 CREATE TABLE IF NOT EXISTS artworks (
     id           BIGSERIAL PRIMARY KEY,
     title        VARCHAR(150)  NOT NULL,
@@ -12,6 +14,7 @@ CREATE TABLE IF NOT EXISTS artworks (
     date_updated TIMESTAMP     DEFAULT now() NOT NULL
 );
 
+-- One-to-many image URLs per artwork (cascade delete when parent row removed)
 CREATE TABLE IF NOT EXISTS artwork_images (
     id           BIGSERIAL PRIMARY KEY,
     artwork_id   BIGINT       NOT NULL REFERENCES artworks(id) ON DELETE CASCADE,

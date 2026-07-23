@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 
+// Only our Azure blob host may be fetched. Blocks open redirects and arbitrary upstream hops.
 const ALLOWED_HOSTS = new Set(['sandraartdevstorage.blob.core.windows.net'])
 
 function isAllowedImageUrl(raw: string): URL | null {
@@ -7,6 +8,7 @@ function isAllowedImageUrl(raw: string): URL | null {
     const url = new URL(raw)
     if (url.protocol !== 'https:') return null
     if (!ALLOWED_HOSTS.has(url.hostname)) return null
+    // Artwork images live under /artworks/ in blob storage.
     if (!url.pathname.startsWith('/artworks/')) return null
     return url
   } catch {
@@ -15,6 +17,7 @@ function isAllowedImageUrl(raw: string): URL | null {
 }
 
 function extensionFromPath(pathname: string): string | null {
+  // Prefer the blob path extension when the upstream Content-Type is generic.
   const match = pathname.match(/\.([a-z0-9]+)$/i)
   if (!match) return null
   const ext = match[1].toLowerCase()
@@ -44,7 +47,7 @@ function safeBaseName(raw: string | null): string {
 /**
  * Same-origin download proxy so the browser can save Azure Blob images
  * without CORS (blob storage does not expose Access-Control-Allow-Origin).
- * Streams the original bytes — no format conversion.
+ * Streams the original bytes. No format conversion.
  */
 export async function GET(request: NextRequest) {
   const imageUrl = request.nextUrl.searchParams.get('url')
@@ -60,6 +63,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
+    // Server-side fetch bypasses browser CORS. UI passes blob URLs from the API DTO imageUrl field.
     const upstream = await fetch(allowed.toString(), {
       cache: 'no-store',
       headers: { Accept: 'image/*' },
@@ -76,6 +80,7 @@ export async function GET(request: NextRequest) {
 
     const headers = new Headers()
     headers.set('Content-Type', contentType)
+    // attachment triggers Save As in the browser on the same origin as the Next app.
     headers.set('Content-Disposition', `attachment; filename="${filename}"`)
     headers.set('Cache-Control', 'private, no-store')
 

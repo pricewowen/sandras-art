@@ -2,28 +2,30 @@ package com.sandrasart.artworkservice.payment;
 
 import java.math.BigDecimal;
 
-// DTO representing a payment initiation request for shop checkout or commission deposit
+// Checkout payload from ArtworkController into PaymentPort
 public class PaymentRequest {
 
-    // Unique reference for the payment (artworkId or commissionId)
+    // Artwork id as string. Becomes Stripe metadata artworkId for webhook lookup
     private String referenceId;
 
-    // Type of payment: SHOP or COMMISSION
+    // SHOP for catalog purchases
     private String paymentType;
 
-    // Amount to charge the customer in CAD
+    // Charge amount in CAD copied into Stripe line item and metadata
     private BigDecimal amount;
 
-    // Human-readable description shown on the payment page
+    // Artwork title shown on Stripe checkout and stored in metadata
     private String description;
 
-    // Customer email for receipt delivery
+    // Buyer email for Stripe receipt and order-service create
     private String customerEmail;
 
+    // Buyer identity fields echoed into Stripe metadata for webhook order hop
     private String firstName;
     private String lastName;
     private String phone;
 
+    // Fulfillment choice and address copied into metadata for order-service
     private String fulfillmentMethod;
     private String addressLine1;
     private String addressLine2;

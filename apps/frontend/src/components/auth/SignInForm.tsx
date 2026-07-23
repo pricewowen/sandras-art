@@ -1,5 +1,6 @@
 'use client'
 
+// Sign-in form. Local state goes to login in api.ts, which returns a JWT stored in the cookie, then the user is redirected by role.
 import { Button } from '@/components/ui/Button'
 import { Placeholders } from '@/lib/copy/placeholders'
 import { Input } from '@/components/ui/Input'
@@ -22,6 +23,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { FormEvent, useEffect, useState } from 'react'
 
+// Empty email and password before the user types.
 const initialForm: SignInFormData = {
   email: '',
   password: '',
@@ -33,10 +35,11 @@ type SignInFormProps = {
   onSuccess?: () => void
   onSwitchToSignUp?: () => void
   onSwitchToForgotPassword?: () => void
-  /** Unverified account — open the verify-pending card with this email. */
+  /** Unverified account. Open the verify-pending card with this email. */
   onSwitchToVerifyPending?: (email: string) => void
 }
 
+// Renders sign-in on a standalone page or inside the auth modal.
 export default function SignInForm({
   embedded = false,
   titleId,
@@ -46,11 +49,16 @@ export default function SignInForm({
   onSwitchToVerifyPending,
 }: SignInFormProps) {
   const router = useRouter()
+  // Controlled inputs for email and password.
   const [form, setForm] = useState<SignInFormData>(initialForm)
+  // Field-level validation errors shown under each input.
   const [errors, setErrors] = useState<SignInFormErrors>({})
+  // Passed to setJwtToken so the cookie lifetime matches user choice.
   const [rememberMe, setRememberMe] = useState(false)
+  // True while login() is in flight, disables the form.
   const [loading, setLoading] = useState(false)
 
+  // Skip the form when a JWT cookie is already present.
   useEffect(() => {
     const token = getJwtToken()
     if (token) {
@@ -59,6 +67,7 @@ export default function SignInForm({
     }
   }, [router, onSuccess])
 
+  // Update one field and clear its error as the user edits.
   function updateField(key: keyof SignInFormData, value: string) {
     setForm((previous) => ({ ...previous, [key]: value }))
     setErrors((previous) => {
@@ -69,6 +78,7 @@ export default function SignInForm({
     })
   }
 
+  // Validate locally, call api.ts login, store JWT, redirect by role.
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
@@ -83,13 +93,17 @@ export default function SignInForm({
     setLoading(true)
 
     try {
+      // api.ts POST /auth/login returns { token, role } on success.
       const response = await login(form.email, form.password)
+      // Write JWT to cookie (session or persistent per rememberMe).
       setJwtToken(response.data.token, rememberMe)
       const role = response.data.role ?? getUserRole(response.data.token)
       onSuccess?.()
+      // Customers go to account. Admins go to the dashboard. See lib/auth.
       router.push(getPostLoginPath(role))
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Login failed'
+      // Unverified email: switch to verify-pending instead of showing JWT.
       if (/verify your email/i.test(message) && onSwitchToVerifyPending) {
         onSwitchToVerifyPending(form.email.trim().toLowerCase())
         return
@@ -100,6 +114,7 @@ export default function SignInForm({
     }
   }
 
+  // h1 on standalone pages, h2 when embedded in the modal.
   const TitleTag = embedded ? 'h2' : 'h1'
 
   return (

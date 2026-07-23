@@ -5,9 +5,11 @@ import { formatPrice } from '@/lib/formatPrice'
 import type { Artwork } from '@/types/artwork'
 import { useEffect, useState } from 'react'
 
+// Id of the in-page purchase CTA observed for sticky bar visibility
 const CTA_OBSERVE_ID = 'browse-detail-cta'
 
 interface BrowseDetailStickyBarProps {
+  // Mapped artwork from mapArtworkToUi
   artwork: Artwork
   busy?: boolean
   onPurchase?: () => void

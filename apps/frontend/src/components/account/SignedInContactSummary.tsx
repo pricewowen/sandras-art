@@ -1,3 +1,4 @@
+// Read-only summary of saved profile fields on commission and shop forms.
 import Link from 'next/link'
 
 import {
@@ -7,15 +8,14 @@ import {
 import { formatPhoneNumber, hasPhoneNumber } from '@/lib/formatPhoneNumber'
 
 type SignedInContactSummaryProps = {
+  // Values from getAuthMe or profileValuesFromAuthMe.
   values: ProfileContactValues
-  /** When true, show the save-missing-fields hint. */
+  // When true, show the save-missing-fields hint after submit.
   showSyncHint?: boolean
   accountHref?: string
 }
 
-/**
- * Checkout-style account summary: one line per saved field + Edit account link.
- */
+// Checkout-style account summary with one line per saved field and Edit account link.
 export default function SignedInContactSummary({
   values,
   showSyncHint = false,
@@ -28,6 +28,7 @@ export default function SignedInContactSummary({
     .filter(Boolean)
     .join(', ')
 
+  // Only render lines that have a value.
   const lines = [
     { key: 'name', value: name },
     { key: 'email', value: values.email.trim() },

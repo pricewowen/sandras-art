@@ -1,3 +1,4 @@
+// Skeleton placeholder while getArtworks loads the catalog
 export default function BrowseGalleryFallback() {
   return (
     <div className="browse-layout">

@@ -1,5 +1,6 @@
 'use client'
 
+// next/image wrapper that falls back to the site placeholder on missing or broken src.
 import { MISSING_ARTWORK_ALT, MISSING_ARTWORK_SRC } from '@/lib/media/placeholders'
 import Image, { type ImageProps } from 'next/image'
 import { useEffect, useState, type SyntheticEvent } from 'react'
@@ -15,6 +16,7 @@ function isUsableSrc(src: ImageProps['src'] | null | undefined): src is ImagePro
   return true
 }
 
+// Static import objects pass through as usable without string trimming.
 function srcAsString(src: ImageProps['src']): string | null {
   return typeof src === 'string' ? src : null
 }
@@ -69,6 +71,7 @@ export default function ImageWithFallback({
   return (
     <Image
       {...props}
+      // key forces a remount when the resolved src changes after a fallback swap.
       key={srcAsString(currentSrc) ?? 'fallback'}
       src={currentSrc}
       alt={usedFallback ? MISSING_ARTWORK_ALT : alt}
@@ -82,6 +85,7 @@ export default function ImageWithFallback({
       }}
       onLoad={(event: SyntheticEvent<HTMLImageElement>) => {
         onLoad?.(event)
+        // Zero natural width means the decoder failed even without onError.
         if (event.currentTarget.naturalWidth === 0) swapToPlaceholder()
       }}
     />

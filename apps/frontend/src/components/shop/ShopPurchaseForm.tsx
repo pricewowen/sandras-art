@@ -1,5 +1,6 @@
 'use client'
 
+// Shop purchase form. Validates contact and fulfillment then starts Stripe via checkoutArtwork.
 import SignedInContactSummary from '@/components/account/SignedInContactSummary'
 import FulfillmentFields from '@/components/fulfillment/FulfillmentFields'
 import { Button } from '@/components/ui/Button'
@@ -47,6 +48,7 @@ export default function ShopPurchaseForm({
   artworkPrice,
 }: ShopPurchaseFormProps) {
   const router = useRouter()
+  // Contact fields. Locked when already stored on the signed-in profile.
   const [email, setEmail] = useState('')
   const [emailLocked, setEmailLocked] = useState(false)
   const [firstName, setFirstName] = useState('')
@@ -74,6 +76,7 @@ export default function ShopPurchaseForm({
     addressLine2: '',
   })
 
+  // Prefill from JWT email and getAuthMe when the customer is signed in.
   useEffect(() => {
     const token = getJwtToken()
     const jwtEmail = getJwtEmail(token)
@@ -122,6 +125,7 @@ export default function ShopPurchaseForm({
     }
   }, [])
 
+  // Drop-off can reuse the saved account address without showing inputs.
   const hideAddressFields = Boolean(profilePresence?.addressLine1)
   const showEmailField = !emailLocked
   const showFirstNameField = !firstNameLocked
@@ -146,6 +150,7 @@ export default function ShopPurchaseForm({
     })
   }
 
+  // Best-effort updateAuthMe for any profile fields filled in during checkout.
   async function syncMissingProfile() {
     if (!profilePresence) return
     const token = getJwtToken()
@@ -168,6 +173,7 @@ export default function ShopPurchaseForm({
     }
   }
 
+  // Validate locally then POST checkoutArtwork and redirect to Stripe checkoutUrl.
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
     if (busy) return
@@ -206,6 +212,7 @@ export default function ShopPurchaseForm({
     setBusy(true)
     try {
       const fulfillmentPayload = normalizeFulfillmentForApi(fulfillmentForSubmit)
+      // checkoutArtwork creates a Stripe session and returns checkoutUrl.
       const result = await checkoutArtwork(
         artworkId,
         {
@@ -223,6 +230,7 @@ export default function ShopPurchaseForm({
 
       await syncMissingProfile()
 
+      // Full page redirect hands off payment to Stripe hosted checkout.
       const checkoutUrl = result.checkoutUrl?.trim()
       if (checkoutUrl) {
         window.location.assign(checkoutUrl)
@@ -234,6 +242,7 @@ export default function ShopPurchaseForm({
           'Online checkout is not configured yet. No charge was started.',
       )
     } catch (error) {
+      // Stay on the form when checkoutArtwork fails before redirect.
       setSubmitError(error instanceof Error ? error.message : 'Checkout could not start.')
     } finally {
       setBusy(false)
@@ -276,6 +285,7 @@ export default function ShopPurchaseForm({
             />
           ) : null}
 
+          {/* Name fields hidden when already stored on the signed-in profile. */}
           {(showFirstNameField || showLastNameField) && (
             <div className="studio-form__grid studio-form__grid--2">
               {showFirstNameField ? (
@@ -339,6 +349,7 @@ export default function ShopPurchaseForm({
             />
           ) : null}
 
+          {/* Pickup or drop-off. Sent with checkoutArtwork as fulfillment payload. */}
           <FulfillmentFields
             values={fulfillment}
             errors={fulfillmentErrors}

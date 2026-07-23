@@ -5,6 +5,7 @@ import { homeSectionAttrs } from '@/components/home/homeBand'
 import ScrollReveal from '@/components/ui/ScrollReveal'
 import type { ArtworkListing } from '@/types'
 
+// Page wrapper for /shop and /portfolio catalog routes
 type CatalogBrowsePageProps = {
   mode: ArtworkListing
   subheading: string
@@ -32,6 +33,7 @@ export default function CatalogBrowsePage({
         </ScrollReveal>
 
         <Suspense fallback={<BrowseGalleryFallback />}>
+          {/* BrowseGallery fetches via useCatalogBrowse and renders the mapped grid */}
           <BrowseGallery mode={mode} />
         </Suspense>
       </div>

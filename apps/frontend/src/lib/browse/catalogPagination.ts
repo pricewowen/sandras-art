@@ -4,6 +4,7 @@ import {
 } from '@/lib/browse/browseQuery'
 import type { ArtworkListing } from '@/types'
 
+// Pagination helpers keep page= on catalog URLs while preserving filter query params.
 /**
  * Shared page size for customer + admin catalog grids and desk lists.
  * 12 fits common ecommerce norms and divides evenly by 2 / 3 / 4 column layouts.
@@ -31,6 +32,7 @@ export function hrefWithPage(
   const params = new URLSearchParams(
     filterQuery.startsWith('?') ? filterQuery.slice(1) : filterQuery,
   )
+  // Page 1 omits page= so default catalog URLs stay clean.
   if (page > 1) params.set('page', String(page))
   const query = params.toString()
   return `${pathname}${query ? `?${query}` : ''}`

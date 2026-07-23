@@ -10,7 +10,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 
-// Multipart create/update fields — sizes match artworks columns.
+// Multipart create/update fields. Sizes match artworks columns.
 public class ArtworkCreateRequest {
 
     @NotBlank
@@ -20,7 +20,7 @@ public class ArtworkCreateRequest {
     @Size(max = 100)
     private String type; // maps to category
 
-    /** rectangle | circle — required */
+    /** rectangle or circle. Required. */
     @NotBlank
     @Size(max = 20)
     @Pattern(regexp = "^(?i)(rectangle|circle)$", message = "Shape must be rectangle or circle")
@@ -35,7 +35,7 @@ public class ArtworkCreateRequest {
     @Size(max = 10)
     private String diameter;
 
-    /** in | cm | ft — required */
+    /** in, cm, or ft. Required. */
     @NotBlank
     @Size(max = 10)
     @Pattern(regexp = "^(?i)(in|cm|ft)$", message = "Unit must be in, cm, or ft")

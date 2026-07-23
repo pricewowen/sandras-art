@@ -1,6 +1,6 @@
 package com.sandrasart.orderservice.dto;
 
-// Generic API response wrapper
+// Generic JSON envelope for all order-service REST responses
 public class ApiResponse<T> {
 
     private boolean success;
@@ -13,14 +13,17 @@ public class ApiResponse<T> {
         this.message = message;
     }
 
+    // Success with payload only, used by admin list and detail endpoints
     public static <T> ApiResponse<T> ok(T data) {
         return new ApiResponse<>(true, data, null);
     }
 
+    // Success with payload and user-facing message, used by create and status patch
     public static <T> ApiResponse<T> ok(T data, String message) {
         return new ApiResponse<>(true, data, message);
     }
 
+    // Failure envelope for 401 on internal secret mismatch or missing JWT identity
     public static <T> ApiResponse<T> error(String message) {
         return new ApiResponse<>(false, null, message);
     }

@@ -2,15 +2,15 @@ package com.sandrasart.commissionservice.notification;
 
 import com.sandrasart.commissionservice.entity.Commission;
 
-// Port interface for outbound notifications — admin alerts and customer emails
+// Outbound email port for admin alerts and customer updates
 public interface NotificationPort {
 
-    // Notify admin when a new commission is submitted
+    // Fired right after public POST create saves the commission row
     void notifyAdminNewCommission(Commission commission);
 
-    // Notify customer when admin sends a reply
+    // Fired after admin POST reply sets status to In Progress
     void notifyCustomerReply(Commission commission);
 
-    // Notify customer when commission status changes to Accepted or Closed
+    // Fired after admin PATCH status Accept or Reject
     void notifyCustomerStatusUpdate(Commission commission);
 }

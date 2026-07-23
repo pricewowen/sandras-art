@@ -11,11 +11,13 @@ import {
 } from '@/lib/browse/browseQuery'
 import { toDateKey } from '@/lib/formatCreatedDate'
 
+// Client-side catalog filtering against BrowseFilters from the URL.
 function normalize(value: string) {
   return value.trim().toLowerCase()
 }
 
 function inferShape(artwork: Artwork): 'rectangle' | 'circle' | null {
+  // Prefer structured shape then infer from diameter or legacy dimensions text.
   if (artwork.shape === 'circle' || artwork.shape === 'rectangle') return artwork.shape
   if (artwork.diameter) return 'circle'
   if (artwork.width || artwork.height) return 'rectangle'
@@ -65,7 +67,7 @@ function dimensionSidesInches(artwork: Artwork): number[] | null {
   const dimensions = dimsText
   if (!dimensions) return null
 
-  // Prefer "8ft x 4ft" / "30 cm × 20cm" pairs so each number keeps its own unit when mixed.
+  // Prefer paired numbers with per-side units when parsing legacy dimension strings.
   const pairs = Array.from(
     dimensions.matchAll(/(\d+(?:\.\d+)?)\s*(in|inch|inches|ft|feet|foot|cm)?\b/gi),
   )
@@ -85,6 +87,7 @@ function dimensionSidesInches(artwork: Artwork): number[] | null {
 }
 
 function createdTime(isoDate: string): number {
+  // listedAt from UI mapper is YYYY-MM-DD or full ISO from older rows.
   if (!isoDate) return 0
   const date = new Date(isoDate.includes('T') ? isoDate : `${isoDate}T12:00:00`)
   return Number.isFinite(date.getTime()) ? date.getTime() : 0
@@ -132,6 +135,7 @@ function matchesDimensionFilter(artwork: Artwork, filters: BrowseFilters): boole
     const [maxA, maxB] = [widthIn, heightIn].sort((a, b) => a - b)
     const longest = sides.length === 1 ? sides[0]! : pieceB!
     const shortest = sides.length === 1 ? sides[0]! : pieceA!
+    // Rectangle may rotate so shorter piece side must fit the smaller URL limit.
     return shortest <= maxA + 0.01 && longest <= maxB + 0.01
   }
 
@@ -157,6 +161,7 @@ function artworkMatchesBrowseFilters(
 
   if (filters.mediums.length > 0) {
     const medium = normalize(artwork.medium)
+    // Medium filter is substring match so walnut matches walnut and epoxy blends.
     if (!filters.mediums.some((value) => medium.includes(value))) return false
   }
 
@@ -169,6 +174,7 @@ function artworkMatchesBrowseFilters(
   }
 
   if (mode === 'portfolio' && (filters.dateFrom || filters.dateTo)) {
+    // listedAt on UI artwork comes from API dateCreated via mapArtworkToUi.
     const key = toDateKey(artwork.listedAt)
     if (!key) return false
     if (filters.dateFrom && key < filters.dateFrom) return false
@@ -186,13 +192,14 @@ function artworkMatchesBrowseFilters(
     ]
       .join(' ')
       .toLowerCase()
+    // Every q= token must appear somewhere in the haystack (AND semantics).
     if (!filters.queries.every((query) => haystack.includes(query))) return false
   }
 
   return true
 }
 
-// Full catalog + BrowseFilters → matched list. Filtering stays in the browser so URL edits feel instant.
+// Full catalog plus BrowseFilters become a matched list. Filtering stays in the browser so URL edits feel instant.
 export function filterArtworks(
   catalog: Artwork[],
   filters: BrowseFilters,
@@ -280,6 +287,7 @@ export function countBrowseFacet(
     statuses: [...filters.statuses],
   }
 
+  // Swap only the facet under test while keeping other active URL filters.
   if (facet === 'category') {
     next.categories = [value]
   } else if (facet === 'medium') {

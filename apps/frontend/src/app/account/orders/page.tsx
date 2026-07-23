@@ -1,5 +1,6 @@
 'use client'
 
+// Signed-in customer list of shop orders from getMyOrders after Stripe checkout.
 import { useEffect, useState } from 'react'
 
 import { OrderStatusBadge } from '@/components/admin/AdminStatusBadge'
@@ -18,6 +19,7 @@ export default function CustomerOrdersPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
+  // Fetch the signed-in customer order list on mount.
   useEffect(() => {
     const token = getJwtToken()
     if (!token) {

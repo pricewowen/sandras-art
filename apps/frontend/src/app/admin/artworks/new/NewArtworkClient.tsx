@@ -1,5 +1,6 @@
 'use client'
 
+// Create artwork page. Wires empty form values into multipart ArtworkForm.
 import ArtworkForm from '@/components/admin/ArtworkForm'
 import { adminCatalogPath } from '@/lib/adminCatalogPath'
 import { emptyArtworkForm } from '@/lib/validation/artwork'
@@ -7,10 +8,12 @@ import type { ArtworkListing } from '@/types'
 import { useSearchParams } from 'next/navigation'
 
 function resolveListing(raw: string | null): ArtworkListing {
+  // Default to portfolio when query param is missing or unknown.
   return raw === 'shop' ? 'shop' : 'portfolio'
 }
 
 function backHref(listing: ArtworkListing): string {
+  // Return path after gateway create succeeds.
   return adminCatalogPath(listing)
 }
 
@@ -20,7 +23,7 @@ function pageTitle(listing: ArtworkListing): string {
 
 export default function NewArtworkPage() {
   const searchParams = useSearchParams()
-  // ?listing=shop|portfolio picks empty form defaults and the cancel path.
+  // listing query picks empty form defaults and cancel path after create.
   const listing = resolveListing(searchParams.get('listing'))
   const cancelHref = backHref(listing)
 

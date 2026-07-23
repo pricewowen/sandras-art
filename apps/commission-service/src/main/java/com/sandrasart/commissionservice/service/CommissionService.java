@@ -30,13 +30,15 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.Locale;
 
-// Business logic for commission submission, retrieval, reply, and status transitions
+// Core commission flow: create, uploadToken, image upload, email notify, admin reply/status
 @Service
 public class CommissionService {
 
     private final CommissionRepository commissionRepository;
     private final CommissionImageRepository commissionImageRepository;
+    // Azure references container when configured, otherwise NoOpBlobStorageService
     private final BlobStorageService blobStorageService;
+    // Gmail SMTP adapter for admin alert and customer update emails
     private final NotificationPort notificationPort;
 
     public CommissionService(
@@ -50,7 +52,7 @@ public class CommissionService {
         this.notificationPort = notificationPort;
     }
 
-    // Persist a new commission submission and notify admin
+    // Create hop. Saves row, mints uploadToken, emails admin, returns token to client once
     public Commission submit(CommissionRequest req) {
         Commission c = new Commission();
         c.setFirstName(req.getFirstName());
@@ -65,16 +67,19 @@ public class CommissionService {
         c.setTimeline(req.getTimeline());
         c.setBudgetRange(req.getBudgetRange());
         c.setDescription(req.getDescription());
+        // One time secret for anonymous image upload without sequential id guessing
         String uploadToken = UUID.randomUUID().toString().replace("-", "");
         c.setUploadToken(uploadToken);
         Commission saved = commissionRepository.save(c);
+        // Email hop to Sandra when a new request lands
         notificationPort.notifyAdminNewCommission(saved);
         Commission response = withImages(saved);
+        // Exposed only on create response. Never on admin or customer GETs
         response.setUploadTokenForClient(uploadToken);
         return response;
     }
 
-    // Return paginated commissions, optionally filtered by status; sorted by date_created desc
+    // Admin paginated list sorted newest first
     public PagedResponse<Commission> getAll(String status, int page, int size) {
         PageRequest pageRequest = PageRequest.of(page, size, Sort.by("dateCreated").descending());
         Page<Commission> result;
@@ -87,14 +92,14 @@ public class CommissionService {
         return new PagedResponse<>(items, page, size, result.getTotalElements());
     }
 
-    // Fetch a single commission by id (no status side effects)
+    // Admin or customer detail read with reference image URLs loaded
     public Commission getById(Long id) {
         Commission c = commissionRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Commission not found"));
         return withImages(c);
     }
 
-    // Persist admin reply, transition to In Progress, and notify customer via email
+    // Admin reply hop. Blocks reply once Accepted or Closed
     public Commission reply(Long id, CommissionReplyRequest req) {
         Commission c = commissionRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Commission not found"));
@@ -107,11 +112,12 @@ public class CommissionService {
         c.setStatus("In Progress");
         c.setDateUpdated(LocalDateTime.now());
         Commission saved = commissionRepository.save(c);
+        // Email hop with Sandra message to customer inbox
         notificationPort.notifyCustomerReply(saved);
         return withImages(saved);
     }
 
-    // Apply Accept -> Accepted or Reject -> Closed with reply in one step (one email)
+    // Admin accept or reject in one step with customer email
     public Commission updateStatus(Long id, CommissionStatusRequest req) {
         Commission c = commissionRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Commission not found"));
@@ -129,22 +135,19 @@ public class CommissionService {
         c.setAdminReply(req.getMessage());
         c.setDateUpdated(LocalDateTime.now());
         Commission saved = commissionRepository.save(c);
+        // Email hop with accept or reject wording to customer
         notificationPort.notifyCustomerStatusUpdate(saved);
         return withImages(saved);
     }
 
-    /**
-     * Upload customer reference photos to the private {@code references} container.
-     * No watermark — raw PNG/JPEG as submitted.
-     * Public uploads allowed only while status is New and within 15 minutes of creation
-     * (covers the anonymous form flow; blocks open-ended ID guessing abuse).
-     */
-    // Returns all commissions for the authenticated customer by email
+    // Customer JWT history list ordered by date created desc
     public List<Commission> getMyCommissions(String email) {
         return commissionRepository.findByEmailIgnoreCaseOrderByDateCreatedDesc(email)
                 .stream().map(this::withImages).collect(java.util.stream.Collectors.toList());
     }
 
+    // Image upload hop. Raw PNG or JPEG to private references container. No watermark
+    // Allowed only while status is New and within 15 minutes of create
     @Transactional
     public Commission uploadImages(Long commissionId, String uploadToken, List<MultipartFile> files) {
         if (files == null || files.isEmpty()) {
@@ -156,15 +159,18 @@ public class CommissionService {
         Commission c = commissionRepository.findById(commissionId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Commission not found"));
 
+        // Token must match value stored at create time
         if (c.getUploadToken() == null || !c.getUploadToken().equals(uploadToken.trim())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Invalid upload token.");
         }
 
+        // Upload closes once admin moves status off New
         if (!"New".equals(c.getStatus())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "Reference images can only be uploaded while the request is New.");
         }
         LocalDateTime created = c.getDateCreated() != null ? c.getDateCreated() : LocalDateTime.now();
+        // Short window blocks open ended id plus token brute force on old rows
         if (created.isBefore(LocalDateTime.now().minusMinutes(15))) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "Reference image upload window has expired.");
@@ -186,11 +192,13 @@ public class CommissionService {
         int sortOrder = (int) existing;
         List<CommissionImage> savedImages = new ArrayList<>();
         for (MultipartFile file : nonEmpty) {
+            // Size type and pixel bounds check before blob upload
             ReferenceImageConstraints.validate(file);
             String blobName = ReferenceBlobPaths.newImagePath(commissionId, file.getOriginalFilename());
             String contentType = normalizeContentType(file);
             String url;
             try {
+                // Blob hop into references container. Returns public URL for DB row
                 url = blobStorageService.uploadReference(
                         blobName, file.getInputStream(), file.getSize(), contentType);
             } catch (IOException e) {
@@ -209,6 +217,7 @@ public class CommissionService {
         return c;
     }
 
+    // Attaches reference image rows for API responses
     private Commission withImages(Commission c) {
         if (c.getId() != null) {
             c.setImages(commissionImageRepository.findByCommissionIdOrderBySortOrderAscIdAsc(c.getId()));
@@ -216,6 +225,7 @@ public class CommissionService {
         return c;
     }
 
+    // Falls back to filename extension when browser omits content type
     private static String normalizeContentType(MultipartFile file) {
         String type = file.getContentType();
         if (type != null && !type.isBlank()) {
@@ -226,17 +236,20 @@ public class CommissionService {
         return "image/jpeg";
     }
 
+    // DB column max length for original filename
     private static String truncateFilename(String name) {
         if (name == null || name.isBlank()) return null;
         return name.length() <= 255 ? name : name.substring(0, 255);
     }
 
+    // Lowercase trim for consistent customer history lookup
     private static String normalizeEmail(String email) {
         if (email == null) return null;
         String trimmed = email.trim().toLowerCase(Locale.ROOT);
         return trimmed.isEmpty() ? null : trimmed;
     }
 
+    // Pickup needs no address. Dropoff requires address line 1
     private static void applyFulfillment(Commission commission, CommissionRequest request) {
         String method = blankToNull(request.getFulfillmentMethod());
         if (method != null) {
@@ -256,11 +269,12 @@ public class CommissionService {
             commission.setAddressLine2(null);
         }
         commission.setFulfillmentNotes(blankToNull(request.getFulfillmentNotes()));
-        // Legacy city/province columns remain nullable unused for new submissions.
+        // Legacy city and province columns stay null on new submissions
         commission.setCity(null);
         commission.setProvince(null);
     }
 
+    // Builds shape fields and human readable dimensions string for admin emails
     private static void applyDimensions(Commission commission, CommissionRequest request) {
         String shape = blankToNull(request.getShape());
         String width = blankToNull(request.getWidth());
@@ -297,7 +311,7 @@ public class CommissionService {
         commission.setDimensions(display);
     }
 
-    /** Shared display string for commission + artwork (matches FE formatDimensionsDisplay). */
+    // Shared display string with frontend formatDimensionsDisplay helper
     static String formatDimensionsDisplay(
             String shape, String width, String height, String diameter, String dimUnit) {
         String unitSuffix = dimUnit == null || dimUnit.isBlank() ? "" : " " + dimUnit.trim();

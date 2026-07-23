@@ -13,12 +13,14 @@ import org.springframework.util.StringUtils;
 
 import java.io.InputStream;
 
+// Azure blob hop for reference photos when azure.storage.enabled and key are set
 @Service
 @ConditionalOnExpression(
         "'${azure.storage.enabled:false}'.equals('true') && T(org.springframework.util.StringUtils).hasText('${azure.storage.account-key:}')"
 )
 public class AzureBlobStorageService implements BlobStorageService {
 
+    // Private references container for commission upload flow
     private final BlobContainerClient referencesContainer;
 
     public AzureBlobStorageService(
@@ -33,6 +35,7 @@ public class AzureBlobStorageService implements BlobStorageService {
         this.referencesContainer = serviceClient.getBlobContainerClient(AzureBlobContainers.REFERENCES);
     }
 
+    // Raw multipart stream in. Public blob URL out for commission_images row
     @Override
     public String uploadReference(String blobName, InputStream data, long length, String contentType) {
         BlobClient blobClient = referencesContainer.getBlobClient(blobName);

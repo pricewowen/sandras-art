@@ -2,6 +2,8 @@ import type { AuthMeProfile, UpdateProfilePayload } from '@/lib/api'
 import { formatPhoneNumber, hasPhoneNumber } from '@/lib/formatPhoneNumber'
 import { normalizePersonName } from '@/lib/validation/name'
 
+// AuthMeProfile API fields to checkout and account form UI values and PATCH payloads.
+
 /** Which profile contact fields already had a value when the form loaded. */
 export type ProfileContactPresence = {
   firstName: boolean
@@ -22,12 +24,14 @@ export type ProfileContactValues = {
 }
 
 export function profileHasText(value: string | null | undefined): boolean {
+  // Treat whitespace-only API strings as empty for presence checks.
   return Boolean(value?.trim())
 }
 
 export function buildProfileContactPresence(
   profile: AuthMeProfile,
 ): ProfileContactPresence {
+  // Snapshot which fields were already saved on the account at load time.
   return {
     firstName: profileHasText(profile.firstName),
     lastName: profileHasText(profile.lastName),
@@ -39,6 +43,7 @@ export function buildProfileContactPresence(
 }
 
 export function profileValuesFromAuthMe(profile: AuthMeProfile): ProfileContactValues {
+  // Map API profile into trimmed strings and display formatted phone for inputs.
   return {
     firstName: profile.firstName?.trim() || '',
     lastName: profile.lastName?.trim() || '',
@@ -49,7 +54,7 @@ export function profileValuesFromAuthMe(profile: AuthMeProfile): ProfileContactV
   }
 }
 
-/** Compact ·-joined line for the signed-in summary. */
+/** Compact dot joined line for the signed-in summary. */
 export function formatProfileContactSummary(values: ProfileContactValues): string {
   const name = [values.firstName.trim(), values.lastName.trim()]
     .filter(Boolean)
@@ -61,10 +66,12 @@ export function formatProfileContactSummary(values: ProfileContactValues): strin
     [values.addressLine1.trim(), values.addressLine2.trim()].filter(Boolean).join(', '),
   ].filter(Boolean)
 
+  // Join non-empty contact parts with a middle dot for compact account headers.
   return parts.join(' · ')
 }
 
 export function hasMissingContactInputs(presence: ProfileContactPresence): boolean {
+  // Required checkout fields that were blank on the loaded profile.
   return (
     !presence.firstName ||
     !presence.lastName ||
@@ -83,6 +90,7 @@ export function buildMissingProfileUpdate(
 ): UpdateProfilePayload | null {
   const payload: UpdateProfilePayload = {}
 
+  // Only fill gaps the user typed on this form session.
   if (!presence.firstName && values.firstName.trim()) {
     payload.firstName = normalizePersonName(values.firstName)
   }
@@ -102,8 +110,10 @@ export function buildMissingProfileUpdate(
   return Object.keys(payload).length > 0 ? payload : null
 }
 
+// Shown near checkout when the account is missing contact fields.
 export const PROFILE_SYNC_HINT =
   'Missing details you fill in below are saved to your account when you submit.'
 
+// Shown when fulfillment reuses address already stored on the profile.
 export const PROFILE_ADDRESS_IN_USE_HINT =
   'Using the address on your account.'

@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Map;
 
 // Health check endpoint for the order service
+// SecurityConfig permits /health without JWT for load balancer probes
 @RestController
 @RequestMapping("/health")
 public class HealthController {

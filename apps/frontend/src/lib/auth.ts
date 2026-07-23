@@ -1,8 +1,11 @@
+// Browser-side session storage for the auth-service JWT.
+// The token is read here and sent as Bearer on gateway calls from api.ts.
 const JWT_COOKIE = 'jwt'
 const JWT_PREFIX = `${JWT_COOKIE}=`
 
 export type UserRole = 'ADMIN' | 'CUSTOMER' | 'SUPER_ADMIN'
 
+// Post-login redirects depend on the role claim inside the jwt payload.
 export const ADMIN_POST_LOGIN_PATH = '/admin/dashboard'
 export const CUSTOMER_POST_LOGIN_PATH = '/account'
 export const ADMIN_ACCOUNT_SETTINGS_PATH = '/admin/account'
@@ -10,9 +13,10 @@ export const ADMIN_ACCOUNT_SETTINGS_PATH = '/admin/account'
 /** Matches auth-service JWT lifetime (24h). Cookie must not outlive the token. */
 const JWT_MAX_AGE_DEFAULT = 60 * 60 * 24
 
-/** Remember-me still uses the same JWT lifetime — longer cookie alone cannot keep API auth. */
+/** Remember-me still uses the same JWT lifetime. Longer cookie alone cannot keep API auth. */
 const JWT_MAX_AGE_REMEMBER = JWT_MAX_AGE_DEFAULT
 
+// Hooks listen for this event after setJwtToken or clearJwtToken so nav updates without reload.
 function notifyAuthChange() {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new Event('auth-change'))
@@ -37,6 +41,7 @@ function parseJwtPayload(token: string): Record<string, unknown> | null {
 }
 
 function normalizeRole(value: unknown): UserRole | null {
+  // Gateway and auth-service use the same three role strings in the JWT.
   if (value === 'ADMIN' || value === 'CUSTOMER' || value === 'SUPER_ADMIN') {
     return value
   }
@@ -58,6 +63,7 @@ export function getUserRole(token?: string | null): UserRole | null {
 
   const payload = parseJwtPayload(jwt)
   if (!payload || isJwtExpired(payload)) return null
+  // role gates admin routes. API calls still send the full jwt as Bearer.
   return normalizeRole(payload.role)
 }
 
@@ -114,7 +120,7 @@ export function getJwtToken(): string | null {
 
   const payload = parseJwtPayload(token)
   if (isJwtExpired(payload)) {
-    // Remember-me can outlive the JWT — drop the cookie so UI matches API auth.
+    // Remember-me can outlive the JWT. Drop the cookie so UI matches API auth.
     clearJwtToken()
     return null
   }
@@ -124,12 +130,14 @@ export function getJwtToken(): string | null {
 
 export function setJwtToken(token: string, remember = false): void {
   const maxAge = remember ? JWT_MAX_AGE_REMEMBER : JWT_MAX_AGE_DEFAULT
+  // SameSite=Lax keeps the jwt on this origin only. Gateway reads Bearer, not this cookie.
   document.cookie = `${JWT_COOKIE}=${encodeURIComponent(token)}; path=/; SameSite=Lax; max-age=${maxAge}`
   // Cookie write fires auth-change so hooks refresh without a full reload.
   notifyAuthChange()
 }
 
 export function clearJwtToken(): void {
+  // max-age=0 removes the session cookie on sign-out and expired reads.
   document.cookie = `${JWT_COOKIE}=; path=/; max-age=0`
   notifyAuthChange()
 }

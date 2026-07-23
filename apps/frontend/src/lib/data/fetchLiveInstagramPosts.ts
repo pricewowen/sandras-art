@@ -1,5 +1,6 @@
 import type { InstagramPost, InstagramImageSlide } from './instagramPosts'
 
+// Raw media types returned by the Instagram Graph API.
 type IgMediaType = 'IMAGE' | 'VIDEO' | 'CAROUSEL_ALBUM'
 
 interface IgMediaItem {
@@ -20,10 +21,12 @@ interface IgChildItem {
 
 const GRAPH_BASE = 'https://graph.instagram.com'
 
+// Discriminated result so the homepage can show posts or a friendly error state.
 export type LiveInstagramResult =
   | { ok: true; posts: InstagramPost[] }
   | { ok: false; reason: 'missing_token' | 'unavailable' }
 
+// Human-readable relative time from an ISO timestamp for feed cards.
 function toTimeAgo(isoTimestamp: string): string {
   const then = new Date(isoTimestamp).getTime()
   const now = Date.now()
@@ -43,6 +46,7 @@ function toTimeAgo(isoTimestamp: string): string {
   return `${diffMonths} months ago`
 }
 
+// Fetch child images for a carousel album post.
 async function fetchCarouselChildren(
   mediaId: string,
   token: string,
@@ -54,6 +58,7 @@ async function fetchCarouselChildren(
   const json = (await res.json()) as { data?: IgChildItem[] }
   const items = json.data ?? []
 
+  // Only image children become slides. Video children are skipped.
   return items
     .filter((child) => child.media_type === 'IMAGE')
     .map((child) => ({ src: child.media_url, alt: 'Studio Instagram post' }))
@@ -61,7 +66,7 @@ async function fetchCarouselChildren(
 
 /**
  * Fetches the latest posts from Instagram Graph API.
- * Missing token / network / empty → `{ ok: false }` (caller shows error notice).
+ * Missing token, network failure, or empty feed returns ok false so the caller can show an error notice.
  */
 export async function fetchLiveInstagramPosts(limit = 8): Promise<LiveInstagramResult> {
   const token = process.env.INSTAGRAM_ACCESS_TOKEN
@@ -79,7 +84,7 @@ export async function fetchLiveInstagramPosts(limit = 8): Promise<LiveInstagramR
     }
 
     if (!res.ok) {
-      // warn (not error) so Next.js RSC doesn’t surface an overlay for expected Meta failures
+      // warn (not error) so Next.js RSC does not surface an overlay for expected Meta failures
       console.warn(
         '[instagram] Graph /me/media failed',
         res.status,
@@ -127,6 +132,7 @@ export async function fetchLiveInstagramPosts(limit = 8): Promise<LiveInstagramR
         continue
       }
 
+      // Default path treats remaining items as single images.
       if (!item.media_url) continue
       posts.push({
         id: item.id,

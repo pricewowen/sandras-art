@@ -7,14 +7,17 @@ import { mapArtworkToUi } from '@/lib/mappers/artwork'
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 
+// Props for the shop checkout route under /shop/[id]/purchase.
 interface ShopPurchasePageProps {
   params: Promise<{ id: string }>
 }
 
+// Document title for the checkout step. Soft fails when artwork is unavailable.
 export async function generateMetadata({
   params,
 }: ShopPurchasePageProps): Promise<Metadata> {
   const { id } = await params
+  // Metadata soft fails when getArtworkById throws
   const artwork = await getArtworkById(id).catch(() => null)
   const title = artwork?.title?.trim() || 'Shop piece'
   return {
@@ -29,8 +32,10 @@ export default async function ShopPurchasePage({ params }: ShopPurchasePageProps
 
   let apiArtwork
   try {
+    // Load raw API artwork before mapping for checkout validation
     apiArtwork = await getArtworkById(id)
   } catch {
+    // Soft fail with retry copy instead of an error boundary
     return (
       <ArtworkNotFound
         title="Could not load this piece"
@@ -42,6 +47,7 @@ export default async function ShopPurchasePage({ params }: ShopPurchasePageProps
   }
 
   if (!apiArtwork) {
+    // Missing id after a successful HTTP response
     return (
       <ArtworkNotFound
         title="Piece not found"
@@ -52,16 +58,20 @@ export default async function ShopPurchasePage({ params }: ShopPurchasePageProps
     )
   }
 
+  // Map API DTO to UI Artwork for price and status checks
   const artwork = mapArtworkToUi(apiArtwork)
 
   if (artwork.listingType !== 'shop') {
+    // Portfolio piece linked from shop. Send to portfolio detail.
     redirect(`/portfolio/${id}`)
   }
 
   if (artwork.status !== 'Available' || artwork.price <= 0) {
+    // Sold or unpriced pieces cannot enter checkout
     redirect(`/shop/${id}`)
   }
 
+  // Checkout form with Stripe and Calgary fulfillment options.
   return (
     <section className={bandClass}>
       <div className="container-page">

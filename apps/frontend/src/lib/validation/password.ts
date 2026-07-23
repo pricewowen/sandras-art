@@ -1,10 +1,12 @@
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 
+// Composition rules for new passwords shown as a checklist in sign-up.
 /** New passwords: 8–72 chars, uppercase, digit, and symbol. */
 const HAS_UPPER = /[A-Z]/
 const HAS_DIGIT = /\d/
 const HAS_SYMBOL = /[^A-Za-z0-9]/
 
+// Each row drives one checklist item in the password requirements UI.
 export const passwordRequirements = [
   {
     id: 'length',
@@ -28,14 +30,16 @@ export const passwordRequirements = [
   },
 ] as const
 
+// All checklist rules must pass and length must stay within bcrypt bounds.
 export function passwordMeetsRequirements(value: string): boolean {
   if (value.length > FieldLimits.passwordMax) return false
   return passwordRequirements.every((requirement) => requirement.test(value))
 }
 
+// Only returns prose for over-max length. Weak passwords use the checklist.
 /**
  * Prose error for new-password fields.
- * Empty / weak passwords rely on the PasswordRequirements checklist — no
+ * Empty / weak passwords rely on the PasswordRequirements checklist. No
  * "Password is required" or composition sentence under the field.
  */
 export function validateNewPassword(value: string): string | undefined {
@@ -45,12 +49,14 @@ export function validateNewPassword(value: string): string | undefined {
   return undefined
 }
 
+// Gate submit until every composition rule passes.
 /** True when a new password may be submitted. */
 export function isValidNewPassword(value: string): boolean {
   return passwordMeetsRequirements(value)
 }
 
-/** @deprecated Prefer validateNewPassword — kept for call sites during transition. */
+// Legacy alias kept for call sites still importing the old name.
+/** @deprecated Prefer validateNewPassword. Kept for call sites during transition. */
 export function validatePasswordLength(value: string): string | undefined {
   return validateNewPassword(value)
 }

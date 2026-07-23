@@ -8,6 +8,7 @@ import {
   validateNewPassword,
 } from '@/lib/validation/password'
 
+// All fields collected on the public sign-up form.
 export interface SignUpFormData {
   firstName: string
   lastName: string
@@ -18,8 +19,10 @@ export interface SignUpFormData {
 
 export type SignUpFormErrors = Partial<Record<keyof SignUpFormData, string>>
 
+// Re-export password helpers for the checklist component beside the field.
 export { passwordMeetsRequirements, passwordRequirements }
 
+// Input max lengths aligned with auth-service column sizes.
 export const signUpFieldMaxLength = {
   firstName: FieldLimits.name,
   lastName: FieldLimits.name,
@@ -27,6 +30,7 @@ export const signUpFieldMaxLength = {
   password: FieldLimits.passwordMax,
 } as const
 
+// Single-field validator shared by blur handlers and full-form submit.
 function validateSignUpField(
   field: keyof SignUpFormData,
   value: string | boolean,
@@ -49,7 +53,7 @@ function validateSignUpField(
   }
 
   if (field === 'password') {
-    // Empty/weak: checklist only — no "Password is required" prose.
+    // Empty or weak passwords rely on the checklist. No required prose here.
     return validateNewPassword(typeof value === 'string' ? value : '')
   }
 
@@ -61,6 +65,7 @@ function validateSignUpField(
   return undefined
 }
 
+// Run every field and collect the first error per key.
 export function validateSignUpForm(data: SignUpFormData): SignUpFormErrors {
   const errors: SignUpFormErrors = {}
 
@@ -78,6 +83,7 @@ function hasSignUpErrors(errors: SignUpFormErrors): boolean {
   return Object.keys(errors).length > 0
 }
 
+// Submit guard also requires full password composition, not just field errors.
 export function isSignUpFormValid(data: SignUpFormData): boolean {
   if (!isValidNewPassword(data.password)) return false
   return !hasSignUpErrors(validateSignUpForm(data))

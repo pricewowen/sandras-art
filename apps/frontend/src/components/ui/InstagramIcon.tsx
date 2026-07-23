@@ -1,3 +1,4 @@
+// Stroke Instagram glyph used in footer and contact channels.
 interface InstagramIconProps {
   className?: string
 }

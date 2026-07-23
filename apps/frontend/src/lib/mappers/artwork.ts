@@ -6,6 +6,7 @@ import type { Artwork as ApiArtwork, ArtworkImage as ApiArtworkImage } from '@/t
 import type { Artwork as UiArtwork, ArtworkCategory, ArtworkStatus } from '@/types/artwork'
 import { MISSING_ARTWORK_SRC } from '@/lib/media/placeholders'
 
+// API snake-ish category strings become UI display labels for cards and filters.
 function mapCategory(category: ApiArtwork['category']): ArtworkCategory {
   if (category === 'table') return 'Tables'
   return 'Wall Art'
@@ -32,6 +33,7 @@ function resolveImageUrl(url: string | undefined | null): string | null {
   if (trimmed.startsWith('/') || trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
     return trimmed
   }
+  // Bare filenames become site-root paths for Next static or blob proxy.
   return `/${trimmed.replace(/^\/+/, '')}`
 }
 
@@ -52,6 +54,7 @@ export function mapArtworkToUi(api: ApiArtwork): UiArtwork {
       .map((img) => resolveImageUrl(img.imageUrl))
       .filter((url): url is string => Boolean(url))
 
+  // listedAt comes from dateCreated for portfolio date filters in browse.
   return {
     id: String(api.id),
     title: api.title,
@@ -74,6 +77,7 @@ export function mapArtworkToUi(api: ApiArtwork): UiArtwork {
   }
 }
 
+// Batch helper used by catalog loaders after each API page.
 export function mapArtworksToUi(items: ApiArtwork[]): UiArtwork[] {
   return items.map(mapArtworkToUi)
 }

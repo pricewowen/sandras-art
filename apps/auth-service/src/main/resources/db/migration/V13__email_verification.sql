@@ -1,9 +1,10 @@
 -- V13: Require email verification before first customer login.
--- Existing rows default to verified so seed/legacy accounts keep working.
+-- Existing rows default to verified so seed and legacy accounts keep working.
 
 ALTER TABLE customer
   ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT TRUE;
 
+-- One-time token per verification attempt
 CREATE TABLE IF NOT EXISTS email_verification_tokens (
     id          BIGSERIAL PRIMARY KEY,
     customer_id BIGINT NOT NULL REFERENCES customer(id) ON DELETE CASCADE,

@@ -1,12 +1,13 @@
 type PlaybackListener = (paused: boolean) => void
 
-// Module singleton so VideoHeroMedia and VideoHeroPause share one <video> element.
+// Module singleton so VideoHeroMedia and VideoHeroPause share one video element
 let heroVideoEl: HTMLVideoElement | null = null
 let heroVideoRevealed = false
 let heroVideoRevealPending = false
 let heroVideoDetachTimer: ReturnType<typeof setTimeout> | null = null
 const playbackListeners = new Set<PlaybackListener>()
 
+// Notify all pause button subscribers when playback changes
 function notifyPlayback(paused: boolean) {
   playbackListeners.forEach((listener) => listener(paused))
 }
@@ -35,6 +36,7 @@ export function getHeroVideoElement() {
 }
 
 export function getOrCreateHeroVideoElement() {
+  // Lazily create the shared video node on first hero mount
   if (!heroVideoEl) {
     heroVideoEl = document.createElement('video')
   }
@@ -53,6 +55,7 @@ export function subscribeHeroVideoPlayback(listener: PlaybackListener) {
 }
 
 export function registerHeroVideo(video: HTMLVideoElement) {
+  // Swap listeners when a new hero instance takes over the shared node
   if (heroVideoEl && heroVideoEl !== video) {
     detachPlaybackListeners(heroVideoEl)
   }
@@ -94,6 +97,7 @@ export function setHeroVideoDetachTimer(timer: ReturnType<typeof setTimeout> | n
 }
 
 export function resetHeroVideoState() {
+  // Full teardown after the delayed detach timer removes the node
   heroVideoEl = null
   heroVideoRevealed = false
   heroVideoRevealPending = false

@@ -4,7 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
-// JPA entity representing a registered customer in auth_db
+// JPA entity for registered customer accounts in auth_db
 @Entity
 @Table(name = "customer")
 public class Customer {
@@ -13,62 +13,64 @@ public class Customer {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Customer's first name
+    // Customer given name from register or profile update
     @Column(name = "first_name", nullable = false, length = 100)
     private String firstName;
 
-    // Customer's last name
+    // Customer family name from register or profile update
     @Column(name = "last_name", nullable = false, length = 100)
     private String lastName;
 
-    // Unique email address used for login
+    // Unique login email, must be verified before JWT login
     @Column(nullable = false, unique = true, length = 254)
     private String email;
 
-    // BCrypt hashed password — never serialized to JSON
+    // BCrypt hash, never serialized to JSON
     @JsonIgnore
     @Column(name = "password_hash", nullable = false, length = 255)
     private String passwordHash;
 
-    /** Optional contact phone — used to prefill commissions and shop purchase. */
+    // Optional contact phone for commission and shop prefill
     @Column(length = 20)
     private String phone;
 
-    /** Optional city — legacy unused (Calgary-only fulfillment). */
+    // Legacy unused, Calgary-only fulfillment
     @Column(length = 100)
     private String city;
 
-    /** Optional ISO 3166-2:CA province code — legacy unused. */
+    // Legacy unused ISO 3166-2 CA province code
     @Column(length = 2)
     private String province;
 
-    /** Optional street address — legacy; prefer address_line1. */
+    // Legacy street address, prefer address_line1
     @Column(name = "shipping_address", length = 500)
     private String shippingAddress;
 
-    /** Optional Canadian postal code — legacy unused. */
+    // Legacy unused Canadian postal code
     @Column(name = "postal_code", length = 7)
     private String postalCode;
 
-    /** Optional address line 1 — drop-off prefill for commission / shop forms. */
+    // Optional address line 1 for drop-off prefill
     @Column(name = "address_line1", length = 200)
     private String addressLine1;
 
-    /** Optional address line 2 — drop-off prefill for commission / shop forms. */
+    // Optional address line 2 for drop-off prefill
     @Column(name = "address_line2", length = 200)
     private String addressLine2;
 
-    // Whether the account is active
+    // false blocks login even when password is correct
     @Column(nullable = false)
     private boolean enabled = true;
 
-    /** False until the signup verification link is confirmed. */
+    // false until signup verification link is confirmed
     @Column(name = "email_verified", nullable = false)
     private boolean emailVerified = false;
 
+    // Set on insert
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
+    // Bumped on profile, password, verify, or disable
     @Column(name = "updated_at")
     private LocalDateTime updatedAt = LocalDateTime.now();
 

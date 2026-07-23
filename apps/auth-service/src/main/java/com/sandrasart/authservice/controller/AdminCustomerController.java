@@ -8,25 +8,25 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-// REST controller for super admin customer management — SUPER_ADMIN role required
+// Super admin customer management at /admin/customers, requires SUPER_ADMIN JWT role
 @RestController
 @RequestMapping("/admin/customers")
 public class AdminCustomerController {
 
     private final CustomerService customerService;
 
-    // Injects the customer service
+    // Wires customer admin business logic
     public AdminCustomerController(CustomerService customerService) {
         this.customerService = customerService;
     }
 
-    // Returns all customer accounts — SUPER_ADMIN only
+    // GET all customer rows including unverified and disabled
     @GetMapping
     public ApiResponse<List<Customer>> listAll() {
         return ApiResponse.ok(customerService.listAll());
     }
 
-    // Permanently deletes a customer account — SUPER_ADMIN only
+    // DELETE soft-disables customer so they cannot login
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Long id) {
         customerService.delete(id);

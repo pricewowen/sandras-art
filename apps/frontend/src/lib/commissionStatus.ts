@@ -3,6 +3,7 @@ import type { AdminStatusPipKind } from '@/components/admin/AdminStatusPip'
 /** Backend statuses: New | In Progress | Accepted | Closed */
 export type CommissionStatusKind = 'new' | 'in-progress' | 'accepted' | 'closed'
 
+// Maps each normalized kind to a pip color on admin desk rows.
 const PIP: Record<CommissionStatusKind, AdminStatusPipKind> = {
   new: 'incomplete',
   'in-progress': 'partial',
@@ -10,7 +11,7 @@ const PIP: Record<CommissionStatusKind, AdminStatusPipKind> = {
   closed: 'cancelled',
 }
 
-// Backend status string → one UI kind used by labels and pip color.
+// Backend status string to one UI kind used by labels and pip color.
 export function commissionStatusKind(status?: string | null): CommissionStatusKind {
   const normalized = status?.trim().toLowerCase() ?? ''
 
@@ -52,6 +53,7 @@ export function commissionStatusPip(status?: string | null): AdminStatusPipKind 
   return PIP[commissionStatusKind(status)]
 }
 
+// True while the studio still owes a reply or active work.
 export function isActiveCommissionStatus(status?: string | null): boolean {
   const kind = commissionStatusKind(status)
   return kind === 'new' || kind === 'in-progress'

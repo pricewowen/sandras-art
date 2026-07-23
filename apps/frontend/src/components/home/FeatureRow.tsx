@@ -5,6 +5,7 @@ import type { HomeBand } from '@/components/home/homeBand'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import ScrollReveal from '@/components/ui/ScrollReveal'
 
+// Two-column promo block with image and CTA used on home and detail pages
 interface FeatureRowProps {
   subheading: string
   title: string
@@ -80,6 +81,7 @@ export default function FeatureRow({
 
   const imageVariant = imagePosition === 'left' ? 'slide-left' : 'slide-right'
   const textVariant = imagePosition === 'left' ? 'slide-right' : 'slide-left'
+  // Flip column order when the image sits on the right
   const rowClass =
     imagePosition === 'right' ? 'feature-row feature-row--image-right' : 'feature-row'
 

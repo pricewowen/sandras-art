@@ -3,7 +3,7 @@
 import { useRequireCustomer } from '@/hooks/useRequireCustomer'
 
 export default function AccountLayout({ children }: { children: React.ReactNode }) {
-  // Customer JWT gate before account page content mounts.
+  // Require a customer JWT before any account page mounts its API calls.
   const status = useRequireCustomer()
 
   if (status !== 'authenticated') {

@@ -1,11 +1,13 @@
 'use client'
 
+// Stripe success return URL. Payment confirmation happens server-side after redirect.
 import CheckoutResultShell from '@/components/checkout/CheckoutResultShell'
 import { useSearchParams } from 'next/navigation'
 import { Suspense } from 'react'
 
 function CheckoutSuccessContent() {
   const params = useSearchParams()
+  // Optional artwork id from query string for back link to the piece.
   const id = params.get('id')?.trim() || ''
   const pieceHref = id ? `/shop/${encodeURIComponent(id)}` : '/shop'
 

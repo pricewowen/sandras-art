@@ -1,3 +1,4 @@
+// Labeled textarea with optional hint, character count, and inline error row.
 import { TextareaHTMLAttributes, forwardRef } from 'react'
 
 interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
@@ -28,6 +29,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
     const textareaId = id ?? props.name
     const errorId = textareaId ? `${textareaId}-error` : undefined
     const hintId = hint && textareaId ? `${textareaId}-hint` : undefined
+    // aria-describedby wires hint and error text to the control.
     const describedBy =
       [error ? errorId : null, hintId].filter(Boolean).join(' ') || undefined
     const currentLength = typeof value === 'string' ? value.length : 0
@@ -46,6 +48,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
     return (
       <div className="form-field">
         {showCount ? (
+          // Count sits beside the label when showCount is enabled.
           <div className="form-field__label-row">
             {labelEl}
             <span className="form-field__count" aria-live="polite">

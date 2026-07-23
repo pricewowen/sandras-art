@@ -1,13 +1,16 @@
+// Server shell for shop listings and portfolio works admin catalog pages.
 import { Suspense } from 'react'
 import AdminCatalogGallery from '@/components/admin/AdminCatalogGallery'
 import BrowseGalleryFallback from '@/components/browse/BrowseGalleryFallback'
 import type { ArtworkListing } from '@/types'
 
 type AdminCatalogPageProps = {
+  // shop or portfolio drives artwork API listingType filter.
   listing: ArtworkListing
   title: string
   lede: string
   addLabel: string
+  // Links to multipart create form with matching listing query param.
   addHref: string
 }
 
@@ -18,7 +21,7 @@ export default function AdminCatalogPage({
   addLabel,
   addHref,
 }: AdminCatalogPageProps) {
-  // Suspense wraps the gallery so searchParams-driven browse can suspend.
+  // Suspense wraps the client gallery while URL browse params hydrate.
   return (
     <div className="admin-browse-page">
       <header className="page-intro admin-browse-page__intro">

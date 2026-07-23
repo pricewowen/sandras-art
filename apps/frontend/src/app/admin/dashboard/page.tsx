@@ -1,5 +1,6 @@
 'use client'
 
+// Desk home. Parallel gateway loads for catalog counts, commissions, and orders.
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -20,6 +21,7 @@ import type { Commission, ShopOrder } from '@/types'
 
 const LIST_LIMIT = 3
 
+// Newest first sort for recent request and order preview rows.
 function sortByNewest(a: { dateCreated?: string }, b: { dateCreated?: string }): number {
   const aTime = a.dateCreated ? new Date(a.dateCreated).getTime() : 0
   const bTime = b.dateCreated ? new Date(b.dateCreated).getTime() : 0
@@ -29,6 +31,7 @@ function sortByNewest(a: { dateCreated?: string }, b: { dateCreated?: string }):
 function CommissionRow({ commission }: { commission: Commission }) {
   const status = commission.status?.trim() || 'New'
   const piece = commission.pieceType?.trim() || 'Commission inquiry'
+  // Fulfillment, budget, and timeline come from commission gateway record.
   const details = [
     fulfillmentMethodLabel(commission.fulfillmentMethod),
     commission.budgetRange,
@@ -79,6 +82,7 @@ function CommissionRow({ commission }: { commission: Commission }) {
 function OrderRow({ order }: { order: ShopOrder }) {
   const status = order.status?.trim() || 'Pending'
   const piece = order.artworkTitle?.trim() || 'Shop piece'
+  // Fulfillment method and total from order gateway record.
   const details = [
     fulfillmentMethodLabel(order.fulfillmentMethod),
     formatPrice(Number(order.totalAmount)),
@@ -157,6 +161,7 @@ function ListSectionFoot({
   href: string
   noun: string
 }) {
+  // Footer under recent lists links to full commission or order desk.
   const rangeLabel =
     total === 0 ? `No ${noun} yet` : `Showing ${shown} of ${total}`
 
@@ -186,7 +191,7 @@ export default function AdminDashboardPage() {
   const [error, setError] = useState<string | null>(null)
   const [retryCount, setRetryCount] = useState(0)
 
-  // Four parallel loads fill counts and the recent request/order previews.
+  // Four parallel loads fill counts and the recent request and order previews.
   const loadDashboard = useCallback(async () => {
     const token = getJwtToken()
     if (!token) return
@@ -197,13 +202,15 @@ export default function AdminDashboardPage() {
     try {
       const [shopResult, portfolioResult, commissionsResult, ordersResult] =
         await Promise.allSettled([
+          // Public artwork list endpoints only need totalItems for counts.
           getArtworks('All', 0, 1, 'shop'),
           getArtworks('All', 0, 1, 'portfolio'),
+          // Commission and order lists require admin JWT through gateway.
           getCommissions(token),
           getOrders(token),
         ])
 
-      // Only commissions/orders require auth. Reject them and the session is cleared.
+      // Only commissions and orders require auth. Reject them and session is cleared.
       for (const result of [
         commissionsResult,
         ordersResult,
@@ -265,7 +272,7 @@ export default function AdminDashboardPage() {
     void loadDashboard()
   }, [loadDashboard, retryCount])
 
-  // Metrics and the checklist derive from the full commission and order arrays.
+  // Metrics and checklist derive from full commission and order arrays in memory.
   const pendingCount = useMemo(
     () => commissions.filter((item) => isActiveCommissionStatus(item.status)).length,
     [commissions],
@@ -528,6 +535,7 @@ export default function AdminDashboardPage() {
 }
 
 function AdminQuickSiteLinks() {
+  // Shortcuts to public site pages for spot checking customer view.
   return (
     <section className="admin-dash-card">
       <div className="admin-dash-card__header">

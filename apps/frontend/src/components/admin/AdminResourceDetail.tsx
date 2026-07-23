@@ -1,27 +1,29 @@
+// Shared two-column layout for commission and order detail pages.
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 
+// One label and value pair in a sidebar metadata list.
 export type AdminMetaItem = {
   label: string
   value: ReactNode
+  // Preserve line breaks for long notes and brief text.
   pre?: boolean
 }
 
 type AdminResourceDetailProps = {
   title: string
   lede?: ReactNode
+  // Status badge sits beside the page title.
   badge?: ReactNode
+  // Action errors from JWT-backed PATCH calls show above the grid.
   error?: string
-  /** Primary column (~2/3): defining content + work area. */
+  // Primary column holds brief, reply form, or fulfillment controls.
   main: ReactNode
-  /** Secondary column (~1/3): customer, status, metadata. */
+  // Sidebar holds customer contact and activity timestamps.
   aside: ReactNode
 }
 
-/**
- * Resource details layout (Shopify Polaris / helpdesk pattern):
- * title then 2/3 primary plus 1/3 sidebar cards.
- */
+// Helpdesk-style shell. Title row then main plus aside cards.
 export default function AdminResourceDetail({
   title,
   lede,
@@ -30,7 +32,7 @@ export default function AdminResourceDetail({
   main,
   aside,
 }: AdminResourceDetailProps) {
-  // Parent pages pass work content in main and customer/meta cards in aside.
+  // Commission and order pages supply main work area and aside meta cards.
   return (
     <div className="admin-resource">
       <header className="admin-resource__header">
@@ -44,6 +46,7 @@ export default function AdminResourceDetail({
         </div>
       </header>
 
+      // Surface gateway or validation errors without blocking the layout.
       {error ? (
         <p className="form-field-error admin-resource__error" role="alert" aria-live="polite">
           <span className="form-field-error__icon" aria-hidden>
@@ -61,10 +64,12 @@ export default function AdminResourceDetail({
   )
 }
 
+// Card wrapper for project brief, reply, customer, or fulfillment sections.
 export function AdminResourceCard({
   title,
   description,
   children,
+  // Footer often holds Accept or Update status buttons.
   footer,
 }: {
   title: string
@@ -86,6 +91,7 @@ export function AdminResourceCard({
   )
 }
 
+// Renders a definition list of label and value rows for sidebar metadata.
 export function AdminMetaList({ items }: { items: AdminMetaItem[] }) {
   if (items.length === 0) return null
   return (
@@ -102,6 +108,7 @@ export function AdminMetaList({ items }: { items: AdminMetaItem[] }) {
   )
 }
 
+// Shown when a commission or order id fetch returns not found or fails.
 export function AdminResourceEmpty({
   title,
   message,

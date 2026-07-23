@@ -8,6 +8,7 @@ export type OrderStatusKind =
   | 'delivered'
   | 'cancelled'
 
+// Maps each normalized kind to a pip color on admin desk rows.
 const PIP: Record<OrderStatusKind, AdminStatusPipKind> = {
   pending: 'incomplete',
   processing: 'partial',
@@ -16,7 +17,7 @@ const PIP: Record<OrderStatusKind, AdminStatusPipKind> = {
   cancelled: 'cancelled',
 }
 
-// Backend status string → one UI kind used by labels and pip color.
+// Backend status string to one UI kind used by labels and pip color.
 export function orderStatusKind(status?: string | null): OrderStatusKind {
   const normalized = status?.trim().toLowerCase() ?? ''
 
@@ -24,7 +25,7 @@ export function orderStatusKind(status?: string | null): OrderStatusKind {
   if (normalized === 'shipped') return 'shipped'
   if (normalized === 'delivered' || normalized === 'completed') return 'delivered'
   if (normalized === 'cancelled' || normalized === 'canceled') return 'cancelled'
-  // Pending (current) + legacy New
+  // Pending (current) plus legacy New
   return 'pending'
 }
 

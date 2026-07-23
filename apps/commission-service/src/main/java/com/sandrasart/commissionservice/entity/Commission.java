@@ -7,7 +7,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-// JPA entity representing a commission request with admin review fields
+// JPA row for commission_requests table
 @Entity
 @Table(name = "commission_requests")
 public class Commission {
@@ -28,15 +28,18 @@ public class Commission {
     @Column(length = 20)
     private String phone;
 
+    // Legacy columns kept nullable for old rows
     @Column(length = 100)
     private String city;
 
     @Column(length = 2)
     private String province;
 
+    // pickup or dropoff in Calgary area
     @Column(name = "fulfillment_method", length = 20)
     private String fulfillmentMethod;
 
+    // Required when fulfillment is dropoff
     @Column(name = "address_line1", length = 200)
     private String addressLine1;
 
@@ -49,11 +52,11 @@ public class Commission {
     @Column(name = "piece_type", nullable = false, length = 100)
     private String pieceType;
 
-    /** Display cache (e.g. "24 × 36 in" or "Ø 48 in"). */
+    // Cached display string like 24 x 36 in or diameter form
     @Column(length = 100)
     private String dimensions;
 
-    /** rectangle | circle */
+    // rectangle or circle
     @Column(length = 20)
     private String shape;
 
@@ -66,7 +69,7 @@ public class Commission {
     @Column(length = 10)
     private String diameter;
 
-    /** in | cm | ft */
+    // in cm or ft
     @Column(name = "dim_unit", length = 10)
     private String dimUnit;
 
@@ -85,10 +88,11 @@ public class Commission {
     @Column(nullable = false, length = 2000)
     private String description;
 
-    // Status: New | In Progress | Accepted | Closed
+    // New until admin reply or status change
     @Column(nullable = false, length = 20)
     private String status = "New";
 
+    // Latest Sandra message to customer from reply or status action
     @Column(name = "admin_reply", length = 2000)
     private String adminReply;
 
@@ -98,17 +102,17 @@ public class Commission {
     @Column(name = "date_updated")
     private LocalDateTime dateUpdated = LocalDateTime.now();
 
-    /** One-time secret for anonymous image upload; never serialized on admin/customer GETs. */
+    // One time upload secret. Never serialized on GET responses
     @JsonIgnore
     @Column(name = "upload_token", length = 64)
     private String uploadToken;
 
-    /** Returned only on create so the client can upload images; not persisted in JSON responses otherwise. */
+    // Returned only on POST create so client can call image upload route
     @Transient
     @JsonProperty("uploadToken")
     private String uploadTokenForClient;
 
-    /** Reference photos (Azure references container). Loaded by service layer. */
+    // Reference photo rows loaded by service layer from commission_images
     @Transient
     private List<CommissionImage> images = new ArrayList<>();
 

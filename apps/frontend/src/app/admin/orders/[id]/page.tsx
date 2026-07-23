@@ -1,5 +1,6 @@
 'use client'
 
+// Order detail. Fulfillment status select PATCH through updateOrderStatus with JWT.
 import Link from 'next/link'
 import { FormEvent, useCallback, useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
@@ -21,6 +22,7 @@ import { formatRelativeDay } from '@/lib/formatRelativeDay'
 import { orderStatusLabel } from '@/lib/orderStatus'
 import type { ShopOrder } from '@/types'
 
+// Allowed fulfillment statuses stored on the shop order record.
 const ORDER_STATUSES = [
   'Pending',
   'Processing',
@@ -29,11 +31,13 @@ const ORDER_STATUSES = [
   'Cancelled',
 ] as const
 
+// Select options use human labels from orderStatus helpers.
 const STATUS_OPTIONS = ORDER_STATUSES.map((status) => ({
   value: status,
   label: orderStatusLabel(status),
 }))
 
+// Build a meta row only when the value is non-empty after trim.
 function meta(
   label: string,
   value: string | null | undefined
@@ -52,12 +56,13 @@ export default function AdminOrderDetailPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
+  // Draft status from the select before PATCH is applied.
   const [nextStatus, setNextStatus] = useState<string>('Pending')
   const [actionError, setActionError] = useState('')
   const [statusBusy, setStatusBusy] = useState(false)
   const [confirmCancel, setConfirmCancel] = useState(false)
 
-  // Detail fetch also seeds the fulfillment status select from the record.
+  // Detail fetch also seeds fulfillment status select from gateway record.
   const loadOrder = useCallback(async () => {
     const token = getJwtToken()
     if (!token || !id) return
@@ -90,7 +95,7 @@ export default function AdminOrderDetailPage() {
     void loadOrder()
   }, [loadOrder])
 
-  // Status PATCH refreshes order state from the response body.
+  // Status PATCH refreshes local order state from gateway response body.
   async function applyStatus(status: string) {
     const token = getJwtToken()
     if (!token || !order) return
@@ -115,7 +120,7 @@ export default function AdminOrderDetailPage() {
     }
   }
 
-  // Cancelled goes through the confirm dialog before the same update path.
+  // Cancelled goes through confirm dialog before the same updateOrderStatus path.
   function onSubmitStatus(event: FormEvent) {
     event.preventDefault()
     if (!order) return
@@ -147,6 +152,7 @@ export default function AdminOrderDetailPage() {
 
   const name = `${order.firstName} ${order.lastName}`.trim()
 
+  // Line items and fulfillment details for the main order card.
   const orderItems = (
     [
       {
@@ -170,6 +176,7 @@ export default function AdminOrderDetailPage() {
     ] as (AdminMetaItem | null)[]
   ).filter((item): item is AdminMetaItem => item != null)
 
+  // Buyer contact fields for the aside customer card.
   const customerItems = (
     [
       { label: 'Name', value: name },
@@ -178,6 +185,7 @@ export default function AdminOrderDetailPage() {
     ] as (AdminMetaItem | null)[]
   ).filter((item): item is AdminMetaItem => item != null)
 
+  // Placed and updated timestamps when present on the record.
   const activityItems = (
     [
       order.dateCreated

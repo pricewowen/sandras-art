@@ -12,6 +12,7 @@ import type { ArtworkStatus } from '@/types/artwork'
 export type CatalogSort = 'newest' | 'oldest' | 'price-asc' | 'price-desc'
 export type DimShapeFilter = ArtworkShape
 
+// In-memory filter state mirrored to and from catalog URL query params.
 export interface BrowseFilters {
   categories: string[]
   mediums: string[]
@@ -84,6 +85,7 @@ const CATALOG_SORT_OPTIONS: {
 ]
 
 export function catalogSortOptionsForMode(mode: ArtworkListing) {
+  // Price sorts only appear on shop catalog URLs.
   return CATALOG_SORT_OPTIONS.filter((option) => !option.modes || option.modes.includes(mode))
 }
 
@@ -93,6 +95,7 @@ function parseCatalogSort(
 ): CatalogSort | undefined {
   const normalized = normalizeParam(value ?? '')
   if (normalized === 'newest' || normalized === 'oldest') return normalized
+  // Price sort tokens are ignored on portfolio routes.
   if (mode === 'shop' && (normalized === 'price-asc' || normalized === 'price-desc')) {
     return normalized
   }
@@ -125,6 +128,7 @@ export const BROWSE_PRICE_CEILING = 5000
 export const BROWSE_PRICE_STEP = 50
 
 export function emptyBrowseFilters(): BrowseFilters {
+  // Default unit is inches until the user adds a size filter to the URL.
   return {
     categories: [],
     mediums: [],
@@ -154,10 +158,12 @@ function parseDimShape(value: string | null): DimShapeFilter | undefined {
 }
 
 function normalizeParam(value: string) {
+  // Lowercase hyphen form so wall_art and wall-art parse the same.
   return value.trim().toLowerCase().replace(/_/g, '-').replace(/\s+/g, '-')
 }
 
 function splitParamValues(params: URLSearchParams, key: string): string[] {
+  // Supports repeated keys and comma joined lists in one query string.
   return params
     .getAll(key)
     .flatMap((value) => value.split(','))
@@ -166,6 +172,7 @@ function splitParamValues(params: URLSearchParams, key: string): string[] {
 }
 
 function categoryValue(param: string) {
+  // URL wall-art becomes internal wall art for filter matching.
   const normalized = normalizeParam(param)
   if (normalized === 'wall-art' || normalized === 'wallart') return 'wall art'
   if (normalized === 'tables' || normalized === 'table') return 'tables'
@@ -173,6 +180,7 @@ function categoryValue(param: string) {
 }
 
 function categoryUrlValue(value: string) {
+  // Serialize wall art back to wall-art for shareable links.
   return value === 'wall art' ? 'wall-art' : value
 }
 
@@ -200,6 +208,7 @@ function parseStatuses(params: URLSearchParams): ArtworkStatus[] {
   const statuses: ArtworkStatus[] = []
   if (values.includes('available')) statuses.push('Available')
   if (values.includes('sold')) statuses.push('Sold')
+  // Both or neither selected means show all shop pieces.
   if (statuses.length !== 1) return []
   return statuses
 }
@@ -212,7 +221,7 @@ function catalogBasePath(mode: ArtworkListing): string {
   return mode === 'shop' ? '/shop' : '/portfolio'
 }
 
-// Catalog query string → BrowseFilters. Shop keeps price/status portfolio keeps date range.
+// Turns a catalog query string into BrowseFilters. Shop keeps price and status. Portfolio keeps date range.
 export function filtersFromBrowseSearchParams(
   params: URLSearchParams,
   mode: ArtworkListing = 'shop',
@@ -227,6 +236,7 @@ export function filtersFromBrowseSearchParams(
   const hasDims =
     dimShape != null || dimWidth != null || dimHeight != null || dimDiameter != null
 
+  // Base filters shared by shop and portfolio catalog routes.
   const filters: BrowseFilters = {
     categories: uniqueSorted(splitParamValues(params, 'category').map(categoryValue)),
     mediums: uniqueSorted(
@@ -246,9 +256,11 @@ export function filtersFromBrowseSearchParams(
   filters.sort = sort
 
   if (mode === 'shop') {
+    // Shop URLs carry price range and availability status.
     filters.minPrice = parseOptionalInt(params.get('minPrice'))
     filters.maxPrice = parseOptionalInt(params.get('maxPrice'))
   } else {
+    // Portfolio URLs carry created date range instead of price or status.
     filters.dateFrom = parseDateParam(params.get('from'))
     filters.dateTo = parseDateParam(params.get('to'))
   }
@@ -256,7 +268,7 @@ export function filtersFromBrowseSearchParams(
   return filters
 }
 
-// BrowseFilters → shareable query string. Defaults like newest sort and inches stay off the URL.
+// Turns BrowseFilters into a shareable query string. Defaults like newest sort and inches stay off the URL.
 export function browseQueryStringFromFilters(
   filters: BrowseFilters,
   mode: ArtworkListing = 'shop',
@@ -270,6 +282,7 @@ export function browseQueryStringFromFilters(
   if (mediums.length > 0) params.set('medium', mediums.join(','))
 
   if (filters.dimShape) params.set('shape', filters.dimShape)
+  // Rectangle uses w and h. Circle uses d. Omit unrelated size keys.
   if (filters.dimShape !== 'circle') {
     if (filters.dimWidth != null) params.set('w', String(filters.dimWidth))
     if (filters.dimHeight != null) params.set('h', String(filters.dimHeight))
@@ -278,6 +291,7 @@ export function browseQueryStringFromFilters(
     params.set('d', String(filters.dimDiameter))
   }
   if (hasDimensionFilter(filters) && filters.dimUnit && filters.dimUnit !== 'in') {
+    // Default inches stay off the URL to keep links short.
     params.set('unit', filters.dimUnit)
   }
 
@@ -295,6 +309,7 @@ export function browseQueryStringFromFilters(
   if (filters.sort && filters.sort !== 'newest') params.set('sort', filters.sort)
 
   const queries = uniqueSorted(filters.queries)
+  // q= tokens become browse text filters on the catalog grid.
   if (queries.length > 0) params.set('q', queries.join(','))
 
   const query = params.toString()
@@ -305,6 +320,7 @@ export function catalogHref(
   mode: ArtworkListing,
   filters: BrowseFilters = emptyBrowseFilters(),
 ): string {
+  // Full path plus filter query for shareable shop or portfolio links.
   return `${catalogBasePath(mode)}${browseQueryStringFromFilters(filters, mode)}`
 }
 

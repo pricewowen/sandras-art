@@ -5,9 +5,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.util.StringUtils;
 
-/**
- * Stripe when STRIPE_SECRET_KEY is set; otherwise a no-charge logging stub for local/CI.
- */
+// Selects real Stripe checkout or logging stub based on stripe.secret-key
 @Configuration
 public class PaymentConfig {
 
@@ -17,8 +15,10 @@ public class PaymentConfig {
             @Value("${stripe.success-url:http://localhost:3000/checkout/success}") String successUrl,
             @Value("${stripe.cancel-url:http://localhost:3000/checkout/cancel}") String cancelUrl) {
         if (StringUtils.hasText(stripeSecretKey)) {
+            // Production path: checkout POST goes to Stripe API
             return new StripePaymentAdapter(stripeSecretKey, successUrl, cancelUrl);
         }
+        // Local path: no Stripe, no webhook, no order-service trigger from payment
         return new LoggingPaymentAdapter();
     }
 }

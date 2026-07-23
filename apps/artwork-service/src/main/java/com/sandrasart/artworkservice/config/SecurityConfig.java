@@ -13,24 +13,23 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
-// Security configuration for artwork-service — JWT validation and ADMIN role enforcement on write routes
+// JWT gate for admin writes. Public reads, checkout, and Stripe webhook stay open.
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
 
-    // Configures the JWT validator for verifying incoming tokens
+    // Validates JWT signature and expiry using shared app secret
     @Bean
     public JwtValidator jwtValidator(@Value("${app.jwt.secret}") String secret) {
         return new JwtValidator(secret);
     }
 
-    // Configures the JWT auth filter using the validator
+    // Runs before Spring Security username password filter on every request
     @Bean
     public JwtAuthFilter jwtAuthFilter(JwtValidator jwtValidator) {
         return new JwtAuthFilter(jwtValidator);
     }
 
-    // Configures security filter chain — public GET routes, ADMIN-only write routes
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http, JwtAuthFilter jwtAuthFilter) throws Exception {
         http
@@ -54,9 +53,13 @@ public class SecurityConfig {
                                 "/health",
                                 "/swagger-ui.html", "/swagger-ui/**", "/api-docs/**"
                         ).permitAll()
+                        // Public catalog reads
                         .requestMatchers(HttpMethod.GET, "/artworks", "/artworks/**").permitAll()
+                        // Public checkout hop into Stripe (no JWT)
                         .requestMatchers(HttpMethod.POST, "/artworks/*/checkout").permitAll()
+                        // Public Stripe webhook hop (signature verified in controller)
                         .requestMatchers(HttpMethod.POST, "/payments/webhook").permitAll()
+                        // Admin JWT required for multipart create and blob upload pipeline
                         .requestMatchers(HttpMethod.POST, "/artworks").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/artworks/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/artworks/**").hasAnyRole("ADMIN", "SUPER_ADMIN")

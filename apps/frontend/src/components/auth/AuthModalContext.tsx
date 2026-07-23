@@ -1,5 +1,6 @@
 'use client'
 
+// Global modal state so any page can open sign-in without a route change.
 import {
   createContext,
   useCallback,
@@ -30,12 +31,15 @@ type AuthModalContextValue = {
 
 const AuthModalContext = createContext<AuthModalContextValue | null>(null)
 
+// Wraps the app so header buttons can call open('sign-in') from any route.
 export function AuthModalProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname()
   const [isOpen, setIsOpen] = useState(false)
   const [mode, setMode] = useState<AuthModalMode>('sign-in')
+  // Carries email from failed sign-in into verify-pending form inside the modal.
   const [pendingEmail, setPendingEmail] = useState<string | null>(null)
 
+  // Update mode and optionally stash email for verify-pending (no api.ts call here).
   const applyMode = useCallback((nextMode: AuthModalMode, options?: SwitchModeOptions) => {
     setMode(nextMode)
     if (nextMode === 'verify-pending') {
@@ -58,6 +62,7 @@ export function AuthModalProvider({ children }: { children: ReactNode }) {
     setIsOpen(false)
   }, [])
 
+  // Switch form inside an already-open modal (JWT flow stays in child SignInForm).
   const switchMode = useCallback(
     (nextMode: AuthModalMode, options?: SwitchModeOptions) => {
       applyMode(nextMode, options)
@@ -66,6 +71,7 @@ export function AuthModalProvider({ children }: { children: ReactNode }) {
   )
 
   const pathnameRef = useRef(pathname)
+  // Close modal on navigation so JWT redirect and modal do not fight each other.
   useEffect(() => {
     if (pathnameRef.current === pathname) return
     pathnameRef.current = pathname

@@ -9,23 +9,23 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDateTime;
 import java.util.List;
 
-// Business logic for super admin customer management — list and soft delete customer accounts
+// Super admin customer management, list all and soft disable accounts
 @Service
 public class CustomerService {
 
     private final CustomerRepository customerRepository;
 
-    // Injects customer repository
+    // Wires customer persistence
     public CustomerService(CustomerRepository customerRepository) {
         this.customerRepository = customerRepository;
     }
 
-    // Returns all customer accounts
+    // Full customer list for GET /admin/customers
     public List<Customer> listAll() {
         return customerRepository.findAll();
     }
 
-    // Soft deletes a customer account by setting enabled to false — returns 404 if not found
+    // Soft delete sets enabled false, customer cannot login after
     public void delete(Long id) {
         Customer customer = customerRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Customer not found"));

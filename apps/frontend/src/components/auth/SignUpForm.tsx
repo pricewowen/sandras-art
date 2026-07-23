@@ -1,5 +1,6 @@
 'use client'
 
+// Sign-up form. Local state goes to registerCustomer in api.ts, which sends a verify-email link. No JWT yet.
 import Link from 'next/link'
 import PasswordRequirements from '@/components/auth/PasswordRequirements'
 import { Button } from '@/components/ui/Button'
@@ -17,6 +18,7 @@ import {
 } from '@/lib/validation/signUp'
 import { FormEvent, useState } from 'react'
 
+// All sign-up fields start empty, terms unchecked.
 const initialForm: SignUpFormData = {
   firstName: '',
   lastName: '',
@@ -32,6 +34,7 @@ type SignUpFormProps = {
   onSwitchToSignIn?: () => void
 }
 
+// Creates a customer account and prompts email verification before any JWT is issued.
 export default function SignUpForm({
   embedded = false,
   titleId,
@@ -39,11 +42,15 @@ export default function SignUpForm({
 }: SignUpFormProps) {
   const [form, setForm] = useState<SignUpFormData>(initialForm)
   const [errors, setErrors] = useState<SignUpFormErrors>({})
+  // Becomes true after first submit attempt so password checklist can show failures.
   const [passwordChecked, setPasswordChecked] = useState(false)
   const [loading, setLoading] = useState(false)
+  // Non-field API or server errors shown above the form.
   const [formError, setFormError] = useState('')
+  // Set after successful registerCustomer, swaps form for "check your email" UI.
   const [registeredEmail, setRegisteredEmail] = useState<string | null>(null)
 
+  // Sync input changes into form state and clear related errors.
   function updateField(key: keyof SignUpFormData, value: string | boolean) {
     setForm((previous) => ({ ...previous, [key]: value }))
     setFormError('')
@@ -58,6 +65,7 @@ export default function SignUpForm({
     })
   }
 
+  // Validate locally, call api.ts registerCustomer, show verification prompt (no redirect).
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setFormError('')
@@ -76,6 +84,7 @@ export default function SignUpForm({
     setLoading(true)
 
     try {
+      // api.ts POST /auth/register sends verification email, does not return a JWT.
       // Create customer only (auth-service rejects admin emails and never creates ADMIN).
       const response = await registerCustomer({
         firstName: form.firstName,
@@ -83,6 +92,7 @@ export default function SignUpForm({
         email: form.email,
         password: form.password,
       })
+      // User must open /verify-email?token=… to get JWT and redirect.
       setRegisteredEmail(
         response.data?.email ?? form.email.trim().toLowerCase(),
       )
@@ -124,6 +134,7 @@ export default function SignUpForm({
 
       {registeredEmail ? (
         <>
+          {/* Post-register success: no cookie yet, user verifies via email link. */}
           <p className="sign-in-card__footer" role="status">
             We sent a verification link to <strong>{registeredEmail}</strong>. Open it to
             confirm your email.

@@ -5,12 +5,13 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-// DTO for customer self-registration via POST /auth/register
+// Request body for POST /auth/register, customer self-signup only
 public class RegisterRequest {
 
+    // Letters, spaces, hyphens, apostrophes allowed in names
     public static final String NAME_PATTERN = "^[\\p{L}]+(?:[ '\\-][\\p{L}]+)*$";
 
-    /** 8–72 chars, at least one uppercase letter, digit, and non-alphanumeric symbol. */
+    // Strong password rules shared with reset and change password DTOs
     public static final String PASSWORD_PATTERN =
             "^(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).{8,72}$";
     public static final String PASSWORD_MESSAGE =
@@ -26,11 +27,13 @@ public class RegisterRequest {
     @Pattern(regexp = NAME_PATTERN, message = "Last name can only include letters, spaces, hyphens, and apostrophes")
     private String lastName;
 
+    // Must be unique across admin and customer tables
     @Email
     @NotBlank
     @Size(max = 254)
     private String email;
 
+    // Stored as BCrypt hash, never plain text
     @NotBlank
     @Size(min = 8, max = 72, message = PASSWORD_MESSAGE)
     @Pattern(regexp = PASSWORD_PATTERN, message = PASSWORD_MESSAGE)

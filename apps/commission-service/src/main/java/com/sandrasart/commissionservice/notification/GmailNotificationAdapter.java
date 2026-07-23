@@ -16,11 +16,13 @@ public class GmailNotificationAdapter implements NotificationPort {
     private static final Logger log = LoggerFactory.getLogger(GmailNotificationAdapter.class);
 
     private final JavaMailSender mailSender;
+    // SMTP from address. Usually spring.mail.username
     private final String fromEmail;
+    // Sandra inbox for new commission alerts
     private final String adminEmail;
+    // Public site base for contact links in customer emails
     private final String frontendBaseUrl;
 
-    // Injects mail sender, from address, admin notification address, and public site URL
     public GmailNotificationAdapter(JavaMailSender mailSender,
                                     @Value("${spring.mail.username}") String fromEmail,
                                     @Value("${app.admin.email:noreply.sandrasart@gmail.com}") String adminEmail,
@@ -84,7 +86,7 @@ public class GmailNotificationAdapter implements NotificationPort {
         }
     }
 
-    // Returns subject line based on commission status
+    // Subject line for accept reject and other status emails
     private String getStatusSubject(String status) {
         return switch (status) {
             case "Accepted" -> "Commission update: Accepted";
@@ -93,7 +95,7 @@ public class GmailNotificationAdapter implements NotificationPort {
         };
     }
 
-    // Builds HTML for admin new commission notification
+    // HTML for Sandra inbox when public create completes
     private String buildAdminNewCommissionHtml(Commission commission) {
         return """
                 <html>
@@ -127,7 +129,7 @@ public class GmailNotificationAdapter implements NotificationPort {
         );
     }
 
-    // Builds HTML for customer reply notification
+    // HTML for customer after admin reply hop
     private String buildCustomerReplyHtml(Commission commission) {
         return """
                 <html>
@@ -152,7 +154,7 @@ public class GmailNotificationAdapter implements NotificationPort {
         );
     }
 
-    // Builds HTML for customer status update notification
+    // HTML for customer after admin accept or reject hop
     private String buildCustomerStatusHtml(Commission commission) {
         String statusMessage = switch (commission.getStatus()) {
             case "Accepted" -> "Your commission request has been accepted. I will share next steps and payment details.";
@@ -181,12 +183,13 @@ public class GmailNotificationAdapter implements NotificationPort {
         );
     }
 
-    /** Escape %% for String.formatted so user text with % does not throw. */
+    // Escape percent signs so user text does not break String.formatted
     private static String fmt(Object value) {
         if (value == null) return "";
         return String.valueOf(value).replace("%", "%%");
     }
 
+    // Human label for pickup or dropoff in admin email
     private static String fulfillmentMethodLabel(String method) {
         if (method == null || method.isBlank()) {
             return "";
@@ -198,6 +201,7 @@ public class GmailNotificationAdapter implements NotificationPort {
         };
     }
 
+    // Joins address lines for admin notification body
     private static String formatAddressLines(String line1, String line2) {
         String a = line1 == null ? "" : line1.trim();
         String b = line2 == null ? "" : line2.trim();

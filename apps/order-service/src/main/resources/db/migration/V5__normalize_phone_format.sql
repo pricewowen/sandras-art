@@ -1,4 +1,4 @@
--- V5: Normalize phone to North American display format (403) 555-1122
+-- V5: Normalize phone to North American display format (403) 555-1122.
 
 UPDATE shop_orders AS o
 SET phone = '(' || substr(d.digits, 1, 3) || ') '

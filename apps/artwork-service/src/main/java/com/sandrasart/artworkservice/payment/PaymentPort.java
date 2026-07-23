@@ -1,8 +1,8 @@
 package com.sandrasart.artworkservice.payment;
 
-// Port interface for payment processing — implementations are swapped via Spring bean
+// Checkout port. StripePaymentAdapter or LoggingPaymentAdapter wired by PaymentConfig
 public interface PaymentPort {
 
-    // Initiates a checkout session and returns the result (URL or stub response)
+    // Starts checkout from PaymentRequest, returns hosted Stripe URL or stub message
     CheckoutResult initiateCheckout(PaymentRequest request);
 }

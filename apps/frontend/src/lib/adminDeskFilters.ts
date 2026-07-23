@@ -1,3 +1,4 @@
+// Filter, sort, and match helpers for admin commission and order desk sidebars.
 import { listedTime } from '@/lib/listedTime'
 import {
   commissionStatusKind,
@@ -21,6 +22,7 @@ export const DESK_SORT_OPTIONS: { value: DeskSort; label: string }[] = [
   { value: 'oldest', label: 'Oldest first' },
 ]
 
+// Status chips shown in the commission desk filter panel.
 export const COMMISSION_STATUS_FILTER_OPTIONS: readonly AdminListFilterOption<CommissionStatusKind>[] =
   [
     { value: 'new', label: 'Needs reply' },
@@ -54,6 +56,7 @@ export type OrderDeskFilters = {
   maxPrice?: number
 }
 
+// Default slider bounds before list-derived bounds are computed.
 export const ORDER_PRICE_FLOOR = 0
 export const ORDER_PRICE_CEILING = 10000
 export const ORDER_PRICE_STEP = 50
@@ -72,6 +75,7 @@ export function emptyOrderDeskFilters(): OrderDeskFilters {
   }
 }
 
+// True when any non-default filter is applied on the commission desk.
 export function commissionDeskFiltersActive(filters: CommissionDeskFilters): boolean {
   return (
     filters.statuses.length > 0 ||
@@ -100,6 +104,7 @@ function dateKey(value?: string): string | null {
   return date.toISOString().slice(0, 10)
 }
 
+// Inclusive from/to compare on normalized date keys.
 function inDateRange(
   value: string | undefined,
   dateFrom?: string,
@@ -157,6 +162,7 @@ export function collectOrderPriceBounds(orders: ShopOrder[]): {
   }
 }
 
+// Add or remove one value from a multi-select status filter array.
 function toggleValue<T extends string>(values: T[], value: T): T[] {
   return values.includes(value)
     ? values.filter((item) => item !== value)

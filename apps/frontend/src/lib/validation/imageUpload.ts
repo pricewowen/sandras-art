@@ -1,7 +1,9 @@
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 
+// Accept string used by file inputs for PNG and JPEG uploads.
 export const IMAGE_ACCEPT = '.png,.jpg,.jpeg,image/png,image/jpeg'
 
+// Central limits object so commission and artwork forms stay aligned.
 export const imageUploadLimits = {
   maxFiles: FieldLimits.attachments,
   maxBytes: FieldLimits.imageMaxBytes,
@@ -11,10 +13,12 @@ export const imageUploadLimits = {
   maxHeight: FieldLimits.imageMaxHeight,
 } as const
 
+// Short hint string shown under upload controls in both forms.
 export function imageSizeHint(): string {
   return `PNG or JPEG · ${imageUploadLimits.minWidth}×${imageUploadLimits.minHeight} to ${imageUploadLimits.maxWidth}×${imageUploadLimits.maxHeight}`
 }
 
+// True when either orientation fits inside the max pixel box.
 function fitsMaxBox(width: number, height: number): boolean {
   return (
     (width <= imageUploadLimits.maxWidth && height <= imageUploadLimits.maxHeight) ||
@@ -22,6 +26,7 @@ function fitsMaxBox(width: number, height: number): boolean {
   )
 }
 
+// True when either orientation meets the minimum pixel box.
 function meetsMinBox(width: number, height: number): boolean {
   return (
     (width >= imageUploadLimits.minWidth && height >= imageUploadLimits.minHeight) ||
@@ -29,10 +34,12 @@ function meetsMinBox(width: number, height: number): boolean {
   )
 }
 
+// Read pixel dimensions from a File using createImageBitmap or Image fallback.
 export function readImageSize(
   file: File,
 ): Promise<{ width: number; height: number } | null> {
   return new Promise((resolve) => {
+    // Prefer createImageBitmap when available for faster decode.
     if (typeof createImageBitmap === 'function') {
       createImageBitmap(file)
         .then((bitmap) => {
@@ -43,6 +50,7 @@ export function readImageSize(
         .catch(() => resolve(null))
       return
     }
+    // Fallback path for browsers without createImageBitmap.
     const url = URL.createObjectURL(file)
     const image = new Image()
     image.onload = () => {
@@ -58,6 +66,7 @@ export function readImageSize(
   })
 }
 
+// Validate a batch of new files plus any images already on the record.
 export async function validateImageFiles(
   files: File[],
   existingCount = 0,
@@ -67,6 +76,7 @@ export async function validateImageFiles(
   }
   for (const file of files) {
     const name = file.name.toLowerCase()
+    // Accept by MIME type or by file extension when type is missing.
     const typeOk =
       file.type === 'image/png' ||
       file.type === 'image/jpeg' ||

@@ -17,6 +17,7 @@ export default function SearchResultRow({ result, query }: SearchResultRowProps)
         <span className="header-search__result-name header-search__result-name--primary">
           <SearchHighlight text={result.title} query={query} />
         </span>
+        {/* Spec row shows medium and dimensions for catalog artwork hits */}
         <div className="header-search__result-specs">
           {result.medium ? (
             <span className="header-search__result-spec header-search__result-spec--truncate">
@@ -62,6 +63,7 @@ export default function SearchResultRow({ result, query }: SearchResultRowProps)
     )
   }
 
+  // Static pages and other non-artwork hits show type plus optional subtitle.
   return (
     <>
       <span className="header-search__result-name header-search__result-name--primary">

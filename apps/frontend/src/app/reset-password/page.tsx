@@ -1,5 +1,6 @@
 'use client'
 
+// Reset-password page. Reads the token from the URL, calls resetPasswordWithToken, then sends the user to sign-in. No JWT is stored here.
 import PasswordRequirements from '@/components/auth/PasswordRequirements'
 import { Button } from '@/components/ui/Button'
 import { PasswordInput } from '@/components/ui/PasswordInput'
@@ -15,6 +16,7 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { FormEvent, Suspense, useState } from 'react'
 
+// Inner form reads ?token= from the email link (useSearchParams needs Suspense).
 function ResetPasswordForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -24,8 +26,10 @@ function ResetPasswordForm() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [passwordChecked, setPasswordChecked] = useState(false)
+  // True after api.ts succeeds, shows success copy then redirects to sign-in.
   const [done, setDone] = useState(false)
 
+  // Validate password locally, call api.ts, user signs in manually for JWT.
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     if (!token) {
@@ -46,8 +50,10 @@ function ResetPasswordForm() {
     setLoading(true)
     setError(null)
     try {
+      // api.ts POST /auth/reset-password with token and new password (no JWT returned).
       await resetPasswordWithToken(token, password)
       setDone(true)
+      // Send user to sign-in so they obtain a fresh JWT cookie.
       window.setTimeout(() => router.push('/sign-in'), 1500)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not reset password.')
@@ -69,6 +75,7 @@ function ResetPasswordForm() {
       </header>
 
       {!token ? (
+        // Missing token means the email link was truncated or user landed without ?token=.
         <p className="sign-in-card__footer" role="alert">
           This reset link is missing or invalid.{' '}
           <Link href="/forgot-password" className="sign-in-link sign-in-link--emphasis">
@@ -77,6 +84,7 @@ function ResetPasswordForm() {
           .
         </p>
       ) : done ? (
+        // Success state before router.push('/sign-in') runs.
         <p className="sign-in-card__footer" role="status">
           Password updated. Signing you in…
         </p>
@@ -119,6 +127,7 @@ function ResetPasswordForm() {
   )
 }
 
+// Page shell with Suspense boundary for search params.
 export default function ResetPasswordPage() {
   const { className: bandClass } = homeSectionAttrs('light')
   return (

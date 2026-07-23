@@ -12,19 +12,19 @@ import Link from 'next/link'
 
 const SECTION_TITLE = 'From the studio'
 
-function InstagramGlyph() {
-  return <InstagramIcon className="instafeed-card__ig-icon" />
-}
-
+// Pick the correct media renderer for each mapped Instagram post type
 function InstagramPostMedia({ post }: { post: InstagramPost }) {
   if (post.type === 'carousel') {
+    // Carousel albums from Instagram Graph API children fetch
     return <InstagramCarousel slides={post.slides} />
   }
 
   if (post.type === 'video') {
+    // Reels and video posts use a muted autoplay loop
     return <InstagramVideo src={post.video} poster={post.poster} alt={post.alt} />
   }
 
+  // Single image post from Graph media_url
   return (
     <ImageWithFallback
       src={post.image}
@@ -36,10 +36,16 @@ function InstagramPostMedia({ post }: { post: InstagramPost }) {
   )
 }
 
+function InstagramGlyph() {
+  return <InstagramIcon className="instafeed-card__ig-icon" />
+}
+
 export default async function InstagramFeed({ band }: { band: HomeBand }) {
+  // Server fetch from Instagram Graph API via fetchLiveInstagramPosts
   const result = await fetchLiveInstagramPosts()
 
   if (!result.ok) {
+    // Soft fail when token is missing or Graph returns an error
     return (
       <section {...homeSectionAttrs(band)}>
         <div className="container-page">
@@ -76,6 +82,7 @@ export default async function InstagramFeed({ band }: { band: HomeBand }) {
   const { posts } = result
 
   return (
+    // Success path renders mapped InstagramPost cards in a grid
     <section {...homeSectionAttrs(band)}>
       <div className="container-page">
         <ScrollReveal variant="fade-up">

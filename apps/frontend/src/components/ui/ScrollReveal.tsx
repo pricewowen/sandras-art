@@ -1,5 +1,6 @@
 'use client'
 
+// IntersectionObserver wrapper that adds scroll-in animation classes to children.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
 export type ScrollRevealVariant =
@@ -31,6 +32,7 @@ export default function ScrollReveal({
   const [visible, setVisible] = useState(false)
   const [reduceMotion, setReduceMotion] = useState(false)
 
+  // Respect prefers-reduced-motion by showing content immediately with no observer.
   useEffect(() => {
     setReduceMotion(window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   }, [])
@@ -61,6 +63,7 @@ export default function ScrollReveal({
     return () => observer.disconnect()
   }, [once, threshold, rootMargin, reduceMotion])
 
+  // Optional stagger delay is passed through a CSS custom property.
   const style: CSSProperties | undefined = delay
     ? ({ '--scroll-reveal-delay': `${delay}ms` } as CSSProperties)
     : undefined

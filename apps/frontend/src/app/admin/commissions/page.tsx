@@ -1,5 +1,6 @@
 'use client'
 
+// Commission request list. JWT getCommissions through gateway then in-memory filters.
 import Link from 'next/link'
 import { useCallback } from 'react'
 
@@ -23,7 +24,7 @@ export default function AdminCommissionsPage() {
   // Tokened list response becomes the desk's source rows.
   const load = useCallback(async (token: string) => {
     const response = await getCommissions(token)
-    // Soft-fail when commission-service is down — empty desk, no thrown Error / overlay.
+    // Soft fail when commission service is down. Empty desk without error overlay.
     if (response.success === false) return []
     return response.data ?? []
   }, [])
@@ -62,6 +63,7 @@ export default function AdminCommissionsPage() {
       )}
       renderRow={(c) => {
         const name = `${c.firstName} ${c.lastName}`.trim() || 'Client'
+        // Row links to detail page for reply and Accept or Reject status update.
         return (
           <li key={c.id}>
             <Link

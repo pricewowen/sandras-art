@@ -1,5 +1,6 @@
 'use client'
 
+// Detail page image gallery with inline stage, fullscreen modal, zoom, and download.
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import { acquireBodyScrollLock } from '@/lib/bodyScrollLock'
 import { clamp } from '@/lib/clamp'
@@ -26,7 +27,7 @@ interface ArtworkImageGalleryProps {
   onActiveChange?: (index: number, total: number) => void
 }
 
-/** Fullscreen zoom factor — close to eBay expanded-gallery magnification. */
+/** Fullscreen zoom factor close to eBay expanded gallery magnification. */
 const GALLERY_ZOOM = 2.5
 const SWIPE_THRESHOLD_PX = 48
 const TAP_SLOP_PX = 12
@@ -39,7 +40,7 @@ type SwipeGesture = {
   moved: boolean
 }
 
-/** Mouse position as % inside the stage — drives eBay-style transform-origin. */
+/** Mouse position as percent inside the stage drives eBay style transform origin. */
 function originFromPointer(clientX: number, clientY: number, el: HTMLElement | null): Point {
   if (!el) return { x: 50, y: 50 }
   const rect = el.getBoundingClientRect()
@@ -62,7 +63,7 @@ function beginSwipeGesture(
   try {
     event.currentTarget.setPointerCapture(event.pointerId)
   } catch {
-    // Some browsers reject capture on non-primary pointers; swipe still works via target.
+    // Some browsers reject capture on non-primary pointers. Swipe still works via target.
   }
 
   gestureRef.current = {
@@ -292,12 +293,12 @@ export default function ArtworkImageGallery({
       if (ext === 'jpeg') return 'jpg'
       if (ext === 'jpg' || ext === 'png' || ext === 'webp' || ext === 'gif') return ext
     } catch {
-      // Fall through to jpeg default — artwork uploads are primarily JPEG.
+      // Fall through to jpeg default because artwork uploads are primarily JPEG.
     }
     return 'jpg'
   }
 
-  /** Same-origin proxy download — Azure Blob has no CORS for canvas/fetch. */
+  /** Same origin proxy download because Azure Blob has no CORS for canvas fetch. */
   const downloadCurrentImage = useCallback(async () => {
     if (!hasRealImages || !activeImage) return
 
@@ -328,7 +329,7 @@ export default function ArtworkImageGallery({
         URL.revokeObjectURL(objectUrl)
       }
     } catch {
-      // Quiet failure — avoid navigating into a JSON/error page.
+      // Quiet failure so the UI does not navigate into a JSON error page.
     }
   }, [hasRealImages, activeImage, previewTitle, safeIndex, triggerAnchorDownload])
 
@@ -402,7 +403,7 @@ export default function ArtworkImageGallery({
     setActiveIndex(index)
   }
 
-  /** On-page stage opens fullscreen; zoom lives only in the modal. */
+  /** On-page stage opens fullscreen. Zoom lives only in the modal. */
   function onStageClick(event: ReactMouseEvent<HTMLDivElement>) {
     if (!hasRealImages) return
     if ((event.target as HTMLElement).closest('button')) return
@@ -452,7 +453,7 @@ export default function ArtworkImageGallery({
   }
 
   function onGalleryPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
-    // eBay-style: while zoomed, origin tracks the cursor instantly (no leave-to-exit).
+    // While zoomed the origin tracks the cursor instantly without leave to exit.
     if (event.pointerType === 'mouse' && galleryZoomActive && canDesktopZoom) {
       setGalleryOrigin(originFromPointer(event.clientX, event.clientY, galleryStageRef.current))
     }

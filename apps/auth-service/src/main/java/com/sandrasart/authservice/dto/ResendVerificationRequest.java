@@ -4,9 +4,10 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-/** Public resend of signup verification — always answered 200 to avoid enumeration. */
+// Request body for POST /auth/resend-verification
 public class ResendVerificationRequest {
 
+    // Public resend always answered 200 to avoid email enumeration
     @NotBlank
     @Email
     @Size(max = 254)

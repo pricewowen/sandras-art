@@ -3,6 +3,7 @@ import CommissionForm from '@/components/commission/CommissionForm'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import ScrollReveal from '@/components/ui/ScrollReveal'
 
+// SEO metadata for the public commission request page.
 export const metadata: Metadata = {
   title: 'Request a commission',
   description:
@@ -26,7 +27,7 @@ export default function CommissionPage() {
         </ScrollReveal>
 
         <ScrollReveal variant="fade-up" delay={80}>
-          {/* Page shell only. The form owns step state validate map and submit. */}
+          {/* Page shell only. CommissionForm owns validate, map, submitCommission, and upload. */}
           <CommissionForm />
         </ScrollReveal>
       </div>

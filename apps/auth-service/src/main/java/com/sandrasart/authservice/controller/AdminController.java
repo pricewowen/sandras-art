@@ -12,25 +12,25 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-// REST controller for super admin user management — SUPER_ADMIN role required
+// Super admin staff CRUD at /admin/users, requires SUPER_ADMIN JWT role
 @RestController
 @RequestMapping("/admin/users")
 public class AdminController {
 
     private final AdminService adminService;
 
-    // Injects the admin service
+    // Wires admin business logic
     public AdminController(AdminService adminService) {
         this.adminService = adminService;
     }
 
-    // Returns all admin accounts — SUPER_ADMIN only
+    // GET all admin rows including disabled accounts
     @GetMapping
     public ApiResponse<List<Admin>> listAll() {
         return ApiResponse.ok(adminService.listAll());
     }
 
-    // Creates a new admin account — SUPER_ADMIN only
+    // POST new staff account with BCrypt password
     @PostMapping
     public ResponseEntity<ApiResponse<Admin>> create(@Valid @RequestBody CreateAdminRequest req) {
         Admin created = adminService.create(req);
@@ -38,14 +38,14 @@ public class AdminController {
                 .body(ApiResponse.ok(created, "Admin account created."));
     }
 
-    // Disables an admin account or resets password — SUPER_ADMIN only
+    // PATCH enabled flag or optional password reset
     @PatchMapping("/{id}")
     public ApiResponse<Admin> update(@PathVariable Long id,
                                      @Valid @RequestBody UpdateAdminRequest req) {
         return ApiResponse.ok(adminService.update(id, req), "Admin account updated.");
     }
 
-    // Permanently deletes an admin account — SUPER_ADMIN only
+    // DELETE soft-disables admin, does not remove database row
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Long id) {
         adminService.delete(id);

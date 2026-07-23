@@ -9,18 +9,22 @@ import org.springframework.stereotype.Service;
 
 import jakarta.mail.internet.MimeMessage;
 
-// Service for sending transactional emails via Gmail SMTP
+// Sends transactional auth emails via Gmail SMTP
 @Service
 public class EmailNotificationService {
 
     private static final Logger log = LoggerFactory.getLogger(EmailNotificationService.class);
 
+    // Spring JavaMailSender from application properties
     private final JavaMailSender mailSender;
+    // From address, usually spring.mail.username
     private final String fromEmail;
+    // When false, logs stub instead of sending real mail
     private final boolean emailEnabled;
+    // Base URL for verify, reset, and confirm links in HTML bodies
     private final String frontendBaseUrl;
 
-    // Injects mail sender, from address, enabled flag, and frontend base URL for reset links
+    // Strips trailing slash from frontend base URL for link building
     public EmailNotificationService(JavaMailSender mailSender,
                                     @Value("${spring.mail.username}") String fromEmail,
                                     @Value("${app.email.enabled:true}") boolean emailEnabled,
@@ -33,13 +37,14 @@ public class EmailNotificationService {
                 : frontendBaseUrl;
     }
 
-    // Sends a welcome email to a newly registered customer
+    // Sent after first successful signup email verify
     public void sendWelcomeEmail(String toEmail, String firstName) {
         if (!emailEnabled) {
             log.info("[EMAIL STUB] Welcome email to {} disabled", toEmail);
             return;
         }
         try {
+            // HTML MIME message with studio branding
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
             helper.setFrom(fromEmail, "Sandra Armstrong");
@@ -53,7 +58,7 @@ public class EmailNotificationService {
         }
     }
 
-    // Sends a commission received confirmation email to the customer
+    // Commission workflow email, not part of core auth but same mail service
     public void sendCommissionReceivedEmail(String toEmail, String firstName, String pieceType, String commissionId) {
         if (!emailEnabled) {
             log.info("[EMAIL STUB] Commission received email to {} disabled", toEmail);
@@ -73,7 +78,7 @@ public class EmailNotificationService {
         }
     }
 
-    // Sends a notification email when admin replies to a commission
+    // Admin reply notification for commission thread
     public void sendCommissionReplyEmail(String toEmail, String firstName, String adminReply, String commissionId) {
         if (!emailEnabled) {
             log.info("[EMAIL STUB] Commission reply email to {} disabled", toEmail);
@@ -93,7 +98,7 @@ public class EmailNotificationService {
         }
     }
 
-    // Sends a commission status update email (Accepted or Expired)
+    // Commission status change email for Accepted or Expired
     public void sendCommissionStatusEmail(String toEmail, String firstName, String status, String commissionId) {
         if (!emailEnabled) {
             log.info("[EMAIL STUB] Commission status email to {} disabled", toEmail);
@@ -113,15 +118,12 @@ public class EmailNotificationService {
         }
     }
 
-    /** Signup verification link. Must succeed before first login. */
+    // Signup verification link, customer must click before first login
     public void sendSignupVerificationEmail(String toEmail, String firstName, String verifyToken) {
         sendSignupVerificationEmail(toEmail, firstName, verifyToken, false);
     }
 
-    /**
-     * @param resent when true, subject/body differ so Gmail does not hide the message as
-     *               "trimmed content" in the same thread as the original signup email.
-     */
+    // resent true uses different subject so Gmail does not hide message in same thread
     public void sendSignupVerificationEmail(
             String toEmail, String firstName, String verifyToken, boolean resent) {
         if (!emailEnabled) {
@@ -144,7 +146,7 @@ public class EmailNotificationService {
         }
     }
 
-    // Sends a password reset email with a reset token link
+    // Forgot-password email with link to /reset-password?token=
     public void sendPasswordResetEmail(String toEmail, String firstName, String resetToken) {
         if (!emailEnabled) {
             log.info("[EMAIL STUB] Password reset email to {} disabled", toEmail);
@@ -164,7 +166,7 @@ public class EmailNotificationService {
         }
     }
 
-    /** Confirm link to the proposed new email address. */
+    // Confirm link mailed to proposed new email address
     public void sendEmailChangeConfirmEmail(String toEmail, String firstName, String confirmToken) {
         if (!emailEnabled) {
             log.info("[EMAIL STUB] Email-change confirm to {} disabled", toEmail);
@@ -184,7 +186,7 @@ public class EmailNotificationService {
         }
     }
 
-    /** Security notice to the previous email after a successful change. */
+    // Security notice to old inbox after email change succeeds
     public void sendEmailChangeNotifyOldEmail(String toEmail, String firstName, String newEmail) {
         if (!emailEnabled) {
             log.info("[EMAIL STUB] Email-change notify to {} disabled", toEmail);
@@ -235,6 +237,7 @@ public class EmailNotificationService {
                 """.formatted(fmt(firstName), frontendBaseUrl, frontendBaseUrl);
     }
 
+    // Builds HTML for verify-email link with one hour expiry note
     private String buildSignupVerificationHtml(String firstName, String verifyToken, boolean resent) {
         String intro = resent
                 ? "Here is a new link to verify your email and finish activating your account."
@@ -302,6 +305,7 @@ public class EmailNotificationService {
 
     // Builds HTML body for commission status update email
     private String buildCommissionStatusHtml(String firstName, String status, String commissionId) {
+        // Generic message when status is not Accepted or Expired
         String message = switch (status) {
             case "Accepted" -> "Your commission request has been accepted. I will share next steps and payment details.";
             case "Expired", "Closed" -> "Your commission request cannot be taken on at this time. You may submit a new request later.";
@@ -323,7 +327,7 @@ public class EmailNotificationService {
                 """.formatted(fmt(status), fmt(firstName), fmt(commissionId), message, frontendBaseUrl);
     }
 
-    // Builds HTML body for password reset email
+    // Builds HTML for reset-password link with one hour expiry note
     private String buildPasswordResetHtml(String firstName, String resetToken) {
         return """
                 <html>
@@ -347,6 +351,7 @@ public class EmailNotificationService {
                 """.formatted(fmt(firstName), frontendBaseUrl, resetToken, frontendBaseUrl);
     }
 
+    // Builds HTML for confirm-email-change link to new inbox
     private String buildEmailChangeConfirmHtml(String firstName, String confirmToken) {
         return """
                 <html>
@@ -370,6 +375,7 @@ public class EmailNotificationService {
                 """.formatted(fmt(firstName), frontendBaseUrl, confirmToken, frontendBaseUrl);
     }
 
+    // Builds HTML warning that account email was changed
     private String buildEmailChangeNotifyHtml(String firstName, String newEmail) {
         return """
                 <html>
@@ -387,7 +393,7 @@ public class EmailNotificationService {
                 """.formatted(fmt(firstName), fmt(newEmail), frontendBaseUrl, frontendBaseUrl);
     }
 
-    /** Escape %% for String.formatted so user text with % does not throw. */
+    // Escapes percent signs so user names with % do not break String.formatted
     private static String fmt(String value) {
         if (value == null) return "";
         return value.replace("%", "%%");

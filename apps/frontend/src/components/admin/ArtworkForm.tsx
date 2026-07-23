@@ -1,5 +1,6 @@
 'use client'
 
+// Multipart create and edit form. JWT goes to artwork gateway create and update routes.
 import ArtworkDeleteZone from '@/components/admin/ArtworkDeleteZone'
 import ArtworkMediaField, {
   type ArtworkMediaSlot,
@@ -37,13 +38,17 @@ export type ArtworkFormMode = 'create' | 'edit'
 
 type ArtworkFormProps = {
   mode: ArtworkFormMode
+  // shop or portfolio sets listingType on every save payload.
   listing: ArtworkListing
   initialValues: ArtworkFormValues
+  // Edit mode needs the full record for existing image URLs.
   initialArtwork?: Artwork | null
   artworkId?: string
+  // Catalog list path after successful save or delete.
   cancelHref: string
 }
 
+// Submit button label depends on create vs edit and shop vs portfolio.
 function primaryLabel(mode: ArtworkFormMode, listing: ArtworkListing): string {
   if (mode === 'edit') return 'Save changes'
   return listing === 'shop' ? 'Add listing' : 'Add work'
@@ -69,6 +74,7 @@ function sectionCopy(mode: ArtworkFormMode, listing: ArtworkListing) {
 }
 
 function normalizeArtworkValues(values: ArtworkFormValues): ArtworkFormValues {
+  // Trim text fields before dirty check and before FormData build.
   return {
     ...values,
     title: wrapArtworkTitleQuotes(values.title),
@@ -90,6 +96,7 @@ function normalizeArtworkValues(values: ArtworkFormValues): ArtworkFormValues {
 }
 
 function artworkFormEquals(a: ArtworkFormValues, b: ArtworkFormValues) {
+  // Field-by-field compare after normalization for edit dirty detection.
   const left = normalizeArtworkValues(a)
   const right = normalizeArtworkValues(b)
   const keys = Object.keys(left) as (keyof ArtworkFormValues)[]
@@ -105,7 +112,7 @@ export default function ArtworkForm({
   cancelHref,
 }: ArtworkFormProps) {
   const router = useRouter()
-  // Existing image URLs become media slots so edit can reorder or replace them.
+  // Existing gateway image URLs become reorderable slots in edit mode.
   const initialExistingUrls = useMemo(
     () => resolveExistingImageUrls(initialArtwork),
     [initialArtwork],
@@ -131,7 +138,7 @@ export default function ArtworkForm({
   const existingCount = slots.length - fileSlots.length
   const uploadFiles = useMemo(() => fileSlots.map((slot) => slot.file), [fileSlots])
 
-  // Dirty when fields or the image sequence differ from what was loaded.
+  // Dirty when text fields or image slot order differs from loaded artwork.
   const galleryDirty = useMemo(() => {
     if (fileSlots.length > 0) return true
     if (slots.length !== initialExistingUrls.length) return true
@@ -149,6 +156,7 @@ export default function ArtworkForm({
 
   const isSoldPreview = listing === 'shop' && form.shopStatus === 'sold'
 
+  // Clear a single field error when the user edits that input.
   const clearError = (key: keyof ArtworkFormErrors) => {
     setErrors((prev) => {
       if (!prev[key]) return prev
@@ -189,9 +197,11 @@ export default function ArtworkForm({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
+    // Edit with no changes skips the gateway round trip.
     if (mode === 'edit' && !isDirty) return
 
     const values = { ...form, listingType: listing }
+    // Async validation checks file count and size before multipart build.
     const nextErrors = await validateArtworkForm(values, uploadFiles, existingCount)
     setErrors(nextErrors)
     if (hasArtworkErrors(nextErrors)) {
@@ -200,6 +210,7 @@ export default function ArtworkForm({
 
     const token = getJwtToken()
     if (!token) {
+      // Admin layout should gate this but cookie may expire mid edit.
       setFormError('Please sign in again to save.')
       return
     }
@@ -208,7 +219,7 @@ export default function ArtworkForm({
     setFormError(undefined)
 
     try {
-      // Slot order becomes keep URLs plus new files in the multipart FormData.
+      // Slot order becomes keepImageUrls plus new files in multipart FormData.
       const keepImageUrls = slots
         .filter((slot): slot is Extract<ArtworkMediaSlot, { kind: 'existing' }> => slot.kind === 'existing')
         .map((slot) => slot.url)
@@ -221,9 +232,11 @@ export default function ArtworkForm({
         imageSequence,
       })
       if (mode === 'create') {
+        // POST multipart to artwork gateway create route.
         await createArtwork(token, formData)
       } else {
         if (!artworkId) throw new Error('Missing artwork id.')
+        // PUT multipart to artwork gateway update route when gallery is dirty.
         await updateArtwork(token, artworkId, formData)
       }
       router.push(cancelHref)
@@ -525,6 +538,7 @@ export default function ArtworkForm({
       </div>
 
       {mode === 'edit' && artworkId ? (
+        // Soft delete uses the same JWT as save but a separate DELETE call.
         <ArtworkDeleteZone
           artworkId={artworkId}
           title={form.title}

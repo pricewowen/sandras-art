@@ -1,6 +1,6 @@
 package com.sandrasart.commissionservice.dto;
 
-// Generic API response wrapper
+// Standard success or error envelope for all commission endpoints
 public class ApiResponse<T> {
 
     private boolean success;
@@ -13,14 +13,17 @@ public class ApiResponse<T> {
         this.message = message;
     }
 
+    // Success with payload only
     public static <T> ApiResponse<T> ok(T data) {
         return new ApiResponse<>(true, data, null);
     }
 
+    // Success with payload and user facing message
     public static <T> ApiResponse<T> ok(T data, String message) {
         return new ApiResponse<>(true, data, message);
     }
 
+    // Failure with message and null data
     public static <T> ApiResponse<T> error(String message) {
         return new ApiResponse<>(false, null, message);
     }

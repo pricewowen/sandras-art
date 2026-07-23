@@ -1,5 +1,6 @@
 'use client'
 
+// Account settings UI. Loads profile via getAuthMe and saves via updateAuthMe and related auth APIs.
 import { FormEvent, useEffect, useMemo, useState } from 'react'
 
 import { Button } from '@/components/ui/Button'
@@ -52,11 +53,13 @@ export default function AccountSettingsView({
   const [role, setRole] = useState<UserRole | null>(null)
   const [email, setEmail] = useState('')
 
+  // Profile form state mirrored from getAuthMe on mount.
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [phone, setPhone] = useState('')
   const [addressLine1, setAddressLine1] = useState('')
   const [addressLine2, setAddressLine2] = useState('')
+  // Snapshot after load or save. Used to detect unsaved profile edits.
   const [profileBaseline, setProfileBaseline] = useState({
     firstName: '',
     lastName: '',
@@ -96,6 +99,7 @@ export default function AccountSettingsView({
 
   const admin = isAdminRole(role)
 
+  // Load current profile from getAuthMe on mount.
   useEffect(() => {
     const token = getJwtToken()
     if (!token) {
@@ -130,6 +134,7 @@ export default function AccountSettingsView({
     }
   }, [router])
 
+  // Copy API profile into form state and baseline after load or save.
   function applyProfile(profile: AuthMeProfile) {
     setRole(profile.role)
     setEmail(profile.email ?? '')
@@ -152,6 +157,7 @@ export default function AccountSettingsView({
     })
   }
 
+  // Enable Save profile only when editable fields differ from baseline.
   const profileDirty = useMemo(() => {
     return (
       firstName !== profileBaseline.firstName ||
@@ -199,6 +205,7 @@ export default function AccountSettingsView({
     })
   }
 
+  // Validate profile fields then PATCH via updateAuthMe.
   async function onSaveProfile(event: FormEvent) {
     event.preventDefault()
     if (!profileDirty || profileBusy) return
@@ -273,6 +280,7 @@ export default function AccountSettingsView({
     }
   }
 
+  // Validate and POST new password via changeAuthPassword.
   async function onSavePassword(event: FormEvent) {
     event.preventDefault()
     if (!passwordDirty || passwordBusy) return
@@ -315,6 +323,7 @@ export default function AccountSettingsView({
     }
   }
 
+  // Validate and POST email change request via requestEmailChange.
   async function onRequestEmailChange(event: FormEvent) {
     event.preventDefault()
     if (!emailChangeDirty || emailChangeBusy) return
@@ -364,6 +373,7 @@ export default function AccountSettingsView({
     }
   }
 
+  // Admin layout omits address fields. Customer layout includes them.
   const body = (
     <div className="account-settings-page">
       <header className="page-intro">
@@ -392,6 +402,7 @@ export default function AccountSettingsView({
           className={`account-settings-grid${admin ? ' account-settings-grid--admin' : ' account-settings-grid--customer'}`}
         >
           <div className="studio-form-shell account-settings-card account-settings-card--profile">
+            {/* Profile card. Saves name, phone, and address via updateAuthMe. */}
             <form className="studio-form" onSubmit={onSaveProfile} noValidate aria-busy={profileBusy}>
               <div className="account-settings-card__body">
                 <header className="studio-form__header">
@@ -520,6 +531,7 @@ export default function AccountSettingsView({
           </div>
 
           <div className="studio-form-shell account-settings-card account-settings-card--email">
+            {/* Email card. Sends confirmation link via requestEmailChange. */}
             <form
               className="studio-form"
               onSubmit={onRequestEmailChange}
@@ -588,6 +600,7 @@ export default function AccountSettingsView({
           </div>
 
           <div className="studio-form-shell account-settings-card account-settings-card--password">
+            {/* Password card. Updates credentials via changeAuthPassword. */}
             <form
               className="studio-form"
               onSubmit={onSavePassword}
@@ -667,6 +680,7 @@ export default function AccountSettingsView({
     </div>
   )
 
+  // Customer pages wrap in home band. Admin embeds without outer frame.
   if (!withPageFrame) return body
 
   return (

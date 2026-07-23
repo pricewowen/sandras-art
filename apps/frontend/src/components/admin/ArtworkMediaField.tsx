@@ -1,5 +1,6 @@
 'use client'
 
+// Drag reorder image picker for artwork CRUD and commission reference uploads.
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import {
@@ -31,11 +32,12 @@ type ArtworkMediaFieldProps = {
   onSlotsChange: (slots: ArtworkMediaSlot[]) => void
   error?: string
   disabled?: boolean
+  // Sold shop preview dims the grid without blocking reorder in edit.
   sold?: boolean
   maxFiles?: number
-  /** Artwork catalog images (reorder/cover) vs commission reference photos. */
+  // artwork mode feeds multipart CRUD. references mode is commission attachments only.
   variant?: 'artwork' | 'references'
-  /** Stable id when the parent needs to focus this control on validation errors. */
+  // Parent can focus this input when image validation fails.
   inputId?: string
   inputName?: string
 }
@@ -67,7 +69,7 @@ export default function ArtworkMediaField({
   const pendingSlot =
     pendingDeleteIndex != null ? slots[pendingDeleteIndex] ?? null : null
 
-  // File slots get blob URLs for preview. Cleanup revokes them when slots change.
+  // File slots get blob URLs for preview. Cleanup revokes them on unmount.
   const objectUrls = useMemo(
     () =>
       slots.map((slot) =>
@@ -88,12 +90,13 @@ export default function ArtworkMediaField({
   const remaining = Math.max(0, maxFiles - slots.length)
   const canAdd = remaining > 0 && !disabled
 
-  // New picks append as file slots until the max image count.
+  // New picks append as file slots until max image count.
   function addFiles(incoming: File[]) {
     if (!canAdd || incoming.length === 0) return
     const next = [...slots]
     for (const file of incoming) {
       if (next.length >= maxFiles) break
+      // Skip duplicate reference picks with same name and size.
       if (
         isReferences &&
         next.some(
@@ -146,6 +149,7 @@ export default function ArtworkMediaField({
     event.preventDefault()
     setDraggingOver(false)
     if (!canAdd) return
+    // Only image MIME types enter the multipart payload.
     const files = Array.from(event.dataTransfer.files).filter((file) =>
       file.type.startsWith('image/'),
     )
@@ -164,6 +168,7 @@ export default function ArtworkMediaField({
   function renderCard(slot: ArtworkMediaSlot, index: number) {
     const src = objectUrls[index]
     const fileLabel = slot.kind === 'file' ? slot.file.name : `Image ${index + 1}`
+    // Commission references are append only. Artwork slots support reorder.
     const canReorder = !isReferences && !disabled
 
     return (
@@ -205,6 +210,7 @@ export default function ArtworkMediaField({
         </div>
 
         {!isReferences ? (
+          // First slot is cover image sent first in multipart sequence.
           index === 0 ? (
             <span className="artwork-media__badge">Cover</span>
           ) : (
@@ -331,6 +337,7 @@ export default function ArtworkMediaField({
           </ul>
         ) : null
       ) : (
+        // Fixed slot grid shows empty placeholders up to maxFiles for artwork.
         <ul className="artwork-media__grid" aria-label={gridLabel}>
           {Array.from({ length: maxFiles }, (_, index) => {
             const slot = slots[index]

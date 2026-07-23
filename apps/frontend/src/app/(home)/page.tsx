@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 }
 
 export default function HomePage() {
-  // Suspense streams the shop strip while the rest of the home page paints.
+  // Suspense streams the shop strip while the rest of the home page paints
   return (
     <div className="home-page">
       <VideoHero
@@ -48,6 +48,7 @@ export default function HomePage() {
       </FeatureRow>
 
       <Suspense fallback={<AvailableNowSectionFallback band="dark" />}>
+        {/* getArtworks calls mapArtworksToUi, then ArtworkStrip renders with soft-fail empty states. */}
         <AvailableNowSection band="dark" />
       </Suspense>
 
@@ -94,6 +95,7 @@ export default function HomePage() {
         </p>
       </FeatureRow>
 
+      {/* fetchLiveInstagramPosts on the server with soft fail error notice */}
       <InstagramFeed band="light" />
 
       <CategoryCollections band="dark" />

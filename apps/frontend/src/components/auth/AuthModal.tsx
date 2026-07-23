@@ -1,5 +1,6 @@
 'use client'
 
+// In-app auth overlay: same forms as standalone pages, closes modal after JWT is set.
 import { useEffect, useId, useRef, useState, type AnimationEvent } from 'react'
 import SignInForm from '@/components/auth/SignInForm'
 import SignUpForm from '@/components/auth/SignUpForm'
@@ -8,6 +9,7 @@ import VerifyPendingForm from '@/components/auth/VerifyPendingForm'
 import { useAuthModal } from '@/components/auth/AuthModalContext'
 import { acquireBodyScrollLock } from '@/lib/bodyScrollLock'
 
+// Renders sign-in / sign-up / forgot / verify-pending without leaving the current page.
 export default function AuthModal() {
   const { isOpen, mode, pendingEmail, close, switchMode } = useAuthModal()
   const titleId = useId()
@@ -15,9 +17,11 @@ export default function AuthModal() {
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const previousModeRef = useRef(mode)
   const [isModeSwitch, setIsModeSwitch] = useState(false)
+  // Keep modal mounted while exit animation plays.
   const [present, setPresent] = useState(false)
   const [closing, setClosing] = useState(false)
 
+  // Open: show immediately. Close: start closing animation first.
   useEffect(() => {
     if (isOpen) {
       setPresent(true)
@@ -32,6 +36,7 @@ export default function AuthModal() {
     }
   }, [isOpen, present, mode])
 
+  // Animate body swap when user switches between sign-in, sign-up, etc.
   useEffect(() => {
     if (!isOpen || !present || closing) return
 
@@ -41,11 +46,13 @@ export default function AuthModal() {
     }
   }, [isOpen, present, closing, mode])
 
+  // Prevent background scroll while modal is visible.
   useEffect(() => {
     if (!present) return
     return acquireBodyScrollLock()
   }, [present])
 
+  // Skip exit animation when user prefers reduced motion.
   useEffect(() => {
     if (!closing) return
 
@@ -56,6 +63,7 @@ export default function AuthModal() {
     setClosing(false)
   }, [closing])
 
+  // Trap focus inside dialog and close on Escape after open animation.
   useEffect(() => {
     if (!present || closing) return
 
@@ -94,6 +102,7 @@ export default function AuthModal() {
     }
   }, [present, closing, close])
 
+  // Remove from DOM once closing animation finishes.
   function finishClose() {
     setPresent(false)
     setClosing(false)
@@ -145,6 +154,7 @@ export default function AuthModal() {
             <SignInForm
               embedded
               titleId={titleId}
+              // SignInForm sets JWT then router.push, close() dismisses overlay first.
               onSuccess={close}
               onSwitchToSignUp={() => switchMode('sign-up')}
               onSwitchToForgotPassword={() => switchMode('forgot-password')}
@@ -166,6 +176,7 @@ export default function AuthModal() {
               onSwitchToSignIn={() => switchMode('sign-in')}
             />
           ) : (
+            // verify-pending: email stored in AuthModalContext from failed sign-in.
             <VerifyPendingForm
               embedded
               titleId={titleId}

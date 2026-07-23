@@ -1,3 +1,4 @@
+// Discriminated union for each Instagram media type shown on the homepage feed.
 export type InstagramImageSlide = {
   src: string
   alt: string

@@ -3,7 +3,7 @@ package com.sandrasart.authservice.entity;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
-/** One-time signup verification link for a customer account. */
+// One-time signup verification link for a new customer account
 @Entity
 @Table(name = "email_verification_tokens")
 public class EmailVerificationToken {
@@ -12,19 +12,24 @@ public class EmailVerificationToken {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // Customer who must verify before login JWT is allowed
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "customer_id", nullable = false)
     private Customer customer;
 
+    // UUID string sent in verify-email link
     @Column(nullable = false, unique = true, length = 255)
     private String token;
 
+    // Typically one hour after register or resend
     @Column(name = "expires_at", nullable = false)
     private LocalDateTime expiresAt;
 
+    // true after verify-email succeeds
     @Column(nullable = false)
     private boolean used = false;
 
+    // Audit timestamp for token creation
     @Column(name = "created_at")
     private LocalDateTime createdAt = LocalDateTime.now();
 

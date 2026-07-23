@@ -17,24 +17,23 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
-// REST controller for commission submission and admin review flow
+// REST entry for commission create, token upload, admin reply, and status changes
 @RestController
 @RequestMapping("/commissions")
 public class CommissionController {
 
     private final CommissionService commissionService;
 
-    // Injects the commission service
     public CommissionController(CommissionService commissionService) {
         this.commissionService = commissionService;
     }
 
-    // Public endpoint — accepts commission form submission
+    // Step 1 public create. Returns commission row plus uploadToken for image step
     @PostMapping
     public ResponseEntity<ApiResponse<Commission>> submit(
             @Valid @RequestBody CommissionRequest req,
             Authentication authentication) {
-        // Signed-in customers cannot attach someone else's email to /my history.
+        // Signed in customers must use their JWT email so /my history stays consistent
         if (authentication != null
                 && authentication.isAuthenticated()
                 && authentication.getName() != null
@@ -47,9 +46,9 @@ public class CommissionController {
                 .body(ApiResponse.ok(saved, "Commission request submitted. I will be in touch soon."));
     }
 
-    // Public endpoint — upload reference photos after submit (no watermark).
-    // Requires uploadToken from the create response (closes sequential-id IDOR).
-    // Returns id only — never echo PII on this unauthenticated route.
+    // Step 2 public image upload. Requires uploadToken from create response
+    // Header X-Upload-Token preferred. Query uploadToken is fallback for simple forms
+    // No watermark on reference photos. Response returns id only to avoid PII leak
     @PostMapping(path = "/{id}/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ApiResponse<java.util.Map<String, Object>>> uploadImages(
             @PathVariable Long id,
@@ -62,7 +61,7 @@ public class CommissionController {
                 .body(ApiResponse.ok(java.util.Map.of("id", id), "Reference images uploaded."));
     }
 
-    // Protected endpoint — returns paginated commissions, optionally filtered by status (ADMIN JWT required)
+    // Admin list with optional status filter. Requires ADMIN JWT
     @GetMapping
     public ApiResponse<PagedResponse<Commission>> getAll(
             @RequestParam(required = false) String status,
@@ -71,21 +70,20 @@ public class CommissionController {
         return ApiResponse.ok(commissionService.getAll(status, page, size));
     }
 
-    // Customer endpoint — returns all commissions for the authenticated customer (CUSTOMER JWT required)
+    // Customer history by JWT email. Requires CUSTOMER or ADMIN JWT
     @GetMapping("/my")
     public ApiResponse<List<Commission>> getMyCommissions(Authentication authentication) {
         String email = authentication.getName();
         return ApiResponse.ok(commissionService.getMyCommissions(email));
     }
 
-    // Protected endpoint — fetch single commission (ADMIN JWT required).
-    // Status stays New until reply/accept so customer photo upload is not blocked.
+    // Admin detail read. Status stays New until reply so upload window stays open
     @GetMapping("/{id}")
     public ApiResponse<Commission> getById(@PathVariable Long id) {
         return ApiResponse.ok(commissionService.getById(id));
     }
 
-    // Protected endpoint — persist admin reply and email customer (ADMIN JWT required)
+    // Admin reply hop. Saves message, sets In Progress, emails customer
     @PostMapping("/{id}/reply")
     public ApiResponse<Commission> reply(
             @PathVariable Long id,
@@ -93,7 +91,7 @@ public class CommissionController {
         return ApiResponse.ok(commissionService.reply(id, req), "Reply sent to customer.");
     }
 
-    // Protected endpoint — Accept -> Accepted or Reject -> Closed (ADMIN JWT required)
+    // Admin status update. Accept becomes Accepted or Reject becomes Closed, with one customer email.
     @PatchMapping("/{id}/status")
     public ApiResponse<Commission> updateStatus(
             @PathVariable Long id,

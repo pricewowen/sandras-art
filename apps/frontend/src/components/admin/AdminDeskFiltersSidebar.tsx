@@ -1,5 +1,6 @@
 'use client'
 
+// Sidebar filters for commission and order desk list pages.
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 
 import {
@@ -27,6 +28,7 @@ type CommissionSidebarProps = {
   filters: CommissionDeskFilters
   resultCount: number
   dateBounds?: { min?: string; max?: string }
+  // Parent list page owns filter state and in-memory matching.
   onChange: (next: CommissionDeskFilters) => void
   onClear: () => void
 }
@@ -36,6 +38,7 @@ type OrderSidebarProps = {
   filters: OrderDeskFilters
   resultCount: number
   dateBounds?: { min?: string; max?: string }
+  // Slider range comes from loaded order totals.
   priceBounds: { min: number; max: number }
   onChange: (next: OrderDeskFilters) => void
   onClear: () => void
@@ -47,6 +50,7 @@ function clampPrice(value: number, floor: number, ceiling: number) {
   return clampToStep(value, floor, ceiling, ORDER_PRICE_STEP)
 }
 
+// Renders sort, status checkboxes, date range, and optional price slider.
 export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarProps) {
   const isOrders = props.mode === 'orders'
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -76,6 +80,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
     isOrders ? (props.filters.maxPrice ?? priceCeiling) : priceCeiling,
   )
   const commitTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // Ref keeps latest filters inside debounced price commit callback.
   const filtersRef = useRef(props.filters)
 
   useEffect(() => {
@@ -116,7 +121,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
     if (commitTimer.current) clearTimeout(commitTimer.current)
     commitTimer.current = setTimeout(() => {
       const current = filtersRef.current as OrderDeskFilters
-      // Full-range thumbs clear min/max so "no price filter" stays undefined.
+      // Full range thumbs clear min and max so no price filter stays undefined.
       const atFloor = nextMin <= priceFloor
       const atCeil = nextMax >= priceCeiling
       props.onChange({
@@ -127,7 +132,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
     }, 180)
   }
 
-  // Keep From/To ordered so an inverted range never reaches the list matcher.
+  // Keep From and To ordered so an inverted range never reaches the list matcher.
   function setDateFrom(value: string) {
     const nextFrom = value || undefined
     let nextTo = props.filters.dateTo
@@ -192,6 +197,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
         <ul className="browse-sidebar__options">
           {isOrders
             ? ORDER_STATUS_FILTER_OPTIONS.map((option) => (
+                // Order fulfillment statuses from gateway order records.
                 <li key={option.value}>
                   <label className="browse-sidebar__option">
                     <input
@@ -211,6 +217,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
                 </li>
               ))
             : COMMISSION_STATUS_FILTER_OPTIONS.map((option) => (
+                // Commission reply workflow statuses from gateway commission records.
                 <li key={option.value}>
                   <label className="browse-sidebar__option">
                     <input

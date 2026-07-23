@@ -1,3 +1,4 @@
+// Root App Router layout shared by every public and admin page.
 import type { Metadata } from 'next'
 import { Lora, Source_Sans_3 } from 'next/font/google'
 import { Suspense } from 'react'
@@ -50,6 +51,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <DevNetworkErrorGuard />
           <ProtectMedia />
           <SkipLink />
+          {/* Header uses searchParams so it sits inside Suspense with a header-shaped fallback */}
           <Suspense fallback={<header className="site-header" aria-label="Site header" />}>
             <Header />
           </Suspense>

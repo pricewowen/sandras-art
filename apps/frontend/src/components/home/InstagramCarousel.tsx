@@ -7,6 +7,7 @@ import type { InstagramImageSlide } from '@/lib/data/instagramPosts'
 const CYCLE_MS = 4000
 const SWIPE_MS = 450
 
+// Auto cycling carousel for Instagram Graph carousel album posts
 interface InstagramCarouselProps {
   slides: InstagramImageSlide[]
 }
@@ -17,6 +18,7 @@ export default function InstagramCarousel({ slides }: InstagramCarouselProps) {
   const rootRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
+    // Pause auto advance while the parent card is hovered or focused
     const card = rootRef.current?.closest('.instafeed-card')
     if (!card) return
 

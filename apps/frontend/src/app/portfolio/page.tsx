@@ -5,6 +5,7 @@ export const metadata: Metadata = {
   title: 'Portfolio',
 }
 
+// Portfolio catalog route. Same BrowseGallery flow with mode portfolio.
 export default function PortfolioPage() {
   return (
     <CatalogBrowsePage

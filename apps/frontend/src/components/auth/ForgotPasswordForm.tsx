@@ -1,5 +1,6 @@
 'use client'
 
+// Forgot-password form. Email state goes to requestPasswordReset in api.ts, which sends an inbox link. No JWT is stored.
 import { Button } from '@/components/ui/Button'
 import { Placeholders } from '@/lib/copy/placeholders'
 import { Input } from '@/components/ui/Input'
@@ -15,6 +16,7 @@ type ForgotPasswordFormProps = {
   onSwitchToSignIn?: () => void
 }
 
+// Sends a reset email. User completes flow on /reset-password?token=… (separate page).
 export default function ForgotPasswordForm({
   embedded = false,
   titleId,
@@ -23,8 +25,10 @@ export default function ForgotPasswordForm({
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // True after api.ts succeeds, hides the form and shows confirmation copy.
   const [sent, setSent] = useState(false)
 
+  // Validate email locally then call api.ts (no cookie written here).
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     const trimmed = email.trim()
@@ -43,6 +47,7 @@ export default function ForgotPasswordForm({
     setLoading(true)
     setError(null)
     try {
+      // api.ts POST /auth/forgot-password always responds generically for security.
       await requestPasswordReset(trimmed)
       setSent(true)
     } catch (err) {

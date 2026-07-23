@@ -3,7 +3,7 @@ package com.sandrasart.commissionservice.dto;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-// Admin reply — max matches admin_reply TEXT app limit (2000)
+// Admin reply body. Max length matches admin_reply column
 public class CommissionReplyRequest {
 
     @NotBlank

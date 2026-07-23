@@ -8,13 +8,16 @@ import {
 } from '@/lib/commissionStatus'
 import { orderStatusLabel, orderStatusPip } from '@/lib/orderStatus'
 
+// Shared label plus pip badge for desk rows and detail headers.
 type AdminStatusBadgeProps = {
   label: string
+  // Pip kind maps gateway status strings to desk visual language.
   pip: AdminStatusPipKind
   large?: boolean
   className?: string
 }
 
+// Label plus geometric pip used on desk rows and detail headers.
 export function AdminStatusBadge({
   label,
   pip,
@@ -46,7 +49,7 @@ export function CommissionStatusBadge({
   large?: boolean
   className?: string
 }) {
-  // Status helpers turn the API string into desk label text and pip kind.
+  // commissionStatus helpers turn gateway status into label and pip kind.
   return (
     <AdminStatusBadge
       label={commissionStatusLabel(status)}
@@ -66,7 +69,7 @@ export function OrderStatusBadge({
   large?: boolean
   className?: string
 }) {
-  // Same label and pip mapping path as commissions using order status helpers.
+  // orderStatus helpers mirror commission mapping for shop fulfillment states.
   return (
     <AdminStatusBadge
       label={orderStatusLabel(status)}

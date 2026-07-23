@@ -1,5 +1,6 @@
 'use client'
 
+// Password field with hold-to-reveal toggle and shared form-field error styling.
 import { InputHTMLAttributes, forwardRef, useState, type ReactNode } from 'react'
 
 interface PasswordInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
@@ -12,6 +13,7 @@ interface PasswordInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>,
 }
 
 function EyeIcon({ open }: { open: boolean }) {
+  // open shows the visible-eye glyph, closed shows the slashed hidden-eye glyph.
   if (open) {
     return (
       <svg
@@ -72,6 +74,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
           <input
             ref={ref}
             id={inputId}
+            // Toggle switches type between password and text while the reveal button is held.
             type={visible ? 'text' : 'password'}
             aria-invalid={showInvalid ? true : undefined}
             aria-describedby={error ? errorId : undefined}

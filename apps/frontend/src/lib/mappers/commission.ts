@@ -1,3 +1,4 @@
+// UI commission form maps to API CommissionRequest and back again for admin display.
 import type { CommissionRequest } from '@/types'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import {
@@ -20,12 +21,15 @@ import {
 } from '@/lib/formatPhoneNumber'
 import { normalizeFulfillmentForApi } from '@/lib/validation/fulfillment'
 
+// Keep outbound strings within backend FieldLimits caps.
 function clamp(value: string, max: number) {
   return value.length <= max ? value : value.slice(0, max)
 }
 
+// Turn timeline pick or calendar date into one API timeline string.
 function formatCommissionTimeline(form: CommissionFormData): string {
   if (form.timeline === 'specific-date' && form.timelineDate) {
+    // Noon local avoids off-by-one when formatting the date label.
     const date = new Date(`${form.timelineDate}T12:00:00`)
     const label = Number.isFinite(date.getTime())
       ? date.toLocaleDateString('en-CA', {
@@ -40,12 +44,14 @@ function formatCommissionTimeline(form: CommissionFormData): string {
   return clamp(optionLabel(timelineOptions, form.timeline), FieldLimits.timeline)
 }
 
+// Min and max budget inputs become one human-readable range for the API.
 function formatBudgetRangeForApi(form: CommissionFormData): string {
   const min = parseCommissionBudgetAmount(form.budgetMin) ?? COMMISSION_BUDGET_FLOOR
   const max = parseCommissionBudgetAmount(form.budgetMax) ?? COMMISSION_BUDGET_CEILING
   return clamp(formatCommissionBudgetRange(min, max), FieldLimits.budgetRange)
 }
 
+// Main submit mapper. Form state plus selected files become a CommissionRequest.
 export function mapCommissionFormToApi(
   form: CommissionFormData,
   attachments: File[] = [],
@@ -58,8 +64,10 @@ export function mapCommissionFormToApi(
   const dimUnit = form.dimUnit.trim() || 'in'
   const dimensions =
     formatDimensionsDisplay(shape, width, height, diameter, dimUnit) ?? undefined
+  // Pickup vs ship address fields normalized for the API payload.
   const fulfillment = normalizeFulfillmentForApi(form)
 
+  // Environment, mounting, and file names live in description preamble lines.
   const projectContext = [
     `Environment: ${optionLabel(environmentOptions, form.environment)}`,
     `Mounting: ${optionLabel(mountingOptions, form.mounting)}`,
@@ -75,6 +83,7 @@ export function mapCommissionFormToApi(
     FieldLimits.textLong,
   )
 
+  // Only send shape-specific dimension fields the backend expects.
   return {
     firstName: clamp(normalizePersonName(form.firstName), FieldLimits.name),
     lastName: clamp(normalizePersonName(form.lastName), FieldLimits.name),
@@ -115,15 +124,14 @@ export type ParsedCommissionDescription = {
   vision: string
 }
 
+// Keys we wrote into description lines during mapCommissionFormToApi.
 const DESCRIPTION_KEYS = [
   'Environment',
   'Mounting',
   'Reference images selected',
 ] as const
 
-/**
- * Unpack the structured preamble written by mapCommissionFormToApi.
- */
+// Unpack the structured preamble written by mapCommissionFormToApi.
 export function parseCommissionDescription(
   description: string,
 ): ParsedCommissionDescription {
@@ -132,6 +140,7 @@ export function parseCommissionDescription(
 
   const lines = raw.split(/\r?\n/)
   const meta: Partial<Record<(typeof DESCRIPTION_KEYS)[number], string>> = {}
+  // Index where free-text vision starts after labeled preamble rows.
   let bodyStart = 0
   let sawPreamble = false
 
@@ -145,6 +154,7 @@ export function parseCommissionDescription(
       continue
     }
 
+    // Legacy rows may include a contact line before environment fields.
     if (line.startsWith('Primary contact:')) {
       sawPreamble = true
       bodyStart = i + 1
@@ -163,6 +173,7 @@ export function parseCommissionDescription(
       }
     }
 
+    // First non-key line ends the preamble when we already saw labeled rows.
     if (!matched) {
       if (!sawPreamble) {
         return { vision: raw }
