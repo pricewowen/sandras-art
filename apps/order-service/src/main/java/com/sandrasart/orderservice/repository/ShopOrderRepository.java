@@ -19,7 +19,7 @@ public interface ShopOrderRepository extends JpaRepository<ShopOrder, Long> {
     Optional<ShopOrder> findFirstByArtworkIdAndStatusNotIgnoreCaseOrderByDateCreatedDesc(
             Long artworkId, String status);
 
-    // Customer and admin lookup by Fiverr-style order number
+    // Customer and admin lookup by Sandra order number (SO…)
     Optional<ShopOrder> findByPublicCodeIgnoreCase(String publicCode);
 
     boolean existsByPublicCodeIgnoreCase(String publicCode);

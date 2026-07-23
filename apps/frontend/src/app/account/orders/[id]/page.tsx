@@ -30,9 +30,9 @@ function meta(
   return { label, value: trimmed }
 }
 
-function orderTitle(order: ShopOrder): string {
+function pieceTitle(order: ShopOrder): string {
   const title = order.artworkTitle?.trim().replace(/^"|"$/g, '')
-  return title || 'Shop order'
+  return title || 'Shop piece'
 }
 
 export default function CustomerOrderDetailPage() {
@@ -103,17 +103,16 @@ export default function CustomerOrderDetailPage() {
     )
   }
 
-  const title = orderTitle(order)
-  const number = orderNumberLabel(order)
+  const title = orderNumberLabel(order)
+  const piece = pieceTitle(order)
   const orderItems = (
     [
-      { label: 'Order number', value: number },
       {
         label: 'Piece',
         value: order.artworkId ? (
-          <Link href={`/shop/${order.artworkId}`}>{title}</Link>
+          <Link href={`/shop/${order.artworkId}`}>{piece}</Link>
         ) : (
-          title
+          piece
         ),
       },
       { label: 'Total', value: formatPrice(Number(order.totalAmount)) },

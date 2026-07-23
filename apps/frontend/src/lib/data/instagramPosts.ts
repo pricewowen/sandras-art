@@ -1,32 +1,23 @@
-// Discriminated union for each Instagram media type shown on the homepage feed.
-export type InstagramImageSlide = {
-  src: string
+// Live Instagram Graph post mapped for the homepage thumbnail grid.
+export type InstagramPost = {
+  id: string
+  type: 'image' | 'carousel' | 'video'
+  /** Cover thumbnail (first image, or video poster). */
+  image: string
   alt: string
+  permalink: string
+  likeCount: number
+  commentsCount: number
 }
 
-/** Live Instagram Graph post mapped for the homepage feed. */
-export type InstagramPost =
-  | {
-      id: string
-      type: 'image'
-      image: string
-      alt: string
-      timeAgo: string
-      permalink: string
-    }
-  | {
-      id: string
-      type: 'carousel'
-      slides: InstagramImageSlide[]
-      timeAgo: string
-      permalink: string
-    }
-  | {
-      id: string
-      type: 'video'
-      video: string
-      poster: string
-      alt: string
-      timeAgo: string
-      permalink: string
-    }
+/** Format engagement counts the way Instagram Explore does (60.2K, 1.1M). */
+export function formatInstagramCount(value: number): string {
+  const n = Math.max(0, Math.floor(Number.isFinite(value) ? value : 0))
+  if (n < 1000) return String(n)
+  if (n < 1_000_000) {
+    const trimmed = (n / 1000).toFixed(1).replace(/\.0$/, '')
+    return `${trimmed}K`
+  }
+  const trimmed = (n / 1_000_000).toFixed(1).replace(/\.0$/, '')
+  return `${trimmed}M`
+}

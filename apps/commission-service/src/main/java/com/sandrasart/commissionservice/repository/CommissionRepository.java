@@ -20,7 +20,7 @@ public interface CommissionRepository extends JpaRepository<Commission, Long> {
     // Customer /my history lookup by normalized email
     List<Commission> findByEmailIgnoreCaseOrderByDateCreatedDesc(String email);
 
-    // Customer and admin lookup by Fiverr-style request number
+    // Customer and admin lookup by Sandra request number (SR…)
     Optional<Commission> findByPublicCodeIgnoreCase(String publicCode);
 
     boolean existsByPublicCodeIgnoreCase(String publicCode);

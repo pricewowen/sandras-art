@@ -37,7 +37,7 @@ Layout follows the E J Wood Fine Art reference pattern (Impulse theme): full-wid
 7. **Second collection grid** — e.g. Wall Art category.
 8. **Commission hero (450px)** — centered overlay text + inverse button.
 9. **Feature row** — portfolio spotlight with shop CTA.
-10. **Studio + Instagram** (`#EFEFEF` band) — centered “From the studio” heading, Instagram handle link, and live feed via Instagram Graph API (`INSTAGRAM_ACCESS_TOKEN`). Cards link to post `permalink`. Soft-fail error notice when token is missing or fetch fails.
+10. **Studio + Instagram** (`#EFEFEF` band) — “Latest from the studio”, `N of {media_count} posts`, live Graph feed. Cards are thumbnails with Explore-style type badges and hover likes/comments; link to post `permalink`. Soft-fail error notice when token is missing or fetch fails.
 11. **Category collections** (white band) — 3 square collection cards with divider above.
 12. **Footer**
 

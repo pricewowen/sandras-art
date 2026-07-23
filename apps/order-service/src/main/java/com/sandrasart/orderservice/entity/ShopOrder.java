@@ -13,7 +13,7 @@ public class ShopOrder {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Customer-facing order number (FO + hex). Used in account URLs and labels.
+    // Customer-facing order number (SO + hex — Sandra Order). Used in account URLs and labels.
     @Column(name = "public_code", nullable = false, length = 16, unique = true)
     private String publicCode;
 

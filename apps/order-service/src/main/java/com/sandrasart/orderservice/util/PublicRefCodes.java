@@ -4,10 +4,10 @@ import java.util.Locale;
 import java.util.UUID;
 import java.util.function.Predicate;
 
-// Fiverr-style public order numbers: FO + 11 uppercase hex (e.g. FO214D1A50A44).
+// Sandra order numbers: SO + 11 uppercase hex (e.g. SO214D1A50A44).
 public final class PublicRefCodes {
 
-    public static final String ORDER_PREFIX = "FO";
+    public static final String ORDER_PREFIX = "SO";
     private static final int BODY_LEN = 11;
     private static final int MAX_ATTEMPTS = 12;
 

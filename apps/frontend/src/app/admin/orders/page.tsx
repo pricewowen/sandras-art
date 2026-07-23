@@ -61,6 +61,7 @@ export default function AdminOrdersPage() {
             resultCount={resultCount}
             dateBounds={dateBounds}
             priceBounds={priceBounds}
+            previewCount={(draft) => filterAndSort(items, draft).length}
             onChange={onChange}
             onClear={onClear}
           />

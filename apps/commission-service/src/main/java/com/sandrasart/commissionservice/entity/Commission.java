@@ -16,7 +16,7 @@ public class Commission {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Customer-facing request number (FR + hex). Used in account URLs and labels.
+    // Customer-facing request number (SR + hex — Sandra Request). Used in account URLs and labels.
     @Column(name = "public_code", nullable = false, length = 16, unique = true)
     private String publicCode;
 

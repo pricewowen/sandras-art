@@ -1,51 +1,42 @@
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
-import InstagramCarousel from '@/components/home/InstagramCarousel'
-import InstagramVideo from '@/components/home/InstagramVideo'
 import InstagramIcon from '@/components/ui/InstagramIcon'
+import {
+  InstagramCommentIcon,
+  InstagramLikeIcon,
+  InstagramMediaTypeBadge,
+} from '@/components/home/instagramGridIcons'
 import { contactInfo } from '@/lib/data/contact'
 import { fetchLiveInstagramPosts } from '@/lib/data/fetchLiveInstagramPosts'
-import type { InstagramPost } from '@/lib/data/instagramPosts'
+import {
+  formatInstagramCount,
+  type InstagramPost,
+} from '@/lib/data/instagramPosts'
 import type { HomeBand } from '@/components/home/homeBand'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import ScrollReveal from '@/components/ui/ScrollReveal'
 import Link from 'next/link'
 
-const SECTION_TITLE = 'From the studio'
+const SECTION_TITLE = 'Latest from the studio'
 
-// Pick the correct media renderer for each mapped Instagram post type
-function InstagramPostMedia({ post }: { post: InstagramPost }) {
-  if (post.type === 'carousel') {
-    // Carousel albums from Instagram Graph API children fetch
-    return <InstagramCarousel slides={post.slides} />
-  }
-
-  if (post.type === 'video') {
-    // Reels and video posts use a muted autoplay loop
-    return <InstagramVideo src={post.video} poster={post.poster} alt={post.alt} />
-  }
-
-  // Single image post from Graph media_url
+function EngagementOverlay({ post }: { post: InstagramPost }) {
   return (
-    <ImageWithFallback
-      src={post.image}
-      alt={post.alt}
-      fill
-      className="object-cover"
-      sizes="(max-width: 639px) 50vw, (max-width: 1023px) 50vw, 20vw"
-    />
+    <span className="instafeed-card__overlay" aria-hidden>
+      <span className="instafeed-card__stat">
+        <InstagramLikeIcon />
+        <span>{formatInstagramCount(post.likeCount)}</span>
+      </span>
+      <span className="instafeed-card__stat">
+        <InstagramCommentIcon />
+        <span>{formatInstagramCount(post.commentsCount)}</span>
+      </span>
+    </span>
   )
 }
 
-function InstagramGlyph() {
-  return <InstagramIcon className="instafeed-card__ig-icon" />
-}
-
 export default async function InstagramFeed({ band }: { band: HomeBand }) {
-  // Server fetch from Instagram Graph API via fetchLiveInstagramPosts
-  const result = await fetchLiveInstagramPosts()
+  const result = await fetchLiveInstagramPosts(4)
 
   if (!result.ok) {
-    // Soft fail when token is missing or Graph returns an error
     return (
       <section {...homeSectionAttrs(band)}>
         <div className="container-page">
@@ -79,10 +70,9 @@ export default async function InstagramFeed({ band }: { band: HomeBand }) {
     )
   }
 
-  const { posts } = result
+  const { posts, mediaCount } = result
 
   return (
-    // Success path renders mapped InstagramPost cards in a grid
     <section {...homeSectionAttrs(band)}>
       <div className="container-page">
         <ScrollReveal variant="fade-up">
@@ -90,7 +80,7 @@ export default async function InstagramFeed({ band }: { band: HomeBand }) {
             <div className="instafeed-header__text">
               <h2 className="instafeed-header__title font-display">{SECTION_TITLE}</h2>
               <p className="instafeed-header__meta">
-                {posts.length} posts ·{' '}
+                {posts.length} of {mediaCount} posts ·{' '}
                 <a
                   href={contactInfo.instagramUrl}
                   target="_blank"
@@ -127,28 +117,16 @@ export default async function InstagramFeed({ band }: { band: HomeBand }) {
                   className="instafeed-card"
                   aria-label={`Open this post on Instagram (${contactInfo.instagramHandle})`}
                 >
-                  <div className="instafeed-card__media media-hover">
-                    <InstagramPostMedia post={post} />
-                    <span className="instafeed-card__shade" aria-hidden="true" />
-                    <span className="instafeed-card__footer">
-                      <span className="instafeed-card__profile">
-                        <ImageWithFallback
-                          src="/images/brand/instagram-avatar.png"
-                          alt=""
-                          width={40}
-                          height={40}
-                          className="instafeed-card__avatar"
-                          aria-hidden
-                        />
-                        <span className="instafeed-card__user">
-                          <span className="instafeed-card__username">
-                            {contactInfo.instagramHandle}
-                          </span>
-                          <span className="instafeed-card__time">{post.timeAgo}</span>
-                        </span>
-                      </span>
-                      <InstagramGlyph />
-                    </span>
+                  <div className="instafeed-card__media">
+                    <ImageWithFallback
+                      src={post.image}
+                      alt={post.alt}
+                      fill
+                      className="object-cover"
+                      sizes="(max-width: 639px) 50vw, (max-width: 1023px) 25vw, 20vw"
+                    />
+                    <EngagementOverlay post={post} />
+                    <InstagramMediaTypeBadge type={post.type} />
                   </div>
                 </a>
               </ScrollReveal>

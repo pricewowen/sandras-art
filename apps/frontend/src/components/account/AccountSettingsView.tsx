@@ -1,7 +1,7 @@
 'use client'
 
 // Account settings UI. Loads profile via getAuthMe and saves via updateAuthMe and related auth APIs.
-import { FormEvent, useEffect, useMemo, useState } from 'react'
+import { FormEvent, useEffect, useState } from 'react'
 
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -59,14 +59,6 @@ export default function AccountSettingsView({
   const [phone, setPhone] = useState('')
   const [addressLine1, setAddressLine1] = useState('')
   const [addressLine2, setAddressLine2] = useState('')
-  // Snapshot after load or save. Used to detect unsaved profile edits.
-  const [profileBaseline, setProfileBaseline] = useState({
-    firstName: '',
-    lastName: '',
-    phone: '',
-    addressLine1: '',
-    addressLine2: '',
-  })
 
   const [profileBusy, setProfileBusy] = useState(false)
   const [profileErrors, setProfileErrors] = useState<{
@@ -134,39 +126,16 @@ export default function AccountSettingsView({
     }
   }, [router])
 
-  // Copy API profile into form state and baseline after load or save.
+  // Copy API profile into form state after load or save.
   function applyProfile(profile: AuthMeProfile) {
     setRole(profile.role)
     setEmail(profile.email ?? '')
-    const nextFirst = profile.firstName ?? ''
-    const nextLast = profile.lastName ?? ''
-    const nextPhone = profile.phone ? formatPhoneNumber(profile.phone) : ''
-    const nextAddress1 = profile.addressLine1 ?? ''
-    const nextAddress2 = profile.addressLine2 ?? ''
-    setFirstName(nextFirst)
-    setLastName(nextLast)
-    setPhone(nextPhone)
-    setAddressLine1(nextAddress1)
-    setAddressLine2(nextAddress2)
-    setProfileBaseline({
-      firstName: nextFirst,
-      lastName: nextLast,
-      phone: nextPhone,
-      addressLine1: nextAddress1,
-      addressLine2: nextAddress2,
-    })
+    setFirstName(profile.firstName ?? '')
+    setLastName(profile.lastName ?? '')
+    setPhone(profile.phone ? formatPhoneNumber(profile.phone) : '')
+    setAddressLine1(profile.addressLine1 ?? '')
+    setAddressLine2(profile.addressLine2 ?? '')
   }
-
-  // Enable Save profile only when editable fields differ from baseline.
-  const profileDirty = useMemo(() => {
-    return (
-      firstName !== profileBaseline.firstName ||
-      lastName !== profileBaseline.lastName ||
-      phone !== profileBaseline.phone ||
-      addressLine1 !== profileBaseline.addressLine1 ||
-      addressLine2 !== profileBaseline.addressLine2
-    )
-  }, [firstName, lastName, phone, addressLine1, addressLine2, profileBaseline])
 
   const emailChangeDirty = Boolean(emailChangePassword.trim() || newEmail.trim())
   const passwordDirty = Boolean(currentPassword.trim() || newPassword.trim())
@@ -208,7 +177,7 @@ export default function AccountSettingsView({
   // Validate profile fields then PATCH via updateAuthMe.
   async function onSaveProfile(event: FormEvent) {
     event.preventDefault()
-    if (!profileDirty || profileBusy) return
+    if (profileBusy) return
     const token = getJwtToken()
     if (!token) {
       setProfileErrors({ firstName: 'Your session ended. Sign in again.' })
@@ -520,7 +489,7 @@ export default function AccountSettingsView({
                   <Button
                     type="submit"
                     variant="primary"
-                    disabled={profileBusy || !profileDirty}
+                    disabled={profileBusy}
                     className="studio-form__submit"
                   >
                     {profileBusy ? 'Saving…' : 'Save profile'}

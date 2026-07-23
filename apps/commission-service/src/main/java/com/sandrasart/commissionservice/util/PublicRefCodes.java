@@ -4,10 +4,10 @@ import java.util.Locale;
 import java.util.UUID;
 import java.util.function.Predicate;
 
-// Fiverr-style public request numbers: FR + 11 uppercase hex (e.g. FR214D1A50A44).
+// Sandra request numbers: SR + 11 uppercase hex (e.g. SR214D1A50A44).
 public final class PublicRefCodes {
 
-    public static final String REQUEST_PREFIX = "FR";
+    public static final String REQUEST_PREFIX = "SR";
     private static final int BODY_LEN = 11;
     private static final int MAX_ATTEMPTS = 12;
 

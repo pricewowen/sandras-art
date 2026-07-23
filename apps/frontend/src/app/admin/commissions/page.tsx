@@ -52,12 +52,13 @@ export default function AdminCommissionsPage() {
       emptyFilters={emptyCommissionDeskFilters}
       filtersActive={commissionDeskFiltersActive}
       filterAndSort={filterAndSort}
-      renderFilters={({ filters, resultCount, dateBounds, onChange, onClear }) => (
+      renderFilters={({ filters, resultCount, dateBounds, onChange, onClear, items }) => (
         <AdminDeskFiltersSidebar
           mode="commissions"
           filters={filters}
           resultCount={resultCount}
           dateBounds={dateBounds}
+          previewCount={(draft) => filterAndSort(items, draft).length}
           onChange={onChange}
           onClear={onClear}
         />

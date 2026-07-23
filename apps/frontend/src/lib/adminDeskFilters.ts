@@ -115,6 +115,28 @@ export function orderDeskFiltersActive(filters: OrderDeskFilters): boolean {
   )
 }
 
+/** Count active filters for badges. Sort can be excluded (mobile sheet chip count). */
+export function countActiveCommissionDeskFilters(
+  filters: CommissionDeskFilters,
+  options?: { excludeSort?: boolean },
+): number {
+  let count = filters.statuses.length
+  if (filters.dateFrom || filters.dateTo) count += 1
+  if (!options?.excludeSort && filters.sort === 'oldest') count += 1
+  return count
+}
+
+export function countActiveOrderDeskFilters(
+  filters: OrderDeskFilters,
+  options?: { excludeSort?: boolean },
+): number {
+  let count = filters.statuses.length
+  if (filters.dateFrom || filters.dateTo) count += 1
+  if (filters.minPrice != null || filters.maxPrice != null) count += 1
+  if (!options?.excludeSort && filters.sort === 'oldest') count += 1
+  return count
+}
+
 // Normalize API timestamps to yyyy-MM-dd so range compares stay calendar-day based.
 function dateKey(value?: string): string | null {
   if (!value) return null

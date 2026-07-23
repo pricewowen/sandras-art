@@ -72,10 +72,6 @@ function referenceExtLabel(filename: string): string {
   return (ext || 'img').slice(0, 4).toUpperCase()
 }
 
-function requestTitle(commission: Commission): string {
-  return commission.pieceType?.trim() || 'Commission request'
-}
-
 export default function CustomerCommissionDetailPage() {
   const router = useRouter()
   const params = useParams()
@@ -180,7 +176,7 @@ export default function CustomerCommissionDetailPage() {
     )
   }
 
-  const title = requestTitle(commission)
+  const title = requestNumberLabel(commission)
   const kind = commissionStatusKind(commission.status)
   const offerReady = kind === 'awaiting-payment'
   const inProgress = kind === 'in-progress'
@@ -208,7 +204,6 @@ export default function CustomerCommissionDetailPage() {
   })
 
   const projectItems: AdminMetaItem[] = [
-    field('Request number', requestNumberLabel(commission)),
     field('Piece type', commission.pieceType),
     field('Dimensions', commission.dimensions),
     field('Environment', parsed.environment),

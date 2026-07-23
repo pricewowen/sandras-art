@@ -25,11 +25,6 @@ import { orderNumberLabel, orderPublicPath } from '@/lib/publicRef'
 import { fulfillmentMethodLabel } from '@/lib/validation/fulfillment'
 import type { ShopOrder } from '@/types'
 
-function orderTitle(order: ShopOrder): string {
-  const title = order.artworkTitle?.trim().replace(/^"|"$/g, '')
-  return title || 'Shop order'
-}
-
 export default function CustomerOrdersPage() {
   // Same band + container frame as account settings and order detail.
   const { className: bandClass } = homeSectionAttrs('light')
@@ -72,6 +67,7 @@ export default function CustomerOrdersPage() {
                 resultCount={resultCount}
                 dateBounds={dateBounds}
                 priceBounds={priceBounds}
+                previewCount={(draft) => filterAndSort(items, draft).length}
                 onChange={onChange}
                 onClear={onClear}
               />
@@ -79,11 +75,12 @@ export default function CustomerOrdersPage() {
           }}
           renderRow={(order) => {
             const path = orderPublicPath(order)
-            const number = orderNumberLabel(order)
-            const title = orderTitle(order)
+            const title = orderNumberLabel(order)
             const price = formatPrice(Number(order.totalAmount))
+            const piece =
+              order.artworkTitle?.trim().replace(/^"|"$/g, '') || null
             const secondary = [
-              number,
+              piece,
               price,
               fulfillmentMethodLabel(order.fulfillmentMethod),
               formatRelativeDay(order.dateCreated),
@@ -97,7 +94,7 @@ export default function CustomerOrdersPage() {
                 <Link
                   href={`/account/orders/${path}`}
                   className="admin-desk-row admin-desk-row--plain"
-                  aria-label={`View order ${number}, ${customerOrderStatusLabel(order.status)}`}
+                  aria-label={`View ${title}, ${customerOrderStatusLabel(order.status)}`}
                 >
                   <div className="admin-desk-row__meta">
                     <div className="admin-desk-row__primary">

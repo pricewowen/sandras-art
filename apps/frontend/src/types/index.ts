@@ -63,7 +63,7 @@ export interface CommissionImage {
 
 export interface Commission {
   id: number
-  // Fiverr-style request number (FR…). Used in account URLs and labels.
+  // Sandra request number (SR…). Used in account URLs and labels.
   publicCode?: string
   // Customer contact fields from the commission form POST body.
   firstName: string
@@ -102,7 +102,7 @@ export interface Commission {
 /** Shop purchase of a catalog piece (order-service). */
 export interface ShopOrder {
   id: number
-  // Fiverr-style order number (FO…). Used in account URLs and labels.
+  // Sandra order number (SO…). Used in account URLs and labels.
   publicCode?: string
   firstName: string
   lastName: string

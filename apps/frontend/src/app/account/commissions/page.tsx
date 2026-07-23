@@ -22,10 +22,6 @@ import { formatRelativeDay } from '@/lib/formatRelativeDay'
 import { requestNumberLabel, requestPublicPath } from '@/lib/publicRef'
 import type { Commission } from '@/types'
 
-function requestTitle(commission: Commission): string {
-  return commission.pieceType?.trim() || 'Commission request'
-}
-
 export default function CustomerCommissionsPage() {
   // Same band + container frame as account settings and request detail.
   const { className: bandClass } = homeSectionAttrs('light')
@@ -60,23 +56,23 @@ export default function CustomerCommissionsPage() {
           emptyFilters={emptyCommissionDeskFilters}
           filtersActive={commissionDeskFiltersActive}
           filterAndSort={filterAndSort}
-          renderFilters={({ filters, resultCount, dateBounds, onChange, onClear }) => (
+          renderFilters={({ filters, resultCount, dateBounds, onChange, onClear, items }) => (
             <AdminDeskFiltersSidebar
               mode="commissions"
               audience="customer"
               filters={filters}
               resultCount={resultCount}
               dateBounds={dateBounds}
+              previewCount={(draft) => filterAndSort(items, draft).length}
               onChange={onChange}
               onClear={onClear}
             />
           )}
           renderRow={(commission) => {
             const path = requestPublicPath(commission)
-            const number = requestNumberLabel(commission)
-            const title = requestTitle(commission)
+            const title = requestNumberLabel(commission)
             const secondary = [
-              number,
+              commission.pieceType?.trim(),
               commission.dimensions?.trim() || commission.budgetRange?.trim(),
               formatRelativeDay(commission.dateCreated),
             ]
@@ -89,7 +85,7 @@ export default function CustomerCommissionsPage() {
                 <Link
                   href={`/account/commissions/${path}`}
                   className="admin-desk-row admin-desk-row--plain"
-                  aria-label={`View request ${number}, ${customerCommissionStatusLabel(commission.status)}`}
+                  aria-label={`View ${title}, ${customerCommissionStatusLabel(commission.status)}`}
                 >
                   <div className="admin-desk-row__meta">
                     <div className="admin-desk-row__primary">

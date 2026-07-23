@@ -97,7 +97,7 @@ public class OrderService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
     }
 
-    // Resolve FO… public code or legacy numeric id for URL path segments.
+    // Resolve SO… public code or legacy numeric id for URL path segments.
     public ShopOrder resolve(String key) {
         if (key == null || key.isBlank()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found");

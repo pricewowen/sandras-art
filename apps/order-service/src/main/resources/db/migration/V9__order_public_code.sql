@@ -1,11 +1,11 @@
--- Customer-facing order number (Fiverr-style FO + hex). Internal id stays BIGSERIAL.
+-- Customer-facing order number (SO + hex — Sandra Order). Internal id stays BIGSERIAL.
 
 ALTER TABLE shop_orders
     ADD COLUMN IF NOT EXISTS public_code VARCHAR(16);
 
 -- Deterministic backfill from primary key so re-runs stay stable and unique.
 UPDATE shop_orders
-SET public_code = 'FO' || upper(substr(md5('shop-order-' || id::text), 1, 11))
+SET public_code = 'SO' || upper(substr(md5('shop-order-' || id::text), 1, 11))
 WHERE public_code IS NULL OR btrim(public_code) = '';
 
 ALTER TABLE shop_orders

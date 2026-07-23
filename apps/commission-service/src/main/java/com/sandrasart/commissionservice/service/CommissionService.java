@@ -111,7 +111,7 @@ public class CommissionService {
         return withImages(c);
     }
 
-    // Resolve FR… public code or legacy numeric id for URL path segments.
+    // Resolve SR… public code or legacy numeric id for URL path segments.
     public Commission resolve(String key) {
         if (key == null || key.isBlank()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Commission not found");

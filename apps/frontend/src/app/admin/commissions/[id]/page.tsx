@@ -1,6 +1,6 @@
 'use client'
 
-// Commission detail. Send offer (CAD + message) or Decline through gateway APIs.
+// Commission detail. Accept with CAD offer + message, or decline with message only.
 import { useCallback, useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 
@@ -13,7 +13,9 @@ import AdminResourceDetail, {
 import { CommissionStatusBadge } from '@/components/admin/AdminStatusBadge'
 import { Button } from '@/components/ui/Button'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
+import FormStepReveal from '@/components/ui/FormStepReveal'
 import { Input } from '@/components/ui/Input'
+import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
 import {
   getCommissionById,
@@ -31,6 +33,19 @@ import type { Commission } from '@/types'
 
 // Which confirm dialog is open before offer or decline.
 type ConfirmAction = 'Offer' | 'Reject' | null
+// Parent select drives which reply fields are revealed.
+type DecisionChoice = 'accept' | 'decline' | ''
+
+type DecisionFieldErrors = {
+  decision?: string
+  offerAmount?: string
+  reply?: string
+}
+
+const DECISION_OPTIONS = [
+  { value: 'accept', label: 'Accept' },
+  { value: 'decline', label: 'Decline' },
+] as const
 
 function formatOfferCad(amount: number): string {
   const label = new Intl.NumberFormat('en-CA', {
@@ -81,12 +96,25 @@ export default function AdminCommissionDetailPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  // Draft offer amount and message before Send offer or Decline is confirmed.
+  // Draft decision, offer amount, and message before confirm.
+  const [decision, setDecision] = useState<DecisionChoice>('')
   const [offerAmount, setOfferAmount] = useState('')
   const [reply, setReply] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<DecisionFieldErrors>({})
   const [actionError, setActionError] = useState('')
   const [busy, setBusy] = useState(false)
   const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null)
+  const acceptOpen = decision === 'accept'
+  const declineOpen = decision === 'decline'
+
+  function clearFieldError(key: keyof DecisionFieldErrors) {
+    setFieldErrors((previous) => {
+      if (!previous[key]) return previous
+      const next = { ...previous }
+      delete next[key]
+      return next
+    })
+  }
 
   // Detail fetch seeds reply and offer amount from saved record.
   const loadCommission = useCallback(async () => {
@@ -135,26 +163,40 @@ export default function AdminCommissionDetailPage() {
     return Math.round(value * 100) / 100
   }
 
-  // Open confirm dialog after validating reply (and amount for offer).
-  function requestDecision(action: ConfirmAction) {
-    if (!action) return
+  // Open confirm dialog after validating every visible decision field.
+  function requestDecision() {
+    const nextErrors: DecisionFieldErrors = {}
+    const action: ConfirmAction =
+      decision === 'accept' ? 'Offer' : decision === 'decline' ? 'Reject' : null
+
+    if (!action) {
+      nextErrors.decision = 'Choose accept or decline.'
+    }
+
     const message = reply.trim()
-    if (!message) {
-      setActionError(
-        action === 'Offer'
-          ? 'Write a message before sending the offer.'
-          : 'Write a message before declining.',
-      )
+    if (action) {
+      if (!message) {
+        nextErrors.reply = 'Message is required.'
+      } else if (message.length > FieldLimits.textLong) {
+        nextErrors.reply = `Message must be ${FieldLimits.textLong} characters or fewer.`
+      }
+    }
+
+    if (action === 'Offer') {
+      const raw = offerAmount.trim()
+      if (!raw) {
+        nextErrors.offerAmount = 'Offer amount is required.'
+      } else if (parsedOfferAmount() == null) {
+        nextErrors.offerAmount = 'Enter a positive offer amount in CAD.'
+      }
+    }
+
+    setFieldErrors(nextErrors)
+    if (Object.keys(nextErrors).length > 0) {
+      setActionError('')
       return
     }
-    if (message.length > FieldLimits.textLong) {
-      setActionError(`Reply must be ${FieldLimits.textLong} characters or fewer.`)
-      return
-    }
-    if (action === 'Offer' && parsedOfferAmount() == null) {
-      setActionError('Enter a positive offer amount in CAD.')
-      return
-    }
+
     setActionError('')
     setConfirmAction(action)
   }
@@ -167,12 +209,13 @@ export default function AdminCommissionDetailPage() {
     const message = reply.trim()
     setBusy(true)
     setActionError('')
+    setFieldErrors({})
     try {
       const path = requestPublicPath(commission)
       if (confirmAction === 'Offer') {
         const amount = parsedOfferAmount()
         if (amount == null) {
-          setActionError('Enter a positive offer amount in CAD.')
+          setFieldErrors({ offerAmount: 'Enter a positive offer amount in CAD.' })
           setConfirmAction(null)
           return
         }
@@ -203,8 +246,8 @@ export default function AdminCommissionDetailPage() {
         confirmAction === 'Offer'
           ? err instanceof Error && err.message
             ? err.message
-            : 'Could not send this offer. Try again.'
-          : 'Could not decline this request. Try again.',
+            : 'Could not send this reply. Try again.'
+          : 'Could not send this reply. Try again.',
       )
       setConfirmAction(null)
     } finally {
@@ -304,23 +347,43 @@ export default function AdminCommissionDetailPage() {
     <div className="admin-resource__actions">
       <Button
         type="button"
-        variant="secondary"
-        className="studio-confirm__confirm--danger"
-        disabled={busy}
-        onClick={() => requestDecision('Reject')}
-      >
-        Decline and send reply
-      </Button>
-      <Button
-        type="button"
         variant="primary"
         className="studio-form__submit"
         disabled={busy}
-        onClick={() => requestDecision('Offer')}
+        onClick={requestDecision}
       >
-        {busy ? 'Sending…' : 'Send offer'}
+        {busy ? 'Sending…' : 'Send reply'}
       </Button>
     </div>
+  )
+
+  function onDecisionChange(value: string) {
+    const next = (value === 'accept' || value === 'decline' ? value : '') as DecisionChoice
+    setDecision(next)
+    clearFieldError('decision')
+    if (next !== 'accept') clearFieldError('offerAmount')
+    if (!next) clearFieldError('reply')
+    if (actionError) setActionError('')
+  }
+
+  const messageField = (id: string) => (
+    <Textarea
+      label="Message"
+      name="adminReply"
+      id={id}
+      rows={6}
+      required
+      placeholder={Placeholders.adminReply}
+      maxLength={FieldLimits.textLong}
+      showCount
+      value={reply}
+      error={fieldErrors.reply}
+      onChange={(e) => {
+        setReply(e.target.value)
+        clearFieldError('reply')
+        if (actionError) setActionError('')
+      }}
+    />
   )
 
   return (
@@ -374,11 +437,11 @@ export default function AdminCommissionDetailPage() {
             </AdminResourceCard>
 
             <AdminResourceCard
-              title={settled ? 'Message sent' : 'Your offer'}
+              title={settled ? 'Message sent' : 'Your response'}
               description={
                 settled
                   ? undefined
-                  : 'Set the exact CAD price and message. The customer pays this amount to start.'
+                  : 'Choose accept or decline, then send your reply to the customer.'
               }
               footer={settled ? undefined : decisionActions}
             >
@@ -396,38 +459,46 @@ export default function AdminCommissionDetailPage() {
                   )}
                 </>
               ) : (
-                <>
-                  <Input
-                    label="Offer amount (CAD)"
-                    name="offerAmount"
-                    id="commission-offer-amount"
-                    type="number"
-                    inputMode="decimal"
-                    min={0.01}
-                    step={0.01}
+                <div className="studio-form__group">
+                  <Select
+                    id="commission-decision"
+                    name="decision"
+                    label="Decision"
                     required
-                    value={offerAmount}
-                    onChange={(e) => {
-                      setOfferAmount(e.target.value)
-                      if (actionError) setActionError('')
-                    }}
-                    hint="Full price the customer pays to accept and start."
+                    value={decision}
+                    onChange={(e) => onDecisionChange(e.target.value)}
+                    placeholder="Choose accept or decline"
+                    options={[...DECISION_OPTIONS]}
+                    hint="Accept sends an offer. Decline closes the request."
+                    error={fieldErrors.decision}
                   />
-                  <Textarea
-                    label="Message"
-                    name="adminReply"
-                    id="commission-reply"
-                    rows={6}
-                    placeholder={Placeholders.adminReply}
-                    maxLength={FieldLimits.textLong}
-                    showCount
-                    value={reply}
-                    onChange={(e) => {
-                      setReply(e.target.value)
-                      if (actionError) setActionError('')
-                    }}
-                  />
-                </>
+
+                  <FormStepReveal open={acceptOpen}>
+                    <Input
+                      label="Offer amount (CAD)"
+                      name="offerAmount"
+                      id="commission-offer-amount"
+                      type="number"
+                      inputMode="decimal"
+                      min={0.01}
+                      step={0.01}
+                      required={acceptOpen}
+                      value={offerAmount}
+                      error={fieldErrors.offerAmount}
+                      onChange={(e) => {
+                        setOfferAmount(e.target.value)
+                        clearFieldError('offerAmount')
+                        if (actionError) setActionError('')
+                      }}
+                      hint="Full price the customer pays to accept and start."
+                    />
+                    {messageField('commission-reply-accept')}
+                  </FormStepReveal>
+
+                  <FormStepReveal open={declineOpen}>
+                    {messageField('commission-reply-decline')}
+                  </FormStepReveal>
+                </div>
               )}
             </AdminResourceCard>
           </>
@@ -446,8 +517,8 @@ export default function AdminCommissionDetailPage() {
 
       <ConfirmDialog
         open={confirmAction === 'Offer'}
-        title="Send this offer?"
-        confirmLabel="Send offer"
+        title="Send this reply?"
+        confirmLabel="Send reply"
         cancelLabel="Keep reviewing"
         busy={busy}
         onCancel={() => {
@@ -469,8 +540,8 @@ export default function AdminCommissionDetailPage() {
 
       <ConfirmDialog
         open={confirmAction === 'Reject'}
-        title="Decline this request?"
-        confirmLabel="Decline and send"
+        title="Send this reply?"
+        confirmLabel="Send reply"
         cancelLabel="Keep reviewing"
         danger
         busy={busy}

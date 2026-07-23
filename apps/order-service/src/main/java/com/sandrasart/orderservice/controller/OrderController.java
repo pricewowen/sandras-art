@@ -80,7 +80,7 @@ public class OrderController {
     }
 
     // GET /orders/my/{id}, customer detail when JWT email owns the order
-    // Path accepts FO… public code (preferred) or legacy numeric id.
+    // Path accepts SO… public code (preferred) or legacy numeric id.
     @GetMapping("/my/{id}")
     public ApiResponse<ShopOrder> getMineById(
             @PathVariable String id,
