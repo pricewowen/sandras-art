@@ -34,9 +34,9 @@ public class GmailNotificationAdapter implements NotificationPort {
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-            helper.setFrom(fromEmail, "Sandra's Art");
+            helper.setFrom(fromEmail, "Sandra Armstrong");
             helper.setTo(adminEmail);
-            helper.setSubject("New commission request #" + commission.getId() + " — Sandra's Art");
+            helper.setSubject("New commission request #" + commission.getId() + " — Sandra Armstrong");
             helper.setText(buildAdminNewCommissionHtml(commission), true);
             mailSender.send(message);
             log.info("[EMAIL] Admin notified of new commission #{}", commission.getId());
@@ -51,9 +51,9 @@ public class GmailNotificationAdapter implements NotificationPort {
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-            helper.setFrom(fromEmail, "Sandra's Art");
+            helper.setFrom(fromEmail, "Sandra Armstrong");
             helper.setTo(commission.getEmail());
-            helper.setSubject("Sandra has replied to your commission — Sandra's Art");
+            helper.setSubject("Sandra has replied to your commission — Sandra Armstrong");
             helper.setText(buildCustomerReplyHtml(commission), true);
             mailSender.send(message);
             log.info("[EMAIL] Customer reply sent to {} for commission #{}", commission.getEmail(), commission.getId());
@@ -68,7 +68,7 @@ public class GmailNotificationAdapter implements NotificationPort {
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-            helper.setFrom(fromEmail, "Sandra's Art");
+            helper.setFrom(fromEmail, "Sandra Armstrong");
             helper.setTo(commission.getEmail());
             helper.setSubject(getStatusSubject(commission.getStatus()));
             helper.setText(buildCustomerStatusHtml(commission), true);
@@ -82,9 +82,9 @@ public class GmailNotificationAdapter implements NotificationPort {
     // Returns subject line based on commission status
     private String getStatusSubject(String status) {
         return switch (status) {
-            case "Accepted" -> "Great news — your commission has been accepted! — Sandra's Art";
-            case "Closed" -> "Update on your commission request — Sandra's Art";
-            default -> "Update on your commission — Sandra's Art";
+            case "Accepted" -> "Great news — your commission has been accepted! — Sandra Armstrong";
+            case "Closed" -> "Update on your commission request — Sandra Armstrong";
+            default -> "Update on your commission — Sandra Armstrong";
         };
     }
 
@@ -102,7 +102,7 @@ public class GmailNotificationAdapter implements NotificationPort {
                   <div style="background: #f9f5f0; padding: 16px; border-left: 4px solid #6b4c2a; margin: 16px 0;">
                     <p>%s</p>
                   </div>
-                  <p style="color: #6b4c2a;">— Sandra's Art Admin Panel</p>
+                  <p style="color: #6b4c2a;">— Sandra Armstrong Admin Panel</p>
                 </body>
                 </html>
                 """.formatted(
@@ -129,7 +129,7 @@ public class GmailNotificationAdapter implements NotificationPort {
                   </div>
                   <p>If you have questions, simply reply to this email.</p>
                   <br>
-                  <p style="color: #6b4c2a;">— Sandra Armstrong<br>Sandra's Art · Calgary, AB</p>
+                  <p style="color: #6b4c2a;">— Sandra Armstrong<br>Sandra Armstrong · Calgary, AB</p>
                 </body>
                 </html>
                 """.formatted(fmt(commission.getFirstName()), commission.getId(), fmt(commission.getAdminReply()));
@@ -150,7 +150,7 @@ public class GmailNotificationAdapter implements NotificationPort {
                   <p><strong>Reference:</strong> #%s</p>
                   <p>%s</p>
                   <br>
-                  <p style="color: #6b4c2a;">— Sandra Armstrong<br>Sandra's Art · Calgary, AB</p>
+                  <p style="color: #6b4c2a;">— Sandra Armstrong<br>Sandra Armstrong · Calgary, AB</p>
                 </body>
                 </html>
                 """.formatted(
