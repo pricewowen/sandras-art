@@ -4,7 +4,6 @@ import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 
-import { Button } from '@/components/ui/Button'
 import {
   CommissionStatusBadge,
   OrderStatusBadge,
@@ -16,6 +15,7 @@ import { isActiveCommissionStatus, commissionStatusLabel } from '@/lib/commissio
 import { formatPrice } from '@/lib/formatPrice'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
 import { isOpenOrderStatus, orderStatusLabel } from '@/lib/orderStatus'
+import { fulfillmentMethodLabel } from '@/lib/validation/fulfillment'
 import type { Commission, ShopOrder } from '@/types'
 
 const LIST_LIMIT = 3
@@ -29,7 +29,11 @@ function sortByNewest(a: { dateCreated?: string }, b: { dateCreated?: string }):
 function CommissionRow({ commission }: { commission: Commission }) {
   const status = commission.status?.trim() || 'New'
   const piece = commission.pieceType?.trim() || 'Commission inquiry'
-  const details = [commission.city, commission.budgetRange, commission.timeline]
+  const details = [
+    fulfillmentMethodLabel(commission.fulfillmentMethod),
+    commission.budgetRange,
+    commission.timeline,
+  ]
     .map((value) => value?.trim())
     .filter((value): value is string => Boolean(value))
   const name = `${commission.firstName} ${commission.lastName}`.trim() || 'Request'
@@ -75,7 +79,10 @@ function CommissionRow({ commission }: { commission: Commission }) {
 function OrderRow({ order }: { order: ShopOrder }) {
   const status = order.status?.trim() || 'Pending'
   const piece = order.artworkTitle?.trim() || 'Shop piece'
-  const details = [order.city, formatPrice(Number(order.totalAmount))]
+  const details = [
+    fulfillmentMethodLabel(order.fulfillmentMethod),
+    formatPrice(Number(order.totalAmount)),
+  ]
     .map((value) => value?.trim())
     .filter((value): value is string => Boolean(value))
   const name = `${order.firstName} ${order.lastName}`.trim() || 'Customer'
@@ -139,35 +146,32 @@ function CommissionRowsSkeleton({ count = LIST_LIMIT }: { count?: number }) {
 
 function ListSectionFoot({
   loading,
-  title,
-  meta,
+  shown,
+  total,
   href,
-  buttonLabel,
-  buttonVariant = 'secondary',
+  noun,
 }: {
   loading: boolean
-  title: string
-  meta: string
+  shown: number
+  total: number
   href: string
-  buttonLabel: string
-  buttonVariant?: 'primary' | 'secondary'
+  noun: string
 }) {
+  const rangeLabel =
+    total === 0 ? `No ${noun} yet` : `Showing ${shown} of ${total}`
+
   return (
-    <div className="admin-dash-card__foot">
+    <div className="admin-dash-list-foot">
       {loading ? (
-        <div className="admin-dash-card__foot-copy" aria-hidden>
-          <div className="skeleton admin-dash-skel admin-dash-skel--line" />
-          <div className="skeleton admin-dash-skel admin-dash-skel--line-sm" />
-        </div>
+        <div className="skeleton admin-dash-skel admin-dash-skel--line-sm" aria-hidden />
       ) : (
-        <div className="admin-dash-card__foot-copy">
-          <p className="admin-dash-card__foot-title">{title}</p>
-          <p className="admin-dash-card__foot-meta">{meta}</p>
-        </div>
+        <p className="admin-dash-list-foot__range">{rangeLabel}</p>
       )}
-      <Button href={href} variant={buttonVariant} className="admin-dash-card__foot-btn">
-        {buttonLabel}
-      </Button>
+      {loading ? null : (
+        <Link href={href} className="sign-in-link">
+          {`View all ${noun}`}
+        </Link>
+      )}
     </div>
   )
 }
@@ -279,56 +283,6 @@ export default function AdminDashboardPage() {
   const recentOrders = useMemo(() => {
     return [...orders].sort(sortByNewest).slice(0, LIST_LIMIT)
   }, [orders])
-
-  const requestsFoot = useMemo(() => {
-    const total = commissions.length
-    const shown = recentRequests.length
-    const more = Math.max(0, total - shown)
-
-    if (total === 0) {
-      return {
-        title: 'No requests yet',
-        meta: 'New requests appear here.',
-      }
-    }
-
-    if (more === 0) {
-      return {
-        title: 'All requests shown',
-        meta: 'Nothing else is waiting.',
-      }
-    }
-
-    return {
-      title: more === 1 ? '1 more request not shown' : `${more} more requests not shown`,
-      meta: 'Review the full list.',
-    }
-  }, [commissions.length, recentRequests.length])
-
-  const ordersFoot = useMemo(() => {
-    const total = orders.length
-    const shown = recentOrders.length
-    const more = Math.max(0, total - shown)
-
-    if (total === 0) {
-      return {
-        title: 'No shop orders yet',
-        meta: 'Shop purchases appear here.',
-      }
-    }
-
-    if (more === 0) {
-      return {
-        title: 'All recent orders shown',
-        meta: 'View older purchases in the full list.',
-      }
-    }
-
-    return {
-      title: more === 1 ? '1 more order not shown' : `${more} more orders not shown`,
-      meta: 'Manage the rest in the full list.',
-    }
-  }, [orders.length, recentOrders.length])
 
   const focusLine = useMemo(() => {
     if (pendingCount === 0) return 'No commission requests need review.'
@@ -447,11 +401,10 @@ export default function AdminDashboardPage() {
 
             <ListSectionFoot
               loading={loading}
-              title={requestsFoot.title}
-              meta={requestsFoot.meta}
+              shown={recentRequests.length}
+              total={commissions.length}
               href="/admin/commissions"
-              buttonLabel="View all requests"
-              buttonVariant="primary"
+              noun="requests"
             />
           </section>
 
@@ -481,10 +434,10 @@ export default function AdminDashboardPage() {
 
             <ListSectionFoot
               loading={loading}
-              title={ordersFoot.title}
-              meta={ordersFoot.meta}
+              shown={recentOrders.length}
+              total={orders.length}
               href="/admin/orders"
-              buttonLabel="View all orders"
+              noun="orders"
             />
           </section>
         </div>

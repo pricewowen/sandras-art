@@ -12,8 +12,8 @@ function CheckoutSuccessContent() {
   return (
     <CheckoutResultShell
       eyebrow="Checkout"
-      title="Payment is confirming"
-      lede="This is not a receipt. We'll email you when fulfillment begins. Your order will appear under Orders after processing."
+      title="Confirming your payment"
+      lede="Thanks. We're confirming your payment and will email you when pickup or drop-off is ready."
       primaryHref="/account/orders"
       primaryLabel="View your orders"
       secondaryHref={pieceHref}
@@ -28,7 +28,7 @@ export default function CheckoutSuccessPage() {
       fallback={
         <CheckoutResultShell
           eyebrow="Checkout"
-          title="Payment is confirming"
+          title="Confirming your payment"
           lede="Loading…"
           primaryHref="/shop"
           primaryLabel="Back to the shop"

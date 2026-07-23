@@ -180,18 +180,35 @@ export type ArtworkCheckoutResult = {
 }
 
 /** Public shop checkout — Stripe returns checkoutUrl when STRIPE_SECRET_KEY is set. */
+export type ArtworkCheckoutFulfillment = {
+  fulfillmentMethod: 'pickup' | 'dropoff'
+  addressLine1?: string
+  addressLine2?: string
+  fulfillmentNotes?: string
+}
+
 export async function checkoutArtwork(
   artworkId: string | number,
   customerEmail?: string | null,
+  fulfillment?: ArtworkCheckoutFulfillment | null,
 ): Promise<ArtworkCheckoutResult> {
+  const body: Record<string, string> = {}
+  if (customerEmail?.trim()) body.customerEmail = customerEmail.trim()
+  if (fulfillment?.fulfillmentMethod) {
+    body.fulfillmentMethod = fulfillment.fulfillmentMethod
+    if (fulfillment.addressLine1?.trim()) body.addressLine1 = fulfillment.addressLine1.trim()
+    if (fulfillment.addressLine2?.trim()) body.addressLine2 = fulfillment.addressLine2.trim()
+    if (fulfillment.fulfillmentNotes?.trim()) {
+      body.fulfillmentNotes = fulfillment.fulfillmentNotes.trim()
+    }
+  }
+
   const res = await apiFetch(
     `${BASE}/artworks/${encodeURIComponent(String(artworkId))}/checkout`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(
-        customerEmail?.trim() ? { customerEmail: customerEmail.trim() } : {},
-      ),
+      body: JSON.stringify(body),
       credentials: 'omit',
       mode: 'cors',
     },
@@ -362,20 +379,16 @@ export type AuthMeProfile = {
   firstName?: string
   lastName?: string
   phone?: string
-  city?: string
-  province?: string
-  shippingAddress?: string
-  postalCode?: string
+  addressLine1?: string
+  addressLine2?: string
 }
 
 export type UpdateProfilePayload = {
   firstName?: string
   lastName?: string
   phone?: string
-  city?: string
-  province?: string
-  shippingAddress?: string
-  postalCode?: string
+  addressLine1?: string
+  addressLine2?: string
 }
 
 export async function getAuthMe(token: string): Promise<ApiResponse<AuthMeProfile>> {

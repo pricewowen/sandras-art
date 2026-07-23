@@ -27,6 +27,10 @@ export const FieldLimits = {
   /** Commission description minimum. */
   descriptionMin: 20,
   shippingAddress: 500,
+  /** Street address line (pickup / drop-off forms). */
+  addressLine: 200,
+  /** Optional fulfillment notes (buzzer, unit, window, preferred time). */
+  fulfillmentNotes: 500,
   /** Canadian postal display `A1A 1A1`. */
   postalCode: 7,
   artworkTitle: 150,

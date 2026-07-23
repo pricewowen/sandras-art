@@ -32,24 +32,30 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
       [error ? errorId : null, hintId].filter(Boolean).join(' ') || undefined
     const currentLength = typeof value === 'string' ? value.length : 0
 
+    const labelEl = (
+      <label htmlFor={textareaId} className="form-field__label">
+        {label}
+        {required ? (
+          <span className="form-field__required" aria-hidden>
+            *
+          </span>
+        ) : null}
+      </label>
+    )
+
     return (
       <div className="form-field">
-        <div className="form-field__label-row">
-          <label htmlFor={textareaId} className="form-field__label">
-            {label}
-            {required ? (
-              <span className="form-field__required" aria-hidden>
-                *
-              </span>
-            ) : null}
-          </label>
-          {showCount ? (
+        {showCount ? (
+          <div className="form-field__label-row">
+            {labelEl}
             <span className="form-field__count" aria-live="polite">
               {currentLength}
               {maxLength ? ` / ${maxLength}` : ''}
             </span>
-          ) : null}
-        </div>
+          </div>
+        ) : (
+          labelEl
+        )}
         {hint ? (
           <p id={hintId} className="form-field__hint">
             {hint}

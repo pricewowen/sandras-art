@@ -44,7 +44,7 @@ public class CommissionController {
         }
         Commission saved = commissionService.submit(req);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.ok(saved, "Commission request submitted. Sandra will be in touch soon."));
+                .body(ApiResponse.ok(saved, "Commission request submitted. I will be in touch soon."));
     }
 
     // Public endpoint — upload reference photos after submit (no watermark).

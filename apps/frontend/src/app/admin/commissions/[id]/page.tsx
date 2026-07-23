@@ -22,6 +22,7 @@ import { commissionStatusKind } from '@/lib/commissionStatus'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
 import { parseCommissionDescription } from '@/lib/mappers/commission'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
+import { Placeholders } from '@/lib/copy/placeholders'
 import type { Commission } from '@/types'
 
 type ConfirmAction = 'Accept' | 'Reject' | null
@@ -198,8 +199,17 @@ export default function AdminCommissionDetailPage() {
     field('Last name', commission.lastName),
     field('Email', commission.email),
     field('Phone', commission.phone),
-    field('City', commission.city),
-    field('Province / territory', commission.province),
+    field(
+      'Fulfillment',
+      commission.fulfillmentMethod === 'pickup'
+        ? 'Pickup in Calgary'
+        : commission.fulfillmentMethod === 'dropoff'
+          ? 'Drop-off in Calgary'
+          : commission.fulfillmentMethod,
+    ),
+    field('Address line 1', commission.addressLine1),
+    field('Address line 2', commission.addressLine2),
+    field('Fulfillment notes', commission.fulfillmentNotes, { pre: true }),
   ]
 
   const projectItems: AdminMetaItem[] = [
@@ -310,6 +320,7 @@ export default function AdminCommissionDetailPage() {
                   name="adminReply"
                   id="commission-reply"
                   rows={6}
+                  placeholder={Placeholders.adminReply}
                   maxLength={FieldLimits.textLong}
                   showCount
                   value={reply}

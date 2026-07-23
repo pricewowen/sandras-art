@@ -2,15 +2,22 @@
 
 import BrowseDetailStickyBar from '@/components/browse/BrowseDetailStickyBar'
 import { Button } from '@/components/ui/Button'
-import { useArtworkPurchase } from '@/lib/payments/useArtworkPurchase'
 import type { Artwork } from '@/types/artwork'
+import { useRouter } from 'next/navigation'
 
 type BrowseDetailShopCheckoutProps = {
   artwork: Artwork
 }
 
 export default function BrowseDetailShopCheckout({ artwork }: BrowseDetailShopCheckoutProps) {
-  const { busy, error, notice, purchase } = useArtworkPurchase(artwork.id)
+  const router = useRouter()
+  const purchaseHref = `/shop/${artwork.id}/purchase`
+  const canPurchase = artwork.price > 0
+
+  function goToPurchase() {
+    if (!canPurchase) return
+    router.push(purchaseHref)
+  }
 
   return (
     <>
@@ -19,19 +26,14 @@ export default function BrowseDetailShopCheckout({ artwork }: BrowseDetailShopCh
           <Button
             type="button"
             className="w-full"
-            disabled={busy || artwork.price <= 0}
-            aria-busy={busy}
-            aria-disabled={busy || artwork.price <= 0}
+            disabled={!canPurchase}
+            aria-disabled={!canPurchase}
             aria-label={
-              artwork.price <= 0
-                ? 'Purchase unavailable. Price not set'
-                : busy
-                  ? 'Starting checkout'
-                  : 'Purchase'
+              canPurchase ? 'Purchase' : 'Purchase unavailable. Price not set'
             }
-            onClick={() => void purchase()}
+            onClick={goToPurchase}
           >
-            {busy ? 'Starting checkout…' : 'Purchase'}
+            Purchase
           </Button>
           <Button href="/commission" variant="secondary" className="w-full">
             Request a similar piece
@@ -42,19 +44,13 @@ export default function BrowseDetailShopCheckout({ artwork }: BrowseDetailShopCh
             Purchase is unavailable until a price is set.
           </p>
         ) : null}
-        {error ? (
-          <p className="browse-detail__purchase-status browse-detail__purchase-status--error" role="alert">
-            {error}
-          </p>
-        ) : null}
-        {notice && !error ? (
-          <p className="browse-detail__purchase-status browse-detail__purchase-status--ok" aria-live="polite">
-            {notice}
-          </p>
-        ) : null}
       </div>
 
-      <BrowseDetailStickyBar artwork={artwork} busy={busy} onPurchase={() => void purchase()} />
+      <BrowseDetailStickyBar
+        artwork={artwork}
+        busy={false}
+        onPurchase={canPurchase ? goToPurchase : undefined}
+      />
     </>
   )
 }

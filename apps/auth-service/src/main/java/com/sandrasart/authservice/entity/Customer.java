@@ -30,25 +30,33 @@ public class Customer {
     @Column(name = "password_hash", nullable = false, length = 255)
     private String passwordHash;
 
-    /** Optional contact phone — used to prefill commissions. */
+    /** Optional contact phone — used to prefill commissions and shop purchase. */
     @Column(length = 20)
     private String phone;
 
-    /** Optional city — shipping / commission prefill. */
+    /** Optional city — legacy unused (Calgary-only fulfillment). */
     @Column(length = 100)
     private String city;
 
-    /** Optional ISO 3166-2:CA province code (e.g. AB). */
+    /** Optional ISO 3166-2:CA province code — legacy unused. */
     @Column(length = 2)
     private String province;
 
-    /** Optional street address for shipping. */
+    /** Optional street address — legacy; prefer address_line1. */
     @Column(name = "shipping_address", length = 500)
     private String shippingAddress;
 
-    /** Optional Canadian postal code (e.g. T2P 1J9). */
+    /** Optional Canadian postal code — legacy unused. */
     @Column(name = "postal_code", length = 7)
     private String postalCode;
+
+    /** Optional address line 1 — drop-off prefill for commission / shop forms. */
+    @Column(name = "address_line1", length = 200)
+    private String addressLine1;
+
+    /** Optional address line 2 — drop-off prefill for commission / shop forms. */
+    @Column(name = "address_line2", length = 200)
+    private String addressLine2;
 
     // Whether the account is active
     @Column(nullable = false)
@@ -74,6 +82,8 @@ public class Customer {
     public String getProvince() { return province; }
     public String getShippingAddress() { return shippingAddress; }
     public String getPostalCode() { return postalCode; }
+    public String getAddressLine1() { return addressLine1; }
+    public String getAddressLine2() { return addressLine2; }
     public boolean isEnabled() { return enabled; }
     public boolean isEmailVerified() { return emailVerified; }
     public LocalDateTime getCreatedAt() { return createdAt; }
@@ -89,6 +99,8 @@ public class Customer {
     public void setProvince(String province) { this.province = province; }
     public void setShippingAddress(String shippingAddress) { this.shippingAddress = shippingAddress; }
     public void setPostalCode(String postalCode) { this.postalCode = postalCode; }
+    public void setAddressLine1(String addressLine1) { this.addressLine1 = addressLine1; }
+    public void setAddressLine2(String addressLine2) { this.addressLine2 = addressLine2; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
     public void setEmailVerified(boolean emailVerified) { this.emailVerified = emailVerified; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

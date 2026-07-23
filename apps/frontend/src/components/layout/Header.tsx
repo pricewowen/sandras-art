@@ -64,14 +64,17 @@ function useAccountMenuLinks(): readonly AccountMenuLink[] {
     const deskLinks = isSuperAdminRole(role)
       ? [...adminAccountMenuLinks, ...superAdminAccountMenuLinks]
       : adminAccountMenuLinks
-    // On the public site, offer a clear return path into the desk.
-    if (!isAdminAppPath(pathname)) {
+    // Desk ↔ public site: opposite escape hatches in the Account menu.
+    if (isAdminAppPath(pathname)) {
       return [
-        { href: ADMIN_POST_LOGIN_PATH, label: 'Back to dashboard' },
+        { href: '/', label: 'View as customer', exact: true },
         ...deskLinks,
       ]
     }
-    return deskLinks
+    return [
+      { href: ADMIN_POST_LOGIN_PATH, label: 'Back to dashboard' },
+      ...deskLinks,
+    ]
   }
   return customerAccountMenuLinks
 }
@@ -515,8 +518,6 @@ function NavIcon({ href }: { href: string }) {
       return <RequestsIcon />
     case '/admin/users':
       return <UsersIcon />
-    case ADMIN_POST_LOGIN_PATH:
-      return <DashboardIcon />
     case ADMIN_ACCOUNT_SETTINGS_PATH:
     case CUSTOMER_POST_LOGIN_PATH:
       return <SettingsIcon />

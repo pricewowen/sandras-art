@@ -47,8 +47,7 @@ export default async function AvailableNowSection({ band }: { band: HomeBand }) 
             <h2 className="artwork-strip__title font-display">{SECTION_TITLE}</h2>
             <div className="artwork-strip__notice browse-empty">
               <p className="browse-empty__lede">
-                New pieces appear here when they are ready to leave the studio.
-                Browse the shop or request a commission.
+                Nothing in the shop right now.
               </p>
               <div className="browse-empty__actions">
                 <Link href="/shop" className="browse-empty__action">

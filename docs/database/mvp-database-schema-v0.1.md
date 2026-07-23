@@ -239,7 +239,7 @@ Used by frontend commission form and `POST /commissions`. MVP stores flat fields
 | Color preferences | `colorPreferences` | Optional |
 | Style preferences | `stylePreferences` | Optional |
 | Timeline | `timeline` | Yes |
-| Budget range | `budgetRange` | Optional |
+| Budget range | `budgetRange` | Required |
 | Description | `description` | Yes |
 
 When persisted to PostgreSQL, commission-service maps API fields to **`snake_case` columns** (e.g. `first_name`, `budget_range`). Admin inbox displays the same fields. **Send Reply** emails the address in `email`.

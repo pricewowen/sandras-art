@@ -1,0 +1,287 @@
+'use client'
+
+import SignedInContactSummary from '@/components/account/SignedInContactSummary'
+import FulfillmentFields from '@/components/fulfillment/FulfillmentFields'
+import { Button } from '@/components/ui/Button'
+import { Input } from '@/components/ui/Input'
+import {
+  checkoutArtwork,
+  getAuthMe,
+  updateAuthMe,
+} from '@/lib/api'
+import {
+  buildMissingProfileUpdate,
+  buildProfileContactPresence,
+  hasMissingContactInputs,
+  profileValuesFromAuthMe,
+  type ProfileContactPresence,
+} from '@/lib/account/profileContact'
+import { getJwtEmail, getJwtToken, isAdminRole } from '@/lib/auth'
+import { formatPrice } from '@/lib/formatPrice'
+import { Placeholders } from '@/lib/copy/placeholders'
+import { FieldLimits } from '@/lib/validation/fieldLimits'
+import { isValidEmail } from '@/lib/validation/email'
+import {
+  emptyFulfillmentForm,
+  hasFulfillmentErrors,
+  normalizeFulfillmentForApi,
+  validateFulfillmentForm,
+  type FulfillmentFormData,
+  type FulfillmentFormErrors,
+} from '@/lib/validation/fulfillment'
+import { FormEvent, useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+
+type ShopPurchaseFormProps = {
+  artworkId: string
+  artworkTitle: string
+  artworkPrice: number
+}
+
+export default function ShopPurchaseForm({
+  artworkId,
+  artworkTitle,
+  artworkPrice,
+}: ShopPurchaseFormProps) {
+  const router = useRouter()
+  const [email, setEmail] = useState('')
+  const [emailLocked, setEmailLocked] = useState(false)
+  const [fulfillment, setFulfillment] = useState<FulfillmentFormData>(emptyFulfillmentForm)
+  const [emailError, setEmailError] = useState<string | undefined>()
+  const [fulfillmentErrors, setFulfillmentErrors] = useState<FulfillmentFormErrors>({})
+  const [busy, setBusy] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [profilePresence, setProfilePresence] = useState<ProfileContactPresence | null>(
+    null,
+  )
+  const [profileValues, setProfileValues] = useState({
+    firstName: '',
+    lastName: '',
+    email: '',
+    phone: '',
+    addressLine1: '',
+    addressLine2: '',
+  })
+
+  useEffect(() => {
+    const token = getJwtToken()
+    const jwtEmail = getJwtEmail(token)
+    if (jwtEmail) {
+      setEmail(jwtEmail)
+      setEmailLocked(true)
+    }
+    if (!token) return
+
+    let cancelled = false
+    void (async () => {
+      try {
+        const res = await getAuthMe(token)
+        if (cancelled || isAdminRole(res.data.role)) return
+        const profile = res.data
+        const values = profileValuesFromAuthMe(profile)
+        setProfilePresence(buildProfileContactPresence(profile))
+        setProfileValues(values)
+        if (values.email) {
+          setEmail(values.email)
+          setEmailLocked(true)
+        }
+        setFulfillment((previous) => ({
+          ...previous,
+          addressLine1: previous.addressLine1 || values.addressLine1,
+          addressLine2: previous.addressLine2 || values.addressLine2,
+        }))
+      } catch {
+        // Guests keep blank address fields.
+      }
+    })()
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const hideAddressFields = Boolean(profilePresence?.addressLine1)
+  const showEmailField = !emailLocked
+  const showSyncHint = Boolean(
+    profilePresence &&
+      (hasMissingContactInputs(profilePresence) || !profilePresence.addressLine1),
+  )
+
+  function updateFulfillment(key: keyof FulfillmentFormData, value: string) {
+    setFulfillment((previous) => ({ ...previous, [key]: value }))
+    setSubmitError(null)
+    setFulfillmentErrors((previous) => {
+      const next = { ...previous }
+      delete next[key]
+      if (key === 'fulfillmentMethod') {
+        delete next.addressLine1
+        delete next.addressLine2
+        delete next.fulfillmentNotes
+      }
+      return next
+    })
+  }
+
+  async function syncMissingProfile() {
+    if (!profilePresence) return
+    const token = getJwtToken()
+    if (!token) return
+
+    const payload = buildMissingProfileUpdate(profilePresence, {
+      firstName: profileValues.firstName,
+      lastName: profileValues.lastName,
+      email: email,
+      phone: profileValues.phone,
+      addressLine1: fulfillment.addressLine1,
+      addressLine2: fulfillment.addressLine2,
+    })
+    if (!payload) return
+
+    try {
+      await updateAuthMe(token, payload)
+    } catch {
+      // Checkout continues even if profile sync fails.
+    }
+  }
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault()
+    if (busy) return
+
+    setSubmitError(null)
+    setNotice(null)
+
+    const nextEmailError = (() => {
+      if (!email.trim()) return 'Email is required.'
+      if (email.trim().length > FieldLimits.email) {
+        return `Email must be ${FieldLimits.email} characters or fewer.`
+      }
+      if (!isValidEmail(email)) return 'Enter a valid email address.'
+      return undefined
+    })()
+
+    const nextFulfillmentErrors = validateFulfillmentForm(fulfillment)
+    setEmailError(nextEmailError)
+    setFulfillmentErrors(nextFulfillmentErrors)
+
+    if (nextEmailError || hasFulfillmentErrors(nextFulfillmentErrors)) {
+      return
+    }
+
+    setBusy(true)
+    try {
+      const fulfillmentPayload = normalizeFulfillmentForApi(fulfillment)
+      const result = await checkoutArtwork(artworkId, email.trim(), fulfillmentPayload)
+
+      if (!result.success) {
+        throw new Error(result.message?.trim() || 'Checkout could not start.')
+      }
+
+      await syncMissingProfile()
+
+      const checkoutUrl = result.checkoutUrl?.trim()
+      if (checkoutUrl) {
+        window.location.assign(checkoutUrl)
+        return
+      }
+
+      setNotice(
+        result.message?.trim() ||
+          'Online checkout is not configured yet. No charge was started.',
+      )
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : 'Checkout could not start.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="studio-form-shell">
+      <form className="studio-form" onSubmit={onSubmit} noValidate aria-busy={busy}>
+        <header className="studio-form__header">
+          <p className="subheading">Purchase</p>
+          <h2 className="studio-form__title font-display">{artworkTitle}</h2>
+          <p className="studio-form__description">
+            {artworkPrice > 0
+              ? `${formatPrice(artworkPrice)}. Choose pickup or drop-off in Calgary, then continue to Stripe.`
+              : 'Purchase is unavailable until a price is set.'}
+          </p>
+        </header>
+
+        {submitError ? (
+          <p className="form-field-error" role="alert">
+            <span className="form-field-error__icon" aria-hidden>
+              !
+            </span>
+            <span>{submitError}</span>
+          </p>
+        ) : null}
+
+        {notice && !submitError ? (
+          <p className="account-settings__success" role="status">
+            {notice}
+          </p>
+        ) : null}
+
+        <fieldset className="studio-form__fields" disabled={busy || artworkPrice <= 0}>
+          {profilePresence ? (
+            <SignedInContactSummary
+              values={profileValues}
+              showSyncHint={showSyncHint}
+            />
+          ) : null}
+
+          {showEmailField ? (
+            <Input
+              id="purchase-email"
+              name="email"
+              type="email"
+              label="Email"
+              required
+              value={email}
+              onChange={(event) => {
+                setEmail(event.target.value)
+                setEmailError(undefined)
+                setSubmitError(null)
+              }}
+              error={emailError}
+              autoComplete="email"
+              inputMode="email"
+              placeholder={Placeholders.email}
+              maxLength={FieldLimits.email}
+              hint="Used for your receipt and order updates."
+            />
+          ) : null}
+
+          <FulfillmentFields
+            values={fulfillment}
+            errors={fulfillmentErrors}
+            hideAddressFields={hideAddressFields}
+            onChange={updateFulfillment}
+          />
+        </fieldset>
+
+        <div className="studio-form__actions studio-form__actions--end">
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={busy}
+            onClick={() => router.push(`/shop/${artworkId}`)}
+          >
+            Back to piece
+          </Button>
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={busy || artworkPrice <= 0}
+            className="studio-form__submit"
+          >
+            {busy ? 'Starting checkout…' : 'Continue to payment'}
+          </Button>
+        </div>
+      </form>
+    </div>
+  )
+}

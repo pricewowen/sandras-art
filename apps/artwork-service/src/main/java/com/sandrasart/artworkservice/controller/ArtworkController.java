@@ -80,6 +80,12 @@ public class ArtworkController {
                             artwork.getTitle(),
                             req != null ? req.getCustomerEmail() : null
                     );
+                    if (req != null) {
+                        paymentRequest.setFulfillmentMethod(req.getFulfillmentMethod());
+                        paymentRequest.setAddressLine1(req.getAddressLine1());
+                        paymentRequest.setAddressLine2(req.getAddressLine2());
+                        paymentRequest.setFulfillmentNotes(req.getFulfillmentNotes());
+                    }
 
                     CheckoutResult result = paymentPort.initiateCheckout(paymentRequest);
 

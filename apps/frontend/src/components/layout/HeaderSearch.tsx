@@ -5,8 +5,7 @@ import { browseHrefFromQuery, listingModeFromPathname } from '@/lib/browse/brows
 import { useSiteSearch } from '@/lib/search/useSiteSearch'
 import { usePathname, useRouter } from 'next/navigation'
 import { FormEvent, useEffect, useId, useRef, useState } from 'react'
-
-const PLACEHOLDER = 'Search shop, portfolio, and pages'
+import { Placeholders } from '@/lib/copy/placeholders'
 
 export default function HeaderSearch({
   id = 'header-search',
@@ -97,7 +96,7 @@ export default function HeaderSearch({
             id={id}
             type="search"
             className="header-search__input"
-            placeholder={PLACEHOLDER}
+            placeholder={Placeholders.search}
             value={query}
             onChange={(event) => {
               setQuery(event.target.value)

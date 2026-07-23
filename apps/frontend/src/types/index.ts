@@ -62,6 +62,10 @@ export interface Commission {
   phone?: string
   city?: string
   province?: string | null
+  fulfillmentMethod?: string | null
+  addressLine1?: string | null
+  addressLine2?: string | null
+  fulfillmentNotes?: string | null
   pieceType: string
   dimensions?: string
   shape?: string | null
@@ -93,6 +97,10 @@ export interface ShopOrder {
   city?: string
   postalCode?: string | null
   shippingAddress?: string
+  fulfillmentMethod?: string | null
+  addressLine1?: string | null
+  addressLine2?: string | null
+  fulfillmentNotes?: string | null
   artworkId: number
   artworkTitle: string
   totalAmount: number
@@ -106,8 +114,10 @@ export interface CommissionRequest {
   lastName: string
   email: string
   phone?: string
-  city: string
-  province?: string
+  fulfillmentMethod: 'pickup' | 'dropoff'
+  addressLine1?: string
+  addressLine2?: string
+  fulfillmentNotes?: string
   pieceType: string
   shape?: string
   width?: string
@@ -118,7 +128,7 @@ export interface CommissionRequest {
   colorPreferences?: string
   stylePreferences?: string
   timeline: string
-  budgetRange?: string
+  budgetRange: string
   description: string
 }
 

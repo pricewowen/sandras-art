@@ -10,6 +10,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 // Business logic for shop order create, list, and status updates
@@ -32,9 +33,7 @@ public class OrderService {
         order.setLastName(req.getLastName());
         order.setEmail(req.getEmail());
         order.setPhone(req.getPhone());
-        order.setCity(req.getCity());
-        order.setPostalCode(normalizePostalCode(req.getPostalCode()));
-        order.setShippingAddress(req.getShippingAddress());
+        applyFulfillment(order, req);
         order.setArtworkId(req.getArtworkId());
         order.setArtworkTitle(req.getArtworkTitle());
         order.setTotalAmount(req.getTotalAmount());
@@ -70,14 +69,28 @@ public class OrderService {
         return shopOrderRepository.save(order);
     }
 
-    /** Normalize Canadian postal to `A1A 1A1`, or null if blank/invalid. */
-    static String normalizePostalCode(String value) {
-        if (value == null || value.isBlank()) return null;
-        String compact = value.replaceAll("\\s+", "").toUpperCase();
-        if (!compact.matches("^[A-Z]\\d[A-Z]\\d[A-Z]\\d$")) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Enter a Canadian postal code (e.g. T2P 1J9)");
+    private static void applyFulfillment(ShopOrder order, OrderCreateRequest req) {
+        String method = blankToNull(req.getFulfillmentMethod());
+        if (method != null) {
+            method = method.toLowerCase(Locale.ROOT);
         }
-        return compact.substring(0, 3) + " " + compact.substring(3);
+        order.setFulfillmentMethod(method);
+        if ("dropoff".equals(method)) {
+            order.setAddressLine1(blankToNull(req.getAddressLine1()));
+            order.setAddressLine2(blankToNull(req.getAddressLine2()));
+        } else {
+            order.setAddressLine1(null);
+            order.setAddressLine2(null);
+        }
+        order.setFulfillmentNotes(blankToNull(req.getFulfillmentNotes()));
+        // Legacy shipping columns unused for new Calgary pickup / drop-off orders.
+        order.setCity(null);
+        order.setPostalCode(null);
+        order.setShippingAddress(null);
+    }
+
+    private static String blankToNull(String value) {
+        if (value == null || value.isBlank()) return null;
+        return value.trim();
     }
 }

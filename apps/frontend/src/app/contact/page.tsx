@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 const faqs = [
   {
     name: 'What payment methods do you accept?',
-    note: 'Payment details are confirmed at checkout or when a commission is approved.',
+    note: 'Cards only, through Stripe. Shop pieces are paid at checkout. Commissions are paid after approval.',
   },
   {
     name: 'When do I pay for a commission?',
@@ -31,8 +31,8 @@ const faqs = [
     note: 'Most take several weeks from approval to completion. Timing depends on size, materials, and studio schedule.',
   },
   {
-    name: 'Do you ship, or can I pick up in Calgary?',
-    note: 'Both are available. Pickup is by appointment. Shipping cost depends on size and destination.',
+    name: 'Do you offer pickup or drop-off in Calgary?',
+    note: 'Calgary pickup or drop-off only. No shipping. Choose one on the purchase or commission form.',
   },
 ]
 
@@ -187,7 +187,7 @@ export default function ContactPage() {
                 Common questions
               </h2>
               <p className="contact-block-header__lede">
-                Quick answers on payment, timing, and delivery.
+                Quick answers on payment, timing, and Calgary pickup or drop-off.
               </p>
             </header>
           </ScrollReveal>
@@ -222,11 +222,11 @@ export default function ContactPage() {
               <div className="contact-invite__actions">
                 <Link
                   href="/commission"
-                  className="btn-pill btn-pill--primary feature-row__cta-btn"
+                  className="btn-pill btn-pill--lg btn-pill--primary feature-row__cta-btn"
                 >
                   Request a commission
                 </Link>
-                <Link href="/shop" className="btn-pill btn-pill--secondary feature-row__cta-btn">
+                <Link href="/shop" className="btn-pill btn-pill--lg btn-pill--secondary feature-row__cta-btn">
                   Shop originals
                 </Link>
               </div>

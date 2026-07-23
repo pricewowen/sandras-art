@@ -151,7 +151,7 @@ public class GmailNotificationAdapter implements NotificationPort {
     // Builds HTML for customer status update notification
     private String buildCustomerStatusHtml(Commission commission) {
         String statusMessage = switch (commission.getStatus()) {
-            case "Accepted" -> "Your commission request has been accepted. Sandra will share next steps and payment details.";
+            case "Accepted" -> "Your commission request has been accepted. I will share next steps and payment details.";
             case "Closed" -> "Your commission request cannot be taken on at this time. You may submit a new request later.";
             default -> "There has been an update to your commission request.";
         };

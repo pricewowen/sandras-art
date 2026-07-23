@@ -59,6 +59,22 @@ public class StripePaymentAdapter implements PaymentPort {
                 body.add("customer_email", request.getCustomerEmail());
             }
 
+            // Persist fulfillment on the Stripe session for webhook → order create later.
+            body.add("metadata[paymentType]", request.getPaymentType() != null ? request.getPaymentType() : "SHOP");
+            body.add("metadata[referenceId]", request.getReferenceId());
+            if (StringUtils.hasText(request.getFulfillmentMethod())) {
+                body.add("metadata[fulfillmentMethod]", request.getFulfillmentMethod().trim().toLowerCase());
+            }
+            if (StringUtils.hasText(request.getAddressLine1())) {
+                body.add("metadata[addressLine1]", request.getAddressLine1().trim());
+            }
+            if (StringUtils.hasText(request.getAddressLine2())) {
+                body.add("metadata[addressLine2]", request.getAddressLine2().trim());
+            }
+            if (StringUtils.hasText(request.getFulfillmentNotes())) {
+                body.add("metadata[fulfillmentNotes]", request.getFulfillmentNotes().trim());
+            }
+
             HttpEntity<MultiValueMap<String, String>> entity = new HttpEntity<>(body, headers);
 
             @SuppressWarnings("unchecked")

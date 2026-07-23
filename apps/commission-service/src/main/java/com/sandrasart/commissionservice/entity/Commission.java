@@ -28,11 +28,23 @@ public class Commission {
     @Column(length = 20)
     private String phone;
 
-    @Column(nullable = false, length = 100)
+    @Column(length = 100)
     private String city;
 
     @Column(length = 2)
     private String province;
+
+    @Column(name = "fulfillment_method", length = 20)
+    private String fulfillmentMethod;
+
+    @Column(name = "address_line1", length = 200)
+    private String addressLine1;
+
+    @Column(name = "address_line2", length = 200)
+    private String addressLine2;
+
+    @Column(name = "fulfillment_notes", length = 500)
+    private String fulfillmentNotes;
 
     @Column(name = "piece_type", nullable = false, length = 100)
     private String pieceType;
@@ -107,6 +119,10 @@ public class Commission {
     public String getPhone() { return phone; }
     public String getCity() { return city; }
     public String getProvince() { return province; }
+    public String getFulfillmentMethod() { return fulfillmentMethod; }
+    public String getAddressLine1() { return addressLine1; }
+    public String getAddressLine2() { return addressLine2; }
+    public String getFulfillmentNotes() { return fulfillmentNotes; }
     public String getPieceType() { return pieceType; }
     public String getDimensions() { return dimensions; }
     public String getShape() { return shape; }
@@ -134,6 +150,10 @@ public class Commission {
     public void setPhone(String phone) { this.phone = phone; }
     public void setCity(String city) { this.city = city; }
     public void setProvince(String province) { this.province = province; }
+    public void setFulfillmentMethod(String fulfillmentMethod) { this.fulfillmentMethod = fulfillmentMethod; }
+    public void setAddressLine1(String addressLine1) { this.addressLine1 = addressLine1; }
+    public void setAddressLine2(String addressLine2) { this.addressLine2 = addressLine2; }
+    public void setFulfillmentNotes(String fulfillmentNotes) { this.fulfillmentNotes = fulfillmentNotes; }
     public void setPieceType(String pieceType) { this.pieceType = pieceType; }
     public void setDimensions(String dimensions) { this.dimensions = dimensions; }
     public void setShape(String shape) { this.shape = shape; }

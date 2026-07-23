@@ -18,6 +18,7 @@ import {
 import { getOrders } from '@/lib/api'
 import { formatPrice } from '@/lib/formatPrice'
 import { orderStatusLabel } from '@/lib/orderStatus'
+import { fulfillmentMethodLabel } from '@/lib/validation/fulfillment'
 import type { ShopOrder } from '@/types'
 
 export default function AdminOrdersPage() {
@@ -65,7 +66,11 @@ export default function AdminOrdersPage() {
       }}
       renderRow={(order) => {
         const name = `${order.firstName} ${order.lastName}`.trim() || 'Customer'
-        const secondary = [name, order.artworkTitle, order.city]
+        const secondary = [
+          name,
+          order.artworkTitle,
+          fulfillmentMethodLabel(order.fulfillmentMethod),
+        ]
           .map((value) => value?.trim())
           .filter((value): value is string => Boolean(value))
           .join(' · ')

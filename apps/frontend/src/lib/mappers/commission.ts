@@ -1,10 +1,13 @@
 import type { CommissionRequest } from '@/types'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import {
-  budgetOptions,
+  COMMISSION_BUDGET_CEILING,
+  COMMISSION_BUDGET_FLOOR,
   environmentOptions,
+  formatCommissionBudgetRange,
   mountingOptions,
   optionLabel,
+  parseCommissionBudgetAmount,
   pieceTypeOptions,
   timelineOptions,
   type CommissionFormData,
@@ -15,6 +18,7 @@ import {
   formatPhoneNumber,
   hasPhoneNumber,
 } from '@/lib/formatPhoneNumber'
+import { normalizeFulfillmentForApi } from '@/lib/validation/fulfillment'
 
 function clamp(value: string, max: number) {
   return value.length <= max ? value : value.slice(0, max)
@@ -36,12 +40,16 @@ function formatCommissionTimeline(form: CommissionFormData): string {
   return clamp(optionLabel(timelineOptions, form.timeline), FieldLimits.timeline)
 }
 
+function formatBudgetRangeForApi(form: CommissionFormData): string {
+  const min = parseCommissionBudgetAmount(form.budgetMin) ?? COMMISSION_BUDGET_FLOOR
+  const max = parseCommissionBudgetAmount(form.budgetMax) ?? COMMISSION_BUDGET_CEILING
+  return clamp(formatCommissionBudgetRange(min, max), FieldLimits.budgetRange)
+}
+
 export function mapCommissionFormToApi(
   form: CommissionFormData,
   attachments: File[] = [],
 ): CommissionRequest {
-  const city = form.city.trim()
-  const provinceCode = form.province.trim().toUpperCase()
   const phoneProvided = hasPhoneNumber(form.phone)
   const shape = form.shape.trim()
   const width = form.width.trim() || undefined
@@ -50,6 +58,7 @@ export function mapCommissionFormToApi(
   const dimUnit = form.dimUnit.trim() || 'in'
   const dimensions =
     formatDimensionsDisplay(shape, width, height, diameter, dimUnit) ?? undefined
+  const fulfillment = normalizeFulfillmentForApi(form)
 
   const projectContext = [
     `Environment: ${optionLabel(environmentOptions, form.environment)}`,
@@ -73,8 +82,10 @@ export function mapCommissionFormToApi(
     phone: phoneProvided
       ? clamp(formatPhoneNumber(form.phone), FieldLimits.phoneDisplay)
       : undefined,
-    city: clamp(city, FieldLimits.city),
-    province: provinceCode || undefined,
+    fulfillmentMethod: fulfillment.fulfillmentMethod,
+    addressLine1: fulfillment.addressLine1,
+    addressLine2: fulfillment.addressLine2,
+    fulfillmentNotes: fulfillment.fulfillmentNotes,
     pieceType:
       form.pieceType === 'other'
         ? clamp(`Other: ${form.pieceTypeOther.trim()}`, FieldLimits.pieceType)
@@ -92,9 +103,7 @@ export function mapCommissionFormToApi(
       ? clamp(form.constraints.trim(), FieldLimits.textLong)
       : undefined,
     timeline: formatCommissionTimeline(form),
-    budgetRange: form.budgetRange.trim()
-      ? clamp(optionLabel(budgetOptions, form.budgetRange), FieldLimits.budgetRange)
-      : undefined,
+    budgetRange: formatBudgetRangeForApi(form),
     description,
   }
 }

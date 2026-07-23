@@ -57,8 +57,7 @@ public class CommissionService {
         c.setLastName(req.getLastName());
         c.setEmail(normalizeEmail(req.getEmail()));
         c.setPhone(req.getPhone());
-        c.setCity(req.getCity());
-        c.setProvince(normalizeProvince(req.getProvince()));
+        applyFulfillment(c, req);
         c.setPieceType(req.getPieceType());
         applyDimensions(c, req);
         c.setColorPreferences(req.getColorPreferences());
@@ -238,9 +237,23 @@ public class CommissionService {
         return trimmed.isEmpty() ? null : trimmed;
     }
 
-    private static String normalizeProvince(String province) {
-        if (province == null || province.isBlank()) return null;
-        return province.trim().toUpperCase(Locale.ROOT);
+    private static void applyFulfillment(Commission commission, CommissionRequest request) {
+        String method = blankToNull(request.getFulfillmentMethod());
+        if (method != null) {
+            method = method.trim().toLowerCase(Locale.ROOT);
+        }
+        commission.setFulfillmentMethod(method);
+        if ("dropoff".equals(method)) {
+            commission.setAddressLine1(blankToNull(request.getAddressLine1()));
+            commission.setAddressLine2(blankToNull(request.getAddressLine2()));
+        } else {
+            commission.setAddressLine1(null);
+            commission.setAddressLine2(null);
+        }
+        commission.setFulfillmentNotes(blankToNull(request.getFulfillmentNotes()));
+        // Legacy city/province columns remain nullable unused for new submissions.
+        commission.setCity(null);
+        commission.setProvince(null);
     }
 
     private static void applyDimensions(Commission commission, CommissionRequest request) {

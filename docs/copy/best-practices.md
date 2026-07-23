@@ -308,7 +308,7 @@ Sandra
 ### Empty states
 
 - What is missing + one next action.
-- Example: `No orders yet. Purchases made while signed in appear here.`
+- Example: `No orders yet.`
 
 ### Emails
 

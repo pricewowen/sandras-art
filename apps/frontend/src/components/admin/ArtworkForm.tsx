@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
 import { createArtwork, updateArtwork } from '@/lib/api'
+import { Placeholders } from '@/lib/copy/placeholders'
 import { getJwtToken } from '@/lib/auth'
 import {
   buildArtworkFormData,
@@ -288,7 +289,7 @@ export default function ArtworkForm({
                 reserveHint
                 error={errors.type}
                 options={artworkCategoryOptions}
-                placeholder="Select a category"
+                placeholder={Placeholders.selectCategory}
                 onChange={(e: ChangeEvent<HTMLSelectElement>) =>
                   setField('type', e.target.value)
                 }
@@ -317,6 +318,7 @@ export default function ArtworkForm({
                     name="width"
                     id="artwork-width"
                     type="number"
+                    placeholder={Placeholders.width}
                     inputMode="decimal"
                     min={0}
                     step="any"
@@ -333,6 +335,7 @@ export default function ArtworkForm({
                     name="height"
                     id="artwork-height"
                     type="number"
+                    placeholder={Placeholders.height}
                     inputMode="decimal"
                     min={0}
                     step="any"
@@ -366,6 +369,7 @@ export default function ArtworkForm({
                     name="diameter"
                     id="artwork-diameter"
                     type="number"
+                    placeholder={Placeholders.diameter}
                     inputMode="decimal"
                     min={0}
                     step="any"
@@ -399,6 +403,7 @@ export default function ArtworkForm({
                 name="medium"
                 id="artwork-medium"
                 value={form.medium}
+                placeholder={Placeholders.medium}
                 required
                 maxLength={artworkFieldMaxLength.medium}
                 error={errors.medium}
@@ -411,6 +416,7 @@ export default function ArtworkForm({
                 name="price"
                 id="artwork-price"
                 type="text"
+                placeholder={Placeholders.price}
                 inputMode="decimal"
                 value={form.price}
                 required
@@ -427,6 +433,7 @@ export default function ArtworkForm({
               name="style"
               id="artwork-style"
               value={form.style}
+              placeholder={Placeholders.style}
               maxLength={artworkFieldMaxLength.style}
               error={errors.style}
               hint="Optional. Used for search and filters."
@@ -444,8 +451,8 @@ export default function ArtworkForm({
                 required
                 error={errors.shopStatus}
                 options={artworkShopStatusOptions}
-                placeholder="Select status"
-                hint="Sold hides photos and removes Add to cart."
+                placeholder={Placeholders.selectStatus}
+                hint="Sold pieces are hidden from the shop."
                 onChange={(e: ChangeEvent<HTMLSelectElement>) =>
                   setField('shopStatus', e.target.value)
                 }
@@ -475,6 +482,7 @@ export default function ArtworkForm({
               name="description"
               id="artwork-description"
               value={form.description}
+              placeholder={Placeholders.artworkDescription}
               maxLength={artworkFieldMaxLength.description}
               showCount
               hint="Optional. Add materials, care, or other notes."
@@ -495,8 +503,7 @@ export default function ArtworkForm({
             />
           </fieldset>
 
-          <div className="studio-form-card__footer">
-            <div className="studio-form__actions">
+          <div className="studio-form__actions">
               <Button
                 type="button"
                 variant="secondary"
@@ -513,7 +520,6 @@ export default function ArtworkForm({
               >
                 {submitting ? 'Saving…' : primaryLabel(mode, listing)}
               </Button>
-            </div>
           </div>
         </form>
       </div>

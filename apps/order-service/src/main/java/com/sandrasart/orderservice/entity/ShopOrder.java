@@ -34,6 +34,18 @@ public class ShopOrder {
     @Column(name = "shipping_address", length = 500)
     private String shippingAddress;
 
+    @Column(name = "fulfillment_method", length = 20)
+    private String fulfillmentMethod;
+
+    @Column(name = "address_line1", length = 200)
+    private String addressLine1;
+
+    @Column(name = "address_line2", length = 200)
+    private String addressLine2;
+
+    @Column(name = "fulfillment_notes", length = 500)
+    private String fulfillmentNotes;
+
     // Soft reference to artwork-service catalog (no cross-DB FK)
     @Column(name = "artwork_id", nullable = false)
     private Long artworkId;
@@ -62,6 +74,10 @@ public class ShopOrder {
     public String getCity() { return city; }
     public String getPostalCode() { return postalCode; }
     public String getShippingAddress() { return shippingAddress; }
+    public String getFulfillmentMethod() { return fulfillmentMethod; }
+    public String getAddressLine1() { return addressLine1; }
+    public String getAddressLine2() { return addressLine2; }
+    public String getFulfillmentNotes() { return fulfillmentNotes; }
     public Long getArtworkId() { return artworkId; }
     public String getArtworkTitle() { return artworkTitle; }
     public BigDecimal getTotalAmount() { return totalAmount; }
@@ -77,6 +93,10 @@ public class ShopOrder {
     public void setCity(String city) { this.city = city; }
     public void setPostalCode(String postalCode) { this.postalCode = postalCode; }
     public void setShippingAddress(String shippingAddress) { this.shippingAddress = shippingAddress; }
+    public void setFulfillmentMethod(String fulfillmentMethod) { this.fulfillmentMethod = fulfillmentMethod; }
+    public void setAddressLine1(String addressLine1) { this.addressLine1 = addressLine1; }
+    public void setAddressLine2(String addressLine2) { this.addressLine2 = addressLine2; }
+    public void setFulfillmentNotes(String fulfillmentNotes) { this.fulfillmentNotes = fulfillmentNotes; }
     public void setArtworkId(Long artworkId) { this.artworkId = artworkId; }
     public void setArtworkTitle(String artworkTitle) { this.artworkTitle = artworkTitle; }
     public void setTotalAmount(BigDecimal totalAmount) { this.totalAmount = totalAmount; }

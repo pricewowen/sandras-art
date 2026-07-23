@@ -349,28 +349,11 @@ public class AuthController {
             if (req.getPhone() != null) {
                 customer.setPhone(blankToNull(req.getPhone()));
             }
-            if (req.getCity() != null) {
-                customer.setCity(blankToNull(req.getCity()));
+            if (req.getAddressLine1() != null) {
+                customer.setAddressLine1(blankToNull(req.getAddressLine1()));
             }
-            if (req.getProvince() != null) {
-                String province = blankToNull(req.getProvince());
-                customer.setProvince(province == null ? null : province.toUpperCase());
-            }
-            if (req.getShippingAddress() != null) {
-                customer.setShippingAddress(blankToNull(req.getShippingAddress()));
-            }
-            if (req.getPostalCode() != null) {
-                String raw = req.getPostalCode().trim();
-                if (raw.isEmpty()) {
-                    customer.setPostalCode(null);
-                } else {
-                    String normalized = normalizeCanadianPostal(raw);
-                    if (normalized == null) {
-                        return ResponseEntity.badRequest()
-                                .body(ApiResponse.error("Enter a valid Canadian postal code."));
-                    }
-                    customer.setPostalCode(normalized);
-                }
+            if (req.getAddressLine2() != null) {
+                customer.setAddressLine2(blankToNull(req.getAddressLine2()));
             }
             customer.setUpdatedAt(LocalDateTime.now());
             customerRepository.save(customer);
@@ -799,10 +782,8 @@ public class AuthController {
         data.put("firstName", customer.getFirstName());
         data.put("lastName", customer.getLastName());
         data.put("phone", customer.getPhone());
-        data.put("city", customer.getCity());
-        data.put("province", customer.getProvince());
-        data.put("shippingAddress", customer.getShippingAddress());
-        data.put("postalCode", customer.getPostalCode());
+        data.put("addressLine1", customer.getAddressLine1());
+        data.put("addressLine2", customer.getAddressLine2());
         return data;
     }
 
@@ -810,13 +791,5 @@ public class AuthController {
         if (value == null) return null;
         String trimmed = value.trim();
         return trimmed.isEmpty() ? null : trimmed;
-    }
-
-    /** Normalize to {@code A1A 1A1}, or null if invalid. */
-    private static String normalizeCanadianPostal(String value) {
-        if (value == null) return null;
-        String compact = value.replaceAll("\\s+", "").toUpperCase();
-        if (!compact.matches("^[A-Z]\\d[A-Z]\\d[A-Z]\\d$")) return null;
-        return compact.substring(0, 3) + " " + compact.substring(3);
     }
 }

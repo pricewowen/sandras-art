@@ -195,7 +195,7 @@ public class EmailNotificationService {
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
             helper.setFrom(fromEmail, "Sandra Armstrong");
             helper.setTo(toEmail);
-            helper.setSubject("Your sign-in email was changed");
+            helper.setSubject("Your email was changed");
             helper.setText(buildEmailChangeNotifyHtml(firstName, newEmail), true);
             mailSender.send(message);
             log.info("[EMAIL] Email-change notify sent to {}", toEmail);
@@ -269,7 +269,7 @@ public class EmailNotificationService {
                 <body style="font-family: Georgia, serif; color: #2c2c2c; max-width: 600px; margin: auto; padding: 32px;">
                   <h2 style="color: #6b4c2a;">We received your commission request</h2>
                   <p>Hi %s,</p>
-                  <p>We received your brief for a <strong>%s</strong>. Sandra will review it within a few business days.</p>
+                  <p>We received your brief for a <strong>%s</strong>. I will review it within a few business days.</p>
                   <p><strong>Reference:</strong> #%s</p>
                   <p style="color: #888; font-size: 14px;">This message is automated. Replies are not monitored. For help, visit the <a href="%s/contact" style="color: #6b4c2a;">Contact page</a>.</p>
                   <br>
@@ -303,7 +303,7 @@ public class EmailNotificationService {
     // Builds HTML body for commission status update email
     private String buildCommissionStatusHtml(String firstName, String status, String commissionId) {
         String message = switch (status) {
-            case "Accepted" -> "Your commission request has been accepted. Sandra will share next steps and payment details.";
+            case "Accepted" -> "Your commission request has been accepted. I will share next steps and payment details.";
             case "Expired", "Closed" -> "Your commission request cannot be taken on at this time. You may submit a new request later.";
             default -> "There has been an update to your commission request.";
         };
@@ -353,14 +353,14 @@ public class EmailNotificationService {
                 <body style="font-family: Georgia, serif; color: #2c2c2c; max-width: 600px; margin: auto; padding: 32px;">
                   <h2 style="color: #6b4c2a;">Confirm your new email</h2>
                   <p>Hi %s,</p>
-                  <p>Confirm this address as your new sign-in email.</p>
+                  <p>Confirm this address as your new email.</p>
                   <div style="text-align: center; margin: 32px 0;">
                     <a href="%s/confirm-email-change?token=%s"
                        style="background: #6b4c2a; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-family: Georgia, serif;">
                       Confirm email change
                     </a>
                   </div>
-                  <p style="color: #888; font-size: 14px;">This link expires in 1 hour. If you did not request this change, ignore this email. Your current sign-in email stays the same.</p>
+                  <p style="color: #888; font-size: 14px;">This link expires in 1 hour. If you did not request this change, ignore this email. Your current email stays the same.</p>
                   <p style="color: #888; font-size: 14px;">This message is automated. Replies are not monitored. For help, visit the <a href="%s/contact" style="color: #6b4c2a;">Contact page</a>.</p>
                   <br>
                   <p>Thanks,<br>
@@ -374,9 +374,9 @@ public class EmailNotificationService {
         return """
                 <html>
                 <body style="font-family: Georgia, serif; color: #2c2c2c; max-width: 600px; margin: auto; padding: 32px;">
-                  <h2 style="color: #6b4c2a;">Your sign-in email was changed</h2>
+                  <h2 style="color: #6b4c2a;">Your email was changed</h2>
                   <p>Hi %s,</p>
-                  <p>Your sign-in email is now <strong>%s</strong>.</p>
+                  <p>Your email is now <strong>%s</strong>.</p>
                   <p>If you made this change, no action is needed. If you did not, visit the <a href="%s/contact" style="color: #6b4c2a;">Contact page</a> right away.</p>
                   <p style="color: #888; font-size: 14px;">This message is automated. Replies are not monitored. For help, visit the <a href="%s/contact" style="color: #6b4c2a;">Contact page</a>.</p>
                   <br>

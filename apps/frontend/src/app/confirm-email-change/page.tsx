@@ -54,7 +54,7 @@ function ConfirmEmailChangeForm() {
         <p className="subheading">Account</p>
         <h1 className="sign-in-card__title font-display">Confirm new email</h1>
         <p className="sign-in-card__lede">
-          Confirm your new sign-in email.
+          Confirm your new email.
         </p>
       </header>
 

@@ -3,7 +3,6 @@ import { isValidEmail } from '@/lib/validation/email'
 import { isCompletePhoneNumber } from '@/lib/formatPhoneNumber'
 import { todayDateInputValue } from '@/lib/formatCreatedDate'
 import { validatePersonName } from '@/lib/validation/name'
-import { validateProvinceCode } from '@/lib/validation/province'
 import { validateIsoDate } from '@/lib/validation/date'
 import {
   dimUnitOptions,
@@ -16,14 +15,17 @@ import {
   imageSizeHint,
   validateImageFiles,
 } from '@/lib/validation/imageUpload'
+import {
+  emptyFulfillmentForm,
+  type FulfillmentFormData,
+  validateFulfillmentForm,
+} from '@/lib/validation/fulfillment'
 
-export interface CommissionFormData {
+export interface CommissionFormData extends FulfillmentFormData {
   firstName: string
   lastName: string
   email: string
   phone: string
-  city: string
-  province: string
   pieceType: string
   pieceTypeOther: string
   environment: string
@@ -35,7 +37,8 @@ export interface CommissionFormData {
   mounting: string
   timeline: string
   timelineDate: string
-  budgetRange: string
+  budgetMin: string
+  budgetMax: string
   inspiration: string
   constraints: string
   description: string
@@ -51,22 +54,6 @@ interface CommissionStep {
   description: string
   fields: (keyof CommissionFormData)[]
 }
-
-export const canadianProvinceOptions: { value: string; label: string }[] = [
-  { value: 'AB', label: 'Alberta' },
-  { value: 'BC', label: 'British Columbia' },
-  { value: 'MB', label: 'Manitoba' },
-  { value: 'NB', label: 'New Brunswick' },
-  { value: 'NL', label: 'Newfoundland and Labrador' },
-  { value: 'NS', label: 'Nova Scotia' },
-  { value: 'NT', label: 'Northwest Territories' },
-  { value: 'NU', label: 'Nunavut' },
-  { value: 'ON', label: 'Ontario' },
-  { value: 'PE', label: 'Prince Edward Island' },
-  { value: 'QC', label: 'Quebec' },
-  { value: 'SK', label: 'Saskatchewan' },
-  { value: 'YT', label: 'Yukon' },
-]
 
 export const pieceTypeOptions: { value: string; label: string }[] = [
   { value: 'wall-art', label: 'Wall Art' },
@@ -96,14 +83,31 @@ export const timelineOptions: { value: string; label: string }[] = [
   { value: 'specific-date', label: 'Needed by a specific date' },
 ]
 
-export const budgetOptions: { value: string; label: string }[] = [
-  { value: '', label: 'Select a range (optional)' },
-  { value: 'under-300', label: 'Under $300' },
-  { value: '300-600', label: '$300 to $600' },
-  { value: '600-1000', label: '$600 to $1,000' },
-  { value: '1000-plus', label: '$1,000+' },
-  { value: 'unsure', label: 'Not sure yet' },
-]
+/** Dual-thumb budget slider bounds (CAD, whole dollars). */
+export const COMMISSION_BUDGET_FLOOR = 200
+export const COMMISSION_BUDGET_CEILING = 15000
+export const COMMISSION_BUDGET_STEP = 100
+export const COMMISSION_BUDGET_DEFAULT_MIN = 800
+export const COMMISSION_BUDGET_DEFAULT_MAX = 2000
+
+export function formatCommissionBudgetRange(min: number, max: number): string {
+  const fmt = (amount: number) =>
+    new Intl.NumberFormat('en-CA', {
+      style: 'currency',
+      currency: 'CAD',
+      currencyDisplay: 'narrowSymbol',
+      maximumFractionDigits: 0,
+    }).format(amount)
+  return `${fmt(min)} - ${fmt(max)}`
+}
+
+export function parseCommissionBudgetAmount(value: string): number | undefined {
+  const trimmed = value.trim()
+  if (!trimmed) return undefined
+  const amount = Number(trimmed)
+  if (!Number.isFinite(amount)) return undefined
+  return amount
+}
 
 /** Field max lengths mirror DB / API (`FieldLimits`). */
 export const commissionFieldMaxLength = {
@@ -111,7 +115,6 @@ export const commissionFieldMaxLength = {
   lastName: FieldLimits.name,
   email: FieldLimits.email,
   phone: FieldLimits.phoneDisplay,
-  city: FieldLimits.city,
   pieceTypeOther: FieldLimits.pieceTypeOther,
   width: FieldLimits.dimPart,
   height: FieldLimits.dimPart,
@@ -133,8 +136,17 @@ export const commissionSteps: CommissionStep[] = [
   {
     id: 'contact',
     title: 'Contact',
-    description: 'Name, email, and how to reach you.',
-    fields: ['firstName', 'lastName', 'email', 'phone', 'city', 'province'],
+    description: 'How to reach you, and how you will receive the finished piece.',
+    fields: [
+      'firstName',
+      'lastName',
+      'email',
+      'phone',
+      'fulfillmentMethod',
+      'addressLine1',
+      'addressLine2',
+      'fulfillmentNotes',
+    ],
   },
   {
     id: 'project',
@@ -152,7 +164,8 @@ export const commissionSteps: CommissionStep[] = [
       'mounting',
       'timeline',
       'timelineDate',
-      'budgetRange',
+      'budgetMin',
+      'budgetMax',
     ],
   },
   {
@@ -186,14 +199,11 @@ function validateCommissionField(
         return 'Enter a 10-digit phone number.'
       }
       return undefined
-    case 'city':
-      if (!value.trim()) return 'City is required.'
-      if (value.trim().length > FieldLimits.city) {
-        return `City must be ${FieldLimits.city} characters or fewer.`
-      }
+    case 'fulfillmentMethod':
+    case 'addressLine1':
+    case 'addressLine2':
+    case 'fulfillmentNotes':
       return undefined
-    case 'province':
-      return validateProvinceCode(value)
     case 'pieceType':
       if (!value.trim()) return 'Type of piece is required.'
       return undefined
@@ -233,6 +243,23 @@ function validateCommissionField(
         if (value < todayDateInputValue()) return 'Choose a future date.'
       }
       return undefined
+    case 'budgetMin':
+    case 'budgetMax': {
+      if (!data) return 'Budget range is required.'
+      const min = parseCommissionBudgetAmount(data.budgetMin)
+      const max = parseCommissionBudgetAmount(data.budgetMax)
+      if (min === undefined || max === undefined) {
+        return 'Budget range is required.'
+      }
+      if (
+        min < COMMISSION_BUDGET_FLOOR ||
+        max > COMMISSION_BUDGET_CEILING ||
+        min > max
+      ) {
+        return 'Choose a valid budget range.'
+      }
+      return undefined
+    }
     case 'inspiration':
     case 'constraints':
       if (value.trim().length > FieldLimits.textLong) {
@@ -266,6 +293,10 @@ export function validateCommissionStep(
     if (fieldError) errors[field] = fieldError
   }
 
+  if (step.id === 'contact') {
+    Object.assign(errors, validateFulfillmentForm(data))
+  }
+
   return errors
 }
 
@@ -278,6 +309,8 @@ export function validateCommissionForm(data: CommissionFormData): CommissionForm
       if (fieldError) errors[field] = fieldError
     }
   }
+
+  Object.assign(errors, validateFulfillmentForm(data))
 
   return errors
 }
@@ -296,3 +329,5 @@ export function optionLabel(
 ) {
   return options.find((option) => option.value === value)?.label ?? value
 }
+
+export { emptyFulfillmentForm }

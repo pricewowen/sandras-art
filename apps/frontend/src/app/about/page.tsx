@@ -98,13 +98,13 @@ export default function AboutPage() {
               <div className="about-meet__actions">
                 <Link
                   href="/commission"
-                  className="btn-pill btn-pill--primary feature-row__cta-btn"
+                  className="btn-pill btn-pill--lg btn-pill--primary feature-row__cta-btn"
                 >
                   Request a commission
                 </Link>
                 <Link
                   href="/portfolio"
-                  className="btn-pill btn-pill--secondary feature-row__cta-btn"
+                  className="btn-pill btn-pill--lg btn-pill--secondary feature-row__cta-btn"
                 >
                   View portfolio
                 </Link>
@@ -236,11 +236,11 @@ export default function AboutPage() {
               <div className="about-invite__actions">
                 <Link
                   href="/commission"
-                  className="btn-pill btn-pill--primary feature-row__cta-btn"
+                  className="btn-pill btn-pill--lg btn-pill--primary feature-row__cta-btn"
                 >
                   Request a commission
                 </Link>
-                <Link href="/shop" className="btn-pill btn-pill--secondary feature-row__cta-btn">
+                <Link href="/shop" className="btn-pill btn-pill--lg btn-pill--secondary feature-row__cta-btn">
                   Shop originals
                 </Link>
               </div>

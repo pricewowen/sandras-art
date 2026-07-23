@@ -4,22 +4,27 @@ import AdminArtworkRow from '@/components/admin/AdminArtworkRow'
 import BrowseFiltersSidebar from '@/components/browse/BrowseFiltersSidebar'
 import CatalogBrowseShell from '@/components/browse/CatalogBrowseShell'
 import CatalogPagination from '@/components/browse/CatalogPagination'
+import { Button } from '@/components/ui/Button'
 import { useCatalogBrowse } from '@/hooks/useCatalogBrowse'
 import { filtersHaveActive } from '@/lib/browse/browseQuery'
 import { filterArtworks } from '@/lib/browse/matchArtwork'
 import type { ArtworkListing } from '@/types'
-import Link from 'next/link'
 import { useCallback } from 'react'
 
 type AdminCatalogGalleryProps = {
   listing: ArtworkListing
+  addLabel: string
+  addHref: string
 }
 
-export default function AdminCatalogGallery({ listing }: AdminCatalogGalleryProps) {
+export default function AdminCatalogGallery({
+  listing,
+  addLabel,
+  addHref,
+}: AdminCatalogGalleryProps) {
   const isShop = listing === 'shop'
   const nounPlural = isShop ? 'listings' : 'works'
-  const addLabel = isShop ? 'Add Listing' : 'Add Work'
-  const addHref = `/admin/artworks/new?listing=${listing}`
+  const nounSingular = isShop ? 'listing' : 'work'
 
   // Shared browse hook loads URL filters and paged artworks for this listing.
   const {
@@ -51,6 +56,10 @@ export default function AdminCatalogGallery({ listing }: AdminCatalogGalleryProp
     (draft: typeof filters) => filterArtworks(catalog, draft, listing).length,
     [catalog, listing],
   )
+
+  const filtersActive = filtersHaveActive(filters, listing)
+  const catalogEmpty = !loading && catalog.length === 0
+  const filtersEmpty = !loading && catalog.length > 0 && filtered.length === 0
 
   return (
     <CatalogBrowseShell
@@ -102,35 +111,43 @@ export default function AdminCatalogGallery({ listing }: AdminCatalogGalleryProp
         />
       }
     >
-      <div className="browse-results__toolbar">
+      <div className="browse-results__toolbar admin-catalog__toolbar">
         <p className="admin-catalog__range" aria-live="polite">
           {filtered.length === 0
             ? `0 ${nounPlural}`
             : `Showing ${pageStart + 1} to ${Math.min(pageStart + pageSize, filtered.length)} of ${filtered.length}`}
         </p>
-        {filtersHaveActive(filters, listing) ? (
-          <button type="button" className="browse-results__clear" onClick={clearFilters}>
-            Clear all
-          </button>
-        ) : null}
+        <div className="admin-catalog__toolbar-actions">
+          {filtersActive ? (
+            <button type="button" className="browse-results__clear" onClick={clearFilters}>
+              Clear all
+            </button>
+          ) : null}
+          <Button href={addHref} variant="primary" size="compact">
+            {addLabel}
+          </Button>
+        </div>
       </div>
 
-      {filtered.length === 0 ? (
-        <div className="admin-dash-empty">
+      {catalogEmpty ? (
+        <div className="admin-dash-empty admin-catalog__empty">
+          <p className="admin-dash-empty__text">No {nounPlural} yet.</p>
+          <p className="admin-catalog__empty-hint">
+            Create your first {nounSingular} to show it here.
+          </p>
+          <Button href={addHref} variant="primary" size="compact">
+            {addLabel}
+          </Button>
+        </div>
+      ) : filtersEmpty ? (
+        <div className="admin-dash-empty admin-catalog__empty">
           <p className="admin-dash-empty__text">No {nounPlural} match these filters.</p>
-          {filtersHaveActive(filters, listing) ? (
-            <button type="button" className="browse-empty__action" onClick={clearFilters}>
-              Clear filters
-            </button>
-          ) : (
-            <Link href={addHref} className="browse-empty__action">
-              {addLabel}
-            </Link>
-          )}
+          <button type="button" className="browse-empty__action" onClick={clearFilters}>
+            Clear filters
+          </button>
         </div>
       ) : (
         <>
-
           <ul className="admin-desk-list">
             {visibleArtworks.map((artwork) => (
               <li key={artwork.id}>

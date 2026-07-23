@@ -11,7 +11,7 @@ export default function ShopPage() {
       mode="shop"
       subheading="Studio shop"
       title="Shop"
-      lede="Browse original pieces for sale. Sold work remains for reference."
+      lede="Original wood mosaics available to buy."
     />
   )
 }

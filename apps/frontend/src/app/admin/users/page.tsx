@@ -13,6 +13,7 @@ import { clearJwtToken, getJwtToken } from '@/lib/auth'
 import PasswordRequirements from '@/components/auth/PasswordRequirements'
 import { PasswordInput } from '@/components/ui/PasswordInput'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
+import { Placeholders } from '@/lib/copy/placeholders'
 import { validatePersonName, normalizePersonName } from '@/lib/validation/name'
 import {
   isValidNewPassword,
@@ -233,6 +234,7 @@ export default function AdminUsersPage() {
                   name="firstName"
                   id="admin-first-name"
                   value={firstName}
+                  placeholder={Placeholders.firstName}
                   required
                   autoComplete="given-name"
                   maxLength={FieldLimits.name}
@@ -243,6 +245,7 @@ export default function AdminUsersPage() {
                   name="lastName"
                   id="admin-last-name"
                   value={lastName}
+                  placeholder={Placeholders.lastName}
                   required
                   autoComplete="family-name"
                   maxLength={FieldLimits.name}
@@ -256,6 +259,7 @@ export default function AdminUsersPage() {
                   name="email"
                   id="admin-email"
                   type="email"
+                  placeholder={Placeholders.email}
                   value={email}
                   required
                   autoComplete="email"
@@ -268,6 +272,7 @@ export default function AdminUsersPage() {
                   name="phone"
                   id="admin-phone"
                   type="tel"
+                  placeholder={Placeholders.phone}
                   value={phone}
                   required
                   autoComplete="tel"
@@ -302,6 +307,7 @@ export default function AdminUsersPage() {
                   name="role"
                   id="admin-role"
                   value={role}
+                  placeholder={Placeholders.selectRole}
                   required
                   options={ROLE_OPTIONS}
                   onChange={(e) =>

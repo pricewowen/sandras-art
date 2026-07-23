@@ -1,6 +1,7 @@
 'use client'
 
 import { Button } from '@/components/ui/Button'
+import { Placeholders } from '@/lib/copy/placeholders'
 import { Input } from '@/components/ui/Input'
 import { requestPasswordReset } from '@/lib/api'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
@@ -83,6 +84,7 @@ export default function ForgotPasswordForm({
               error={error ?? undefined}
               autoComplete="email"
               inputMode="email"
+              placeholder={Placeholders.email}
               maxLength={FieldLimits.email}
             />
             <div className="sign-in-form__actions">

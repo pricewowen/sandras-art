@@ -68,9 +68,9 @@ export default function TermsPage() {
 
       <h2 className="legal-page__h2 font-display">5. Pricing and payment</h2>
       <p>
-        Prices are in Canadian dollars (CAD) unless stated otherwise. Taxes and shipping are shown
-        before you confirm payment when checkout is live. Card processing fees may be passed to the
-        buyer where that is disclosed at checkout.
+        Prices are in Canadian dollars (CAD) unless stated otherwise. Taxes are shown before you
+        confirm payment when checkout is live. Card processing fees may be passed to the buyer where
+        that is disclosed at checkout.
       </p>
       <p>
         When live payments are enabled, cards are processed through Stripe. We do not store full
@@ -78,20 +78,17 @@ export default function TermsPage() {
         directly with the studio.
       </p>
 
-      <h2 className="legal-page__h2 font-display">6. Orders, delivery, and pickup</h2>
+      <h2 className="legal-page__h2 font-display">6. Orders, pickup, and drop-off</h2>
       <p>
         Before you complete an online purchase, you will see the item description, price, taxes,
-        shipping or pickup details, and total in CAD, and you will have a chance to review and
+        pickup or drop-off details, and total in CAD, and you will have a chance to review and
         correct your order. Within 15 days after the purchase is made, we will provide a copy of the
         contract in electronic form, usually by email confirmation that includes those details,
         your name, and the contract date.
       </p>
       <p>
-        Delivery timing depends on the piece, packing, and destination. Calgary pickup by
-        appointment may be available. Shipping cost and method are confirmed for your order. For
-        shipments outside Canada, you are responsible for any customs duties, brokerage fees, or
-        import taxes charged by the destination country. We are not responsible for carrier delays
-        outside our control.
+        Fulfillment is Calgary pickup or drop-off only. There is no shipping. Timing depends on the
+        piece and studio schedule. Pickup and drop-off are by arrangement after payment is confirmed.
       </p>
 
       <h2 className="legal-page__h2 font-display">7. Returns and cancellations</h2>

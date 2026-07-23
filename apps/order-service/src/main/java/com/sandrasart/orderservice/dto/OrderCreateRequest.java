@@ -14,7 +14,7 @@ import java.math.BigDecimal;
 public class OrderCreateRequest {
 
     public static final String NAME_PATTERN = "^[\\p{L}]+(?:[ '\\-][\\p{L}]+)*$";
-    public static final String POSTAL_PATTERN = "^[A-Za-z]\\d[A-Za-z][ ]?\\d[A-Za-z]\\d$";
+    public static final String FULFILLMENT_PATTERN = "^(?i)(pickup|dropoff)$";
 
     @NotBlank
     @Size(max = 100)
@@ -34,15 +34,18 @@ public class OrderCreateRequest {
     @Size(max = 20)
     private String phone;
 
-    @Size(max = 100)
-    private String city;
+    @Size(max = 20)
+    @Pattern(regexp = "^$|" + FULFILLMENT_PATTERN, message = "Fulfillment must be pickup or dropoff")
+    private String fulfillmentMethod;
 
-    @Size(max = 7)
-    @Pattern(regexp = "^$|" + POSTAL_PATTERN, message = "Enter a Canadian postal code (e.g. T2P 1J9)")
-    private String postalCode;
+    @Size(max = 200)
+    private String addressLine1;
+
+    @Size(max = 200)
+    private String addressLine2;
 
     @Size(max = 500)
-    private String shippingAddress;
+    private String fulfillmentNotes;
 
     @NotNull
     private Long artworkId;
@@ -60,9 +63,10 @@ public class OrderCreateRequest {
     public String getLastName() { return lastName; }
     public String getEmail() { return email; }
     public String getPhone() { return phone; }
-    public String getCity() { return city; }
-    public String getPostalCode() { return postalCode; }
-    public String getShippingAddress() { return shippingAddress; }
+    public String getFulfillmentMethod() { return fulfillmentMethod; }
+    public String getAddressLine1() { return addressLine1; }
+    public String getAddressLine2() { return addressLine2; }
+    public String getFulfillmentNotes() { return fulfillmentNotes; }
     public Long getArtworkId() { return artworkId; }
     public String getArtworkTitle() { return artworkTitle; }
     public BigDecimal getTotalAmount() { return totalAmount; }
@@ -71,9 +75,10 @@ public class OrderCreateRequest {
     public void setLastName(String lastName) { this.lastName = lastName; }
     public void setEmail(String email) { this.email = email; }
     public void setPhone(String phone) { this.phone = phone; }
-    public void setCity(String city) { this.city = city; }
-    public void setPostalCode(String postalCode) { this.postalCode = postalCode; }
-    public void setShippingAddress(String shippingAddress) { this.shippingAddress = shippingAddress; }
+    public void setFulfillmentMethod(String fulfillmentMethod) { this.fulfillmentMethod = fulfillmentMethod; }
+    public void setAddressLine1(String addressLine1) { this.addressLine1 = addressLine1; }
+    public void setAddressLine2(String addressLine2) { this.addressLine2 = addressLine2; }
+    public void setFulfillmentNotes(String fulfillmentNotes) { this.fulfillmentNotes = fulfillmentNotes; }
     public void setArtworkId(Long artworkId) { this.artworkId = artworkId; }
     public void setArtworkTitle(String artworkTitle) { this.artworkTitle = artworkTitle; }
     public void setTotalAmount(BigDecimal totalAmount) { this.totalAmount = totalAmount; }

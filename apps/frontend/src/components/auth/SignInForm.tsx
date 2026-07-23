@@ -1,6 +1,7 @@
 'use client'
 
 import { Button } from '@/components/ui/Button'
+import { Placeholders } from '@/lib/copy/placeholders'
 import { Input } from '@/components/ui/Input'
 import { PasswordInput } from '@/components/ui/PasswordInput'
 import {
@@ -127,7 +128,7 @@ export default function SignInForm({
               error={errors.email}
               autoComplete="email"
               inputMode="email"
-              placeholder="you@example.com"
+              placeholder={Placeholders.email}
               maxLength={signInFieldMaxLength.email}
             />
 
@@ -140,7 +141,6 @@ export default function SignInForm({
               onChange={(event) => updateField('password', event.target.value)}
               error={errors.password}
               autoComplete="current-password"
-              placeholder="Enter your password"
               maxLength={signInFieldMaxLength.password}
             />
           </div>

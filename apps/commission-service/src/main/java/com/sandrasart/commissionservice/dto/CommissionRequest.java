@@ -9,8 +9,7 @@ import jakarta.validation.constraints.Size;
 public class CommissionRequest {
 
     public static final String NAME_PATTERN = "^[\\p{L}]+(?:[ '\\-][\\p{L}]+)*$";
-    public static final String PROVINCE_PATTERN =
-            "^(AB|BC|MB|NB|NL|NS|NT|NU|ON|PE|QC|SK|YT)$";
+    public static final String FULFILLMENT_PATTERN = "^(?i)(pickup|dropoff)$";
 
     @NotBlank
     @Size(max = 100)
@@ -31,13 +30,18 @@ public class CommissionRequest {
     private String phone;
 
     @NotBlank
-    @Size(max = 100)
-    private String city;
+    @Size(max = 20)
+    @Pattern(regexp = FULFILLMENT_PATTERN, message = "Fulfillment must be pickup or dropoff")
+    private String fulfillmentMethod;
 
-    @NotBlank
-    @Size(min = 2, max = 2)
-    @Pattern(regexp = PROVINCE_PATTERN, message = "Province must be a valid Canadian code")
-    private String province;
+    @Size(max = 200)
+    private String addressLine1;
+
+    @Size(max = 200)
+    private String addressLine2;
+
+    @Size(max = 500)
+    private String fulfillmentNotes;
 
     @NotBlank
     @Size(max = 100)
@@ -75,6 +79,7 @@ public class CommissionRequest {
     @Size(max = 100)
     private String timeline;
 
+    @NotBlank
     @Size(max = 50)
     private String budgetRange;
 
@@ -86,8 +91,10 @@ public class CommissionRequest {
     public String getLastName() { return lastName; }
     public String getEmail() { return email; }
     public String getPhone() { return phone; }
-    public String getCity() { return city; }
-    public String getProvince() { return province; }
+    public String getFulfillmentMethod() { return fulfillmentMethod; }
+    public String getAddressLine1() { return addressLine1; }
+    public String getAddressLine2() { return addressLine2; }
+    public String getFulfillmentNotes() { return fulfillmentNotes; }
     public String getPieceType() { return pieceType; }
     public String getShape() { return shape; }
     public String getWidth() { return width; }
@@ -105,8 +112,10 @@ public class CommissionRequest {
     public void setLastName(String lastName) { this.lastName = lastName; }
     public void setEmail(String email) { this.email = email; }
     public void setPhone(String phone) { this.phone = phone; }
-    public void setCity(String city) { this.city = city; }
-    public void setProvince(String province) { this.province = province; }
+    public void setFulfillmentMethod(String fulfillmentMethod) { this.fulfillmentMethod = fulfillmentMethod; }
+    public void setAddressLine1(String addressLine1) { this.addressLine1 = addressLine1; }
+    public void setAddressLine2(String addressLine2) { this.addressLine2 = addressLine2; }
+    public void setFulfillmentNotes(String fulfillmentNotes) { this.fulfillmentNotes = fulfillmentNotes; }
     public void setPieceType(String pieceType) { this.pieceType = pieceType; }
     public void setShape(String shape) { this.shape = shape; }
     public void setWidth(String width) { this.width = width; }

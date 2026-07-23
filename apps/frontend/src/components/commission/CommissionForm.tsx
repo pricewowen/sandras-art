@@ -1,24 +1,42 @@
 'use client'
 
+import BudgetRangeSlider from '@/components/commission/BudgetRangeSlider'
 import CommissionAttachmentField from '@/components/commission/CommissionAttachmentField'
+import SignedInContactSummary from '@/components/account/SignedInContactSummary'
+import FulfillmentFields from '@/components/fulfillment/FulfillmentFields'
 import { Button } from '@/components/ui/Button'
 import FormStepReveal from '@/components/ui/FormStepReveal'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
-import { getAuthMe, submitCommission, uploadCommissionImages } from '@/lib/api'
+import {
+  getAuthMe,
+  submitCommission,
+  updateAuthMe,
+  uploadCommissionImages,
+} from '@/lib/api'
+import {
+  buildMissingProfileUpdate,
+  buildProfileContactPresence,
+  hasMissingContactInputs,
+  profileValuesFromAuthMe,
+  type ProfileContactPresence,
+  type ProfileContactValues,
+} from '@/lib/account/profileContact'
 import { getJwtToken, isAdminRole } from '@/lib/auth'
 import { formatPhoneNumber } from '@/lib/formatPhoneNumber'
 import { todayDateInputValue } from '@/lib/formatCreatedDate'
 import { mapCommissionFormToApi } from '@/lib/mappers/commission'
+import { Placeholders } from '@/lib/copy/placeholders'
 import {
   type CommissionFormData,
   type CommissionFormErrors,
-  budgetOptions,
-  canadianProvinceOptions,
+  COMMISSION_BUDGET_DEFAULT_MAX,
+  COMMISSION_BUDGET_DEFAULT_MIN,
   commissionFieldMaxLength,
   commissionSteps,
   dimUnitOptions,
+  emptyFulfillmentForm,
   environmentOptions,
   getStepIndexForField,
   hasErrors,
@@ -37,8 +55,7 @@ const initialForm: CommissionFormData = {
   lastName: '',
   email: '',
   phone: '',
-  city: '',
-  province: '',
+  ...emptyFulfillmentForm,
   pieceType: '',
   pieceTypeOther: '',
   environment: '',
@@ -50,7 +67,8 @@ const initialForm: CommissionFormData = {
   mounting: '',
   timeline: '',
   timelineDate: '',
-  budgetRange: '',
+  budgetMin: String(COMMISSION_BUDGET_DEFAULT_MIN),
+  budgetMax: String(COMMISSION_BUDGET_DEFAULT_MAX),
   inspiration: '',
   constraints: '',
   description: '',
@@ -66,7 +84,10 @@ type CommissionStepFieldsProps = {
   attachments: File[]
   attachmentsInputId: string
   minTimelineDate: string
+  profilePresence: ProfileContactPresence | null
+  savedContact: ProfileContactValues | null
   onFieldChange: (key: keyof CommissionFormData, value: string) => void
+  onBudgetChange: (budgetMin: string, budgetMax: string) => void
   onAttachmentsChange: (files: File[]) => void
 }
 
@@ -78,7 +99,10 @@ function CommissionStepFields({
   attachments,
   attachmentsInputId,
   minTimelineDate,
+  profilePresence,
+  savedContact,
   onFieldChange,
+  onBudgetChange,
   onAttachmentsChange,
 }: CommissionStepFieldsProps) {
   const change = (key: keyof CommissionFormData) =>
@@ -90,36 +114,86 @@ function CommissionStepFields({
   const circleOpen = form.shape === 'circle'
   const timelineOpen = form.timeline === 'specific-date'
 
+  const signedIn = profilePresence != null
+  const showFirstName = !signedIn || !profilePresence.firstName
+  const showLastName = !signedIn || !profilePresence.lastName
+  const showEmail = !signedIn || !profilePresence.email
+  const showPhone = !signedIn || !profilePresence.phone
+  const hideAddressFields = Boolean(signedIn && profilePresence.addressLine1)
+  const showNameRow = showFirstName || showLastName
+  const showSyncHint =
+    signedIn &&
+    (hasMissingContactInputs(profilePresence) || !profilePresence.addressLine1)
+
   return (
     <>
       {stepId === 'contact' ? (
         <>
-          <div className="studio-form__grid studio-form__grid--2">
-            <Input
-              id="firstName"
-              name="firstName"
-              label="First name"
-              required
-              value={form.firstName}
-              onChange={change('firstName')}
-              error={errors.firstName}
-              autoComplete="given-name"
-              maxLength={commissionFieldMaxLength.firstName}
+          {savedContact ? (
+            <SignedInContactSummary
+              values={savedContact}
+              showSyncHint={showSyncHint}
             />
-            <Input
-              id="lastName"
-              name="lastName"
-              label="Last name"
-              required
-              value={form.lastName}
-              onChange={change('lastName')}
-              error={errors.lastName}
-              autoComplete="family-name"
-              maxLength={commissionFieldMaxLength.lastName}
-            />
-          </div>
+          ) : null}
 
-          <div className="studio-form__grid studio-form__grid--2">
+          {showNameRow ? (
+            showFirstName && showLastName ? (
+              <div className="studio-form__grid studio-form__grid--2">
+                <Input
+                  id="firstName"
+                  name="firstName"
+                  label="First name"
+                  required
+                  value={form.firstName}
+                  onChange={change('firstName')}
+                  error={errors.firstName}
+                  autoComplete="given-name"
+                  placeholder={Placeholders.firstName}
+                  maxLength={commissionFieldMaxLength.firstName}
+                />
+                <Input
+                  id="lastName"
+                  name="lastName"
+                  label="Last name"
+                  required
+                  value={form.lastName}
+                  onChange={change('lastName')}
+                  error={errors.lastName}
+                  autoComplete="family-name"
+                  placeholder={Placeholders.lastName}
+                  maxLength={commissionFieldMaxLength.lastName}
+                />
+              </div>
+            ) : showFirstName ? (
+              <Input
+                id="firstName"
+                name="firstName"
+                label="First name"
+                required
+                value={form.firstName}
+                onChange={change('firstName')}
+                error={errors.firstName}
+                autoComplete="given-name"
+                placeholder={Placeholders.firstName}
+                maxLength={commissionFieldMaxLength.firstName}
+              />
+            ) : (
+              <Input
+                id="lastName"
+                name="lastName"
+                label="Last name"
+                required
+                value={form.lastName}
+                onChange={change('lastName')}
+                error={errors.lastName}
+                autoComplete="family-name"
+                placeholder={Placeholders.lastName}
+                maxLength={commissionFieldMaxLength.lastName}
+              />
+            )
+          ) : null}
+
+          {showEmail ? (
             <Input
               id="email"
               name="email"
@@ -131,10 +205,13 @@ function CommissionStepFields({
               error={errors.email}
               autoComplete="email"
               inputMode="email"
-              placeholder="you@example.com"
+              placeholder={Placeholders.email}
               maxLength={commissionFieldMaxLength.email}
               hint="Used for quotes and project updates."
             />
+          ) : null}
+
+          {showPhone ? (
             <Input
               id="phone"
               name="phone"
@@ -144,37 +221,18 @@ function CommissionStepFields({
               onChange={change('phone')}
               error={errors.phone}
               autoComplete="tel"
-              placeholder="Optional"
+              placeholder={Placeholders.phone}
               maxLength={commissionFieldMaxLength.phone}
               hint="Optional. Use phone for updates if you prefer."
             />
-          </div>
+          ) : null}
 
-          <div className="studio-form__grid studio-form__grid--2">
-            <Input
-              id="city"
-              name="city"
-              label="City"
-              required
-              value={form.city}
-              onChange={change('city')}
-              error={errors.city}
-              autoComplete="address-level2"
-              placeholder="Calgary"
-              maxLength={commissionFieldMaxLength.city}
-            />
-            <Select
-              id="province"
-              name="province"
-              label="Province or territory"
-              required
-              value={form.province}
-              onChange={change('province')}
-              error={errors.province}
-              placeholder="Select a province or territory"
-              options={canadianProvinceOptions}
-            />
-          </div>
+          <FulfillmentFields
+            values={form}
+            errors={errors}
+            hideAddressFields={hideAddressFields}
+            onChange={(key, value) => onFieldChange(key, value)}
+          />
         </>
       ) : null}
 
@@ -189,7 +247,7 @@ function CommissionStepFields({
               value={form.pieceType}
               onChange={change('pieceType')}
               error={errors.pieceType}
-              placeholder="Select a type"
+              placeholder={Placeholders.selectType}
               options={pieceTypeOptions}
               hint="Choose the closest match."
             />
@@ -203,7 +261,7 @@ function CommissionStepFields({
                 value={form.pieceTypeOther}
                 onChange={change('pieceTypeOther')}
                 error={errors.pieceTypeOther}
-                placeholder="For example, bench, shelf, or custom furniture"
+                placeholder={Placeholders.pieceTypeOther}
                 maxLength={commissionFieldMaxLength.pieceTypeOther}
               />
             </FormStepReveal>
@@ -218,7 +276,7 @@ function CommissionStepFields({
               value={form.environment}
               onChange={change('environment')}
               error={errors.environment}
-              placeholder="Select an environment"
+              placeholder={Placeholders.selectEnvironment}
               options={environmentOptions}
               hint="Indoor or outdoor use affects the materials."
             />
@@ -230,7 +288,7 @@ function CommissionStepFields({
               value={form.mounting}
               onChange={change('mounting')}
               error={errors.mounting}
-              placeholder="Select a preference"
+              placeholder={Placeholders.selectMounting}
               options={mountingOptions}
               hint="How the piece will sit or hang."
             />
@@ -245,7 +303,7 @@ function CommissionStepFields({
               value={form.shape}
               onChange={change('shape')}
               error={errors.shape}
-              placeholder="Select a shape"
+              placeholder={Placeholders.selectShape}
               options={shapeOptions}
               hint="An approximate size is fine."
             />
@@ -262,7 +320,7 @@ function CommissionStepFields({
                   value={form.width}
                   onChange={change('width')}
                   error={errors.width}
-                  placeholder="24"
+                  placeholder={Placeholders.width}
                   min={0}
                   step="any"
                   maxLength={commissionFieldMaxLength.width}
@@ -277,7 +335,7 @@ function CommissionStepFields({
                   value={form.height}
                   onChange={change('height')}
                   error={errors.height}
-                  placeholder="36"
+                  placeholder={Placeholders.height}
                   min={0}
                   step="any"
                   maxLength={commissionFieldMaxLength.height}
@@ -306,7 +364,7 @@ function CommissionStepFields({
                   value={form.diameter}
                   onChange={change('diameter')}
                   error={errors.diameter}
-                  placeholder="48"
+                  placeholder={Placeholders.diameter}
                   min={0}
                   step="any"
                   maxLength={commissionFieldMaxLength.diameter}
@@ -333,7 +391,7 @@ function CommissionStepFields({
               value={form.timeline}
               onChange={change('timeline')}
               error={errors.timeline}
-              placeholder="Select a timeline"
+              placeholder={Placeholders.selectTimeline}
               options={timelineOptions}
               hint="When you need the finished piece."
             />
@@ -354,14 +412,11 @@ function CommissionStepFields({
             </FormStepReveal>
           </div>
 
-          <Select
-            id="budgetRange"
-            name="budgetRange"
-            label="Budget range"
-            value={form.budgetRange}
-            onChange={change('budgetRange')}
-            options={budgetOptions}
-            hint="Optional. Your budget helps guide options in range."
+          <BudgetRangeSlider
+            budgetMin={form.budgetMin}
+            budgetMax={form.budgetMax}
+            error={errors.budgetMin ?? errors.budgetMax}
+            onChange={onBudgetChange}
           />
         </>
       ) : null}
@@ -375,7 +430,7 @@ function CommissionStepFields({
             value={form.inspiration}
             onChange={change('inspiration')}
             error={errors.inspiration}
-            placeholder="For example, warm wood tones and a calm feel for the living room"
+            placeholder={Placeholders.inspiration}
             maxLength={commissionFieldMaxLength.inspiration}
             hint="Optional. Share moods, styles, or pieces you like."
           />
@@ -394,7 +449,7 @@ function CommissionStepFields({
             value={form.constraints}
             onChange={change('constraints')}
             error={errors.constraints}
-            placeholder="Wood tones to keep or avoid, epoxy preferences, and natural cracks"
+            placeholder={Placeholders.constraints}
             maxLength={commissionFieldMaxLength.constraints}
             hint="Optional. Materials, colours, or details to include or avoid."
           />
@@ -406,7 +461,7 @@ function CommissionStepFields({
             value={form.description}
             onChange={change('description')}
             error={errors.description}
-            placeholder="Describe the space, purpose, and feeling you want."
+            placeholder={Placeholders.commissionDescription}
             showCount
             maxLength={commissionFieldMaxLength.description}
             hint="Share the space, purpose, and feeling you want."
@@ -440,8 +495,7 @@ function CommissionFormActions({
     : 'Continue'
 
   return (
-    <div className="studio-form-card__footer">
-      <div className="studio-form__actions">
+    <div className="studio-form__actions">
         {showBack ? (
           <Button
             type="button"
@@ -465,7 +519,6 @@ function CommissionFormActions({
         >
           {primaryLabel}
         </Button>
-      </div>
     </div>
   )
 }
@@ -480,6 +533,10 @@ export default function CommissionForm() {
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const [profilePresence, setProfilePresence] = useState<ProfileContactPresence | null>(
+    null,
+  )
+  const [savedContact, setSavedContact] = useState<ProfileContactValues | null>(null)
   const attachmentsInputId = useId()
   const stepTitleId = 'commission-step-title'
 
@@ -494,16 +551,17 @@ export default function CommissionForm() {
         const res = await getAuthMe(token)
         if (cancelled || isAdminRole(res.data.role)) return
         const profile = res.data
+        const values = profileValuesFromAuthMe(profile)
+        setProfilePresence(buildProfileContactPresence(profile))
+        setSavedContact(values)
         setForm((previous) => ({
           ...previous,
-          firstName: previous.firstName || profile.firstName?.trim() || '',
-          lastName: previous.lastName || profile.lastName?.trim() || '',
-          email: previous.email || profile.email?.trim() || '',
-          phone:
-            previous.phone ||
-            (profile.phone ? formatPhoneNumber(profile.phone) : ''),
-          city: previous.city || profile.city?.trim() || '',
-          province: previous.province || profile.province?.trim().toUpperCase() || '',
+          firstName: previous.firstName || values.firstName,
+          lastName: previous.lastName || values.lastName,
+          email: previous.email || values.email,
+          phone: previous.phone || values.phone,
+          addressLine1: previous.addressLine1 || values.addressLine1,
+          addressLine2: previous.addressLine2 || values.addressLine2,
         }))
       } catch {
         // Guest / unauthenticated visitors keep the blank form.
@@ -557,6 +615,22 @@ export default function CommissionForm() {
         delete next.diameter
       }
       if (key === 'timeline') delete next.timelineDate
+      if (key === 'fulfillmentMethod') {
+        delete next.addressLine1
+        delete next.addressLine2
+        delete next.fulfillmentNotes
+      }
+      return next
+    })
+  }
+
+  function updateBudgetRange(budgetMin: string, budgetMax: string) {
+    setForm((previous) => ({ ...previous, budgetMin, budgetMax }))
+    setSubmitError(null)
+    setErrors((previous) => {
+      const next = { ...previous }
+      delete next.budgetMin
+      delete next.budgetMax
       return next
     })
   }
@@ -698,6 +772,19 @@ export default function CommissionForm() {
           photosFailed = true
         }
       }
+
+      if (profilePresence) {
+        const token = getJwtToken()
+        const payload = buildMissingProfileUpdate(profilePresence, form)
+        if (token && payload) {
+          try {
+            await updateAuthMe(token, payload)
+          } catch {
+            // Commission already saved. Profile sync is best-effort.
+          }
+        }
+      }
+
       setSuccess(true)
       if (photosFailed) {
         setSubmitError(
@@ -800,7 +887,10 @@ export default function CommissionForm() {
             attachmentError={attachmentError}
             attachments={attachments}
             attachmentsInputId={attachmentsInputId}
+            profilePresence={profilePresence}
+            savedContact={savedContact}
             onFieldChange={updateField}
+            onBudgetChange={updateBudgetRange}
             onAttachmentsChange={handleAttachmentsChange}
           />
         </fieldset>

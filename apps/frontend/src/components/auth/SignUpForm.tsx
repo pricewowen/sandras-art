@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import PasswordRequirements from '@/components/auth/PasswordRequirements'
 import { Button } from '@/components/ui/Button'
+import { Placeholders } from '@/lib/copy/placeholders'
 import { Input } from '@/components/ui/Input'
 import { PasswordInput } from '@/components/ui/PasswordInput'
 import { registerCustomer } from '@/lib/api'
@@ -165,7 +166,7 @@ export default function SignUpForm({
                 onChange={(event) => updateField('firstName', event.target.value)}
                 error={errors.firstName}
                 autoComplete="given-name"
-                placeholder="First name"
+                placeholder={Placeholders.firstName}
                 maxLength={signUpFieldMaxLength.firstName}
               />
               <Input
@@ -178,7 +179,7 @@ export default function SignUpForm({
                 onChange={(event) => updateField('lastName', event.target.value)}
                 error={errors.lastName}
                 autoComplete="family-name"
-                placeholder="Last name"
+                placeholder={Placeholders.lastName}
                 maxLength={signUpFieldMaxLength.lastName}
               />
             </div>
@@ -194,7 +195,7 @@ export default function SignUpForm({
               error={errors.email}
               autoComplete="email"
               inputMode="email"
-              placeholder="you@example.com"
+              placeholder={Placeholders.email}
               maxLength={signUpFieldMaxLength.email}
             />
 
@@ -208,7 +209,6 @@ export default function SignUpForm({
               invalid={passwordInvalid}
               error={errors.password}
               autoComplete="new-password"
-              placeholder="Create a password"
               maxLength={signUpFieldMaxLength.password}
             >
               <PasswordRequirements password={form.password} showFailures={passwordInvalid} />

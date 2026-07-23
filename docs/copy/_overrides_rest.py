@@ -28,10 +28,9 @@ OVERRIDES = {
     # -------------------------------------------------------------------------
     # CUST-CHECK
     # -------------------------------------------------------------------------
-    "CUST-CHECK-001": "Payment is confirming",
+    "CUST-CHECK-001": "Confirming your payment",
     "CUST-CHECK-002": (
-        "This is not a receipt. We'll email you when fulfillment begins. "
-        "Your order will appear under Orders after processing."
+        "Thanks. We're confirming your payment and will email you when it ships."
     ),
     "CUST-CHECK-004": "No charge was made. Return to the piece when you're ready.",
     # -------------------------------------------------------------------------
@@ -47,14 +46,14 @@ OVERRIDES = {
     # -------------------------------------------------------------------------
     "CUST-ACCT-008": "Use this email to sign in. To change it, select Change email.",
     "CUST-ACCT-004": "Your session ended. Sign in again.",
-    "CUST-ACCT-044": "View your commission requests, statuses, and submission dates.",
-    "CUST-ACCT-045": "No commission requests yet. Submit a request to see its status here.",
-    "CUST-ACCT-041": "View your purchases, order statuses, and totals.",
-    "CUST-ACCT-042": "No orders yet. Purchases you make while signed in appear here.",
+    "CUST-ACCT-044": "Your commission requests.",
+    "CUST-ACCT-045": "No commission requests yet.",
+    "CUST-ACCT-041": "Your shop purchases.",
+    "CUST-ACCT-042": "No orders yet.",
     # -------------------------------------------------------------------------
     # ADMIN
     # -------------------------------------------------------------------------
-    "ADMIN-ART-052": "Sold hides photos and removes Add to cart.",
+    "ADMIN-ART-052": "Sold pieces are hidden from the shop.",
     "ADMIN-COMM-BTN-594": "Decline and send reply",
     "ADMIN-USERS-001": "Admin users",
     "ADMIN-USERS-002": "Create and manage desk accounts. Super admins only.",
