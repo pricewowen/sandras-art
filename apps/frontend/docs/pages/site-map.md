@@ -2,7 +2,7 @@
 
 **Project:** Sandra Armstrong  
 **Version:** 0.4  
-**Status:** mid-Sprint 4 (2026-07-20)
+**Status:** Sprint 4 (2026-07-23)
 
 Visual diagram: `mvp-site-map-diagram.svg` (may lag behind this table; prefer this doc + `siteNav.ts`).
 
@@ -16,7 +16,8 @@ Visual diagram: `mvp-site-map-diagram.svg` (may lag behind this table; prefer th
 | `/portfolio` | Portfolio gallery |
 | `/portfolio/[id]` | Artwork detail |
 | `/shop` | Shop gallery (available pieces) |
-| `/shop/[id]` | Shop detail (Purchase / Stripe stub) |
+| `/shop/[id]` | Shop detail |
+| `/shop/[id]/purchase` | Shop checkout form (`ShopPurchaseForm` + `checkoutArtwork`) |
 | `/commission` | Multi-step commission form |
 | `/about` | About |
 | `/contact` | Contact |
@@ -29,7 +30,7 @@ Visual diagram: `mvp-site-map-diagram.svg` (may lag behind this table; prefer th
 | `/account/orders` | Customer shop order history |
 | `/account/settings` | Redirects to `/account` |
 | `/admin` | Redirects toward admin dashboard |
-| `/admin/login` | Legacy redirect → `/sign-in` |
+| `/admin/login` | Redirect → `/sign-in` |
 | `/admin/dashboard` | Admin dashboard |
 | `/admin/account` | Admin account settings |
 | `/admin/listings` | Shop listings CMS |
@@ -66,7 +67,7 @@ On detail, user can go **Back to Portfolio** or tap **Request Similar Piece** �
 
 ### Browse shop
 
-Home → Shop → click piece → Shop detail → **Purchase** (Stripe stub; not live checkout)
+Home → Shop → click piece → Shop detail → **Purchase** → `/shop/[id]/purchase` → Stripe Checkout when `STRIPE_SECRET_KEY` set; logging stub message otherwise
 
 ### Request a commission
 
@@ -93,7 +94,7 @@ Home → Contact → tap email (`mailto:`), phone (`tel:`), or Instagram (new ta
 
 ### Account
 
-`/account` placeholder. History TBD. Public reviews **cancelled**.
+`/account` — profile + password. `/account/commissions` (+ `[id]`) — commission request history/detail. `/account/orders` (+ `[id]`) — shop order history/detail. Guards: `src/middleware.ts`.
 
 ### Admin (CMS built)
 

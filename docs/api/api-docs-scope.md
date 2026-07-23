@@ -13,4 +13,9 @@
 - **Local gateway:** `http://localhost:8082/api/v1`
 - **Browser clients** (frontend, Postman) use the gateway only — not internal service ports
 
-Swagger UI is exposed per service when running locally (e.g. `http://localhost:8080/api/v1/swagger-ui.html` for artwork-service).
+Swagger UI / OpenAPI (`/swagger-ui.html`, `/api-docs`) is gated by `APP_SWAGGER_ENABLED` (default `true` locally; set `false` in Azure). Example when enabled: `http://localhost:8080/api/v1/swagger-ui.html` (artwork-service).
+
+**Internal paths** (service-to-service only; gateway returns 404 if called publicly):
+
+- `GET /auth/internal/account-status` — live JWT enabled check (header `X-Internal-Secret`)
+- `POST /orders/internal` — artwork → order create after webhook (header `X-Internal-Secret`)

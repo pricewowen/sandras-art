@@ -20,7 +20,6 @@ import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 
 // Core artwork logic. Upload path is multipart, watermark, blob, DB image row.
 @Service
@@ -41,22 +40,6 @@ public class ArtworkService {
         this.artworkImageRepository = artworkImageRepository;
         this.blobStorageService = blobStorageService;
         this.imageWatermarkService = imageWatermarkService;
-    }
-
-    // Legacy MIME guard. Main upload path uses ArtworkImageConstraints instead
-    private static final Set<String> ALLOWED_IMAGE_TYPES = Set.of(
-            "image/jpeg", "image/png", "image/webp", "image/gif"
-    );
-
-    // Legacy guard used outside the main upload pipeline
-    private void validateImageType(MultipartFile file) {
-        String contentType = file.getContentType();
-        if (contentType == null || !ALLOWED_IMAGE_TYPES.contains(contentType.toLowerCase())) {
-            throw new InvalidFileTypeException(
-                    "Invalid file type: " + (contentType != null ? contentType : "unknown")
-                            + ". Only JPEG, PNG, WEBP, and GIF images are allowed."
-            );
-        }
     }
 
     // Read path. DB artwork rows plus joined image URL rows per item.

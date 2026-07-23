@@ -44,7 +44,7 @@ Establish a professional, visually compelling digital presence that showcases Sa
 | **Phase 1 — Discovery** | May 22 – Jun 5 | Architecture, planning, contracts, infrastructure setup *(Sprint 1)* |
 | **Phase 2 — Core Build** | Jun 5 – Jun 26 | Backend API, frontend UI, database, image storage *(Sprint 2)* |
 | **Phase 3 — Integration** | Jun 26 – Jul 24 | Admin panel, production deploy, RFP public site *(Sprints 3–4)* |
-| **Phase 4 — Handover & submission** | Jul 24 – Jul 31 | Client handover docs, walkthrough, presentations, **final submission** *(Sprint 5)* — **not** public reviews (cancelled) |
+| **Phase 4 — Handover & submission** | Jul 24 – Jul 31 | Client handover docs, walkthrough, presentations, **final submission** *(Sprint 5)* |
 
 ---
 
@@ -199,17 +199,16 @@ Goal: Complete admin panel, RFP public-site requirements, SEO, branding, social 
 | Production Azure + Blob/CDN + CI/CD | PROJ-349 | Nikitha | App live on Azure (Canada Central; includes order-service) |
 | Production PostgreSQL | PROJ-331 | Jasmeen | DB migrated to production (**4 DBs**) |
 | **Customer register + login** | PROJ-364–366 | Shiyun / Owen | **Largely done mid-S4** — register/login wired; sign-up Terms+Privacy checkbox; forgot-password API exists (UI incomplete) |
-| ~~Customer reviews + AI moderation~~ | ~~PROJ-368–371~~ | — | **Cancelled** — public reviews dropped; AI redirected to **admin assist** (planned, **not built** mid-S4) |
-| ~~Reviews table on About~~ | ~~PROJ-370~~ | — | **Cancelled** |
-| **Commission history** | PROJ-373 | Owen | Customer account — placeholder mid-S4 |
+| Admin AI assist | — | — | Planned admin-only assist (**not built** mid-S4) |
+| **Commission history** | PROJ-373 | Owen | Customer account — list + detail |
 | Production content load with client | PROJ-262 | Owen | Portfolio with initial content |
 | Legal pages + footer links | — | Team | `/privacy`, `/terms` (Alberta PIPA); identity Sandra Armstrong |
 
-*Sprint 5 (Jul 24–31):* **handover docs**, Sandra walkthrough, presentations, **Jul 31 submission** — **not** public reviews — see [Jira_Sprint5_Instructions.md](../../../../agent/Jira_Sprint5_Instructions.md)
+*Sprint 5 (Jul 24–31):* **handover docs**, Sandra walkthrough, presentations, **Jul 31 submission** — see [Jira_Sprint5_Instructions.md](../../../../agent/Jira_Sprint5_Instructions.md)
 
 **Milestone check — end of Sprint 4 (Jul 24):**
 - [ ] All RFP requirements addressed on production
-- [ ] **Customer auth** live on production (reviews cancelled; admin AI assist optional if time)
+- [ ] **Customer auth** live on production (admin AI assist optional if time)
 - [ ] Production site live; all features verified internally
 - [ ] **No handover docs yet** — Sprint 5
 
@@ -224,7 +223,7 @@ Goal: Complete admin panel, RFP public-site requirements, SEO, branding, social 
 | Admin guide for Sandra | PROJ-253 | Owen | Portfolio/commissions; can/cannot edit |
 | Payments handover guide | PROJ-265 | Owen | Stripe + fee policy |
 | Instagram posting guidance | PROJ-259 | Owen | Social maintenance |
-| Customer accounts guide | PROJ-398 | Owen | Sign-up + account flows (reviews cancelled) |
+| Customer accounts guide | PROJ-398 | Owen | Sign-up + account flows |
 | Production support guide | PROJ-268 | Owen | Escalation paths |
 | **Sandra walkthrough on production** | PROJ-247 | Owen | Client handover |
 | Production QA sign-off (all flows) | PROJ-397 | Jasmeen | QA appendix |
@@ -243,7 +242,7 @@ Goal: Complete admin panel, RFP public-site requirements, SEO, branding, social 
 ## Sprint 5 — handover, walkthrough & submission
 **July 24 – July 31, 2026**
 
-After Sprint 4 closes **Jul 24** (features on production), the team delivers handover docs, Sandra walkthrough, and course submission by **Jul 31**. Public customer reviews are **out of scope** (cancelled Sprint 3).
+After Sprint 4 closes **Jul 24** (features on production), the team delivers handover docs, Sandra walkthrough, and course submission by **Jul 31**.
 
 | Task | When | Owner | Deliverable |
 |---|---|---|---|
@@ -262,7 +261,7 @@ After Sprint 4 closes **Jul 24** (features on production), the team delivers han
 ## Phase 4 — Handover & submission *(Sprint 5)*
 **July 24 – July 31, 2026**
 
-Goal: Client handover docs, Sandra walkthrough, course presentations, and **final submission Jul 31**. Customer accounts were largely built in Sprint 4; **public reviews are cancelled**; admin AI assist remains planned if capacity allows.
+Goal: Client handover docs, Sandra walkthrough, course presentations, and **final submission Jul 31**. Customer accounts were largely built in Sprint 4; admin AI assist remains planned if capacity allows.
 
 *(Former Sprint 5–7 breakdown is consolidated into Sprint 4 above.)*
 

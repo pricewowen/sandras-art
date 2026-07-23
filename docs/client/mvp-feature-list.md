@@ -4,7 +4,7 @@
 **Updated:** July 20, 2026  
 **Project deadline:** July 31, 2026
 
-What is in scope for the first live release of Sandra’s website. Items marked **later** or **cancelled** are not part of the live MVP cut.
+What is in scope for the first live release of Sandra’s website. Items marked **later** are not part of the live MVP cut.
 
 ---
 
@@ -23,7 +23,6 @@ What is in scope for the first live release of Sandra’s website. Items marked 
 | Mobile-friendly layout | Yes | |
 | Brand colours, typography, logo | Yes | Interim direction until branding sign-off |
 | Online card payment (Stripe) on shop pieces | **Stub / not live** | Backend uses `LoggingPaymentAdapter` only — no live Stripe charges until merchant account + real adapter |
-| Customer reviews on public pages | **Cancelled** | Out of MVP — not scheduled for launch |
 | Live Instagram API feed | Yes | Graph API when token set; each card links to that post. Missing token / API failure → error notice (Open Instagram + Contact), same pattern as offline shop strip |
 
 ---
@@ -62,7 +61,6 @@ More detail: [How the site is managed and how commissions are stored](custom-adm
 - Spreadsheet as the main place for commission requests  
 - Squarespace / Wix / WordPress CMS  
 - Prices on portfolio cards  
-- Public customer reviews (**cancelled** for MVP — not “later stretch”)  
 - Live Stripe card charges until merchant account + adapter are ready  
 - Admin AI assistance until it is built  
 

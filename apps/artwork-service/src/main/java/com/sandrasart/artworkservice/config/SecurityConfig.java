@@ -1,7 +1,11 @@
 package com.sandrasart.artworkservice.config;
 
+import com.sandrasart.security.AccountStatusChecker;
+import com.sandrasart.security.CachingAccountStatusChecker;
+import com.sandrasart.security.HttpAccountStatusChecker;
 import com.sandrasart.security.JwtAuthFilter;
 import com.sandrasart.security.JwtValidator;
+import com.sandrasart.security.PermissiveAccountStatusChecker;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -18,20 +22,36 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @EnableWebSecurity
 public class SecurityConfig {
 
-    // Validates JWT signature and expiry using shared app secret
     @Bean
     public JwtValidator jwtValidator(@Value("${app.jwt.secret}") String secret) {
         return new JwtValidator(secret);
     }
 
-    // Runs before Spring Security username password filter on every request
     @Bean
-    public JwtAuthFilter jwtAuthFilter(JwtValidator jwtValidator) {
-        return new JwtAuthFilter(jwtValidator);
+    public AccountStatusChecker accountStatusChecker(
+            @Value("${app.auth.account-status-url:}") String statusUrl,
+            @Value("${app.internal.shared-secret:}") String internalSecret) {
+        if (statusUrl == null || statusUrl.isBlank()
+                || internalSecret == null || internalSecret.isBlank()) {
+            return new PermissiveAccountStatusChecker();
+        }
+        return new CachingAccountStatusChecker(
+                new HttpAccountStatusChecker(statusUrl.trim(), internalSecret),
+                30_000L);
     }
 
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http, JwtAuthFilter jwtAuthFilter) throws Exception {
+    public JwtAuthFilter jwtAuthFilter(
+            JwtValidator jwtValidator,
+            AccountStatusChecker accountStatusChecker) {
+        return new JwtAuthFilter(jwtValidator, accountStatusChecker);
+    }
+
+    @Bean
+    public SecurityFilterChain filterChain(
+            HttpSecurity http,
+            JwtAuthFilter jwtAuthFilter,
+            @Value("${app.swagger.enabled:true}") boolean swaggerEnabled) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session ->
@@ -48,23 +68,23 @@ public class SecurityConfig {
                             response.getWriter().write("{\"success\":false,\"data\":null,\"message\":\"Forbidden. ADMIN role required\"}");
                         })
                 )
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(
-                                "/health",
-                                "/swagger-ui.html", "/swagger-ui/**", "/api-docs/**"
-                        ).permitAll()
-                        // Public catalog reads
-                        .requestMatchers(HttpMethod.GET, "/artworks", "/artworks/**").permitAll()
-                        // Public checkout hop into Stripe (no JWT)
-                        .requestMatchers(HttpMethod.POST, "/artworks/*/checkout").permitAll()
-                        // Public Stripe webhook hop (signature verified in controller)
-                        .requestMatchers(HttpMethod.POST, "/payments/webhook").permitAll()
-                        // Admin JWT required for multipart create and blob upload pipeline
-                        .requestMatchers(HttpMethod.POST, "/artworks").hasAnyRole("ADMIN", "SUPER_ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/artworks/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/artworks/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
-                        .anyRequest().authenticated()
-                )
+                .authorizeHttpRequests(auth -> {
+                    auth.requestMatchers("/health").permitAll();
+                    if (swaggerEnabled) {
+                        auth.requestMatchers(
+                                "/swagger-ui.html",
+                                "/swagger-ui/**",
+                                "/api-docs/**"
+                        ).permitAll();
+                    }
+                    auth.requestMatchers(HttpMethod.GET, "/artworks", "/artworks/**").permitAll();
+                    auth.requestMatchers(HttpMethod.POST, "/artworks/*/checkout").permitAll();
+                    auth.requestMatchers(HttpMethod.POST, "/payments/webhook").permitAll();
+                    auth.requestMatchers(HttpMethod.POST, "/artworks").hasAnyRole("ADMIN", "SUPER_ADMIN");
+                    auth.requestMatchers(HttpMethod.PUT, "/artworks/**").hasAnyRole("ADMIN", "SUPER_ADMIN");
+                    auth.requestMatchers(HttpMethod.DELETE, "/artworks/**").hasAnyRole("ADMIN", "SUPER_ADMIN");
+                    auth.anyRequest().authenticated();
+                })
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }

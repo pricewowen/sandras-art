@@ -77,6 +77,15 @@ public class CommissionController {
         return ApiResponse.ok(commissionService.getMyCommissions(email));
     }
 
+    // Customer detail when JWT email owns the commission
+    @GetMapping("/my/{id}")
+    public ApiResponse<Commission> getMyCommissionById(
+            @PathVariable Long id,
+            Authentication authentication) {
+        String email = authentication != null ? authentication.getName() : null;
+        return ApiResponse.ok(commissionService.getMyCommissionById(email, id));
+    }
+
     // Admin detail read. Status stays New until reply so upload window stays open
     @GetMapping("/{id}")
     public ApiResponse<Commission> getById(@PathVariable Long id) {

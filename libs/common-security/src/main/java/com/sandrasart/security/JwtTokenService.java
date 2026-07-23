@@ -42,7 +42,7 @@ public class JwtTokenService {
                 .issuedAt(new Date())
                 // expiration rejects the token after this time
                 .expiration(new Date(System.currentTimeMillis() + expirationMs))
-                // enabled lets auth revoke access without waiting for expiry
+                // Issued-at hint only. Live enabled state is checked via AccountStatusChecker.
                 .claim("enabled", true);
 
         // Only add role when the user has one such as ADMIN or CUSTOMER

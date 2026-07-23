@@ -5,6 +5,7 @@ import {
 import {
   commissionStatusLabel,
   commissionStatusPip,
+  customerCommissionStatusLabel,
 } from '@/lib/commissionStatus'
 import { orderStatusLabel, orderStatusPip } from '@/lib/orderStatus'
 
@@ -53,6 +54,26 @@ export function CommissionStatusBadge({
   return (
     <AdminStatusBadge
       label={commissionStatusLabel(status)}
+      pip={commissionStatusPip(status)}
+      large={large}
+      className={className}
+    />
+  )
+}
+
+/** Account desk badge with customer-facing commission labels. */
+export function CustomerCommissionStatusBadge({
+  status,
+  large,
+  className,
+}: {
+  status?: string | null
+  large?: boolean
+  className?: string
+}) {
+  return (
+    <AdminStatusBadge
+      label={customerCommissionStatusLabel(status)}
       pip={commissionStatusPip(status)}
       large={large}
       className={className}

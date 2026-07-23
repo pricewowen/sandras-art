@@ -1,16 +1,25 @@
 'use client'
 
-// Signed-in customer list of shop orders from getMyOrders after Stripe checkout.
+// Signed-in customer shop order list. Desk rows link to read-only detail.
+import Link from 'next/link'
 import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
 
+import AdminRowOpenArrow from '@/components/admin/AdminRowOpenArrow'
 import { OrderStatusBadge } from '@/components/admin/AdminStatusBadge'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import { getMyOrders } from '@/lib/api'
 import { clearJwtToken, getJwtToken } from '@/lib/auth'
 import { formatPrice } from '@/lib/formatPrice'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
+import { orderStatusLabel } from '@/lib/orderStatus'
+import { fulfillmentMethodLabel } from '@/lib/validation/fulfillment'
 import type { ShopOrder } from '@/types'
-import { useRouter } from 'next/navigation'
+
+function orderTitle(order: ShopOrder): string {
+  const title = order.artworkTitle?.trim().replace(/^"|"$/g, '')
+  return title || 'Shop order'
+}
 
 export default function CustomerOrdersPage() {
   const router = useRouter()
@@ -19,7 +28,6 @@ export default function CustomerOrdersPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  // Fetch the signed-in customer order list on mount.
   useEffect(() => {
     const token = getJwtToken()
     if (!token) {
@@ -43,7 +51,7 @@ export default function CustomerOrdersPage() {
       } catch (err) {
         if (cancelled) return
         const message = err instanceof Error ? err.message : 'Your orders did not load. Try again.'
-        if (/unauthorized/i.test(message)) {
+        if (/^unauthorized$/i.test(message)) {
           clearJwtToken()
           router.replace('/sign-in')
           return
@@ -61,46 +69,64 @@ export default function CustomerOrdersPage() {
 
   return (
     <section className={bandClass}>
-      <div className="container-page page-intro account-list">
+      <div className="container-page page-intro">
         <p className="subheading">Account</p>
         <h1 className="page-intro__title font-display">Your orders</h1>
-        <p className="page-intro__lede">
-          Your shop purchases.
-        </p>
+        <p className="page-intro__lede">Shop purchases and fulfillment status.</p>
 
         {loading ? (
-          <p className="account-list__hint" aria-live="polite">
+          <p className="admin-empty" aria-live="polite">
             Loading orders…
           </p>
         ) : null}
 
         {error ? (
-          <p className="account-list__error" role="alert">
-            {error}
+          <p className="form-field-error" role="alert">
+            <span className="form-field-error__icon" aria-hidden>
+              !
+            </span>
+            <span>{error}</span>
           </p>
         ) : null}
 
         {!loading && !error && items.length === 0 ? (
-          <p className="account-list__empty">
-            No orders yet.
-          </p>
+          <p className="admin-empty">No orders yet.</p>
         ) : null}
 
         {!loading && !error && items.length > 0 ? (
-          <ul className="account-list__rows">
+          <ul className="admin-desk-list">
             {items.map((order) => {
+              const title = orderTitle(order)
               const price = formatPrice(Number(order.totalAmount))
+              const secondary = [
+                price,
+                fulfillmentMethodLabel(order.fulfillmentMethod),
+                formatRelativeDay(order.dateCreated),
+              ]
+                .map((value) => value?.trim())
+                .filter((value): value is string => Boolean(value))
+                .join(' · ')
+
               return (
-                <li key={order.id} className="account-list__row">
-                  <div className="account-list__meta">
-                    <p className="account-list__title font-display">
-                      {order.artworkTitle?.trim() || `Order #${order.id}`}
-                    </p>
-                    <p className="account-list__detail">
-                      {[price, formatRelativeDay(order.dateCreated)].filter(Boolean).join(' · ')}
-                    </p>
-                  </div>
-                  <OrderStatusBadge status={order.status} />
+                <li key={order.id}>
+                  <Link
+                    href={`/account/orders/${order.id}`}
+                    className="admin-desk-row admin-desk-row--plain"
+                    aria-label={`View order ${title}, ${orderStatusLabel(order.status)}`}
+                  >
+                    <div className="admin-desk-row__meta">
+                      <div className="admin-desk-row__primary">
+                        <p className="admin-desk-row__title font-display">{title}</p>
+                        {secondary ? (
+                          <p className="admin-desk-row__detail">{secondary}</p>
+                        ) : null}
+                      </div>
+                    </div>
+                    <div className="admin-desk-row__actions">
+                      <OrderStatusBadge status={order.status} />
+                      <AdminRowOpenArrow />
+                    </div>
+                  </Link>
                 </li>
               )
             })}

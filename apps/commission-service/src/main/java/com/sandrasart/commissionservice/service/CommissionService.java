@@ -146,6 +146,17 @@ public class CommissionService {
                 .stream().map(this::withImages).collect(java.util.stream.Collectors.toList());
     }
 
+    // Customer detail. 404 when missing or owned by a different email.
+    public Commission getMyCommissionById(String email, Long id) {
+        Commission c = getById(id);
+        if (email == null || email.isBlank()
+                || c.getEmail() == null
+                || !c.getEmail().equalsIgnoreCase(email.trim())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Commission not found");
+        }
+        return c;
+    }
+
     // Image upload hop. Raw PNG or JPEG to private references container. No watermark
     // Allowed only while status is New and within 15 minutes of create
     @Transactional

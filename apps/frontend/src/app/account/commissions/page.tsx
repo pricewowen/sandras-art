@@ -1,15 +1,22 @@
 'use client'
 
-// Signed-in customer list of commission requests from getMyCommissions.
+// Signed-in customer commission list. Desk rows link to read-only detail.
+import Link from 'next/link'
 import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
 
-import { CommissionStatusBadge } from '@/components/admin/AdminStatusBadge'
+import AdminRowOpenArrow from '@/components/admin/AdminRowOpenArrow'
+import { CustomerCommissionStatusBadge } from '@/components/admin/AdminStatusBadge'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import { getMyCommissions } from '@/lib/api'
 import { clearJwtToken, getJwtToken } from '@/lib/auth'
+import { customerCommissionStatusLabel } from '@/lib/commissionStatus'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
 import type { Commission } from '@/types'
-import { useRouter } from 'next/navigation'
+
+function requestTitle(commission: Commission): string {
+  return commission.pieceType?.trim() || 'Commission request'
+}
 
 export default function CustomerCommissionsPage() {
   const router = useRouter()
@@ -18,7 +25,6 @@ export default function CustomerCommissionsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  // Fetch the signed-in customer commission list on mount.
   useEffect(() => {
     const token = getJwtToken()
     if (!token) {
@@ -41,8 +47,9 @@ export default function CustomerCommissionsPage() {
         setError(null)
       } catch (err) {
         if (cancelled) return
-        const message = err instanceof Error ? err.message : 'Your requests did not load. Try again.'
-        if (/unauthorized/i.test(message)) {
+        const message =
+          err instanceof Error ? err.message : 'Your requests did not load. Try again.'
+        if (/^unauthorized$/i.test(message)) {
           clearJwtToken()
           router.replace('/sign-in')
           return
@@ -60,46 +67,65 @@ export default function CustomerCommissionsPage() {
 
   return (
     <section className={bandClass}>
-      <div className="container-page page-intro account-list">
+      <div className="container-page page-intro">
         <p className="subheading">Account</p>
         <h1 className="page-intro__title font-display">Your requests</h1>
-        <p className="page-intro__lede">
-          Your commission requests.
-        </p>
+        <p className="page-intro__lede">Commission requests and studio replies.</p>
 
         {loading ? (
-          <p className="account-list__hint" aria-live="polite">
+          <p className="admin-empty" aria-live="polite">
             Loading requests…
           </p>
         ) : null}
 
         {error ? (
-          <p className="account-list__error" role="alert">
-            {error}
+          <p className="form-field-error" role="alert">
+            <span className="form-field-error__icon" aria-hidden>
+              !
+            </span>
+            <span>{error}</span>
           </p>
         ) : null}
 
         {!loading && !error && items.length === 0 ? (
-          <p className="account-list__empty">
-            No commission requests yet.
-          </p>
+          <p className="admin-empty">No commission requests yet.</p>
         ) : null}
 
         {!loading && !error && items.length > 0 ? (
-          <ul className="account-list__rows">
-            {items.map((c) => (
-              <li key={c.id} className="account-list__row">
-                <div className="account-list__meta">
-                  <p className="account-list__title font-display">Request #{c.id}</p>
-                  <p className="account-list__detail">
-                    {[c.pieceType?.trim(), formatRelativeDay(c.dateCreated)]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </p>
-                </div>
-                <CommissionStatusBadge status={c.status} />
-              </li>
-            ))}
+          <ul className="admin-desk-list">
+            {items.map((commission) => {
+              const title = requestTitle(commission)
+              const secondary = [
+                commission.dimensions?.trim() || commission.budgetRange?.trim(),
+                formatRelativeDay(commission.dateCreated),
+              ]
+                .map((value) => value?.trim())
+                .filter((value): value is string => Boolean(value))
+                .join(' · ')
+
+              return (
+                <li key={commission.id}>
+                  <Link
+                    href={`/account/commissions/${commission.id}`}
+                    className="admin-desk-row admin-desk-row--plain"
+                    aria-label={`View request ${title}, ${customerCommissionStatusLabel(commission.status)}`}
+                  >
+                    <div className="admin-desk-row__meta">
+                      <div className="admin-desk-row__primary">
+                        <p className="admin-desk-row__title font-display">{title}</p>
+                        {secondary ? (
+                          <p className="admin-desk-row__detail">{secondary}</p>
+                        ) : null}
+                      </div>
+                    </div>
+                    <div className="admin-desk-row__actions">
+                      <CustomerCommissionStatusBadge status={commission.status} />
+                      <AdminRowOpenArrow />
+                    </div>
+                  </Link>
+                </li>
+              )
+            })}
           </ul>
         ) : null}
       </div>

@@ -12,6 +12,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.List;
 
 // REST controller for shop orders (customer checkout + admin inbox)
@@ -55,8 +57,7 @@ public class OrderController {
             @RequestHeader(value = "X-Internal-Secret", required = false) String secret,
             @Valid @RequestBody OrderCreateRequest req) {
         // Reject when secret is missing, blank, or does not match app.internal.shared-secret
-        if (internalSharedSecret == null || internalSharedSecret.isBlank()
-                || secret == null || !internalSharedSecret.equals(secret)) {
+        if (!secretsMatch(secret, internalSharedSecret)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(ApiResponse.error("Unauthorized"));
         }
@@ -78,6 +79,15 @@ public class OrderController {
         return ApiResponse.ok(orderService.getMine(email));
     }
 
+    // GET /orders/my/{id}, customer detail when JWT email owns the order
+    @GetMapping("/my/{id}")
+    public ApiResponse<ShopOrder> getMineById(
+            @PathVariable Long id,
+            Authentication authentication) {
+        String email = authentication != null ? authentication.getName() : null;
+        return ApiResponse.ok(orderService.getMineById(email, id));
+    }
+
     // GET /orders, admin inbox, JWT role ADMIN or SUPER_ADMIN required
     @GetMapping
     public ApiResponse<List<ShopOrder>> getAll() {
@@ -97,5 +107,14 @@ public class OrderController {
             @PathVariable Long id,
             @Valid @RequestBody OrderStatusRequest req) {
         return ApiResponse.ok(orderService.updateStatus(id, req), "Status updated.");
+    }
+
+    private static boolean secretsMatch(String provided, String expected) {
+        if (expected == null || expected.isBlank() || provided == null) {
+            return false;
+        }
+        byte[] a = provided.getBytes(StandardCharsets.UTF_8);
+        byte[] b = expected.getBytes(StandardCharsets.UTF_8);
+        return MessageDigest.isEqual(a, b);
     }
 }

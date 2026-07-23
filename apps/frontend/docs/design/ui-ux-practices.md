@@ -3,7 +3,7 @@
 **Purpose:** Rules for agents and developers when designing or implementing Sandra Armstrong frontend.  
 **Audience:** Coding agents, frontend — Owen (Anagha assistance), reviewers.  
 **Standards target:** WCAG **2.2 Level AA** where applicable; platform guidance (Apple HIG, Material) for touch targets.  
-**Status:** mid-Sprint 4 (2026-07-20) — align nav, auth, commission, and legal with `siteNav.ts` and page specs.
+**Status:** Sprint 4 (2026-07-23) — align nav, auth, commission, and legal with `siteNav.ts` and page specs.
 
 ---
 
@@ -180,7 +180,7 @@ Required for public browse/forms: portfolio/shop loading/empty, commission succe
 - Progressive disclosure: show detail on demand, not all at once (e.g. commission multi-step)
 - Reduce caption density on cards (title + one line, not three)
 - Remove placeholder content that looks final (fake testimonials, duplicate rows)
-- Do not surface cancelled features (public reviews) or incomplete ones as finished (forgot password)
+- Do not surface incomplete features as finished (forgot password)
 
 ### Clear navigation
 
@@ -224,8 +224,7 @@ Required for public browse/forms: portfolio/shop loading/empty, commission succe
 - Disable submit while loading to prevent double submit
 - Friendly copy for 404 and invalid artwork ID
 - **Sign up is in MVP** (built). **Forgot password** control may show, but do not present it as complete until the UI is wired (API exists).
-- **Public reviews cancelled** — do not add review flows on account or public pages.
-- Shop **Purchase** / Stripe is a stub until checkout is live.
+- Shop **Purchase** / checkout: `ShopPurchaseForm` + `checkoutArtwork()` — Stripe when `STRIPE_SECRET_KEY` set; logging stub message otherwise
 - Auth modal: lock body scroll while open; dialog body must scroll on short/mobile viewports (`overflow-y: auto`)
 
 ### Content and hierarchy
@@ -233,7 +232,7 @@ Required for public browse/forms: portfolio/shop loading/empty, commission succe
 - **One main H1 per page** for document structure (best practice; do not skip heading levels)
 - Title case for artwork titles; avoid unnecessary ALL CAPS
 - Social proof needs attribution (name/source) or remove until real
-- Do not invent public reviews or testimonials (feature cancelled)
+- Do not invent testimonials without client-approved content
 
 ### Elevation and borders
 
@@ -255,4 +254,4 @@ Required for public browse/forms: portfolio/shop loading/empty, commission succe
 - [ ] Loading, empty, error, and success states implemented
 - [ ] Forms: labels, required markers, inline errors; commission multi-step; sign-up `acceptedTerms`
 - [ ] Images: appropriate alt text, aspect-ratio, lazy-load where appropriate
-- [ ] No public-review UI; Purchase/Stripe remains stub until wired
+- [ ] Shop checkout uses Stripe when configured

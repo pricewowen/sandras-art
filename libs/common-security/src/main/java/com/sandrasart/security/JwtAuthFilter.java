@@ -19,15 +19,24 @@ import java.util.List;
 //   1 auth-service login returns a JWT to the client
 //   2 client sends Authorization Bearer token on each API call
 //   3 this filter validates the token and fills SecurityContext
-//   4 Spring Security @PreAuthorize and role checks read from SecurityContext
+//   4 optional AccountStatusChecker re-checks enabled in auth_db
+//   5 Spring Security @PreAuthorize and role checks read from SecurityContext
 public class JwtAuthFilter extends OncePerRequestFilter {
 
-    // Shared validator that checks signature expiry and enabled claim
+    // Shared validator that checks signature expiry and issued enabled claim
     private final JwtValidator jwtValidator;
+    // Live enabled check against auth-service (or local DB on auth-service)
+    private final AccountStatusChecker accountStatusChecker;
 
-    // Spring or SecurityConfig constructs this with a JwtValidator bean
     public JwtAuthFilter(JwtValidator jwtValidator) {
+        this(jwtValidator, new PermissiveAccountStatusChecker());
+    }
+
+    public JwtAuthFilter(JwtValidator jwtValidator, AccountStatusChecker accountStatusChecker) {
         this.jwtValidator = jwtValidator;
+        this.accountStatusChecker = accountStatusChecker != null
+                ? accountStatusChecker
+                : new PermissiveAccountStatusChecker();
     }
 
     // Reads Bearer header, validates JWT, and sets the authenticated user on the request
@@ -44,31 +53,28 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         if (header != null && header.startsWith("Bearer ")) {
             // Strip the Bearer prefix to get the raw JWT string
             String token = header.substring(7);
-            // Reject invalid, expired, or disabled-account tokens silently
+            // Reject invalid or expired tokens. Issued enabled claim is not source of truth.
             if (jwtValidator.isValid(token) && jwtValidator.isEnabled(token)) {
-                // subject becomes the principal name in SecurityContext
                 String subject = jwtValidator.extractSubject(token);
-                // role from the token becomes a Spring granted authority
-                String role = jwtValidator.extractRole(token);
+                // Live check so disabled accounts lose access before JWT expiry
+                if (subject != null
+                        && !subject.isBlank()
+                        && accountStatusChecker.isAccountEnabled(subject)) {
+                    String role = jwtValidator.extractRole(token);
 
-                // Spring expects authorities prefixed with ROLE_
-                // Example token role ADMIN becomes authority ROLE_ADMIN
-                List<SimpleGrantedAuthority> authorities = role != null
-                        ? List.of(new SimpleGrantedAuthority("ROLE_" + role))
-                        : List.of();
+                    List<SimpleGrantedAuthority> authorities = role != null
+                            ? List.of(new SimpleGrantedAuthority("ROLE_" + role))
+                            : List.of();
 
-                // Build an authenticated token with email as principal and role as authority
-                UsernamePasswordAuthenticationToken auth =
-                        new UsernamePasswordAuthenticationToken(subject, null, authorities);
-                // Attach client IP and session id for audit if needed
-                auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                // Store auth on this thread so @PreAuthorize and getPrincipal work
-                SecurityContextHolder.getContext().setAuthentication(auth);
+                    UsernamePasswordAuthenticationToken auth =
+                            new UsernamePasswordAuthenticationToken(subject, null, authorities);
+                    auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    SecurityContextHolder.getContext().setAuthentication(auth);
+                }
             }
-            // Invalid token leaves SecurityContext empty so secured endpoints return 401
+            // Invalid, expired, or disabled account leaves SecurityContext empty → 401
         }
 
-        // Always continue the filter chain even when no token or invalid token
         filterChain.doFilter(request, response);
     }
 }

@@ -54,9 +54,3 @@ export function validateNewPassword(value: string): string | undefined {
 export function isValidNewPassword(value: string): boolean {
   return passwordMeetsRequirements(value)
 }
-
-// Legacy alias kept for call sites still importing the old name.
-/** @deprecated Prefer validateNewPassword. Kept for call sites during transition. */
-export function validatePasswordLength(value: string): string | undefined {
-  return validateNewPassword(value)
-}

@@ -25,7 +25,9 @@ import static org.hamcrest.Matchers.notNullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -146,9 +148,7 @@ class AuthApiIntegrationTest {
         assertTrue(passwordEncoder.matches("SecurePass1!", saved.getPasswordHash()));
         org.junit.jupiter.api.Assertions.assertFalse(saved.isEmailVerified());
         verify(emailNotificationService).sendSignupVerificationEmail(
-                org.mockito.ArgumentMatchers.eq("guest@example.com"),
-                org.mockito.ArgumentMatchers.eq("Guest"),
-                anyString());
+                eq("guest@example.com"), eq("Guest"), anyString(), anyBoolean());
     }
 
     @Test

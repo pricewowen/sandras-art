@@ -16,14 +16,6 @@ export function normalizePersonName(value: string): string {
     .replace(/\s+/g, ' ')
 }
 
-// Boolean check used by submit guards without building error strings.
-export function isValidPersonName(value: string): boolean {
-  const normalized = normalizePersonName(value)
-  if (!normalized) return false
-  if (normalized.length > FieldLimits.name) return false
-  return NAME_PATTERN.test(normalized)
-}
-
 // Returns a field-specific error message or undefined when the name is valid.
 export function validatePersonName(
   value: string,

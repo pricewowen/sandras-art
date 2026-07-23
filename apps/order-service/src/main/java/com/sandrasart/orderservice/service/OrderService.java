@@ -78,6 +78,17 @@ public class OrderService {
         return shopOrderRepository.findByEmailIgnoreCaseOrderByDateCreatedDesc(email.trim());
     }
 
+    // Customer detail. 404 when missing or owned by a different email.
+    public ShopOrder getMineById(String email, Long id) {
+        ShopOrder order = getById(id);
+        if (email == null || email.isBlank()
+                || order.getEmail() == null
+                || !order.getEmail().equalsIgnoreCase(email.trim())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found");
+        }
+        return order;
+    }
+
     public ShopOrder getById(Long id) {
         return shopOrderRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));

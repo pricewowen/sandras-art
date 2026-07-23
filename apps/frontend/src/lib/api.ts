@@ -49,6 +49,12 @@ async function readJson<T>(res: Response): Promise<T | null> {
   }
 }
 
+/** 401 = clear session. 403 = stay signed in, wrong role or forbidden. */
+function throwIfAuthFailed(res: Response): void {
+  if (res.status === 401) throw new Error('Unauthorized')
+  if (res.status === 403) throw new Error('You do not have permission to do that.')
+}
+
 // Returns null when artwork-service is down so pages show retry UI instead of an error page.
 export async function getArtworks(
   category?: string,
@@ -116,10 +122,9 @@ function asFormErrorMessage(message: string): string {
 
 // Prefer the API message when present so the form can show a concrete reason.
 async function artworkMutationError(res: Response, fallback: string): Promise<Error> {
-  // 401 and 403 usually mean an expired jwt. Caller should send the user back to login.
-  if (res.status === 401 || res.status === 403) {
-    return new Error('Please sign in again to save.')
-  }
+  // 401 means expired or missing jwt. 403 means wrong role.
+  if (res.status === 401) return new Error('Unauthorized')
+  if (res.status === 403) return new Error('You do not have permission to do that.')
   try {
     const json = (await res.json()) as { message?: string }
     if (json.message?.trim()) return new Error(asFormErrorMessage(json.message))
@@ -427,7 +432,7 @@ export async function getAuthMe(token: string): Promise<ApiResponse<AuthMeProfil
     credentials: 'omit',
     mode: 'cors',
   })
-  if (res.status === 401 || res.status === 403) throw new Error('You do not have permission to do that. Sign in and try again.')
+  throwIfAuthFailed(res)
   if (!res.ok) throw new Error('Your account could not be loaded. Try again.')
   const json = await readJson<ApiResponse<AuthMeProfile>>(res)
   if (!json?.data) throw new Error('Your account could not be loaded. Try again.')
@@ -449,7 +454,7 @@ export async function updateAuthMe(
     mode: 'cors',
   })
   const json = await readJson<ApiResponse<AuthMeProfile>>(res)
-  if (res.status === 401 || res.status === 403) throw new Error('You do not have permission to do that. Sign in and try again.')
+  throwIfAuthFailed(res)
   if (res.status === 409) throw new Error(json?.message?.trim() || 'An account already uses this email.')
   if (!res.ok) throw new Error(json?.message?.trim() || 'Your profile could not be updated. Try again.')
   if (!json?.data) throw new Error('Your profile could not be updated. Try again.')
@@ -472,9 +477,7 @@ export async function changeAuthPassword(
     mode: 'cors',
   })
   const json = await readJson<ApiResponse<null>>(res)
-  if (res.status === 401 || res.status === 403) {
-    throw new Error(json?.message?.trim() || 'You do not have permission to do that. Sign in and try again.')
-  }
+  throwIfAuthFailed(res)
   if (!res.ok) throw new Error(json?.message?.trim() || 'Your password could not be updated. Try again.')
 }
 
@@ -594,7 +597,7 @@ export async function getMyCommissions(
     credentials: 'omit',
     mode: 'cors',
   })
-  if (res.status === 401 || res.status === 403) throw new Error('You do not have permission to do that. Sign in and try again.')
+  throwIfAuthFailed(res)
   if (!res.ok) {
     return { success: false, data: [], message: 'Service unavailable' }
   }
@@ -613,7 +616,7 @@ export async function getMyOrders(token: string): Promise<ApiResponse<ShopOrder[
     credentials: 'omit',
     mode: 'cors',
   })
-  if (res.status === 401 || res.status === 403) throw new Error('You do not have permission to do that. Sign in and try again.')
+  throwIfAuthFailed(res)
   if (!res.ok) {
     return { success: false, data: [], message: 'Service unavailable' }
   }
@@ -622,6 +625,44 @@ export async function getMyOrders(token: string): Promise<ApiResponse<ShopOrder[
     return { success: false, data: [], message: 'Service unavailable' }
   }
   return { success: true, data: json.data ?? [], message: json.message }
+}
+
+// Owned order detail for account desk deep links.
+export async function getMyOrderById(
+  token: string,
+  id: string | number,
+): Promise<ApiResponse<ShopOrder>> {
+  const res = await apiFetch(`${BASE}/orders/my/${id}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: 'no-store',
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  throwIfAuthFailed(res)
+  if (res.status === 404) throw new Error('That page or item could not be found. Check the link and try again.')
+  if (!res.ok) throw new Error('Your order could not be loaded. Try again.')
+  const json = await readJson<ApiResponse<ShopOrder>>(res)
+  if (!json?.data) throw new Error('Your order could not be loaded. Try again.')
+  return json
+}
+
+// Owned commission detail for account desk deep links.
+export async function getMyCommissionById(
+  token: string,
+  id: string | number,
+): Promise<ApiResponse<Commission>> {
+  const res = await apiFetch(`${BASE}/commissions/my/${id}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: 'no-store',
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  throwIfAuthFailed(res)
+  if (res.status === 404) throw new Error('That page or item could not be found. Check the link and try again.')
+  if (!res.ok) throw new Error('Your commission request could not be loaded. Try again.')
+  const json = await readJson<ApiResponse<Commission>>(res)
+  if (!json?.data) throw new Error('Your commission request could not be loaded. Try again.')
+  return json
 }
 
 export async function getCommissions(
@@ -646,7 +687,7 @@ export async function getCommissions(
       credentials: 'omit',
       mode: 'cors',
     })
-    if (res.status === 401 || res.status === 403) throw new Error('You do not have permission to do that. Sign in and try again.')
+    throwIfAuthFailed(res)
     // Soft empty list when commission-service is down so the dashboard can still load other stats.
     if (!res.ok) {
       return {
@@ -684,35 +725,11 @@ export async function getCommissionById(
     credentials: 'omit',
     mode: 'cors',
   })
-  if (res.status === 401 || res.status === 403) throw new Error('You do not have permission to do that. Sign in and try again.')
+  throwIfAuthFailed(res)
   if (res.status === 404) throw new Error('That page or item could not be found. Check the link and try again.')
   if (!res.ok) throw new Error('Your commission request could not be loaded. Try again.')
   const json = await readJson<ApiResponse<Commission>>(res)
   if (!json?.data) throw new Error('Your commission request could not be loaded. Try again.')
-  return json
-}
-
-export async function replyToCommission(
-  token: string,
-  id: string | number,
-  message: string
-): Promise<ApiResponse<Commission>> {
-  const res = await apiFetch(`${BASE}/commissions/${id}/reply`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ message }),
-    cache: 'no-store',
-    credentials: 'omit',
-    mode: 'cors',
-  })
-  if (res.status === 401 || res.status === 403) throw new Error('You do not have permission to do that. Sign in and try again.')
-  if (res.status === 404) throw new Error('That page or item could not be found. Check the link and try again.')
-  if (!res.ok) throw new Error('Your reply could not be sent. Try again.')
-  const json = await readJson<ApiResponse<Commission>>(res)
-  if (!json?.data) throw new Error('Your reply could not be sent. Try again.')
   return json
 }
 
@@ -733,7 +750,7 @@ export async function updateCommissionStatus(
     credentials: 'omit',
     mode: 'cors',
   })
-  if (res.status === 401 || res.status === 403) throw new Error('You do not have permission to do that. Sign in and try again.')
+  throwIfAuthFailed(res)
   if (res.status === 404) throw new Error('That page or item could not be found. Check the link and try again.')
   if (!res.ok) throw new Error('Commission status could not be updated. Try again.')
   const json = await readJson<ApiResponse<Commission>>(res)
@@ -750,7 +767,7 @@ export async function getOrders(
     credentials: 'omit',
     mode: 'cors',
   })
-  if (res.status === 401 || res.status === 403) throw new Error('You do not have permission to do that. Sign in and try again.')
+  throwIfAuthFailed(res)
   // Soft empty list when order-service is down so other dashboard panels can still fill.
   if (!res.ok) {
     return { success: false, data: [], message: 'Service unavailable' }
@@ -772,7 +789,7 @@ export async function getOrderById(
     credentials: 'omit',
     mode: 'cors',
   })
-  if (res.status === 401 || res.status === 403) throw new Error('You do not have permission to do that. Sign in and try again.')
+  throwIfAuthFailed(res)
   if (res.status === 404) throw new Error('That page or item could not be found. Check the link and try again.')
   if (!res.ok) throw new Error('Your order could not be loaded. Try again.')
   const json = await readJson<ApiResponse<ShopOrder>>(res)
@@ -796,7 +813,7 @@ export async function updateOrderStatus(
     credentials: 'omit',
     mode: 'cors',
   })
-  if (res.status === 401 || res.status === 403) throw new Error('You do not have permission to do that. Sign in and try again.')
+  throwIfAuthFailed(res)
   if (res.status === 404) throw new Error('That page or item could not be found. Check the link and try again.')
   if (!res.ok) throw new Error('Order status could not be updated. Try again.')
   const json = await readJson<ApiResponse<ShopOrder>>(res)
@@ -812,7 +829,7 @@ export async function getAdminUsers(token: string): Promise<ApiResponse<Admin[]>
     credentials: 'omit',
     mode: 'cors',
   })
-  if (res.status === 401 || res.status === 403) throw new Error('You do not have permission to do that. Sign in and try again.')
+  throwIfAuthFailed(res)
   if (!res.ok) throw new Error('Admin users could not be loaded. Try again.')
   return res.json()
 }
@@ -831,7 +848,7 @@ export async function createAdminUser(
     credentials: 'omit',
     mode: 'cors',
   })
-  if (res.status === 401 || res.status === 403) throw new Error('You do not have permission to do that. Sign in and try again.')
+  throwIfAuthFailed(res)
   if (!res.ok) {
     const errBody: ApiResponse<null> = await res.json().catch(() => null as never)
     throw new Error(errBody?.message || 'The admin user could not be created. Try again.')
@@ -854,7 +871,7 @@ export async function updateAdminUser(
     credentials: 'omit',
     mode: 'cors',
   })
-  if (res.status === 401 || res.status === 403) throw new Error('You do not have permission to do that. Sign in and try again.')
+  throwIfAuthFailed(res)
   if (!res.ok) throw new Error('This admin user could not be updated. Try again.')
   return res.json()
 }

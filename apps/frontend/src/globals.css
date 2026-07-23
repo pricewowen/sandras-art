@@ -6902,7 +6902,7 @@
   .admin-resource {
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 28px;
     width: 100%;
   }
 
@@ -6935,6 +6935,7 @@
     justify-content: space-between;
     gap: 16px 24px;
     width: 100%;
+    margin-bottom: 4px;
   }
 
   .admin-resource__heading {
@@ -6959,7 +6960,7 @@
 
   .admin-resource__lede {
     margin-top: 10px;
-    margin-bottom: 0;
+    margin-bottom: 8px;
   }
 
   .admin-resource__actions {

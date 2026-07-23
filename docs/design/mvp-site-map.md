@@ -77,11 +77,11 @@ Footer links to both.
 
 ### Account
 
-Account settings (`/account`) — profile + password. Requests (`/account/commissions`) and Orders (`/account/orders`). `/account/settings` redirects to `/account`. Public reviews **cancelled**.
+Account settings (`/account`) — profile + password. Requests (`/account/commissions`, detail `/account/commissions/[id]`) and Orders (`/account/orders`, detail `/account/orders/[id]`). `/account/settings` redirects to `/account`. Route guards: `src/middleware.ts`.
 
 ### Admin
 
-CMS built: dashboard, account settings, listings, works, artworks new/edit, commission requests, orders, users (SUPER_ADMIN). Legacy `/admin/login` → `/sign-in`.
+CMS built: dashboard, account settings, listings, works, artworks new/edit, commission requests, orders, users (SUPER_ADMIN). `/admin/login` → `/sign-in`.
 
 ---
 

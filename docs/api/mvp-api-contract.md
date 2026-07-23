@@ -3,18 +3,18 @@
 **Project:** Capstone Project - Sandra Armstrong (PROJ-3)  
 **Epic:** Discovery, Architecture & API Planning  
 **Author:** Shiyun Li  
-**Version:** 1.10.0  
+**Version:** 1.11.0  
 **Stack:** Spring Boot 3.5 · Java 21 · PostgreSQL · Flyway · Azure Blob Storage · Gmail SMTP  
-**Last updated:** 2026-07-20  
+**Last updated:** 2026-07-23  
 **Postman Collection:** [`docs/postman/Sandras-Art-MVP.postman_collection.json`](../postman/Sandras-Art-MVP.postman_collection.json)
 
 ---
 
-> **Document status:** Aligned with mid-Sprint-4 code (2026-07-20), database-per-service architecture, and API gateway entry (`:8082`).
+> **Document status:** Aligned with Sprint-4 code (2026-07-23), database-per-service architecture, and API gateway entry (`:8082`).
 >
 > | Pending / planned item | Owner | Notes |
 > |---|---|---|
-> | Stripe live checkout | Shiyun | `LoggingPaymentAdapter` stub only — no `StripePaymentAdapter` class yet. Endpoints `POST /artworks/:id/checkout`, `POST /commissions/:id/payment` remain planned (PROJ-261). |
+> | Commission deposit payment | Shiyun | `POST /commissions/:id/payment` — planned; shop checkout live when `STRIPE_SECRET_KEY` is set (`StripePaymentAdapter`), `LoggingPaymentAdapter` stub otherwise (PROJ-261). |
 > | Admin AI assistance | Anagha | `POST /admin/ai/**` **documented as planned — not implemented** (PROJ-266). |
 
 ---
@@ -50,11 +50,12 @@ Authorization: Bearer <JWT_TOKEN>
 ```
 
 - **Issuance:** `auth-service` signs tokens via `libs/common-security` on `POST /auth/login` or `POST /auth/register`.
-- **Validation:** API gateway rejects invalid or missing tokens on protected routes; `artwork-service` and `commission-service` also validate via the shared library on admin endpoints.
+- **Validation:** Each service validates JWTs via `JwtAuthFilter` / `libs/common-security`. The gateway routes only; it does not issue or validate JWTs. Soft-disabled accounts are rejected via a live `enabled` check (auth DB on auth-service; `GET /auth/internal/account-status` on other services).
 - **Roles:** `ADMIN`, `SUPER_ADMIN`, `CUSTOMER` — included as `role` claim in JWT payload and returned in the login response body.
 - **Email normalization:** `normalizeEmail` (trim + lowercase) applied on register, login, and forgot-password.
 - **Sign-up terms:** Frontend requires an `acceptedTerms` checkbox (Terms + Privacy). It is **UI-only** — not part of `RegisterRequest` and not sent to the API.
 - **Role enforcement:** artwork-service and commission-service write routes require `ADMIN` or `SUPER_ADMIN` role (PROJ-227/229 ✅).
+- **Internal paths (not public):** Gateway returns **404** for `/api/v1/auth/internal/**` and `/api/v1/orders/internal`. Call those only service-to-service with `X-Internal-Secret`.
 
 Token expiry: 24 hours. Secrets stored in Azure Key Vault.
 
@@ -210,7 +211,7 @@ All endpoints require `SUPER_ADMIN` JWT.
 | POST | `/artworks` | ADMIN JWT | Create new artwork + upload images to Azure Blob | ✅ |
 | PUT | `/artworks/:id` | ADMIN JWT | Update artwork metadata; optional new image | ✅ |
 | DELETE | `/artworks/:id` | ADMIN JWT | Delete artwork, its DB rows, and Blob images | ✅ |
-| POST | `/artworks/:id/checkout` | Public | Initiate Stripe checkout for shop purchase | Planned — stub only (`LoggingPaymentAdapter`) |
+| POST | `/artworks/:id/checkout` | Public | Initiate Stripe checkout for shop purchase | ✅ — `StripePaymentAdapter` when `stripe.secret-key` set; `LoggingPaymentAdapter` stub otherwise |
 
 **GET `/artworks` — Query Parameters**
 
@@ -232,7 +233,9 @@ All endpoints require `SUPER_ADMIN` JWT.
 | POST | `/commissions` | Public | Submit a commission request — sends email to Sandra | ✅ |
 | GET | `/commissions` | ADMIN JWT | Get all commission requests with pagination and status filter | ✅ |
 | GET | `/commissions/my` | CUSTOMER JWT | Get all commissions submitted by the authenticated customer | ✅ |
+| GET | `/commissions/my/:id` | CUSTOMER JWT | Get one commission owned by the authenticated customer email (404 otherwise) | ✅ |
 | GET | `/orders/my` | CUSTOMER JWT | Get shop orders matching the authenticated customer email | ✅ |
+| GET | `/orders/my/:id` | CUSTOMER JWT | Get one shop order owned by the authenticated customer email (404 otherwise) | ✅ |
 | GET | `/commissions/:id` | ADMIN JWT | Get single commission detail; transitions `New` → `In Progress` on first open | ✅ |
 | POST | `/commissions/:id/reply` | ADMIN JWT | Persist admin reply and notify customer via email | ✅ |
 | PATCH | `/commissions/:id/status` | ADMIN JWT | Accept → `Accepted` or Reject → `Closed`; sends status email to customer | ✅ |
@@ -254,6 +257,11 @@ All endpoints require `SUPER_ADMIN` JWT.
 - Requires CUSTOMER JWT
 - Returns commissions matched by the authenticated customer's email
 - Sorted newest first
+
+**GET `/commissions/my/:id` and `GET /orders/my/:id` — Notes**
+- Requires CUSTOMER JWT
+- Ownership by authenticated email; otherwise **404** (not 403)
+- Security matchers use `/my/{id}` so CUSTOMER is not blocked by admin `/commissions/{id}` / `/orders/{id}` rules
 
 ---
 
@@ -278,7 +286,7 @@ All endpoints require `SUPER_ADMIN` JWT.
 | Secrets management | Azure Key Vault |
 | Region | Canada Central (PIPEDA compliant) |
 | Email | Gmail SMTP (`GMAIL_USERNAME` / `GMAIL_APP_PASSWORD`) |
-| Payment | Stripe selected — `LoggingPaymentAdapter` stub only; no live charges yet |
+| Payment | Stripe — shop checkout live when `STRIPE_SECRET_KEY` set; logging stub otherwise. Commission deposit payment planned. |
 
 ---
 
@@ -383,7 +391,7 @@ Also: `commission_images` (Flyway V12) for reference image URLs.
 
 ### `order_db` (order-service)
 
-Shop order persistence (Flyway V1–V5). Public Stripe checkout is not live; admin order list/status uses this DB.
+Shop order persistence (Flyway V1–V5). Orders created via Stripe webhook after shop checkout; admin and customer order lists use this DB.
 
 ---
 
@@ -401,10 +409,10 @@ See `docs/architecture/adr-auth.md` for full decision record.
 
 **Confirmed by Owen · 2026-07-14**
 
-Stripe selected as payment provider. Canadian company, PIPEDA-compliant, native fee pass-through support. Adapter pattern: `LoggingPaymentAdapter` is the **only** implementation today (stub). There is **no** `StripePaymentAdapter` class yet — live Stripe wiring waits on merchant account setup.
+Stripe selected as payment provider. Canadian company, PIPEDA-compliant, native fee pass-through support. Adapter pattern in `PaymentConfig`: non-blank `stripe.secret-key` → `StripePaymentAdapter` (shop checkout + webhook); otherwise `LoggingPaymentAdapter` stub. Commission deposit payment remains planned.
 
 See `docs/architecture/adr-payment.md` for full decision record.
 
 ---
 
-*Document version: 1.10.0 · Last updated: 2026-07-20 · Author: Shiyun Li*
+*Document version: 1.11.0 · Last updated: 2026-07-23 · Author: Shiyun Li*

@@ -98,6 +98,7 @@ Fill in the required values (see `.env.example` for descriptions). Key variables
 
 ```
 JWT_SECRET=<long-random-string>
+INTERNAL_SERVICE_SECRET=<shared-secret-for-internal-calls>
 GMAIL_APP_PASSWORD=<gmail-app-password>
 AZURE_STORAGE_ACCOUNT_KEY=<from-azure-portal>
 ```
@@ -220,6 +221,9 @@ See also [database/README.md](database/README.md) for database details.
 |---|---|---|
 | ADMIN | admin@sandrasart.ca | SandrasArt1! |
 | SUPER_ADMIN | dev@sandrasart.ca | Admin123! |
+| CUSTOMER (demo history) | ava.reed@example.com | Customer1! |
+
+The demo customer has matching profile data across auth, three shop orders (Delivered / Shipped / Processing), and two commissions (Accepted / In Progress). Use her for `/account/orders` and `/account/commissions` demos.
 
 ---
 

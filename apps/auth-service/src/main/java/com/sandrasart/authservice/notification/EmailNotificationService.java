@@ -58,71 +58,7 @@ public class EmailNotificationService {
         }
     }
 
-    // Commission workflow email, not part of core auth but same mail service
-    public void sendCommissionReceivedEmail(String toEmail, String firstName, String pieceType, String commissionId) {
-        if (!emailEnabled) {
-            log.info("[EMAIL STUB] Commission received email to {} disabled", toEmail);
-            return;
-        }
-        try {
-            MimeMessage message = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-            helper.setFrom(fromEmail, "Sandra Armstrong");
-            helper.setTo(toEmail);
-            helper.setSubject("We received your commission request");
-            helper.setText(buildCommissionReceivedHtml(firstName, pieceType, commissionId), true);
-            mailSender.send(message);
-            log.info("[EMAIL] Commission received email sent to {}", toEmail);
-        } catch (Exception e) {
-            log.error("[EMAIL] Failed to send commission received email to {}: {}", toEmail, e.getMessage());
-        }
-    }
-
-    // Admin reply notification for commission thread
-    public void sendCommissionReplyEmail(String toEmail, String firstName, String adminReply, String commissionId) {
-        if (!emailEnabled) {
-            log.info("[EMAIL STUB] Commission reply email to {} disabled", toEmail);
-            return;
-        }
-        try {
-            MimeMessage message = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-            helper.setFrom(fromEmail, "Sandra Armstrong");
-            helper.setTo(toEmail);
-            helper.setSubject("Update on your commission request");
-            helper.setText(buildCommissionReplyHtml(firstName, adminReply, commissionId), true);
-            mailSender.send(message);
-            log.info("[EMAIL] Commission reply email sent to {}", toEmail);
-        } catch (Exception e) {
-            log.error("[EMAIL] Failed to send commission reply email to {}: {}", toEmail, e.getMessage());
-        }
-    }
-
-    // Commission status change email for Accepted or Expired
-    public void sendCommissionStatusEmail(String toEmail, String firstName, String status, String commissionId) {
-        if (!emailEnabled) {
-            log.info("[EMAIL STUB] Commission status email to {} disabled", toEmail);
-            return;
-        }
-        try {
-            MimeMessage message = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-            helper.setFrom(fromEmail, "Sandra Armstrong");
-            helper.setTo(toEmail);
-            helper.setSubject(getStatusSubject(status));
-            helper.setText(buildCommissionStatusHtml(firstName, status, commissionId), true);
-            mailSender.send(message);
-            log.info("[EMAIL] Commission status ({}) email sent to {}", status, toEmail);
-        } catch (Exception e) {
-            log.error("[EMAIL] Failed to send commission status email to {}: {}", toEmail, e.getMessage());
-        }
-    }
-
     // Signup verification link, customer must click before first login
-    public void sendSignupVerificationEmail(String toEmail, String firstName, String verifyToken) {
-        sendSignupVerificationEmail(toEmail, firstName, verifyToken, false);
-    }
-
     // resent true uses different subject so Gmail does not hide message in same thread
     public void sendSignupVerificationEmail(
             String toEmail, String firstName, String verifyToken, boolean resent) {
@@ -206,15 +142,6 @@ public class EmailNotificationService {
         }
     }
 
-    // Returns subject line based on commission status
-    private String getStatusSubject(String status) {
-        return switch (status) {
-            case "Accepted" -> "Commission update: Accepted";
-            case "Expired" -> "Commission update: Expired";
-            default -> "Commission update: " + status;
-        };
-    }
-
     // Builds HTML body for welcome email
     private String buildWelcomeHtml(String firstName) {
         return """
@@ -263,68 +190,6 @@ public class EmailNotificationService {
                 </body>
                 </html>
                 """.formatted(heading, fmt(firstName), intro, frontendBaseUrl, verifyToken, frontendBaseUrl);
-    }
-
-    // Builds HTML body for commission received email
-    private String buildCommissionReceivedHtml(String firstName, String pieceType, String commissionId) {
-        return """
-                <html>
-                <body style="font-family: Georgia, serif; color: #2c2c2c; max-width: 600px; margin: auto; padding: 32px;">
-                  <h2 style="color: #6b4c2a;">We received your commission request</h2>
-                  <p>Hi %s,</p>
-                  <p>We received your brief for a <strong>%s</strong>. I will review it within a few business days.</p>
-                  <p><strong>Reference:</strong> #%s</p>
-                  <p style="color: #888; font-size: 14px;">This message is automated. Replies are not monitored. For help, visit the <a href="%s/contact" style="color: #6b4c2a;">Contact page</a>.</p>
-                  <br>
-                  <p>Thanks,<br>
-                  Sandra</p>
-                </body>
-                </html>
-                """.formatted(fmt(firstName), fmt(pieceType), fmt(commissionId), frontendBaseUrl);
-    }
-
-    // Builds HTML body for commission reply email
-    private String buildCommissionReplyHtml(String firstName, String adminReply, String commissionId) {
-        return """
-                <html>
-                <body style="font-family: Georgia, serif; color: #2c2c2c; max-width: 600px; margin: auto; padding: 32px;">
-                  <h2 style="color: #6b4c2a;">Update on your commission request</h2>
-                  <p>Hi %s,</p>
-                  <p><strong>Reference:</strong> #%s</p>
-                  <div style="background: #f9f5f0; padding: 16px; border-left: 4px solid #6b4c2a; margin: 16px 0;">
-                    <p>%s</p>
-                  </div>
-                  <p style="color: #888; font-size: 14px;">This message is automated. Replies are not monitored. For help, visit the <a href="%s/contact" style="color: #6b4c2a;">Contact page</a> and include your reference number.</p>
-                  <br>
-                  <p>Thanks,<br>
-                  Sandra</p>
-                </body>
-                </html>
-                """.formatted(fmt(firstName), fmt(commissionId), fmt(adminReply), frontendBaseUrl);
-    }
-
-    // Builds HTML body for commission status update email
-    private String buildCommissionStatusHtml(String firstName, String status, String commissionId) {
-        // Generic message when status is not Accepted or Expired
-        String message = switch (status) {
-            case "Accepted" -> "Your commission request has been accepted. I will share next steps and payment details.";
-            case "Expired", "Closed" -> "Your commission request cannot be taken on at this time. You may submit a new request later.";
-            default -> "There has been an update to your commission request.";
-        };
-        return """
-                <html>
-                <body style="font-family: Georgia, serif; color: #2c2c2c; max-width: 600px; margin: auto; padding: 32px;">
-                  <h2 style="color: #6b4c2a;">Commission update: %s</h2>
-                  <p>Hi %s,</p>
-                  <p><strong>Reference:</strong> #%s</p>
-                  <p>%s</p>
-                  <p style="color: #888; font-size: 14px;">This message is automated. Replies are not monitored. For help, visit the <a href="%s/contact" style="color: #6b4c2a;">Contact page</a>.</p>
-                  <br>
-                  <p>Thanks,<br>
-                  Sandra</p>
-                </body>
-                </html>
-                """.formatted(fmt(status), fmt(firstName), fmt(commissionId), message, frontendBaseUrl);
     }
 
     // Builds HTML for reset-password link with one hour expiry note

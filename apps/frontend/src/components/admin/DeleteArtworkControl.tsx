@@ -66,7 +66,9 @@ export default function DeleteArtworkControl({
         err instanceof Error && err.message
           ? err.message.trim()
           : `Could not delete this ${noun}. Try again.`
-      setError(/[.!?)]$/.test(raw) ? raw : `${raw}.`)
+      const message =
+        raw === 'Unauthorized' ? 'Please sign in again to delete.' : raw
+      setError(/[.!?)]$/.test(message) ? message : `${message}.`)
     } finally {
       setDeleting(false)
     }

@@ -2,7 +2,7 @@
 
 Per-page layout, content sections, and how users interact. Aligns with `design/ui-ux-practices.md` (colors, typography, spacing, accessibility).
 
-**Status:** mid-Sprint 4 (2026-07-20)
+**Status:** Sprint 4 (2026-07-23)
 
 ---
 
@@ -37,7 +37,7 @@ Layout follows the E J Wood Fine Art reference pattern (Impulse theme): full-wid
 7. **Second collection grid** — e.g. Wall Art category.
 8. **Commission hero (450px)** — centered overlay text + inverse button.
 9. **Feature row** — portfolio spotlight with shop CTA.
-10. **Studio + Instagram** (`#EFEFEF` band) — centered “Latest from the studio” heading, Instagram handle link, and static 8-tile image grid in one section (no live API).
+10. **Studio + Instagram** (`#EFEFEF` band) — centered “From the studio” heading, Instagram handle link, and live feed via Instagram Graph API (`INSTAGRAM_ACCESS_TOKEN`). Cards link to post `permalink`. Soft-fail error notice when token is missing or fetch fails.
 11. **Category collections** (white band) — 3 square collection cards with divider above.
 12. **Footer**
 
@@ -123,7 +123,7 @@ Layout follows the E J Wood Fine Art reference pattern (Impulse theme): full-wid
 
 ## Shop (`/shop`, `/shop/[id]`)
 
-Browse available pieces. Detail shows price and a **Purchase** CTA that starts Stripe Checkout (when configured) with Calgary pickup / drop-off fulfillment. After payment, the Stripe webhook marks the piece sold and creates a shop order.
+Browse available pieces. Detail shows price and a **Purchase** CTA → `/shop/[id]/purchase`. `ShopPurchaseForm` collects buyer + Calgary pickup/drop-off fulfillment, then calls `checkoutArtwork()` → `POST /artworks/:id/checkout`. Stripe Checkout when `STRIPE_SECRET_KEY` is set; logging stub message otherwise. After payment, the Stripe webhook marks the piece sold and creates a shop order.
 
 ---
 
@@ -246,9 +246,9 @@ Shared auth for **admin** and **customer**. Also available via the **auth modal*
 
 ---
 
-## Account (`/account`)
+## Account (`/account`, `/account/commissions`, `/account/orders`)
 
-Customer account **placeholder**. Commission / order history TBD. **Public reviews cancelled** — do not plan review UI here.
+Customer account: profile + password at `/account`. Commission request history at `/account/commissions` (`GET /commissions/my`) and detail at `/account/commissions/[id]`. Shop order history at `/account/orders` (`GET /orders/my`) and detail at `/account/orders/[id]`. Header Account menu links Requests and Orders. Route guards: `src/middleware.ts`.
 
 ---
 
@@ -269,7 +269,7 @@ JWT-protected. Admin header nav (`siteNav.ts`): **Dashboard** | **Listings** · 
 | `/admin/orders` | Shop orders |
 | `/admin/orders/[id]` | Order detail |
 | `/admin/users` | User management (SUPER_ADMIN) |
-| `/admin/login` | Legacy redirect → `/sign-in` |
+| `/admin/login` | Redirect → `/sign-in` |
 
 Public pages keep the customer header even when an admin is signed in.
 
@@ -286,14 +286,12 @@ Public pages keep the customer header even when an admin is signed in.
 
 ---
 
-## Deferred / cancelled
+## Deferred
 
 | Item | Status |
 |------|--------|
 | Forgot password UI | Incomplete (API exists) |
-| Purchase / Stripe checkout | Live when `STRIPE_SECRET_KEY` is set; stub otherwise |
-| Account history | TBD |
-| Public reviews | **Cancelled** |
-| Instagram **live** API feed | Later |
+| Shop checkout | Live when `STRIPE_SECRET_KEY` is set; `LoggingPaymentAdapter` stub otherwise |
+| Commission deposit payment | Planned — stub only |
 | Lightbox / image zoom on detail | Later |
 | Commissions portfolio filter | Later |

@@ -49,6 +49,20 @@ export function commissionStatusLabel(status?: string | null): string {
   }
 }
 
+/** Customer-facing labels for account desk lists and detail. */
+export function customerCommissionStatusLabel(status?: string | null): string {
+  switch (commissionStatusKind(status)) {
+    case 'accepted':
+      return 'Accepted'
+    case 'closed':
+      return 'Closed'
+    case 'in-progress':
+      return 'In progress'
+    default:
+      return 'Submitted'
+  }
+}
+
 export function commissionStatusPip(status?: string | null): AdminStatusPipKind {
   return PIP[commissionStatusKind(status)]
 }

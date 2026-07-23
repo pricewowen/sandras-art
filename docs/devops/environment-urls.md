@@ -18,7 +18,7 @@ This document lists all service URLs for the Sandra Armstrong dev environment ho
 | Admin Panel | https://sandras-art-dev-frontend-f6cydma5gagubgbf.canadacentral-01.azurewebsites.net/admin |
 | Sign-in | https://sandras-art-dev-frontend-f6cydma5gagubgbf.canadacentral-01.azurewebsites.net/sign-in |
 
-> Prefer `/sign-in` for admin login. `/admin/login` may redirect or exist as a legacy path — use `/sign-in` in docs and testing.
+> Prefer `/sign-in` for admin login. `/admin/login` redirects to `/sign-in`.
 
 ### Backend Services
 

@@ -35,7 +35,7 @@ Architecture restructure (database-per-service, auth-service, API gateway) is **
 | Forgot-password UI | Auth-service endpoints exist; sign-in UI not fully wired |
 | Admin artwork delete UI | `DELETE` API exists; admin UI not yet |
 | Contact page details | `Contact.ts` / contact content still placeholders until client confirms |
-| Admin AI assist | Planned (not public reviews); **not implemented** |
+| Admin AI assist | Planned admin-only assist; **not implemented** |
 | Async queue notifications | Optional later enhancement (not implemented) |
 | JWKS endpoint | Replace shared `JWT_SECRET` with auth-service public key |
 | Production Key Vault / IaC | Per [azure-resource-plan.md](../devops/azure-resource-plan.md); deploy via `azure-deploy.yml` |

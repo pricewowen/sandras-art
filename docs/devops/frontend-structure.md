@@ -4,7 +4,7 @@ Next.js 16 App Router application. Public UI migrated from a local demo prototyp
 
 **Team role:** Frontend — Owen (Anagha assistance)  
 **Related Jira:** PROJ-24, PROJ-25, PROJ-27  
-**Last aligned:** 2026-07-20
+**Last aligned:** 2026-07-23
 
 ## Layout
 
@@ -21,6 +21,7 @@ apps/frontend/
 │   ├── types/
 │   │   ├── artwork.ts          # UI display types
 │   │   └── index.ts            # Backend DTO types
+│   ├── middleware.ts           # Cookie/role guards for `/account` and `/admin`
 │   └── globals.css             # Design system + auth modal scroll + legal pages
 ├── public/                     # Images, videos, brand assets
 └── docs/                       # Design scope and page specs
@@ -34,7 +35,7 @@ apps/frontend/
 | `/portfolio` | Portfolio gallery with filters and pagination |
 | `/portfolio/[id]` | Portfolio detail (API) |
 | `/shop` | Shop gallery (available + sold, API) |
-| `/shop/[id]` | Shop detail; Purchase button is a **stub** until Stripe checkout is live |
+| `/shop/[id]` | Shop detail; Purchase → `/shop/[id]/purchase` (`ShopPurchaseForm` + `checkoutArtwork`) |
 | `/commission` | Multi-step commission request form (API) |
 | `/about` | Artist bio and process |
 | `/contact` | Contact information (static; values in `contact.ts` are placeholders until confirmed) |
@@ -42,10 +43,12 @@ apps/frontend/
 | `/sign-up` | Customer registration; requires Terms + Privacy checkbox |
 | `/account` | Customer account settings (profile + password) |
 | `/account/commissions` | Customer commission request history |
+| `/account/commissions/[id]` | Customer commission detail (read-only) |
 | `/account/orders` | Customer shop order history |
+| `/account/orders/[id]` | Customer order detail (read-only) |
 | `/account/settings` | Redirects to `/account` |
 | `/admin` | Redirects toward admin home |
-| `/admin/login` | Legacy redirect → `/sign-in` |
+| `/admin/login` | Redirect → `/sign-in` |
 | `/admin/dashboard` | Admin overview |
 | `/admin/listings` | Admin shop listings |
 | `/admin/works` | Admin portfolio works |
@@ -106,15 +109,13 @@ Required for local full-stack dev (portfolio, shop, commission, auth, admin).
 | Admin commission detail | Complete | `getCommissionById()`, reply, status | Yes |
 | Admin listings / works CMS | Complete | artwork CRUD helpers | Yes |
 | Admin orders list / detail | Complete | `getOrders()`, status | Yes |
-| Stripe checkout | Stub button | — | No |
+| Shop checkout | ShopPurchaseForm | `checkoutArtwork()` | Yes — Stripe when `STRIPE_SECRET_KEY` set; logging stub otherwise |
 
 ## Remaining work
 
 1. Wire forgot-password UI to auth-service.
-2. Live Stripe checkout (merchant account + payment adapter + ISCR review/confirm UI).
+2. Commission deposit payment (`POST /commissions/:id/payment`) — stub only.
 3. Commission-form privacy notice at submit.
-4. Customer account history beyond placeholder.
-5. Admin artwork delete UI (API supports delete).
 
 ## Local dev
 

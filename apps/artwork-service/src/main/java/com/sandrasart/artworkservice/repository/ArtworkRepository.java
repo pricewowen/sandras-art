@@ -4,7 +4,6 @@ import com.sandrasart.artworkservice.entity.Artwork;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
-import java.util.List;
 import java.util.Optional;
 
 // Spring Data JPA repository for artwork catalog queries.
@@ -41,7 +40,4 @@ public interface ArtworkRepository extends JpaRepository<Artwork, Long> {
     // Paginated admin shop list filtered by category and shop status.
     Page<Artwork> findByCategoryAndShopStatusAndDeletedAtIsNull(
             String category, String shopStatus, Pageable pageable);
-
-    // Non-paginated lookup by medium for related-work suggestions.
-    List<Artwork> findByMediumAndDeletedAtIsNull(String medium);
 }

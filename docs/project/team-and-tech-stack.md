@@ -42,7 +42,7 @@ Five chained sprints (Sprint 2 is **3 weeks**; Sprints 3–4 are **2 weeks** eac
 | Sprint 4 | July 10 – July 24, 2026 | RFP completion, production deploy, customer accounts |
 | Sprint 5 | July 24 – July 31, 2026 | Client handover, presentations, final submission |
 
-**Course submission deadline:** **July 31, 2026** *(Sprint 5 — technical review + final deliverables)*. Public customer reviews were **cancelled** (Sprint 3); Sprint 5 is handover, not a reviews build.
+**Course submission deadline:** **July 31, 2026** *(Sprint 5 — technical review + final deliverables)*.
 
 **Course presentations** *(not sprint scope extensions)*:
 

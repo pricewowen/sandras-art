@@ -1,7 +1,11 @@
 package com.sandrasart.commissionservice.config;
 
+import com.sandrasart.security.AccountStatusChecker;
+import com.sandrasart.security.CachingAccountStatusChecker;
+import com.sandrasart.security.HttpAccountStatusChecker;
 import com.sandrasart.security.JwtAuthFilter;
 import com.sandrasart.security.JwtValidator;
+import com.sandrasart.security.PermissiveAccountStatusChecker;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -24,12 +28,30 @@ public class SecurityConfig {
     }
 
     @Bean
-    public JwtAuthFilter jwtAuthFilter(JwtValidator jwtValidator) {
-        return new JwtAuthFilter(jwtValidator);
+    public AccountStatusChecker accountStatusChecker(
+            @Value("${app.auth.account-status-url:}") String statusUrl,
+            @Value("${app.internal.shared-secret:}") String internalSecret) {
+        if (statusUrl == null || statusUrl.isBlank()
+                || internalSecret == null || internalSecret.isBlank()) {
+            return new PermissiveAccountStatusChecker();
+        }
+        return new CachingAccountStatusChecker(
+                new HttpAccountStatusChecker(statusUrl.trim(), internalSecret),
+                30_000L);
     }
 
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http, JwtAuthFilter jwtAuthFilter) throws Exception {
+    public JwtAuthFilter jwtAuthFilter(
+            JwtValidator jwtValidator,
+            AccountStatusChecker accountStatusChecker) {
+        return new JwtAuthFilter(jwtValidator, accountStatusChecker);
+    }
+
+    @Bean
+    public SecurityFilterChain filterChain(
+            HttpSecurity http,
+            JwtAuthFilter jwtAuthFilter,
+            @Value("${app.swagger.enabled:true}") boolean swaggerEnabled) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session ->
@@ -46,20 +68,29 @@ public class SecurityConfig {
                             response.getWriter().write("{\"success\":false,\"data\":null,\"message\":\"Forbidden. ADMIN role required\"}");
                         })
                 )
-                .authorizeHttpRequests(auth -> auth
-                        // Step 1 public commission form submit
-                        .requestMatchers(HttpMethod.POST, "/commissions").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/commissions/my").hasAnyRole("CUSTOMER", "ADMIN", "SUPER_ADMIN")
-                        // Step 2 public image upload. Service enforces X-Upload-Token plus New plus 15 min
-                        .requestMatchers(HttpMethod.POST, "/commissions/*/images").permitAll()
-                        .requestMatchers("/health", "/swagger-ui.html", "/swagger-ui/**", "/api-docs/**").permitAll()
-                        // Admin JWT for list, detail, reply, and status hops
-                        .requestMatchers(HttpMethod.GET, "/commissions").hasAnyRole("ADMIN", "SUPER_ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/commissions/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/commissions/*/reply").hasAnyRole("ADMIN", "SUPER_ADMIN")
-                        .requestMatchers(HttpMethod.PATCH, "/commissions/*/status").hasAnyRole("ADMIN", "SUPER_ADMIN")
-                        .anyRequest().authenticated()
-                )
+                .authorizeHttpRequests(auth -> {
+                    auth.requestMatchers(HttpMethod.POST, "/commissions").permitAll();
+                    auth.requestMatchers(HttpMethod.GET, "/commissions/my")
+                            .hasAnyRole("CUSTOMER", "ADMIN", "SUPER_ADMIN");
+                    auth.requestMatchers(HttpMethod.GET, "/commissions/my/{id}")
+                            .hasAnyRole("CUSTOMER", "ADMIN", "SUPER_ADMIN");
+                    auth.requestMatchers(HttpMethod.POST, "/commissions/{id}/images").permitAll();
+                    auth.requestMatchers("/health").permitAll();
+                    if (swaggerEnabled) {
+                        auth.requestMatchers(
+                                "/swagger-ui.html",
+                                "/swagger-ui/**",
+                                "/api-docs/**"
+                        ).permitAll();
+                    }
+                    auth.requestMatchers(HttpMethod.GET, "/commissions").hasAnyRole("ADMIN", "SUPER_ADMIN");
+                    auth.requestMatchers(HttpMethod.GET, "/commissions/{id}").hasAnyRole("ADMIN", "SUPER_ADMIN");
+                    auth.requestMatchers(HttpMethod.POST, "/commissions/{id}/reply")
+                            .hasAnyRole("ADMIN", "SUPER_ADMIN");
+                    auth.requestMatchers(HttpMethod.PATCH, "/commissions/{id}/status")
+                            .hasAnyRole("ADMIN", "SUPER_ADMIN");
+                    auth.anyRequest().authenticated();
+                })
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }

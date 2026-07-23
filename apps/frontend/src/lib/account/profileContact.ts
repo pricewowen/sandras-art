@@ -54,22 +54,6 @@ export function profileValuesFromAuthMe(profile: AuthMeProfile): ProfileContactV
   }
 }
 
-/** Compact dot joined line for the signed-in summary. */
-export function formatProfileContactSummary(values: ProfileContactValues): string {
-  const name = [values.firstName.trim(), values.lastName.trim()]
-    .filter(Boolean)
-    .join(' ')
-  const parts = [
-    name,
-    values.email.trim(),
-    hasPhoneNumber(values.phone) ? formatPhoneNumber(values.phone) : '',
-    [values.addressLine1.trim(), values.addressLine2.trim()].filter(Boolean).join(', '),
-  ].filter(Boolean)
-
-  // Join non-empty contact parts with a middle dot for compact account headers.
-  return parts.join(' · ')
-}
-
 export function hasMissingContactInputs(presence: ProfileContactPresence): boolean {
   // Required checkout fields that were blank on the loaded profile.
   return (

@@ -1,7 +1,7 @@
 # Architecture scope
 
 **Team role:** Backend (API) — Shiyun (Owen / Anagha assistance)  
-**Last updated:** 2026-07-20
+**Last updated:** 2026-07-23
 
 | File | Status |
 |------|--------|
@@ -30,19 +30,18 @@
 | **Super admin** | `auth_db.admin` with `SUPER_ADMIN` role | **Done** — multi-admin create/disable via `/admin/users` (PROJ-227) |
 | **Customer accounts** | `auth_db.customer` | **Optional** — register/login/reset implemented; guest commission still works without an account |
 | **Visitors / commission clients** | Contact fields on `commission_db.commission_requests` | Implemented — guest form; phone optional, province required |
-| **Legacy `users` table** | Not in Flyway | Superseded by `customer` |
 
 There is no separate user-service. Admin and customer credentials live in PostgreSQL `auth_db`; guest identity can remain inline on each commission request.
 
-## Implemented architecture (2026-07-20)
+## Implemented architecture (2026-07-23)
 
 | Component | Status |
 |-----------|--------|
-| API Gateway (`apps/api-gateway`) | Implemented — port 8082; JWT validate on protected routes |
-| Artwork service | Implemented — `artwork_db`, Azure Blob adapter |
-| Commission service | Implemented — `commission_db`, **Gmail SMTP** notifications |
-| Auth service | Implemented — `auth_db`, JWT issuance, register, forgot/reset password, admin + customer APIs |
-| Order service | Implemented — `order_db`; admin order list/status; public Stripe checkout not live |
+| API Gateway (`apps/api-gateway`) | Implemented — port 8082; routes + CORS; denies public `/auth/internal/**` and `/orders/internal` |
+| Artwork service | Implemented — `artwork_db`, Azure Blob adapter; JWT + live enabled check |
+| Commission service | Implemented — `commission_db`, **Gmail SMTP** notifications; JWT + live enabled check |
+| Auth service | Implemented — `auth_db`, JWT issuance, register, forgot/reset password, admin + customer APIs, internal account-status |
+| Order service | Implemented — `order_db`; admin + customer order APIs; JWT + live enabled check |
 | Cart / payment microservice | **Not built** — Stripe via `LoggingPaymentAdapter` stub only (no `StripePaymentAdapter` class yet) |
 | File storage microservice | **Not built** — blob handled by artwork-service / commission reference uploads |
 | Notification microservice | **Not built** — email adapters live in auth-service and commission-service (Gmail default) |

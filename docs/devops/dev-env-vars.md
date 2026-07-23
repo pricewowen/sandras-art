@@ -107,6 +107,7 @@ In production and Azure dev, secrets are never stored in environment files or co
 | Secret Name | Description |
 |---|---|
 | `JWT-SECRET` | JWT signing secret |
+| `INTERNAL-SERVICE-SECRET` | Shared secret for internal service calls |
 | `POSTGRES-PASSWORD` | PostgreSQL password |
 | `AZURE-STORAGE-ACCOUNT-KEY` | Blob Storage access key |
 | `AZURE-STORAGE-CONNECTION-STRING` | Blob Storage connection string |
@@ -138,7 +139,9 @@ Azure App Service reads secrets directly from Key Vault using managed identity �
 | `STRIPE_SUCCESS_URL` | `http://localhost:3000/checkout/success` | Return URL after Stripe Checkout |
 | `STRIPE_CANCEL_URL` | `http://localhost:3000/checkout/cancel` | Return URL if Checkout is cancelled |
 | `STRIPE_WEBHOOK_SECRET` | *(optional)* | Stripe webhook signing secret (`whsec_…`) for artwork-service |
-| `INTERNAL_SERVICE_SECRET` | *(required for live webhook→order)* | Shared secret: artwork-service → order-service `POST /orders/internal` |
+| `INTERNAL_SERVICE_SECRET` | *(required for live webhook→order and JWT enabled checks)* | Shared secret: artwork → order `POST /orders/internal`; order/commission/artwork → auth `GET /auth/internal/account-status` |
+| `AUTH_ACCOUNT_STATUS_URL` | `http://localhost:8083/api/v1/auth/internal/account-status` | Live JWT enabled check URL (order, commission, artwork) |
+| `APP_SWAGGER_ENABLED` | `true` (local) / `false` (Azure) | Gates Springdoc UI and `/api-docs` on all services |
 
 ---
 

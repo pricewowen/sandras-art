@@ -246,7 +246,9 @@ export default function ArtworkForm({
         err instanceof Error && err.message
           ? err.message.trim()
           : 'Could not save your artwork. Try again.'
-      setFormError(/[.!?)]$/.test(raw) ? raw : `${raw}.`)
+      const message =
+        raw === 'Unauthorized' ? 'Please sign in again to save.' : raw
+      setFormError(/[.!?)]$/.test(message) ? message : `${message}.`)
     } finally {
       setSubmitting(false)
     }

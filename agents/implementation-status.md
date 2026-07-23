@@ -1,6 +1,6 @@
 # Implementation status
 
-**Last aligned:** 2026-07-20 (mid Sprint 4) — update this file when wiring ships.
+**Last aligned:** 2026-07-23 (Sprint 4) — update this file when wiring ships.
 
 Use this before saying a feature "works end-to-end."
 
@@ -13,19 +13,19 @@ Use this before saying a feature "works end-to-end."
 | Portfolio gallery (`/portfolio`) | Done | `getArtworks()` | **Yes** — via gateway + `lib/mappers/artwork.ts` |
 | Shop gallery (`/shop`) | Done | `getArtworks()` | **Yes** — `listing=shop`, `shopStatus=available` |
 | Artwork detail (`/portfolio/[id]`, `/shop/[id]`) | Done | `getArtworkById()` | **Yes** |
-| Shop Purchase button | Present | — | **No** — UI stub; Stripe checkout not live (`LoggingPaymentAdapter` on backend) |
+| Shop checkout (`/shop/[id]/purchase`) | Done | `checkoutArtwork()` | **Yes** — Stripe when `STRIPE_SECRET_KEY` set; logging stub otherwise |
 | Commission form | Done | `submitCommission()` | **Yes** — multi-step UI; `POST /commissions` (+ reference image upload) |
 | Sign-in (`/sign-in`) | Done | `login()` | **Yes** — shared admin + customer; JWT `role` → admin or customer destination |
 | Sign-up (`/sign-up` + auth modal) | Done | `registerCustomer()` | **Yes** — requires **Terms of Use + Privacy Policy** checkbox (`acceptedTerms`, client-only; not sent to API) |
 | Forgot password UI | Button only | `forgotPassword` API exists | **Partial** — auth-service endpoints exist; sign-in UI control not fully wired |
 | Privacy / Terms (`/privacy`, `/terms`) | Done | — | N/A — Alberta PIPA + Internet Sales Contract Regulation copy; identity **Sandra Armstrong** (no trade name on legal pages) |
-| Customer account (`/account`) | Placeholder | — | **Partial** — layout guard; commission/order history TBD (public reviews **cancelled**, not Sprint 5) |
+| Customer account (`/account`, `/account/commissions`, `/account/orders` + detail routes) | Done | profile APIs, `getMyCommissions()`, `getMyOrders()`, detail helpers | **Yes** — settings + history + read-only detail |
 | Admin dashboard | Done | — | **Yes** — `/admin/dashboard` |
 | Admin commissions list | Done | `getCommissions()` | **Yes** — JWT; unwraps paginated `items` |
 | Admin commission detail | Done | `getCommissionById()` / reply / status | **Yes** — reply + Accept/Decline |
 | Admin listings / works | Done | `getArtworks()` | **Yes** — `/admin/listings`, `/admin/works` |
-| Admin artwork add / edit | Done | `createArtwork()` / `updateArtwork()` | **Yes** — multipart → gateway → Azure Blob |
-| Admin orders | Done | `getOrders()` / status | **Yes** — list + detail (payments still stub) |
+| Admin artwork add / edit / delete | Done | `createArtwork()` / `updateArtwork()` / `deleteArtwork()` | **Yes** — multipart → gateway → Azure Blob; delete UI on edit form |
+| Admin orders | Done | `getOrders()` / status | **Yes** — list + detail |
 | Admin users (super admin) | Done | admin user APIs | **Yes** — `/admin/users` |
 | Theme toggle | Done | — | N/A |
 | Instagram feed, category cards | Done | `fetchLiveInstagramPosts()` | **Yes** when `INSTAGRAM_ACCESS_TOKEN` set (cards use post `permalink`); error notice if missing/fail. Category cards still static. |
@@ -33,13 +33,11 @@ Use this before saying a feature "works end-to-end."
 
 **Remaining frontend work:**
 
-1. Admin artwork delete UI (API already supports `DELETE /artworks/:id`)
-2. Wire forgot-password UI to auth-service endpoints
-3. Live Stripe checkout UI (blocked on merchant account + adapter)
-4. Commission-form privacy notice (signup terms checkbox already done)
-5. Customer account history beyond placeholder
+1. Wire forgot-password UI to auth-service endpoints
+2. Commission deposit payment UI (backend stub only)
+3. Commission-form privacy notice (signup terms checkbox already done)
 
-**Auth:** **`/sign-in`** and **`/sign-up`** (also via auth modal). Login response and JWT include `role` (`ADMIN` | `SUPER_ADMIN` | `CUSTOMER`). Post-login: admin → `/admin/dashboard` (or commissions), customer → `/account`. `/admin/*` requires admin roles; `/account` requires customer. Legacy `/admin/login` redirects to `/sign-in`. Emails normalized (trim + lowercase) on register/login.
+**Auth:** **`/sign-in`** and **`/sign-up`** (also via auth modal). Login response and JWT include `role` (`ADMIN` | `SUPER_ADMIN` | `CUSTOMER`). Post-login: admin → `/admin/dashboard` (or commissions), customer → `/account`. `/admin/*` requires admin roles; `/account` requires customer (`src/middleware.ts` + API JWT). `/admin/login` redirects to `/sign-in`. Soft-disabled accounts fail subsequent API calls via live `enabled` checks. Emails normalized (trim + lowercase) on register/login.
 
 **Artwork CMS notes:** Create/update require JWT. Image uploads need Azure Blob enabled on artwork-service (`azure.storage.enabled=true`); metadata-only saves without new files still work when storage is off. New files on edit **replace all** existing images.
 
@@ -59,9 +57,13 @@ Use this before saying a feature "works end-to-end."
 | `POST /auth/register` | Implemented (customers only) |
 | `POST /auth/forgot-password` | Implemented |
 | `POST /auth/reset-password` | Implemented |
+| `GET /commissions/my`, `GET /commissions/my/:id` | Implemented (CUSTOMER JWT) |
+| `GET /orders/my`, `GET /orders/my/:id` | Implemented (CUSTOMER JWT) |
+| `GET /auth/internal/account-status` | Implemented (service-to-service; gateway denied) |
+| `POST /orders/internal` | Implemented (artwork → order; gateway denied) |
 | Commission / auth email | **Gmail SMTP** (`GMAIL_*`); auth can disable with `EMAIL_ENABLED=false` |
-| Orders API (`order-service`) | Implemented (CRUD/status); public checkout not live |
-| Stripe card payments | **Stub** — `LoggingPaymentAdapter` only |
+| Orders API (`order-service`) | Implemented (CRUD/status); shop orders via Stripe webhook when checkout live |
+| Stripe shop checkout | **Live when `STRIPE_SECRET_KEY` set** — `StripePaymentAdapter`; `LoggingPaymentAdapter` stub otherwise. Commission deposit planned. |
 | Admin AI (`/admin/ai/**`) | **Not implemented** (planned admin-only assist) |
 
 ## Infrastructure

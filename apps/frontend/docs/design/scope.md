@@ -2,7 +2,7 @@
 
 What the Sandra Armstrong frontend covers for layout, pages, and user interaction.
 
-**Status:** mid-Sprint 4 (2026-07-20)
+**Status:** Sprint 4 (2026-07-23)
 
 ## Public site (MVP)
 
@@ -10,14 +10,14 @@ What the Sandra Armstrong frontend covers for layout, pages, and user interactio
 |------|--------|
 | Home | `/` |
 | Portfolio | `/portfolio`, `/portfolio/[id]` |
-| Shop | `/shop`, `/shop/[id]` (Purchase / Stripe stub) |
+| Shop | `/shop`, `/shop/[id]`, `/shop/[id]/purchase` (Stripe when configured) |
 | Commission | `/commission` (multi-step) |
 | About | `/about` |
 | Contact | `/contact` |
 | Legal | `/privacy`, `/terms` (Alberta PIPA; Sandra Armstrong) |
 | Sign in | `/sign-in` + auth modal (shared admin + customer) |
 | Sign up | `/sign-up` + auth modal (Terms + Privacy checkbox) — **in MVP** |
-| Customer account | `/account` (placeholder; history TBD) |
+| Customer account | `/account`, `/account/commissions`, `/account/orders` |
 | Admin CMS | `/admin/dashboard`, listings, works, artworks new/edit, commissions, orders, users |
 
 ## Shared layout
@@ -29,9 +29,9 @@ Every public page uses the same:
 - **Color system** — white `#FFFFFF` and black `#000000`; single theme (see `ui-ux-practices.md`)
 - **Typography** — serif for display headings and quotes; sans for nav, body, and forms
 
-## In scope (mid-Sprint 4)
+## In scope (Sprint 4)
 
-- Static **Instagram** section on Home — mock image grid with links to the profile (not a live API feed)
+- Live **Instagram** feed on Home — Graph API via `INSTAGRAM_ACCESS_TOKEN`; cards use post `permalink`; soft-fail error notice if missing/fail
 - Customer **sign-up** with required Terms + Privacy acceptance (`acceptedTerms`)
 - Admin portfolio/shop **CMS** (listings, works, artwork CRUD), dashboard, commission inbox, orders, SUPER_ADMIN users
 - Multi-step commission form with reference photo upload; client mapper packs extras into API fields
@@ -40,10 +40,8 @@ Every public page uses the same:
 ## Out of scope / deferred
 
 - Forgot password UI — incomplete (API exists)
-- Checkout / pay online — Stripe **stub** only
-- Instagram **live** API feed — later sprint
-- Account commission/order **history** — TBD
-- **Public reviews** — **cancelled**
+- Shop checkout — Stripe when `STRIPE_SECRET_KEY` set; logging stub otherwise
+- Commission deposit payment — planned (stub only)
 
 ## Assets
 

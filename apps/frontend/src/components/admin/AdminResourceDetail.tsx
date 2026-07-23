@@ -12,6 +12,8 @@ export type AdminMetaItem = {
 
 type AdminResourceDetailProps = {
   title: string
+  // Defaults to Studio desk. Account pages pass Account.
+  subheading?: string
   lede?: ReactNode
   // Status badge sits beside the page title.
   badge?: ReactNode
@@ -26,6 +28,7 @@ type AdminResourceDetailProps = {
 // Helpdesk-style shell. Title row then main plus aside cards.
 export default function AdminResourceDetail({
   title,
+  subheading = 'Studio desk',
   lede,
   badge,
   error,
@@ -37,7 +40,7 @@ export default function AdminResourceDetail({
     <div className="admin-resource">
       <header className="admin-resource__header">
         <div className="admin-resource__heading">
-          <p className="subheading">Studio desk</p>
+          <p className="subheading">{subheading}</p>
           <div className="admin-resource__title-row">
             <h1 className="page-intro__title font-display">{title}</h1>
             {badge}
@@ -114,17 +117,19 @@ export function AdminResourceEmpty({
   message,
   backHref,
   backLabel,
+  subheading = 'Studio desk',
 }: {
   title: string
   message: string
   backHref: string
   backLabel: string
+  subheading?: string
 }) {
   return (
     <div className="admin-resource">
       <header className="admin-resource__header">
         <div className="admin-resource__heading">
-          <p className="subheading">Studio desk</p>
+          <p className="subheading">{subheading}</p>
           <h1 className="page-intro__title font-display">{title}</h1>
           <p className="page-intro__lede">{message}</p>
         </div>
