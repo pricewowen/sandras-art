@@ -48,6 +48,6 @@ Gmail SMTP only via `GmailNotificationAdapter` (`NotificationPort`). Requires `G
 
 ## Payments
 
-Helcim not live in this service yet. Shop/commission payment adapters elsewhere use `LoggingPaymentAdapter` stub only — no `HelcimPaymentAdapter` class.
+Stripe not live in this service yet. Shop/commission payment adapters elsewhere use `LoggingPaymentAdapter` stub only — no `StripePaymentAdapter` class.
 
 See [database/README.md](../../database/README.md) and [docs/database/database-scope.md](../database/database-scope.md).

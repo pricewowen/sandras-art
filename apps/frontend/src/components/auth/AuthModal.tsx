@@ -3,11 +3,13 @@
 import { useEffect, useId, useRef, useState, type AnimationEvent } from 'react'
 import SignInForm from '@/components/auth/SignInForm'
 import SignUpForm from '@/components/auth/SignUpForm'
+import ForgotPasswordForm from '@/components/auth/ForgotPasswordForm'
+import VerifyPendingForm from '@/components/auth/VerifyPendingForm'
 import { useAuthModal } from '@/components/auth/AuthModalContext'
 import { acquireBodyScrollLock } from '@/lib/bodyScrollLock'
 
 export default function AuthModal() {
-  const { isOpen, mode, close, switchMode } = useAuthModal()
+  const { isOpen, mode, pendingEmail, close, switchMode } = useAuthModal()
   const titleId = useId()
   const dialogRef = useRef<HTMLDivElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
@@ -105,7 +107,6 @@ export default function AuthModal() {
 
   if (!present) return null
 
-  // Mode state picks SignIn vs SignUp. Successful sign-in closes via onSuccess.
   return (
     <div
       className={`auth-modal${closing ? ' auth-modal--closing' : ''}`}
@@ -114,7 +115,7 @@ export default function AuthModal() {
       <button
         type="button"
         className="auth-modal__backdrop"
-        aria-label="Close sign in"
+        aria-label="Close"
         onClick={closing ? undefined : close}
         tabIndex={closing ? -1 : undefined}
       />
@@ -146,12 +147,29 @@ export default function AuthModal() {
               titleId={titleId}
               onSuccess={close}
               onSwitchToSignUp={() => switchMode('sign-up')}
+              onSwitchToForgotPassword={() => switchMode('forgot-password')}
+              onSwitchToVerifyPending={(email) =>
+                switchMode('verify-pending', { email })
+              }
             />
-          ) : (
+          ) : mode === 'sign-up' ? (
             <SignUpForm
               embedded
               titleId={titleId}
               onSuccess={close}
+              onSwitchToSignIn={() => switchMode('sign-in')}
+            />
+          ) : mode === 'forgot-password' ? (
+            <ForgotPasswordForm
+              embedded
+              titleId={titleId}
+              onSwitchToSignIn={() => switchMode('sign-in')}
+            />
+          ) : (
+            <VerifyPendingForm
+              embedded
+              titleId={titleId}
+              email={pendingEmail ?? ''}
               onSwitchToSignIn={() => switchMode('sign-in')}
             />
           )}

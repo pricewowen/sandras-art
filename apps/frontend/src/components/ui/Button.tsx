@@ -2,26 +2,32 @@ import Link from 'next/link'
 import { ButtonHTMLAttributes, forwardRef } from 'react'
 
 type ButtonVariant = 'primary' | 'secondary'
+type ButtonSize = 'compact' | 'lg'
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant
+  /** compact = forms/UI (default). lg = homepage and page-bottom marketing CTAs only. */
+  size?: ButtonSize
   href?: string
 }
-
-const baseClasses = 'btn-pill'
 
 const variants: Record<ButtonVariant, string> = {
   primary: 'btn-pill--primary',
   secondary: 'btn-pill--secondary',
 }
 
-function buttonClassName(variant: ButtonVariant, className = '') {
-  return `${baseClasses} ${variants[variant]}${className ? ` ${className}` : ''}`
+const sizes: Record<ButtonSize, string> = {
+  compact: 'btn-pill--compact',
+  lg: 'btn-pill--lg',
+}
+
+function buttonClassName(variant: ButtonVariant, size: ButtonSize, className = '') {
+  return `btn-pill ${variants[variant]} ${sizes[size]}${className ? ` ${className}` : ''}`
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ variant = 'primary', href, className = '', children, ...props }, ref) => {
-    const classes = buttonClassName(variant, className)
+  ({ variant = 'primary', size = 'compact', href, className = '', children, ...props }, ref) => {
+    const classes = buttonClassName(variant, size, className)
 
     if (href) {
       return (

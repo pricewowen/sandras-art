@@ -1,6 +1,6 @@
-# Non-Functional Requirements (NFR) — Sandra's Art
+# Non-Functional Requirements (NFR) — Sandra Armstrong
 
-**Project:** Capstone Project - Sandra's Art (PROJ-3)  
+**Project:** Capstone Project - Sandra Armstrong (PROJ-3)  
 **Author:** Shiyun Li  
 **PROJ:** PROJ-34  
 **Version:** 1.1  
@@ -49,7 +49,7 @@ Derived from RFP Section 1 — Search Visibility (Critical).
 | Image alt text | Required on all artwork images |
 | Sitemap | `sitemap.xml` generated and submitted to Google |
 | Robots | `robots.txt` present, no public pages blocked |
-| Google Business Profile | Set up for Sandra's Art, Calgary AB (Sprint 4) |
+| Google Business Profile | Set up for Sandra Armstrong, Calgary AB (Sprint 4) |
 | Structured data | Optional — `LocalBusiness` schema if time permits |
 
 ---
@@ -88,7 +88,7 @@ MVP targets **WCAG 2.1 Level AA** unless the client requests additional requirem
 | Requirement | Detail |
 |---|---|
 | Privacy law | Public Privacy Policy framed under **Alberta PIPA** (Personal Information Protection Act), with Canada Central hosting for PIPEDA alignment |
-| Legal identity | Site legal pages use **Sandra Armstrong** (individual artist naming — not a separate trade-name entity on `/privacy` and `/terms`) |
+| Legal identity | Site legal pages use **Sandra Armstrong** on `/privacy` and `/terms` |
 | Sign-up consent | Terms of Use + Privacy Policy checkbox (`acceptedTerms`) required in the UI before register; client-validated only |
 | Contact placeholders | Public contact details in `apps/frontend/src/lib/data/contact.ts` are placeholders until the client confirms |
 

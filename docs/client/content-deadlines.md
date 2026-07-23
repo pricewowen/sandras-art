@@ -18,7 +18,7 @@ The site can stay on draft copy and stand-in photos for development, but **your 
 | **As soon as you can** | Ongoing | High-quality photos and videos of finished pieces; piece titles and short descriptions |
 | **Jul 21, 2026** | Content load checkpoint | Enough portfolio + shop photos to replace stand-ins; draft bio / artist statement if final is not ready |
 | **Jul 22–23, 2026** | Team polish before demo | Any copy fixes from the content spreadsheet (see below) |
-| **Jul 24, 2026** | Production / client demo | Best-available content loaded; Helcim account in progress if payments will be shown |
+| **Jul 24, 2026** | Production / client demo | Best-available content loaded; Stripe account in progress if payments will be shown |
 | **Jul 28, 2026** | Pre–final submission | Final About / Home / Contact wording locked; domain purchased if you want DNS connected for go-live |
 | **Jul 31, 2026** | Project deadline | Domain registrar access shared **or** DNS pointed per our instructions; GBP details if requested |
 
@@ -30,14 +30,14 @@ If a date slips, tell Owen early so we can plan around the demo and submission.
 
 ### Written content
 
-| Item | Who | Deadline | Status |
-|------|-----|----------|--------|
-| Artist bio (About) | Sandra | Jul 21 (draft) / Jul 28 (final) | Waiting on you |
-| Artist statement (About) | Sandra | Jul 21 (draft) / Jul 28 (final) | Waiting on you |
+| Item | Who | Deadline | Status                     |
+|------|-----|----------|----------------------------|
+| Artist bio (About) | Sandra | Jul 21 (draft) / Jul 28 (final) | Waiting on you             |
+| Artist statement (About) | Sandra | Jul 21 (draft) / Jul 28 (final) | Waiting on you             |
 | Home page headline / short intro (if you want changes) | Sandra / Erin | Jul 28 | Optional — placeholders OK |
-| Contact page email / phone / Instagram handle | Sandra / Erin | Jul 21 | Partial — confirm final |
-| Piece titles + short descriptions (shop & portfolio) | Sandra | With each photo batch | Waiting on you |
-| Site copy spreadsheet (Owen will send) | Sandra / Erin | Fill within ~1 week of receiving it | Not sent yet |
+| Contact page email / phone / Instagram handle | Sandra / Erin | Jul 21 | proceeding without client  |
+| Piece titles + short descriptions (shop & portfolio) | Sandra | With each photo batch | Waiting on you             |
+| Site copy spreadsheet (Owen will send) | Sandra / Erin | Fill within ~1 week of receiving it | Not sent yet               |
 
 Owen will send a **spreadsheet** listing each site text block so you can type what you want each section to say. Aim to return it within about a week of receiving it, and no later than **Jul 23** if you want changes live for the Jul 24 demo.
 
@@ -58,7 +58,7 @@ Owen will send a **spreadsheet** listing each site text block so you can type wh
 |------|-----|----------|--------|
 | Purchase domain (e.g. `sandraarmstrong.com`) | Sandra / Erin | Before Jul 31 | You own the registrar account |
 | Share registrar login (or complete DNS steps) | Sandra / Erin | Before Jul 31 | So we can connect the live site |
-| Helcim merchant account | Sandra | Before live card payments | Sandbox can demo earlier |
+| Stripe merchant account | Sandra | Before live card payments | Sandbox can demo earlier |
 | Google Business Profile details | Sandra | Next week if Owen asks | Team can set up GBP |
 | Branding feedback (logo / colours) | Erin / Sandra | When samples are sent | Interim palette is live now |
 

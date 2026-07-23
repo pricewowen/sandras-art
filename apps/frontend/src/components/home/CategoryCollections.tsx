@@ -9,7 +9,7 @@ const collections = [
   {
     title: 'Portfolio',
     eyebrow: 'Studio archive',
-    description: 'Past pieces and installs',
+    description: 'Past commissions and installs',
     hoverLabel: 'View Portfolio',
     href: '/portfolio',
     image: '/images/explore/explore-portfolio.png',
@@ -18,7 +18,7 @@ const collections = [
   {
     title: 'Shop',
     eyebrow: 'Ready to purchase',
-    description: 'Studio originals',
+    description: 'Originals available to buy',
     hoverLabel: 'Shop Pieces',
     href: '/shop',
     image: '/images/explore/explore-shop.png',
@@ -27,7 +27,7 @@ const collections = [
   {
     title: 'Commissions',
     eyebrow: 'Built with you',
-    description: 'Custom work to order',
+    description: 'Custom work made to order',
     hoverLabel: 'Start Custom',
     href: '/commission',
     image: '/images/explore/explore-commissions.png',
@@ -43,7 +43,7 @@ export default function CategoryCollections({ band }: { band: HomeBand }) {
           <div className="section-header">
             <h2 className="section-header__title font-display">Explore the work</h2>
             <p className="section-header__description">
-              Go to portfolio or shop, or start a commission request.
+              Explore the portfolio, shop originals, or request a commission.
             </p>
           </div>
         </ScrollReveal>

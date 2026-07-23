@@ -79,7 +79,7 @@ export default function DeleteArtworkControl({
         open={open}
         title={title}
         confirmLabel={confirmLabel}
-        cancelLabel="Keep it"
+        cancelLabel={listing === 'shop' ? 'Keep listing' : 'Keep work'}
         danger
         busy={deleting}
         onCancel={() => {
@@ -90,11 +90,11 @@ export default function DeleteArtworkControl({
         }}
       >
         <p>
-          This removes it from the {listing === 'shop' ? 'shop' : 'portfolio'} catalog and deletes
-          its photos from storage. You will not be able to restore it from the admin screens.
+          This removes it from the {listing === 'shop' ? 'shop' : 'portfolio'} and deletes
+          its photos. This cannot be undone.
         </p>
         {listing === 'shop' ? (
-          <p>Existing customer orders are not erased — they keep the purchased title and price.</p>
+          <p>Existing orders keep the purchased title and price.</p>
         ) : null}
         {error ? (
           <p className="studio-confirm__error" role="alert">

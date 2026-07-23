@@ -10,6 +10,21 @@ import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { createAdminUser, getAdminUsers, updateAdminUser } from '@/lib/api'
 import { clearJwtToken, getJwtToken } from '@/lib/auth'
+import PasswordRequirements from '@/components/auth/PasswordRequirements'
+import { PasswordInput } from '@/components/ui/PasswordInput'
+import { FieldLimits } from '@/lib/validation/fieldLimits'
+import { Placeholders } from '@/lib/copy/placeholders'
+import { validatePersonName, normalizePersonName } from '@/lib/validation/name'
+import {
+  isValidNewPassword,
+  passwordMeetsRequirements,
+  validateNewPassword,
+} from '@/lib/validation/password'
+import { isValidEmail } from '@/lib/validation/email'
+import {
+  formatPhoneNumber,
+  isCompletePhoneNumber,
+} from '@/lib/formatPhoneNumber'
 import type { Admin } from '@/types'
 
 const ROLE_OPTIONS = [
@@ -45,6 +60,7 @@ export default function AdminUsersPage() {
   const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [passwordChecked, setPasswordChecked] = useState(false)
   const [phone, setPhone] = useState('')
   const [role, setRole] = useState<'ADMIN' | 'SUPER_ADMIN'>('ADMIN')
 
@@ -79,6 +95,7 @@ export default function AdminUsersPage() {
     setLastName('')
     setEmail('')
     setPassword('')
+    setPasswordChecked(false)
     setPhone('')
     setRole('ADMIN')
     setFormError('')
@@ -92,7 +109,34 @@ export default function AdminUsersPage() {
 
     setSubmitting(true)
     try {
-      await createAdminUser(token, { firstName, lastName, email, password, phone, role })
+      const firstErr = validatePersonName(firstName, 'First name')
+      if (firstErr) throw new Error(firstErr)
+      const lastErr = validatePersonName(lastName, 'Last name')
+      if (lastErr) throw new Error(lastErr)
+      if (!email.trim() || !isValidEmail(email)) {
+        throw new Error('Enter a valid email address.')
+      }
+      if (email.trim().length > FieldLimits.email) {
+        throw new Error(`Email must be ${FieldLimits.email} characters or fewer.`)
+      }
+      if (!isCompletePhoneNumber(phone)) {
+        throw new Error('Enter a 10-digit phone number.')
+      }
+      const pwdErr = validateNewPassword(password)
+      if (pwdErr) throw new Error(pwdErr)
+      setPasswordChecked(true)
+      if (!isValidNewPassword(password)) {
+        return
+      }
+
+      await createAdminUser(token, {
+        firstName: normalizePersonName(firstName),
+        lastName: normalizePersonName(lastName),
+        email: email.trim().toLowerCase(),
+        password,
+        phone: formatPhoneNumber(phone),
+        role,
+      })
       resetForm()
       setShowForm(false)
       await loadAdmins()
@@ -120,7 +164,7 @@ export default function AdminUsersPage() {
       <header className="page-intro admin-browse-page__intro">
         <p className="subheading">Studio desk</p>
         <div className="admin-browse-page__title-row">
-          <h1 className="page-intro__title font-display">Admin Users</h1>
+          <h1 className="page-intro__title font-display">Admin users</h1>
           <Button
             type="button"
             className="admin-browse-page__add"
@@ -137,20 +181,23 @@ export default function AdminUsersPage() {
           </Button>
         </div>
         <p className="page-intro__lede">
-          Manage admin and super admin accounts. Super admin only.
+          Create and manage desk accounts. Super admins only.
         </p>
       </header>
 
       {error ? (
-        <div className="studio-form-error-banner" role="alert" aria-live="polite">
-          <p>{error}</p>
-        </div>
+        <p className="form-field-error" role="alert" aria-live="polite">
+          <span className="form-field-error__icon" aria-hidden>
+            !
+          </span>
+          <span>{error}</span>
+        </p>
       ) : null}
 
       {showForm ? (
         <AdminResourceCard
           title="Create admin"
-          description="Add a new admin or super admin account. They can sign in right away with this password."
+          description="New admins can sign in with this password."
           footer={
             <>
               <Button
@@ -172,9 +219,12 @@ export default function AdminUsersPage() {
         >
           <form id="admin-users-create" className="studio-form" onSubmit={handleCreate} noValidate>
             {formError ? (
-              <div className="studio-form-error-banner" role="alert" aria-live="polite">
-                <p>{formError}</p>
-              </div>
+              <p className="form-field-error" role="alert" aria-live="polite">
+                <span className="form-field-error__icon" aria-hidden>
+                  !
+                </span>
+                <span>{formError}</span>
+              </p>
             ) : null}
 
             <fieldset className="studio-form__fields" disabled={submitting}>
@@ -184,8 +234,10 @@ export default function AdminUsersPage() {
                   name="firstName"
                   id="admin-first-name"
                   value={firstName}
+                  placeholder={Placeholders.firstName}
                   required
                   autoComplete="given-name"
+                  maxLength={FieldLimits.name}
                   onChange={(e) => setFirstName(e.target.value)}
                 />
                 <Input
@@ -193,8 +245,10 @@ export default function AdminUsersPage() {
                   name="lastName"
                   id="admin-last-name"
                   value={lastName}
+                  placeholder={Placeholders.lastName}
                   required
                   autoComplete="family-name"
+                  maxLength={FieldLimits.name}
                   onChange={(e) => setLastName(e.target.value)}
                 />
               </div>
@@ -205,9 +259,12 @@ export default function AdminUsersPage() {
                   name="email"
                   id="admin-email"
                   type="email"
+                  placeholder={Placeholders.email}
                   value={email}
                   required
                   autoComplete="email"
+                  inputMode="email"
+                  maxLength={FieldLimits.email}
                   onChange={(e) => setEmail(e.target.value)}
                 />
                 <Input
@@ -215,29 +272,42 @@ export default function AdminUsersPage() {
                   name="phone"
                   id="admin-phone"
                   type="tel"
+                  placeholder={Placeholders.phone}
                   value={phone}
                   required
                   autoComplete="tel"
-                  onChange={(e) => setPhone(e.target.value)}
+                  inputMode="tel"
+                  maxLength={FieldLimits.phoneDisplay}
+                  onChange={(e) => setPhone(formatPhoneNumber(e.target.value))}
                 />
               </div>
 
               <div className="studio-form__grid studio-form__grid--2">
-                <Input
+                <PasswordInput
                   label="Password"
                   name="password"
                   id="admin-password"
-                  type="password"
                   value={password}
                   required
                   autoComplete="new-password"
-                  onChange={(e) => setPassword(e.target.value)}
-                />
+                  maxLength={FieldLimits.passwordMax}
+                  invalid={passwordChecked && !passwordMeetsRequirements(password)}
+                  onChange={(e) => {
+                    setPassword(e.target.value)
+                    setPasswordChecked(false)
+                  }}
+                >
+                  <PasswordRequirements
+                    password={password}
+                    showFailures={passwordChecked && !passwordMeetsRequirements(password)}
+                  />
+                </PasswordInput>
                 <Select
                   label="Role"
                   name="role"
                   id="admin-role"
                   value={role}
+                  placeholder={Placeholders.selectRole}
                   required
                   options={ROLE_OPTIONS}
                   onChange={(e) =>

@@ -11,8 +11,8 @@ export default function AdminListingsPage() {
     <AdminCatalogPage
       listing="shop"
       title="Shop listings"
-      lede="Open any listing to update price, photos, availability, or mark it sold."
-      addLabel="+ Add Listing"
+      lede="Edit details, photos, and availability."
+      addLabel="Add listing"
       addHref="/admin/artworks/new?listing=shop"
     />
   )

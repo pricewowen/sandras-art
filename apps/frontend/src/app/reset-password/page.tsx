@@ -1,10 +1,16 @@
 'use client'
 
+import PasswordRequirements from '@/components/auth/PasswordRequirements'
 import { Button } from '@/components/ui/Button'
 import { PasswordInput } from '@/components/ui/PasswordInput'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import { resetPasswordWithToken } from '@/lib/api'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
+import {
+  isValidNewPassword,
+  passwordMeetsRequirements,
+  validateNewPassword,
+} from '@/lib/validation/password'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { FormEvent, Suspense, useState } from 'react'
@@ -17,6 +23,7 @@ function ResetPasswordForm() {
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [passwordChecked, setPasswordChecked] = useState(false)
   const [done, setDone] = useState(false)
 
   async function handleSubmit(event: FormEvent) {
@@ -25,12 +32,14 @@ function ResetPasswordForm() {
       setError('This reset link is missing or invalid.')
       return
     }
-    if (password.length < FieldLimits.passwordMin) {
-      setError(`Password must be at least ${FieldLimits.passwordMin} characters.`)
+    setPasswordChecked(true)
+    const pwdErr = validateNewPassword(password)
+    if (pwdErr) {
+      setError(pwdErr)
       return
     }
-    if (password.length > FieldLimits.passwordMax) {
-      setError(`Password must be ${FieldLimits.passwordMax} characters or fewer.`)
+    if (!isValidNewPassword(password)) {
+      setError(null)
       return
     }
 
@@ -47,12 +56,16 @@ function ResetPasswordForm() {
     }
   }
 
+  const passwordInvalid = passwordChecked && !passwordMeetsRequirements(password)
+
   return (
     <div className="sign-in-card">
       <header className="sign-in-card__header">
         <p className="subheading">Account</p>
         <h1 className="sign-in-card__title font-display">Reset password</h1>
-        <p className="sign-in-card__lede">Choose a new password for your account.</p>
+        <p className="sign-in-card__lede">
+          Choose a new password.
+        </p>
       </header>
 
       {!token ? (
@@ -65,7 +78,7 @@ function ResetPasswordForm() {
         </p>
       ) : done ? (
         <p className="sign-in-card__footer" role="status">
-          Password updated. Redirecting to sign in…
+          Password updated. Signing you in…
         </p>
       ) : (
         <form onSubmit={handleSubmit} className="sign-in-form" noValidate aria-busy={loading}>
@@ -76,11 +89,18 @@ function ResetPasswordForm() {
               label="New password"
               required
               value={password}
-              onChange={(event) => setPassword(event.target.value)}
+              onChange={(event) => {
+                setPassword(event.target.value)
+                setPasswordChecked(false)
+                setError(null)
+              }}
+              invalid={passwordInvalid}
               error={error ?? undefined}
               autoComplete="new-password"
               maxLength={FieldLimits.passwordMax}
-            />
+            >
+              <PasswordRequirements password={password} showFailures={passwordInvalid} />
+            </PasswordInput>
             <div className="sign-in-form__actions">
               <Button type="submit" disabled={loading} className="sign-in-form__submit w-full">
                 {loading ? 'Updating…' : 'Update password'}

@@ -1,6 +1,6 @@
-# MVP Site Map — Sandra's Art
+# MVP Site Map — Sandra Armstrong
 
-**Project:** Sandra's Art  
+**Project:** Sandra Armstrong  
 **Author:** Anagha Roy  
 **Version:** 0.2  
 **Last updated:** 2026-07-20 (mid-Sprint 4)
@@ -38,7 +38,7 @@ Main gallery with categories:
 
 ### Shop
 
-Available pieces for purchase (Purchase / Helcim checkout stub on detail).
+Available pieces for purchase (Purchase / Stripe checkout stub on detail).
 
 ### Commission Form
 

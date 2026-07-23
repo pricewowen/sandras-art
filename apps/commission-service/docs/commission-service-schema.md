@@ -1,5 +1,5 @@
 # Commission-Service Database Schema (v0.1)
-_For Sandra’s Art Platform_ — written with the help of AI  
+_For Sandra Armstrong Platform_ — written with the help of AI  
 **Last updated:** 2026-07-20 (aligned with Flyway V1–V13)
 
 The Commission Service manages custom artwork commission requests submitted by customers (guest form; login optional).  

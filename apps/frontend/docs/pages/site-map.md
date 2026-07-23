@@ -1,6 +1,6 @@
 # Site map
 
-**Project:** Sandra's Art  
+**Project:** Sandra Armstrong  
 **Version:** 0.4  
 **Status:** mid-Sprint 4 (2026-07-20)
 
@@ -16,7 +16,7 @@ Visual diagram: `mvp-site-map-diagram.svg` (may lag behind this table; prefer th
 | `/portfolio` | Portfolio gallery |
 | `/portfolio/[id]` | Artwork detail |
 | `/shop` | Shop gallery (available pieces) |
-| `/shop/[id]` | Shop detail (Purchase / Helcim stub) |
+| `/shop/[id]` | Shop detail (Purchase / Stripe stub) |
 | `/commission` | Multi-step commission form |
 | `/about` | About |
 | `/contact` | Contact |
@@ -66,7 +66,7 @@ On detail, user can go **Back to Portfolio** or tap **Request Similar Piece** �
 
 ### Browse shop
 
-Home → Shop → click piece → Shop detail → **Purchase** (Helcim stub; not live checkout)
+Home → Shop → click piece → Shop detail → **Purchase** (Stripe stub; not live checkout)
 
 ### Request a commission
 
@@ -117,16 +117,16 @@ Multi-step. Mapper packs extras into API-backed fields.
 |-------|----------|--------|
 | First name | Yes | |
 | Last name | Yes | |
-| Email | Yes | |
-| Phone | No | Optional |
-| City | Yes | |
-| Province | Yes | |
+| Email | Yes | Guests: own row. Signed-in: hidden when on profile |
+| Phone | No | Optional. Guests: own row. Signed-in: hidden when on profile |
+| Fulfillment | Yes | Pickup or drop-off (Calgary) |
+| Address | Conditional | Hidden on drop-off when profile has address line 1 |
 | Type of piece | Yes | |
 | Environment | Yes | Packed into description for API |
 | Shape / dimensions | Yes | Packed into `dimensions` |
 | Mounting | Yes | Packed into description for API |
 | Timeline | Yes | |
-| Budget range | No | |
+| Budget range | Yes | Dual-thumb slider → `$min - $max` |
 | Inspiration | No | → `stylePreferences` |
 | Constraints | No | → `colorPreferences` |
 | Project description | Yes | Plus packed context |

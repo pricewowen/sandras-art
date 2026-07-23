@@ -62,8 +62,17 @@ export interface Commission {
   phone?: string
   city?: string
   province?: string | null
+  fulfillmentMethod?: string | null
+  addressLine1?: string | null
+  addressLine2?: string | null
+  fulfillmentNotes?: string | null
   pieceType: string
   dimensions?: string
+  shape?: string | null
+  width?: string | null
+  height?: string | null
+  diameter?: string | null
+  dimUnit?: string | null
   colorPreferences?: string
   stylePreferences?: string
   timeline: string
@@ -73,6 +82,8 @@ export interface Commission {
   adminReply?: string | null
   dateCreated?: string
   dateUpdated?: string
+  /** Present only on create response — required for reference image upload. */
+  uploadToken?: string
   images?: CommissionImage[]
 }
 
@@ -84,7 +95,12 @@ export interface ShopOrder {
   email: string
   phone?: string
   city?: string
+  postalCode?: string | null
   shippingAddress?: string
+  fulfillmentMethod?: string | null
+  addressLine1?: string | null
+  addressLine2?: string | null
+  fulfillmentNotes?: string | null
   artworkId: number
   artworkTitle: string
   totalAmount: number
@@ -98,14 +114,21 @@ export interface CommissionRequest {
   lastName: string
   email: string
   phone?: string
-  city: string
-  province?: string
+  fulfillmentMethod: 'pickup' | 'dropoff'
+  addressLine1?: string
+  addressLine2?: string
+  fulfillmentNotes?: string
   pieceType: string
+  shape?: string
+  width?: string
+  height?: string
+  diameter?: string
+  dimUnit?: string
   dimensions?: string
   colorPreferences?: string
   stylePreferences?: string
   timeline: string
-  budgetRange?: string
+  budgetRange: string
   description: string
 }
 

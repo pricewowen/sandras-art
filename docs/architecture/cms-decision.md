@@ -1,6 +1,6 @@
 # CMS vs Custom Admin Decision Log
 
-**Project:** Sandra's Art (PROJ-309-SDB)  
+**Project:** Sandra Armstrong (PROJ-309-SDB)  
 **PROJ:** PROJ-8  
 **Status:** Accepted  
 **Last updated:** 2026-07-16

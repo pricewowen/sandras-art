@@ -1,5 +1,5 @@
 import ArtworkImageGallery from '@/components/artwork/ArtworkImageGallery'
-import BrowseDetailStickyBar from '@/components/browse/BrowseDetailStickyBar'
+import BrowseDetailShopCheckout from '@/components/browse/BrowseDetailShopCheckout'
 import ArtworkStrip from '@/components/home/ArtworkStrip'
 import FeatureRow from '@/components/home/FeatureRow'
 import { Button } from '@/components/ui/Button'
@@ -97,33 +97,20 @@ export default function BrowseDetailView({
                 <p className="browse-detail__description">{artwork.description}</p>
               ) : null}
 
-              <div className="browse-detail__checkout">
-                <div id="browse-detail-cta" className="browse-detail__actions">
-                  {isShopListing && !isSold ? (
-                    <Button
-                      type="button"
-                      className="w-full"
-                      disabled
-                      title="Coming soon"
-                      aria-label="Purchase (coming soon)"
-                    >
-                      Purchase
+              {isShopListing && !isSold ? (
+                <BrowseDetailShopCheckout artwork={artwork} />
+              ) : (
+                <div className="browse-detail__checkout">
+                  <div id="browse-detail-cta" className="browse-detail__actions">
+                    <Button href="/commission" variant="primary" className="w-full">
+                      Request a similar piece
                     </Button>
-                  ) : null}
-                  <Button
-                    href="/commission"
-                    variant={isShopListing && !isSold ? 'secondary' : 'primary'}
-                    className="w-full"
-                  >
-                    Request a similar piece
-                  </Button>
+                  </div>
                 </div>
-              </div>
+              )}
             </aside>
           </div>
         </div>
-
-        {isShopListing && !isSold ? <BrowseDetailStickyBar artwork={artwork} /> : null}
       </section>
 
       {hasRelated ? (
@@ -149,8 +136,8 @@ export default function BrowseDetailView({
         band={commissionBand}
       >
         <p>
-          Share size, wood preference, and the mood you want. I will design a one-of-a-kind mosaic
-          inspired by this piece.
+          Share the size, wood preferences, and style you want. I will create a
+          piece inspired by this work.
         </p>
       </FeatureRow>
     </>

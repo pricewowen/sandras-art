@@ -1,4 +1,4 @@
-# Local Development Setup — Sandra's Art
+# Local Development Setup — Sandra Armstrong
 
 
 
@@ -172,6 +172,7 @@ docker exec -it sandra_art_db_postgres psql -U sandra_admin -d postgres -c "CREA
 - [environment-urls.md](environment-urls.md)
 - [dev-env-vars.md](dev-env-vars.md)
 - [app-settings.md](app-settings.md)
+- [stripe-local-checkout.md](stripe-local-checkout.md) — shop Purchase → Stripe test checklist
 
 ---
 

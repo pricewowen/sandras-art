@@ -59,12 +59,12 @@ export default function VideoHero({
             {secondaryCta ? (
               <Link
                 href={secondaryCta.href}
-                className="btn-pill btn-pill--primary video-hero__cta"
+                className="btn-pill btn-pill--lg btn-pill--primary video-hero__cta"
               >
                 {secondaryCta.label}
               </Link>
             ) : null}
-            <Link href={primaryCta.href} className="btn-pill btn-pill--secondary video-hero__cta">
+            <Link href={primaryCta.href} className="btn-pill btn-pill--lg btn-pill--secondary video-hero__cta">
               {primaryCta.label}
             </Link>
           </div>

@@ -41,7 +41,7 @@ public class AdminController {
     // Disables an admin account or resets password — SUPER_ADMIN only
     @PatchMapping("/{id}")
     public ApiResponse<Admin> update(@PathVariable Long id,
-                                     @RequestBody UpdateAdminRequest req) {
+                                     @Valid @RequestBody UpdateAdminRequest req) {
         return ApiResponse.ok(adminService.update(id, req), "Admin account updated.");
     }
 

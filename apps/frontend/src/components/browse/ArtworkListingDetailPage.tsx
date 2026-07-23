@@ -27,7 +27,7 @@ export default async function ArtworkListingDetailPage({
     return (
       <ArtworkNotFound
         title="Could not load this piece"
-        message="Something went wrong while loading. Try again or browse the collection."
+        message="Try again in a moment or return to the collection."
         backHref={backHref}
         backLabel={backLabel}
       />
@@ -38,7 +38,7 @@ export default async function ArtworkListingDetailPage({
     return (
       <ArtworkNotFound
         title="Piece not found"
-        message="It may have sold, been archived, the link is wrong, or the catalog is temporarily offline. Browse the collection for other work."
+        message="This piece may be sold, archived, or unavailable. Return to the collection to browse other work."
         backHref={backHref}
         backLabel={backLabel}
       />

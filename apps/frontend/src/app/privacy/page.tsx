@@ -10,7 +10,7 @@ import {
 export const metadata: Metadata = {
   title: 'Privacy Policy',
   description:
-    'How Sandra Armstrong handles personal information collected through this website.',
+    'How Sandra Armstrong collects, uses, and protects personal information when you browse this site, shop, or request a commission.',
 }
 
 const EFFECTIVE_DATE = 'July 20, 2026'
@@ -22,7 +22,7 @@ export default function PrivacyPage() {
   return (
     <LegalPageShell
       title="Privacy Policy"
-      lede="How Sandra Armstrong collects and uses personal information when you use this website."
+      lede="How this site collects and uses personal information."
       effectiveDate={EFFECTIVE_DATE}
     >
       <p>
@@ -48,12 +48,12 @@ export default function PrivacyPage() {
           register
         </li>
         <li>
-          Commission details such as name, email, phone, location, project notes, and reference
-          images you upload
+          Commission details such as name, email, phone, pickup or drop-off details, project notes,
+          and reference images you upload
         </li>
         <li>
-          Order details such as name, email, phone, and shipping address when you buy through the
-          shop
+          Order details such as name, email, phone, and pickup or drop-off details when you buy
+          through the shop
         </li>
         <li>
           Messages you send by email, phone, or other contact channels listed on this site
@@ -64,7 +64,7 @@ export default function PrivacyPage() {
         </li>
       </ul>
       <p>
-        Card payments, when enabled, are processed by Helcim. We do not store full card numbers on
+        Card payments, when enabled, are processed by Stripe. We do not store full card numbers on
         studio systems.
       </p>
 
@@ -73,7 +73,7 @@ export default function PrivacyPage() {
       <ul className="legal-page__list">
         <li>create and manage accounts</li>
         <li>review and fulfill commissions and shop orders</li>
-        <li>arrange shipping, pickup, and studio visits</li>
+        <li>arrange pickup, drop-off, and studio visits</li>
         <li>send transactional emails such as welcome messages, password resets, and order or commission updates</li>
         <li>keep the site secure and working properly</li>
         <li>meet legal and tax requirements</li>
@@ -86,12 +86,12 @@ export default function PrivacyPage() {
       <h2 className="legal-page__h2 font-display">4. Who we share it with</h2>
       <p>
         We share personal information only as needed to run the studio. That may include hosting and
-        storage providers, email delivery, payment processing, and shipping partners. We may also
-        share information when required by law or with your consent.
+        storage providers, email delivery, and payment processing. We may also share information when
+        required by law or with your consent.
       </p>
       <p>
         The site is hosted in Canada on Microsoft Azure. Transactional email may be sent through
-        Google mail services, which can process message data in the United States. Helcim payment
+        Google mail services, which can process message data in the United States. Stripe payment
         processing, when enabled, is handled in Canada.
       </p>
 

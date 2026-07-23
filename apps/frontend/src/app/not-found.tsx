@@ -13,8 +13,7 @@ export default function NotFound() {
           <p className="subheading">Missing page</p>
           <h1 className="page-intro__title font-display">We can&apos;t find that page</h1>
           <p className="page-intro__lede">
-            The link may be wrong, or the page may have moved. Use the options
-            below to keep browsing.
+            The link may be outdated or the page may have moved. Try one of these links.
           </p>
           <div className="browse-empty__actions">
             <Link href="/" className="browse-empty__action">

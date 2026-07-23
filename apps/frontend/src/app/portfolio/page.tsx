@@ -11,7 +11,7 @@ export default function PortfolioPage() {
       mode="portfolio"
       subheading="Studio archive"
       title="Portfolio"
-      lede="Finished commissions and past studio work."
+      lede="Browse past commissions and completed studio work."
     />
   )
 }

@@ -4,6 +4,7 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -22,20 +23,22 @@ public class ArtworkCreateRequest {
     /** rectangle | circle — required */
     @NotBlank
     @Size(max = 20)
+    @Pattern(regexp = "^(?i)(rectangle|circle)$", message = "Shape must be rectangle or circle")
     private String shape;
 
-    @Size(max = 40)
+    @Size(max = 10)
     private String width;
 
-    @Size(max = 40)
+    @Size(max = 10)
     private String height;
 
-    @Size(max = 40)
+    @Size(max = 10)
     private String diameter;
 
     /** in | cm | ft — required */
     @NotBlank
     @Size(max = 10)
+    @Pattern(regexp = "^(?i)(in|cm|ft)$", message = "Unit must be in, cm, or ft")
     private String dimUnit;
 
     @Size(max = 100)
@@ -64,6 +67,7 @@ public class ArtworkCreateRequest {
 
     /** Optional catalog date as yyyy-MM-dd (maps to date_created). */
     @Size(max = 10)
+    @Pattern(regexp = "^$|^\\d{4}-\\d{2}-\\d{2}$", message = "Date must be yyyy-MM-dd")
     private String dateCreated;
 
     /**

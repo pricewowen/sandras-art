@@ -33,12 +33,16 @@ class CommissionApiIntegrationTest {
         "lastName": "Doe",
         "email": "jane@example.com",
         "phone": "(403) 555-1234",
-        "city": "Calgary",
-        "province": "Alberta",
+        "fulfillmentMethod": "pickup",
+        "fulfillmentNotes": "Prefer weekends",
         "pieceType": "Wall art",
-        "dimensions": "4x8 ft",
+        "shape": "rectangle",
+        "width": "24",
+        "height": "36",
+        "dimUnit": "in",
+        "dimensions": "24 × 36 in",
         "timeline": "3 months",
-        "description": "Custom forest scene mosaic"
+        "description": "Custom forest scene mosaic for a living room wall."
       }
       """;
 

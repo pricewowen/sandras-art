@@ -3,7 +3,7 @@ import AuthStandalonePage from '@/components/auth/AuthStandalonePage'
 
 export const metadata: Metadata = {
   title: 'Sign up',
-  description: 'Create your Sandra Armstrong account.',
+  description: 'Create an account to track commissions and shop orders.',
   robots: { index: false, follow: false },
 }
 

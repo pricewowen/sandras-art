@@ -2,29 +2,37 @@
  * Field limits matching DB columns / API `@Size` across services.
  * Keep UI maxLength and client validation in sync with these constants.
  */
-// Shared caps so forms and validators never drift from service column sizes.
 export const FieldLimits = {
-  /** Person given / family name (commission + order). */
-  name: 50,
+  /** Person given / family name — FE = API = DB. */
+  name: 100,
   /** RFC 5321 practical max for email mailbox. */
   email: 254,
-  /** Storage / display mask `(403) 555-1122` (14 chars). */
+  /** Storage headroom for phone (display mask is phoneDisplay). */
   phone: 20,
   /** North American display mask `(403) 555-1122`. */
   phoneDisplay: 14,
-  /** City alone (province is its own column). */
+  /** City — FE = API = DB. */
   city: 100,
-  cityInput: 50,
-  province: 100,
+  /** ISO 3166-2:CA subdivision code (e.g. AB). */
+  province: 2,
   pieceType: 100,
   pieceTypeOther: 80,
   dimensions: 100,
-  dimNumber: 6,
+  /** Shared width/height/diameter digit string — commission + artwork. */
+  dimPart: 10,
   timeline: 100,
   budgetRange: 50,
-  /** TEXT fields capped in the API. */
+  /** Long text — FE = API = DB VARCHAR(2000). */
   textLong: 2000,
+  /** Commission description minimum. */
+  descriptionMin: 20,
   shippingAddress: 500,
+  /** Street address line (pickup / drop-off forms). */
+  addressLine: 200,
+  /** Optional fulfillment notes (buzzer, unit, window, preferred time). */
+  fulfillmentNotes: 500,
+  /** Canadian postal display `A1A 1A1`. */
+  postalCode: 7,
   artworkTitle: 150,
   artworkMedium: 100,
   artworkCategory: 100,
@@ -34,9 +42,17 @@ export const FieldLimits = {
   artworkShopStatus: 20,
   artworkShape: 20,
   artworkDimUnit: 10,
-  artworkDimPart: 40,
-  /** Bcrypt input limit. */
+  /** NIST / bcrypt plaintext password bounds. */
   passwordMin: 8,
   passwordMax: 72,
   attachments: 5,
+  /** Shared image upload constraints (commission + artwork). */
+  imageMaxBytes: 10 * 1024 * 1024,
+  imageMinWidth: 800,
+  imageMinHeight: 600,
+  imageMaxWidth: 1920,
+  imageMaxHeight: 1080,
 } as const
+
+/** @deprecated Use FieldLimits.dimPart — kept briefly for any stray imports. */
+export const dimNumber = FieldLimits.dimPart

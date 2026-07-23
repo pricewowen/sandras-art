@@ -20,6 +20,11 @@ public class PaymentRequest {
     // Customer email for receipt delivery
     private String customerEmail;
 
+    private String fulfillmentMethod;
+    private String addressLine1;
+    private String addressLine2;
+    private String fulfillmentNotes;
+
     public PaymentRequest() {}
 
     public PaymentRequest(String referenceId, String paymentType, BigDecimal amount,
@@ -36,10 +41,18 @@ public class PaymentRequest {
     public BigDecimal getAmount() { return amount; }
     public String getDescription() { return description; }
     public String getCustomerEmail() { return customerEmail; }
+    public String getFulfillmentMethod() { return fulfillmentMethod; }
+    public String getAddressLine1() { return addressLine1; }
+    public String getAddressLine2() { return addressLine2; }
+    public String getFulfillmentNotes() { return fulfillmentNotes; }
 
     public void setReferenceId(String referenceId) { this.referenceId = referenceId; }
     public void setPaymentType(String paymentType) { this.paymentType = paymentType; }
     public void setAmount(BigDecimal amount) { this.amount = amount; }
     public void setDescription(String description) { this.description = description; }
     public void setCustomerEmail(String customerEmail) { this.customerEmail = customerEmail; }
+    public void setFulfillmentMethod(String fulfillmentMethod) { this.fulfillmentMethod = fulfillmentMethod; }
+    public void setAddressLine1(String addressLine1) { this.addressLine1 = addressLine1; }
+    public void setAddressLine2(String addressLine2) { this.addressLine2 = addressLine2; }
+    public void setFulfillmentNotes(String fulfillmentNotes) { this.fulfillmentNotes = fulfillmentNotes; }
 }

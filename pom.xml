@@ -9,7 +9,7 @@
   <version>0.0.1-SNAPSHOT</version>
   <packaging>pom</packaging>
   <name>sandras-art</name>
-  <description>Sandra's Art — monorepo aggregator</description>
+  <description>Sandra Armstrong — monorepo aggregator</description>
 
   <modules>
     <module>libs/common-security</module>

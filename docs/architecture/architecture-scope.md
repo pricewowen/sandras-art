@@ -6,7 +6,7 @@
 | File | Status |
 |------|--------|
 | [adr-auth.md](adr-auth.md) | Accepted (PROJ-31) — JWT via `auth-service` |
-| [adr-payment.md](adr-payment.md) | Accepted (PROJ-236) — Helcim; stub only today |
+| [adr-payment.md](adr-payment.md) | Accepted (PROJ-236) — Stripe; stub only today |
 | [sandra-art-c4-microservices-v3.svg](sandra-art-c4-microservices-v3.svg) | C4 container diagram — full detail (PROJ-28) |
 | [sandra-art-c4-slide.svg](sandra-art-c4-slide.svg) | C4 slide diagram — simplified for presentations |
 | [cms-decision.md](cms-decision.md) | Accepted (PROJ-8) |
@@ -42,15 +42,15 @@ There is no separate user-service. Admin and customer credentials live in Postgr
 | Artwork service | Implemented — `artwork_db`, Azure Blob adapter |
 | Commission service | Implemented — `commission_db`, **Gmail SMTP** notifications |
 | Auth service | Implemented — `auth_db`, JWT issuance, register, forgot/reset password, admin + customer APIs |
-| Order service | Implemented — `order_db`; admin order list/status; public Helcim checkout not live |
-| Cart / payment microservice | **Not built** — Helcim via `LoggingPaymentAdapter` stub only (no `HelcimPaymentAdapter` class yet) |
+| Order service | Implemented — `order_db`; admin order list/status; public Stripe checkout not live |
+| Cart / payment microservice | **Not built** — Stripe via `LoggingPaymentAdapter` stub only (no `StripePaymentAdapter` class yet) |
 | File storage microservice | **Not built** — blob handled by artwork-service / commission reference uploads |
 | Notification microservice | **Not built** — email adapters live in auth-service and commission-service (Gmail default) |
 | Admin AI (`/admin/ai/**`) | **Not implemented** — planned only |
 
 **JWT:** `auth-service` issues tokens; gateway and admin routes validate via `libs/common-security`. See [mvp-api-contract.md](../api/mvp-api-contract.md#authentication).
 
-**Payments (S4):** No shopping-cart database. Shop checkout → artwork-service + Helcim (stub); commission deposit → commission-service + Helcim (stub). See [adr-payment.md](adr-payment.md).
+**Payments (S4):** No shopping-cart database. Shop checkout → artwork-service + Stripe (stub); commission deposit → commission-service + Stripe (stub). See [adr-payment.md](adr-payment.md).
 
 **Databases (4):** `artwork_db`, `commission_db`, `auth_db`, `order_db` — see [database-scope.md](../database/database-scope.md).
 

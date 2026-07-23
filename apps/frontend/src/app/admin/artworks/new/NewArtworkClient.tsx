@@ -31,8 +31,8 @@ export default function NewArtworkPage() {
         <h1 className="page-intro__title font-display">{pageTitle(listing)}</h1>
         <p className="page-intro__lede">
           {listing === 'shop'
-            ? 'Add a few short fields to get this piece into your shop.'
-            : 'Add a few short fields to add this piece to your portfolio.'}
+            ? 'Add details and photos for this shop listing.'
+            : 'Add details and photos for this portfolio work.'}
         </p>
       </header>
 

@@ -92,7 +92,9 @@ export default function EditArtworkClient() {
         <p className="subheading">Studio desk</p>
         <h1 className="page-intro__title font-display">Edit {pageKind(listing)}</h1>
         <p className="page-intro__lede">
-          Update a few fields to keep your catalog current.
+          {listing === 'shop'
+            ? 'Update details and photos for this listing.'
+            : 'Update details and photos for this work.'}
         </p>
       </header>
 

@@ -113,6 +113,7 @@ public class ArtworkService {
     }
 
     // Creates a new artwork, uploads its images to Blob storage, and saves image URLs
+    @Transactional
     public Artwork create(ArtworkCreateRequest request) {
         Artwork artwork = new Artwork();
         applyRequest(artwork, request, true);
@@ -392,7 +393,12 @@ public class ArtworkService {
         String w = width == null ? "" : width.trim();
         String h = height == null ? "" : height.trim();
         if (w.isEmpty() && h.isEmpty()) return null;
-        String dims = (w + " x " + h + unitSuffix).trim();
+        String dims;
+        if (!w.isEmpty() && !h.isEmpty()) {
+            dims = (w + " × " + h + unitSuffix).trim();
+        } else {
+            dims = ((w.isEmpty() ? h : w) + unitSuffix).trim();
+        }
         return dims.length() <= 100 ? dims : dims.substring(0, 100);
     }
 

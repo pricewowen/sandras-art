@@ -42,10 +42,10 @@ export default function AdminCommissionsPage() {
   return (
     <AdminDeskListPage
       title="Commission requests"
-      lede="Review new inquiries and open a request to reply."
+      lede="Review the brief. Send a response."
       emptyMessage="No commission requests yet."
       noMatchMessage="No requests match these filters."
-      loadErrorMessage="Your commission requests did not load. Try again."
+      loadErrorMessage="Commission requests did not load. Try again."
       load={load}
       emptyFilters={emptyCommissionDeskFilters}
       filtersActive={commissionDeskFiltersActive}

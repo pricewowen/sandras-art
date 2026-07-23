@@ -8,6 +8,7 @@ on:
       - "apps/artwork-service/**"
       - "apps/commission-service/**"
       - "apps/auth-service/**"
+      - "apps/order-service/**"
       - "apps/api-gateway/**"
 
 jobs:
@@ -26,4 +27,6 @@ jobs:
           distribution: "temurin"
 
       - name: Build and test all backend modules
+        env:
+          JWT_SECRET: ci-test-jwt-secret-must-be-at-least-256-bits-long-for-hmac
         run: ./apps/artwork-service/mvnw -f pom.xml verify

@@ -1,4 +1,4 @@
-# Agent instructions — Sandra's Art
+# Agent instructions — Sandra Armstrong
 
 AI assistants: **start at [`agents/README.md`](agents/README.md)** for onboarding, read order, and links to human docs.
 

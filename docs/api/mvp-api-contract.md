@@ -1,6 +1,6 @@
-# MVP API Contract — Sandra's Art
+# MVP API Contract — Sandra Armstrong
 
-**Project:** Capstone Project - Sandra's Art (PROJ-3)  
+**Project:** Capstone Project - Sandra Armstrong (PROJ-3)  
 **Epic:** Discovery, Architecture & API Planning  
 **Author:** Shiyun Li  
 **Version:** 1.10.0  
@@ -14,7 +14,7 @@
 >
 > | Pending / planned item | Owner | Notes |
 > |---|---|---|
-> | Helcim live checkout | Shiyun | `LoggingPaymentAdapter` stub only — no `HelcimPaymentAdapter` class yet. Endpoints `POST /artworks/:id/checkout`, `POST /commissions/:id/payment` remain planned (PROJ-261). |
+> | Stripe live checkout | Shiyun | `LoggingPaymentAdapter` stub only — no `StripePaymentAdapter` class yet. Endpoints `POST /artworks/:id/checkout`, `POST /commissions/:id/payment` remain planned (PROJ-261). |
 > | Admin AI assistance | Anagha | `POST /admin/ai/**` **documented as planned — not implemented** (PROJ-266). |
 
 ---
@@ -210,7 +210,7 @@ All endpoints require `SUPER_ADMIN` JWT.
 | POST | `/artworks` | ADMIN JWT | Create new artwork + upload images to Azure Blob | ✅ |
 | PUT | `/artworks/:id` | ADMIN JWT | Update artwork metadata; optional new image | ✅ |
 | DELETE | `/artworks/:id` | ADMIN JWT | Delete artwork, its DB rows, and Blob images | ✅ |
-| POST | `/artworks/:id/checkout` | Public | Initiate Helcim checkout for shop purchase | Planned — stub only (`LoggingPaymentAdapter`) |
+| POST | `/artworks/:id/checkout` | Public | Initiate Stripe checkout for shop purchase | Planned — stub only (`LoggingPaymentAdapter`) |
 
 **GET `/artworks` — Query Parameters**
 
@@ -236,7 +236,7 @@ All endpoints require `SUPER_ADMIN` JWT.
 | GET | `/commissions/:id` | ADMIN JWT | Get single commission detail; transitions `New` → `In Progress` on first open | ✅ |
 | POST | `/commissions/:id/reply` | ADMIN JWT | Persist admin reply and notify customer via email | ✅ |
 | PATCH | `/commissions/:id/status` | ADMIN JWT | Accept → `Accepted` or Reject → `Closed`; sends status email to customer | ✅ |
-| POST | `/commissions/:id/payment` | Public | Initiate Helcim deposit after admin accepts | Planned — stub only (`LoggingPaymentAdapter`) |
+| POST | `/commissions/:id/payment` | Public | Initiate Stripe deposit after admin accepts | Planned — stub only (`LoggingPaymentAdapter`) |
 
 **Commission statuses:** `New`, `In Progress`, `Accepted`, `Closed` (not “In review” / pending).
 
@@ -278,7 +278,7 @@ All endpoints require `SUPER_ADMIN` JWT.
 | Secrets management | Azure Key Vault |
 | Region | Canada Central (PIPEDA compliant) |
 | Email | Gmail SMTP (`GMAIL_USERNAME` / `GMAIL_APP_PASSWORD`) |
-| Payment | Helcim selected — `LoggingPaymentAdapter` stub only; no live charges yet |
+| Payment | Stripe selected — `LoggingPaymentAdapter` stub only; no live charges yet |
 
 ---
 
@@ -383,7 +383,7 @@ Also: `commission_images` (Flyway V12) for reference image URLs.
 
 ### `order_db` (order-service)
 
-Shop order persistence (Flyway V1–V5). Public Helcim checkout is not live; admin order list/status uses this DB.
+Shop order persistence (Flyway V1–V5). Public Stripe checkout is not live; admin order list/status uses this DB.
 
 ---
 
@@ -397,11 +397,11 @@ See `docs/architecture/adr-auth.md` for full decision record.
 
 ---
 
-## Payment ADR — Decision: Helcim
+## Payment ADR — Decision: Stripe
 
 **Confirmed by Owen · 2026-07-14**
 
-Helcim selected as payment provider. Canadian company, PIPEDA-compliant, native fee pass-through support. Adapter pattern: `LoggingPaymentAdapter` is the **only** implementation today (stub). There is **no** `HelcimPaymentAdapter` class yet — live Helcim wiring waits on merchant account setup.
+Stripe selected as payment provider. Canadian company, PIPEDA-compliant, native fee pass-through support. Adapter pattern: `LoggingPaymentAdapter` is the **only** implementation today (stub). There is **no** `StripePaymentAdapter` class yet — live Stripe wiring waits on merchant account setup.
 
 See `docs/architecture/adr-payment.md` for full decision record.
 

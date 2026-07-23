@@ -4,15 +4,15 @@ import AccountSettingsView from '@/components/account/AccountSettingsView'
 
 export const metadata: Metadata = {
   title: 'Account settings',
-  description: 'Manage your Sandra Armstrong admin account settings.',
+  description: 'Manage your desk profile, email, and password.',
   robots: { index: false, follow: false },
 }
 
 export default function AdminAccountSettingsPage() {
   return (
     <AccountSettingsView
-      eyebrow="Studio desk"
-      lede="Edit your name, phone, and password. Email stays for sign-in."
+      eyebrow="Desk profile"
+      lede="Manage your desk profile, email, and password."
       withPageFrame={false}
     />
   )

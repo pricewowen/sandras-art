@@ -155,7 +155,17 @@ export default function AdminOrderDetailPage() {
         ),
       },
       { label: 'Total', value: formatPrice(Number(order.totalAmount)) },
-      meta('Shipping', order.shippingAddress),
+      meta(
+        'Fulfillment',
+        order.fulfillmentMethod === 'pickup'
+          ? 'Pickup in Calgary'
+          : order.fulfillmentMethod === 'dropoff'
+            ? 'Drop-off in Calgary'
+            : order.fulfillmentMethod,
+      ),
+      meta('Address line 1', order.addressLine1),
+      meta('Address line 2', order.addressLine2),
+      meta('Notes', order.fulfillmentNotes),
     ] as (AdminMetaItem | null)[]
   ).filter((item): item is AdminMetaItem => item != null)
 
@@ -164,7 +174,6 @@ export default function AdminOrderDetailPage() {
       { label: 'Name', value: name },
       { label: 'Email', value: order.email },
       meta('Phone', order.phone),
-      meta('City', order.city),
     ] as (AdminMetaItem | null)[]
   ).filter((item): item is AdminMetaItem => item != null)
 
@@ -194,7 +203,7 @@ export default function AdminOrderDetailPage() {
 
             <AdminResourceCard
               title="Fulfillment"
-              description="Move this order through packing, shipping, and delivery."
+              description="Update packing, pickup, drop-off, and delivery status."
               footer={
                 <Button
                   type="submit"

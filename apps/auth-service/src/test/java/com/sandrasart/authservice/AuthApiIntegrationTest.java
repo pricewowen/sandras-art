@@ -4,8 +4,10 @@ import com.sandrasart.authservice.config.SecurityConfig;
 import com.sandrasart.authservice.controller.AuthController;
 import com.sandrasart.authservice.entity.Admin;
 import com.sandrasart.authservice.entity.Customer;
+import com.sandrasart.authservice.notification.EmailNotificationService;
 import com.sandrasart.authservice.repository.AdminRepository;
 import com.sandrasart.authservice.repository.CustomerRepository;
+import com.sandrasart.authservice.repository.PasswordResetTokenRepository;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -53,6 +55,18 @@ class AuthApiIntegrationTest {
 
     @MockitoBean
     private CustomerRepository customerRepository;
+
+    @MockitoBean
+    private PasswordResetTokenRepository passwordResetTokenRepository;
+
+    @MockitoBean
+    private com.sandrasart.authservice.repository.EmailChangeTokenRepository emailChangeTokenRepository;
+
+    @MockitoBean
+    private com.sandrasart.authservice.repository.EmailVerificationTokenRepository emailVerificationTokenRepository;
+
+    @MockitoBean
+    private EmailNotificationService emailNotificationService;
 
     @Test
     void login_withValidAdminCredentials_returnsToken() throws Exception {
@@ -108,6 +122,7 @@ class AuthApiIntegrationTest {
             saved.setId(42L);
             return saved;
         });
+        when(emailVerificationTokenRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         mockMvc.perform(post("/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -116,7 +131,7 @@ class AuthApiIntegrationTest {
                                   "firstName": "Guest",
                                   "lastName": "User",
                                   "email": "Guest@Example.com",
-                                  "password": "SecurePass1"
+                                  "password": "SecurePass1!"
                                 }
                                 """))
                 .andExpect(status().isCreated())
@@ -128,7 +143,12 @@ class AuthApiIntegrationTest {
         Customer saved = captor.getValue();
         assertEquals("guest@example.com", saved.getEmail());
         assertEquals("Guest", saved.getFirstName());
-        assertTrue(passwordEncoder.matches("SecurePass1", saved.getPasswordHash()));
+        assertTrue(passwordEncoder.matches("SecurePass1!", saved.getPasswordHash()));
+        org.junit.jupiter.api.Assertions.assertFalse(saved.isEmailVerified());
+        verify(emailNotificationService).sendSignupVerificationEmail(
+                org.mockito.ArgumentMatchers.eq("guest@example.com"),
+                org.mockito.ArgumentMatchers.eq("Guest"),
+                anyString());
     }
 
     @Test
@@ -142,7 +162,7 @@ class AuthApiIntegrationTest {
                                   "firstName": "Not",
                                   "lastName": "Admin",
                                   "email": "admin@sandrasart.ca",
-                                  "password": "SecurePass1"
+                                  "password": "SecurePass1!"
                                 }
                                 """))
                 .andExpect(status().isConflict())

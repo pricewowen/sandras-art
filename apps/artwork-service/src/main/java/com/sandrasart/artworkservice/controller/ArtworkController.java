@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 
-// REST controller for public artwork listing, admin CRUD, and Helcim checkout
+// REST controller for public artwork listing, admin CRUD, and Stripe checkout
 @RestController
 @RequestMapping("/artworks")
 public class ArtworkController {
@@ -50,27 +50,42 @@ public class ArtworkController {
                         .body(ApiResponse.error("Artwork not found")));
     }
 
-    // Public endpoint — initiates Helcim checkout session for an available artwork
+    // Public endpoint — initiates Stripe checkout session for an available shop artwork
     @PostMapping("/{id}/checkout")
     public ResponseEntity<ApiResponse<CheckoutResult>> checkout(
             @PathVariable Long id,
-            @RequestBody(required = false) CheckoutRequest req) {
+            @Valid @RequestBody(required = false) CheckoutRequest req) {
 
         // Verify artwork exists and is available for purchase
         return artworkService.getById(id)
                 .map(artwork -> {
-                    if (!"Available".equalsIgnoreCase(artwork.getStatus()) || "sold".equalsIgnoreCase(artwork.getShopStatus())) {
+                    if (!"shop".equalsIgnoreCase(artwork.getListingType())) {
+                        return ResponseEntity.status(HttpStatus.CONFLICT)
+                                .body(ApiResponse.<CheckoutResult>error("Only shop listings can be purchased"));
+                    }
+                    if (!"Available".equalsIgnoreCase(artwork.getStatus())
+                            || !"available".equalsIgnoreCase(artwork.getShopStatus())) {
                         return ResponseEntity.status(HttpStatus.CONFLICT)
                                 .body(ApiResponse.<CheckoutResult>error("Artwork is not available for purchase"));
+                    }
+                    if (artwork.getPrice() == null || artwork.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
+                        return ResponseEntity.status(HttpStatus.CONFLICT)
+                                .body(ApiResponse.<CheckoutResult>error("Artwork must have a price greater than zero"));
                     }
 
                     PaymentRequest paymentRequest = new PaymentRequest(
                             String.valueOf(artwork.getId()),
                             "SHOP",
-                            artwork.getPrice() != null ? artwork.getPrice() : BigDecimal.ZERO,
+                            artwork.getPrice(),
                             artwork.getTitle(),
                             req != null ? req.getCustomerEmail() : null
                     );
+                    if (req != null) {
+                        paymentRequest.setFulfillmentMethod(req.getFulfillmentMethod());
+                        paymentRequest.setAddressLine1(req.getAddressLine1());
+                        paymentRequest.setAddressLine2(req.getAddressLine2());
+                        paymentRequest.setFulfillmentNotes(req.getFulfillmentNotes());
+                    }
 
                     CheckoutResult result = paymentPort.initiateCheckout(paymentRequest);
 

@@ -64,14 +64,17 @@ function useAccountMenuLinks(): readonly AccountMenuLink[] {
     const deskLinks = isSuperAdminRole(role)
       ? [...adminAccountMenuLinks, ...superAdminAccountMenuLinks]
       : adminAccountMenuLinks
-    // On the public site, offer a clear return path into the desk.
-    if (!isAdminAppPath(pathname)) {
+    // Desk ↔ public site: opposite escape hatches in the Account menu.
+    if (isAdminAppPath(pathname)) {
       return [
-        { href: ADMIN_POST_LOGIN_PATH, label: 'Back to dashboard' },
+        { href: '/', label: 'View as customer', exact: true },
         ...deskLinks,
       ]
     }
-    return deskLinks
+    return [
+      { href: ADMIN_POST_LOGIN_PATH, label: 'Back to dashboard' },
+      ...deskLinks,
+    ]
   }
   return customerAccountMenuLinks
 }
@@ -284,7 +287,10 @@ function MobileAccountSection({ onNavigate }: { onNavigate?: () => void }) {
   const { authenticated, role, signOut } = useAuth()
   const { isOpen, mode, open } = useAuthModal()
   const menuLinks = useAccountMenuLinks()
-  const signInActive = (isOpen && mode === 'sign-in') || pathname === '/sign-in'
+  const signInActive =
+    (isOpen && (mode === 'sign-in' || mode === 'forgot-password')) ||
+    pathname === '/sign-in' ||
+    pathname === '/forgot-password'
 
   if (!authenticated || !role) {
     return (
@@ -350,7 +356,10 @@ function HeaderAccountControl({
   const [menuOpen, setMenuOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const menuId = useId()
-  const signInActive = (isOpen && mode === 'sign-in') || pathname === '/sign-in'
+  const signInActive =
+    (isOpen && (mode === 'sign-in' || mode === 'forgot-password')) ||
+    pathname === '/sign-in' ||
+    pathname === '/forgot-password'
   const accountActive = isAccountMenuPath(pathname, menuLinks)
 
   useEffect(() => {
@@ -509,8 +518,6 @@ function NavIcon({ href }: { href: string }) {
       return <RequestsIcon />
     case '/admin/users':
       return <UsersIcon />
-    case ADMIN_POST_LOGIN_PATH:
-      return <DashboardIcon />
     case ADMIN_ACCOUNT_SETTINGS_PATH:
     case CUSTOMER_POST_LOGIN_PATH:
       return <SettingsIcon />

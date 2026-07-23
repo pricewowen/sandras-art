@@ -1,10 +1,10 @@
-# Environment URLs — Sandra's Art Dev Environment
+# Environment URLs — Sandra Armstrong Dev Environment
 
 
 
 ## Overview
 
-This document lists all service URLs for the Sandra's Art dev environment hosted on Azure App Services in the `sandras-art-dev-rg` resource group, Canada Central region.
+This document lists all service URLs for the Sandra Armstrong dev environment hosted on Azure App Services in the `sandras-art-dev-rg` resource group, Canada Central region.
 
 ---
 

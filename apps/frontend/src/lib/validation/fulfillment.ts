@@ -1,0 +1,98 @@
+import { FieldLimits } from '@/lib/validation/fieldLimits'
+
+export type FulfillmentMethod = 'pickup' | 'dropoff'
+
+export type FulfillmentFormData = {
+  fulfillmentMethod: FulfillmentMethod | ''
+  addressLine1: string
+  addressLine2: string
+  fulfillmentNotes: string
+}
+
+export type FulfillmentFormErrors = Partial<Record<keyof FulfillmentFormData, string>>
+
+export const fulfillmentMethodOptions: { value: FulfillmentMethod; label: string }[] = [
+  { value: 'pickup', label: 'Pickup in Calgary' },
+  { value: 'dropoff', label: 'Drop-off in Calgary' },
+]
+
+export const fulfillmentFieldMaxLength = {
+  addressLine1: FieldLimits.addressLine,
+  addressLine2: FieldLimits.addressLine,
+  fulfillmentNotes: FieldLimits.fulfillmentNotes,
+} as const
+
+export const emptyFulfillmentForm: FulfillmentFormData = {
+  fulfillmentMethod: '',
+  addressLine1: '',
+  addressLine2: '',
+  fulfillmentNotes: '',
+}
+
+export function isFulfillmentMethod(value: string): value is FulfillmentMethod {
+  return value === 'pickup' || value === 'dropoff'
+}
+
+export function validateFulfillmentForm(data: FulfillmentFormData): FulfillmentFormErrors {
+  const errors: FulfillmentFormErrors = {}
+
+  if (!data.fulfillmentMethod.trim()) {
+    errors.fulfillmentMethod = 'Choose pickup or drop-off.'
+  } else if (!isFulfillmentMethod(data.fulfillmentMethod)) {
+    errors.fulfillmentMethod = 'Choose pickup or drop-off.'
+  }
+
+  if (data.fulfillmentMethod === 'dropoff') {
+    if (data.addressLine1.trim().length > FieldLimits.addressLine) {
+      errors.addressLine1 = `Address must be ${FieldLimits.addressLine} characters or fewer.`
+    }
+    if (data.addressLine2.trim().length > FieldLimits.addressLine) {
+      errors.addressLine2 = `Address must be ${FieldLimits.addressLine} characters or fewer.`
+    }
+  }
+
+  if (data.fulfillmentNotes.trim().length > FieldLimits.fulfillmentNotes) {
+    errors.fulfillmentNotes = `Notes must be ${FieldLimits.fulfillmentNotes} characters or fewer.`
+  }
+
+  return errors
+}
+
+export function hasFulfillmentErrors(errors: FulfillmentFormErrors): boolean {
+  return Object.keys(errors).length > 0
+}
+
+/** API payload: clear address lines when pickup. */
+export function normalizeFulfillmentForApi(data: FulfillmentFormData): {
+  fulfillmentMethod: FulfillmentMethod
+  addressLine1?: string
+  addressLine2?: string
+  fulfillmentNotes?: string
+} {
+  if (!isFulfillmentMethod(data.fulfillmentMethod)) {
+    throw new Error('Fulfillment method is required')
+  }
+
+  const notes = data.fulfillmentNotes.trim()
+  if (data.fulfillmentMethod === 'pickup') {
+    return {
+      fulfillmentMethod: 'pickup',
+      fulfillmentNotes: notes || undefined,
+    }
+  }
+
+  const line1 = data.addressLine1.trim()
+  const line2 = data.addressLine2.trim()
+  return {
+    fulfillmentMethod: 'dropoff',
+    addressLine1: line1 || undefined,
+    addressLine2: line2 || undefined,
+    fulfillmentNotes: notes || undefined,
+  }
+}
+
+export function fulfillmentMethodLabel(method: string | null | undefined): string {
+  if (method === 'pickup') return 'Pickup in Calgary'
+  if (method === 'dropoff') return 'Drop-off in Calgary'
+  return method?.trim() || ''
+}

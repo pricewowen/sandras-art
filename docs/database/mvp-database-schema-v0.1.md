@@ -1,11 +1,11 @@
-# MVP Database Schema (v0.1) — Sandra's Art
+# MVP Database Schema (v0.1) — Sandra Armstrong
 
-**Project:** Sandra's Art  
+**Project:** Sandra Armstrong  
 **Author:** Jasmeen Garcha  
 **Version:** 0.3  
 **Last updated:** 2026-07-20
 
-Sandra's Art is an online platform where customers browse artwork and request custom commissions. The administrator manages artworks and commission requests.
+Sandra Armstrong is an online platform where customers browse artwork and request custom commissions. The administrator manages artworks and commission requests.
 
 **ERD:** [entity-relationship-diagram.svg](entity-relationship-diagram.svg) — physical **database-per-service** view (matches Flyway).
 
@@ -239,7 +239,7 @@ Used by frontend commission form and `POST /commissions`. MVP stores flat fields
 | Color preferences | `colorPreferences` | Optional |
 | Style preferences | `stylePreferences` | Optional |
 | Timeline | `timeline` | Yes |
-| Budget range | `budgetRange` | Optional |
+| Budget range | `budgetRange` | Required |
 | Description | `description` | Yes |
 
 When persisted to PostgreSQL, commission-service maps API fields to **`snake_case` columns** (e.g. `first_name`, `budget_range`). Admin inbox displays the same fields. **Send Reply** emails the address in `email`.

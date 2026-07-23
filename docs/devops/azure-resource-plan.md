@@ -1,6 +1,6 @@
-# Azure Resource Plan — Sandra's Art
+# Azure Resource Plan — Sandra Armstrong
 
-**Project:** Sandra's Art  
+**Project:** Sandra Armstrong  
 **Author:** Nikitha Kommidi  
 **Version:** 1.2  
 **Last updated:** 2026-07-20
@@ -55,7 +55,7 @@ All resources follow `<project>-<environment>-<resource>` for clarity in the Azu
 | Auth Service | JWT login/register, admin + customer users, password reset email |
 | Order Service | Shop orders CRUD and status (`order_db`; local `:8084`; Azure App Service `sandras-art-dev-order`) |
 
-**Not separate deployables:** file uploads (artwork-service + Blob), commission emails (commission-service notification adapter). Helcim payments remain a stub locally (`PAYMENT_MODE=logging`).
+**Not separate deployables:** file uploads (artwork-service + Blob), commission emails (commission-service notification adapter). Payments use a logging stub when `STRIPE_SECRET_KEY` is unset; set the key to enable Stripe Checkout.
 
 ### Database
 

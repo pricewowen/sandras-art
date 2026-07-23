@@ -1,6 +1,7 @@
 'use client'
 
 import { Button } from '@/components/ui/Button'
+import { Placeholders } from '@/lib/copy/placeholders'
 import { Input } from '@/components/ui/Input'
 import { PasswordInput } from '@/components/ui/PasswordInput'
 import {
@@ -31,6 +32,9 @@ type SignInFormProps = {
   titleId?: string
   onSuccess?: () => void
   onSwitchToSignUp?: () => void
+  onSwitchToForgotPassword?: () => void
+  /** Unverified account — open the verify-pending card with this email. */
+  onSwitchToVerifyPending?: (email: string) => void
 }
 
 export default function SignInForm({
@@ -38,6 +42,8 @@ export default function SignInForm({
   titleId,
   onSuccess,
   onSwitchToSignUp,
+  onSwitchToForgotPassword,
+  onSwitchToVerifyPending,
 }: SignInFormProps) {
   const router = useRouter()
   const [form, setForm] = useState<SignInFormData>(initialForm)
@@ -46,7 +52,6 @@ export default function SignInForm({
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
-    // Existing cookie skips the form and goes straight to the role home.
     const token = getJwtToken()
     if (token) {
       onSuccess?.()
@@ -78,13 +83,17 @@ export default function SignInForm({
     setLoading(true)
 
     try {
-      // Login stores the JWT then routes by role from the response or token.
       const response = await login(form.email, form.password)
       setJwtToken(response.data.token, rememberMe)
       const role = response.data.role ?? getUserRole(response.data.token)
       onSuccess?.()
       router.push(getPostLoginPath(role))
-    } catch {
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Login failed'
+      if (/verify your email/i.test(message) && onSwitchToVerifyPending) {
+        onSwitchToVerifyPending(form.email.trim().toLowerCase())
+        return
+      }
       setErrors({ email: 'Invalid email or password.' })
     } finally {
       setLoading(false)
@@ -100,7 +109,9 @@ export default function SignInForm({
         <TitleTag id={titleId} className="sign-in-card__title font-display">
           Sign in
         </TitleTag>
-        <p className="sign-in-card__lede">Access your account.</p>
+        <p className="sign-in-card__lede">
+          Manage your commissions, orders, and account.
+        </p>
       </header>
 
       <form onSubmit={handleSubmit} className="sign-in-form" noValidate aria-busy={loading}>
@@ -117,7 +128,7 @@ export default function SignInForm({
               error={errors.email}
               autoComplete="email"
               inputMode="email"
-              placeholder="you@example.com"
+              placeholder={Placeholders.email}
               maxLength={signInFieldMaxLength.email}
             />
 
@@ -130,7 +141,6 @@ export default function SignInForm({
               onChange={(event) => updateField('password', event.target.value)}
               error={errors.password}
               autoComplete="current-password"
-              placeholder="Enter your password"
               maxLength={signInFieldMaxLength.password}
             />
           </div>
@@ -147,9 +157,19 @@ export default function SignInForm({
                 />
                 <span>Remember me</span>
               </label>
-              <Link href="/forgot-password" className="sign-in-link">
-                Forgot password?
-              </Link>
+              {onSwitchToForgotPassword ? (
+                <button
+                  type="button"
+                  className="sign-in-link field-control"
+                  onClick={onSwitchToForgotPassword}
+                >
+                  Forgot password?
+                </button>
+              ) : (
+                <Link href="/forgot-password" className="sign-in-link">
+                  Forgot password?
+                </Link>
+              )}
             </div>
 
             <Button type="submit" disabled={loading} className="sign-in-form__submit w-full">

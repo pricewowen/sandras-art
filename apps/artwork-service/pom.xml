@@ -15,7 +15,7 @@
   <artifactId>artwork-service</artifactId>
   <version>0.0.1-SNAPSHOT</version>
   <name>artwork-service</name>
-  <description>Sandra's Art — Artwork microservice</description>
+  <description>Sandra Armstrong — Artwork microservice</description>
 
   <properties>
     <java.version>21</java.version>

@@ -1,6 +1,8 @@
 package com.sandrasart.commissionservice.entity;
 
 import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -14,11 +16,10 @@ public class Commission {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Contact fields — lengths match Flyway V8
-    @Column(name = "first_name", nullable = false, length = 50)
+    @Column(name = "first_name", nullable = false, length = 100)
     private String firstName;
 
-    @Column(name = "last_name", nullable = false, length = 50)
+    @Column(name = "last_name", nullable = false, length = 100)
     private String lastName;
 
     @Column(nullable = false, length = 254)
@@ -27,23 +28,52 @@ public class Commission {
     @Column(length = 20)
     private String phone;
 
-    @Column(nullable = false, length = 100)
+    @Column(length = 100)
     private String city;
 
-    @Column(length = 100)
+    @Column(length = 2)
     private String province;
 
-    // Work detail fields
+    @Column(name = "fulfillment_method", length = 20)
+    private String fulfillmentMethod;
+
+    @Column(name = "address_line1", length = 200)
+    private String addressLine1;
+
+    @Column(name = "address_line2", length = 200)
+    private String addressLine2;
+
+    @Column(name = "fulfillment_notes", length = 500)
+    private String fulfillmentNotes;
+
     @Column(name = "piece_type", nullable = false, length = 100)
     private String pieceType;
 
+    /** Display cache (e.g. "24 × 36 in" or "Ø 48 in"). */
     @Column(length = 100)
     private String dimensions;
 
-    @Column(name = "color_preferences", columnDefinition = "TEXT")
+    /** rectangle | circle */
+    @Column(length = 20)
+    private String shape;
+
+    @Column(length = 10)
+    private String width;
+
+    @Column(length = 10)
+    private String height;
+
+    @Column(length = 10)
+    private String diameter;
+
+    /** in | cm | ft */
+    @Column(name = "dim_unit", length = 10)
+    private String dimUnit;
+
+    @Column(name = "color_preferences", length = 2000)
     private String colorPreferences;
 
-    @Column(name = "style_preferences", columnDefinition = "TEXT")
+    @Column(name = "style_preferences", length = 2000)
     private String stylePreferences;
 
     @Column(nullable = false, length = 100)
@@ -52,15 +82,14 @@ public class Commission {
     @Column(name = "budget_range", length = 50)
     private String budgetRange;
 
-    @Column(nullable = false, columnDefinition = "TEXT")
+    @Column(nullable = false, length = 2000)
     private String description;
 
     // Status: New | In Progress | Accepted | Closed
     @Column(nullable = false, length = 20)
     private String status = "New";
 
-    // Admin reply text persisted for customer email and audit
-    @Column(name = "admin_reply", columnDefinition = "TEXT")
+    @Column(name = "admin_reply", length = 2000)
     private String adminReply;
 
     @Column(name = "date_created", updatable = false)
@@ -68,6 +97,16 @@ public class Commission {
 
     @Column(name = "date_updated")
     private LocalDateTime dateUpdated = LocalDateTime.now();
+
+    /** One-time secret for anonymous image upload; never serialized on admin/customer GETs. */
+    @JsonIgnore
+    @Column(name = "upload_token", length = 64)
+    private String uploadToken;
+
+    /** Returned only on create so the client can upload images; not persisted in JSON responses otherwise. */
+    @Transient
+    @JsonProperty("uploadToken")
+    private String uploadTokenForClient;
 
     /** Reference photos (Azure references container). Loaded by service layer. */
     @Transient
@@ -80,8 +119,17 @@ public class Commission {
     public String getPhone() { return phone; }
     public String getCity() { return city; }
     public String getProvince() { return province; }
+    public String getFulfillmentMethod() { return fulfillmentMethod; }
+    public String getAddressLine1() { return addressLine1; }
+    public String getAddressLine2() { return addressLine2; }
+    public String getFulfillmentNotes() { return fulfillmentNotes; }
     public String getPieceType() { return pieceType; }
     public String getDimensions() { return dimensions; }
+    public String getShape() { return shape; }
+    public String getWidth() { return width; }
+    public String getHeight() { return height; }
+    public String getDiameter() { return diameter; }
+    public String getDimUnit() { return dimUnit; }
     public String getColorPreferences() { return colorPreferences; }
     public String getStylePreferences() { return stylePreferences; }
     public String getTimeline() { return timeline; }
@@ -91,6 +139,8 @@ public class Commission {
     public String getAdminReply() { return adminReply; }
     public LocalDateTime getDateCreated() { return dateCreated; }
     public LocalDateTime getDateUpdated() { return dateUpdated; }
+    public String getUploadToken() { return uploadToken; }
+    public String getUploadTokenForClient() { return uploadTokenForClient; }
     public List<CommissionImage> getImages() { return images; }
 
     public void setId(Long id) { this.id = id; }
@@ -100,8 +150,17 @@ public class Commission {
     public void setPhone(String phone) { this.phone = phone; }
     public void setCity(String city) { this.city = city; }
     public void setProvince(String province) { this.province = province; }
+    public void setFulfillmentMethod(String fulfillmentMethod) { this.fulfillmentMethod = fulfillmentMethod; }
+    public void setAddressLine1(String addressLine1) { this.addressLine1 = addressLine1; }
+    public void setAddressLine2(String addressLine2) { this.addressLine2 = addressLine2; }
+    public void setFulfillmentNotes(String fulfillmentNotes) { this.fulfillmentNotes = fulfillmentNotes; }
     public void setPieceType(String pieceType) { this.pieceType = pieceType; }
     public void setDimensions(String dimensions) { this.dimensions = dimensions; }
+    public void setShape(String shape) { this.shape = shape; }
+    public void setWidth(String width) { this.width = width; }
+    public void setHeight(String height) { this.height = height; }
+    public void setDiameter(String diameter) { this.diameter = diameter; }
+    public void setDimUnit(String dimUnit) { this.dimUnit = dimUnit; }
     public void setColorPreferences(String colorPreferences) { this.colorPreferences = colorPreferences; }
     public void setStylePreferences(String stylePreferences) { this.stylePreferences = stylePreferences; }
     public void setTimeline(String timeline) { this.timeline = timeline; }
@@ -111,6 +170,10 @@ public class Commission {
     public void setAdminReply(String adminReply) { this.adminReply = adminReply; }
     public void setDateCreated(LocalDateTime dateCreated) { this.dateCreated = dateCreated; }
     public void setDateUpdated(LocalDateTime dateUpdated) { this.dateUpdated = dateUpdated; }
+    public void setUploadToken(String uploadToken) { this.uploadToken = uploadToken; }
+    public void setUploadTokenForClient(String uploadTokenForClient) {
+        this.uploadTokenForClient = uploadTokenForClient;
+    }
     public void setImages(List<CommissionImage> images) {
         this.images = images != null ? images : new ArrayList<>();
     }

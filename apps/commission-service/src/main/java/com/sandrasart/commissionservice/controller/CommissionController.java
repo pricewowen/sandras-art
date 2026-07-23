@@ -44,16 +44,20 @@ public class CommissionController {
         }
         Commission saved = commissionService.submit(req);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.ok(saved, "Commission request submitted. Sandra will be in touch soon."));
+                .body(ApiResponse.ok(saved, "Commission request submitted. I will be in touch soon."));
     }
 
     // Public endpoint — upload reference photos after submit (no watermark).
+    // Requires uploadToken from the create response (closes sequential-id IDOR).
     // Returns id only — never echo PII on this unauthenticated route.
     @PostMapping(path = "/{id}/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ApiResponse<java.util.Map<String, Object>>> uploadImages(
             @PathVariable Long id,
+            @RequestHeader(value = "X-Upload-Token", required = false) String uploadToken,
+            @RequestParam(value = "uploadToken", required = false) String uploadTokenParam,
             @RequestParam("images") List<MultipartFile> images) {
-        commissionService.uploadImages(id, images);
+        String token = uploadToken != null && !uploadToken.isBlank() ? uploadToken : uploadTokenParam;
+        commissionService.uploadImages(id, token, images);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok(java.util.Map.of("id", id), "Reference images uploaded."));
     }

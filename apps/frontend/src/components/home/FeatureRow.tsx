@@ -71,7 +71,7 @@ export default function FeatureRow({
       <TitleTag className="feature-row__title font-display">{title}</TitleTag>
       <div className="rte">{children}</div>
       <div className="feature-row__cta">
-        <Link href={href} className="btn-pill btn-pill--primary feature-row__cta-btn">
+        <Link href={href} className="btn-pill btn-pill--lg btn-pill--primary feature-row__cta-btn">
           {ctaLabel}
         </Link>
       </div>

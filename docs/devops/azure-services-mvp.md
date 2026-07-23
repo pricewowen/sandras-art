@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document lists Azure services required for the Sandra's Art MVP. The architecture uses **five Spring Boot deployables** (API gateway + four domain services), a Next.js frontend, **four PostgreSQL databases**, and Azure Blob Storage embedded in artwork-service.
+This document lists Azure services required for the Sandra Armstrong MVP. The architecture uses **five Spring Boot deployables** (API gateway + four domain services), a Next.js frontend, **four PostgreSQL databases**, and Azure Blob Storage embedded in artwork-service.
 
 ### Related Documents
 

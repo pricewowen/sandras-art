@@ -7,11 +7,11 @@ export const ADMIN_POST_LOGIN_PATH = '/admin/dashboard'
 export const CUSTOMER_POST_LOGIN_PATH = '/account'
 export const ADMIN_ACCOUNT_SETTINGS_PATH = '/admin/account'
 
-/** Matches auth-service JWT lifetime (24h). */
+/** Matches auth-service JWT lifetime (24h). Cookie must not outlive the token. */
 const JWT_MAX_AGE_DEFAULT = 60 * 60 * 24
 
-/** Long-lived cookie when "Remember me" is checked. */
-const JWT_MAX_AGE_REMEMBER = 60 * 60 * 24 * 30
+/** Remember-me still uses the same JWT lifetime — longer cookie alone cannot keep API auth. */
+const JWT_MAX_AGE_REMEMBER = JWT_MAX_AGE_DEFAULT
 
 function notifyAuthChange() {
   if (typeof window !== 'undefined') {
@@ -24,7 +24,12 @@ function parseJwtPayload(token: string): Record<string, unknown> | null {
   try {
     const payload = token.split('.')[1]
     if (!payload) return null
-    const json = atob(payload.replace(/-/g, '+').replace(/_/g, '/'))
+    let base64 = payload.replace(/-/g, '+').replace(/_/g, '/')
+    const pad = base64.length % 4
+    if (pad) {
+      base64 += '='.repeat(4 - pad)
+    }
+    const json = atob(base64)
     return JSON.parse(json) as Record<string, unknown>
   } catch {
     return null

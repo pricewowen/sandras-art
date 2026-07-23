@@ -31,7 +31,7 @@ Architecture restructure (database-per-service, auth-service, API gateway) is **
 
 | Item | Notes |
 |------|-------|
-| Helcim card checkout | `LoggingPaymentAdapter` stub only; Purchase button inert |
+| Stripe card checkout | `LoggingPaymentAdapter` stub only; Purchase button inert |
 | Forgot-password UI | Auth-service endpoints exist; sign-in UI not fully wired |
 | Admin artwork delete UI | `DELETE` API exists; admin UI not yet |
 | Contact page details | `Contact.ts` / contact content still placeholders until client confirms |

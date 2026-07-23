@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     template: '%s | Sandra Armstrong',
   },
   description:
-    'Wood mosaic wall panels, tabletops, and custom installs by Sandra Armstrong in Calgary, Alberta.',
+    'Handmade wood mosaic wall panels, tabletops, and custom installs by Sandra Armstrong in Calgary, Alberta. Shop available work or request a commission.',
   icons: {
     icon: '/images/brand/favicon-v2.png',
     apple: '/images/brand/favicon-v2.png',

@@ -23,12 +23,13 @@ public class JwtTokenService {
         return generateToken(subject, null);
     }
 
-    // Generates a JWT token with subject (email) and optional role claim
+    // Generates a JWT token with subject (email), optional role, and enabled claim
     public String generateToken(String subject, String role) {
         var builder = Jwts.builder()
                 .subject(subject)
                 .issuedAt(new Date())
-                .expiration(new Date(System.currentTimeMillis() + expirationMs));
+                .expiration(new Date(System.currentTimeMillis() + expirationMs))
+                .claim("enabled", true);
 
         if (role != null && !role.isBlank()) {
             builder.claim("role", role);

@@ -1,4 +1,4 @@
-# Sandra's Art — Capstone Project
+# Sandra Armstrong — Capstone Project
 
 A full-stack web application for Sandra Armstrong, a Calgary-based wood mosaic artist. Built by team JASON as part of the SAIT Software Development Capstone.
 
@@ -29,7 +29,7 @@ A full-stack web application for Sandra Armstrong, a Calgary-based wood mosaic a
 | Database | PostgreSQL (database-per-service), Flyway migrations |
 | Cloud | Azure App Service, Azure Blob Storage, Azure CDN |
 | Email | Gmail SMTP via `noreply.sandrasart@gmail.com` |
-| Payment | Helcim (pending merchant account — stub in place) |
+| Payment | Stripe Checkout when `STRIPE_SECRET_KEY` is set; otherwise logging stub |
 | Build | Maven wrapper (mvnw), npm |
 # Repository Structure
 
@@ -218,8 +218,8 @@ See also [database/README.md](database/README.md) for database details.
 
 | Role | Email | Password |
 |---|---|---|
-| ADMIN | admin@sandrasart.ca | admin123 |
-| SUPER_ADMIN | dev@sandrasart.ca | admin123 |
+| ADMIN | admin@sandrasart.ca | SandrasArt1! |
+| SUPER_ADMIN | dev@sandrasart.ca | Admin123! |
 
 ---
 
@@ -268,7 +268,7 @@ Each service owns its own Flyway migrations:
 |---|---|
 | [docs/api/mvp-api-contract.md](docs/api/mvp-api-contract.md) | Full API contract v1.9.0 |
 | [docs/architecture/adr-auth.md](docs/architecture/adr-auth.md) | ADR-001: JWT authentication |
-| [docs/architecture/adr-payment.md](docs/architecture/adr-payment.md) | ADR-002: Helcim payment integration |
+| [docs/architecture/adr-payment.md](docs/architecture/adr-payment.md) | ADR-002: Stripe payment integration |
 | [docs/architecture/sandra-art-c4-microservices-v3.svg](docs/architecture/sandra-art-c4-microservices-v3.svg) | C4 microservices diagram |
 | [docs/database/mvp-database-schema-v0.1.md](docs/database/mvp-database-schema-v0.1.md) | Database schema |
 | [docs/postman/Sandras-Art-MVP.postman_collection.json](docs/postman/Sandras-Art-MVP.postman_collection.json) | Postman collection |
@@ -313,4 +313,4 @@ See [`docs/devops/branching-strategy.md`](docs/devops/branching-strategy.md).
 
 ---
 
-*Sandra's Art · SAIT Capstone 2026 · Team JASON*
+*Sandra Armstrong · SAIT Capstone 2026 · Team JASON*

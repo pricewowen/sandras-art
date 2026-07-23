@@ -10,6 +10,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 // Business logic for shop order create, list, and status updates
@@ -32,8 +33,7 @@ public class OrderService {
         order.setLastName(req.getLastName());
         order.setEmail(req.getEmail());
         order.setPhone(req.getPhone());
-        order.setCity(req.getCity());
-        order.setShippingAddress(req.getShippingAddress());
+        applyFulfillment(order, req);
         order.setArtworkId(req.getArtworkId());
         order.setArtworkTitle(req.getArtworkTitle());
         order.setTotalAmount(req.getTotalAmount());
@@ -67,5 +67,30 @@ public class OrderService {
         order.setStatus(status);
         order.setDateUpdated(LocalDateTime.now());
         return shopOrderRepository.save(order);
+    }
+
+    private static void applyFulfillment(ShopOrder order, OrderCreateRequest req) {
+        String method = blankToNull(req.getFulfillmentMethod());
+        if (method != null) {
+            method = method.toLowerCase(Locale.ROOT);
+        }
+        order.setFulfillmentMethod(method);
+        if ("dropoff".equals(method)) {
+            order.setAddressLine1(blankToNull(req.getAddressLine1()));
+            order.setAddressLine2(blankToNull(req.getAddressLine2()));
+        } else {
+            order.setAddressLine1(null);
+            order.setAddressLine2(null);
+        }
+        order.setFulfillmentNotes(blankToNull(req.getFulfillmentNotes()));
+        // Legacy shipping columns unused for new Calgary pickup / drop-off orders.
+        order.setCity(null);
+        order.setPostalCode(null);
+        order.setShippingAddress(null);
+    }
+
+    private static String blankToNull(String value) {
+        if (value == null || value.isBlank()) return null;
+        return value.trim();
     }
 }
