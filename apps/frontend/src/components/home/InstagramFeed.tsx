@@ -13,7 +13,7 @@ function InstagramGlyph() {
   return <InstagramIcon className="instafeed-card__ig-icon" />
 }
 
-function InstagramPostMedia({ post }: { post: (typeof instagramPosts)[number] }) {
+function InstagramPostMedia({ post }: { post: (typeof fallbackPosts)[number] }) {
   if (post.type === 'carousel') {
     return <InstagramCarousel slides={post.slides} />
   }

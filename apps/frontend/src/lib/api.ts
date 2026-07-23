@@ -180,6 +180,13 @@ export type ArtworkCheckoutResult = {
 }
 
 /** Public shop checkout — Stripe returns checkoutUrl when STRIPE_SECRET_KEY is set. */
+export type ArtworkCheckoutBuyer = {
+  customerEmail: string
+  firstName: string
+  lastName: string
+  phone?: string
+}
+
 export type ArtworkCheckoutFulfillment = {
   fulfillmentMethod: 'pickup' | 'dropoff'
   addressLine1?: string
@@ -189,11 +196,15 @@ export type ArtworkCheckoutFulfillment = {
 
 export async function checkoutArtwork(
   artworkId: string | number,
-  customerEmail?: string | null,
+  buyer: ArtworkCheckoutBuyer,
   fulfillment?: ArtworkCheckoutFulfillment | null,
 ): Promise<ArtworkCheckoutResult> {
-  const body: Record<string, string> = {}
-  if (customerEmail?.trim()) body.customerEmail = customerEmail.trim()
+  const body: Record<string, string> = {
+    customerEmail: buyer.customerEmail.trim(),
+    firstName: buyer.firstName.trim(),
+    lastName: buyer.lastName.trim(),
+  }
+  if (buyer.phone?.trim()) body.phone = buyer.phone.trim()
   if (fulfillment?.fulfillmentMethod) {
     body.fulfillmentMethod = fulfillment.fulfillmentMethod
     if (fulfillment.addressLine1?.trim()) body.addressLine1 = fulfillment.addressLine1.trim()

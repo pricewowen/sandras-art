@@ -18,6 +18,7 @@ import { getOrderById, updateOrderStatus } from '@/lib/api'
 import { clearJwtToken, getJwtToken } from '@/lib/auth'
 import { formatPrice } from '@/lib/formatPrice'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
+import { orderStatusLabel } from '@/lib/orderStatus'
 import type { ShopOrder } from '@/types'
 
 const ORDER_STATUSES = [
@@ -30,7 +31,7 @@ const ORDER_STATUSES = [
 
 const STATUS_OPTIONS = ORDER_STATUSES.map((status) => ({
   value: status,
-  label: status,
+  label: orderStatusLabel(status),
 }))
 
 function meta(

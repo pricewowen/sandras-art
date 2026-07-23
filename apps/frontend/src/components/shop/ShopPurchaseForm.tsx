@@ -17,15 +17,18 @@ import {
   type ProfileContactPresence,
 } from '@/lib/account/profileContact'
 import { getJwtEmail, getJwtToken, isAdminRole } from '@/lib/auth'
+import { formatPhoneNumber, hasPhoneNumber } from '@/lib/formatPhoneNumber'
 import { formatPrice } from '@/lib/formatPrice'
 import { Placeholders } from '@/lib/copy/placeholders'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import { isValidEmail } from '@/lib/validation/email'
+import { normalizePersonName, validatePersonName } from '@/lib/validation/name'
 import {
   emptyFulfillmentForm,
   hasFulfillmentErrors,
   normalizeFulfillmentForApi,
   validateFulfillmentForm,
+  withProfileAddressForDropoff,
   type FulfillmentFormData,
   type FulfillmentFormErrors,
 } from '@/lib/validation/fulfillment'
@@ -46,8 +49,15 @@ export default function ShopPurchaseForm({
   const router = useRouter()
   const [email, setEmail] = useState('')
   const [emailLocked, setEmailLocked] = useState(false)
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [firstNameLocked, setFirstNameLocked] = useState(false)
+  const [lastNameLocked, setLastNameLocked] = useState(false)
   const [fulfillment, setFulfillment] = useState<FulfillmentFormData>(emptyFulfillmentForm)
   const [emailError, setEmailError] = useState<string | undefined>()
+  const [firstNameError, setFirstNameError] = useState<string | undefined>()
+  const [lastNameError, setLastNameError] = useState<string | undefined>()
   const [fulfillmentErrors, setFulfillmentErrors] = useState<FulfillmentFormErrors>({})
   const [busy, setBusy] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
@@ -86,6 +96,17 @@ export default function ShopPurchaseForm({
           setEmail(values.email)
           setEmailLocked(true)
         }
+        if (values.firstName) {
+          setFirstName(values.firstName)
+          setFirstNameLocked(true)
+        }
+        if (values.lastName) {
+          setLastName(values.lastName)
+          setLastNameLocked(true)
+        }
+        if (values.phone) {
+          setPhone(values.phone)
+        }
         setFulfillment((previous) => ({
           ...previous,
           addressLine1: previous.addressLine1 || values.addressLine1,
@@ -103,6 +124,8 @@ export default function ShopPurchaseForm({
 
   const hideAddressFields = Boolean(profilePresence?.addressLine1)
   const showEmailField = !emailLocked
+  const showFirstNameField = !firstNameLocked
+  const showLastNameField = !lastNameLocked
   const showSyncHint = Boolean(
     profilePresence &&
       (hasMissingContactInputs(profilePresence) || !profilePresence.addressLine1),
@@ -129,10 +152,10 @@ export default function ShopPurchaseForm({
     if (!token) return
 
     const payload = buildMissingProfileUpdate(profilePresence, {
-      firstName: profileValues.firstName,
-      lastName: profileValues.lastName,
-      email: email,
-      phone: profileValues.phone,
+      firstName,
+      lastName,
+      email,
+      phone,
       addressLine1: fulfillment.addressLine1,
       addressLine2: fulfillment.addressLine2,
     })
@@ -161,18 +184,38 @@ export default function ShopPurchaseForm({
       return undefined
     })()
 
-    const nextFulfillmentErrors = validateFulfillmentForm(fulfillment)
+    const nextFirstNameError = validatePersonName(firstName, 'First name')
+    const nextLastNameError = validatePersonName(lastName, 'Last name')
+
+    const fulfillmentForSubmit = withProfileAddressForDropoff(fulfillment, profileValues)
+    const nextFulfillmentErrors = validateFulfillmentForm(fulfillmentForSubmit)
     setEmailError(nextEmailError)
+    setFirstNameError(nextFirstNameError)
+    setLastNameError(nextLastNameError)
     setFulfillmentErrors(nextFulfillmentErrors)
 
-    if (nextEmailError || hasFulfillmentErrors(nextFulfillmentErrors)) {
+    if (
+      nextEmailError ||
+      nextFirstNameError ||
+      nextLastNameError ||
+      hasFulfillmentErrors(nextFulfillmentErrors)
+    ) {
       return
     }
 
     setBusy(true)
     try {
-      const fulfillmentPayload = normalizeFulfillmentForApi(fulfillment)
-      const result = await checkoutArtwork(artworkId, email.trim(), fulfillmentPayload)
+      const fulfillmentPayload = normalizeFulfillmentForApi(fulfillmentForSubmit)
+      const result = await checkoutArtwork(
+        artworkId,
+        {
+          customerEmail: email.trim(),
+          firstName: normalizePersonName(firstName),
+          lastName: normalizePersonName(lastName),
+          phone: hasPhoneNumber(phone) ? formatPhoneNumber(phone) : undefined,
+        },
+        fulfillmentPayload,
+      )
 
       if (!result.success) {
         throw new Error(result.message?.trim() || 'Checkout could not start.')
@@ -232,6 +275,47 @@ export default function ShopPurchaseForm({
               showSyncHint={showSyncHint}
             />
           ) : null}
+
+          {(showFirstNameField || showLastNameField) && (
+            <div className="studio-form__grid studio-form__grid--2">
+              {showFirstNameField ? (
+                <Input
+                  id="purchase-firstName"
+                  name="firstName"
+                  label="First name"
+                  required
+                  value={firstName}
+                  onChange={(event) => {
+                    setFirstName(event.target.value)
+                    setFirstNameError(undefined)
+                    setSubmitError(null)
+                  }}
+                  error={firstNameError}
+                  autoComplete="given-name"
+                  placeholder={Placeholders.firstName}
+                  maxLength={FieldLimits.name}
+                />
+              ) : null}
+              {showLastNameField ? (
+                <Input
+                  id="purchase-lastName"
+                  name="lastName"
+                  label="Last name"
+                  required
+                  value={lastName}
+                  onChange={(event) => {
+                    setLastName(event.target.value)
+                    setLastNameError(undefined)
+                    setSubmitError(null)
+                  }}
+                  error={lastNameError}
+                  autoComplete="family-name"
+                  placeholder={Placeholders.lastName}
+                  maxLength={FieldLimits.name}
+                />
+              ) : null}
+            </div>
+          )}
 
           {showEmailField ? (
             <Input

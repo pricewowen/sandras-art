@@ -60,8 +60,6 @@ export interface Commission {
   lastName: string
   email: string
   phone?: string
-  city?: string
-  province?: string | null
   fulfillmentMethod?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
@@ -94,9 +92,6 @@ export interface ShopOrder {
   lastName: string
   email: string
   phone?: string
-  city?: string
-  postalCode?: string | null
-  shippingAddress?: string
   fulfillmentMethod?: string | null
   addressLine1?: string | null
   addressLine2?: string | null

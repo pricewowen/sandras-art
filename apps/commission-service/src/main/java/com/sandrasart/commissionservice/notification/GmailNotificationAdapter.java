@@ -103,7 +103,9 @@ public class GmailNotificationAdapter implements NotificationPort {
                   <p><strong>Piece type:</strong> %s</p>
                   <p><strong>Budget:</strong> %s</p>
                   <p><strong>Timeline:</strong> %s</p>
-                  <p><strong>City:</strong> %s</p>
+                  <p><strong>Fulfillment:</strong> %s</p>
+                  <p><strong>Address:</strong> %s</p>
+                  <p><strong>Fulfillment notes:</strong> %s</p>
                   <div style="background: #f9f5f0; padding: 16px; border-left: 4px solid #6b4c2a; margin: 16px 0;">
                     <p>%s</p>
                   </div>
@@ -118,7 +120,9 @@ public class GmailNotificationAdapter implements NotificationPort {
                 fmt(commission.getPieceType()),
                 fmt(commission.getBudgetRange()),
                 fmt(commission.getTimeline()),
-                fmt(commission.getCity()),
+                fmt(fulfillmentMethodLabel(commission.getFulfillmentMethod())),
+                fmt(formatAddressLines(commission.getAddressLine1(), commission.getAddressLine2())),
+                fmt(commission.getFulfillmentNotes()),
                 fmt(commission.getDescription())
         );
     }
@@ -181,5 +185,28 @@ public class GmailNotificationAdapter implements NotificationPort {
     private static String fmt(Object value) {
         if (value == null) return "";
         return String.valueOf(value).replace("%", "%%");
+    }
+
+    private static String fulfillmentMethodLabel(String method) {
+        if (method == null || method.isBlank()) {
+            return "";
+        }
+        return switch (method.trim().toLowerCase()) {
+            case "pickup" -> "Pickup in Calgary";
+            case "dropoff" -> "Drop-off in Calgary";
+            default -> method.trim();
+        };
+    }
+
+    private static String formatAddressLines(String line1, String line2) {
+        String a = line1 == null ? "" : line1.trim();
+        String b = line2 == null ? "" : line2.trim();
+        if (a.isEmpty()) {
+            return b;
+        }
+        if (b.isEmpty()) {
+            return a;
+        }
+        return a + ", " + b;
     }
 }

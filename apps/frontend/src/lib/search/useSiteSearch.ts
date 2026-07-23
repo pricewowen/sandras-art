@@ -14,7 +14,10 @@ export function useSiteSearch(query: string) {
   const [catalog, setCatalog] = useState<Artwork[]>([])
   const [loading, setLoading] = useState(true)
   const catalogRef = useRef(catalog)
-  catalogRef.current = catalog
+
+  useEffect(() => {
+    catalogRef.current = catalog
+  }, [catalog])
 
   // Load artwork catalog on mount; lightly retry empty/error; refresh after auth/nav focus.
   useEffect(() => {

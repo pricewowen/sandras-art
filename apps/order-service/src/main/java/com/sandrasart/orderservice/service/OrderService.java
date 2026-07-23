@@ -11,6 +11,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
 
 // Business logic for shop order create, list, and status updates
@@ -28,6 +29,11 @@ public class OrderService {
     }
 
     public ShopOrder create(OrderCreateRequest req) {
+        Optional<ShopOrder> existing = findOpenOrderForArtwork(req.getArtworkId());
+        if (existing.isPresent()) {
+            return existing.get();
+        }
+
         ShopOrder order = new ShopOrder();
         order.setFirstName(req.getFirstName());
         order.setLastName(req.getLastName());
@@ -39,6 +45,19 @@ public class OrderService {
         order.setTotalAmount(req.getTotalAmount());
         order.setStatus("Pending");
         return shopOrderRepository.save(order);
+    }
+
+    /** Idempotent create used by artwork-service Stripe webhook. */
+    public ShopOrder createFromInternal(OrderCreateRequest req) {
+        return create(req);
+    }
+
+    public Optional<ShopOrder> findOpenOrderForArtwork(Long artworkId) {
+        if (artworkId == null) {
+            return Optional.empty();
+        }
+        return shopOrderRepository
+                .findFirstByArtworkIdAndStatusNotIgnoreCaseOrderByDateCreatedDesc(artworkId, "Cancelled");
     }
 
     public List<ShopOrder> getAll() {
@@ -76,7 +95,12 @@ public class OrderService {
         }
         order.setFulfillmentMethod(method);
         if ("dropoff".equals(method)) {
-            order.setAddressLine1(blankToNull(req.getAddressLine1()));
+            String line1 = blankToNull(req.getAddressLine1());
+            if (line1 == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Address line 1 is required for drop-off");
+            }
+            order.setAddressLine1(line1);
             order.setAddressLine2(blankToNull(req.getAddressLine2()));
         } else {
             order.setAddressLine1(null);

@@ -28,6 +28,7 @@ import { formatPhoneNumber } from '@/lib/formatPhoneNumber'
 import { todayDateInputValue } from '@/lib/formatCreatedDate'
 import { mapCommissionFormToApi } from '@/lib/mappers/commission'
 import { Placeholders } from '@/lib/copy/placeholders'
+import { withProfileAddressForDropoff } from '@/lib/validation/fulfillment'
 import {
   type CommissionFormData,
   type CommissionFormErrors,
@@ -733,7 +734,12 @@ export default function CommissionForm() {
   async function handleFinalSubmit() {
     if (!(await validateCurrentStep())) return
 
-    const validationErrors = validateCommissionForm(form)
+    const resolvedForm = {
+      ...form,
+      ...withProfileAddressForDropoff(form, savedContact),
+    }
+
+    const validationErrors = validateCommissionForm(resolvedForm)
     const attachmentsValidationError = await validateCommissionAttachments(attachments)
     if (attachmentsValidationError) {
       setAttachmentError(attachmentsValidationError)
@@ -758,7 +764,7 @@ export default function CommissionForm() {
     setSubmitError(null)
 
     try {
-      const response = await submitCommission(mapCommissionFormToApi(form, attachments))
+      const response = await submitCommission(mapCommissionFormToApi(resolvedForm, attachments))
       let photosFailed = false
       if (attachments.length > 0 && response.data?.id != null) {
         try {

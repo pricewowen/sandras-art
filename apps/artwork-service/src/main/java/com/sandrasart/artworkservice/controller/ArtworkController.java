@@ -54,7 +54,16 @@ public class ArtworkController {
     @PostMapping("/{id}/checkout")
     public ResponseEntity<ApiResponse<CheckoutResult>> checkout(
             @PathVariable Long id,
-            @Valid @RequestBody(required = false) CheckoutRequest req) {
+            @Valid @RequestBody CheckoutRequest req) {
+
+        String method = req.getFulfillmentMethod() == null
+                ? ""
+                : req.getFulfillmentMethod().trim().toLowerCase();
+        if ("dropoff".equals(method)
+                && (req.getAddressLine1() == null || req.getAddressLine1().isBlank())) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error("Address line 1 is required for drop-off"));
+        }
 
         // Verify artwork exists and is available for purchase
         return artworkService.getById(id)
@@ -78,14 +87,15 @@ public class ArtworkController {
                             "SHOP",
                             artwork.getPrice(),
                             artwork.getTitle(),
-                            req != null ? req.getCustomerEmail() : null
+                            req.getCustomerEmail()
                     );
-                    if (req != null) {
-                        paymentRequest.setFulfillmentMethod(req.getFulfillmentMethod());
-                        paymentRequest.setAddressLine1(req.getAddressLine1());
-                        paymentRequest.setAddressLine2(req.getAddressLine2());
-                        paymentRequest.setFulfillmentNotes(req.getFulfillmentNotes());
-                    }
+                    paymentRequest.setFirstName(req.getFirstName());
+                    paymentRequest.setLastName(req.getLastName());
+                    paymentRequest.setPhone(req.getPhone());
+                    paymentRequest.setFulfillmentMethod(req.getFulfillmentMethod());
+                    paymentRequest.setAddressLine1(req.getAddressLine1());
+                    paymentRequest.setAddressLine2(req.getAddressLine2());
+                    paymentRequest.setFulfillmentNotes(req.getFulfillmentNotes());
 
                     CheckoutResult result = paymentPort.initiateCheckout(paymentRequest);
 

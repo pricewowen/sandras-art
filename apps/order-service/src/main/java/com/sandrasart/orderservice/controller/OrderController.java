@@ -6,6 +6,7 @@ import com.sandrasart.orderservice.dto.OrderStatusRequest;
 import com.sandrasart.orderservice.entity.ShopOrder;
 import com.sandrasart.orderservice.service.OrderService;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -19,9 +20,13 @@ import java.util.List;
 public class OrderController {
 
     private final OrderService orderService;
+    private final String internalSharedSecret;
 
-    public OrderController(OrderService orderService) {
+    public OrderController(
+            OrderService orderService,
+            @Value("${app.internal.shared-secret:}") String internalSharedSecret) {
         this.orderService = orderService;
+        this.internalSharedSecret = internalSharedSecret;
     }
 
     // Authenticated checkout placeholder — email always taken from the JWT subject
@@ -37,6 +42,28 @@ public class OrderController {
         ShopOrder saved = orderService.create(req);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok(saved, "Order received. Thank you for your purchase."));
+    }
+
+    /**
+     * Service-to-service create (Stripe webhook via artwork-service).
+     * Requires X-Internal-Secret matching app.internal.shared-secret.
+     */
+    @PostMapping("/internal")
+    public ResponseEntity<ApiResponse<ShopOrder>> createInternal(
+            @RequestHeader(value = "X-Internal-Secret", required = false) String secret,
+            @Valid @RequestBody OrderCreateRequest req) {
+        if (internalSharedSecret == null || internalSharedSecret.isBlank()
+                || secret == null || !internalSharedSecret.equals(secret)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(ApiResponse.error("Unauthorized"));
+        }
+        if (req.getEmail() == null || req.getEmail().isBlank()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error("Email is required"));
+        }
+        ShopOrder saved = orderService.createFromInternal(req);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.ok(saved, "Order received."));
     }
 
     // Customer — orders matching the signed-in email

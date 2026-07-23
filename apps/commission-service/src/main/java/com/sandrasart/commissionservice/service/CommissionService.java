@@ -244,7 +244,12 @@ public class CommissionService {
         }
         commission.setFulfillmentMethod(method);
         if ("dropoff".equals(method)) {
-            commission.setAddressLine1(blankToNull(request.getAddressLine1()));
+            String line1 = blankToNull(request.getAddressLine1());
+            if (line1 == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Address line 1 is required for drop-off");
+            }
+            commission.setAddressLine1(line1);
             commission.setAddressLine2(blankToNull(request.getAddressLine2()));
         } else {
             commission.setAddressLine1(null);

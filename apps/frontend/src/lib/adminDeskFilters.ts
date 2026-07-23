@@ -31,10 +31,10 @@ export const COMMISSION_STATUS_FILTER_OPTIONS: readonly AdminListFilterOption<Co
 
 export const ORDER_STATUS_FILTER_OPTIONS: readonly AdminListFilterOption<OrderStatusKind>[] =
   [
-    { value: 'pending', label: 'Needs packing' },
-    { value: 'processing', label: 'Packing' },
-    { value: 'shipped', label: 'Shipped' },
-    { value: 'delivered', label: 'Complete' },
+    { value: 'pending', label: 'Pending' },
+    { value: 'processing', label: 'In progress' },
+    { value: 'shipped', label: 'On the way' },
+    { value: 'delivered', label: 'Completed' },
     { value: 'cancelled', label: 'Cancelled' },
   ]
 

@@ -137,6 +137,8 @@ Azure App Service reads secrets directly from Key Vault using managed identity �
 | `STRIPE_SECRET_KEY` | *(optional)* | When set, enables Stripe Checkout; when unset, logging stub |
 | `STRIPE_SUCCESS_URL` | `http://localhost:3000/checkout/success` | Return URL after Stripe Checkout |
 | `STRIPE_CANCEL_URL` | `http://localhost:3000/checkout/cancel` | Return URL if Checkout is cancelled |
+| `STRIPE_WEBHOOK_SECRET` | *(optional)* | Stripe webhook signing secret (`whsec_…`) for artwork-service |
+| `INTERNAL_SERVICE_SECRET` | *(required for live webhook→order)* | Shared secret: artwork-service → order-service `POST /orders/internal` |
 
 ---
 

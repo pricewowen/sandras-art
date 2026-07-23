@@ -11,10 +11,6 @@ export const FieldLimits = {
   phone: 20,
   /** North American display mask `(403) 555-1122`. */
   phoneDisplay: 14,
-  /** City — FE = API = DB. */
-  city: 100,
-  /** ISO 3166-2:CA subdivision code (e.g. AB). */
-  province: 2,
   pieceType: 100,
   pieceTypeOther: 80,
   dimensions: 100,
@@ -26,13 +22,10 @@ export const FieldLimits = {
   textLong: 2000,
   /** Commission description minimum. */
   descriptionMin: 20,
-  shippingAddress: 500,
   /** Street address line (pickup / drop-off forms). */
   addressLine: 200,
   /** Optional fulfillment notes (buzzer, unit, window, preferred time). */
   fulfillmentNotes: 500,
-  /** Canadian postal display `A1A 1A1`. */
-  postalCode: 7,
   artworkTitle: 150,
   artworkMedium: 100,
   artworkCategory: 100,
@@ -53,6 +46,3 @@ export const FieldLimits = {
   imageMaxWidth: 1920,
   imageMaxHeight: 1080,
 } as const
-
-/** @deprecated Use FieldLimits.dimPart — kept briefly for any stray imports. */
-export const dimNumber = FieldLimits.dimPart

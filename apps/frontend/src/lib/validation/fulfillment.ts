@@ -43,7 +43,9 @@ export function validateFulfillmentForm(data: FulfillmentFormData): FulfillmentF
   }
 
   if (data.fulfillmentMethod === 'dropoff') {
-    if (data.addressLine1.trim().length > FieldLimits.addressLine) {
+    if (!data.addressLine1.trim()) {
+      errors.addressLine1 = 'Enter an address for drop-off.'
+    } else if (data.addressLine1.trim().length > FieldLimits.addressLine) {
       errors.addressLine1 = `Address must be ${FieldLimits.addressLine} characters or fewer.`
     }
     if (data.addressLine2.trim().length > FieldLimits.addressLine) {
@@ -60,6 +62,24 @@ export function validateFulfillmentForm(data: FulfillmentFormData): FulfillmentF
 
 export function hasFulfillmentErrors(errors: FulfillmentFormErrors): boolean {
   return Object.keys(errors).length > 0
+}
+
+/**
+ * When drop-off uses a saved account address (fields hidden), ensure line 1/2
+ * from the profile are present before validate / API normalize.
+ */
+export function withProfileAddressForDropoff(
+  data: FulfillmentFormData,
+  profile?: { addressLine1?: string; addressLine2?: string } | null,
+): FulfillmentFormData {
+  if (data.fulfillmentMethod !== 'dropoff' || !profile) {
+    return data
+  }
+  return {
+    ...data,
+    addressLine1: data.addressLine1.trim() || profile.addressLine1?.trim() || '',
+    addressLine2: data.addressLine2.trim() || profile.addressLine2?.trim() || '',
+  }
 }
 
 /** API payload: clear address lines when pickup. */

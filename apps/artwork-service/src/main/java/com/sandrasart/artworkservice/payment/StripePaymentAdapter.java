@@ -56,29 +56,30 @@ public class StripePaymentAdapter implements PaymentPort {
             body.add("success_url", successUrl + "?id=" + request.getReferenceId());
             body.add("cancel_url", cancelUrl + "?id=" + request.getReferenceId());
 
-            // Add artworkId to metadata so webhook can mark it as sold
+            // Metadata for webhook → mark sold + create shop order
             body.add("metadata[artworkId]", request.getReferenceId());
-            body.add("metadata[paymentType]", request.getPaymentType());
+            body.add("metadata[referenceId]", request.getReferenceId());
+            body.add("metadata[paymentType]",
+                    request.getPaymentType() != null ? request.getPaymentType() : "SHOP");
 
             if (request.getCustomerEmail() != null && !request.getCustomerEmail().isBlank()) {
                 body.add("customer_email", request.getCustomerEmail());
+                addMetadata(body, "customerEmail", request.getCustomerEmail());
             }
-
-            // Persist fulfillment on the Stripe session for webhook → order create later.
-            body.add("metadata[paymentType]", request.getPaymentType() != null ? request.getPaymentType() : "SHOP");
-            body.add("metadata[referenceId]", request.getReferenceId());
+            addMetadata(body, "firstName", request.getFirstName());
+            addMetadata(body, "lastName", request.getLastName());
+            addMetadata(body, "phone", request.getPhone());
+            addMetadata(body, "artworkTitle", request.getDescription());
+            if (request.getAmount() != null) {
+                addMetadata(body, "totalAmount", request.getAmount().toPlainString());
+            }
             if (StringUtils.hasText(request.getFulfillmentMethod())) {
-                body.add("metadata[fulfillmentMethod]", request.getFulfillmentMethod().trim().toLowerCase());
+                addMetadata(body, "fulfillmentMethod",
+                        request.getFulfillmentMethod().trim().toLowerCase());
             }
-            if (StringUtils.hasText(request.getAddressLine1())) {
-                body.add("metadata[addressLine1]", request.getAddressLine1().trim());
-            }
-            if (StringUtils.hasText(request.getAddressLine2())) {
-                body.add("metadata[addressLine2]", request.getAddressLine2().trim());
-            }
-            if (StringUtils.hasText(request.getFulfillmentNotes())) {
-                body.add("metadata[fulfillmentNotes]", request.getFulfillmentNotes().trim());
-            }
+            addMetadata(body, "addressLine1", request.getAddressLine1());
+            addMetadata(body, "addressLine2", request.getAddressLine2());
+            addMetadata(body, "fulfillmentNotes", request.getFulfillmentNotes());
 
             HttpEntity<MultiValueMap<String, String>> entity = new HttpEntity<>(body, headers);
 
@@ -100,5 +101,16 @@ public class StripePaymentAdapter implements PaymentPort {
                     request.getReferenceId(), e.getMessage());
             return new CheckoutResult(false, null, "Stripe checkout failed: " + e.getMessage());
         }
+    }
+
+    private static void addMetadata(MultiValueMap<String, String> body, String key, String value) {
+        if (!StringUtils.hasText(value)) {
+            return;
+        }
+        String trimmed = value.trim();
+        if (trimmed.length() > 500) {
+            trimmed = trimmed.substring(0, 500);
+        }
+        body.add("metadata[" + key + "]", trimmed);
     }
 }

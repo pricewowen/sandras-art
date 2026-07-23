@@ -67,6 +67,7 @@ export default function FulfillmentFields({
               id="addressLine1"
               name="addressLine1"
               label="Address line 1"
+              required
               value={values.addressLine1}
               onChange={change('addressLine1')}
               error={errors.addressLine1}

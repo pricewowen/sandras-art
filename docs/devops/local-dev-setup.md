@@ -146,10 +146,15 @@ taskkill /PID <PID> /F
 ```
 
 ### Flyway checksum error
+
+Local DBs that already applied an older copy of a migration (for example artwork-service `V18__admin_test_seed_data.sql` after it was edited) fail validate on startup. Prefer a clean local volume:
+
 ```bash
 docker compose down -v
 docker compose up -d postgres
 ```
+
+Then recreate the four databases (Step 5) and restart services. Do **not** re-edit applied migration files to “fix” checksums — use `flyway repair` only when you intentionally changed a migration that already ran in a shared environment.
 
 ### common-security not found
 ```bash

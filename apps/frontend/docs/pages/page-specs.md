@@ -123,7 +123,7 @@ Layout follows the E J Wood Fine Art reference pattern (Impulse theme): full-wid
 
 ## Shop (`/shop`, `/shop/[id]`)
 
-Browse available pieces. Detail shows price and a **Purchase** CTA (Stripe checkout stub — not live payment).
+Browse available pieces. Detail shows price and a **Purchase** CTA that starts Stripe Checkout (when configured) with Calgary pickup / drop-off fulfillment. After payment, the Stripe webhook marks the piece sold and creates a shop order.
 
 ---
 
@@ -133,7 +133,7 @@ Multi-step form. Client mapper packs extras into existing API fields (e.g. envir
 
 ### Steps
 
-1. **Contact** — first name, last name, email, optional phone, city, province
+1. **Contact** — first name, last name, email, optional phone, Calgary fulfillment (pickup or drop-off; address required for drop-off)
 2. **Project** — piece type, environment, shape/dimensions, mounting, timeline, budget
 3. **Creative brief** — inspiration, constraints, description, reference photos (upload)
 
@@ -291,7 +291,7 @@ Public pages keep the customer header even when an admin is signed in.
 | Item | Status |
 |------|--------|
 | Forgot password UI | Incomplete (API exists) |
-| Purchase / Stripe checkout | Stub only |
+| Purchase / Stripe checkout | Live when `STRIPE_SECRET_KEY` is set; stub otherwise |
 | Account history | TBD |
 | Public reviews | **Cancelled** |
 | Instagram **live** API feed | Later |

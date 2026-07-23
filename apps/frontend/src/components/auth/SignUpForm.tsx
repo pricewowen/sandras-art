@@ -35,7 +35,6 @@ type SignUpFormProps = {
 export default function SignUpForm({
   embedded = false,
   titleId,
-  onSuccess,
   onSwitchToSignIn,
 }: SignUpFormProps) {
   const [form, setForm] = useState<SignUpFormData>(initialForm)

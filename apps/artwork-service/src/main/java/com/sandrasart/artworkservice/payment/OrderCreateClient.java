@@ -1,0 +1,112 @@
+package com.sandrasart.artworkservice.payment;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
+import org.springframework.web.client.RestTemplate;
+
+import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Calls order-service POST /orders/internal after Stripe checkout completes.
+ */
+@Component
+public class OrderCreateClient {
+
+    private static final Logger log = LoggerFactory.getLogger(OrderCreateClient.class);
+
+    private final String orderServiceBaseUrl;
+    private final String internalSharedSecret;
+    private final RestTemplate restTemplate = new RestTemplate();
+
+    public OrderCreateClient(
+            @Value("${order.service.url:http://localhost:8084}") String orderServiceBaseUrl,
+            @Value("${app.internal.shared-secret:}") String internalSharedSecret) {
+        this.orderServiceBaseUrl = trimTrailingSlash(orderServiceBaseUrl);
+        this.internalSharedSecret = internalSharedSecret;
+    }
+
+    public void createShopOrder(
+            Long artworkId,
+            String artworkTitle,
+            BigDecimal totalAmount,
+            String firstName,
+            String lastName,
+            String email,
+            String phone,
+            String fulfillmentMethod,
+            String addressLine1,
+            String addressLine2,
+            String fulfillmentNotes) {
+
+        if (!StringUtils.hasText(internalSharedSecret)) {
+            throw new IllegalStateException("INTERNAL_SERVICE_SECRET is not configured");
+        }
+        if (artworkId == null) {
+            throw new IllegalArgumentException("artworkId is required");
+        }
+        if (!StringUtils.hasText(email)) {
+            throw new IllegalArgumentException("email is required");
+        }
+        if (!StringUtils.hasText(firstName) || !StringUtils.hasText(lastName)) {
+            throw new IllegalArgumentException("firstName and lastName are required");
+        }
+        if (totalAmount == null) {
+            throw new IllegalArgumentException("totalAmount is required");
+        }
+
+        String url = orderServiceBaseUrl + "/api/v1/orders/internal";
+
+        Map<String, Object> body = new HashMap<>();
+        body.put("firstName", firstName.trim());
+        body.put("lastName", lastName.trim());
+        body.put("email", email.trim());
+        if (StringUtils.hasText(phone)) {
+            body.put("phone", phone.trim());
+        }
+        if (StringUtils.hasText(fulfillmentMethod)) {
+            body.put("fulfillmentMethod", fulfillmentMethod.trim().toLowerCase());
+        }
+        if (StringUtils.hasText(addressLine1)) {
+            body.put("addressLine1", addressLine1.trim());
+        }
+        if (StringUtils.hasText(addressLine2)) {
+            body.put("addressLine2", addressLine2.trim());
+        }
+        if (StringUtils.hasText(fulfillmentNotes)) {
+            body.put("fulfillmentNotes", fulfillmentNotes.trim());
+        }
+        body.put("artworkId", artworkId);
+        body.put("artworkTitle",
+                StringUtils.hasText(artworkTitle) ? artworkTitle.trim() : ("Artwork #" + artworkId));
+        body.put("totalAmount", totalAmount);
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.set("X-Internal-Secret", internalSharedSecret);
+
+        ResponseEntity<String> response = restTemplate.postForEntity(
+                url, new HttpEntity<>(body, headers), String.class);
+
+        if (!response.getStatusCode().is2xxSuccessful()) {
+            throw new IllegalStateException(
+                    "order-service returned " + response.getStatusCode().value());
+        }
+        log.info("[ORDER CLIENT] Created/ensured shop order for artwork #{}", artworkId);
+    }
+
+    private static String trimTrailingSlash(String url) {
+        if (url == null || url.isBlank()) {
+            return "http://localhost:8084";
+        }
+        return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
+    }
+}

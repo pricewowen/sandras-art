@@ -9,11 +9,25 @@ import jakarta.validation.constraints.Size;
 public class CheckoutRequest {
 
     public static final String FULFILLMENT_PATTERN = "^(?i)(pickup|dropoff)$";
+    public static final String NAME_PATTERN = "^[\\p{L}]+(?:[ '\\-][\\p{L}]+)*$";
 
-    // Customer email for receipt delivery
+    @NotBlank
     @Email
     @Size(max = 254)
     private String customerEmail;
+
+    @NotBlank
+    @Size(max = 100)
+    @Pattern(regexp = NAME_PATTERN, message = "First name can only include letters, spaces, hyphens, and apostrophes")
+    private String firstName;
+
+    @NotBlank
+    @Size(max = 100)
+    @Pattern(regexp = NAME_PATTERN, message = "Last name can only include letters, spaces, hyphens, and apostrophes")
+    private String lastName;
+
+    @Size(max = 20)
+    private String phone;
 
     @NotBlank
     @Size(max = 20)
@@ -31,6 +45,15 @@ public class CheckoutRequest {
 
     public String getCustomerEmail() { return customerEmail; }
     public void setCustomerEmail(String customerEmail) { this.customerEmail = customerEmail; }
+
+    public String getFirstName() { return firstName; }
+    public void setFirstName(String firstName) { this.firstName = firstName; }
+
+    public String getLastName() { return lastName; }
+    public void setLastName(String lastName) { this.lastName = lastName; }
+
+    public String getPhone() { return phone; }
+    public void setPhone(String phone) { this.phone = phone; }
 
     public String getFulfillmentMethod() { return fulfillmentMethod; }
     public void setFulfillmentMethod(String fulfillmentMethod) { this.fulfillmentMethod = fulfillmentMethod; }

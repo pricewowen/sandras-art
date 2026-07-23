@@ -32,15 +32,15 @@ export function orderStatusKind(status?: string | null): OrderStatusKind {
 export function orderStatusLabel(status?: string | null): string {
   switch (orderStatusKind(status)) {
     case 'processing':
-      return 'Packing'
+      return 'In progress'
     case 'shipped':
-      return 'Shipped'
+      return 'On the way'
     case 'delivered':
-      return 'Complete'
+      return 'Completed'
     case 'cancelled':
       return 'Cancelled'
     default:
-      return 'Needs packing'
+      return 'Pending'
   }
 }
 
