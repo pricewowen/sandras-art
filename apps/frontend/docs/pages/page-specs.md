@@ -135,7 +135,7 @@ Multi-step form. Client mapper packs extras into existing API fields (e.g. envir
 
 1. **Contact** — first name, last name, email, optional phone, Calgary fulfillment (pickup or drop-off; address required for drop-off)
 2. **Project** — piece type, environment, shape/dimensions, mounting, timeline, budget
-3. **Creative brief** — inspiration, constraints, description, reference photos (upload)
+3. **Creative brief** — inspiration, constraints, description, reference photos (upload), required Terms + Privacy checkbox (`acceptedTerms`, client-only)
 
 ### User interaction
 
@@ -213,7 +213,7 @@ All imagery lives under `/images/about/` and is unique to this page (no shared p
 
 ## Privacy (`/privacy`) and Terms (`/terms`)
 
-Legal pages for **Sandra Armstrong** (Alberta **PIPA**). Linked from footer legal links and from the sign-up Terms + Privacy checkbox. Cross-link each other and Contact.
+Legal pages for **Sandra Armstrong** (Alberta **PIPA**). Linked from footer legal links and from the sign-up and commission Terms + Privacy checkboxes. Cross-link each other and Contact.
 
 ---
 
@@ -225,7 +225,7 @@ Shared auth for **admin** and **customer**. Also available via the **auth modal*
 
 1. Same header/footer as public pages (full page) or modal dialog
 2. Form — email, password, remember me, submit
-3. **Forgot your password?** control present; UI incomplete (API exists — not wired end-to-end)
+3. **Forgot your password?** → `/forgot-password` (or modal); email link opens `/reset-password?token=…`
 4. Link/switch to Sign up
 
 ### Sign up (in MVP)
@@ -290,8 +290,7 @@ Public pages keep the customer header even when an admin is signed in.
 
 | Item | Status |
 |------|--------|
-| Forgot password UI | Incomplete (API exists) |
 | Shop checkout | Live when `STRIPE_SECRET_KEY` is set; `LoggingPaymentAdapter` stub otherwise |
-| Commission deposit payment | Planned — stub only |
+| Commission offer → pay → start | Live — admin Send offer; customer pays full offer (`checkoutCommission`); stub marks paid when no Stripe key |)
 | Lightbox / image zoom on detail | Later |
 | Commissions portfolio filter | Later |

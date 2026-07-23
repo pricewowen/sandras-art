@@ -2,6 +2,7 @@
 
 // Client shell for the admin artwork edit page.
 // Loads the record by route id then maps it into the multipart ArtworkForm.
+import Link from 'next/link'
 import ArtworkForm from '@/components/admin/ArtworkForm'
 import { adminCatalogPath } from '@/lib/adminCatalogPath'
 import { getArtworkById } from '@/lib/api'
@@ -23,13 +24,17 @@ function resolveListing(raw: string | null, artwork?: Artwork | null): ArtworkLi
 }
 
 // Back link target depends on which admin catalog the user came from.
-function backHref(listing: ArtworkListing): string {
+function catalogHref(listing: ArtworkListing): string {
   return adminCatalogPath(listing)
 }
 
 // Human label for page title: shop listings vs portfolio works.
 function pageKind(listing: ArtworkListing): string {
   return listing === 'shop' ? 'listing' : 'work'
+}
+
+function catalogBackLabel(listing: ArtworkListing): string {
+  return listing === 'shop' ? 'Back to listings' : 'Back to works'
 }
 
 export default function EditArtworkClient() {
@@ -67,7 +72,8 @@ export default function EditArtworkClient() {
 
   const listingHint = searchParams.get('listing')
   const listing = resolveListing(listingHint, artwork)
-  const cancelHref = backHref(listing)
+  const cancelHref = catalogHref(listing)
+  const backLabel = catalogBackLabel(listing)
 
   // Loading state while fetch is in flight.
   if (artwork === undefined) {
@@ -78,6 +84,9 @@ export default function EditArtworkClient() {
           <h1 className="page-intro__title font-display">Edit {pageKind(listing)}</h1>
           <p className="page-intro__lede">Loading…</p>
         </header>
+        <Link href={cancelHref} className="admin-resource__back">
+          {backLabel}
+        </Link>
       </div>
     )
   }
@@ -91,6 +100,9 @@ export default function EditArtworkClient() {
           <h1 className="page-intro__title font-display">Edit {pageKind(listing)}</h1>
           <p className="page-intro__lede">{loadError ?? 'Artwork not found.'}</p>
         </header>
+        <Link href={cancelHref} className="admin-resource__back">
+          {backLabel}
+        </Link>
       </div>
     )
   }
@@ -120,6 +132,10 @@ export default function EditArtworkClient() {
         artworkId={String(artwork.id)}
         cancelHref={cancelHref}
       />
+
+      <Link href={cancelHref} className="admin-resource__back">
+        {backLabel}
+      </Link>
     </div>
   )
 }

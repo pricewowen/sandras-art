@@ -35,7 +35,7 @@ What is in scope for the first live release of Sandra’s website. Items marked 
 | Dashboard overview | Yes | |
 | Manage shop listings (add / edit / delete, mark sold) | Yes | |
 | Manage portfolio works (add / edit / delete) | Yes | |
-| Commission Requests inbox (view, accept / decline) | Yes | Statuses: New → In Progress → Accepted / Closed; reply by email |
+| Commission Requests inbox (view, send offer / decline) | Yes | Statuses: New → Awaiting Payment → In Progress / Closed; customer pays full offer to start |
 | Shop orders list | Yes | When payments are live; admin list works against order-service (payments still stub) |
 | Upload artwork images | Yes | |
 | AI helpers (draft descriptions, summarize requests, moderation assist) | **Planned — not built** | Documented only; `/admin/ai/**` is not implemented |

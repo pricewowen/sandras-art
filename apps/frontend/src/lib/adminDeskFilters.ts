@@ -22,12 +22,21 @@ export const DESK_SORT_OPTIONS: { value: DeskSort; label: string }[] = [
   { value: 'oldest', label: 'Oldest first' },
 ]
 
-// Status chips shown in the commission desk filter panel.
+// Status chips shown in the commission desk filter panel (admin wording).
 export const COMMISSION_STATUS_FILTER_OPTIONS: readonly AdminListFilterOption<CommissionStatusKind>[] =
   [
     { value: 'new', label: 'Needs reply' },
+    { value: 'awaiting-payment', label: 'Awaiting payment' },
     { value: 'in-progress', label: 'In Progress' },
-    { value: 'accepted', label: 'Approved' },
+    { value: 'closed', label: 'Closed' },
+  ]
+
+// Same kinds with customer-facing labels for /account/commissions.
+export const CUSTOMER_COMMISSION_STATUS_FILTER_OPTIONS: readonly AdminListFilterOption<CommissionStatusKind>[] =
+  [
+    { value: 'new', label: 'Submitted' },
+    { value: 'awaiting-payment', label: 'Offer ready' },
+    { value: 'in-progress', label: 'In progress' },
     { value: 'closed', label: 'Closed' },
   ]
 
@@ -36,6 +45,16 @@ export const ORDER_STATUS_FILTER_OPTIONS: readonly AdminListFilterOption<OrderSt
     { value: 'pending', label: 'Pending' },
     { value: 'processing', label: 'In progress' },
     { value: 'shipped', label: 'On the way' },
+    { value: 'delivered', label: 'Completed' },
+    { value: 'cancelled', label: 'Cancelled' },
+  ]
+
+// Account order filters: pickup/drop-off wording, no shipping metaphors.
+export const CUSTOMER_ORDER_STATUS_FILTER_OPTIONS: readonly AdminListFilterOption<OrderStatusKind>[] =
+  [
+    { value: 'pending', label: 'Pending' },
+    { value: 'processing', label: 'Preparing' },
+    { value: 'shipped', label: 'Ready' },
     { value: 'delivered', label: 'Completed' },
     { value: 'cancelled', label: 'Cancelled' },
   ]

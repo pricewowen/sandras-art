@@ -18,7 +18,7 @@ Architecture restructure (database-per-service, auth-service, API gateway) is **
 | Public API routing | `apps/api-gateway` (:8082) |
 | Shared JWT validation | `libs/common-security` |
 | Per-service Flyway + DB | `artwork_db`, `commission_db`, `auth_db`, `order_db` |
-| Admin commissions inbox + detail | `/admin/commissions` — list, reply, Accept/Decline wired |
+| Admin commissions inbox + detail | `/admin/commissions` — list, Send offer / Decline; customer pays full offer to start |
 | Admin listings / works CMS | `/admin/listings`, `/admin/works` (not `/admin/shop`, `/admin/portfolio`) |
 | Admin artwork add/edit UI | Multipart + Blob via gateway |
 | Admin orders + users (super admin) | `/admin/orders`, `/admin/users` (`SUPER_ADMIN` + `ADMIN`) |
@@ -32,7 +32,6 @@ Architecture restructure (database-per-service, auth-service, API gateway) is **
 | Item | Notes |
 |------|-------|
 | Stripe card checkout | `LoggingPaymentAdapter` stub only; Purchase button inert |
-| Forgot-password UI | Auth-service endpoints exist; sign-in UI not fully wired |
 | Admin artwork delete UI | `DELETE` API exists; admin UI not yet |
 | Contact page details | `Contact.ts` / contact content still placeholders until client confirms |
 | Admin AI assist | Planned admin-only assist; **not implemented** |

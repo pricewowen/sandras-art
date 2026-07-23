@@ -6,6 +6,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
+import java.util.Optional;
 
 // JPA access for commission_requests rows
 public interface CommissionRepository extends JpaRepository<Commission, Long> {
@@ -18,4 +19,9 @@ public interface CommissionRepository extends JpaRepository<Commission, Long> {
 
     // Customer /my history lookup by normalized email
     List<Commission> findByEmailIgnoreCaseOrderByDateCreatedDesc(String email);
+
+    // Customer and admin lookup by Fiverr-style request number
+    Optional<Commission> findByPublicCodeIgnoreCase(String publicCode);
+
+    boolean existsByPublicCodeIgnoreCase(String publicCode);
 }

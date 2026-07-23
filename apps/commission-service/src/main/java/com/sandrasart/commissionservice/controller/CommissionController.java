@@ -1,11 +1,13 @@
 package com.sandrasart.commissionservice.controller;
 
 import com.sandrasart.commissionservice.dto.ApiResponse;
+import com.sandrasart.commissionservice.dto.CommissionOfferRequest;
 import com.sandrasart.commissionservice.dto.CommissionReplyRequest;
 import com.sandrasart.commissionservice.dto.CommissionRequest;
 import com.sandrasart.commissionservice.dto.CommissionStatusRequest;
 import com.sandrasart.commissionservice.dto.PagedResponse;
 import com.sandrasart.commissionservice.entity.Commission;
+import com.sandrasart.commissionservice.payment.CheckoutResult;
 import com.sandrasart.commissionservice.service.CommissionService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -17,7 +19,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
-// REST entry for commission create, token upload, admin reply, and status changes
+// REST entry for commission create, offer, checkout, and admin review
 @RestController
 @RequestMapping("/commissions")
 public class CommissionController {
@@ -33,7 +35,6 @@ public class CommissionController {
     public ResponseEntity<ApiResponse<Commission>> submit(
             @Valid @RequestBody CommissionRequest req,
             Authentication authentication) {
-        // Signed in customers must use their JWT email so /my history stays consistent
         if (authentication != null
                 && authentication.isAuthenticated()
                 && authentication.getName() != null
@@ -46,9 +47,6 @@ public class CommissionController {
                 .body(ApiResponse.ok(saved, "Commission request submitted. I will be in touch soon."));
     }
 
-    // Step 2 public image upload. Requires uploadToken from create response
-    // Header X-Upload-Token preferred. Query uploadToken is fallback for simple forms
-    // No watermark on reference photos. Response returns id only to avoid PII leak
     @PostMapping(path = "/{id}/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ApiResponse<java.util.Map<String, Object>>> uploadImages(
             @PathVariable Long id,
@@ -61,7 +59,6 @@ public class CommissionController {
                 .body(ApiResponse.ok(java.util.Map.of("id", id), "Reference images uploaded."));
     }
 
-    // Admin list with optional status filter. Requires ADMIN JWT
     @GetMapping
     public ApiResponse<PagedResponse<Commission>> getAll(
             @RequestParam(required = false) String status,
@@ -70,40 +67,55 @@ public class CommissionController {
         return ApiResponse.ok(commissionService.getAll(status, page, size));
     }
 
-    // Customer history by JWT email. Requires CUSTOMER or ADMIN JWT
     @GetMapping("/my")
     public ApiResponse<List<Commission>> getMyCommissions(Authentication authentication) {
         String email = authentication.getName();
         return ApiResponse.ok(commissionService.getMyCommissions(email));
     }
 
-    // Customer detail when JWT email owns the commission
     @GetMapping("/my/{id}")
     public ApiResponse<Commission> getMyCommissionById(
-            @PathVariable Long id,
+            @PathVariable String id,
             Authentication authentication) {
         String email = authentication != null ? authentication.getName() : null;
-        return ApiResponse.ok(commissionService.getMyCommissionById(email, id));
+        return ApiResponse.ok(commissionService.getMyCommissionByKey(email, id));
     }
 
-    // Admin detail read. Status stays New until reply so upload window stays open
+    // Customer pays the full offer amount to start the commission.
+    @PostMapping("/{id}/checkout")
+    public ApiResponse<CheckoutResult> checkout(
+            @PathVariable String id,
+            Authentication authentication) {
+        String email = authentication != null ? authentication.getName() : null;
+        return ApiResponse.ok(
+                commissionService.checkout(email, id),
+                "Checkout ready.");
+    }
+
     @GetMapping("/{id}")
-    public ApiResponse<Commission> getById(@PathVariable Long id) {
-        return ApiResponse.ok(commissionService.getById(id));
+    public ApiResponse<Commission> getById(@PathVariable String id) {
+        return ApiResponse.ok(commissionService.resolve(id));
     }
 
-    // Admin reply hop. Saves message, sets In Progress, emails customer
     @PostMapping("/{id}/reply")
     public ApiResponse<Commission> reply(
-            @PathVariable Long id,
+            @PathVariable String id,
             @Valid @RequestBody CommissionReplyRequest req) {
         return ApiResponse.ok(commissionService.reply(id, req), "Reply sent to customer.");
     }
 
-    // Admin status update. Accept becomes Accepted or Reject becomes Closed, with one customer email.
+    // Admin sends exact CAD offer. Customer must pay before In Progress.
+    @PostMapping("/{id}/offer")
+    public ApiResponse<Commission> sendOffer(
+            @PathVariable String id,
+            @Valid @RequestBody CommissionOfferRequest req) {
+        return ApiResponse.ok(commissionService.sendOffer(id, req), "Offer sent to customer.");
+    }
+
+    // Decline only. Accept was replaced by offer + payment.
     @PatchMapping("/{id}/status")
     public ApiResponse<Commission> updateStatus(
-            @PathVariable Long id,
+            @PathVariable String id,
             @Valid @RequestBody CommissionStatusRequest req) {
         return ApiResponse.ok(commissionService.updateStatus(id, req), "Status updated.");
     }

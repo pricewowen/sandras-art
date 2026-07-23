@@ -155,12 +155,16 @@ Guest commission form submissions. Owned by commission-service.
 | `timeline` | VARCHAR(100) | NOT NULL |
 | `budget_range` | VARCHAR(50) | NULL |
 | `description` | TEXT | NOT NULL |
-| `status` | VARCHAR(20) | DEFAULT `'New'`, NOT NULL — `New`, `In Progress`, `Accepted`, `Closed` (Flyway V7) |
+| `status` | VARCHAR(20) | DEFAULT `'New'`, NOT NULL — `New`, `Awaiting Payment`, `In Progress`, `Closed` (Flyway V21; legacy `Accepted` → `In Progress`) |
 | `admin_reply` | TEXT | NULL |
+| `offer_amount` | DECIMAL(10,2) | NULL — exact CAD offer (V21) |
+| `offer_sent_at` | TIMESTAMP | NULL |
+| `paid_at` | TIMESTAMP | NULL |
+| `stripe_checkout_session_id` | VARCHAR(255) | NULL |
 | `date_created` | TIMESTAMP | NOT NULL |
 | `date_updated` | TIMESTAMP | NOT NULL |
 
-**Status values:** `New`, `In Progress`, `Accepted`, `Closed`.
+**Status values:** `New`, `Awaiting Payment`, `In Progress`, `Closed`.
 
 ---
 
@@ -193,7 +197,7 @@ Used by frontend commission form and `POST /commissions`. MVP stores flat fields
 | Province | `province` | **Yes** (API `@NotBlank`) |
 | Type of piece | `pieceType` | Yes |
 | Dimensions (inches) | `dimensions` | Optional |
-| Color preferences | `colorPreferences` | Optional |
+| Color / materials preferences | `colorPreferences` | Optional |
 | Style preferences | `stylePreferences` | Optional |
 | Timeline | `timeline` | Yes |
 | Budget range | `budgetRange` | Required |
@@ -213,7 +217,7 @@ Used by admin artwork create/update UI.
 | Type of piece | `category` | `category` | Wall Art, Tables, etc. |
 | Width + Height | `dimensions` | `dimensions` | e.g. `36" x 24"` |
 | Style | `style` | `style` | Optional |
-| Status | `status` / `shopStatus` | listing / shop columns | Artwork availability; commission workflow uses `New`, `In Progress`, `Accepted`, `Closed` |
+| Status | `status` / `shopStatus` | listing / shop columns | Artwork availability; commission workflow uses `New`, `Awaiting Payment`, `In Progress`, `Closed` |
 | Material | `medium` | `medium` | e.g. Maple |
 | Image upload | `imageUrl` | `image_url` on `artwork_images` | Blob URL after upload |
 

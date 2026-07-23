@@ -63,6 +63,8 @@ export interface CommissionImage {
 
 export interface Commission {
   id: number
+  // Fiverr-style request number (FR…). Used in account URLs and labels.
+  publicCode?: string
   // Customer contact fields from the commission form POST body.
   firstName: string
   lastName: string
@@ -86,6 +88,10 @@ export interface Commission {
   description: string
   status: string
   adminReply?: string | null
+  // Exact CAD offer from admin. Customer pays this full amount to start.
+  offerAmount?: number | null
+  offerSentAt?: string | null
+  paidAt?: string | null
   dateCreated?: string
   dateUpdated?: string
   /** Present only on create response. Required for reference image upload. */
@@ -96,6 +102,8 @@ export interface Commission {
 /** Shop purchase of a catalog piece (order-service). */
 export interface ShopOrder {
   id: number
+  // Fiverr-style order number (FO…). Used in account URLs and labels.
+  publicCode?: string
   firstName: string
   lastName: string
   email: string

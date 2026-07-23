@@ -4,6 +4,7 @@ import com.sandrasart.orderservice.dto.OrderCreateRequest;
 import com.sandrasart.orderservice.dto.OrderStatusRequest;
 import com.sandrasart.orderservice.entity.ShopOrder;
 import com.sandrasart.orderservice.repository.ShopOrderRepository;
+import com.sandrasart.orderservice.util.PublicRefCodes;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -38,6 +39,8 @@ public class OrderService {
         }
 
         ShopOrder order = new ShopOrder();
+        order.setPublicCode(PublicRefCodes.nextOrderCode(
+                shopOrderRepository::existsByPublicCodeIgnoreCase));
         order.setFirstName(req.getFirstName());
         order.setLastName(req.getLastName());
         order.setEmail(req.getEmail());
@@ -79,8 +82,8 @@ public class OrderService {
     }
 
     // Customer detail. 404 when missing or owned by a different email.
-    public ShopOrder getMineById(String email, Long id) {
-        ShopOrder order = getById(id);
+    public ShopOrder getMineByKey(String email, String key) {
+        ShopOrder order = resolve(key);
         if (email == null || email.isBlank()
                 || order.getEmail() == null
                 || !order.getEmail().equalsIgnoreCase(email.trim())) {
@@ -94,9 +97,26 @@ public class OrderService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
     }
 
+    // Resolve FO… public code or legacy numeric id for URL path segments.
+    public ShopOrder resolve(String key) {
+        if (key == null || key.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found");
+        }
+        String trimmed = key.trim();
+        if (PublicRefCodes.looksLikeOrderCode(trimmed)) {
+            return shopOrderRepository.findByPublicCodeIgnoreCase(PublicRefCodes.normalize(trimmed))
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
+        }
+        try {
+            return getById(Long.parseLong(trimmed));
+        } catch (NumberFormatException ex) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found");
+        }
+    }
+
     // Admin status transition, rejects values outside ALLOWED_STATUSES
-    public ShopOrder updateStatus(Long id, OrderStatusRequest req) {
-        ShopOrder order = getById(id);
+    public ShopOrder updateStatus(String key, OrderStatusRequest req) {
+        ShopOrder order = resolve(key);
         String status = req.getStatus() == null ? "" : req.getStatus().trim();
         if (!ALLOWED_STATUSES.contains(status)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,

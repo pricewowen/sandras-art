@@ -5,6 +5,8 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 
 import {
   COMMISSION_STATUS_FILTER_OPTIONS,
+  CUSTOMER_COMMISSION_STATUS_FILTER_OPTIONS,
+  CUSTOMER_ORDER_STATUS_FILTER_OPTIONS,
   DESK_SORT_OPTIONS,
   ORDER_PRICE_CEILING,
   ORDER_PRICE_FLOOR,
@@ -14,6 +16,7 @@ import {
   orderDeskFiltersActive,
   toggleCommissionStatus,
   toggleOrderStatus,
+  type AdminListFilterOption,
   type CommissionDeskFilters,
   type DeskSort,
   type OrderDeskFilters,
@@ -28,6 +31,10 @@ type CommissionSidebarProps = {
   filters: CommissionDeskFilters
   resultCount: number
   dateBounds?: { min?: string; max?: string }
+  // Override admin status chip labels (e.g. customer Submitted vs Needs reply).
+  statusOptions?: readonly AdminListFilterOption<CommissionStatusKind>[]
+  // Account pages use customer copy and a simpler filter set.
+  audience?: 'admin' | 'customer'
   // Parent list page owns filter state and in-memory matching.
   onChange: (next: CommissionDeskFilters) => void
   onClear: () => void
@@ -38,8 +45,10 @@ type OrderSidebarProps = {
   filters: OrderDeskFilters
   resultCount: number
   dateBounds?: { min?: string; max?: string }
-  // Slider range comes from loaded order totals.
+  // Slider range comes from loaded order totals (admin only).
   priceBounds: { min: number; max: number }
+  statusOptions?: readonly AdminListFilterOption<OrderStatusKind>[]
+  audience?: 'admin' | 'customer'
   onChange: (next: OrderDeskFilters) => void
   onClear: () => void
 }
@@ -53,6 +62,7 @@ function clampPrice(value: number, floor: number, ceiling: number) {
 // Renders sort, status checkboxes, date range, and optional price slider.
 export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarProps) {
   const isOrders = props.mode === 'orders'
+  const isCustomer = props.audience === 'customer'
   const [mobileOpen, setMobileOpen] = useState(false)
   const noun = isOrders
     ? props.resultCount === 1
@@ -88,11 +98,11 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
   }, [props.filters])
 
   useEffect(() => {
-    if (!isOrders) return
+    if (!isOrders || isCustomer) return
     // Local slider thumbs mirror parent filters when bounds or committed values change.
     setRangeMin(props.filters.minPrice ?? priceFloor)
     setRangeMax(props.filters.maxPrice ?? priceCeiling)
-  }, [isOrders, props.filters, priceFloor, priceCeiling])
+  }, [isOrders, isCustomer, props.filters, priceFloor, priceCeiling])
 
   useEffect(() => {
     return () => {
@@ -149,6 +159,23 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
 
   const currentSort: DeskSort = props.filters.sort === 'oldest' ? 'oldest' : 'newest'
   const idPrefix = isOrders ? 'orders' : 'requests'
+  const orderStatusOptions =
+    props.mode === 'orders'
+      ? (props.statusOptions ??
+        (isCustomer ? CUSTOMER_ORDER_STATUS_FILTER_OPTIONS : ORDER_STATUS_FILTER_OPTIONS))
+      : ORDER_STATUS_FILTER_OPTIONS
+  const commissionStatusOptions =
+    props.mode === 'commissions'
+      ? (props.statusOptions ??
+        (isCustomer
+          ? CUSTOMER_COMMISSION_STATUS_FILTER_OPTIONS
+          : COMMISSION_STATUS_FILTER_OPTIONS))
+      : COMMISSION_STATUS_FILTER_OPTIONS
+  const dateHeading = isCustomer
+    ? isOrders
+      ? 'Date ordered'
+      : 'Date submitted'
+    : 'Date received'
 
   const panel = (
     <div className="browse-sidebar__panel">
@@ -196,8 +223,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
         </h3>
         <ul className="browse-sidebar__options">
           {isOrders
-            ? ORDER_STATUS_FILTER_OPTIONS.map((option) => (
-                // Order fulfillment statuses from gateway order records.
+            ? orderStatusOptions.map((option) => (
                 <li key={option.value}>
                   <label className="browse-sidebar__option">
                     <input
@@ -216,8 +242,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
                   </label>
                 </li>
               ))
-            : COMMISSION_STATUS_FILTER_OPTIONS.map((option) => (
-                // Commission reply workflow statuses from gateway commission records.
+            : commissionStatusOptions.map((option) => (
                 <li key={option.value}>
                   <label className="browse-sidebar__option">
                     <input
@@ -244,7 +269,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
         aria-labelledby={`${idPrefix}-filter-date`}
       >
         <h3 id={`${idPrefix}-filter-date`} className="browse-sidebar__heading">
-          Date received
+          {dateHeading}
         </h3>
         <div className="browse-sidebar__date-range">
           <label
@@ -280,7 +305,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
         </div>
       </section>
 
-      {isOrders ? (
+      {isOrders && !isCustomer ? (
         <section
           className="browse-sidebar__section"
           aria-labelledby={`${idPrefix}-filter-price`}

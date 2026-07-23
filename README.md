@@ -223,7 +223,7 @@ See also [database/README.md](database/README.md) for database details.
 | SUPER_ADMIN | dev@sandrasart.ca | Admin123! |
 | CUSTOMER (demo history) | ava.reed@example.com | Customer1! |
 
-The demo customer has matching profile data across auth, three shop orders (Delivered / Shipped / Processing), and two commissions (Accepted / In Progress). Use her for `/account/orders` and `/account/commissions` demos.
+The demo customer has matching profile data across auth, three shop orders (Delivered / Shipped / Processing), and two commissions (In Progress / Awaiting Payment or similar). Use her for `/account/orders` and `/account/commissions` demos.
 
 ---
 

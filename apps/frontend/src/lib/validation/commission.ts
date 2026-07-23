@@ -44,6 +44,8 @@ export interface CommissionFormData extends FulfillmentFormData {
   inspiration: string
   constraints: string
   description: string
+  /** Client-only. Required before submit; not sent to the API. */
+  acceptedTerms: boolean
 }
 
 export type CommissionFormErrors = Partial<Record<keyof CommissionFormData, string>>
@@ -182,33 +184,41 @@ export const commissionSteps: CommissionStep[] = [
   {
     id: 'brief',
     title: 'Creative brief',
-    description: 'References, must-haves, and overall feel.',
-    fields: ['inspiration', 'constraints', 'description'],
+    description: 'References, materials, and overall feel.',
+    fields: ['inspiration', 'constraints', 'description', 'acceptedTerms'],
   },
 ]
+
+const TERMS_REQUIRED_MESSAGE =
+  'Please agree to the Terms of Use and Privacy Policy.'
 
 // Per-field rules. Fulfillment fields defer to validateFulfillmentForm on the contact step.
 function validateCommissionField(
   field: keyof CommissionFormData,
-  value: string,
+  value: string | boolean,
   data?: CommissionFormData,
 ): string | undefined {
+  if (field === 'acceptedTerms') {
+    return value === true ? undefined : TERMS_REQUIRED_MESSAGE
+  }
+
+  const text = typeof value === 'string' ? value : ''
   switch (field) {
     case 'firstName':
-      return validatePersonName(value, 'First name')
+      return validatePersonName(text, 'First name')
     case 'lastName':
-      return validatePersonName(value, 'Last name')
+      return validatePersonName(text, 'Last name')
     case 'email':
-      if (!value.trim()) return 'Email is required.'
-      if (value.trim().length > FieldLimits.email) {
+      if (!text.trim()) return 'Email is required.'
+      if (text.trim().length > FieldLimits.email) {
         return `Email must be ${FieldLimits.email} characters or fewer.`
       }
-      if (!isValidEmail(value)) return 'Enter a valid email address.'
+      if (!isValidEmail(text)) return 'Enter a valid email address.'
       return undefined
     case 'phone':
       // Phone is optional but must be a full ten digits when provided.
-      if (!value.trim()) return undefined
-      if (!isCompletePhoneNumber(value)) {
+      if (!text.trim()) return undefined
+      if (!isCompletePhoneNumber(text)) {
         return 'Enter a 10-digit phone number.'
       }
       return undefined
@@ -219,42 +229,42 @@ function validateCommissionField(
       // Handled in bulk by validateFulfillmentForm on the contact step.
       return undefined
     case 'pieceType':
-      if (!value.trim()) return 'Type of piece is required.'
+      if (!text.trim()) return 'Type of piece is required.'
       return undefined
     case 'pieceTypeOther':
-      if (data?.pieceType === 'other' && !value.trim()) {
+      if (data?.pieceType === 'other' && !text.trim()) {
         return 'Describe the type of piece.'
       }
-      if (value.trim().length > FieldLimits.pieceTypeOther) {
+      if (text.trim().length > FieldLimits.pieceTypeOther) {
         return `Keep this under ${FieldLimits.pieceTypeOther} characters.`
       }
       return undefined
     case 'environment':
-      if (!value.trim()) return 'Environment is required.'
+      if (!text.trim()) return 'Environment is required.'
       return undefined
     case 'shape':
-      if (!value.trim()) return 'Shape is required.'
+      if (!text.trim()) return 'Shape is required.'
       return undefined
     case 'width':
-      return validateDimPart(value, 'width', data?.shape === 'rectangle')
+      return validateDimPart(text, 'width', data?.shape === 'rectangle')
     case 'height':
-      return validateDimPart(value, 'height', data?.shape === 'rectangle')
+      return validateDimPart(text, 'height', data?.shape === 'rectangle')
     case 'diameter':
-      return validateDimPart(value, 'diameter', data?.shape === 'circle')
+      return validateDimPart(text, 'diameter', data?.shape === 'circle')
     case 'dimUnit':
-      if (!isValidDimUnit(value)) return 'Select a unit.'
+      if (!isValidDimUnit(text)) return 'Select a unit.'
       return undefined
     case 'mounting':
-      if (!value.trim()) return 'Mounting preference is required.'
+      if (!text.trim()) return 'Mounting preference is required.'
       return undefined
     case 'timeline':
-      if (!value.trim()) return 'Timeline is required.'
+      if (!text.trim()) return 'Timeline is required.'
       return undefined
     case 'timelineDate':
       if (data?.timeline === 'specific-date') {
-        const dateErr = validateIsoDate(value, 'Needed-by date')
+        const dateErr = validateIsoDate(text, 'Needed-by date')
         if (dateErr) return dateErr
-        if (value < todayDateInputValue()) return 'Choose a future date.'
+        if (text < todayDateInputValue()) return 'Choose a future date.'
       }
       return undefined
     case 'budgetMin':
@@ -277,16 +287,16 @@ function validateCommissionField(
     }
     case 'inspiration':
     case 'constraints':
-      if (value.trim().length > FieldLimits.textLong) {
+      if (text.trim().length > FieldLimits.textLong) {
         return `Keep this under ${FieldLimits.textLong} characters.`
       }
       return undefined
     case 'description':
-      if (!value.trim()) return 'Project description is required.'
-      if (value.trim().length < FieldLimits.descriptionMin) {
+      if (!text.trim()) return 'Project description is required.'
+      if (text.trim().length < FieldLimits.descriptionMin) {
         return `Please provide at least ${FieldLimits.descriptionMin} characters.`
       }
-      if (value.trim().length > FieldLimits.textLong) {
+      if (text.trim().length > FieldLimits.textLong) {
         return `Description must be ${FieldLimits.textLong} characters or fewer.`
       }
       return undefined

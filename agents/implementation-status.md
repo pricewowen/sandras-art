@@ -14,15 +14,15 @@ Use this before saying a feature "works end-to-end."
 | Shop gallery (`/shop`) | Done | `getArtworks()` | **Yes** — `listing=shop`, `shopStatus=available` |
 | Artwork detail (`/portfolio/[id]`, `/shop/[id]`) | Done | `getArtworkById()` | **Yes** |
 | Shop checkout (`/shop/[id]/purchase`) | Done | `checkoutArtwork()` | **Yes** — Stripe when `STRIPE_SECRET_KEY` set; logging stub otherwise |
-| Commission form | Done | `submitCommission()` | **Yes** — multi-step UI; `POST /commissions` (+ reference image upload) |
+| Commission form | Done | `submitCommission()` | **Yes** — multi-step UI; Terms + Privacy checkbox; `POST /commissions` (+ reference image upload) |
 | Sign-in (`/sign-in`) | Done | `login()` | **Yes** — shared admin + customer; JWT `role` → admin or customer destination |
 | Sign-up (`/sign-up` + auth modal) | Done | `registerCustomer()` | **Yes** — requires **Terms of Use + Privacy Policy** checkbox (`acceptedTerms`, client-only; not sent to API) |
-| Forgot password UI | Button only | `forgotPassword` API exists | **Partial** — auth-service endpoints exist; sign-in UI control not fully wired |
+| Forgot password UI | Done | `requestPasswordReset()` / `resetPasswordWithToken()` | **Yes** — `/forgot-password`, email link → `/reset-password?token=…`, auth-service SMTP when configured |
 | Privacy / Terms (`/privacy`, `/terms`) | Done | — | N/A — Alberta PIPA + Internet Sales Contract Regulation copy; identity **Sandra Armstrong** (no trade name on legal pages) |
-| Customer account (`/account`, `/account/commissions`, `/account/orders` + detail routes) | Done | profile APIs, `getMyCommissions()`, `getMyOrders()`, detail helpers | **Yes** — settings + history + read-only detail |
+| Customer account (`/account`, `/account/commissions`, `/account/orders` + detail routes) | Done | profile APIs, `getMyCommissions()`, `getMyOrders()`, detail helpers, `checkoutCommission()` | **Yes** — settings + history + pay offer when Awaiting Payment |)
 | Admin dashboard | Done | — | **Yes** — `/admin/dashboard` |
 | Admin commissions list | Done | `getCommissions()` | **Yes** — JWT; unwraps paginated `items` |
-| Admin commission detail | Done | `getCommissionById()` / reply / status | **Yes** — reply + Accept/Decline |
+| Admin commission detail | Done | `getCommissionById()` / `sendCommissionOffer()` / decline | **Yes** — Send offer (CAD) + Decline |)
 | Admin listings / works | Done | `getArtworks()` | **Yes** — `/admin/listings`, `/admin/works` |
 | Admin artwork add / edit / delete | Done | `createArtwork()` / `updateArtwork()` / `deleteArtwork()` | **Yes** — multipart → gateway → Azure Blob; delete UI on edit form |
 | Admin orders | Done | `getOrders()` / status | **Yes** — list + detail |
@@ -30,12 +30,6 @@ Use this before saying a feature "works end-to-end."
 | Theme toggle | Done | — | N/A |
 | Instagram feed, category cards | Done | `fetchLiveInstagramPosts()` | **Yes** when `INSTAGRAM_ACCESS_TOKEN` set (cards use post `permalink`); error notice if missing/fail. Category cards still static. |
 | Auth modal / standalone cards | Done | — | Mobile: dialog body / card scroll when content exceeds viewport |
-
-**Remaining frontend work:**
-
-1. Wire forgot-password UI to auth-service endpoints
-2. Commission deposit payment UI (backend stub only)
-3. Commission-form privacy notice (signup terms checkbox already done)
 
 **Auth:** **`/sign-in`** and **`/sign-up`** (also via auth modal). Login response and JWT include `role` (`ADMIN` | `SUPER_ADMIN` | `CUSTOMER`). Post-login: admin → `/admin/dashboard` (or commissions), customer → `/account`. `/admin/*` requires admin roles; `/account` requires customer (`src/middleware.ts` + API JWT). `/admin/login` redirects to `/sign-in`. Soft-disabled accounts fail subsequent API calls via live `enabled` checks. Emails normalized (trim + lowercase) on register/login.
 
@@ -52,7 +46,10 @@ Use this before saying a feature "works end-to-end."
 | `GET /commissions` | Implemented (JWT, paginated) |
 | `GET /commissions/:id` | Implemented (JWT) |
 | `POST /commissions/:id/reply` | Implemented (JWT) |
-| `PATCH /commissions/:id/status` | Implemented (JWT) |
+| `PATCH /commissions/:id/status` | Implemented (JWT) — Reject → `Closed` only |
+| `POST /commissions/:id/offer` | Implemented (ADMIN JWT) — exact CAD offer → `Awaiting Payment` |
+| `POST /commissions/:id/checkout` | Implemented (CUSTOMER JWT) — full offer payment |
+| `POST /commissions/payments/webhook` | Implemented (Stripe signature) — marks paid → `In Progress` |
 | `POST /auth/login` | Implemented |
 | `POST /auth/register` | Implemented (customers only) |
 | `POST /auth/forgot-password` | Implemented |
@@ -63,7 +60,7 @@ Use this before saying a feature "works end-to-end."
 | `POST /orders/internal` | Implemented (artwork → order; gateway denied) |
 | Commission / auth email | **Gmail SMTP** (`GMAIL_*`); auth can disable with `EMAIL_ENABLED=false` |
 | Orders API (`order-service`) | Implemented (CRUD/status); shop orders via Stripe webhook when checkout live |
-| Stripe shop checkout | **Live when `STRIPE_SECRET_KEY` set** — `StripePaymentAdapter`; `LoggingPaymentAdapter` stub otherwise. Commission deposit planned. |
+| Stripe shop + commission checkout | **Live when `STRIPE_SECRET_KEY` set** — adapters in artwork-service and commission-service; `LoggingPaymentAdapter` stub otherwise (stub marks commission paid immediately). |
 | Admin AI (`/admin/ai/**`) | **Not implemented** (planned admin-only assist) |
 
 ## Infrastructure

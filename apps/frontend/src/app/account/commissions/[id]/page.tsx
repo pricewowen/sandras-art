@@ -1,7 +1,6 @@
 'use client'
 
-// Read-only customer commission detail. Shows project brief and studio reply.
-import Link from 'next/link'
+// Customer commission detail. Pay full offer when status is Awaiting Payment.
 import { useCallback, useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 
@@ -13,12 +12,27 @@ import AdminResourceDetail, {
 } from '@/components/admin/AdminResourceDetail'
 import { CustomerCommissionStatusBadge } from '@/components/admin/AdminStatusBadge'
 import { homeSectionAttrs } from '@/components/home/homeBand'
-import { getMyCommissionById } from '@/lib/api'
+import { Button } from '@/components/ui/Button'
+import {
+  checkoutCommission,
+  getMyCommissionById,
+} from '@/lib/api'
 import { clearJwtToken, getJwtToken } from '@/lib/auth'
+import { commissionStatusKind } from '@/lib/commissionStatus'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
 import { parseCommissionDescription } from '@/lib/mappers/commission'
+import { requestNumberLabel, requestPublicPath } from '@/lib/publicRef'
 import { fulfillmentMethodLabel } from '@/lib/validation/fulfillment'
 import type { Commission } from '@/types'
+
+function formatOfferCad(amount: number): string {
+  const label = new Intl.NumberFormat('en-CA', {
+    style: 'currency',
+    currency: 'CAD',
+    currencyDisplay: 'narrowSymbol',
+  }).format(amount)
+  return `${label} CAD`
+}
 
 function field(
   label: string,
@@ -71,6 +85,8 @@ export default function CustomerCommissionDetailPage() {
   const [commission, setCommission] = useState<Commission | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [payError, setPayError] = useState('')
+  const [paying, setPaying] = useState(false)
 
   const loadCommission = useCallback(async () => {
     const token = getJwtToken()
@@ -104,6 +120,40 @@ export default function CustomerCommissionDetailPage() {
     void loadCommission()
   }, [loadCommission])
 
+  async function onPayAndAccept() {
+    if (!commission) return
+    const token = getJwtToken()
+    if (!token) {
+      router.replace('/sign-in')
+      return
+    }
+
+    setPaying(true)
+    setPayError('')
+    try {
+      const result = await checkoutCommission(
+        token,
+        requestPublicPath(commission),
+      )
+      if (result.checkoutUrl) {
+        window.location.assign(result.checkoutUrl)
+        return
+      }
+      // Stub path: paid immediately with no Stripe redirect.
+      await loadCommission()
+    } catch (err) {
+      const message = err instanceof Error ? err.message : ''
+      if (/^unauthorized$/i.test(message)) {
+        clearJwtToken()
+        router.replace('/sign-in')
+        return
+      }
+      setPayError(message || 'Payment could not start. Try again.')
+    } finally {
+      setPaying(false)
+    }
+  }
+
   if (loading) {
     return (
       <section className={bandClass}>
@@ -131,6 +181,13 @@ export default function CustomerCommissionDetailPage() {
   }
 
   const title = requestTitle(commission)
+  const kind = commissionStatusKind(commission.status)
+  const offerReady = kind === 'awaiting-payment'
+  const inProgress = kind === 'in-progress'
+  const offerAmount =
+    commission.offerAmount != null && Number.isFinite(Number(commission.offerAmount))
+      ? Number(commission.offerAmount)
+      : null
   const parsed = parseCommissionDescription(commission.description)
   const referenceFiles = parseReferenceFilenames(parsed.referenceImages)
   const uploadedImages = commission.images ?? []
@@ -151,14 +208,15 @@ export default function CustomerCommissionDetailPage() {
   })
 
   const projectItems: AdminMetaItem[] = [
+    field('Request number', requestNumberLabel(commission)),
     field('Piece type', commission.pieceType),
     field('Dimensions', commission.dimensions),
     field('Environment', parsed.environment),
     field('Mounting', parsed.mounting),
     field('Timeline', commission.timeline),
-    field('Budget range', commission.budgetRange),
+    field('Budget range (your estimate)', commission.budgetRange),
     field('Inspiration', commission.stylePreferences, { pre: true }),
-    field('Must-haves & avoid', commission.colorPreferences, { pre: true }),
+    field('Materials and colours', commission.colorPreferences, { pre: true }),
   ]
 
   const fulfillmentItems = (
@@ -173,9 +231,32 @@ export default function CustomerCommissionDetailPage() {
   const activityItems: AdminMetaItem[] = [
     field('Submitted', formatRelativeDay(commission.dateCreated)),
     field('Updated', formatRelativeDay(commission.dateUpdated)),
+    ...(offerAmount != null
+      ? [field('Offer amount', formatOfferCad(offerAmount))]
+      : []),
+    ...(commission.paidAt
+      ? [field('Paid', formatRelativeDay(commission.paidAt))]
+      : []),
   ]
 
   const studioReply = commission.adminReply?.trim()
+
+  const offerFooter =
+    offerReady && offerAmount != null ? (
+      <div className="admin-resource__actions">
+        <Button
+          type="button"
+          variant="primary"
+          className="studio-form__submit"
+          disabled={paying}
+          onClick={() => {
+            void onPayAndAccept()
+          }}
+        >
+          {paying ? 'Starting payment…' : `Pay and accept · ${formatOfferCad(offerAmount)}`}
+        </Button>
+      </div>
+    ) : undefined
 
   return (
     <section className={bandClass}>
@@ -185,6 +266,9 @@ export default function CustomerCommissionDetailPage() {
           title={title}
           lede="Your commission details and studio updates."
           badge={<CustomerCommissionStatusBadge status={commission.status} large />}
+          error={payError}
+          backHref="/account/commissions"
+          backLabel="Back to requests"
           main={
             <>
               <AdminResourceCard title="Project">
@@ -228,7 +312,22 @@ export default function CustomerCommissionDetailPage() {
                 ) : null}
               </AdminResourceCard>
 
-              <AdminResourceCard title="Studio reply">
+              <AdminResourceCard
+                title={offerReady ? 'Offer ready' : inProgress ? 'Commission started' : 'Studio reply'}
+                description={
+                  offerReady
+                    ? 'Pay the offer amount to accept and start your commission.'
+                    : inProgress
+                      ? 'Your payment was received. The studio is working on your piece.'
+                      : undefined
+                }
+                footer={offerFooter}
+              >
+                {offerAmount != null ? (
+                  <p className="admin-resource__brief">
+                    {inProgress ? 'Paid' : 'Offer'}: {formatOfferCad(offerAmount)}
+                  </p>
+                ) : null}
                 {studioReply ? (
                   <p className="admin-resource__brief">{studioReply}</p>
                 ) : (
@@ -250,9 +349,6 @@ export default function CustomerCommissionDetailPage() {
             </>
           }
         />
-        <Link href="/account/commissions" className="admin-resource__back">
-          Back to requests
-        </Link>
       </div>
     </section>
   )

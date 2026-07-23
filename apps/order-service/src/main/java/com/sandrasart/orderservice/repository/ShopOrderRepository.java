@@ -18,4 +18,9 @@ public interface ShopOrderRepository extends JpaRepository<ShopOrder, Long> {
     // Webhook idempotency, newest open order for artwork excluding Cancelled
     Optional<ShopOrder> findFirstByArtworkIdAndStatusNotIgnoreCaseOrderByDateCreatedDesc(
             Long artworkId, String status);
+
+    // Customer and admin lookup by Fiverr-style order number
+    Optional<ShopOrder> findByPublicCodeIgnoreCase(String publicCode);
+
+    boolean existsByPublicCodeIgnoreCase(String publicCode);
 }

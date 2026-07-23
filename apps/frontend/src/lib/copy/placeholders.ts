@@ -15,7 +15,7 @@ export const Placeholders = {
   // Commission wizard text areas and dimension hints.
   pieceTypeOther: 'Bench, shelf, or custom furniture',
   inspiration: 'Warm wood tones for a calm living room',
-  constraints: 'Prefer light maple. Avoid bold epoxy.',
+  constraints: 'Light maple with a soft clear epoxy river',
   commissionDescription: 'Living room wall piece with a quiet, natural feel',
 
   width: '24',

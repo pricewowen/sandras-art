@@ -13,6 +13,10 @@ public class ShopOrder {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // Customer-facing order number (FO + hex). Used in account URLs and labels.
+    @Column(name = "public_code", nullable = false, length = 16, unique = true)
+    private String publicCode;
+
     @Column(name = "first_name", nullable = false, length = 100)
     private String firstName;
 
@@ -73,6 +77,7 @@ public class ShopOrder {
     private LocalDateTime dateUpdated = LocalDateTime.now();
 
     public Long getId() { return id; }
+    public String getPublicCode() { return publicCode; }
     public String getFirstName() { return firstName; }
     public String getLastName() { return lastName; }
     public String getEmail() { return email; }
@@ -92,6 +97,7 @@ public class ShopOrder {
     public LocalDateTime getDateUpdated() { return dateUpdated; }
 
     public void setId(Long id) { this.id = id; }
+    public void setPublicCode(String publicCode) { this.publicCode = publicCode; }
     public void setFirstName(String firstName) { this.firstName = firstName; }
     public void setLastName(String lastName) { this.lastName = lastName; }
     public void setEmail(String email) { this.email = email; }

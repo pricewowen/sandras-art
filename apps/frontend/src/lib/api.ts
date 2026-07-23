@@ -736,7 +736,7 @@ export async function getCommissionById(
 export async function updateCommissionStatus(
   token: string,
   id: string | number,
-  action: 'Accept' | 'Reject',
+  action: 'Reject',
   message: string,
 ): Promise<ApiResponse<Commission>> {
   const res = await apiFetch(`${BASE}/commissions/${id}/status`, {
@@ -756,6 +756,69 @@ export async function updateCommissionStatus(
   const json = await readJson<ApiResponse<Commission>>(res)
   if (!json?.data) throw new Error('Commission status could not be updated. Try again.')
   return json
+}
+
+// Admin sends exact CAD offer. Customer pays full amount before work starts.
+export async function sendCommissionOffer(
+  token: string,
+  id: string | number,
+  amount: number,
+  message: string,
+): Promise<ApiResponse<Commission>> {
+  const res = await apiFetch(`${BASE}/commissions/${id}/offer`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ amount, message }),
+    cache: 'no-store',
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  throwIfAuthFailed(res)
+  if (res.status === 404) throw new Error('That page or item could not be found. Check the link and try again.')
+  if (!res.ok) {
+    const json = await readJson<ApiResponse<Commission>>(res)
+    throw new Error(json?.message?.trim() || 'Offer could not be sent. Try again.')
+  }
+  const json = await readJson<ApiResponse<Commission>>(res)
+  if (!json?.data) throw new Error('Offer could not be sent. Try again.')
+  return json
+}
+
+export type CommissionCheckoutResult = {
+  success: boolean
+  checkoutUrl?: string | null
+  message?: string | null
+}
+
+// Customer pays full offer. Stripe returns checkoutUrl when key is set; stub marks paid.
+export async function checkoutCommission(
+  token: string,
+  id: string | number,
+): Promise<CommissionCheckoutResult> {
+  const res = await apiFetch(`${BASE}/commissions/${id}/checkout`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    cache: 'no-store',
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  throwIfAuthFailed(res)
+  const json = await readJson<ApiResponse<CommissionCheckoutResult>>(res)
+  if (!res.ok) {
+    throw new Error(
+      json?.message?.trim() ||
+        (res.status === 404
+          ? 'That page or item could not be found. Check the link and try again.'
+          : 'Checkout could not start. Try again.'),
+    )
+  }
+  if (!json?.data) {
+    throw new Error(json?.message?.trim() || 'Checkout could not start. Try again.')
+  }
+  return json.data
 }
 
 export async function getOrders(

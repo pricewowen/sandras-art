@@ -34,14 +34,13 @@ Every public page uses the same:
 - Live **Instagram** feed on Home — Graph API via `INSTAGRAM_ACCESS_TOKEN`; cards use post `permalink`; soft-fail error notice if missing/fail
 - Customer **sign-up** with required Terms + Privacy acceptance (`acceptedTerms`)
 - Admin portfolio/shop **CMS** (listings, works, artwork CRUD), dashboard, commission inbox, orders, SUPER_ADMIN users
-- Multi-step commission form with reference photo upload; client mapper packs extras into API fields
+- Multi-step commission form with reference photo upload; required Terms + Privacy checkbox on submit; client mapper packs extras into API fields
 - Auth modal with mobile-friendly scroll
 
 ## Out of scope / deferred
 
-- Forgot password UI — incomplete (API exists)
-- Shop checkout — Stripe when `STRIPE_SECRET_KEY` set; logging stub otherwise
-- Commission deposit payment — planned (stub only)
+- Partial commission deposits / progress invoices (customer pays full offer to start)
+- Shop checkout and commission acceptance payment — Stripe when `STRIPE_SECRET_KEY` set; logging stub otherwise
 
 ## Assets
 

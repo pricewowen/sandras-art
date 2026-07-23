@@ -16,6 +16,10 @@ public class Commission {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // Customer-facing request number (FR + hex). Used in account URLs and labels.
+    @Column(name = "public_code", nullable = false, length = 16, unique = true)
+    private String publicCode;
+
     @Column(name = "first_name", nullable = false, length = 100)
     private String firstName;
 
@@ -92,9 +96,22 @@ public class Commission {
     @Column(nullable = false, length = 20)
     private String status = "New";
 
-    // Latest Sandra message to customer from reply or status action
+    // Latest Sandra message to customer from offer or decline
     @Column(name = "admin_reply", length = 2000)
     private String adminReply;
+
+    // Exact CAD offer from admin. Customer pays this full amount to start.
+    @Column(name = "offer_amount", precision = 10, scale = 2)
+    private java.math.BigDecimal offerAmount;
+
+    @Column(name = "offer_sent_at")
+    private LocalDateTime offerSentAt;
+
+    @Column(name = "paid_at")
+    private LocalDateTime paidAt;
+
+    @Column(name = "stripe_checkout_session_id", length = 255)
+    private String stripeCheckoutSessionId;
 
     @Column(name = "date_created", updatable = false)
     private LocalDateTime dateCreated = LocalDateTime.now();
@@ -117,6 +134,7 @@ public class Commission {
     private List<CommissionImage> images = new ArrayList<>();
 
     public Long getId() { return id; }
+    public String getPublicCode() { return publicCode; }
     public String getFirstName() { return firstName; }
     public String getLastName() { return lastName; }
     public String getEmail() { return email; }
@@ -141,6 +159,10 @@ public class Commission {
     public String getDescription() { return description; }
     public String getStatus() { return status; }
     public String getAdminReply() { return adminReply; }
+    public java.math.BigDecimal getOfferAmount() { return offerAmount; }
+    public LocalDateTime getOfferSentAt() { return offerSentAt; }
+    public LocalDateTime getPaidAt() { return paidAt; }
+    public String getStripeCheckoutSessionId() { return stripeCheckoutSessionId; }
     public LocalDateTime getDateCreated() { return dateCreated; }
     public LocalDateTime getDateUpdated() { return dateUpdated; }
     public String getUploadToken() { return uploadToken; }
@@ -148,6 +170,7 @@ public class Commission {
     public List<CommissionImage> getImages() { return images; }
 
     public void setId(Long id) { this.id = id; }
+    public void setPublicCode(String publicCode) { this.publicCode = publicCode; }
     public void setFirstName(String firstName) { this.firstName = firstName; }
     public void setLastName(String lastName) { this.lastName = lastName; }
     public void setEmail(String email) { this.email = email; }
@@ -172,6 +195,12 @@ public class Commission {
     public void setDescription(String description) { this.description = description; }
     public void setStatus(String status) { this.status = status; }
     public void setAdminReply(String adminReply) { this.adminReply = adminReply; }
+    public void setOfferAmount(java.math.BigDecimal offerAmount) { this.offerAmount = offerAmount; }
+    public void setOfferSentAt(LocalDateTime offerSentAt) { this.offerSentAt = offerSentAt; }
+    public void setPaidAt(LocalDateTime paidAt) { this.paidAt = paidAt; }
+    public void setStripeCheckoutSessionId(String stripeCheckoutSessionId) {
+        this.stripeCheckoutSessionId = stripeCheckoutSessionId;
+    }
     public void setDateCreated(LocalDateTime dateCreated) { this.dateCreated = dateCreated; }
     public void setDateUpdated(LocalDateTime dateUpdated) { this.dateUpdated = dateUpdated; }
     public void setUploadToken(String uploadToken) { this.uploadToken = uploadToken; }

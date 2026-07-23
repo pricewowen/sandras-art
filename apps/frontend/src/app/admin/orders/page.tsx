@@ -19,6 +19,7 @@ import {
 import { getOrders } from '@/lib/api'
 import { formatPrice } from '@/lib/formatPrice'
 import { orderStatusLabel } from '@/lib/orderStatus'
+import { orderNumberLabel, orderPublicPath } from '@/lib/publicRef'
 import { fulfillmentMethodLabel } from '@/lib/validation/fulfillment'
 import type { ShopOrder } from '@/types'
 
@@ -81,14 +82,14 @@ export default function AdminOrdersPage() {
         return (
           <li key={order.id}>
             <Link
-              href={`/admin/orders/${order.id}`}
+              href={`/admin/orders/${orderPublicPath(order)}`}
               className="admin-desk-row admin-desk-row--plain"
-              aria-label={`View order #${order.id} from ${name}, ${orderStatusLabel(order.status)}`}
+              aria-label={`View ${orderNumberLabel(order)} from ${name}, ${orderStatusLabel(order.status)}`}
             >
               <div className="admin-desk-row__meta">
                 <div className="admin-desk-row__primary">
                   <p className="admin-desk-row__title font-display">
-                    Order #{order.id}
+                    {orderNumberLabel(order)}
                   </p>
                   {secondary ? (
                     <p className="admin-desk-row__detail">{secondary}</p>

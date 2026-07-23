@@ -86,7 +86,7 @@ function ResetPasswordForm() {
       ) : done ? (
         // Success state before router.push('/sign-in') runs.
         <p className="sign-in-card__footer" role="status">
-          Password updated. Signing you in…
+          Password updated. Redirecting to sign in…
         </p>
       ) : (
         <form onSubmit={handleSubmit} className="sign-in-form" noValidate aria-busy={loading}>

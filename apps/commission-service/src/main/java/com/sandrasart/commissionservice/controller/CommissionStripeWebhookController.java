@@ -1,0 +1,103 @@
+package com.sandrasart.commissionservice.controller;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sandrasart.commissionservice.service.CommissionService;
+import com.stripe.exception.SignatureVerificationException;
+import com.stripe.model.Event;
+import com.stripe.net.Webhook;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ResponseEntity;
+import org.springframework.util.StringUtils;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+// Stripe webhook for commission acceptance payment.
+@RestController
+@RequestMapping("/commissions/payments")
+public class CommissionStripeWebhookController {
+
+    private static final Logger log = LoggerFactory.getLogger(CommissionStripeWebhookController.class);
+
+    private final CommissionService commissionService;
+    private final String webhookSecret;
+
+    public CommissionStripeWebhookController(
+            CommissionService commissionService,
+            @Value("${stripe.webhook-secret:}") String webhookSecret) {
+        this.commissionService = commissionService;
+        this.webhookSecret = webhookSecret;
+    }
+
+    @PostMapping("/webhook")
+    public ResponseEntity<String> handleWebhook(
+            @RequestBody String payload,
+            @RequestHeader("Stripe-Signature") String sigHeader) {
+
+        if (!StringUtils.hasText(webhookSecret)) {
+            log.error("[STRIPE WEBHOOK] stripe.webhook-secret is not configured");
+            return ResponseEntity.internalServerError().body("Webhook not configured");
+        }
+
+        Event event;
+        try {
+            event = Webhook.constructEvent(payload, sigHeader, webhookSecret);
+        } catch (SignatureVerificationException e) {
+            log.error("[STRIPE WEBHOOK] Invalid signature: {}", e.getMessage());
+            return ResponseEntity.badRequest().body("Invalid signature");
+        } catch (Exception e) {
+            log.error("[STRIPE WEBHOOK] Failed to parse event: {}", e.getMessage());
+            return ResponseEntity.badRequest().body("Invalid payload");
+        }
+
+        log.info("[STRIPE WEBHOOK] Received event: {}", event.getType());
+
+        if ("checkout.session.completed".equals(event.getType())) {
+            try {
+                ObjectMapper mapper = new ObjectMapper();
+                JsonNode root = mapper.readTree(payload);
+                JsonNode data = root.path("data").path("object");
+                JsonNode metadata = data.path("metadata");
+
+                String paymentType = text(metadata, "paymentType");
+                if (paymentType != null && !"COMMISSION".equalsIgnoreCase(paymentType)) {
+                    log.info("[STRIPE WEBHOOK] Ignoring non-commission paymentType={}", paymentType);
+                    return ResponseEntity.ok("Received");
+                }
+
+                String commissionIdStr = text(metadata, "commissionId");
+                if (commissionIdStr == null) {
+                    commissionIdStr = text(metadata, "referenceId");
+                }
+                if (commissionIdStr == null) {
+                    log.warn("[STRIPE WEBHOOK] No commissionId in session metadata");
+                    return ResponseEntity.ok("Received");
+                }
+
+                Long commissionId = Long.parseLong(commissionIdStr);
+                String sessionId = text(data, "id");
+                commissionService.markPaidFromWebhook(commissionId, sessionId);
+                log.info("[STRIPE WEBHOOK] Commission #{} marked paid", commissionId);
+            } catch (Exception e) {
+                log.error("[STRIPE WEBHOOK] Failed to process checkout.session.completed: {}",
+                        e.getMessage());
+                return ResponseEntity.internalServerError().body("Processing failed");
+            }
+        }
+
+        return ResponseEntity.ok("Received");
+    }
+
+    private static String text(JsonNode node, String field) {
+        if (node == null || node.isMissingNode() || !node.has(field) || node.get(field).isNull()) {
+            return null;
+        }
+        String value = node.get(field).asText();
+        return StringUtils.hasText(value) ? value.trim() : null;
+    }
+}

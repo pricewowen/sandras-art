@@ -73,7 +73,7 @@ Footer links to both.
 
 - Sign in (`/sign-in` + auth modal) — shared JWT; admin → dashboard; customer → account/prior page
 - Sign up (`/sign-up` + auth modal) — **in MVP**; Terms + Privacy checkbox (`acceptedTerms`)
-- Forgot password — UI incomplete (API exists)
+- Forgot password — **done** (`/forgot-password` → email link → `/reset-password?token=…`; needs SMTP + `FRONTEND_BASE_URL`)
 
 ### Account
 

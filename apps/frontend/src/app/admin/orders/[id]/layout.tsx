@@ -6,10 +6,11 @@ type LayoutProps = {
   params: Promise<{ id: string }>
 }
 
-// Tab title uses order id from the route segment.
+// Tab title uses the public order number from the route segment.
 export async function generateMetadata({ params }: LayoutProps): Promise<Metadata> {
   const { id } = await params
-  return { title: `Order #${id}` }
+  const title = /^FO[0-9A-Fa-f]{11}$/i.test(id) ? id.toUpperCase() : `Order #${id}`
+  return { title }
 }
 
 // Pass-through layout. Detail UI lives in page.tsx.

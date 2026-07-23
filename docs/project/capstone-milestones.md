@@ -198,7 +198,7 @@ Goal: Complete admin panel, RFP public-site requirements, SEO, branding, social 
 | Pay online UI on artwork detail | PROJ-295 | Owen | Stripe checkout — **UI present, not live** |
 | Production Azure + Blob/CDN + CI/CD | PROJ-349 | Nikitha | App live on Azure (Canada Central; includes order-service) |
 | Production PostgreSQL | PROJ-331 | Jasmeen | DB migrated to production (**4 DBs**) |
-| **Customer register + login** | PROJ-364–366 | Shiyun / Owen | **Largely done mid-S4** — register/login wired; sign-up Terms+Privacy checkbox; forgot-password API exists (UI incomplete) |
+| **Customer register + login** | PROJ-364–366 | Shiyun / Owen | **Done** — register/login wired; sign-up Terms+Privacy checkbox; forgot/reset password end-to-end (`/forgot-password` → email → `/reset-password`) |
 | Admin AI assist | — | — | Planned admin-only assist (**not built** mid-S4) |
 | **Commission history** | PROJ-373 | Owen | Customer account — list + detail |
 | Production content load with client | PROJ-262 | Owen | Portfolio with initial content |

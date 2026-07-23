@@ -1,11 +1,11 @@
 # Commission service structure (`apps/commission-service`)
 
-Spring Boot 3.5 microservice for guest commission submissions and admin listing.
+Spring Boot 3.5 microservice for guest commission submissions, admin offer/decline, and customer acceptance payment.
 
 **Team roles:** Backend (API) — Shiyun (Owen / Anagha assistance); Software Architect (Database) - Jasmeen, Nikitha  
 **Status:** Implemented  
 **Port:** 8081 (internal) — public access via api-gateway `:8082`  
-**Last updated:** 2026-07-20
+**Last updated:** 2026-07-23
 
 ## Run locally
 
@@ -23,12 +23,12 @@ Public (via gateway): `GET http://localhost:8082/api/v1/commissions`
 
 ## Package layout
 
-`com.sandrasart.commissionservice` — `controller`, `dto`, `entity`, `repository`, `service`, `notification`, `config`
+`com.sandrasart.commissionservice` — `controller`, `dto`, `entity`, `repository`, `service`, `notification`, `payment`, `config`
 
 ## Resources
 
-- `src/main/resources/application.properties` — datasource (`commission_db` on port **5433**), Flyway enabled, Gmail SMTP via `GMAIL_*`
-- `src/main/resources/db/migration/` — **V1–V13** (verified 2026-07-20), including:
+- `src/main/resources/application.properties` — datasource (`commission_db` on port **5433**), Flyway enabled, Gmail SMTP via `GMAIL_*`, Stripe via `STRIPE_*`
+- `src/main/resources/db/migration/` — through **V21**, including:
 
 | Script | Purpose |
 |--------|---------|
@@ -37,10 +37,12 @@ Public (via gateway): `GET http://localhost:8082/api/v1/commissions`
 | `V3__commission_detail_columns.sql` | Detail columns |
 | `V4`–`V5` | Seed data |
 | `V6__optional_phone.sql` | Phone nullable |
-| `V7__industry_commission_statuses.sql` | Statuses: `New`, `In Progress`, `Accepted`, `Closed` |
+| `V7__industry_commission_statuses.sql` | Earlier statuses (superseded by V21) |
 | `V8`–`V11` | Column limits, province, phone normalize, seed backfill |
 | `V12__commission_images.sql` | `commission_images` table |
 | `V13__commission_inbox_index.sql` | Inbox index |
+| `V20__commission_public_code.sql` | Public request codes (FR…) |
+| `V21__commission_offer_payment.sql` | Statuses `New` \| `Awaiting Payment` \| `In Progress` \| `Closed`; offer/paid/session columns; `Accepted` → `In Progress` |
 
 ## Notifications
 
@@ -48,6 +50,6 @@ Gmail SMTP only via `GmailNotificationAdapter` (`NotificationPort`). Requires `G
 
 ## Payments
 
-Stripe not live in this service yet. Shop/commission payment adapters elsewhere use `LoggingPaymentAdapter` stub only — no `StripePaymentAdapter` class.
+Same Stripe adapter pattern as artwork-service (`PaymentPort` / `StripePaymentAdapter` / `LoggingPaymentAdapter`). Customer pays **full offer** via `POST /commissions/:id/checkout`. Webhook: `POST /commissions/payments/webhook`. Stub (no key) marks paid immediately.
 
 See [database/README.md](../../database/README.md) and [docs/database/database-scope.md](../database/database-scope.md).

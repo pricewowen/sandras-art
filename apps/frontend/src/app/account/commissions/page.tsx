@@ -1,17 +1,25 @@
 'use client'
 
-// Signed-in customer commission list. Desk rows link to read-only detail.
+// Signed-in customer commission list. Same filters and pagination as the admin desk.
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useCallback } from 'react'
 
+import AdminDeskFiltersSidebar from '@/components/admin/AdminDeskFiltersSidebar'
+import AdminDeskListPage from '@/components/admin/AdminDeskListPage'
 import AdminRowOpenArrow from '@/components/admin/AdminRowOpenArrow'
 import { CustomerCommissionStatusBadge } from '@/components/admin/AdminStatusBadge'
 import { homeSectionAttrs } from '@/components/home/homeBand'
+import {
+  commissionDeskFiltersActive,
+  emptyCommissionDeskFilters,
+  matchesCommissionDeskFilters,
+  sortDeskItems,
+  type CommissionDeskFilters,
+} from '@/lib/adminDeskFilters'
 import { getMyCommissions } from '@/lib/api'
-import { clearJwtToken, getJwtToken } from '@/lib/auth'
 import { customerCommissionStatusLabel } from '@/lib/commissionStatus'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
+import { requestNumberLabel, requestPublicPath } from '@/lib/publicRef'
 import type { Commission } from '@/types'
 
 function requestTitle(commission: Commission): string {
@@ -19,115 +27,87 @@ function requestTitle(commission: Commission): string {
 }
 
 export default function CustomerCommissionsPage() {
-  const router = useRouter()
+  // Same band + container frame as account settings and request detail.
   const { className: bandClass } = homeSectionAttrs('light')
-  const [items, setItems] = useState<Commission[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    const token = getJwtToken()
-    if (!token) {
-      setError('You need to sign in again.')
-      setLoading(false)
-      return
-    }
+  const load = useCallback(async (token: string) => {
+    const response = await getMyCommissions(token)
+    if (response.success === false) return []
+    return response.data ?? []
+  }, [])
 
-    let cancelled = false
-    void (async () => {
-      try {
-        const response = await getMyCommissions(token)
-        if (cancelled) return
-        if (response.success === false) {
-          setError(response.message?.trim() || 'Your requests did not load. Try again.')
-          setItems([])
-          return
-        }
-        setItems(response.data ?? [])
-        setError(null)
-      } catch (err) {
-        if (cancelled) return
-        const message =
-          err instanceof Error ? err.message : 'Your requests did not load. Try again.'
-        if (/^unauthorized$/i.test(message)) {
-          clearJwtToken()
-          router.replace('/sign-in')
-          return
-        }
-        setError(message)
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    })()
-
-    return () => {
-      cancelled = true
-    }
-  }, [router])
+  const filterAndSort = useCallback(
+    (items: Commission[], filters: CommissionDeskFilters) => {
+      const matched = items.filter((item) =>
+        matchesCommissionDeskFilters(item, filters),
+      )
+      return sortDeskItems(matched, filters.sort)
+    },
+    [],
+  )
 
   return (
     <section className={bandClass}>
-      <div className="container-page page-intro">
-        <p className="subheading">Account</p>
-        <h1 className="page-intro__title font-display">Your requests</h1>
-        <p className="page-intro__lede">Commission requests and studio replies.</p>
+      <div className="container-page">
+        <AdminDeskListPage
+          subheading="Account"
+          title="Your requests"
+          lede="Commission requests and studio replies."
+          emptyMessage="No commission requests yet."
+          noMatchMessage="No requests match these filters."
+          loadErrorMessage="Your requests did not load. Try again."
+          load={load}
+          emptyFilters={emptyCommissionDeskFilters}
+          filtersActive={commissionDeskFiltersActive}
+          filterAndSort={filterAndSort}
+          renderFilters={({ filters, resultCount, dateBounds, onChange, onClear }) => (
+            <AdminDeskFiltersSidebar
+              mode="commissions"
+              audience="customer"
+              filters={filters}
+              resultCount={resultCount}
+              dateBounds={dateBounds}
+              onChange={onChange}
+              onClear={onClear}
+            />
+          )}
+          renderRow={(commission) => {
+            const path = requestPublicPath(commission)
+            const number = requestNumberLabel(commission)
+            const title = requestTitle(commission)
+            const secondary = [
+              number,
+              commission.dimensions?.trim() || commission.budgetRange?.trim(),
+              formatRelativeDay(commission.dateCreated),
+            ]
+              .map((value) => value?.trim())
+              .filter((value): value is string => Boolean(value))
+              .join(' · ')
 
-        {loading ? (
-          <p className="admin-empty" aria-live="polite">
-            Loading requests…
-          </p>
-        ) : null}
-
-        {error ? (
-          <p className="form-field-error" role="alert">
-            <span className="form-field-error__icon" aria-hidden>
-              !
-            </span>
-            <span>{error}</span>
-          </p>
-        ) : null}
-
-        {!loading && !error && items.length === 0 ? (
-          <p className="admin-empty">No commission requests yet.</p>
-        ) : null}
-
-        {!loading && !error && items.length > 0 ? (
-          <ul className="admin-desk-list">
-            {items.map((commission) => {
-              const title = requestTitle(commission)
-              const secondary = [
-                commission.dimensions?.trim() || commission.budgetRange?.trim(),
-                formatRelativeDay(commission.dateCreated),
-              ]
-                .map((value) => value?.trim())
-                .filter((value): value is string => Boolean(value))
-                .join(' · ')
-
-              return (
-                <li key={commission.id}>
-                  <Link
-                    href={`/account/commissions/${commission.id}`}
-                    className="admin-desk-row admin-desk-row--plain"
-                    aria-label={`View request ${title}, ${customerCommissionStatusLabel(commission.status)}`}
-                  >
-                    <div className="admin-desk-row__meta">
-                      <div className="admin-desk-row__primary">
-                        <p className="admin-desk-row__title font-display">{title}</p>
-                        {secondary ? (
-                          <p className="admin-desk-row__detail">{secondary}</p>
-                        ) : null}
-                      </div>
+            return (
+              <li key={commission.id}>
+                <Link
+                  href={`/account/commissions/${path}`}
+                  className="admin-desk-row admin-desk-row--plain"
+                  aria-label={`View request ${number}, ${customerCommissionStatusLabel(commission.status)}`}
+                >
+                  <div className="admin-desk-row__meta">
+                    <div className="admin-desk-row__primary">
+                      <p className="admin-desk-row__title font-display">{title}</p>
+                      {secondary ? (
+                        <p className="admin-desk-row__detail">{secondary}</p>
+                      ) : null}
                     </div>
-                    <div className="admin-desk-row__actions">
-                      <CustomerCommissionStatusBadge status={commission.status} />
-                      <AdminRowOpenArrow />
-                    </div>
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
-        ) : null}
+                  </div>
+                  <div className="admin-desk-row__actions">
+                    <CustomerCommissionStatusBadge status={commission.status} />
+                    <AdminRowOpenArrow />
+                  </div>
+                </Link>
+              </li>
+            )
+          }}
+        />
       </div>
     </section>
   )

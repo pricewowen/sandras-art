@@ -11,12 +11,13 @@ import AdminResourceDetail, {
   AdminResourceEmpty,
   type AdminMetaItem,
 } from '@/components/admin/AdminResourceDetail'
-import { OrderStatusBadge } from '@/components/admin/AdminStatusBadge'
+import { CustomerOrderStatusBadge } from '@/components/admin/AdminStatusBadge'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import { getMyOrderById } from '@/lib/api'
 import { clearJwtToken, getJwtToken } from '@/lib/auth'
 import { formatPrice } from '@/lib/formatPrice'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
+import { orderNumberLabel } from '@/lib/publicRef'
 import { fulfillmentMethodLabel } from '@/lib/validation/fulfillment'
 import type { ShopOrder } from '@/types'
 
@@ -103,8 +104,10 @@ export default function CustomerOrderDetailPage() {
   }
 
   const title = orderTitle(order)
+  const number = orderNumberLabel(order)
   const orderItems = (
     [
+      { label: 'Order number', value: number },
       {
         label: 'Piece',
         value: order.artworkId ? (
@@ -139,7 +142,9 @@ export default function CustomerOrderDetailPage() {
           subheading="Account"
           title={title}
           lede="Purchase details and fulfillment status."
-          badge={<OrderStatusBadge status={order.status} large />}
+          badge={<CustomerOrderStatusBadge status={order.status} large />}
+          backHref="/account/orders"
+          backLabel="Back to orders"
           main={
             <AdminResourceCard title="Order">
               <AdminMetaList items={orderItems} />
@@ -151,9 +156,6 @@ export default function CustomerOrderDetailPage() {
             </AdminResourceCard>
           }
         />
-        <Link href="/account/orders" className="admin-resource__back">
-          Back to orders
-        </Link>
       </div>
     </section>
   )

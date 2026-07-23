@@ -74,7 +74,10 @@ public class SecurityConfig {
                             .hasAnyRole("CUSTOMER", "ADMIN", "SUPER_ADMIN");
                     auth.requestMatchers(HttpMethod.GET, "/commissions/my/{id}")
                             .hasAnyRole("CUSTOMER", "ADMIN", "SUPER_ADMIN");
+                    auth.requestMatchers(HttpMethod.POST, "/commissions/{id}/checkout")
+                            .hasAnyRole("CUSTOMER", "ADMIN", "SUPER_ADMIN");
                     auth.requestMatchers(HttpMethod.POST, "/commissions/{id}/images").permitAll();
+                    auth.requestMatchers(HttpMethod.POST, "/commissions/payments/webhook").permitAll();
                     auth.requestMatchers("/health").permitAll();
                     if (swaggerEnabled) {
                         auth.requestMatchers(
@@ -86,6 +89,8 @@ public class SecurityConfig {
                     auth.requestMatchers(HttpMethod.GET, "/commissions").hasAnyRole("ADMIN", "SUPER_ADMIN");
                     auth.requestMatchers(HttpMethod.GET, "/commissions/{id}").hasAnyRole("ADMIN", "SUPER_ADMIN");
                     auth.requestMatchers(HttpMethod.POST, "/commissions/{id}/reply")
+                            .hasAnyRole("ADMIN", "SUPER_ADMIN");
+                    auth.requestMatchers(HttpMethod.POST, "/commissions/{id}/offer")
                             .hasAnyRole("ADMIN", "SUPER_ADMIN");
                     auth.requestMatchers(HttpMethod.PATCH, "/commissions/{id}/status")
                             .hasAnyRole("ADMIN", "SUPER_ADMIN");

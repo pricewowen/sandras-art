@@ -45,6 +45,22 @@ export function orderStatusLabel(status?: string | null): string {
   }
 }
 
+/** Customer-facing labels for Calgary pickup and drop-off orders. */
+export function customerOrderStatusLabel(status?: string | null): string {
+  switch (orderStatusKind(status)) {
+    case 'processing':
+      return 'Preparing'
+    case 'shipped':
+      return 'Ready'
+    case 'delivered':
+      return 'Completed'
+    case 'cancelled':
+      return 'Cancelled'
+    default:
+      return 'Pending'
+  }
+}
+
 export function orderStatusPip(status?: string | null): AdminStatusPipKind {
   return PIP[orderStatusKind(status)]
 }

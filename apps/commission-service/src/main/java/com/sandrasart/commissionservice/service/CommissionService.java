@@ -1,5 +1,6 @@
 package com.sandrasart.commissionservice.service;
 
+import com.sandrasart.commissionservice.dto.CommissionOfferRequest;
 import com.sandrasart.commissionservice.dto.CommissionReplyRequest;
 import com.sandrasart.commissionservice.dto.CommissionRequest;
 import com.sandrasart.commissionservice.dto.CommissionStatusRequest;
@@ -7,11 +8,15 @@ import com.sandrasart.commissionservice.dto.PagedResponse;
 import com.sandrasart.commissionservice.entity.Commission;
 import com.sandrasart.commissionservice.entity.CommissionImage;
 import com.sandrasart.commissionservice.notification.NotificationPort;
+import com.sandrasart.commissionservice.payment.CheckoutResult;
+import com.sandrasart.commissionservice.payment.PaymentPort;
+import com.sandrasart.commissionservice.payment.PaymentRequest;
 import com.sandrasart.commissionservice.repository.CommissionImageRepository;
 import com.sandrasart.commissionservice.repository.CommissionRepository;
 import com.sandrasart.commissionservice.storage.BlobStorageService;
 import com.sandrasart.commissionservice.storage.ReferenceBlobPaths;
 import com.sandrasart.commissionservice.storage.ReferenceImageConstraints;
+import com.sandrasart.commissionservice.util.PublicRefCodes;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -23,14 +28,15 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
-import java.util.stream.Collectors;
 import java.util.Locale;
+import java.util.UUID;
 
-// Core commission flow: create, uploadToken, image upload, email notify, admin reply/status
+// Core commission flow: create, offer, checkout, image upload, email notify
 @Service
 public class CommissionService {
 
@@ -40,16 +46,19 @@ public class CommissionService {
     private final BlobStorageService blobStorageService;
     // Gmail SMTP adapter for admin alert and customer update emails
     private final NotificationPort notificationPort;
+    private final PaymentPort paymentPort;
 
     public CommissionService(
             CommissionRepository commissionRepository,
             CommissionImageRepository commissionImageRepository,
             BlobStorageService blobStorageService,
-            NotificationPort notificationPort) {
+            NotificationPort notificationPort,
+            PaymentPort paymentPort) {
         this.commissionRepository = commissionRepository;
         this.commissionImageRepository = commissionImageRepository;
         this.blobStorageService = blobStorageService;
         this.notificationPort = notificationPort;
+        this.paymentPort = paymentPort;
     }
 
     // Create hop. Saves row, mints uploadToken, emails admin, returns token to client once
@@ -67,6 +76,9 @@ public class CommissionService {
         c.setTimeline(req.getTimeline());
         c.setBudgetRange(req.getBudgetRange());
         c.setDescription(req.getDescription());
+        // Customer-facing request number for URLs and labels
+        c.setPublicCode(PublicRefCodes.nextRequestCode(
+                commissionRepository::existsByPublicCodeIgnoreCase));
         // One time secret for anonymous image upload without sequential id guessing
         String uploadToken = UUID.randomUUID().toString().replace("-", "");
         c.setUploadToken(uploadToken);
@@ -99,44 +111,154 @@ public class CommissionService {
         return withImages(c);
     }
 
-    // Admin reply hop. Blocks reply once Accepted or Closed
-    public Commission reply(Long id, CommissionReplyRequest req) {
-        Commission c = commissionRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Commission not found"));
+    // Resolve FR… public code or legacy numeric id for URL path segments.
+    public Commission resolve(String key) {
+        if (key == null || key.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Commission not found");
+        }
+        String trimmed = key.trim();
+        if (PublicRefCodes.looksLikeRequestCode(trimmed)) {
+            Commission c = commissionRepository
+                    .findByPublicCodeIgnoreCase(PublicRefCodes.normalize(trimmed))
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Commission not found"));
+            return withImages(c);
+        }
+        try {
+            return getById(Long.parseLong(trimmed));
+        } catch (NumberFormatException ex) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Commission not found");
+        }
+    }
+
+    // Admin message while still New. Does not start work (offer + payment does that).
+    public Commission reply(String key, CommissionReplyRequest req) {
+        Commission c = resolve(key);
         String current = c.getStatus();
-        if ("Accepted".equals(current) || "Closed".equals(current)) {
+        if (!"New".equals(current)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Cannot reply to a commission that is already " + current);
+                    "Reply is only available before an offer is sent");
         }
         c.setAdminReply(req.getMessage());
-        c.setStatus("In Progress");
         c.setDateUpdated(LocalDateTime.now());
         Commission saved = commissionRepository.save(c);
-        // Email hop with Sandra message to customer inbox
         notificationPort.notifyCustomerReply(saved);
         return withImages(saved);
     }
 
-    // Admin accept or reject in one step with customer email
-    public Commission updateStatus(Long id, CommissionStatusRequest req) {
-        Commission c = commissionRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Commission not found"));
+    // Admin sends exact CAD offer. Customer must pay before work starts.
+    public Commission sendOffer(String key, CommissionOfferRequest req) {
+        Commission c = resolve(key);
         String current = c.getStatus();
-        if ("Accepted".equals(current) || "Closed".equals(current)) {
+        if (!"New".equals(current) && !"Awaiting Payment".equals(current)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Offers can only be sent while the request is New or Awaiting Payment");
+        }
+        if (c.getPaidAt() != null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "This commission is already paid");
+        }
+        BigDecimal amount = req.getAmount().setScale(2, RoundingMode.HALF_UP);
+        if (amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Offer amount must be greater than zero");
+        }
+        c.setOfferAmount(amount);
+        c.setAdminReply(req.getMessage().trim());
+        c.setOfferSentAt(LocalDateTime.now());
+        c.setStatus("Awaiting Payment");
+        c.setDateUpdated(LocalDateTime.now());
+        Commission saved = commissionRepository.save(c);
+        notificationPort.notifyCustomerOffer(saved);
+        return withImages(saved);
+    }
+
+    // Admin decline only. Accept was replaced by sendOffer + customer payment.
+    public Commission updateStatus(String key, CommissionStatusRequest req) {
+        Commission c = resolve(key);
+        String current = c.getStatus();
+        if ("Closed".equals(current) || "In Progress".equals(current)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "This commission is already " + current);
         }
-        switch (req.getAction()) {
-            case "Accept" -> c.setStatus("Accepted");
-            case "Reject" -> c.setStatus("Closed");
-            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Invalid action. Use Accept or Reject");
+        if (!"Reject".equals(req.getAction())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Invalid action. Use Reject to close, or send an offer to continue");
         }
+        c.setStatus("Closed");
         c.setAdminReply(req.getMessage());
         c.setDateUpdated(LocalDateTime.now());
         Commission saved = commissionRepository.save(c);
-        // Email hop with accept or reject wording to customer
         notificationPort.notifyCustomerStatusUpdate(saved);
+        return withImages(saved);
+    }
+
+    // Customer pays full offer. Stripe returns checkoutUrl; stub marks paid immediately.
+    @Transactional
+    public CheckoutResult checkout(String email, String key) {
+        Commission c = getMyCommissionByKey(email, key);
+        if (!"Awaiting Payment".equals(c.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "This commission is not awaiting payment");
+        }
+        if (c.getOfferAmount() == null || c.getOfferAmount().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "No offer amount is set for this commission");
+        }
+        if (c.getPaidAt() != null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "This commission is already paid");
+        }
+
+        String piece = c.getPieceType() != null ? c.getPieceType().trim() : "Commission";
+        String description = "Commission " + (c.getPublicCode() != null ? c.getPublicCode() : c.getId())
+                + " — " + piece;
+
+        PaymentRequest payment = new PaymentRequest(
+                String.valueOf(c.getId()),
+                c.getPublicCode(),
+                c.getOfferAmount(),
+                description,
+                c.getEmail());
+        payment.setFirstName(c.getFirstName());
+        payment.setLastName(c.getLastName());
+
+        CheckoutResult result = paymentPort.initiateCheckout(payment);
+        if (!result.isSuccess()) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    result.getMessage() != null ? result.getMessage() : "Checkout failed");
+        }
+
+        // Stub path has no webhook. Mark paid so local demo reaches In Progress.
+        if (result.getCheckoutUrl() == null || result.getCheckoutUrl().isBlank()) {
+            markPaid(c, "stub-" + UUID.randomUUID().toString().replace("-", ""));
+        }
+        return result;
+    }
+
+    // Stripe webhook or stub path. Idempotent when already In Progress / paid.
+    @Transactional
+    public Commission markPaidFromWebhook(Long commissionId, String sessionId) {
+        Commission c = commissionRepository.findById(commissionId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Commission not found"));
+        return markPaid(c, sessionId);
+    }
+
+    private Commission markPaid(Commission c, String sessionId) {
+        if ("In Progress".equals(c.getStatus()) && c.getPaidAt() != null) {
+            return withImages(c);
+        }
+        if (!"Awaiting Payment".equals(c.getStatus()) && !"In Progress".equals(c.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Commission cannot be marked paid from status " + c.getStatus());
+        }
+        c.setStatus("In Progress");
+        c.setPaidAt(LocalDateTime.now());
+        if (sessionId != null && !sessionId.isBlank()) {
+            c.setStripeCheckoutSessionId(sessionId.trim());
+        }
+        c.setDateUpdated(LocalDateTime.now());
+        Commission saved = commissionRepository.save(c);
+        notificationPort.notifyCustomerPaid(saved);
         return withImages(saved);
     }
 
@@ -147,8 +269,8 @@ public class CommissionService {
     }
 
     // Customer detail. 404 when missing or owned by a different email.
-    public Commission getMyCommissionById(String email, Long id) {
-        Commission c = getById(id);
+    public Commission getMyCommissionByKey(String email, String key) {
+        Commission c = resolve(key);
         if (email == null || email.isBlank()
                 || c.getEmail() == null
                 || !c.getEmail().equalsIgnoreCase(email.trim())) {

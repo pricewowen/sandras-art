@@ -50,6 +50,7 @@ import {
   validateCommissionForm,
   validateCommissionStep,
 } from '@/lib/validation/commission'
+import Link from 'next/link'
 import { FormEvent, type ChangeEvent, type KeyboardEvent, useEffect, useId, useState } from 'react'
 
 // Default field values for a new guest request.
@@ -75,6 +76,7 @@ const initialForm: CommissionFormData = {
   inspiration: '',
   constraints: '',
   description: '',
+  acceptedTerms: false,
 }
 
 type CommissionStepId = (typeof commissionSteps)[number]['id']
@@ -91,6 +93,7 @@ type CommissionStepFieldsProps = {
   profilePresence: ProfileContactPresence | null
   savedContact: ProfileContactValues | null
   onFieldChange: (key: keyof CommissionFormData, value: string) => void
+  onAcceptedTermsChange: (checked: boolean) => void
   onBudgetChange: (budgetMin: string, budgetMax: string) => void
   onAttachmentsChange: (files: File[]) => void
 }
@@ -107,6 +110,7 @@ function CommissionStepFields({
   profilePresence,
   savedContact,
   onFieldChange,
+  onAcceptedTermsChange,
   onBudgetChange,
   onAttachmentsChange,
 }: CommissionStepFieldsProps) {
@@ -457,13 +461,13 @@ function CommissionStepFields({
           <Textarea
             id="constraints"
             name="constraints"
-            label="Must-haves and avoid"
+            label="Materials and colours"
             value={form.constraints}
             onChange={change('constraints')}
             error={errors.constraints}
             placeholder={Placeholders.constraints}
             maxLength={commissionFieldMaxLength.constraints}
-            hint="Optional. Materials, colours, or details to include or avoid."
+            hint="Optional. Woods, epoxy colours, or finishes you prefer."
           />
           <Textarea
             id="description"
@@ -478,6 +482,42 @@ function CommissionStepFields({
             maxLength={commissionFieldMaxLength.description}
             hint="Share the space, purpose, and feeling you want."
           />
+
+          <div className="sign-up-terms">
+            <label className="sign-in-remember field-control" htmlFor="acceptedTerms">
+              <input
+                id="acceptedTerms"
+                type="checkbox"
+                name="acceptedTerms"
+                checked={form.acceptedTerms}
+                onChange={(event) => onAcceptedTermsChange(event.target.checked)}
+                className="sign-in-remember__checkbox"
+                aria-invalid={errors.acceptedTerms ? true : undefined}
+                aria-describedby={
+                  errors.acceptedTerms ? 'commission-acceptedTerms-error' : undefined
+                }
+              />
+              <span>
+                I agree to the{' '}
+                <Link href="/terms" className="sign-in-link" target="_blank" rel="noopener noreferrer">
+                  Terms of Use
+                </Link>{' '}
+                and{' '}
+                <Link href="/privacy" className="sign-in-link" target="_blank" rel="noopener noreferrer">
+                  Privacy Policy
+                </Link>
+                .
+              </span>
+            </label>
+            {errors.acceptedTerms ? (
+              <p id="commission-acceptedTerms-error" className="form-field-error" role="alert">
+                <span className="form-field-error__icon" aria-hidden>
+                  !
+                </span>
+                {errors.acceptedTerms}
+              </p>
+            ) : null}
+          </div>
         </>
       ) : null}
     </>
@@ -635,6 +675,16 @@ export default function CommissionForm() {
         delete next.addressLine2
         delete next.fulfillmentNotes
       }
+      return next
+    })
+  }
+
+  function updateAcceptedTerms(checked: boolean) {
+    setForm((previous) => ({ ...previous, acceptedTerms: checked }))
+    setSubmitError(null)
+    setErrors((previous) => {
+      const next = { ...previous }
+      delete next.acceptedTerms
       return next
     })
   }
@@ -920,6 +970,7 @@ export default function CommissionForm() {
             profilePresence={profilePresence}
             savedContact={savedContact}
             onFieldChange={updateField}
+            onAcceptedTermsChange={updateAcceptedTerms}
             onBudgetChange={updateBudgetRange}
             onAttachmentsChange={handleAttachmentsChange}
           />

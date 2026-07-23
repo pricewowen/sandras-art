@@ -102,20 +102,15 @@ Required for local full-stack dev (portfolio, shop, commission, auth, admin).
 | Shop listing | Complete | `getArtworks()` | Yes (`listing=shop`) |
 | Artwork detail | Complete | `getArtworkById()` | Yes |
 | Home Available Now | Complete | `getArtworks()` | Yes |
-| Commission submit | Complete | `submitCommission()` | Yes |
+| Commission form | Complete | `submitCommission()` | Yes (+ Terms/Privacy checkbox) |
 | Sign-in | Complete | `login()` | Yes |
 | Sign-up | Complete | `registerCustomer()` | Yes (+ terms checkbox) |
 | Admin commissions list | Complete | `getCommissions()` | Yes |
-| Admin commission detail | Complete | `getCommissionById()`, reply, status | Yes |
+| Admin commission detail | Complete | `getCommissionById()`, `sendCommissionOffer()`, decline | Yes |
+| Customer commission pay | Complete | `checkoutCommission()` | Yes — full offer; Stripe or stub |
 | Admin listings / works CMS | Complete | artwork CRUD helpers | Yes |
 | Admin orders list / detail | Complete | `getOrders()`, status | Yes |
 | Shop checkout | ShopPurchaseForm | `checkoutArtwork()` | Yes — Stripe when `STRIPE_SECRET_KEY` set; logging stub otherwise |
-
-## Remaining work
-
-1. Wire forgot-password UI to auth-service.
-2. Commission deposit payment (`POST /commissions/:id/payment`) — stub only.
-3. Commission-form privacy notice at submit.
 
 ## Local dev
 

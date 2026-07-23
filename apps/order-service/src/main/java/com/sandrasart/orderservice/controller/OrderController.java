@@ -80,12 +80,13 @@ public class OrderController {
     }
 
     // GET /orders/my/{id}, customer detail when JWT email owns the order
+    // Path accepts FO… public code (preferred) or legacy numeric id.
     @GetMapping("/my/{id}")
     public ApiResponse<ShopOrder> getMineById(
-            @PathVariable Long id,
+            @PathVariable String id,
             Authentication authentication) {
         String email = authentication != null ? authentication.getName() : null;
-        return ApiResponse.ok(orderService.getMineById(email, id));
+        return ApiResponse.ok(orderService.getMineByKey(email, id));
     }
 
     // GET /orders, admin inbox, JWT role ADMIN or SUPER_ADMIN required
@@ -96,15 +97,15 @@ public class OrderController {
 
     // GET /orders/{id}, admin detail view, JWT admin role required
     @GetMapping("/{id}")
-    public ApiResponse<ShopOrder> getById(@PathVariable Long id) {
-        return ApiResponse.ok(orderService.getById(id));
+    public ApiResponse<ShopOrder> getById(@PathVariable String id) {
+        return ApiResponse.ok(orderService.resolve(id));
     }
 
     // PATCH /orders/{id}/status, admin fulfillment update, JWT admin role required
     // Body uses OrderStatusRequest, validated again in OrderService
     @PatchMapping("/{id}/status")
     public ApiResponse<ShopOrder> updateStatus(
-            @PathVariable Long id,
+            @PathVariable String id,
             @Valid @RequestBody OrderStatusRequest req) {
         return ApiResponse.ok(orderService.updateStatus(id, req), "Status updated.");
     }

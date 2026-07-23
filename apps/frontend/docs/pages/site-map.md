@@ -89,7 +89,7 @@ Home → Contact → tap email (`mailto:`), phone (`tel:`), or Instagram (new ta
 
 - **Sign in:** header / footer → auth modal or `/sign-in` → JWT. **Admin** → `/admin/dashboard`. **Customer** → prior page or `/account`.
 - **Sign up:** modal or `/sign-up` → name, email, password, **acceptedTerms** (Terms + Privacy) → customer account.
-- **Forgot password:** control visible; UI incomplete (API exists).
+- **Forgot password:** `/forgot-password` (or sign-in control) → email reset link → `/reset-password?token=…`.
 - Auth modal body scrolls on mobile / short viewports.
 
 ### Account
@@ -129,7 +129,7 @@ Multi-step. Mapper packs extras into API-backed fields.
 | Timeline | Yes | |
 | Budget range | Yes | Dual-thumb slider → `$min - $max` |
 | Inspiration | No | → `stylePreferences` |
-| Constraints | No | → `colorPreferences` |
+| Constraints | No | → `colorPreferences` (UI: Materials and colours) |
 | Project description | Yes | Plus packed context |
 | Reference photos | No | Uploaded after create |
 

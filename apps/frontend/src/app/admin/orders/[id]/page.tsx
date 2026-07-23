@@ -20,6 +20,7 @@ import { clearJwtToken, getJwtToken } from '@/lib/auth'
 import { formatPrice } from '@/lib/formatPrice'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
 import { orderStatusLabel } from '@/lib/orderStatus'
+import { orderNumberLabel, orderPublicPath } from '@/lib/publicRef'
 import type { ShopOrder } from '@/types'
 
 // Allowed fulfillment statuses stored on the shop order record.
@@ -103,7 +104,7 @@ export default function AdminOrderDetailPage() {
     setStatusBusy(true)
     setActionError('')
     try {
-      const response = await updateOrderStatus(token, order.id, status)
+      const response = await updateOrderStatus(token, orderPublicPath(order), status)
       setOrder(response.data)
       setNextStatus(response.data.status)
       setConfirmCancel(false)
@@ -200,10 +201,12 @@ export default function AdminOrderDetailPage() {
   return (
     <>
       <AdminResourceDetail
-        title={`Order #${order.id}`}
+        title={orderNumberLabel(order)}
         lede={`Purchase of ${order.artworkTitle}`}
         badge={<OrderStatusBadge status={order.status} large />}
         error={actionError}
+        backHref="/admin/orders"
+        backLabel="Back to orders"
         main={
           <>
             <AdminResourceCard title="Order">
@@ -270,7 +273,7 @@ export default function AdminOrderDetailPage() {
         }}
       >
         <p>
-          Mark order #{order.id} as cancelled. It will remain in the orders list
+          Mark {orderNumberLabel(order)} as cancelled. It will remain in the orders list
           under Cancelled.
         </p>
       </ConfirmDialog>

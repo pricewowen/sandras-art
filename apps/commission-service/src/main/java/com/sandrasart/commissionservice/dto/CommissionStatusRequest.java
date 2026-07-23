@@ -3,10 +3,10 @@ package com.sandrasart.commissionservice.dto;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-// Admin status change with customer message in one email
+// Admin decline with customer message in one email
 public class CommissionStatusRequest {
 
-    // Accept maps to Accepted. Reject maps to Closed
+    // Reject maps to Closed. Accept was replaced by POST /offer.
     @NotBlank
     private String action;
 

@@ -7,7 +7,11 @@ import {
   commissionStatusPip,
   customerCommissionStatusLabel,
 } from '@/lib/commissionStatus'
-import { orderStatusLabel, orderStatusPip } from '@/lib/orderStatus'
+import {
+  customerOrderStatusLabel,
+  orderStatusLabel,
+  orderStatusPip,
+} from '@/lib/orderStatus'
 
 // Shared label plus pip badge for desk rows and detail headers.
 type AdminStatusBadgeProps = {
@@ -94,6 +98,26 @@ export function OrderStatusBadge({
   return (
     <AdminStatusBadge
       label={orderStatusLabel(status)}
+      pip={orderStatusPip(status)}
+      large={large}
+      className={className}
+    />
+  )
+}
+
+/** Account desk badge with customer-facing order labels. */
+export function CustomerOrderStatusBadge({
+  status,
+  large,
+  className,
+}: {
+  status?: string | null
+  large?: boolean
+  className?: string
+}) {
+  return (
+    <AdminStatusBadge
+      label={customerOrderStatusLabel(status)}
       pip={orderStatusPip(status)}
       large={large}
       className={className}

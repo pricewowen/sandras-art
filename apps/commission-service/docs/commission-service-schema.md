@@ -34,8 +34,12 @@ This service owns its own database (`commission_db`) and uses Flyway for schema 
 - timeline (VARCHAR(100), NOT NULL)  
 - budget_range (VARCHAR(50), NULL)  
 - description (TEXT, NOT NULL)  
-- status (VARCHAR(20), DEFAULT `'New'`, NOT NULL) — **`New` | `In Progress` | `Accepted` | `Closed`** (Flyway V7)  
+- status (VARCHAR(20), DEFAULT `'New'`, NOT NULL) — **`New` | `Awaiting Payment` | `In Progress` | `Closed`** (Flyway V21; legacy `Accepted` → `In Progress`)  
 - admin_reply (TEXT, NULL)  
+- offer_amount (DECIMAL(10,2), NULL) — exact CAD offer (V21)  
+- offer_sent_at (TIMESTAMP, NULL)  
+- paid_at (TIMESTAMP, NULL)  
+- stripe_checkout_session_id (VARCHAR(255), NULL)  
 - date_created (TIMESTAMP, NOT NULL)  
 - date_updated (TIMESTAMP, NOT NULL)
 

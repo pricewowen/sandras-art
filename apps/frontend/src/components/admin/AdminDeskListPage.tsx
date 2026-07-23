@@ -20,6 +20,8 @@ export type AdminDeskFiltersRenderProps<F> = {
 
 type AdminDeskListPageProps<T extends { dateCreated?: string }, F> = {
   title: string
+  // Defaults to Studio desk. Account pages pass Account.
+  subheading?: string
   lede: string
   emptyMessage: string
   noMatchMessage: string
@@ -35,6 +37,7 @@ type AdminDeskListPageProps<T extends { dateCreated?: string }, F> = {
 
 export default function AdminDeskListPage<T extends { dateCreated?: string }, F>({
   title,
+  subheading = 'Studio desk',
   lede,
   emptyMessage,
   noMatchMessage,
@@ -125,7 +128,7 @@ export default function AdminDeskListPage<T extends { dateCreated?: string }, F>
   return (
     <div className="admin-browse-page">
       <header className="page-intro admin-browse-page__intro">
-        <p className="subheading">Studio desk</p>
+        <p className="subheading">{subheading}</p>
         <h1 className="page-intro__title font-display">{title}</h1>
         <p className="page-intro__lede">{lede}</p>
       </header>

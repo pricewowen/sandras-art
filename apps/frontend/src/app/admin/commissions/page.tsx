@@ -18,6 +18,7 @@ import {
 import { getCommissions } from '@/lib/api'
 import { commissionStatusLabel } from '@/lib/commissionStatus'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
+import { requestNumberLabel, requestPublicPath } from '@/lib/publicRef'
 import type { Commission } from '@/types'
 
 export default function AdminCommissionsPage() {
@@ -63,18 +64,18 @@ export default function AdminCommissionsPage() {
       )}
       renderRow={(c) => {
         const name = `${c.firstName} ${c.lastName}`.trim() || 'Client'
-        // Row links to detail page for reply and Accept or Reject status update.
+        // Row links to detail page for Send offer or Decline.
         return (
           <li key={c.id}>
             <Link
-              href={`/admin/commissions/${c.id}`}
+              href={`/admin/commissions/${requestPublicPath(c)}`}
               className="admin-desk-row admin-desk-row--plain"
-              aria-label={`View request #${c.id} from ${name}, ${commissionStatusLabel(c.status)}`}
+              aria-label={`View ${requestNumberLabel(c)} from ${name}, ${commissionStatusLabel(c.status)}`}
             >
               <div className="admin-desk-row__meta">
                 <div className="admin-desk-row__primary">
                   <p className="admin-desk-row__title font-display">
-                    Request #{c.id}
+                    {requestNumberLabel(c)}
                   </p>
                   <p className="admin-desk-row__detail">
                     {[name, c.email?.trim()].filter(Boolean).join(' · ')}

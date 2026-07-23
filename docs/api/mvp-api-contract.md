@@ -14,7 +14,6 @@
 >
 > | Pending / planned item | Owner | Notes |
 > |---|---|---|
-> | Commission deposit payment | Shiyun | `POST /commissions/:id/payment` — planned; shop checkout live when `STRIPE_SECRET_KEY` is set (`StripePaymentAdapter`), `LoggingPaymentAdapter` stub otherwise (PROJ-261). |
 > | Admin AI assistance | Anagha | `POST /admin/ai/**` **documented as planned — not implemented** (PROJ-266). |
 
 ---
@@ -70,7 +69,8 @@ Gmail SMTP (`noreply.sandrasart@gmail.com`) configured in auth-service and commi
 | Customer registration | Customer | Welcome email with site URL |
 | Commission submitted | Sandra (admin) | New commission details |
 | Admin reply sent | Customer | Reply content with reference # |
-| Commission Accepted | Customer | Acceptance notification |
+| Commission offer sent | Customer | Offer amount + link to pay / accept |
+| Commission paid / started | Customer | Payment received; work in progress |
 | Commission Closed | Customer | Decline notification |
 | Forgot password | Customer | Reset link (expires 1 hour) |
 
@@ -236,12 +236,16 @@ All endpoints require `SUPER_ADMIN` JWT.
 | GET | `/commissions/my/:id` | CUSTOMER JWT | Get one commission owned by the authenticated customer email (404 otherwise) | ✅ |
 | GET | `/orders/my` | CUSTOMER JWT | Get shop orders matching the authenticated customer email | ✅ |
 | GET | `/orders/my/:id` | CUSTOMER JWT | Get one shop order owned by the authenticated customer email (404 otherwise) | ✅ |
-| GET | `/commissions/:id` | ADMIN JWT | Get single commission detail; transitions `New` → `In Progress` on first open | ✅ |
-| POST | `/commissions/:id/reply` | ADMIN JWT | Persist admin reply and notify customer via email | ✅ |
-| PATCH | `/commissions/:id/status` | ADMIN JWT | Accept → `Accepted` or Reject → `Closed`; sends status email to customer | ✅ |
-| POST | `/commissions/:id/payment` | Public | Initiate Stripe deposit after admin accepts | Planned — stub only (`LoggingPaymentAdapter`) |
+| GET | `/commissions/:id` | ADMIN JWT | Get single commission detail | ✅ |
+| POST | `/commissions/:id/reply` | ADMIN JWT | Persist admin reply while status is `New`; notify customer via email | ✅ |
+| POST | `/commissions/:id/offer` | ADMIN JWT | Exact CAD offer + message → `Awaiting Payment`; emails customer with pay link | ✅ |
+| PATCH | `/commissions/:id/status` | ADMIN JWT | Reject → `Closed` + message; sends status email (`Accept` removed — use offer) | ✅ |
+| POST | `/commissions/:id/checkout` | CUSTOMER JWT (owner) | Pay full `offer_amount`; Stripe Checkout when key set; stub marks paid → `In Progress` | ✅ |
+| POST | `/commissions/payments/webhook` | Public (Stripe signature) | `checkout.session.completed` → `paid_at` + `In Progress` (idempotent) | ✅ |
 
-**Commission statuses:** `New`, `In Progress`, `Accepted`, `Closed` (not “In review” / pending).
+**Commission statuses:** `New`, `Awaiting Payment`, `In Progress`, `Closed`. Legacy `Accepted` migrated to `In Progress` (Flyway V21).
+
+**Workflow:** Admin **Send offer** (exact CAD) → customer pays full offer → `In Progress`. Decline closes the request.
 
 **POST `/commissions` notes:** `phone` is optional; `province` is required on the API.
 
@@ -249,7 +253,7 @@ All endpoints require `SUPER_ADMIN` JWT.
 
 | Param | Description |
 |---|---|
-| `status` | Filter by status: `New`, `In Progress`, `Accepted`, `Closed` |
+| `status` | Filter by status: `New`, `Awaiting Payment`, `In Progress`, `Closed` |
 | `page` | Page number (default 0) |
 | `size` | Items per page (default 20) |
 
@@ -286,7 +290,7 @@ All endpoints require `SUPER_ADMIN` JWT.
 | Secrets management | Azure Key Vault |
 | Region | Canada Central (PIPEDA compliant) |
 | Email | Gmail SMTP (`GMAIL_USERNAME` / `GMAIL_APP_PASSWORD`) |
-| Payment | Stripe — shop checkout live when `STRIPE_SECRET_KEY` set; logging stub otherwise. Commission deposit payment planned. |
+| Payment | Stripe — shop and commission acceptance checkout live when `STRIPE_SECRET_KEY` set; logging stub otherwise (commission stub marks paid immediately). |
 
 ---
 
@@ -382,8 +386,12 @@ All endpoints require `SUPER_ADMIN` JWT.
 | `timeline` | VARCHAR(100) | Not null |
 | `budget_range` | VARCHAR(50) | Optional |
 | `description` | TEXT | Not null |
-| `status` | VARCHAR(20) | Default `New` — `New`, `In Progress`, `Accepted`, `Closed` |
+| `status` | VARCHAR(20) | Default `New` — `New`, `Awaiting Payment`, `In Progress`, `Closed` |
 | `admin_reply` | TEXT | Optional |
+| `offer_amount` | DECIMAL(10,2) | Optional — exact CAD offer (V21) |
+| `offer_sent_at` | TIMESTAMP | Optional |
+| `paid_at` | TIMESTAMP | Optional |
+| `stripe_checkout_session_id` | VARCHAR(255) | Optional |
 | `date_created` | TIMESTAMP | Not null |
 | `date_updated` | TIMESTAMP | Not null |
 
@@ -409,7 +417,7 @@ See `docs/architecture/adr-auth.md` for full decision record.
 
 **Confirmed by Owen · 2026-07-14**
 
-Stripe selected as payment provider. Canadian company, PIPEDA-compliant, native fee pass-through support. Adapter pattern in `PaymentConfig`: non-blank `stripe.secret-key` → `StripePaymentAdapter` (shop checkout + webhook); otherwise `LoggingPaymentAdapter` stub. Commission deposit payment remains planned.
+Stripe selected as payment provider. Canadian company, PIPEDA-compliant, native fee pass-through support. Adapter pattern in each service’s `PaymentConfig`: non-blank `stripe.secret-key` → `StripePaymentAdapter` (shop + commission checkout + webhooks); otherwise `LoggingPaymentAdapter` stub. Commission acceptance payment is the full offer amount (not a partial deposit %).
 
 See `docs/architecture/adr-payment.md` for full decision record.
 

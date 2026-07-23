@@ -19,6 +19,9 @@ type AdminResourceDetailProps = {
   badge?: ReactNode
   // Action errors from JWT-backed PATCH calls show above the grid.
   error?: string
+  // Blue back link at the bottom of the page (above site footer).
+  backHref?: string
+  backLabel?: string
   // Primary column holds brief, reply form, or fulfillment controls.
   main: ReactNode
   // Sidebar holds customer contact and activity timestamps.
@@ -32,6 +35,8 @@ export default function AdminResourceDetail({
   lede,
   badge,
   error,
+  backHref,
+  backLabel,
   main,
   aside,
 }: AdminResourceDetailProps) {
@@ -49,7 +54,6 @@ export default function AdminResourceDetail({
         </div>
       </header>
 
-      // Surface gateway or validation errors without blocking the layout.
       {error ? (
         <p className="form-field-error admin-resource__error" role="alert" aria-live="polite">
           <span className="form-field-error__icon" aria-hidden>
@@ -63,6 +67,12 @@ export default function AdminResourceDetail({
         <div className="admin-resource__main">{main}</div>
         <aside className="admin-resource__aside">{aside}</aside>
       </div>
+
+      {backHref && backLabel ? (
+        <Link href={backHref} className="admin-resource__back">
+          {backLabel}
+        </Link>
+      ) : null}
     </div>
   )
 }

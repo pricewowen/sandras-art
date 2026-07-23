@@ -10,7 +10,7 @@ A custom website for Sandra to:
 - Capture commission inquiries (lead form, not live checkout)
 - Let customers register/sign in; let Sandra manage artwork, commissions, orders, and users in an **admin panel**
 
-**Not live yet:** Stripe card checkout (backend has `LoggingPaymentAdapter` stub only; Purchase button inert), live Instagram API, admin AI assist (planned, not built), forgot-password UI (API exists).
+**Not live yet:** Stripe card checkout (backend has `LoggingPaymentAdapter` stub only; Purchase button inert), live Instagram API (needs `INSTAGRAM_ACCESS_TOKEN`), admin AI assist (planned, not built).
 
 ## Repo layout
 
@@ -86,9 +86,8 @@ Defined in `apps/frontend/src/globals.css` `:root`.
 ## Suggested first tasks (typical priorities)
 
 1. Admin artwork delete UI (API already supports delete)
-2. Wire forgot-password UI to auth-service endpoints (API exists)
-3. Live Stripe checkout when merchant account + adapter are ready (stub in place)
-4. Sign-in/sign-up are at `/sign-in` and `/sign-up`; `/admin/*` routes are layout-protected
+2. Live Stripe checkout when merchant account + adapter are ready (stub in place)
+3. Sign-in/sign-up are at `/sign-in` and `/sign-up`; `/admin/*` routes are layout-protected
 
 See [implementation-status.md](implementation-status.md) for current truth.
 

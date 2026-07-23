@@ -16,6 +16,12 @@ import { isActiveCommissionStatus, commissionStatusLabel } from '@/lib/commissio
 import { formatPrice } from '@/lib/formatPrice'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
 import { isOpenOrderStatus, orderStatusLabel } from '@/lib/orderStatus'
+import {
+  orderNumberLabel,
+  orderPublicPath,
+  requestNumberLabel,
+  requestPublicPath,
+} from '@/lib/publicRef'
 import { fulfillmentMethodLabel } from '@/lib/validation/fulfillment'
 import type { Commission, ShopOrder } from '@/types'
 
@@ -44,12 +50,12 @@ function CommissionRow({ commission }: { commission: Commission }) {
   return (
     <li>
       <Link
-        href={`/admin/commissions/${commission.id}`}
+        href={`/admin/commissions/${requestPublicPath(commission)}`}
         className="admin-dash-request"
-        aria-label={`View request #${commission.id} from ${name}, ${commissionStatusLabel(status)}`}
+        aria-label={`View ${requestNumberLabel(commission)} from ${name}, ${commissionStatusLabel(status)}`}
       >
         <div className="admin-dash-request__content">
-          <p className="admin-dash-request__name">Request #{commission.id}</p>
+          <p className="admin-dash-request__name">{requestNumberLabel(commission)}</p>
           <p className="admin-dash-request__meta">
             <span className="admin-dash-request__piece">{name}</span>
             <span className="admin-dash-request__detail">
@@ -94,12 +100,12 @@ function OrderRow({ order }: { order: ShopOrder }) {
   return (
     <li>
       <Link
-        href={`/admin/orders/${order.id}`}
+        href={`/admin/orders/${orderPublicPath(order)}`}
         className="admin-dash-request"
-        aria-label={`View order #${order.id} from ${name}, ${orderStatusLabel(status)}`}
+        aria-label={`View ${orderNumberLabel(order)} from ${name}, ${orderStatusLabel(status)}`}
       >
         <div className="admin-dash-request__content">
-          <p className="admin-dash-request__name">Order #{order.id}</p>
+          <p className="admin-dash-request__name">{orderNumberLabel(order)}</p>
           <p className="admin-dash-request__meta">
             <span className="admin-dash-request__piece">{name}</span>
             <span className="admin-dash-request__detail">

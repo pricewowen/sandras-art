@@ -180,7 +180,7 @@ Required for public browse/forms: portfolio/shop loading/empty, commission succe
 - Progressive disclosure: show detail on demand, not all at once (e.g. commission multi-step)
 - Reduce caption density on cards (title + one line, not three)
 - Remove placeholder content that looks final (fake testimonials, duplicate rows)
-- Do not surface incomplete features as finished (forgot password)
+- Do not surface incomplete features as finished
 
 ### Clear navigation
 
@@ -203,6 +203,7 @@ Required for public browse/forms: portfolio/shop loading/empty, commission succe
 - Correct `type`, `autocomplete`, and `for`/`id` label pairing
 - **Commission:** multi-step (Contact → Project → Creative brief); optional phone; mapper packs extras into API fields
 - **Sign up:** require Terms + Privacy checkbox (`acceptedTerms`) with links to `/terms` and `/privacy`
+- **Commission form:** same Terms + Privacy checkbox on the last step before submit (`acceptedTerms`, client-only)
 
 ### Affordance and interaction
 
@@ -223,7 +224,7 @@ Required for public browse/forms: portfolio/shop loading/empty, commission succe
 - Confirm before delete (admin)
 - Disable submit while loading to prevent double submit
 - Friendly copy for 404 and invalid artwork ID
-- **Sign up is in MVP** (built). **Forgot password** control may show, but do not present it as complete until the UI is wired (API exists).
+- **Sign up** and **forgot/reset password** are in MVP (built). Reset email needs SMTP + `FRONTEND_BASE_URL`.
 - Shop **Purchase** / checkout: `ShopPurchaseForm` + `checkoutArtwork()` — Stripe when `STRIPE_SECRET_KEY` set; logging stub message otherwise
 - Auth modal: lock body scroll while open; dialog body must scroll on short/mobile viewports (`overflow-y: auto`)
 
@@ -252,6 +253,6 @@ Required for public browse/forms: portfolio/shop loading/empty, commission succe
 - [ ] Nav order matches `siteNav.ts`; footer Explore + Legal (Privacy / Terms); same logo treatment
 - [ ] Mobile: responsive nav, stacked layouts, ~44–48px touch targets; auth modal body scrolls
 - [ ] Loading, empty, error, and success states implemented
-- [ ] Forms: labels, required markers, inline errors; commission multi-step; sign-up `acceptedTerms`
+- [ ] Forms: labels, required markers, inline errors; commission multi-step + `acceptedTerms`; sign-up `acceptedTerms`
 - [ ] Images: appropriate alt text, aspect-ratio, lazy-load where appropriate
 - [ ] Shop checkout uses Stripe when configured
