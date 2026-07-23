@@ -163,7 +163,7 @@ export default function AdminUsersPage() {
       <header className="page-intro admin-browse-page__intro">
         <p className="subheading">Studio desk</p>
         <div className="admin-browse-page__title-row">
-          <h1 className="page-intro__title font-display">Admin Users</h1>
+          <h1 className="page-intro__title font-display">Admin users</h1>
           <Button
             type="button"
             className="admin-browse-page__add"
@@ -180,7 +180,7 @@ export default function AdminUsersPage() {
           </Button>
         </div>
         <p className="page-intro__lede">
-          Create and manage desk accounts. Super admin access only.
+          Create and manage desk accounts. Super admins only.
         </p>
       </header>
 

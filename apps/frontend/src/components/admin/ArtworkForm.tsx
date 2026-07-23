@@ -445,7 +445,7 @@ export default function ArtworkForm({
                 error={errors.shopStatus}
                 options={artworkShopStatusOptions}
                 placeholder="Select status"
-                hint="Sold dims photos and hides Add to cart."
+                hint="Sold hides photos and removes Add to cart."
                 onChange={(e: ChangeEvent<HTMLSelectElement>) =>
                   setField('shopStatus', e.target.value)
                 }

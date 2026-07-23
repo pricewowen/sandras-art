@@ -49,7 +49,7 @@ function VerifyEmailForm() {
         <p className="subheading">Account</p>
         <h1 className="sign-in-card__title font-display">Verify email</h1>
         <p className="sign-in-card__lede">
-          Confirm your email to activate your account.
+          Check your email to activate your account.
         </p>
       </header>
 

@@ -136,8 +136,8 @@ export default function BrowseDetailView({
         band={commissionBand}
       >
         <p>
-          Share the size, wood preferences, and style you want. Sandra will create a piece
-          inspired by this work.
+          Share the size, wood preferences, and style you want. I will create a
+          piece inspired by this work.
         </p>
       </FeatureRow>
     </>

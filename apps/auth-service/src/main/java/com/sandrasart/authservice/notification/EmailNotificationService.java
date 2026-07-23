@@ -44,7 +44,7 @@ public class EmailNotificationService {
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
             helper.setFrom(fromEmail, "Sandra Armstrong");
             helper.setTo(toEmail);
-            helper.setSubject("Welcome to Sandra Armstrong");
+            helper.setSubject("Welcome");
             helper.setText(buildWelcomeHtml(firstName), true);
             mailSender.send(message);
             log.info("[EMAIL] Welcome email sent to {}", toEmail);
@@ -64,7 +64,7 @@ public class EmailNotificationService {
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
             helper.setFrom(fromEmail, "Sandra Armstrong");
             helper.setTo(toEmail);
-            helper.setSubject("We received your commission request (Sandra Armstrong)");
+            helper.setSubject("We received your commission request");
             helper.setText(buildCommissionReceivedHtml(firstName, pieceType, commissionId), true);
             mailSender.send(message);
             log.info("[EMAIL] Commission received email sent to {}", toEmail);
@@ -84,7 +84,7 @@ public class EmailNotificationService {
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
             helper.setFrom(fromEmail, "Sandra Armstrong");
             helper.setTo(toEmail);
-            helper.setSubject("Update on your commission request (Sandra Armstrong)");
+            helper.setSubject("Update on your commission request");
             helper.setText(buildCommissionReplyHtml(firstName, adminReply, commissionId), true);
             mailSender.send(message);
             log.info("[EMAIL] Commission reply email sent to {}", toEmail);
@@ -134,8 +134,8 @@ public class EmailNotificationService {
             helper.setFrom(fromEmail, "Sandra Armstrong");
             helper.setTo(toEmail);
             helper.setSubject(resent
-                    ? "New verification link for Sandra Armstrong"
-                    : "Verify your Sandra Armstrong email");
+                    ? "New verification link"
+                    : "Verify your email");
             helper.setText(buildSignupVerificationHtml(firstName, verifyToken, resent), true);
             mailSender.send(message);
             log.info("[EMAIL] Signup verification sent to {} (resent={})", toEmail, resent);
@@ -155,7 +155,7 @@ public class EmailNotificationService {
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
             helper.setFrom(fromEmail, "Sandra Armstrong");
             helper.setTo(toEmail);
-            helper.setSubject("Reset your Sandra Armstrong password");
+            helper.setSubject("Reset your password");
             helper.setText(buildPasswordResetHtml(firstName, resetToken), true);
             mailSender.send(message);
             log.info("[EMAIL] Password reset email sent to {}", toEmail);
@@ -175,7 +175,7 @@ public class EmailNotificationService {
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
             helper.setFrom(fromEmail, "Sandra Armstrong");
             helper.setTo(toEmail);
-            helper.setSubject("Confirm your new Sandra Armstrong email");
+            helper.setSubject("Confirm your new email");
             helper.setText(buildEmailChangeConfirmHtml(firstName, confirmToken), true);
             mailSender.send(message);
             log.info("[EMAIL] Email-change confirm sent to {}", toEmail);
@@ -195,7 +195,7 @@ public class EmailNotificationService {
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
             helper.setFrom(fromEmail, "Sandra Armstrong");
             helper.setTo(toEmail);
-            helper.setSubject("Your Sandra Armstrong sign-in email was changed");
+            helper.setSubject("Your sign-in email was changed");
             helper.setText(buildEmailChangeNotifyHtml(firstName, newEmail), true);
             mailSender.send(message);
             log.info("[EMAIL] Email-change notify sent to {}", toEmail);
@@ -207,9 +207,9 @@ public class EmailNotificationService {
     // Returns subject line based on commission status
     private String getStatusSubject(String status) {
         return switch (status) {
-            case "Accepted" -> "Commission update: Accepted (Sandra Armstrong)";
-            case "Expired" -> "Commission update: Expired (Sandra Armstrong)";
-            default -> "Commission update: " + status + " (Sandra Armstrong)";
+            case "Accepted" -> "Commission update: Accepted";
+            case "Expired" -> "Commission update: Expired";
+            default -> "Commission update: " + status;
         };
     }
 
@@ -218,7 +218,7 @@ public class EmailNotificationService {
         return """
                 <html>
                 <body style="font-family: Georgia, serif; color: #2c2c2c; max-width: 600px; margin: auto; padding: 32px;">
-                  <h2 style="color: #6b4c2a;">Welcome to Sandra Armstrong, %s</h2>
+                  <h2 style="color: #6b4c2a;">Welcome, %s</h2>
                   <p>Your account is ready. Follow commission requests, view shop orders, and save details for later.</p>
                   <div style="text-align: center; margin: 32px 0;">
                     <a href="%s"
@@ -228,7 +228,8 @@ public class EmailNotificationService {
                   </div>
                   <p style="color: #888; font-size: 14px;">This message is automated. Replies are not monitored. For help, visit the <a href="%s/contact" style="color: #6b4c2a;">Contact page</a>.</p>
                   <br>
-                  <p style="color: #6b4c2a;">Sandra Armstrong · Calgary, AB</p>
+                  <p>Thanks,<br>
+                  Sandra</p>
                 </body>
                 </html>
                 """.formatted(fmt(firstName), frontendBaseUrl, frontendBaseUrl);
@@ -237,7 +238,7 @@ public class EmailNotificationService {
     private String buildSignupVerificationHtml(String firstName, String verifyToken, boolean resent) {
         String intro = resent
                 ? "Here is a new link to verify your email and finish activating your account."
-                : "Confirm your email to finish creating your Sandra Armstrong account.";
+                : "Confirm your email to finish creating your account.";
         String heading = resent ? "Your new verification link" : "Verify your email";
         return """
                 <html>
@@ -254,7 +255,8 @@ public class EmailNotificationService {
                   <p style="color: #888; font-size: 14px;">This link expires in 1 hour. If you did not create an account, ignore this email.</p>
                   <p style="color: #888; font-size: 14px;">This message is automated. Replies are not monitored. For help, visit the <a href="%s/contact" style="color: #6b4c2a;">Contact page</a>.</p>
                   <br>
-                  <p style="color: #6b4c2a;">Sandra Armstrong · Calgary, AB</p>
+                  <p>Thanks,<br>
+                  Sandra</p>
                 </body>
                 </html>
                 """.formatted(heading, fmt(firstName), intro, frontendBaseUrl, verifyToken, frontendBaseUrl);
@@ -271,7 +273,8 @@ public class EmailNotificationService {
                   <p><strong>Reference:</strong> #%s</p>
                   <p style="color: #888; font-size: 14px;">This message is automated. Replies are not monitored. For help, visit the <a href="%s/contact" style="color: #6b4c2a;">Contact page</a>.</p>
                   <br>
-                  <p style="color: #6b4c2a;">Sandra Armstrong · Calgary, AB</p>
+                  <p>Thanks,<br>
+                  Sandra</p>
                 </body>
                 </html>
                 """.formatted(fmt(firstName), fmt(pieceType), fmt(commissionId), frontendBaseUrl);
@@ -290,7 +293,8 @@ public class EmailNotificationService {
                   </div>
                   <p style="color: #888; font-size: 14px;">This message is automated. Replies are not monitored. For help, visit the <a href="%s/contact" style="color: #6b4c2a;">Contact page</a> and include your reference number.</p>
                   <br>
-                  <p style="color: #6b4c2a;">Sandra Armstrong · Calgary, AB</p>
+                  <p>Thanks,<br>
+                  Sandra</p>
                 </body>
                 </html>
                 """.formatted(fmt(firstName), fmt(commissionId), fmt(adminReply), frontendBaseUrl);
@@ -312,7 +316,8 @@ public class EmailNotificationService {
                   <p>%s</p>
                   <p style="color: #888; font-size: 14px;">This message is automated. Replies are not monitored. For help, visit the <a href="%s/contact" style="color: #6b4c2a;">Contact page</a>.</p>
                   <br>
-                  <p style="color: #6b4c2a;">Sandra Armstrong · Calgary, AB</p>
+                  <p>Thanks,<br>
+                  Sandra</p>
                 </body>
                 </html>
                 """.formatted(fmt(status), fmt(firstName), fmt(commissionId), message, frontendBaseUrl);
@@ -325,7 +330,7 @@ public class EmailNotificationService {
                 <body style="font-family: Georgia, serif; color: #2c2c2c; max-width: 600px; margin: auto; padding: 32px;">
                   <h2 style="color: #6b4c2a;">Reset your password</h2>
                   <p>Hi %s,</p>
-                  <p>We received a request to reset your Sandra Armstrong password. Use the button below to choose a new one.</p>
+                  <p>We received a request to reset your password. Use the button below to choose a new one.</p>
                   <div style="text-align: center; margin: 32px 0;">
                     <a href="%s/reset-password?token=%s"
                        style="background: #6b4c2a; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-family: Georgia, serif;">
@@ -335,7 +340,8 @@ public class EmailNotificationService {
                   <p style="color: #888; font-size: 14px;">This link expires in 1 hour. If you did not ask for a reset, ignore this email. Your password stays the same.</p>
                   <p style="color: #888; font-size: 14px;">This message is automated. Replies are not monitored. For help, visit the <a href="%s/contact" style="color: #6b4c2a;">Contact page</a>.</p>
                   <br>
-                  <p style="color: #6b4c2a;">Sandra Armstrong · Calgary, AB</p>
+                  <p>Thanks,<br>
+                  Sandra</p>
                 </body>
                 </html>
                 """.formatted(fmt(firstName), frontendBaseUrl, resetToken, frontendBaseUrl);
@@ -347,7 +353,7 @@ public class EmailNotificationService {
                 <body style="font-family: Georgia, serif; color: #2c2c2c; max-width: 600px; margin: auto; padding: 32px;">
                   <h2 style="color: #6b4c2a;">Confirm your new email</h2>
                   <p>Hi %s,</p>
-                  <p>Confirm this address as your Sandra Armstrong sign-in email.</p>
+                  <p>Confirm this address as your new sign-in email.</p>
                   <div style="text-align: center; margin: 32px 0;">
                     <a href="%s/confirm-email-change?token=%s"
                        style="background: #6b4c2a; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-family: Georgia, serif;">
@@ -357,7 +363,8 @@ public class EmailNotificationService {
                   <p style="color: #888; font-size: 14px;">This link expires in 1 hour. If you did not request this change, ignore this email. Your current sign-in email stays the same.</p>
                   <p style="color: #888; font-size: 14px;">This message is automated. Replies are not monitored. For help, visit the <a href="%s/contact" style="color: #6b4c2a;">Contact page</a>.</p>
                   <br>
-                  <p style="color: #6b4c2a;">Sandra Armstrong · Calgary, AB</p>
+                  <p>Thanks,<br>
+                  Sandra</p>
                 </body>
                 </html>
                 """.formatted(fmt(firstName), frontendBaseUrl, confirmToken, frontendBaseUrl);
@@ -369,11 +376,12 @@ public class EmailNotificationService {
                 <body style="font-family: Georgia, serif; color: #2c2c2c; max-width: 600px; margin: auto; padding: 32px;">
                   <h2 style="color: #6b4c2a;">Your sign-in email was changed</h2>
                   <p>Hi %s,</p>
-                  <p>Your Sandra Armstrong sign-in email is now <strong>%s</strong>.</p>
+                  <p>Your sign-in email is now <strong>%s</strong>.</p>
                   <p>If you made this change, no action is needed. If you did not, visit the <a href="%s/contact" style="color: #6b4c2a;">Contact page</a> right away.</p>
                   <p style="color: #888; font-size: 14px;">This message is automated. Replies are not monitored. For help, visit the <a href="%s/contact" style="color: #6b4c2a;">Contact page</a>.</p>
                   <br>
-                  <p style="color: #6b4c2a;">Sandra Armstrong · Calgary, AB</p>
+                  <p>Thanks,<br>
+                  Sandra</p>
                 </body>
                 </html>
                 """.formatted(fmt(firstName), fmt(newEmail), frontendBaseUrl, frontendBaseUrl);

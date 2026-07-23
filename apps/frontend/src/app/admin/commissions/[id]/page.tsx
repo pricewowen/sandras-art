@@ -227,7 +227,7 @@ export default function AdminCommissionDetailPage() {
         disabled={busy}
         onClick={() => requestDecision('Reject')}
       >
-        Decline & send reply
+        Decline and send reply
       </Button>
       <Button
         type="button"

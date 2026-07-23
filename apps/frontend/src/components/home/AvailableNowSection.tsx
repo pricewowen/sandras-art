@@ -16,12 +16,12 @@ export default async function AvailableNowSection({ band }: { band: HomeBand }) 
   try {
     const res = await getArtworks('All', 0, LIMIT, 'shop', 'available')
     if (!res) {
-      error = "We couldn't load the shop right now. Try again in a moment."
+      error = "We couldn't load the shop. Try again in a moment."
     } else {
       artworks = mapArtworksToUi(res.data.items)
     }
   } catch {
-    error = "We couldn't load the shop right now. Try again in a moment."
+    error = "We couldn't load the shop. Try again in a moment."
   }
 
   return (
@@ -34,7 +34,7 @@ export default async function AvailableNowSection({ band }: { band: HomeBand }) 
               <p className="browse-empty__lede">{error}</p>
               <div className="browse-empty__actions">
                 <Link href="/shop" className="browse-empty__action">
-                  Open the shop
+                  Shop originals
                 </Link>
                 <Link href="/contact" className="browse-empty__action">
                   Contact Sandra
@@ -52,7 +52,7 @@ export default async function AvailableNowSection({ band }: { band: HomeBand }) 
               </p>
               <div className="browse-empty__actions">
                 <Link href="/shop" className="browse-empty__action">
-                  Open the shop
+                  Shop originals
                 </Link>
                 <Link href="/commission" className="browse-empty__action">
                   Request a commission

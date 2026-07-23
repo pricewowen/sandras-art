@@ -4,7 +4,7 @@ import AccountSettingsView from '@/components/account/AccountSettingsView'
 
 export const metadata: Metadata = {
   title: 'Account settings',
-  description: 'Manage your Sandra Armstrong account settings.',
+  description: 'Manage your profile, email, password, orders, and commission requests.',
   robots: { index: false, follow: false },
 }
 

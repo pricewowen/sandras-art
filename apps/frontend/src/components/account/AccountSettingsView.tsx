@@ -99,7 +99,7 @@ export default function AccountSettingsView({
   useEffect(() => {
     const token = getJwtToken()
     if (!token) {
-      setLoadError('You need to sign in again.')
+      setLoadError('Your session ended. Sign in again.')
       setLoading(false)
       return
     }
@@ -182,7 +182,7 @@ export default function AccountSettingsView({
     event.preventDefault()
     const token = getJwtToken()
     if (!token) {
-      setProfileErrors({ firstName: 'You need to sign in again.' })
+      setProfileErrors({ firstName: 'Your session ended. Sign in again.' })
       return
     }
 
@@ -264,7 +264,7 @@ export default function AccountSettingsView({
     event.preventDefault()
     const token = getJwtToken()
     if (!token) {
-      setPasswordErrors({ currentPassword: 'You need to sign in again.' })
+      setPasswordErrors({ currentPassword: 'Your session ended. Sign in again.' })
       return
     }
 
@@ -305,7 +305,7 @@ export default function AccountSettingsView({
     event.preventDefault()
     const token = getJwtToken()
     if (!token) {
-      setEmailChangeErrors({ emailChangePassword: 'You need to sign in again.' })
+      setEmailChangeErrors({ emailChangePassword: 'Your session ended. Sign in again.' })
       return
     }
 
@@ -382,7 +382,7 @@ export default function AccountSettingsView({
                 <header className="studio-form__header">
                   <p className="subheading">Profile</p>
                   <h2 className="studio-form__title font-display">
-                    {admin ? 'Edit desk profile' : 'Edit profile'}
+                    {admin ? 'Account settings' : 'Edit profile'}
                   </h2>
                   <p className="studio-form__description">
                     Update your name and phone.
@@ -410,7 +410,7 @@ export default function AccountSettingsView({
                       aria-describedby="account-email-hint"
                     />
                     <p id="account-email-hint" className="form-field__hint">
-                      Sign-in email. Update it under Change email.
+                      Use this email to sign in. To change it, select Change email.
                     </p>
                   </div>
 

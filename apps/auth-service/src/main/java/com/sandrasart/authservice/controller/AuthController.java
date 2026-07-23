@@ -78,13 +78,13 @@ public class AuthController {
         String email = normalizeEmail(req.getEmail());
         if (email == null) {
             return ResponseEntity.badRequest()
-                    .body(ApiResponse.error("Email is required"));
+                    .body(ApiResponse.error("Enter your email."));
         }
 
         // Public signup never creates admin accounts; block emails already used by staff.
         if (adminRepository.existsByEmail(email) || customerRepository.existsByEmail(email)) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body(ApiResponse.error("Email already registered"));
+                    .body(ApiResponse.error("An account already uses this email."));
         }
 
         Customer customer = new Customer();
@@ -113,7 +113,7 @@ public class AuthController {
         String email = normalizeEmail(req.getEmail());
         if (email == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(ApiResponse.error("Invalid email or password"));
+                    .body(ApiResponse.error("Your email or password is incorrect. Try again."));
         }
 
         // Check admin table first
@@ -122,11 +122,11 @@ public class AuthController {
             Admin admin = adminOpt.get();
             if (!admin.isEnabled()) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body(ApiResponse.error("Account is disabled"));
+                        .body(ApiResponse.error("Your account is disabled. Contact the studio for help."));
             }
             if (!passwordEncoder.matches(req.getPassword(), admin.getPasswordHash())) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body(ApiResponse.error("Invalid email or password"));
+                        .body(ApiResponse.error("Your email or password is incorrect. Try again."));
             }
             String token = jwtTokenService.generateToken(admin.getEmail(), admin.getRole());
             return ResponseEntity.ok(ApiResponse.ok(
@@ -141,11 +141,11 @@ public class AuthController {
             Customer customer = customerOpt.get();
             if (!customer.isEnabled()) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body(ApiResponse.error("Account is disabled"));
+                        .body(ApiResponse.error("Your account is disabled. Contact the studio for help."));
             }
             if (!passwordEncoder.matches(req.getPassword(), customer.getPasswordHash())) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body(ApiResponse.error("Invalid email or password"));
+                        .body(ApiResponse.error("Your email or password is incorrect. Try again."));
             }
             if (!customer.isEmailVerified()) {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN)
@@ -160,7 +160,7 @@ public class AuthController {
         }
 
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body(ApiResponse.error("Invalid email or password"));
+                .body(ApiResponse.error("Your email or password is incorrect. Try again."));
     }
 
     // Generates a password reset token and sends reset email — always returns 200 to prevent email enumeration
@@ -202,19 +202,19 @@ public class AuthController {
 
         if (tokenOpt.isEmpty()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(ApiResponse.error("Invalid or expired reset token"));
+                    .body(ApiResponse.error("This password reset link is invalid or expired. Request a new one."));
         }
 
         PasswordResetToken resetToken = tokenOpt.get();
 
         if (resetToken.isUsed()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(ApiResponse.error("Reset token has already been used"));
+                    .body(ApiResponse.error("This reset link has already been used. Request a new password reset link."));
         }
 
         if (resetToken.getExpiresAt().isBefore(LocalDateTime.now())) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(ApiResponse.error("Reset token has expired"));
+                    .body(ApiResponse.error("This password reset link has expired. Request a new one."));
         }
 
         // Update customer password and mark token as used
@@ -225,7 +225,7 @@ public class AuthController {
         resetToken.setUsed(true);
         passwordResetTokenRepository.save(resetToken);
 
-        return ResponseEntity.ok(ApiResponse.ok(null, "Password reset successful"));
+        return ResponseEntity.ok(ApiResponse.ok(null, "Your password has been reset."));
     }
 
     // Returns the signed-in customer or admin profile (JWT required).
@@ -234,7 +234,7 @@ public class AuthController {
         String email = authenticationEmail(authentication);
         if (email == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(ApiResponse.error("Unauthorized"));
+                    .body(ApiResponse.error("You do not have permission to do that. Sign in and try again."));
         }
 
         Optional<Admin> adminOpt = adminRepository.findByEmail(email);
@@ -242,7 +242,7 @@ public class AuthController {
             Admin admin = adminOpt.get();
             if (!admin.isEnabled()) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body(ApiResponse.error("Account is disabled"));
+                        .body(ApiResponse.error("Your account is disabled. Contact the studio for help."));
             }
             Map<String, Object> data = new LinkedHashMap<>();
             data.put("role", admin.getRole());
@@ -258,13 +258,13 @@ public class AuthController {
             Customer customer = customerOpt.get();
             if (!customer.isEnabled()) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body(ApiResponse.error("Account is disabled"));
+                        .body(ApiResponse.error("Your account is disabled. Contact the studio for help."));
             }
             return ResponseEntity.ok(ApiResponse.ok(customerProfileMap(customer)));
         }
 
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body(ApiResponse.error("Unauthorized"));
+                .body(ApiResponse.error("You do not have permission to do that. Sign in and try again."));
     }
 
     // Updates profile fields for the signed-in user. Email is never changed here.
@@ -275,7 +275,7 @@ public class AuthController {
         String email = authenticationEmail(authentication);
         if (email == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(ApiResponse.error("Unauthorized"));
+                    .body(ApiResponse.error("You do not have permission to do that. Sign in and try again."));
         }
 
         Optional<Admin> adminOpt = adminRepository.findByEmail(email);
@@ -283,14 +283,14 @@ public class AuthController {
             Admin admin = adminOpt.get();
             if (!admin.isEnabled()) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body(ApiResponse.error("Account is disabled"));
+                        .body(ApiResponse.error("Your account is disabled. Contact the studio for help."));
             }
 
             if (req.getFirstName() != null) {
                 String firstName = req.getFirstName().trim();
                 if (firstName.isEmpty()) {
                     return ResponseEntity.badRequest()
-                            .body(ApiResponse.error("First name is required"));
+                            .body(ApiResponse.error("Enter your first name."));
                 }
                 admin.setFirstName(firstName);
             }
@@ -298,7 +298,7 @@ public class AuthController {
                 String lastName = req.getLastName().trim();
                 if (lastName.isEmpty()) {
                     return ResponseEntity.badRequest()
-                            .body(ApiResponse.error("Last name is required"));
+                            .body(ApiResponse.error("Enter your last name."));
                 }
                 admin.setLastName(lastName);
             }
@@ -306,7 +306,7 @@ public class AuthController {
                 String phone = req.getPhone().trim();
                 if (phone.isEmpty()) {
                     return ResponseEntity.badRequest()
-                            .body(ApiResponse.error("Phone is required"));
+                            .body(ApiResponse.error("Enter your phone number."));
                 }
                 admin.setPhone(phone);
             }
@@ -319,7 +319,7 @@ public class AuthController {
             data.put("firstName", admin.getFirstName());
             data.put("lastName", admin.getLastName());
             data.put("phone", admin.getPhone());
-            return ResponseEntity.ok(ApiResponse.ok(data, "Profile updated"));
+            return ResponseEntity.ok(ApiResponse.ok(data, "Your profile has been updated."));
         }
 
         Optional<Customer> customerOpt = customerRepository.findByEmail(email);
@@ -327,14 +327,14 @@ public class AuthController {
             Customer customer = customerOpt.get();
             if (!customer.isEnabled()) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body(ApiResponse.error("Account is disabled"));
+                        .body(ApiResponse.error("Your account is disabled. Contact the studio for help."));
             }
 
             if (req.getFirstName() != null) {
                 String firstName = req.getFirstName().trim();
                 if (firstName.isEmpty()) {
                     return ResponseEntity.badRequest()
-                            .body(ApiResponse.error("First name is required"));
+                            .body(ApiResponse.error("Enter your first name."));
                 }
                 customer.setFirstName(firstName);
             }
@@ -342,7 +342,7 @@ public class AuthController {
                 String lastName = req.getLastName().trim();
                 if (lastName.isEmpty()) {
                     return ResponseEntity.badRequest()
-                            .body(ApiResponse.error("Last name is required"));
+                            .body(ApiResponse.error("Enter your last name."));
                 }
                 customer.setLastName(lastName);
             }
@@ -367,7 +367,7 @@ public class AuthController {
                     String normalized = normalizeCanadianPostal(raw);
                     if (normalized == null) {
                         return ResponseEntity.badRequest()
-                                .body(ApiResponse.error("Enter a valid Canadian postal code"));
+                                .body(ApiResponse.error("Enter a valid Canadian postal code."));
                     }
                     customer.setPostalCode(normalized);
                 }
@@ -376,11 +376,11 @@ public class AuthController {
             customerRepository.save(customer);
 
             Map<String, Object> data = customerProfileMap(customer);
-            return ResponseEntity.ok(ApiResponse.ok(data, "Profile updated"));
+            return ResponseEntity.ok(ApiResponse.ok(data, "Your profile has been updated."));
         }
 
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body(ApiResponse.error("Unauthorized"));
+                .body(ApiResponse.error("You do not have permission to do that. Sign in and try again."));
     }
 
     // Changes password for the signed-in customer or admin (requires current password).
@@ -391,7 +391,7 @@ public class AuthController {
         String email = authenticationEmail(authentication);
         if (email == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(ApiResponse.error("Unauthorized"));
+                    .body(ApiResponse.error("You do not have permission to do that. Sign in and try again."));
         }
 
         Optional<Admin> adminOpt = adminRepository.findByEmail(email);
@@ -399,16 +399,16 @@ public class AuthController {
             Admin admin = adminOpt.get();
             if (!admin.isEnabled()) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body(ApiResponse.error("Account is disabled"));
+                        .body(ApiResponse.error("Your account is disabled. Contact the studio for help."));
             }
             if (!passwordEncoder.matches(req.getCurrentPassword(), admin.getPasswordHash())) {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                        .body(ApiResponse.error("Current password is incorrect"));
+                        .body(ApiResponse.error("Your current password is incorrect. Try again."));
             }
             admin.setPasswordHash(passwordEncoder.encode(req.getNewPassword()));
             admin.setUpdatedAt(LocalDateTime.now());
             adminRepository.save(admin);
-            return ResponseEntity.ok(ApiResponse.ok(null, "Password updated"));
+            return ResponseEntity.ok(ApiResponse.ok(null, "Your password has been updated."));
         }
 
         Optional<Customer> customerOpt = customerRepository.findByEmail(email);
@@ -416,20 +416,20 @@ public class AuthController {
             Customer customer = customerOpt.get();
             if (!customer.isEnabled()) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body(ApiResponse.error("Account is disabled"));
+                        .body(ApiResponse.error("Your account is disabled. Contact the studio for help."));
             }
             if (!passwordEncoder.matches(req.getCurrentPassword(), customer.getPasswordHash())) {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                        .body(ApiResponse.error("Current password is incorrect"));
+                        .body(ApiResponse.error("Your current password is incorrect. Try again."));
             }
             customer.setPasswordHash(passwordEncoder.encode(req.getNewPassword()));
             customer.setUpdatedAt(LocalDateTime.now());
             customerRepository.save(customer);
-            return ResponseEntity.ok(ApiResponse.ok(null, "Password updated"));
+            return ResponseEntity.ok(ApiResponse.ok(null, "Your password has been updated."));
         }
 
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body(ApiResponse.error("Unauthorized"));
+                .body(ApiResponse.error("You do not have permission to do that. Sign in and try again."));
     }
 
     /**
@@ -443,13 +443,13 @@ public class AuthController {
         String email = authenticationEmail(authentication);
         if (email == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(ApiResponse.error("Unauthorized"));
+                    .body(ApiResponse.error("You do not have permission to do that. Sign in and try again."));
         }
 
         String newEmail = normalizeEmail(req.getNewEmail());
         if (newEmail == null) {
             return ResponseEntity.badRequest()
-                    .body(ApiResponse.error("Email is required"));
+                    .body(ApiResponse.error("Enter your email."));
         }
 
         Optional<Admin> adminOpt = adminRepository.findByEmail(email);
@@ -460,7 +460,7 @@ public class AuthController {
         Optional<Customer> customerOpt = customerRepository.findByEmail(email);
         if (customerOpt.isEmpty()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(ApiResponse.error("Unauthorized"));
+                    .body(ApiResponse.error("You do not have permission to do that. Sign in and try again."));
         }
 
         return requestCustomerEmailChange(customerOpt.get(), req.getCurrentPassword(), newEmail);
@@ -470,19 +470,19 @@ public class AuthController {
             Admin admin, String currentPassword, String newEmail) {
         if (!admin.isEnabled()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(ApiResponse.error("Account is disabled"));
+                    .body(ApiResponse.error("Your account is disabled. Contact the studio for help."));
         }
         if (!passwordEncoder.matches(currentPassword, admin.getPasswordHash())) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(ApiResponse.error("Current password is incorrect"));
+                    .body(ApiResponse.error("Your current password is incorrect. Try again."));
         }
         if (newEmail.equals(admin.getEmail())) {
             return ResponseEntity.badRequest()
-                    .body(ApiResponse.error("New email must be different from your current email"));
+                    .body(ApiResponse.error("Enter an email different from your current email."));
         }
         if (emailAlreadyRegistered(newEmail)) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body(ApiResponse.error("Email already registered"));
+                    .body(ApiResponse.error("An account already uses this email."));
         }
 
         invalidatePendingEmailChangeTokens(emailChangeTokenRepository.findByAdminAndUsedFalse(admin));
@@ -506,19 +506,19 @@ public class AuthController {
             Customer customer, String currentPassword, String newEmail) {
         if (!customer.isEnabled()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(ApiResponse.error("Account is disabled"));
+                    .body(ApiResponse.error("Your account is disabled. Contact the studio for help."));
         }
         if (!passwordEncoder.matches(currentPassword, customer.getPasswordHash())) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(ApiResponse.error("Current password is incorrect"));
+                    .body(ApiResponse.error("Your current password is incorrect. Try again."));
         }
         if (newEmail.equals(customer.getEmail())) {
             return ResponseEntity.badRequest()
-                    .body(ApiResponse.error("New email must be different from your current email"));
+                    .body(ApiResponse.error("Enter an email different from your current email."));
         }
         if (emailAlreadyRegistered(newEmail)) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body(ApiResponse.error("Email already registered"));
+                    .body(ApiResponse.error("An account already uses this email."));
         }
 
         invalidatePendingEmailChangeTokens(emailChangeTokenRepository.findByCustomerAndUsedFalse(customer));
@@ -559,23 +559,23 @@ public class AuthController {
         Optional<EmailChangeToken> tokenOpt = emailChangeTokenRepository.findByToken(req.getToken());
         if (tokenOpt.isEmpty()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(ApiResponse.error("Invalid or expired confirmation link"));
+                    .body(ApiResponse.error("This confirmation link is invalid or expired. Request a new one."));
         }
 
         EmailChangeToken changeToken = tokenOpt.get();
         if (changeToken.isUsed()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(ApiResponse.error("Confirmation link has already been used"));
+                    .body(ApiResponse.error("This confirmation link has already been used."));
         }
         if (changeToken.getExpiresAt().isBefore(LocalDateTime.now())) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(ApiResponse.error("Confirmation link has expired"));
+                    .body(ApiResponse.error("This confirmation link has expired. Request a new one."));
         }
 
         String newEmail = normalizeEmail(changeToken.getNewEmail());
         if (newEmail == null) {
             return ResponseEntity.badRequest()
-                    .body(ApiResponse.error("Invalid confirmation link"));
+                    .body(ApiResponse.error("This confirmation link is invalid. Request a new one."));
         }
 
         Admin admin = changeToken.getAdmin();
@@ -586,7 +586,7 @@ public class AuthController {
         Customer customer = changeToken.getCustomer();
         if (customer == null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(ApiResponse.error("Invalid or expired confirmation link"));
+                    .body(ApiResponse.error("This confirmation link is invalid or expired. Request a new one."));
         }
 
         return confirmCustomerEmailChange(changeToken, customer, newEmail);
@@ -596,13 +596,13 @@ public class AuthController {
             EmailChangeToken changeToken, Admin admin, String newEmail) {
         if (!admin.isEnabled()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(ApiResponse.error("Account is disabled"));
+                    .body(ApiResponse.error("Your account is disabled. Contact the studio for help."));
         }
 
         String oldEmail = admin.getEmail();
         if (!newEmail.equals(oldEmail) && emailAlreadyRegistered(newEmail)) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body(ApiResponse.error("Email already registered"));
+                    .body(ApiResponse.error("An account already uses this email."));
         }
 
         admin.setEmail(newEmail);
@@ -625,20 +625,20 @@ public class AuthController {
         data.put("firstName", admin.getFirstName());
         data.put("lastName", admin.getLastName());
 
-        return ResponseEntity.ok(ApiResponse.ok(data, "Email updated"));
+        return ResponseEntity.ok(ApiResponse.ok(data, "Your email has been updated."));
     }
 
     private ResponseEntity<ApiResponse<Map<String, Object>>> confirmCustomerEmailChange(
             EmailChangeToken changeToken, Customer customer, String newEmail) {
         if (!customer.isEnabled()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(ApiResponse.error("Account is disabled"));
+                    .body(ApiResponse.error("Your account is disabled. Contact the studio for help."));
         }
 
         String oldEmail = customer.getEmail();
         if (!newEmail.equals(oldEmail) && emailAlreadyRegistered(newEmail)) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body(ApiResponse.error("Email already registered"));
+                    .body(ApiResponse.error("An account already uses this email."));
         }
 
         customer.setEmail(newEmail);
@@ -660,7 +660,7 @@ public class AuthController {
         data.put("firstName", customer.getFirstName());
         data.put("lastName", customer.getLastName());
 
-        return ResponseEntity.ok(ApiResponse.ok(data, "Email updated"));
+        return ResponseEntity.ok(ApiResponse.ok(data, "Your email has been updated."));
     }
 
     /** Confirms signup email from the verification link; issues JWT so the first session can start. */
@@ -672,18 +672,18 @@ public class AuthController {
                 emailVerificationTokenRepository.findByToken(req.getToken());
         if (tokenOpt.isEmpty()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(ApiResponse.error("Invalid or expired verification link"));
+                    .body(ApiResponse.error("This verification link is invalid or expired. Request a new one."));
         }
 
         EmailVerificationToken verificationToken = tokenOpt.get();
         Customer customer = verificationToken.getCustomer();
         if (customer == null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(ApiResponse.error("Invalid or expired verification link"));
+                    .body(ApiResponse.error("This verification link is invalid or expired. Request a new one."));
         }
         if (!customer.isEnabled()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(ApiResponse.error("Account is disabled"));
+                    .body(ApiResponse.error("Your account is disabled. Contact the studio for help."));
         }
 
         // Idempotent: link already consumed but account is verified → treat as success
@@ -691,7 +691,7 @@ public class AuthController {
         if (verificationToken.isUsed()) {
             if (customer.isEmailVerified()) {
                 return ResponseEntity.ok(ApiResponse.ok(
-                        customerAuthPayload(customer), "Email already verified"));
+                        customerAuthPayload(customer), "Your email is already verified."));
             }
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(ApiResponse.error(
@@ -700,7 +700,7 @@ public class AuthController {
 
         if (verificationToken.getExpiresAt().isBefore(LocalDateTime.now())) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(ApiResponse.error("Verification link has expired"));
+                    .body(ApiResponse.error("This verification link has expired. Request a new one."));
         }
 
         boolean firstVerify = !customer.isEmailVerified();
@@ -716,7 +716,7 @@ public class AuthController {
             emailNotificationService.sendWelcomeEmail(customer.getEmail(), customer.getFirstName());
         }
 
-        return ResponseEntity.ok(ApiResponse.ok(customerAuthPayload(customer), "Email verified"));
+        return ResponseEntity.ok(ApiResponse.ok(customerAuthPayload(customer), "Your email has been verified."));
     }
 
     /** Resend signup verification — always 200 to avoid email enumeration. */

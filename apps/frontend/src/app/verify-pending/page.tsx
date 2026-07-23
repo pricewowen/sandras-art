@@ -4,7 +4,7 @@ import VerifyPendingPageClient from './VerifyPendingPageClient'
 
 export const metadata: Metadata = {
   title: 'Verify email',
-  description: 'Verify your Sandra Armstrong account email.',
+  description: 'Check your inbox to verify your email and activate your account.',
   robots: { index: false, follow: false },
 }
 

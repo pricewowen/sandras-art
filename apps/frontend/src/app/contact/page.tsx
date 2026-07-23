@@ -14,7 +14,7 @@ import {
 export const metadata: Metadata = {
   title: 'Contact',
   description:
-    'Contact Sandra Armstrong in Calgary for commissions, shop questions, studio visits, and press inquiries.',
+    'Contact Sandra Armstrong in Calgary for commissions, shop questions, studio visits, and press inquiries. Reach out when you are ready to start.',
 }
 
 const faqs = [
@@ -24,7 +24,7 @@ const faqs = [
   },
   {
     name: 'When do I pay for a commission?',
-    note: 'Payment is due after Sandra approves your request. Approval confirms the project can begin.',
+    note: 'Payment is due after I approve your request. Approval confirms the project can begin.',
   },
   {
     name: 'How long do commissions usually take?',
@@ -75,13 +75,13 @@ export default function ContactPage() {
     ...(hasContactHours() ? [{ name: 'Hours', note: contactInfo.hours! }] : []),
     {
       name: 'How to book',
-    note: 'Email a few preferred dates. Sandra will confirm your visit and send details.',
-  },
-  {
-    name: 'What to expect',
-    note: 'Plan for 45 to 60 minutes to see materials, finished work, and ask project questions.',
-  },
-]
+      note: 'Email a few preferred dates. I will confirm your visit and send details.',
+    },
+    {
+      name: 'What to expect',
+      note: 'Plan for 45 to 60 minutes to see materials, finished work, and ask project questions.',
+    },
+  ]
 
   const showMap = hasContactLocation()
   const mapEmbedSrc = showMap
@@ -112,7 +112,8 @@ export default function ContactPage() {
                 Contact
               </h1>
               <p className="contact-meet__lede">
-                Ask about commissions, shop pieces, or studio visits. Sandra replies within one to three business days.
+                Ask about commissions, shop pieces, or studio visits. I usually
+                reply within one to three business days.
               </p>
 
               <ul className="contact-meet__channels">
@@ -215,7 +216,8 @@ export default function ContactPage() {
                 Start another way
               </h2>
               <p className="contact-invite__lede">
-                Request custom work or browse original pieces in the shop.
+                Request a custom piece for your space, or browse originals ready
+                to buy in the shop.
               </p>
               <div className="contact-invite__actions">
                 <Link

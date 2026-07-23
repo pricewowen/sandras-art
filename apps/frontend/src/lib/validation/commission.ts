@@ -70,7 +70,7 @@ export const canadianProvinceOptions: { value: string; label: string }[] = [
 
 export const pieceTypeOptions: { value: string; label: string }[] = [
   { value: 'wall-art', label: 'Wall Art' },
-  { value: 'table', label: 'Table / Tabletop' },
+  { value: 'table', label: 'Table or tabletop' },
   { value: 'installation', label: 'Custom Installation' },
   { value: 'other', label: 'Other' },
 ]
@@ -133,7 +133,7 @@ export const commissionSteps: CommissionStep[] = [
   {
     id: 'contact',
     title: 'Contact',
-    description: 'Your contact details.',
+    description: 'Name, email, and how to reach you.',
     fields: ['firstName', 'lastName', 'email', 'phone', 'city', 'province'],
   },
   {

@@ -10,7 +10,7 @@ import {
 export const metadata: Metadata = {
   title: 'Privacy Policy',
   description:
-    'How Sandra Armstrong handles personal information collected through this website.',
+    'How Sandra Armstrong collects, uses, and protects personal information when you browse this site, shop, or request a commission.',
 }
 
 const EFFECTIVE_DATE = 'July 20, 2026'

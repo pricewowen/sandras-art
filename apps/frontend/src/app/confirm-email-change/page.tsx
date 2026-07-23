@@ -52,7 +52,7 @@ function ConfirmEmailChangeForm() {
     <div className="sign-in-card">
       <header className="sign-in-card__header">
         <p className="subheading">Account</p>
-        <h1 className="sign-in-card__title font-display">Confirm email</h1>
+        <h1 className="sign-in-card__title font-display">Confirm new email</h1>
         <p className="sign-in-card__lede">
           Confirm your new sign-in email.
         </p>
@@ -80,7 +80,7 @@ function ConfirmEmailChangeForm() {
           <fieldset className="sign-in-form__fieldset" disabled={loading}>
             <div className="sign-in-form__actions">
               <Button type="submit" disabled={loading} className="sign-in-form__submit w-full">
-                {loading ? 'Confirming…' : 'Confirm email'}
+                {loading ? 'Confirming…' : 'Confirm new email'}
               </Button>
             </div>
           </fieldset>

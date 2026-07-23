@@ -10,7 +10,7 @@ import {
 export const metadata: Metadata = {
   title: 'Terms of Use',
   description:
-    'Terms governing use of the Sandra Armstrong website, shop purchases, and commissions.',
+    'Terms governing use of the Sandra Armstrong website, including shop purchases and custom commission requests from the studio.',
 }
 
 const EFFECTIVE_DATE = 'July 20, 2026'

@@ -43,10 +43,10 @@ public class AdminService {
     public Admin create(CreateAdminRequest req) {
         String email = normalizeEmail(req.getEmail());
         if (email == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email is required");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter your email.");
         }
         if (adminRepository.existsByEmail(email) || customerRepository.existsByEmail(email)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already registered");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "An account already uses this email.");
         }
         String role = req.getRole() != null ? req.getRole().trim().toUpperCase() : "ADMIN";
         if (!ALLOWED_ROLES.contains(role)) {

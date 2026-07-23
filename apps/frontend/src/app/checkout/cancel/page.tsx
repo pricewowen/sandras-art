@@ -13,7 +13,7 @@ function CheckoutCancelContent() {
     <CheckoutResultShell
       eyebrow="Checkout"
       title="Checkout cancelled"
-      lede="No charge was made. Return to the piece when you are ready."
+      lede="No charge was made. Return to the piece when you're ready."
       primaryHref={pieceHref}
       primaryLabel={id ? 'Return to this piece' : 'Back to the shop'}
       secondaryHref="/shop"

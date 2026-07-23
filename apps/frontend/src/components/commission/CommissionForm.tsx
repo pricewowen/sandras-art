@@ -146,7 +146,7 @@ function CommissionStepFields({
               autoComplete="tel"
               placeholder="Optional"
               maxLength={commissionFieldMaxLength.phone}
-              hint="Optional. Used instead of email if provided."
+              hint="Optional. Use phone for updates if you prefer."
             />
           </div>
 
@@ -166,12 +166,12 @@ function CommissionStepFields({
             <Select
               id="province"
               name="province"
-              label="Province / territory"
+              label="Province or territory"
               required
               value={form.province}
               onChange={change('province')}
               error={errors.province}
-              placeholder="Select a province"
+              placeholder="Select a province or territory"
               options={canadianProvinceOptions}
             />
           </div>
@@ -191,7 +191,7 @@ function CommissionStepFields({
               error={errors.pieceType}
               placeholder="Select a type"
               options={pieceTypeOptions}
-              hint="Pick the closest match."
+              hint="Choose the closest match."
             />
 
             <FormStepReveal open={pieceTypeOpen}>
@@ -203,7 +203,7 @@ function CommissionStepFields({
                 value={form.pieceTypeOther}
                 onChange={change('pieceTypeOther')}
                 error={errors.pieceTypeOther}
-                placeholder="e.g. bench, shelf, custom furniture"
+                placeholder="For example, bench, shelf, or custom furniture"
                 maxLength={commissionFieldMaxLength.pieceTypeOther}
               />
             </FormStepReveal>
@@ -220,7 +220,7 @@ function CommissionStepFields({
               error={errors.environment}
               placeholder="Select an environment"
               options={environmentOptions}
-              hint="Indoor or outdoor affects materials."
+              hint="Indoor or outdoor use affects the materials."
             />
             <Select
               id="mounting"
@@ -247,7 +247,7 @@ function CommissionStepFields({
               error={errors.shape}
               placeholder="Select a shape"
               options={shapeOptions}
-              hint="Approximate size is fine."
+              hint="An approximate size is fine."
             />
 
             <FormStepReveal open={rectangleOpen}>
@@ -349,7 +349,7 @@ function CommissionStepFields({
                 min={minTimelineDate}
                 onChange={change('timelineDate')}
                 error={errors.timelineDate}
-                hint="Latest date that still works."
+                hint="The latest date that works for you."
               />
             </FormStepReveal>
           </div>
@@ -361,7 +361,7 @@ function CommissionStepFields({
             value={form.budgetRange}
             onChange={change('budgetRange')}
             options={budgetOptions}
-            hint="Optional. Helps me suggest options in range."
+            hint="Optional. Your budget helps guide options in range."
           />
         </>
       ) : null}
@@ -375,9 +375,9 @@ function CommissionStepFields({
             value={form.inspiration}
             onChange={change('inspiration')}
             error={errors.inspiration}
-            placeholder="Warm wood tones, calm epoxy, quiet mood for the living room"
+            placeholder="For example, warm wood tones and a calm feel for the living room"
             maxLength={commissionFieldMaxLength.inspiration}
-            hint="Optional. Moods, styles, or pieces you like."
+            hint="Optional. Share moods, styles, or pieces you like."
           />
 
           <CommissionAttachmentField
@@ -390,13 +390,13 @@ function CommissionStepFields({
           <Textarea
             id="constraints"
             name="constraints"
-            label="Must-haves & avoid"
+            label="Must-haves and avoid"
             value={form.constraints}
             onChange={change('constraints')}
             error={errors.constraints}
-            placeholder="Wood tones to keep or avoid, epoxy yes or no, natural cracks"
+            placeholder="Wood tones to keep or avoid, epoxy preferences, and natural cracks"
             maxLength={commissionFieldMaxLength.constraints}
-            hint="Optional. Materials, colors, or details to include or avoid."
+            hint="Optional. Materials, colours, or details to include or avoid."
           />
           <Textarea
             id="description"
@@ -406,10 +406,10 @@ function CommissionStepFields({
             value={form.description}
             onChange={change('description')}
             error={errors.description}
-            placeholder="Space, purpose, and the feeling you want the piece to evoke"
+            placeholder="Describe the space, purpose, and feeling you want."
             showCount
             maxLength={commissionFieldMaxLength.description}
-            hint="Space, purpose, and feeling you want."
+            hint="Share the space, purpose, and feeling you want."
           />
         </>
       ) : null}
@@ -701,7 +701,7 @@ export default function CommissionForm() {
       setSuccess(true)
       if (photosFailed) {
         setSubmitError(
-          'Your request was received. Photo upload failed. Email reference photos separately if needed.',
+          'Your request was received, but your photos did not upload. Email reference photos separately if needed.',
         )
       }
     } catch {
@@ -734,7 +734,7 @@ export default function CommissionForm() {
 
   return (
     <div className="studio-form-shell">
-      <nav className="commission-stepper" aria-label="Commission form progress">
+      <nav className="commission-stepper" aria-label="Commission progress">
         <ol className="commission-stepper__list">
           {commissionSteps.map((step, index) => {
             const isActive = index === currentStep

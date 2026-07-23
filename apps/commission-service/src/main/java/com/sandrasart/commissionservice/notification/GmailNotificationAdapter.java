@@ -41,7 +41,7 @@ public class GmailNotificationAdapter implements NotificationPort {
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
             helper.setFrom(fromEmail, "Sandra Armstrong");
             helper.setTo(adminEmail);
-            helper.setSubject("New commission request #" + commission.getId() + " (Sandra Armstrong)");
+            helper.setSubject("New commission request #" + commission.getId());
             helper.setText(buildAdminNewCommissionHtml(commission), true);
             mailSender.send(message);
             log.info("[EMAIL] Admin notified of new commission #{}", commission.getId());
@@ -58,7 +58,7 @@ public class GmailNotificationAdapter implements NotificationPort {
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
             helper.setFrom(fromEmail, "Sandra Armstrong");
             helper.setTo(commission.getEmail());
-            helper.setSubject("Update on your commission request (Sandra Armstrong)");
+            helper.setSubject("Update on your commission request");
             helper.setText(buildCustomerReplyHtml(commission), true);
             mailSender.send(message);
             log.info("[EMAIL] Customer reply sent to {} for commission #{}", commission.getEmail(), commission.getId());
@@ -87,9 +87,9 @@ public class GmailNotificationAdapter implements NotificationPort {
     // Returns subject line based on commission status
     private String getStatusSubject(String status) {
         return switch (status) {
-            case "Accepted" -> "Commission update: Accepted (Sandra Armstrong)";
-            case "Closed" -> "Commission update: Closed (Sandra Armstrong)";
-            default -> "Commission update: " + status + " (Sandra Armstrong)";
+            case "Accepted" -> "Commission update: Accepted";
+            case "Closed" -> "Commission update: Closed";
+            default -> "Commission update: " + status;
         };
     }
 
@@ -108,7 +108,8 @@ public class GmailNotificationAdapter implements NotificationPort {
                     <p>%s</p>
                   </div>
                   <p style="color: #888; font-size: 14px;">This message is automated. Replies are not monitored.</p>
-                  <p style="color: #6b4c2a;">Sandra Armstrong · Calgary, AB</p>
+                  <p>Thanks,<br>
+                  Sandra</p>
                 </body>
                 </html>
                 """.formatted(
@@ -135,7 +136,8 @@ public class GmailNotificationAdapter implements NotificationPort {
                   </div>
                   <p style="color: #888; font-size: 14px;">This message is automated. Replies are not monitored. For help, visit the <a href="%s/contact" style="color: #6b4c2a;">Contact page</a> and include your reference number.</p>
                   <br>
-                  <p style="color: #6b4c2a;">Sandra Armstrong · Calgary, AB</p>
+                  <p>Thanks,<br>
+                  Sandra</p>
                 </body>
                 </html>
                 """.formatted(
@@ -162,7 +164,8 @@ public class GmailNotificationAdapter implements NotificationPort {
                   <p>%s</p>
                   <p style="color: #888; font-size: 14px;">This message is automated. Replies are not monitored. For help, visit the <a href="%s/contact" style="color: #6b4c2a;">Contact page</a>.</p>
                   <br>
-                  <p style="color: #6b4c2a;">Sandra Armstrong · Calgary, AB</p>
+                  <p>Thanks,<br>
+                  Sandra</p>
                 </body>
                 </html>
                 """.formatted(

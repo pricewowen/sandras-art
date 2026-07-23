@@ -4,9 +4,9 @@ import { homeSectionAttrs } from '@/components/home/homeBand'
 import ScrollReveal from '@/components/ui/ScrollReveal'
 
 export const metadata: Metadata = {
-  title: 'Request a Commission',
+  title: 'Request a commission',
   description:
-    'Request a custom wood mosaic from Sandra Armstrong. Share your brief for wall panels, tables, or installations.',
+    'Request a custom wood mosaic from Sandra Armstrong. Share your brief for wall panels, tables, or installations made for your space.',
 }
 
 export default function CommissionPage() {

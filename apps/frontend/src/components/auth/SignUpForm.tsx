@@ -117,7 +117,7 @@ export default function SignUpForm({
         </TitleTag>
         <p className="sign-in-card__lede">
           {registeredEmail
-            ? 'Confirm your email to activate your account.'
+            ? 'Check your email to activate your account.'
             : 'Track commissions and shop orders.'}
         </p>
       </header>

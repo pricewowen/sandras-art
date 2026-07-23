@@ -18,7 +18,7 @@ export default function HomePage() {
     <div className="home-page">
       <VideoHero
         videoSrc="/videos/hero/hero-home-loop-v3.mp4"
-        title="Handcrafted Wood Mosaic Art"
+        title="Handcrafted wood mosaic art"
         subtitle="Handmade wood mosaic wall panels and custom installs in Calgary. Shop originals or request a piece for your space."
         primaryCta={{ href: '/portfolio', label: 'View portfolio' }}
         secondaryCta={{ href: '/shop', label: 'Shop originals' }}
@@ -29,7 +29,7 @@ export default function HomePage() {
       <FeatureRow
         band="light"
         subheading="Commissions"
-        title="Custom Work"
+        title="Custom work"
         image="/images/explore/explore-commissions.png"
         imageAlt="Empty custom backing board on an easel ready for a commission"
         imageHref="/commission"
@@ -39,12 +39,11 @@ export default function HomePage() {
         imagePosition="left"
       >
         <p>
-          I build wall panels, tabletops, and custom installs for homes,
-          offices, and hospitality across Calgary and Alberta.
+          I build wall panels, tabletops, and custom installs for homes and
+          spaces across Calgary and Alberta.
         </p>
         <p>
-          Tell me about your space and I&apos;ll help with wood, scale, and
-          finish. Each piece is built one slice at a time in the studio.
+          Tell me about your space and I will help with wood, scale, and finish for your piece.
         </p>
       </FeatureRow>
 
@@ -61,17 +60,16 @@ export default function HomePage() {
         imageHref="/about"
         hoverLabel="Meet Sandra"
         href="/about"
-        ctaLabel="Find out more"
+        ctaLabel="Meet Sandra"
         imagePosition="right"
       >
         <p>
-          I create wood mosaic art from tree-ring cross-sections. My work
-          includes wall panels, furniture inlays, and custom installs in
-          Calgary.
+          I create wood mosaic art from tree-ring cross-sections for walls,
+          furniture, and installs in Calgary.
         </p>
         <p>
-          Each piece starts with salvaged and sustainably sourced wood. I shape
-          every slice by hand into calm, balanced compositions.
+          Each piece starts with salvaged wood that I shape by hand into calm,
+          balanced compositions.
         </p>
       </FeatureRow>
 
@@ -88,8 +86,11 @@ export default function HomePage() {
         imagePosition="left"
       >
         <p>
-          Browse wall panels and furniture pieces built in the studio from
-          natural wood cross-sections.
+          I keep original wall panels and furniture pieces ready to buy in the studio shop.
+        </p>
+        <p>
+          Browse available work made from natural wood cross-sections when you
+          want a finished piece now.
         </p>
       </FeatureRow>
 
