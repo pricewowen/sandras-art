@@ -60,7 +60,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"firstName\": \"Test\",\n  \"lastName\": \"Admin\",\n  \"email\": \"testadmin@sandrasart.ca\",\n  \"password\": \"SandrasArt1!\",\n  \"phone\": \"403-555-9999\",\n  \"role\": \"ADMIN\"\n}",
+                  "raw": "{\n  \"username\": \"testadmin\",\n  \"email\": \"testadmin@sandrasart.ca\",\n  \"password\": \"admin123\",\n  \"phone\": \"403-555-9999\",\n  \"role\": \"ADMIN\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -398,7 +398,7 @@
                 "header": [],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"email\": \"yun11261016@gmail.com\",\n  \"password\": \"newpassword123\"\n}",
+                  "raw": "{\n  \"email\": \"customer@test.com\",\n  \"password\": \"password123\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -523,7 +523,7 @@
           ]
         },
         {
-          "name": "Admin Login - 200",
+          "name": "Admin Login - 401",
           "event": [
             {
               "listen": "test",
@@ -596,7 +596,9 @@
                   "pm.collectionVariables.set('token', res.data.token);",
                   "pm.collectionVariables.set('role', res.data.role);"
                 ],
-                "type": "text/javascript"
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
               }
             }
           ],
@@ -639,7 +641,7 @@
           "response": []
         },
         {
-          "name": "Admin Login - 401",
+          "name": "Admin Login - 200",
           "event": [
             {
               "listen": "test",
@@ -649,7 +651,9 @@
                   "const res = pm.response.json();",
                   "pm.test('Success false', () => pm.expect(res.success).to.be.false);"
                 ],
-                "type": "text/javascript"
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
               }
             }
           ],
@@ -667,7 +671,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"admin@sandrasart.ca\",\n  \"password\": \"wrongpassword\"\n}",
+              "raw": "{\n  \"email\": \"admin@sandrasart.ca\",\n  \"password\": \"SandrasArt1!\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1249,6 +1253,38 @@
               "request": {
                 "method": "POST",
                 "header": [],
+                "url": {
+                  "raw": "http://localhost:8082/api/v1/artworks/60/checkout",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8082",
+                  "path": [
+                    "api",
+                    "v1",
+                    "artworks",
+                    "60",
+                    "checkout"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "POST checkout(webhook)",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"customerEmail\": \"yun11261016@gmail.com\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
                 "url": {
                   "raw": "http://localhost:8082/api/v1/artworks/60/checkout",
                   "protocol": "http",
