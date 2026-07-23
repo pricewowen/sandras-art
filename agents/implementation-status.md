@@ -28,7 +28,7 @@ Use this before saying a feature "works end-to-end."
 | Admin orders | Done | `getOrders()` / status | **Yes** — list + detail (payments still stub) |
 | Admin users (super admin) | Done | admin user APIs | **Yes** — `/admin/users` |
 | Theme toggle | Done | — | N/A |
-| Instagram feed, category cards | Done | — | Static/mock data |
+| Instagram feed, category cards | Done | `fetchLiveInstagramPosts()` | **Yes** when `INSTAGRAM_ACCESS_TOKEN` set (cards use post `permalink`); error notice if missing/fail. Category cards still static. |
 | Auth modal / standalone cards | Done | — | Mobile: dialog body / card scroll when content exceeds viewport |
 
 **Remaining frontend work:**

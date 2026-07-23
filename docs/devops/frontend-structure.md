@@ -15,7 +15,7 @@ apps/frontend/
 │   ├── components/             # UI (home, browse, auth, admin, legal, layout, …)
 │   ├── lib/
 │   │   ├── api.ts              # API client (catalog, commission, auth, orders)
-│   │   ├── data/               # Static content (contact placeholders, nav, Instagram)
+│   │   ├── data/               # Static content (contact placeholders, nav) + Instagram Graph fetch
 │   │   ├── mappers/            # API DTO → UI type mapping
 │   │   └── validation/         # Client-side form validation (incl. acceptedTerms)
 │   ├── types/
@@ -72,7 +72,8 @@ apps/frontend/
 
 | Source | Path | Status |
 |--------|------|--------|
-| Mock contact / nav / Instagram | `src/lib/data/contact.ts`, `siteNav.ts`, `instagramPosts.ts` | **In use** (contact is placeholder until client content) |
+| Mock contact / nav | `src/lib/data/contact.ts`, `siteNav.ts` | **In use** (contact is placeholder until client content) |
+| Instagram live feed | `fetchLiveInstagramPosts.ts` + `InstagramFeed.tsx` | Needs `INSTAGRAM_ACCESS_TOKEN`; error notice if unavailable |
 | API client | `src/lib/api.ts` | **In use** — catalog, commission, auth, orders |
 | Artwork mapper | `src/lib/mappers/artwork.ts` | **In use** |
 | Commission mapper | `src/lib/mappers/commission.ts` | **In use** — packs UI fields into API payload |

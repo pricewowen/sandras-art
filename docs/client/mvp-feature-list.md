@@ -24,7 +24,7 @@ What is in scope for the first live release of Sandra’s website. Items marked 
 | Brand colours, typography, logo | Yes | Interim direction until branding sign-off |
 | Online card payment (Stripe) on shop pieces | **Stub / not live** | Backend uses `LoggingPaymentAdapter` only — no live Stripe charges until merchant account + real adapter |
 | Customer reviews on public pages | **Cancelled** | Out of MVP — not scheduled for launch |
-| Live Instagram API feed | Partial | Curated workshop images on home for now; footer Instagram link when URL is set |
+| Live Instagram API feed | Yes | Graph API when token set; each card links to that post. Missing token / API failure → error notice (Open Instagram + Contact), same pattern as offline shop strip |
 
 ---
 

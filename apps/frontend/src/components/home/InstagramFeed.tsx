@@ -3,17 +3,20 @@ import InstagramCarousel from '@/components/home/InstagramCarousel'
 import InstagramVideo from '@/components/home/InstagramVideo'
 import InstagramIcon from '@/components/ui/InstagramIcon'
 import { contactInfo } from '@/lib/data/contact'
-import { instagramPosts as fallbackPosts } from '@/lib/data/instagramPosts'
 import { fetchLiveInstagramPosts } from '@/lib/data/fetchLiveInstagramPosts'
+import type { InstagramPost } from '@/lib/data/instagramPosts'
 import type { HomeBand } from '@/components/home/homeBand'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import ScrollReveal from '@/components/ui/ScrollReveal'
+import Link from 'next/link'
+
+const SECTION_TITLE = 'From the studio'
 
 function InstagramGlyph() {
   return <InstagramIcon className="instafeed-card__ig-icon" />
 }
 
-function InstagramPostMedia({ post }: { post: (typeof fallbackPosts)[number] }) {
+function InstagramPostMedia({ post }: { post: InstagramPost }) {
   if (post.type === 'carousel') {
     return <InstagramCarousel slides={post.slides} />
   }
@@ -34,13 +37,43 @@ function InstagramPostMedia({ post }: { post: (typeof fallbackPosts)[number] }) 
 }
 
 export default async function InstagramFeed({ band }: { band: HomeBand }) {
-  const livePosts = await fetchLiveInstagramPosts()
-  const instagramPosts = livePosts ?? fallbackPosts
+  const result = await fetchLiveInstagramPosts()
 
-  // Empty array = hide section. Curated posts are an intentional exception (see instagramPosts.ts).
-  if (instagramPosts.length === 0) {
-    return null
+  if (!result.ok) {
+    return (
+      <section {...homeSectionAttrs(band)}>
+        <div className="container-page">
+          <div className="instafeed-header">
+            <div className="instafeed-header__text">
+              <h2 className="instafeed-header__title font-display">{SECTION_TITLE}</h2>
+            </div>
+          </div>
+          <div className="artwork-strip__notice browse-empty" role="alert">
+            <p className="browse-empty__lede">
+              We couldn&apos;t load Instagram posts. Try again in a moment.
+            </p>
+            <div className="browse-empty__actions">
+              {contactInfo.instagramUrl ? (
+                <a
+                  href={contactInfo.instagramUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="browse-empty__action"
+                >
+                  Open Instagram
+                </a>
+              ) : null}
+              <Link href="/contact" className="browse-empty__action">
+                Contact Sandra
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+    )
   }
+
+  const { posts } = result
 
   return (
     <section {...homeSectionAttrs(band)}>
@@ -48,9 +81,9 @@ export default async function InstagramFeed({ band }: { band: HomeBand }) {
         <ScrollReveal variant="fade-up">
           <div className="instafeed-header">
             <div className="instafeed-header__text">
-              <h2 className="instafeed-header__title font-display">From the studio</h2>
+              <h2 className="instafeed-header__title font-display">{SECTION_TITLE}</h2>
               <p className="instafeed-header__meta">
-                {instagramPosts.length} posts ·{' '}
+                {posts.length} posts ·{' '}
                 <a
                   href={contactInfo.instagramUrl}
                   target="_blank"
@@ -77,15 +110,15 @@ export default async function InstagramFeed({ band }: { band: HomeBand }) {
         </ScrollReveal>
 
         <ul className="instafeed-grid">
-          {instagramPosts.map((post, index) => (
+          {posts.map((post, index) => (
             <li key={post.id}>
               <ScrollReveal variant="scale" delay={index * 70}>
                 <a
-                  href={contactInfo.instagramUrl}
+                  href={post.permalink}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="instafeed-card"
-                  aria-label={`Open ${contactInfo.instagramHandle} on Instagram`}
+                  aria-label={`Open this post on Instagram (${contactInfo.instagramHandle})`}
                 >
                   <div className="instafeed-card__media media-hover">
                     <InstagramPostMedia post={post} />
@@ -101,7 +134,9 @@ export default async function InstagramFeed({ band }: { band: HomeBand }) {
                           aria-hidden
                         />
                         <span className="instafeed-card__user">
-                          <span className="instafeed-card__username">{contactInfo.instagramHandle}</span>
+                          <span className="instafeed-card__username">
+                            {contactInfo.instagramHandle}
+                          </span>
                           <span className="instafeed-card__time">{post.timeAgo}</span>
                         </span>
                       </span>
