@@ -22,6 +22,8 @@ import FormStepReveal from '@/components/ui/FormStepReveal'
 import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
 import {
+  aiCommissionCheck,
+  aiCommissionSummary,
   getAuthMe,
   getCommissionById,
   sendCommissionOffer,
@@ -81,6 +83,11 @@ export default function AdminCommissionDetailPage() {
   const [actionError, setActionError] = useState('')
   const [busy, setBusy] = useState(false)
   const [unassignBusy, setUnassignBusy] = useState(false)
+  const [aiBusy, setAiBusy] = useState(false)
+  const [aiError, setAiError] = useState('')
+  const [aiSummary, setAiSummary] = useState<string | null>(null)
+  const [aiFlags, setAiFlags] = useState<string[]>([])
+  const [aiQuestions, setAiQuestions] = useState<string[]>([])
   // Offer or Reject confirm. Null means no dialog is open.
   const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null)
   // Profile name from getAuthMe is required on every offer or decline PATCH.
@@ -281,6 +288,36 @@ export default function AdminCommissionDetailPage() {
     }
   }
 
+  async function onAiAssist() {
+    const token = getJwtToken()
+    if (!token || !commission) return
+    setAiBusy(true)
+    setAiError('')
+    setAiSummary(null)
+    setAiFlags([])
+    setAiQuestions([])
+    try {
+      const path = requestPublicPath(commission)
+      const [summaryRes, checkRes] = await Promise.all([
+        aiCommissionSummary(token, path),
+        aiCommissionCheck(token, path),
+      ])
+      setAiSummary(summaryRes.data.summary)
+      setAiFlags(checkRes.data.flaggedFields)
+      setAiQuestions(checkRes.data.suggestedQuestions)
+    } catch (err) {
+      setAiError(err instanceof Error ? err.message : 'AI assist failed. Try again.')
+    } finally {
+      setAiBusy(false)
+    }
+  }
+
+  function insertQuestionsIntoReply() {
+    if (aiQuestions.length === 0) return
+    const addition = aiQuestions.map((q) => `- ${q}`).join('\n')
+    setReply((prev) => (prev.trim() ? `${prev.trim()}\n\n${addition}` : addition))
+  }
+
   if (loading) {
     return <p className="admin-empty">Loading...</p>
   }
@@ -469,6 +506,84 @@ export default function AdminCommissionDetailPage() {
               </p>
             ) : (
               <div className="studio-form__group">
+                <div style={{ marginBottom: '12px' }}>
+                  <button
+                      type="button"
+                      disabled={aiBusy}
+                      onClick={onAiAssist}
+                      style={{
+                        padding: '10px 20px',
+                        border: '1px solid var(--color-border)',
+                        borderRadius: 'var(--radius-md)',
+                        background: 'var(--color-surface)',
+                        color: 'var(--color-text)',
+                        fontFamily: 'var(--font-ui)',
+                        fontSize: 'var(--font-size-sm)',
+                        fontWeight: 600,
+                        cursor: aiBusy ? 'not-allowed' : 'pointer',
+                        opacity: aiBusy ? 0.5 : 1,
+                      }}
+                  >
+                    {aiBusy ? 'Thinking…' : '✨ Summarize & check with AI'}
+                  </button>
+
+                  {aiError ? (
+                      <p className="form-field-error" role="alert" style={{ marginTop: '6px' }}>
+                        <span className="form-field-error__icon" aria-hidden>!</span>
+                        <span>{aiError}</span>
+                      </p>
+                  ) : null}
+
+                  {aiSummary ? (
+                      <div
+                          style={{
+                            marginTop: '10px',
+                            padding: '12px',
+                            borderRadius: 'var(--radius-md)',
+                            background: 'var(--color-surface-alt)',
+                            fontSize: 'var(--font-size-sm)',
+                          }}
+                      >
+                        <strong>Summary:</strong> {aiSummary}
+                      </div>
+                  ) : null}
+
+                  {aiFlags.length > 0 ? (
+                      <div
+                          style={{
+                            marginTop: '10px',
+                            padding: '12px',
+                            borderRadius: 'var(--radius-md)',
+                            background: 'var(--color-surface-alt)',
+                            fontSize: 'var(--font-size-sm)',
+                          }}
+                      >
+                        <strong>Missing or vague:</strong> {aiFlags.join(', ')}
+                        {aiQuestions.length > 0 ? (
+                            <>
+                              <ul style={{ marginTop: '6px' }}>
+                                {aiQuestions.map((q) => (
+                                    <li key={q}>{q}</li>
+                                ))}
+                              </ul>
+                              <button
+                                  type="button"
+                                  onClick={insertQuestionsIntoReply}
+                                  style={{
+                                    marginTop: '4px',
+                                    textDecoration: 'underline',
+                                    color: 'var(--color-accent)',
+                                    fontSize: 'var(--font-size-sm)',
+                                  }}
+                              >
+                                Insert questions into message
+                              </button>
+                            </>
+                        ) : null}
+                      </div>
+                  ) : null}
+                </div>
+
                 <Select
                   id="commission-decision"
                   name="decision"

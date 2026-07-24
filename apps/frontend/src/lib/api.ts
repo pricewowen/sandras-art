@@ -1202,3 +1202,50 @@ export async function aiDescribeArtwork(
   if (!json) throw new Error('AI suggestion could not be generated. Try again.')
   return json
 }
+
+export type AICommissionCheckResult = {
+  flaggedFields: string[]
+  suggestedQuestions: string[]
+  draft: boolean
+}
+
+export type AICommissionSummaryResult = {
+  summary: string | null
+  draft: boolean
+}
+
+// AI draft review — never auto-applied, admin reviews before replying.
+export async function aiCommissionCheck(
+    token: string,
+    publicPath: string,
+): Promise<ApiResponse<AICommissionCheckResult>> {
+  const res = await apiFetch(`${BASE}/admin/ai/commission-check/${publicPath}`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  throwIfAuthFailed(res)
+  if (!res.ok) throw new Error('AI check could not be generated. Try again.')
+  const json = await readJson<ApiResponse<AICommissionCheckResult>>(res)
+  if (!json) throw new Error('AI check could not be generated. Try again.')
+  return json
+}
+
+// AI draft summary — never auto-applied, for admin's quick reference only.
+export async function aiCommissionSummary(
+    token: string,
+    publicPath: string,
+): Promise<ApiResponse<AICommissionSummaryResult>> {
+  const res = await apiFetch(`${BASE}/admin/ai/commission-summary/${publicPath}`, {
+    method: 'GET',
+    headers: { Authorization: `Bearer ${token}` },
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  throwIfAuthFailed(res)
+  if (!res.ok) throw new Error('AI summary could not be generated. Try again.')
+  const json = await readJson<ApiResponse<AICommissionSummaryResult>>(res)
+  if (!json) throw new Error('AI summary could not be generated. Try again.')
+  return json
+}

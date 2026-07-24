@@ -7,7 +7,7 @@ import com.sandrasart.commissionservice.dto.AICommissionCheckResponse;
 import com.sandrasart.commissionservice.dto.AICommissionSummaryResponse;
 import com.sandrasart.commissionservice.dto.AIModerateRequest;
 import com.sandrasart.commissionservice.dto.AIModerateResponse;
-import com.sandrasart.commissionservice.dto.ApiResponse;
+import com.sandrasart.common.ApiResponse;
 import com.sandrasart.commissionservice.entity.Commission;
 import com.sandrasart.commissionservice.service.CommissionService;
 import jakarta.validation.Valid;

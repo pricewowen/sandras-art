@@ -7,7 +7,7 @@ import com.sandrasart.artworkservice.dto.AICategorizeRequest;
 import com.sandrasart.artworkservice.dto.AICategorizeResponse;
 import com.sandrasart.artworkservice.dto.AIDescribeRequest;
 import com.sandrasart.artworkservice.dto.AIDescribeResponse;
-import com.sandrasart.artworkservice.dto.ApiResponse;
+import com.sandrasart.common.ApiResponse;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
