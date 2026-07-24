@@ -5,11 +5,13 @@ on:
     paths:
       - "pom.xml"
       - "libs/common-security/**"
+      - "libs/common-ai/**"
       - "apps/artwork-service/**"
       - "apps/commission-service/**"
       - "apps/auth-service/**"
       - "apps/order-service/**"
       - "apps/api-gateway/**"
+      - ".github/workflows/backend-ci.yml"
 
 jobs:
   build:

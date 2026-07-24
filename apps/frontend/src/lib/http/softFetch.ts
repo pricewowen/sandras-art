@@ -24,15 +24,9 @@ function timeoutResponse(): Response {
   })
 }
 
-// Resolve timeout ms from AbortSignal deadline or the default.
+// Resolve timeout ms. Custom AbortSignal still aborts via the listener; XHR uses this default.
 function resolveTimeoutMs(init?: RequestInit): number {
-  const signal = init?.signal
-  if (signal?.aborted) return 0
-  // AbortSignal.timeout(ms) exposes a deadline in supporting browsers.
-  const anySignal = signal as AbortSignal & { timeout?: number }
-  if (typeof anySignal?.timeout === 'number' && Number.isFinite(anySignal.timeout)) {
-    return Math.max(0, anySignal.timeout)
-  }
+  if (init?.signal?.aborted) return 0
   return DEFAULT_TIMEOUT_MS
 }
 

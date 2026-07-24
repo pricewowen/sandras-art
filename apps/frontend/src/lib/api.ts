@@ -56,6 +56,16 @@ function throwIfAuthFailed(res: Response): void {
   if (res.status === 403) throw new Error('You do not have permission to do that.')
 }
 
+/** softFetch maps hung requests to 408 — keep that distinct from auth/validation errors. */
+function throwIfTimedOut(
+  res: Response,
+  json: { message?: string } | null | undefined,
+): void {
+  if (res.status === 408) {
+    throw new Error(json?.message?.trim() || 'Request timed out. Try again.')
+  }
+}
+
 // Returns null when artwork-service is down so pages show retry UI instead of an error page.
 export async function getArtworks(
   category?: string,
@@ -353,6 +363,7 @@ export async function login(
     mode: 'cors',
   })
   const json = await readJson<ApiResponse<LoginResponse>>(res)
+  throwIfTimedOut(res, json)
   if (!res.ok) {
     throw new Error(json?.message?.trim() || 'Your email or password is incorrect. Try again.')
   }
@@ -400,10 +411,7 @@ export async function registerCustomer(
   if (res.status === 409) {
     throw new Error(json?.message?.trim() || 'An account already uses this email.')
   }
-  // Client-side softFetch timeout (hung gateway / SMTP before async fix).
-  if (res.status === 408) {
-    throw new Error(json?.message?.trim() || 'Request timed out. Try again.')
-  }
+  throwIfTimedOut(res, json)
   // 400 and 422 are validation failures from the controller.
   if (res.status === 400 || res.status === 422) {
     throw new Error(json?.message?.trim() || 'Please check your details and try again.')
@@ -427,6 +435,7 @@ export async function requestPasswordReset(email: string): Promise<void> {
     mode: 'cors',
   })
   // Always treat as success to avoid email enumeration. Backend also returns 200.
+  throwIfTimedOut(res, null)
   if (!res.ok && res.status !== 200) {
     throw new Error('Could not send the password reset email. Try again in a moment.')
   }
@@ -445,6 +454,7 @@ export async function resetPasswordWithToken(
     mode: 'cors',
   })
   const json = await readJson<ApiResponse<null>>(res)
+  throwIfTimedOut(res, json)
   if (!res.ok) {
     throw new Error(json?.message?.trim() || 'This password reset link is invalid or expired. Request a new one.')
   }
@@ -503,6 +513,7 @@ export async function updateAuthMe(
   })
   const json = await readJson<ApiResponse<AuthMeProfile>>(res)
   throwIfAuthFailed(res)
+  throwIfTimedOut(res, json)
   if (res.status === 409) throw new Error(json?.message?.trim() || 'An account already uses this email.')
   if (!res.ok) throw new Error(json?.message?.trim() || 'Your profile could not be updated. Try again.')
   if (!json?.data) throw new Error('Your profile could not be updated. Try again.')
@@ -527,6 +538,7 @@ export async function changeAuthPassword(
   })
   const json = await readJson<ApiResponse<null>>(res)
   throwIfAuthFailed(res)
+  throwIfTimedOut(res, json)
   if (!res.ok) throw new Error(json?.message?.trim() || 'Your password could not be updated. Try again.')
 }
 
@@ -551,6 +563,7 @@ export async function requestEmailChange(
     mode: 'cors',
   })
   const json = await readJson<ApiResponse<null>>(res)
+  throwIfTimedOut(res, json)
   // Wrong current password comes back as 401 with a form-friendly message.
   if (res.status === 401) {
     throw new Error(json?.message?.trim() || 'Your current password is incorrect. Try again.')
@@ -591,6 +604,7 @@ export async function confirmEmailChange(
     mode: 'cors',
   })
   const json = await readJson<ApiResponse<ConfirmEmailChangeResult>>(res)
+  throwIfTimedOut(res, json)
   if (res.status === 409) {
     throw new Error(json?.message?.trim() || 'An account already uses this email.')
   }
@@ -616,6 +630,7 @@ export async function verifySignupEmail(
     mode: 'cors',
   })
   const json = await readJson<ApiResponse<ConfirmEmailChangeResult>>(res)
+  throwIfTimedOut(res, json)
   if (!res.ok) {
     throw new Error(json?.message?.trim() || 'This verification link is invalid or expired. Request a new one.')
   }
@@ -635,6 +650,7 @@ export async function resendSignupVerification(email: string): Promise<string> {
     mode: 'cors',
   })
   const json = await readJson<ApiResponse<null>>(res)
+  throwIfTimedOut(res, json)
   if (!res.ok) {
     throw new Error(json?.message?.trim() || 'Your verification email could not be sent. Try again.')
   }

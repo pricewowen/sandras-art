@@ -84,10 +84,18 @@ public class StripeWebhookController {
                 JsonNode data = root.path("data").path("object");
                 JsonNode metadata = data.path("metadata");
 
-                // Resolve artwork id from metadata set during checkout initiation.
+                // Ignore commission sessions that share the same Stripe account.
+                String paymentType = text(metadata, "paymentType");
+                if (paymentType != null && !"SHOP".equalsIgnoreCase(paymentType)) {
+                    log.info("[STRIPE WEBHOOK] Ignoring non-shop paymentType={}", paymentType);
+                    return ResponseEntity.ok("Received");
+                }
+
+                // Prefer artworkId. Fall back to referenceId only for legacy shop sessions.
                 String artworkIdStr = text(metadata, "artworkId");
-                if (artworkIdStr == null) {
-                    // Older sessions may only have referenceId, which is the same artwork id.
+                if (artworkIdStr == null
+                        && (paymentType == null || "SHOP".equalsIgnoreCase(paymentType))) {
+                    // Older shop sessions may only have referenceId (same as artwork id).
                     artworkIdStr = text(metadata, "referenceId");
                 }
                 // Fallback parse from success_url query if metadata is missing.

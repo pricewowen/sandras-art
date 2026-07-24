@@ -204,7 +204,7 @@ Goal: Complete admin panel, RFP public-site requirements, SEO, branding, social 
 | Production content load with client | PROJ-262 | Owen | Portfolio with initial content |
 | Legal pages + footer links | — | Team | `/privacy`, `/terms` (Alberta PIPA); identity Sandra Armstrong |
 
-*Sprint 5 (Jul 24–31):* **handover docs**, Sandra walkthrough, presentations, **Jul 31 submission** — see [Jira_Sprint5_Instructions.md](../../../../agent/Jira_Sprint5_Instructions.md)
+*Sprint 5 (Jul 24–31):* **handover docs**, Sandra walkthrough, presentations, **Jul 31 submission** — see `agent/Jira_Sprint5_Instructions.md` *(CAPSTONE sibling folder, outside this repo)*.
 
 **Milestone check — end of Sprint 4 (Jul 24):**
 - [ ] All RFP requirements addressed on production
@@ -286,9 +286,9 @@ Goal: Client handover docs, Sandra walkthrough, course presentations, and **fina
 
 ## Jira PROJ key map
 
-Full cross-sprint key ranges and collision rules: [jira_proj_key_map.md](../../../tools/jira_proj_key_map.md) *(repo `tools/`)*.
+Full cross-sprint key ranges and collision rules live in the CAPSTONE sibling `tools/jira_proj_key_map.md` *(outside this repo)*.
 
-Sprint 1 uses **PROJ-6–55**, **PROJ-15** (Docker), **PROJ-18** (mid-sprint check-in). **PROJ-57–131 is Sprint 2** — do not create Sprint 1 tickets at PROJ-59–61 (those are Sprint 2 portfolio, detail, commission form). **Sprint 3** uses **PROJ-132–241**; **Sprint 4** uses **PROJ-242–363** (see agent full specs).
+Sprint 1 uses **PROJ-6–55**, **PROJ-15** (Docker), **PROJ-18** (mid-sprint check-in). **PROJ-57–131 is Sprint 2** — do not create Sprint 1 tickets at PROJ-59–61 (those are Sprint 2 portfolio, detail, commission form). **Sprint 3** uses **PROJ-132–241**; **Sprint 4** uses **PROJ-242–363** (see CAPSTONE sibling `agent/` full specs).
 
 ---
 

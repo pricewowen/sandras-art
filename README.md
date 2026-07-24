@@ -148,30 +148,16 @@ Each Spring Boot config runs **Build** before launch, then starts the service. N
 
 ## Daily workflow
 
-1. **Open Docker Desktop** and wait until it is ready.  
-2. In a terminal, **cd to the repo root** (`sandras-art/`) and start Postgres:
+1. **Open Docker Desktop** and wait until it is ready.
+2. In a terminal at the repo root (`sandras-art/`), start Postgres only:
 
 ```bash
-cd libs/common-security && ./mvnw install -DskipTests && cd ../..
-cd libs/common-ai && ./mvnw install -DskipTests && cd ../..
+docker compose up -d postgres
 ```
 
-### 4. Start all services
+3. In IntelliJ, run **Start All Services** (or individual configs from [`.run/`](.run/)).
 
-```bash
-./start-dev.sh
-```
-
-Or start each service individually:
-
-```bash
-# In separate terminals:
-cd apps/api-gateway && ./mvnw spring-boot:run
-cd apps/auth-service && ./mvnw spring-boot:run
-cd apps/artwork-service && ./mvnw spring-boot:run
-cd apps/commission-service && ./mvnw spring-boot:run
-cd apps/frontend && npm run dev
-```
+On Windows, use `mvnw.cmd` if you start a service from a terminal instead of IntelliJ. First-time or after pulling lib changes, install shared libs once (see [Install shared libraries](#3-install-shared-libraries) above).
 
 ### What starts automatically
 

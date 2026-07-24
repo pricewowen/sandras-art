@@ -6,7 +6,7 @@
 **PROJ:** PROJ-9  
 **Last updated:** 2026-05-22
 
-Team contract outlining communication norms, meeting expectations, and how the team handles common collaboration issues. Source outline: `agent/teamcontract_outline.docx`.
+Team contract outlining communication norms, meeting expectations, and how the team handles common collaboration issues. Source outline: CAPSTONE sibling `agent/teamcontract_outline.docx` *(outside this repo)*.
 
 ---
 

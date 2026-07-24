@@ -13,7 +13,7 @@ import {
 import { AdminStatusPip } from '@/components/admin/AdminStatusPip'
 import { getArtworks, getCommissions, getOrders } from '@/lib/api'
 import { clearJwtToken, getJwtToken } from '@/lib/auth'
-import { isActiveCommissionStatus, commissionStatusLabel } from '@/lib/commissionStatus'
+import { isActiveCommissionStatus, commissionStatusKind, commissionStatusLabel } from '@/lib/commissionStatus'
 import { formatBudgetRangeLabel, formatPrice } from '@/lib/formatPrice'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
 import { isOpenOrderStatus, orderStatusLabel } from '@/lib/orderStatus'
@@ -293,6 +293,39 @@ export default function AdminDashboardPage() {
     [orders],
   )
 
+  // New inquiries that still need an offer or decline.
+  const needsReplyCount = useMemo(
+    () =>
+      commissions.filter((item) => commissionStatusKind(item.status) === 'new').length,
+    [commissions],
+  )
+
+  // Offer sent or paid work underway — everything past first reply.
+  const followUpCommissionCount = useMemo(
+    () =>
+      commissions.filter((item) => {
+        const kind = commissionStatusKind(item.status)
+        return kind === 'awaiting-payment' || kind === 'in-progress'
+      }).length,
+    [commissions],
+  )
+
+  const awaitingPaymentCount = useMemo(
+    () =>
+      commissions.filter(
+        (item) => commissionStatusKind(item.status) === 'awaiting-payment',
+      ).length,
+    [commissions],
+  )
+
+  const inProgressCount = useMemo(
+    () =>
+      commissions.filter(
+        (item) => commissionStatusKind(item.status) === 'in-progress',
+      ).length,
+    [commissions],
+  )
+
   // Newest three requests for the Recent requests card.
   const recentRequests = useMemo(() => {
     return [...commissions].sort(sortByNewest).slice(0, LIST_LIMIT)
@@ -305,13 +338,23 @@ export default function AdminDashboardPage() {
 
   // Focus line calls out how many commission requests still need a reply.
   const focusLine = useMemo(() => {
-    if (pendingCount === 0) return 'No requests need review.'
-    if (pendingCount === 1) return '1 request needs a reply.'
-    return `${pendingCount} requests need a reply.`
-  }, [pendingCount])
+    if (needsReplyCount === 0) return 'No requests need review.'
+    if (needsReplyCount === 1) return '1 request needs a reply.'
+    return `${needsReplyCount} requests need a reply.`
+  }, [needsReplyCount])
 
-  // Checklist done flags come from open counts plus whether shop listings exist.
+  // Checklist partitions desk work: new replies, shop fulfillment, then live commissions.
   const nextSteps = useMemo(() => {
+    const followDetailParts: string[] = []
+    if (awaitingPaymentCount > 0) {
+      followDetailParts.push(
+        `${awaitingPaymentCount} awaiting payment`,
+      )
+    }
+    if (inProgressCount > 0) {
+      followDetailParts.push(`${inProgressCount} in progress`)
+    }
+
     const steps: {
       id: string
       label: string
@@ -323,11 +366,11 @@ export default function AdminDashboardPage() {
         id: 'commission-requests',
         label: 'Review requests',
         detail:
-          pendingCount > 0
-            ? `${pendingCount} open`
+          needsReplyCount > 0
+            ? `${needsReplyCount} need a reply`
             : 'Caught up',
         href: '/admin/commissions',
-        done: pendingCount === 0,
+        done: needsReplyCount === 0,
       },
       {
         id: 'open-orders',
@@ -340,15 +383,24 @@ export default function AdminDashboardPage() {
         done: openOrderCount === 0,
       },
       {
-        id: 'shop-listings',
-        label: 'Update listings',
-        detail: shopCount > 0 ? 'Shop catalog' : 'Add a listing',
-        href: shopCount > 0 ? '/admin/listings' : '/admin/artworks/new?listing=shop',
-        done: shopCount > 0,
+        id: 'follow-commissions',
+        label: 'Follow commissions',
+        detail:
+          followDetailParts.length > 0
+            ? followDetailParts.join(' · ')
+            : 'None open',
+        href: '/admin/commissions',
+        done: followUpCommissionCount === 0,
       },
     ]
     return steps
-  }, [pendingCount, openOrderCount, shopCount])
+  }, [
+    needsReplyCount,
+    openOrderCount,
+    awaitingPaymentCount,
+    inProgressCount,
+    followUpCommissionCount,
+  ])
 
   return (
     <div className="admin-dash">

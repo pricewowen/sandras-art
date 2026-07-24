@@ -92,11 +92,6 @@ public class AppSettingService {
                 .orElseGet(() -> new AISettingsResponse(false, null, "none", enabled));
     }
 
-    public AISettingsResponse rotateKey(String newKey) {
-        secretStore.setSecret(OPENROUTER_SECRET_NAME, newKey.trim());
-        return getMaskedSettings();
-    }
-
     public AISettingsResponse updateAiSettings(String apiKey, Boolean enabled) {
         boolean hasKey = apiKey != null && !apiKey.isBlank();
         boolean hasEnabled = enabled != null;

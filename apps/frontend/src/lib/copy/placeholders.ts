@@ -44,5 +44,4 @@ export const Placeholders = {
   selectFulfillment: 'Select pickup or drop-off',
   selectCategory: 'Select a category',
   selectStatus: 'Select a status',
-  selectRole: 'Select a role',
 } as const

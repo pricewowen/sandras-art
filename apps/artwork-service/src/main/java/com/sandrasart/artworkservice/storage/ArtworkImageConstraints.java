@@ -4,15 +4,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
-import java.io.IOException;
-import java.io.InputStream;
 import java.util.Locale;
 import java.util.Set;
 
 // First gate on multipart upload before watermark and blob hops.
-// ArtworkService calls validate or validateUploadBasics, then ImageWatermarkService.process.
+// ArtworkService calls validateUploadBasics, then ImageWatermarkService.process.
 public final class ArtworkImageConstraints {
 
     // Max pixel box. Portrait or landscape orientation both allowed.
@@ -33,26 +29,6 @@ public final class ArtworkImageConstraints {
 
     // Utility class. No instances.
     private ArtworkImageConstraints() {}
-
-    // Full validate on multipart file including pixel read.
-    public static void validate(MultipartFile file) {
-        validateUploadBasics(file);
-
-        BufferedImage image;
-        try (InputStream stream = file.getInputStream()) {
-            image = ImageIO.read(stream);
-        } catch (IOException e) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Could not read one of the images. Try another PNG or JPEG.");
-        }
-
-        if (image == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Could not read one of the images. Try another PNG or JPEG.");
-        }
-
-        validateDimensions(image.getWidth(), image.getHeight());
-    }
 
     // Size and type only. Used before watermark re-reads the stream.
     public static void validateUploadBasics(MultipartFile file) {

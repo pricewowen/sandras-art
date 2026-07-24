@@ -14,11 +14,6 @@ function resolveListing(raw: string | null): ArtworkListing {
   return raw === 'shop' ? 'shop' : 'portfolio'
 }
 
-function catalogHref(listing: ArtworkListing): string {
-  // Return path after gateway create succeeds.
-  return adminCatalogPath(listing)
-}
-
 function pageTitle(listing: ArtworkListing): string {
   return listing === 'shop' ? 'Add a listing' : 'Add a work'
 }
@@ -31,7 +26,7 @@ export default function NewArtworkPage() {
   const searchParams = useSearchParams()
   // listing query picks empty form defaults and cancel path after create.
   const listing = resolveListing(searchParams.get('listing'))
-  const cancelHref = catalogHref(listing)
+  const cancelHref = adminCatalogPath(listing)
 
   return (
     <div className="artwork-editor-page">

@@ -5147,15 +5147,6 @@
     scroll-margin-top: calc(var(--site-header-height) + 16px);
   }
 
-  .browse-results__search {
-    margin: 0 0 16px;
-    max-width: 28rem;
-  }
-
-  .browse-results__search .form-field {
-    margin: 0;
-  }
-
   .browse-results__toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -5496,23 +5487,6 @@
     color: var(--color-text-subtle);
   }
 
-  .account-list__hint,
-  .account-list__empty {
-    margin: 20px 0 0;
-    font-family: var(--font-ui);
-    font-size: var(--font-size-sm);
-    line-height: 1.5;
-    color: var(--color-text-subtle);
-  }
-
-  .account-list__error {
-    margin: 20px 0 0;
-    font-family: var(--font-ui);
-    font-size: var(--font-size-sm);
-    line-height: 1.45;
-    color: var(--color-error);
-  }
-
   .checkout-result__body {
     margin-top: 20px;
   }
@@ -5522,51 +5496,6 @@
     font-family: var(--font-ui);
     font-size: var(--font-size-sm);
     line-height: 1.45;
-  }
-
-  .browse-detail__purchase-status--error {
-    color: var(--color-error);
-  }
-
-  .browse-detail__purchase-status--ok {
-    color: var(--color-success);
-  }
-
-  .account-list__rows {
-    list-style: none;
-    margin: 28px 0 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    max-width: 40rem;
-  }
-
-  .account-list__row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 14px 0;
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  .account-list__meta {
-    min-width: 0;
-  }
-
-  .account-list__title {
-    margin: 0;
-    font-size: var(--font-size-lg);
-    line-height: 1.25;
-  }
-
-  .account-list__detail {
-    margin: 4px 0 0;
-    font-family: var(--font-ui);
-    font-size: var(--font-size-sm);
-    line-height: 1.45;
-    color: var(--color-text-subtle);
   }
 
   .admin-shell {
@@ -5618,52 +5547,9 @@
       gap: 28px;
     }
 
-    /*
-     * Desktop: stretch the side column to the main column height (bottom aligns with
-     * Recent orders), then share leftover height across all side cards — not only
-     * Customer view.
-     */
+    /* Match main-column card rhythm — content height, shared gap, no empty stretch. */
     .admin-dash__side {
-      align-self: stretch;
-      height: 100%;
-    }
-
-    .admin-dash__side > .admin-dash-card {
-      flex: 1 1 auto;
-      display: flex;
-      flex-direction: column;
-      min-height: 0;
-    }
-
-    .admin-dash__side .admin-dash-metrics,
-    .admin-dash__side .admin-dash-checklist {
-      flex: 1 1 auto;
-      min-height: 0;
-    }
-
-    .admin-dash__side .admin-dash-metrics {
-      grid-auto-rows: 1fr;
-    }
-
-    .admin-dash__side .admin-dash-metric {
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      height: 100%;
-      box-sizing: border-box;
-    }
-
-    .admin-dash__side .admin-dash-checklist > li {
-      flex: 1 1 auto;
-      display: flex;
-      min-height: 0;
-    }
-
-    .admin-dash__side .admin-dash-checklist .admin-dash-check {
-      flex: 1;
-      width: 100%;
-      align-items: center;
-      box-sizing: border-box;
+      align-self: start;
     }
   }
 
@@ -5736,17 +5622,8 @@
     margin-bottom: 0;
   }
 
-  .admin-dash-card:has(> .admin-dash-actions) > .admin-dash-actions {
-    margin-top: auto;
-  }
-
-  .admin-dash-card__header .admin-dash-card__title,
-  .admin-dash-card__header .admin-dash-card__lede {
+  .admin-dash-card__header .admin-dash-card__title {
     margin-bottom: 0;
-  }
-
-  .admin-dash-card__header .admin-dash-card__lede {
-    margin-top: 8px;
   }
 
   /*
@@ -5758,7 +5635,7 @@
    * UI meta / labels / default buttons → sm
    */
   .admin-dash-card__title {
-    margin: 0 0 8px;
+    margin: 0 0 20px;
     font-family: var(--font-display);
     font-size: var(--font-size-lg);
     font-weight: 400;
@@ -5772,8 +5649,7 @@
     }
   }
 
-  .admin-dash-card__focus,
-  .admin-dash-card__lede {
+  .admin-dash-card__focus {
     margin: 0;
     max-width: 40rem;
     font-family: var(--font-ui);
@@ -5785,10 +5661,6 @@
 
   .admin-dash-card__focus {
     margin-top: 12px;
-  }
-
-  .admin-dash-card > .admin-dash-card__title + .admin-dash-card__lede {
-    margin-bottom: 20px;
   }
 
   .admin-dash-actions {
@@ -5980,15 +5852,6 @@
     border: 1.5px dashed var(--color-border);
     border-radius: var(--radius-md);
     background: transparent;
-  }
-
-  .admin-dash-empty__text {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: var(--font-size-md);
-    font-weight: 400;
-    line-height: 1.25;
-    color: var(--color-text);
   }
 
   .admin-dash-checklist {
@@ -7115,17 +6978,6 @@
 
   .admin-resource__ref:not(.admin-resource__ref--empty) .admin-resource__ref-thumb:has(img) {
     opacity: 1;
-  }
-
-  .admin-resource__ref-name {
-    margin: 0;
-    min-width: 0;
-    font-family: var(--font-ui);
-    font-size: var(--font-size-sm);
-    line-height: 1.35;
-    color: var(--color-text);
-    overflow-wrap: anywhere;
-    text-align: center;
   }
 
   /* Clickable refs: hand cursor only (no shop thumb zoom/scrim hover). */

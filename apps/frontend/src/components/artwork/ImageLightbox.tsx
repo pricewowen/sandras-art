@@ -5,31 +5,26 @@ import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import { acquireBodyScrollLock } from '@/lib/bodyScrollLock'
 import { clamp } from '@/lib/clamp'
 import {
+  beginSwipeGesture,
+  cancelSwipeGesture,
+  endSwipeGesture,
+  moveSwipeGesture,
+  type SwipeGesture,
+} from '@/lib/media/swipeGesture'
+import {
   useCallback,
   useEffect,
   useId,
   useRef,
   useState,
   type MouseEvent as ReactMouseEvent,
-  type MutableRefObject,
-  type PointerEvent as ReactPointerEvent,
 } from 'react'
 import { createPortal } from 'react-dom'
 
 /** Fullscreen zoom factor close to eBay expanded gallery magnification. */
 const GALLERY_ZOOM = 2.5
-// Horizontal swipe distance before changing images.
-const SWIPE_THRESHOLD_PX = 48
-// Movement below this still counts as a tap for zoom toggle.
-const TAP_SLOP_PX = 12
 
 type Point = { x: number; y: number }
-
-type SwipeGesture = {
-  pointerId: number
-  start: Point
-  moved: boolean
-}
 
 export type ImageLightboxProps = {
   open: boolean
@@ -51,92 +46,6 @@ function originFromPointer(clientX: number, clientY: number, el: HTMLElement | n
   return {
     x: clamp(((clientX - rect.left) / rect.width) * 100, 0, 100),
     y: clamp(((clientY - rect.top) / rect.height) * 100, 0, 100),
-  }
-}
-
-// Start a touch swipe. Mouse stays free for click-to-zoom.
-function beginSwipeGesture(
-  event: ReactPointerEvent<HTMLElement>,
-  gestureRef: MutableRefObject<SwipeGesture | null>,
-  enabled: boolean,
-) {
-  if (!enabled) return
-  if ((event.target as HTMLElement).closest('button')) return
-  if (event.pointerType === 'mouse') return
-
-  try {
-    event.currentTarget.setPointerCapture(event.pointerId)
-  } catch {
-    // Some browsers reject capture on non-primary pointers.
-  }
-
-  gestureRef.current = {
-    pointerId: event.pointerId,
-    start: { x: event.clientX, y: event.clientY },
-    moved: false,
-  }
-}
-
-function moveSwipeGesture(
-  event: ReactPointerEvent<HTMLElement>,
-  gestureRef: MutableRefObject<SwipeGesture | null>,
-) {
-  const gesture = gestureRef.current
-  if (!gesture || gesture.pointerId !== event.pointerId) return
-  if (Math.hypot(event.clientX - gesture.start.x, event.clientY - gesture.start.y) > TAP_SLOP_PX) {
-    gesture.moved = true
-  }
-}
-
-function endSwipeGesture(
-  event: ReactPointerEvent<HTMLElement>,
-  gestureRef: MutableRefObject<SwipeGesture | null>,
-  options: {
-    canSwipe: boolean
-    suppressClickRef: MutableRefObject<boolean>
-    onSwipe: (delta: 1 | -1) => void
-  },
-) {
-  const gesture = gestureRef.current
-  if (!gesture || gesture.pointerId !== event.pointerId) return
-  gestureRef.current = null
-
-  if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
-    try {
-      event.currentTarget.releasePointerCapture(event.pointerId)
-    } catch {
-      // Already released.
-    }
-  }
-
-  const dx = event.clientX - gesture.start.x
-  const dy = event.clientY - gesture.start.y
-
-  // Left swipe goes to the next image. Right swipe goes to the previous.
-  if (options.canSwipe && Math.abs(dx) >= SWIPE_THRESHOLD_PX && Math.abs(dx) > Math.abs(dy)) {
-    options.suppressClickRef.current = true
-    options.onSwipe(dx < 0 ? 1 : -1)
-    return
-  }
-
-  if (gesture.moved) {
-    options.suppressClickRef.current = true
-  }
-}
-
-function cancelSwipeGesture(
-  event: ReactPointerEvent<HTMLElement>,
-  gestureRef: MutableRefObject<SwipeGesture | null>,
-) {
-  const gesture = gestureRef.current
-  if (!gesture || gesture.pointerId !== event.pointerId) return
-  gestureRef.current = null
-  if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
-    try {
-      event.currentTarget.releasePointerCapture(event.pointerId)
-    } catch {
-      // Already released.
-    }
   }
 }
 

@@ -52,7 +52,7 @@ Five chained sprints (Sprint 2 is **3 weeks**; Sprints 3–4 are **2 weeks** eac
 | Technical review presentation | **TBD** *(confirm with instructor)* |
 | Final submission | **Jul 31, 2026** |
 
-Task tracking and sprint board: Jira (PROJ board). Detailed Jira specs live in the team `agent/` folder.
+Task tracking and sprint board: Jira (PROJ board). Detailed Jira specs live in the CAPSTONE sibling `agent/` folder *(outside this repo)*.
 
 ---
 

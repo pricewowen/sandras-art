@@ -24,11 +24,6 @@ function resolveListing(raw: string | null, artwork?: Artwork | null): ArtworkLi
   return 'portfolio'
 }
 
-// Back link target depends on which admin catalog the user came from.
-function catalogHref(listing: ArtworkListing): string {
-  return adminCatalogPath(listing)
-}
-
 // Human label for page title: shop listings vs portfolio works.
 function pageKind(listing: ArtworkListing): string {
   return listing === 'shop' ? 'listing' : 'work'
@@ -73,7 +68,7 @@ export default function EditArtworkClient() {
 
   const listingHint = searchParams.get('listing')
   const listing = resolveListing(listingHint, artwork)
-  const cancelHref = catalogHref(listing)
+  const cancelHref = adminCatalogPath(listing)
   const backLabel = catalogBackLabel(listing)
 
   // Loading state while fetch is in flight.
