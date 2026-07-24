@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-// admin test credentials from environment variables — never hardcode
+// admin test credentials from environment variables
 
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? '';
 const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD ?? '';
