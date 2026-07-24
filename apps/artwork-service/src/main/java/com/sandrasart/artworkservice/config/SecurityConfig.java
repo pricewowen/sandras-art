@@ -83,6 +83,7 @@ public class SecurityConfig {
                     auth.requestMatchers(HttpMethod.POST, "/artworks").hasAnyRole("ADMIN", "SUPER_ADMIN");
                     auth.requestMatchers(HttpMethod.PUT, "/artworks/**").hasAnyRole("ADMIN", "SUPER_ADMIN");
                     auth.requestMatchers(HttpMethod.DELETE, "/artworks/**").hasAnyRole("ADMIN", "SUPER_ADMIN");
+                    auth.requestMatchers("/admin/ai/**").hasAnyRole("ADMIN", "SUPER_ADMIN");
                     auth.anyRequest().authenticated();
                 })
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);

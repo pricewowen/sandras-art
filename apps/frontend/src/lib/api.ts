@@ -190,6 +190,56 @@ export async function deleteArtwork(
   invalidateArtworkCatalogs()
 }
 
+export type AICategorizeResult = {
+  category: string | null
+  tags: string[]
+  draft: boolean
+}
+
+export type AIDescribeResult = {
+  description: string | null
+  tags: string[]
+  draft: boolean
+}
+
+// AI draft suggestion — never auto-applied, admin reviews before saving.
+export async function aiCategorizeArtwork(
+    token: string,
+    data: { title: string; medium?: string; dimensions?: string },
+): Promise<ApiResponse<AICategorizeResult>> {
+  const res = await apiFetch(`${BASE}/admin/ai/categorize`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(data),
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  throwIfAuthFailed(res)
+  if (!res.ok) throw new Error('AI suggestion could not be generated. Try again.')
+  const json = await readJson<ApiResponse<AICategorizeResult>>(res)
+  if (!json) throw new Error('AI suggestion could not be generated. Try again.')
+  return json
+}
+
+// AI draft description — never auto-applied, admin reviews before saving.
+export async function aiDescribeArtwork(
+    token: string,
+    data: { title: string; medium?: string; dimensions?: string; category?: string },
+): Promise<ApiResponse<AIDescribeResult>> {
+  const res = await apiFetch(`${BASE}/admin/ai/describe`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(data),
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  throwIfAuthFailed(res)
+  if (!res.ok) throw new Error('AI suggestion could not be generated. Try again.')
+  const json = await readJson<ApiResponse<AIDescribeResult>>(res)
+  if (!json) throw new Error('AI suggestion could not be generated. Try again.')
+  return json
+}
+
 export type ArtworkCheckoutResult = {
   success: boolean
   checkoutUrl?: string | null

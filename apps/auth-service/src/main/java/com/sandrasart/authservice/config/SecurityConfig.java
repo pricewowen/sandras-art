@@ -89,7 +89,8 @@ public class SecurityConfig {
                             "/auth/confirm-email-change",
                             "/auth/verify-email",
                             "/auth/resend-verification",
-                            "/auth/internal/account-status"
+                            "/auth/internal/account-status",
+                            "/auth/internal/ai-settings"
                     ).permitAll();
                     if (swaggerEnabled) {
                         auth.requestMatchers(
@@ -100,6 +101,7 @@ public class SecurityConfig {
                     }
                     auth.requestMatchers("/admin/users", "/admin/users/**").hasRole("SUPER_ADMIN");
                     auth.requestMatchers("/admin/customers", "/admin/customers/**").hasRole("SUPER_ADMIN");
+                    auth.requestMatchers("/admin/settings/ai", "/admin/settings/ai/**").hasAnyRole("ADMIN", "SUPER_ADMIN");
                     auth.anyRequest().authenticated();
                 })
                 .anonymous(anonymous -> anonymous.disable())

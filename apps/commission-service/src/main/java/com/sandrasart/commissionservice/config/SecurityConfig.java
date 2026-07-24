@@ -94,6 +94,7 @@ public class SecurityConfig {
                             .hasAnyRole("ADMIN", "SUPER_ADMIN");
                     auth.requestMatchers(HttpMethod.PATCH, "/commissions/{id}/status")
                             .hasAnyRole("ADMIN", "SUPER_ADMIN");
+                    auth.requestMatchers("/admin/ai/**").hasAnyRole("ADMIN", "SUPER_ADMIN");
                     auth.anyRequest().authenticated();
                 })
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);

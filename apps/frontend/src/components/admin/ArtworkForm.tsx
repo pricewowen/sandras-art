@@ -11,7 +11,7 @@ import FormStepReveal from '@/components/ui/FormStepReveal'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
-import { createArtwork, updateArtwork } from '@/lib/api'
+import { createArtwork, updateArtwork, aiCategorizeArtwork, aiDescribeArtwork } from '@/lib/api'
 import { Placeholders } from '@/lib/copy/placeholders'
 import { getJwtToken } from '@/lib/auth'
 import {
@@ -32,7 +32,7 @@ import {
 } from '@/lib/validation/artwork'
 import type { Artwork, ArtworkListing } from '@/types'
 import { useRouter } from 'next/navigation'
-import { FormEvent, type ChangeEvent, useMemo, useState } from 'react'
+import { FormEvent, type ChangeEvent, useEffect, useMemo, useState } from 'react'
 
 export type ArtworkFormMode = 'create' | 'edit'
 
@@ -130,6 +130,9 @@ export default function ArtworkForm({
   )
   const [submitting, setSubmitting] = useState(false)
   const [formError, setFormError] = useState<string | undefined>()
+  const [aiBusy, setAiBusy] = useState(false)
+  const [aiError, setAiError] = useState<string | undefined>()
+  const [aiSuccess, setAiSuccess] = useState<string | undefined>()
 
   const fileSlots = useMemo(
     () => slots.filter((slot): slot is Extract<ArtworkMediaSlot, { kind: 'file' }> => slot.kind === 'file'),
@@ -195,6 +198,62 @@ export default function ArtworkForm({
     setFormError(undefined)
   }
 
+  const handleAiSuggest = async () => {
+    if (!form.title.trim()) {
+      setAiError('Add a title first so AI has something to work with.')
+      return
+    }
+    const token = getJwtToken()
+    if (!token) {
+      setAiError('Please sign in again to use AI suggestions.')
+      return
+    }
+
+    setAiBusy(true)
+    setAiError(undefined)
+    setAiSuccess(undefined)
+
+    const dims =
+        form.shape === 'circle'
+            ? `${form.diameter} ${form.dimUnit} diameter`
+            : `${form.width} x ${form.height} ${form.dimUnit}`
+
+    try {
+      const catRes = await aiCategorizeArtwork(token, {
+        title: form.title,
+        medium: form.medium,
+        dimensions: dims,
+      })
+      const category = catRes.data.category
+
+      const descRes = await aiDescribeArtwork(token, {
+        title: form.title,
+        medium: form.medium,
+        dimensions: dims,
+        category: category ?? form.type,
+      })
+
+      setForm((prev) => ({
+        ...prev,
+        type: category ?? prev.type,
+        style: catRes.data.tags.length > 0 ? catRes.data.tags.join(', ') : prev.style,
+        description: descRes.data.description ?? prev.description,
+      }))
+      setAiSuccess('AI suggestions applied.')
+    } catch (err) {
+      setAiError(
+          err instanceof Error ? err.message : 'AI suggestion failed. Try again.',
+      )
+    } finally {
+      setAiBusy(false)
+    }
+  }
+  useEffect(() => {
+    if (!aiSuccess) return
+    const timer = setTimeout(() => setAiSuccess(undefined), 3000)
+    return () => clearTimeout(timer)
+  }, [aiSuccess])
+
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     // Edit with no changes skips the gateway round trip.
@@ -258,6 +317,34 @@ export default function ArtworkForm({
   const circleOpen = form.shape === 'circle'
 
   return (
+      <>
+        {aiSuccess ? (
+            <div
+                role="status"
+                style={{
+                  position: 'fixed',
+                  top: '40vh',
+                  left: '50%',
+                  transform: 'translateX(-50%)',
+                  zIndex: 200,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  padding: '14px 24px',
+                  borderRadius: '9999px',
+                  background: 'var(--color-success-bg)',
+                  color: 'var(--color-success)',
+                  border: '1px solid color-mix(in srgb, var(--color-success) 45%, transparent)',
+                  boxShadow: '0 12px 32px rgba(0,0,0,0.22)',
+                  fontFamily: 'var(--font-ui)',
+                  fontSize: 'var(--font-size-md)',
+                  fontWeight: 600,
+                }}
+            >
+              <span aria-hidden>✓</span>
+              {aiSuccess}
+            </div>
+        ) : null}
     <div className="artwork-form-editor artwork-form-editor--stacked">
       <div className="studio-form-shell artwork-form-shell">
         <form
@@ -443,6 +530,42 @@ export default function ArtworkForm({
               />
             </div>
 
+            <div
+                className="studio-form__group"
+                style={{
+                  margin: '4px 0 8px',
+                  display: 'flex',
+                  justifyContent: 'center',
+                }}
+            >
+              <button
+                  type="button"
+                  disabled={aiBusy || submitting}
+                  onClick={handleAiSuggest}
+                  style={{
+                    padding: '12px 24px',
+                    border: '1px solid var(--color-border)',
+                    borderRadius: 'var(--radius-md)',
+                    background: 'var(--color-surface)',
+                    color: 'var(--color-text)',
+                    fontFamily: 'var(--font-ui)',
+                    fontSize: 'var(--font-size-sm)',
+                    fontWeight: 600,
+                    cursor: aiBusy || submitting ? 'not-allowed' : 'pointer',
+                    opacity: aiBusy || submitting ? 0.5 : 1,
+                    transition: 'border-color 0.15s ease, background-color 0.15s ease',
+                  }}
+              >
+                {aiBusy ? 'Thinking…' : '✨ AI Suggestion for category, style & description'}
+              </button>
+              {aiError ? (
+                  <p className="form-field-error" role="alert" style={{ marginTop: '6px' }}>
+                    <span className="form-field-error__icon" aria-hidden>!</span>
+                    <span>{aiError}</span>
+                  </p>
+              ) : null}
+            </div>
+
             <Input
               label="Style"
               name="style"
@@ -550,5 +673,6 @@ export default function ArtworkForm({
         />
       ) : null}
     </div>
+      </>
   )
 }
