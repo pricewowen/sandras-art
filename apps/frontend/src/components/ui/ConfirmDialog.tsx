@@ -1,9 +1,12 @@
 'use client'
 
 // Modal confirm dialog with backdrop dismiss, Escape, and body scroll lock.
+// Portaled to document.body so fixed overlay is never clipped by ancestor transforms
+// (e.g. ScrollReveal), and always covers header + footer.
 import { Button } from '@/components/ui/Button'
 import { acquireBodyScrollLock } from '@/lib/bodyScrollLock'
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
 type ConfirmDialogProps = {
   open: boolean
@@ -38,6 +41,12 @@ export default function ConfirmDialog({
   const titleId = useId()
   // Cancel is the safer default focus target when the dialog opens.
   const cancelRef = useRef<HTMLButtonElement>(null)
+  // Portal only after mount so SSR and the first client paint stay in sync.
+  const [portalReady, setPortalReady] = useState(false)
+
+  useEffect(() => {
+    setPortalReady(true)
+  }, [])
 
   // Open focuses Cancel, traps Escape, and locks body scroll until close.
   useEffect(() => {
@@ -61,9 +70,9 @@ export default function ConfirmDialog({
     }
   }, [open, onCancel, busy])
 
-  if (!open) return null
+  if (!open || !portalReady) return null
 
-  return (
+  return createPortal(
     <div className="studio-confirm" role="presentation">
       {/* Backdrop click cancels unless an async confirm is in flight */}
       <button
@@ -113,6 +122,7 @@ export default function ConfirmDialog({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

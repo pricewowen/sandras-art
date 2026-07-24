@@ -1,6 +1,6 @@
 # Sprint 3 - Kickoff, Meetings, Retro, and Risk Log
 
-> **Mid Sprint 4 note (2026-07-20):** `order-service` code and CD (`azure-deploy.yml`) exist; Azure Canada Central deploys include order-service. **Admin AI assist** remains open / not implemented. Historical Sprint 3 narrative below is unchanged.
+> **Status note (2026-07-24, Sprint 5):** `order-service` code and CD (`azure-deploy.yml`) exist; Azure Canada Central deploys include order-service. **Admin AI assist** and Studio settings shipped by end of Sprint 4. Historical Sprint 3 narrative below is unchanged.
 
 ## Description
 
@@ -190,7 +190,7 @@ When listing next sprint tasks:
 - Impact: Stretch work may not land before Jul 31
 - Mitigation: Keep optional; confirm acceptance criteria before large build
 - Owner: Owen (PM) · Anagha (backend)
-- Status: **Open** — not implemented as of mid Sprint 4 (2026-07-20)
+- Status: **Closed (end Sprint 4 / 2026-07-24)** — `/admin/ai/**` + Studio settings (OpenRouter, Instagram, desk AI toggle) implemented
 
 ### 7) Team capacity — classes and work commitments
 
@@ -223,6 +223,7 @@ Canonical list for Erin/Sandra handoff: [`docs/client/open-questions.md`](../cli
 - 2026-07-09: Async risk log pass (PROJ-135) — Instagram API, admin AI capacity
 - 2026-07-10: Sprint 3 retro (PROJ-136) — Sprint 4 actions recorded; Anagha owns technical review backend
 - 2026-07-20: Mid Sprint 4 note — order-service code/CD on Azure; admin AI still open
+- 2026-07-24: Sprint 5 — admin AI + Studio settings closed; product feature freeze for handover
 
 ## Sprint 2 risks closed or changed in Sprint 3
 

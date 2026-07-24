@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 // Internal, service-to-service only — never exposed externally.
@@ -31,16 +32,19 @@ public class InternalAISettingsController {
         this.internalSharedSecret = internalSharedSecret == null ? "" : internalSharedSecret;
     }
 
-    // Returns the real (unmasked) OpenRouter key for artwork/commission AI clients.
+    // Returns OpenRouter key + desk AI enabled flag for artwork/commission AI clients.
     @GetMapping
-    public ResponseEntity<ApiResponse<Map<String, String>>> getKey(
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getKey(
             @RequestHeader(value = "X-Internal-Secret", required = false) String secret) {
         if (!secretsMatch(secret, internalSharedSecret)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(ApiResponse.error("Unauthorized"));
         }
         String key = appSettingService.getActiveKey();
-        return ResponseEntity.ok(ApiResponse.ok(Map.of("apiKey", key == null ? "" : key)));
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("apiKey", key == null ? "" : key);
+        data.put("enabled", appSettingService.isAiAssistanceEnabled());
+        return ResponseEntity.ok(ApiResponse.ok(data));
     }
 
     private static boolean secretsMatch(String provided, String expected) {

@@ -61,13 +61,7 @@ export default function CustomerCommissionsPage() {
           emptyFilters={emptyCommissionDeskFilters}
           filtersActive={commissionDeskFiltersActive}
           filterAndSort={filterAndSort}
-          search={{
-            id: 'account-requests-query',
-            label: 'Request Search',
-            placeholder: 'Piece type or request number',
-            value: (f) => f.query,
-            onChange: (f, query) => ({ ...f, query }),
-          }}
+          getSearchQuery={(f) => f.query}
           renderFilters={({ filters, resultCount, dateBounds, onChange, onClear, items }) => (
             <AdminDeskFiltersSidebar
               mode="commissions"

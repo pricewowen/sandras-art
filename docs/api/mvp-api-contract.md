@@ -193,8 +193,8 @@ API key is rotated from **Desk → Studio settings** (`GET/PATCH /admin/settings
 
 | Method | Endpoint | Access | Description | Status |
 |---|---|---|---|---|
-| GET | `/admin/settings/ai` | ADMIN | Masked OpenRouter key status (`configured`, `maskedKey`, `source`: vault\|none) | ✅ |
-| PATCH | `/admin/settings/ai` | ADMIN | Rotate OpenRouter API key in Key Vault | ✅ |
+| GET | `/admin/settings/ai` | ADMIN | Masked OpenRouter key status (`configured`, `maskedKey`, `source`, `enabled`) | ✅ |
+| PATCH | `/admin/settings/ai` | ADMIN | Rotate OpenRouter key and/or set desk AI `enabled` toggle | ✅ |
 | GET | `/admin/settings/instagram` | ADMIN | Masked Instagram token status + expiry / refresh hint | ✅ |
 | PATCH | `/admin/settings/instagram` | ADMIN | Rotate Instagram Graph token in Key Vault | ✅ |
 | POST | `/admin/settings/instagram/extend` | ADMIN | Meta `refresh_access_token` then save token + expiry to Key Vault | ✅ |
@@ -204,7 +204,7 @@ API key is rotated from **Desk → Studio settings** (`GET/PATCH /admin/settings
 | GET | `/admin/ai/commission-summary/:publicPath` | ADMIN | Summarize commission request | ✅ |
 | POST | `/admin/ai/moderate` | ADMIN | Soft-check reply text (advisory, not blocking) | ✅ |
 
-> Gated by `AI_ADMIN_ASSISTANCE_ENABLED`. Internal key fetch: `GET /auth/internal/ai-settings` with `X-Internal-Secret` (gateway returns 404 for `/internal/**`).
+> Gated by Studio settings `enabled` (boot default `AI_ADMIN_ASSISTANCE_ENABLED`). Internal fetch: `GET /auth/internal/ai-settings` → `{ apiKey, enabled }` with `X-Internal-Secret` (gateway returns 404 for `/internal/**`).
 
 ---
 

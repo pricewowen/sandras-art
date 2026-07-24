@@ -104,13 +104,7 @@ export default function AdminUsersPage() {
         ) : undefined
       }
       resultNounPlural="accounts"
-      search={{
-        id: 'users-query',
-        label: 'User Search',
-        placeholder: 'Name, email, or phone',
-        value: (f) => f.query,
-        onChange: (f, query) => ({ ...f, query }),
-      }}
+      getSearchQuery={(f) => f.query}
       load={load}
       emptyFilters={emptyUserDeskFilters}
       filtersActive={userDeskFiltersActive}

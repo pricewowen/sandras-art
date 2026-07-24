@@ -98,7 +98,7 @@ Home → Contact → tap email (`mailto:`), phone (`tel:`), or Instagram (new ta
 
 ### Admin (CMS built)
 
-`/sign-in` → admin → dashboard, listings/works CMS, artwork new/edit, commission requests, orders, users (SUPER_ADMIN). All `/admin/*` admin-only. Public pages keep customer nav when an admin is signed in.
+`/sign-in` → admin → dashboard, listings/works CMS, artwork new/edit/delete, commission requests (offer / decline + AI helpers), orders, users (SUPER_ADMIN), Studio settings (`/admin/settings`). All `/admin/*` admin-only. Public pages keep customer nav when an admin is signed in.
 
 ---
 

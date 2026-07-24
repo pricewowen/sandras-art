@@ -1,6 +1,6 @@
 'use client'
 
-// Password field with hold-to-reveal toggle and shared form-field error styling.
+// Password field with show/hide toggle (default hidden) and shared form-field error styling.
 import { InputHTMLAttributes, forwardRef, useState, type ReactNode } from 'react'
 
 interface PasswordInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
@@ -54,8 +54,8 @@ function EyeIcon({ open }: { open: boolean }) {
 }
 
 /**
- * Password input that reveals only while the eye control is held.
- * Click-toggle is avoided so the value does not stay visible after focus moves.
+ * Password input with a click toggle for show/hide.
+ * Starts hidden; aria-pressed reflects the current visibility state.
  */
 export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
   ({ label, error, invalid = false, required, id, className = '', children, ...props }, ref) => {
@@ -80,7 +80,6 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
           <input
             ref={ref}
             id={inputId}
-            // Toggle switches type between password and text while the reveal button is held.
             type={visible ? 'text' : 'password'}
             aria-invalid={showInvalid ? true : undefined}
             aria-describedby={error ? errorId : undefined}
@@ -92,32 +91,10 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
           <button
             type="button"
             className="form-field__toggle field-control"
-            aria-label="Hold to show password"
-            title="Hold to show password"
-            // Hold pointer or Space/Enter to reveal then hide again on release.
-            onPointerDown={(event) => {
-              event.preventDefault()
-              // Capture keeps release events even if the pointer leaves the button.
-              ;(event.currentTarget as HTMLButtonElement).setPointerCapture(event.pointerId)
-              setVisible(true)
-            }}
-            onPointerUp={() => setVisible(false)}
-            onPointerCancel={() => setVisible(false)}
-            onLostPointerCapture={() => setVisible(false)}
-            onKeyDown={(event) => {
-              if (event.key === ' ' || event.key === 'Enter') {
-                event.preventDefault()
-                setVisible(true)
-              }
-            }}
-            onKeyUp={(event) => {
-              if (event.key === ' ' || event.key === 'Enter') {
-                event.preventDefault()
-                setVisible(false)
-              }
-            }}
-            // Blur always hides so a focused leave cannot leave the value readable.
-            onBlur={() => setVisible(false)}
+            aria-label={visible ? 'Hide password' : 'Show password'}
+            aria-pressed={visible}
+            title={visible ? 'Hide password' : 'Show password'}
+            onClick={() => setVisible((open) => !open)}
           >
             <EyeIcon open={visible} />
           </button>

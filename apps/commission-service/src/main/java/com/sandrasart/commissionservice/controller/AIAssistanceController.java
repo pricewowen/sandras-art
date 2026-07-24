@@ -2,6 +2,7 @@ package com.sandrasart.commissionservice.controller;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sandrasart.ai.AISettingsClient;
 import com.sandrasart.ai.OpenRouterClient;
 import com.sandrasart.ai.OpenRouterResult;
 import com.sandrasart.commissionservice.dto.AICommissionCheckResponse;
@@ -14,7 +15,6 @@ import com.sandrasart.commissionservice.service.CommissionService;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
@@ -28,24 +28,24 @@ public class AIAssistanceController {
     private static final Logger log = LoggerFactory.getLogger(AIAssistanceController.class);
 
     private final OpenRouterClient openRouterClient;
+    private final AISettingsClient aiSettingsClient;
     private final CommissionService commissionService;
-    private final boolean aiEnabled;
     private final ObjectMapper objectMapper;
 
     public AIAssistanceController(
             OpenRouterClient openRouterClient,
+            AISettingsClient aiSettingsClient,
             CommissionService commissionService,
-            ObjectMapper objectMapper,
-            @Value("${ai.admin-assistance.enabled:false}") boolean aiEnabled) {
+            ObjectMapper objectMapper) {
         this.openRouterClient = openRouterClient;
+        this.aiSettingsClient = aiSettingsClient;
         this.commissionService = commissionService;
         this.objectMapper = objectMapper;
-        this.aiEnabled = aiEnabled;
     }
 
     @PostMapping("/commission-check/{id}")
     public ApiResponse<AICommissionCheckResponse> commissionCheck(@PathVariable String id) {
-        if (!aiEnabled) {
+        if (!aiSettingsClient.isEnabled()) {
             return ApiResponse.ok(new AICommissionCheckResponse(List.of(), List.of()),
                     "AI assistance is disabled.");
         }
@@ -88,7 +88,7 @@ public class AIAssistanceController {
 
     @GetMapping("/commission-summary/{id}")
     public ApiResponse<AICommissionSummaryResponse> commissionSummary(@PathVariable String id) {
-        if (!aiEnabled) {
+        if (!aiSettingsClient.isEnabled()) {
             return ApiResponse.ok(new AICommissionSummaryResponse(null), "AI assistance is disabled.");
         }
 
@@ -121,7 +121,7 @@ public class AIAssistanceController {
 
     @PostMapping("/moderate")
     public ApiResponse<AIModerateResponse> moderate(@Valid @RequestBody AIModerateRequest req) {
-        if (!aiEnabled) {
+        if (!aiSettingsClient.isEnabled()) {
             return ApiResponse.ok(new AIModerateResponse(false, "AI assistance is disabled.", "low"),
                     "AI assistance is disabled.");
         }

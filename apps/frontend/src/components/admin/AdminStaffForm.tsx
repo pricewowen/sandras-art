@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { FormEvent, useMemo, useState, type ChangeEvent } from 'react'
 
+import PasswordRequirements from '@/components/auth/PasswordRequirements'
 import { Button } from '@/components/ui/Button'
 import FormSuccessCard from '@/components/ui/FormSuccessCard'
 import { Input } from '@/components/ui/Input'
@@ -13,10 +14,14 @@ import { PasswordInput } from '@/components/ui/PasswordInput'
 import { Select } from '@/components/ui/Select'
 import { createAdminUser, updateAdminUser } from '@/lib/api'
 import { getJwtToken } from '@/lib/auth'
+import { Placeholders } from '@/lib/copy/placeholders'
 import { isValidEmail } from '@/lib/validation/email'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import { validatePersonName } from '@/lib/validation/name'
-import { validateNewPassword } from '@/lib/validation/password'
+import {
+  passwordMeetsRequirements,
+  validateNewPassword,
+} from '@/lib/validation/password'
 import type { Admin, CreateAdminRequest, UpdateAdminRequest } from '@/types'
 
 export type AdminStaffFormMode = 'create' | 'edit'
@@ -121,6 +126,7 @@ export default function AdminStaffForm({
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [saveSuccess, setSaveSuccess] = useState(false)
+  const [passwordChecked, setPasswordChecked] = useState(false)
 
   const isDirty = useMemo(() => {
     const left = normalize(form)
@@ -153,9 +159,11 @@ export default function AdminStaffForm({
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
+    if (mode === 'create') setPasswordChecked(true)
     const nextErrors = validate(mode, form)
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) return
+    if (mode === 'create' && !passwordMeetsRequirements(form.password)) return
 
     const token = getJwtToken()
     if (!token) {
@@ -244,6 +252,7 @@ export default function AdminStaffForm({
                 value={form.firstName}
                 required
                 maxLength={FieldLimits.name}
+                placeholder={Placeholders.firstName}
                 error={errors.firstName}
                 onChange={(e) => setField('firstName', e.target.value)}
               />
@@ -254,6 +263,7 @@ export default function AdminStaffForm({
                 value={form.lastName}
                 required
                 maxLength={FieldLimits.name}
+                placeholder={Placeholders.lastName}
                 error={errors.lastName}
                 onChange={(e) => setField('lastName', e.target.value)}
               />
@@ -269,6 +279,7 @@ export default function AdminStaffForm({
                 required={mode === 'create'}
                 disabled={mode === 'edit'}
                 maxLength={FieldLimits.email}
+                placeholder={Placeholders.email}
                 error={errors.email}
                 onChange={(e) => setField('email', e.target.value)}
               />
@@ -279,6 +290,7 @@ export default function AdminStaffForm({
                 value={form.phone}
                 required={mode === 'create'}
                 maxLength={FieldLimits.phone}
+                placeholder={Placeholders.phone}
                 error={errors.phone}
                 onChange={(e) => setField('phone', e.target.value)}
               />
@@ -303,10 +315,26 @@ export default function AdminStaffForm({
                 id="admin-password"
                 value={form.password}
                 required
+                autoComplete="new-password"
                 maxLength={FieldLimits.passwordMax}
+                invalid={
+                  !errors.password
+                  && passwordChecked
+                  && !passwordMeetsRequirements(form.password)
+                }
                 error={errors.password}
-                onChange={(e) => setField('password', e.target.value)}
-              />
+                onChange={(e) => {
+                  setField('password', e.target.value)
+                  setPasswordChecked(false)
+                }}
+              >
+                <PasswordRequirements
+                  password={form.password}
+                  showFailures={
+                    passwordChecked && !passwordMeetsRequirements(form.password)
+                  }
+                />
+              </PasswordInput>
             )}
           </fieldset>
 

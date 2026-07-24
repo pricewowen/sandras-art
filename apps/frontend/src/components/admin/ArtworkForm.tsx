@@ -25,6 +25,7 @@ import {
   resolveExistingImageUrls,
 } from '@/lib/mappers/artworkForm'
 import { wrapArtworkTitleQuotes } from '@/lib/formatArtworkTitle'
+import { useAdminAiEnabled } from '@/lib/hooks/useAdminAiEnabled'
 import {
   type ArtworkFormErrors,
   type ArtworkFormValues,
@@ -119,6 +120,7 @@ export default function ArtworkForm({
   cancelHref,
 }: ArtworkFormProps) {
   const router = useRouter()
+  const { enabled: aiEnabled, loading: aiSettingsLoading } = useAdminAiEnabled()
   // Existing gateway image URLs become reorderable slots in edit mode.
   const initialExistingUrls = useMemo(
     () => resolveExistingImageUrls(initialArtwork),
@@ -638,50 +640,52 @@ export default function ArtworkForm({
               }
             />
 
-            <div className="studio-form__group ai-assist">
-              <Button
-                type="button"
-                variant="secondary"
-                disabled={aiBusy || submitting}
-                onClick={() => void handleAiSuggest()}
-              >
-                {aiBusy ? 'Thinking…' : 'Suggest category, style & description'}
-              </Button>
-              {aiError ? (
-                <p className="form-field-error" role="alert">
-                  <span className="form-field-error__icon" aria-hidden>
-                    !
-                  </span>
-                  <span>{aiError}</span>
-                </p>
-              ) : null}
-              {aiPreview ? (
-                <div className="ai-assist__preview" role="region" aria-label="AI suggestions">
-                  <p className="admin-resource__brief">
-                    <strong>Review suggestions</strong> — apply only what you want.
+            {!aiSettingsLoading && aiEnabled ? (
+              <div className="studio-form__group ai-assist">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={aiBusy || submitting}
+                  onClick={() => void handleAiSuggest()}
+                >
+                  {aiBusy ? 'Thinking…' : 'Suggest category, style & description'}
+                </Button>
+                {aiError ? (
+                  <p className="form-field-error" role="alert">
+                    <span className="form-field-error__icon" aria-hidden>
+                      !
+                    </span>
+                    <span>{aiError}</span>
                   </p>
-                  {aiPreview.category ? (
-                    <p className="admin-resource__muted">
-                      Category: {aiPreview.category === 'wall-art' ? 'Wall Art' : 'Tables'}
+                ) : null}
+                {aiPreview ? (
+                  <div className="ai-assist__preview" role="region" aria-label="AI suggestions">
+                    <p className="admin-resource__brief">
+                      <strong>Review suggestions</strong> — apply only what you want.
                     </p>
-                  ) : null}
-                  {aiPreview.style ? (
-                    <p className="admin-resource__muted">Style: {aiPreview.style}</p>
-                  ) : null}
-                  {aiPreview.description ? (
-                    <p className="admin-resource__brief">{aiPreview.description}</p>
-                  ) : null}
-                  <div className="studio-form__actions">
-                    <Button type="button" variant="primary" onClick={applyAiPreview}>
-                      Apply
-                    </Button>
-                    <Button type="button" variant="secondary" onClick={dismissAiPreview}>
-                      Dismiss
-                    </Button>
+                    {aiPreview.category ? (
+                      <p className="admin-resource__muted">
+                        Category: {aiPreview.category === 'wall-art' ? 'Wall Art' : 'Tables'}
+                      </p>
+                    ) : null}
+                    {aiPreview.style ? (
+                      <p className="admin-resource__muted">Style: {aiPreview.style}</p>
+                    ) : null}
+                    {aiPreview.description ? (
+                      <p className="admin-resource__brief">{aiPreview.description}</p>
+                    ) : null}
+                    <div className="studio-form__actions">
+                      <Button type="button" variant="primary" onClick={applyAiPreview}>
+                        Apply
+                      </Button>
+                      <Button type="button" variant="secondary" onClick={dismissAiPreview}>
+                        Dismiss
+                      </Button>
+                    </div>
                   </div>
-                </div>
-              ) : null}
-            </div>
+                ) : null}
+              </div>
+            ) : null}
 
             <Textarea
               label="Description"

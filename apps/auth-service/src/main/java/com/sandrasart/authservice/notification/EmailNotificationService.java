@@ -5,12 +5,14 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import jakarta.mail.internet.MimeMessage;
 
 // Sends transactional auth emails via Gmail SMTP.
 // Called from AuthController for signup verify, welcome, password reset, and email change.
+// @Async keeps SMTP off the HTTP request thread so register does not hang.
 @Service
 public class EmailNotificationService {
 
@@ -39,6 +41,7 @@ public class EmailNotificationService {
     }
 
     // Sent after first successful signup email verify
+    @Async
     public void sendWelcomeEmail(String toEmail, String firstName) {
         if (!emailEnabled) {
             log.info("[EMAIL STUB] Welcome email to {} disabled", toEmail);
@@ -61,6 +64,7 @@ public class EmailNotificationService {
 
     // Signup verification link, customer must click before first login
     // resent true uses different subject so Gmail does not hide message in same thread
+    @Async
     public void sendSignupVerificationEmail(
             String toEmail, String firstName, String verifyToken, boolean resent) {
         if (!emailEnabled) {
@@ -84,6 +88,7 @@ public class EmailNotificationService {
     }
 
     // Forgot-password email with link to /reset-password?token=
+    @Async
     public void sendPasswordResetEmail(String toEmail, String firstName, String resetToken) {
         if (!emailEnabled) {
             log.info("[EMAIL STUB] Password reset email to {} disabled", toEmail);
@@ -104,6 +109,7 @@ public class EmailNotificationService {
     }
 
     // Confirm link mailed to proposed new email address
+    @Async
     public void sendEmailChangeConfirmEmail(String toEmail, String firstName, String confirmToken) {
         if (!emailEnabled) {
             log.info("[EMAIL STUB] Email-change confirm to {} disabled", toEmail);
@@ -124,6 +130,7 @@ public class EmailNotificationService {
     }
 
     // Security notice to old inbox after email change succeeds
+    @Async
     public void sendEmailChangeNotifyOldEmail(String toEmail, String firstName, String newEmail) {
         if (!emailEnabled) {
             log.info("[EMAIL STUB] Email-change notify to {} disabled", toEmail);

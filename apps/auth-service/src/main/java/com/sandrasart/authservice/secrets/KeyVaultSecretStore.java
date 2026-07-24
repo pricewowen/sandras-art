@@ -60,7 +60,7 @@ public class KeyVaultSecretStore implements SecretStore {
             log.warn("[KEY VAULT] getSecret failed name={}: {}", name, e.getMessage());
             throw new ResponseStatusException(
                     HttpStatus.BAD_GATEWAY,
-                    "Could not read secret from Azure Key Vault. Check az login / Managed Identity and RBAC.");
+                    "Studio secrets could not be loaded right now. Try again in a moment.");
         }
     }
 
@@ -79,15 +79,16 @@ public class KeyVaultSecretStore implements SecretStore {
             log.warn("[KEY VAULT] setSecret failed name={}: {}", name, e.getMessage());
             throw new ResponseStatusException(
                     HttpStatus.BAD_GATEWAY,
-                    "Could not save secret to Azure Key Vault. Check az login / Managed Identity and Secrets Officer role.");
+                    "Studio secrets could not be saved right now. Try again in a moment.");
         }
     }
 
     private void requireClient() {
         if (client == null) {
+            log.warn("[KEY VAULT] setSecret blocked — app.keyvault.uri is blank (set AZURE_KEY_VAULT_URI and restart auth-service)");
             throw new ResponseStatusException(
                     HttpStatus.SERVICE_UNAVAILABLE,
-                    "Azure Key Vault is not configured. Set AZURE_KEY_VAULT_URI and restart auth-service.");
+                    "Studio secrets are unavailable right now. Try again later or contact support.");
         }
     }
 }

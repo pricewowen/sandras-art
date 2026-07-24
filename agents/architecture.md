@@ -70,7 +70,8 @@ Browser CORS is configured **only on api-gateway** (`apps/api-gateway`). Microse
 
 ## Payments
 
-- Stripe planned; current backend uses **`LoggingPaymentAdapter`** stub only. Public Purchase button is inert.
+- **Stripe** when `STRIPE_SECRET_KEY` / `stripe.secret-key` is set (`StripePaymentAdapter` in artwork-service and commission-service). Shop Purchase and commission offer checkout are wired.
+- Missing/blank key → **`LoggingPaymentAdapter`** stub (no real charge; commission stub marks paid immediately for local/demo).
 
 ## Build
 

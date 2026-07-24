@@ -10,7 +10,7 @@ A custom website for Sandra to:
 - Capture commission inquiries (lead form, not live checkout)
 - Let customers register/sign in; let Sandra manage artwork, commissions, orders, and users in an **admin panel**
 
-**Not live yet:** Stripe card checkout (backend has `LoggingPaymentAdapter` stub only; Purchase button inert), live Instagram API (needs `INSTAGRAM_ACCESS_TOKEN`), admin AI assist (planned, not built).
+**Needs secrets to go live:** Stripe (`STRIPE_SECRET_KEY`), Instagram feed, and admin AI assist. Configure Instagram + OpenRouter from Desk → **Studio settings** (Key Vault) — not env token fallbacks for those two.
 
 ## Repo layout
 
@@ -85,9 +85,9 @@ Defined in `apps/frontend/src/globals.css` `:root`. Cursor rule: `.cursor/rules/
 2. **Calling backend services directly from the browser** — always gateway `:8082`.
 3. **Adding Postgres to IntelliJ run configs** — team runs `docker compose up -d postgres` in terminal first.
 4. **Using Java 25** — project targets **Java 21**.
-5. **Assuming artwork CRUD is missing** — POST/PUT/DELETE exist on backend; admin add/edit UI is wired; delete UI is not yet.
-6. **Assuming Stripe payments are live** — `LoggingPaymentAdapter` stub only; Purchase button is inert until Stripe is wired.
-7. **Treating Contact details as final** — `Contact.ts` / contact page values are still placeholders until the client confirms.
+5. **Assuming artwork CRUD is missing** — POST/PUT/DELETE exist on backend; admin add/edit/delete UI is wired (delete on the edit form).
+6. **Assuming Stripe always charges for real** — UI and adapters are wired; live charges need `STRIPE_SECRET_KEY`. Without it, `LoggingPaymentAdapter` stubs (no real card charge).
+7. **Treating Contact details as final** — `contact.ts` / contact page values are still placeholders until the client confirms.
 8. **Hardcoding absolute paths** (`C:\Users\...`) — use repo-relative paths only.
 9. **Committing `.env`** — secrets stay local; use `.env.example` as template.
 10. **Large unrelated refactors** — capstone deadline; minimal focused diffs.
@@ -95,9 +95,9 @@ Defined in `apps/frontend/src/globals.css` `:root`. Cursor rule: `.cursor/rules/
 
 ## Suggested first tasks (typical priorities)
 
-1. Admin artwork delete UI (API already supports delete)
-2. Live Stripe checkout when merchant account + adapter are ready (stub in place)
-3. Sign-in/sign-up are at `/sign-in` and `/sign-up`; `/admin/*` routes are layout-protected
+1. Sprint 5 handover: admin guide, payments/Stripe notes, Instagram + Studio settings walkthrough
+2. Load client content when Sandra/Erin send copy and photos (`contact.ts`, About/Home, CMS images)
+3. Confirm production secrets (Stripe, OpenRouter, Instagram) via Studio settings / Key Vault / env
 
 See [implementation-status.md](implementation-status.md) for current truth.
 

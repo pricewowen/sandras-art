@@ -7,9 +7,33 @@
  * Server and RSC still use fetch with a swallowed catch that becomes a synthetic 503.
  */
 
+/** Default wait when callers do not pass AbortSignal (keeps sign-up from spinning forever). */
+const DEFAULT_TIMEOUT_MS = 20_000
+
 function unavailableResponse(): Response {
   // Synthetic 503 so api.ts read helpers can treat offline the same as a bad HTTP status.
   return new Response(null, { status: 503, statusText: 'Service Unavailable' })
+}
+
+function timeoutResponse(): Response {
+  // Distinct from offline 503 so register/forgot can show a clear timeout message.
+  return new Response(JSON.stringify({ message: 'Request timed out. Try again.' }), {
+    status: 408,
+    statusText: 'Request Timeout',
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+// Resolve timeout ms from AbortSignal deadline or the default.
+function resolveTimeoutMs(init?: RequestInit): number {
+  const signal = init?.signal
+  if (signal?.aborted) return 0
+  // AbortSignal.timeout(ms) exposes a deadline in supporting browsers.
+  const anySignal = signal as AbortSignal & { timeout?: number }
+  if (typeof anySignal?.timeout === 'number' && Number.isFinite(anySignal.timeout)) {
+    return Math.max(0, anySignal.timeout)
+  }
+  return DEFAULT_TIMEOUT_MS
 }
 
 // Browser path. Builds a fetch-like Response from XMLHttpRequest so api.ts stays shared.
@@ -20,6 +44,10 @@ function xhrRequest(input: string, init?: RequestInit): Promise<Response> {
       const xhr = new XMLHttpRequest()
       // Full gateway URL including BASE prefix is passed in from api.ts.
       xhr.open(method, input, true)
+
+      const timeoutMs = resolveTimeoutMs(init)
+      // XHR timeout covers hung SMTP proxies when the backend still blocks.
+      xhr.timeout = timeoutMs
 
       if (init?.credentials === 'include') {
         // Not used today. jwt travels in Authorization instead of a cross-site cookie.
@@ -45,6 +73,26 @@ function xhrRequest(input: string, init?: RequestInit): Promise<Response> {
         }
       }
 
+      const signal = init?.signal
+      if (signal) {
+        if (signal.aborted) {
+          resolve(timeoutResponse())
+          return
+        }
+        // Caller abort maps to the same timeout response as xhr.timeout.
+        signal.addEventListener(
+          'abort',
+          () => {
+            try {
+              xhr.abort()
+            } catch {
+              // ignore
+            }
+          },
+          { once: true },
+        )
+      }
+
       xhr.onload = () => {
         const headerLines = xhr.getAllResponseHeaders()
         const responseHeaders = new Headers()
@@ -63,10 +111,10 @@ function xhrRequest(input: string, init?: RequestInit): Promise<Response> {
         )
       }
 
-      // Network down, timeout, and abort all become 503 instead of a thrown TypeError.
+      // Network down becomes 503. Timeout / abort become 408 with a clear message.
       xhr.onerror = () => resolve(unavailableResponse())
-      xhr.ontimeout = () => resolve(unavailableResponse())
-      xhr.onabort = () => resolve(unavailableResponse())
+      xhr.ontimeout = () => resolve(timeoutResponse())
+      xhr.onabort = () => resolve(timeoutResponse())
 
       const body = init?.body
       if (body == null || method === 'GET' || method === 'HEAD') {
@@ -91,15 +139,27 @@ function xhrRequest(input: string, init?: RequestInit): Promise<Response> {
 // Server and RSC path. fetch is safe here because there is no Next overlay for Node.
 async function fetchRequest(input: string, init?: RequestInit): Promise<Response> {
   try {
+    const signal =
+      init?.signal
+      ?? (typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal
+        ? AbortSignal.timeout(DEFAULT_TIMEOUT_MS)
+        : undefined)
     // Server components and RSC have no window.fetch overlay problem.
-    return await fetch(input, init)
-  } catch {
+    return await fetch(input, { ...init, signal })
+  } catch (error) {
+    // AbortError from AbortSignal.timeout becomes 408; other failures stay soft 503.
+    if (
+      error instanceof Error
+      && (error.name === 'AbortError' || error.name === 'TimeoutError')
+    ) {
+      return timeoutResponse()
+    }
     // Connection refused to :8082 becomes the same soft 503 the browser path uses.
     return unavailableResponse()
   }
 }
 
-/** Never throws. Connection failures become HTTP 503 responses. */
+/** Never throws. Connection failures become HTTP 503 responses. Timeouts become 408. */
 export async function softFetch(input: string, init?: RequestInit): Promise<Response> {
   if (typeof XMLHttpRequest !== 'undefined') {
     // Browser catalog reads hit this path so a down gateway never opens the Next overlay.
@@ -129,6 +189,7 @@ export function isNetworkFailureMessage(value: unknown): boolean {
     || lower.includes('network request failed')
     || lower.includes('load failed')
     || lower.includes('service unavailable')
+    || lower.includes('timed out')
     || lower.includes('failed to fetch artworks')
     || lower.includes('failed to fetch commissions')
     || lower.includes('failed to fetch orders')

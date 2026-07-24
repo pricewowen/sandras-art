@@ -1,6 +1,6 @@
 # Implementation status
 
-**Last aligned:** 2026-07-23 (Sprint 4) — update this file when wiring ships.
+**Last aligned:** 2026-07-24 (Sprint 5 start) — update this file when wiring ships.
 
 Use this before saying a feature "works end-to-end."
 
@@ -22,13 +22,15 @@ Use this before saying a feature "works end-to-end."
 | Customer account (`/account`, `/account/commissions`, `/account/orders` + detail routes) | Done | profile APIs, `getMyCommissions()`, `getMyOrders()`, detail helpers, `checkoutCommission()` | **Yes** — settings + history + pay offer when Awaiting Payment |)
 | Admin dashboard | Done | — | **Yes** — `/admin/dashboard` |
 | Admin commissions list | Done | `getCommissions()` | **Yes** — JWT; unwraps paginated `items` |
-| Admin commission detail | Done | `getCommissionById()` / `sendCommissionOffer()` / decline | **Yes** — Send offer (CAD) + Decline |)
+| Admin commission detail | Done | `getCommissionById()` / `sendCommissionOffer()` / decline / AI summary + moderate | **Yes** — Send offer (CAD) + Decline; AI helpers when desk AI is on |)
 | Admin listings / works | Done | `getArtworks()` | **Yes** — `/admin/listings`, `/admin/works` |
 | Admin artwork add / edit / delete | Done | `createArtwork()` / `updateArtwork()` / `deleteArtwork()` | **Yes** — multipart → gateway → Azure Blob; delete UI on edit form |
 | Admin orders | Done | `getOrders()` / status | **Yes** — list + detail |
 | Admin users (super admin) | Done | admin user APIs | **Yes** — `/admin/users` |
+| Studio settings | Done | AI + Instagram settings APIs | **Yes** — `/admin/settings`; OpenRouter + Instagram tokens in Key Vault; desk AI toggle in `app_settings` |
+| Admin AI assist | Done | `aiCategorize` / `aiDescribe` / commission summary / `aiModerate` | **Yes** — `/admin/ai/**` via artwork + commission services; hidden when desk AI toggle is off |
 | Theme toggle | Done | — | N/A |
-| Instagram feed, category cards | Done | `fetchLiveInstagramPosts()` | **Yes** when `INSTAGRAM_ACCESS_TOKEN` set (cards use post `permalink`); error notice if missing/fail. Category cards still static. |
+| Instagram feed, category cards | Done | `fetchLiveInstagramPosts()` | **Yes** when Studio Instagram token is in Key Vault (cards use post `permalink`); error notice if missing/fail. Category cards still static. |
 | Auth modal / standalone cards | Done | — | Mobile: dialog body / card scroll when content exceeds viewport |
 
 **Auth:** **`/sign-in`** and **`/sign-up`** (also via auth modal). Login response and JWT include `role` (`ADMIN` | `SUPER_ADMIN` | `CUSTOMER`). Post-login: admin → `/admin/dashboard` (or commissions), customer → `/account`. `/admin/*` requires admin roles; `/account` requires customer (`src/middleware.ts` + API JWT). `/admin/login` redirects to `/sign-in`. Soft-disabled accounts fail subsequent API calls via live `enabled` checks. Emails normalized (trim + lowercase) on register/login.
@@ -61,7 +63,7 @@ Use this before saying a feature "works end-to-end."
 | Commission / auth email | **Gmail SMTP** (`GMAIL_*`); auth can disable with `EMAIL_ENABLED=false` |
 | Orders API (`order-service`) | Implemented (CRUD/status); shop orders via Stripe webhook when checkout live |
 | Stripe shop + commission checkout | **Live when `STRIPE_SECRET_KEY` set** — adapters in artwork-service and commission-service; `LoggingPaymentAdapter` stub otherwise (stub marks commission paid immediately). |
-| Admin AI (`/admin/ai/**`) | **Not implemented** (planned admin-only assist) |
+| Admin AI (`/admin/ai/**`) | **Implemented** — OpenRouter via `libs/common-ai`; key + Instagram token from Key Vault (Studio settings); desk AI enable flag in auth `app_settings` |
 
 ## Infrastructure
 

@@ -4,14 +4,13 @@
 // Filters and pagination reuse browse helpers. Rows open multipart edit forms.
 import AdminArtworkRow from '@/components/admin/AdminArtworkRow'
 import BrowseFiltersSidebar from '@/components/browse/BrowseFiltersSidebar'
-import BrowseResultsSearch from '@/components/browse/BrowseResultsSearch'
+import { formatResultsQuerySuffix } from '@/components/browse/BrowseResultsQuery'
 import CatalogBrowseShell from '@/components/browse/CatalogBrowseShell'
 import CatalogPagination from '@/components/browse/CatalogPagination'
 import { Button } from '@/components/ui/Button'
 import { useCatalogBrowse } from '@/hooks/useCatalogBrowse'
 import { filtersHaveActive } from '@/lib/browse/browseQuery'
 import { filterArtworks } from '@/lib/browse/matchArtwork'
-import { searchQueryTokens } from '@/lib/search/artworkSearchText'
 import type { ArtworkListing } from '@/types'
 import Link from 'next/link'
 import { useCallback } from 'react'
@@ -120,23 +119,12 @@ export default function AdminCatalogGallery({
         />
       }
     >
-      <BrowseResultsSearch
-        id={`${listing}-catalog-search`}
-        label={isShop ? 'Listing Search' : 'Portfolio Search'}
-        placeholder={isShop ? 'Title, medium, or category' : 'Title, medium, or category'}
-        value={filters.queries.join(' ')}
-        onChange={(raw) =>
-          commitFilters({
-            ...filters,
-            queries: searchQueryTokens(raw),
-          })
-        }
-      />
       <div className="browse-results__toolbar admin-catalog__toolbar">
         <p className="admin-catalog__range" aria-live="polite">
-          {filtered.length === 0
+          {(filtered.length === 0
             ? `0 ${nounPlural}`
-            : `Showing ${pageStart + 1} to ${Math.min(pageStart + pageSize, filtered.length)} of ${filtered.length}`}
+            : `Showing ${pageStart + 1} to ${Math.min(pageStart + pageSize, filtered.length)} of ${filtered.length}`) +
+            formatResultsQuerySuffix(filters.queries)}
         </p>
         <div className="admin-catalog__toolbar-actions">
           {filtersActive ? (

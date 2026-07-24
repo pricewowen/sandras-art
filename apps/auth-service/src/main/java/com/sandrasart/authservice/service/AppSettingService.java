@@ -4,10 +4,13 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sandrasart.authservice.dto.AISettingsResponse;
 import com.sandrasart.authservice.dto.InstagramSettingsResponse;
+import com.sandrasart.authservice.entity.AppSetting;
+import com.sandrasart.authservice.repository.AppSettingRepository;
 import com.sandrasart.authservice.secrets.SecretStore;
 import com.sandrasart.authservice.secrets.StoredSecret;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -19,11 +22,13 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 
 // Admin-rotatable OpenRouter + Instagram secrets via Azure Key Vault (single SoT).
+// Desk AI enable toggle lives in app_settings (non-secret metadata).
 @Service
 public class AppSettingService {
 
@@ -31,15 +36,24 @@ public class AppSettingService {
 
     static final String OPENROUTER_SECRET_NAME = "openrouter-api-key";
     static final String INSTAGRAM_SECRET_NAME = "instagram-access-token";
+    static final String AI_ASSISTANCE_ENABLED_KEY = "ai_assistance_enabled";
     private static final long REFRESH_RECOMMENDED_DAYS = 7L;
 
     private final SecretStore secretStore;
+    private final AppSettingRepository appSettingRepository;
     private final ObjectMapper objectMapper;
+    private final boolean aiAssistanceEnabledDefault;
     private final HttpClient httpClient = HttpClient.newHttpClient();
 
-    public AppSettingService(SecretStore secretStore, ObjectMapper objectMapper) {
+    public AppSettingService(
+            SecretStore secretStore,
+            AppSettingRepository appSettingRepository,
+            ObjectMapper objectMapper,
+            @Value("${ai.admin-assistance.enabled:true}") boolean aiAssistanceEnabledDefault) {
         this.secretStore = secretStore;
+        this.appSettingRepository = appSettingRepository;
         this.objectMapper = objectMapper;
+        this.aiAssistanceEnabledDefault = aiAssistanceEnabledDefault;
     }
 
     public String getActiveKey() {
@@ -49,15 +63,53 @@ public class AppSettingService {
                 .orElse(null);
     }
 
+    // Studio SoT when a row is set; otherwise AI_ADMIN_ASSISTANCE_ENABLED / property default.
+    public boolean isAiAssistanceEnabled() {
+        return appSettingRepository.findBySettingKey(AI_ASSISTANCE_ENABLED_KEY)
+                .map(AppSetting::getSettingValue)
+                .filter(v -> v != null && !v.isBlank())
+                .map(v -> Boolean.parseBoolean(v.trim()))
+                .orElse(aiAssistanceEnabledDefault);
+    }
+
+    public void setAiAssistanceEnabled(boolean enabled) {
+        AppSetting row = appSettingRepository.findBySettingKey(AI_ASSISTANCE_ENABLED_KEY)
+                .orElseGet(() -> {
+                    AppSetting created = new AppSetting();
+                    created.setSettingKey(AI_ASSISTANCE_ENABLED_KEY);
+                    return created;
+                });
+        row.setSettingValue(enabled ? "true" : "false");
+        row.setUpdatedAt(LocalDateTime.now());
+        appSettingRepository.save(row);
+    }
+
     public AISettingsResponse getMaskedSettings() {
+        boolean enabled = isAiAssistanceEnabled();
         return secretStore.getSecret(OPENROUTER_SECRET_NAME)
                 .filter(s -> s.value() != null && !s.value().isBlank())
-                .map(s -> new AISettingsResponse(true, maskSecret(s.value()), "vault"))
-                .orElseGet(() -> new AISettingsResponse(false, null, "none"));
+                .map(s -> new AISettingsResponse(true, maskSecret(), "vault", enabled))
+                .orElseGet(() -> new AISettingsResponse(false, null, "none", enabled));
     }
 
     public AISettingsResponse rotateKey(String newKey) {
         secretStore.setSecret(OPENROUTER_SECRET_NAME, newKey.trim());
+        return getMaskedSettings();
+    }
+
+    public AISettingsResponse updateAiSettings(String apiKey, Boolean enabled) {
+        boolean hasKey = apiKey != null && !apiKey.isBlank();
+        boolean hasEnabled = enabled != null;
+        if (!hasKey && !hasEnabled) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Provide an AI key and/or enabled flag.");
+        }
+        if (hasEnabled) {
+            setAiAssistanceEnabled(enabled);
+        }
+        if (hasKey) {
+            secretStore.setSecret(OPENROUTER_SECRET_NAME, apiKey.trim());
+        }
         return getMaskedSettings();
     }
 
@@ -73,7 +125,7 @@ public class AppSettingService {
                 .filter(s -> s.value() != null && !s.value().isBlank())
                 .map(s -> {
                     String expiresAt = s.expiresOn() != null ? s.expiresOn().toInstant().toString() : null;
-                    return buildInstagramResponse(true, maskSecret(s.value()), "vault", expiresAt);
+                    return buildInstagramResponse(true, maskSecret(), "vault", expiresAt);
                 })
                 .orElseGet(() -> buildInstagramResponse(false, null, "none", null));
     }
@@ -155,8 +207,8 @@ public class AppSettingService {
         }
     }
 
-    private static String maskSecret(String value) {
-        String last4 = value.length() > 4 ? value.substring(value.length() - 4) : value;
-        return "••••" + last4;
+    // Never expose any characters of the secret to the desk UI.
+    private static String maskSecret() {
+        return "••••••••••••••••";
     }
 }

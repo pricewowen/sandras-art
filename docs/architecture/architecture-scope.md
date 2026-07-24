@@ -1,7 +1,7 @@
 # Architecture scope
 
 **Team role:** Backend (API) — Shiyun (Owen / Anagha assistance)  
-**Last updated:** 2026-07-23
+**Last updated:** 2026-07-24
 
 | File | Status |
 |------|--------|
@@ -18,7 +18,7 @@
 |-------|---------|
 | `/portfolio`, `/portfolio/[id]` | `artwork-service` — `GET /artworks?listing=portfolio` |
 | `/shop`, `/shop/[id]` | `artwork-service` — `GET /artworks?listing=shop&shopStatus=available` |
-| `/admin/*` | Next.js + JWT; admin CRUD on artwork, commission inbox, orders, users |
+| `/admin/*` | Next.js + JWT; admin CRUD on artwork, commission inbox, orders, users, Studio settings, Admin AI |
 | `/commission` | `commission-service` — `POST /commissions` (guest; login optional) |
 | `/sign-in`, `/sign-up`, `/account` | `auth-service` — register / login / customer account |
 

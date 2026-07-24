@@ -38,7 +38,7 @@ Main gallery with categories:
 
 ### Shop
 
-Available pieces for purchase (Purchase / Stripe checkout stub on detail).
+Available pieces for purchase (Purchase → Stripe Checkout when secret key is set; logging stub otherwise).
 
 ### Commission Form
 
@@ -81,7 +81,7 @@ Account settings (`/account`) — profile + password. Requests (`/account/commis
 
 ### Admin
 
-CMS built: dashboard, account settings, listings, works, artworks new/edit, commission requests, orders, users (SUPER_ADMIN). `/admin/login` → `/sign-in`.
+CMS built: dashboard, listings, works, artworks new/edit/delete, commission requests (offer / decline + AI helpers), orders, users (SUPER_ADMIN), Studio settings (`/admin/settings`). `/admin/login` → `/sign-in`.
 
 ---
 
@@ -96,7 +96,7 @@ CMS built: dashboard, account settings, listings, works, artworks new/edit, comm
 
 **Signed-in customer:** same + Account menu → Requests · Orders · Account settings · Sign out  
 
-**Admin desk:** `Dashboard · Listings · Works · Requests · Orders` + Account menu → Account settings · Sign out  
+**Admin desk:** `Dashboard · Listings · Works · Requests · Orders` + Account menu → Studio settings · Account settings · Sign out  
 
 **SUPER_ADMIN:** same desk nav; Users lives in Account menu  
 
@@ -114,7 +114,7 @@ Home → Portfolio → Select category (Wall Art / Tables) → Artwork details
 
 ### Shop browsing
 
-Home → Shop → Piece detail → Purchase (stub)
+Home → Shop → Piece detail → Purchase (Stripe when configured)
 
 ### Commission request
 

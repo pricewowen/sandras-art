@@ -2,6 +2,7 @@ package com.sandrasart.artworkservice.controller;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sandrasart.ai.AISettingsClient;
 import com.sandrasart.ai.OpenRouterClient;
 import com.sandrasart.ai.OpenRouterResult;
 import com.sandrasart.artworkservice.dto.AICategorizeRequest;
@@ -12,7 +13,6 @@ import com.sandrasart.common.ApiResponse;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -30,21 +30,21 @@ public class AIAssistanceController {
     private static final Logger log = LoggerFactory.getLogger(AIAssistanceController.class);
 
     private final OpenRouterClient openRouterClient;
-    private final boolean aiEnabled;
+    private final AISettingsClient aiSettingsClient;
     private final ObjectMapper objectMapper;
 
     public AIAssistanceController(
             OpenRouterClient openRouterClient,
-            ObjectMapper objectMapper,
-            @Value("${ai.admin-assistance.enabled:false}") boolean aiEnabled) {
+            AISettingsClient aiSettingsClient,
+            ObjectMapper objectMapper) {
         this.openRouterClient = openRouterClient;
+        this.aiSettingsClient = aiSettingsClient;
         this.objectMapper = objectMapper;
-        this.aiEnabled = aiEnabled;
     }
 
     @PostMapping("/categorize")
     public ApiResponse<AICategorizeResponse> categorize(@Valid @RequestBody AICategorizeRequest req) {
-        if (!aiEnabled) {
+        if (!aiSettingsClient.isEnabled()) {
             return ApiResponse.ok(new AICategorizeResponse(null, List.of()), "AI assistance is disabled.");
         }
 
@@ -90,7 +90,7 @@ public class AIAssistanceController {
 
     @PostMapping("/describe")
     public ApiResponse<AIDescribeResponse> describe(@Valid @RequestBody AIDescribeRequest req) {
-        if (!aiEnabled) {
+        if (!aiSettingsClient.isEnabled()) {
             return ApiResponse.ok(new AIDescribeResponse(null, List.of()), "AI assistance is disabled.");
         }
 

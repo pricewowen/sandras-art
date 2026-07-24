@@ -5,7 +5,7 @@
 import ArtworkCard from '@/components/artwork/ArtworkCard'
 import BrowseFiltersSidebar from '@/components/browse/BrowseFiltersSidebar'
 import BrowseGalleryFallback from '@/components/browse/BrowseGalleryFallback'
-import BrowseResultsSearch from '@/components/browse/BrowseResultsSearch'
+import { formatResultsQuerySuffix } from '@/components/browse/BrowseResultsQuery'
 import CatalogBrowseShell from '@/components/browse/CatalogBrowseShell'
 import CatalogPagination from '@/components/browse/CatalogPagination'
 import { useCatalogBrowse } from '@/hooks/useCatalogBrowse'
@@ -15,7 +15,6 @@ import {
 } from '@/lib/browse/browseQuery'
 import { rememberCatalogScroll } from '@/lib/browse/catalogScrollRestore'
 import { filterArtworks } from '@/lib/browse/matchArtwork'
-import { searchQueryTokens } from '@/lib/search/artworkSearchText'
 import type { ArtworkListing } from '@/types'
 import Link from 'next/link'
 import { useCallback } from 'react'
@@ -69,6 +68,7 @@ export default function BrowseGallery({ mode }: BrowseGalleryProps) {
     filtered.length === 0
       ? '0 pieces'
       : `Showing ${pageStart + 1} to ${Math.min(pageStart + pageSize, filtered.length)} of ${filtered.length}`
+  const rangeWithQuery = `${rangeLabel}${formatResultsQuerySuffix(filters.queries)}`
 
   return (
     <CatalogBrowseShell
@@ -106,22 +106,9 @@ export default function BrowseGallery({ mode }: BrowseGalleryProps) {
         />
       }
     >
-      <BrowseResultsSearch
-        id={`${mode}-browse-search`}
-        label={mode === 'shop' ? 'Listing Search' : 'Portfolio Search'}
-        placeholder="Title, medium, or category"
-        value={filters.queries.join(' ')}
-        onChange={(raw) =>
-          commitFilters({
-            ...filters,
-            queries: searchQueryTokens(raw),
-          })
-        }
-      />
-
       <div className="browse-results__toolbar">
         <p className="browse-results__range" aria-live="polite">
-          {loading ? 'Loading pieces…' : rangeLabel}
+          {loading ? 'Loading pieces…' : rangeWithQuery}
         </p>
         {hasActiveFilters ? (
           <button type="button" className="browse-results__clear" onClick={clearFilters}>

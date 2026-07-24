@@ -7,7 +7,7 @@ import com.sandrasart.authservice.service.AppSettingService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
-// Admin-facing settings — view (masked) and rotate the OpenRouter API key in Key Vault.
+// Admin-facing settings — view (masked), rotate OpenRouter key, and toggle desk AI help.
 // Requires ADMIN or SUPER_ADMIN JWT role via gateway.
 @RestController
 @RequestMapping("/admin/settings/ai")
@@ -19,18 +19,19 @@ public class AppSettingController {
         this.appSettingService = appSettingService;
     }
 
-    // GET current status — never returns the real key, only masked last 4 chars
+    // GET current status — never returns the real key, only a full mask + enabled flag
     @GetMapping
     public ApiResponse<AISettingsResponse> get() {
         return ApiResponse.ok(appSettingService.getMaskedSettings());
     }
 
-    // PATCH rotates the key — DB value takes over from the env var going forward
+    // PATCH rotates the key and/or updates the desk AI enable toggle
     @PatchMapping
-    public ApiResponse<AISettingsResponse> rotate(@Valid @RequestBody UpdateAISettingsRequest req) {
-        return ApiResponse.ok(
-                appSettingService.rotateKey(req.getApiKey()),
-                "OpenRouter API key updated."
-        );
+    public ApiResponse<AISettingsResponse> update(@Valid @RequestBody UpdateAISettingsRequest req) {
+        AISettingsResponse updated = appSettingService.updateAiSettings(req.getApiKey(), req.getEnabled());
+        String message = req.getApiKey() != null && !req.getApiKey().isBlank()
+                ? "AI settings updated."
+                : "AI help setting updated.";
+        return ApiResponse.ok(updated, message);
     }
 }

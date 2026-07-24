@@ -194,12 +194,12 @@ Goal: Complete admin panel, RFP public-site requirements, SEO, branding, social 
 | Google Business Profile setup | PROJ-250 | Owen | Search Visibility (#1) |
 | Instagram account + footer social links | PROJ-298 | Anagha | Social Media Integration (#8) |
 | Instagram feed on home page | PROJ-301 | Jasmeen | Social Media Integration (#8) |
-| Stripe payment checkout | PROJ-325 | Shiyun | Online payments — **stub only mid-S4** (`LoggingPaymentAdapter`; Purchase button inert) |
-| Pay online UI on artwork detail | PROJ-295 | Owen | Stripe checkout — **UI present, not live** |
+| Stripe payment checkout | PROJ-325 | Shiyun | Online payments — **done** (`StripePaymentAdapter` when key set; logging stub otherwise) |
+| Pay online UI on artwork detail | PROJ-295 | Owen | Stripe checkout UI wired; live charges need merchant key |
 | Production Azure + Blob/CDN + CI/CD | PROJ-349 | Nikitha | App live on Azure (Canada Central; includes order-service) |
 | Production PostgreSQL | PROJ-331 | Jasmeen | DB migrated to production (**4 DBs**) |
 | **Customer register + login** | PROJ-364–366 | Shiyun / Owen | **Done** — register/login wired; sign-up Terms+Privacy checkbox; forgot/reset password end-to-end (`/forgot-password` → email → `/reset-password`) |
-| Admin AI assist | — | — | Planned admin-only assist (**not built** mid-S4) |
+| Admin AI assist | PROJ-394–399 | Anagha / Owen | **Done** — `/admin/ai/**` + Studio settings (OpenRouter / Instagram / desk AI toggle) |
 | **Commission history** | PROJ-373 | Owen | Customer account — list + detail |
 | Production content load with client | PROJ-262 | Owen | Portfolio with initial content |
 | Legal pages + footer links | — | Team | `/privacy`, `/terms` (Alberta PIPA); identity Sandra Armstrong |
@@ -208,7 +208,7 @@ Goal: Complete admin panel, RFP public-site requirements, SEO, branding, social 
 
 **Milestone check — end of Sprint 4 (Jul 24):**
 - [ ] All RFP requirements addressed on production
-- [ ] **Customer auth** live on production (admin AI assist optional if time)
+- [x] **Customer auth** + Admin AI assist on the product (confirm production secrets)
 - [ ] Production site live; all features verified internally
 - [ ] **No handover docs yet** — Sprint 5
 
@@ -261,7 +261,7 @@ After Sprint 4 closes **Jul 24** (features on production), the team delivers han
 ## Phase 4 — Handover & submission *(Sprint 5)*
 **July 24 – July 31, 2026**
 
-Goal: Client handover docs, Sandra walkthrough, course presentations, and **final submission Jul 31**. Customer accounts were largely built in Sprint 4; admin AI assist remains planned if capacity allows.
+Goal: Client handover docs, Sandra walkthrough, course presentations, and **final submission Jul 31**. Customer accounts, Stripe checkout (with stub fallback), Admin AI assist, and Studio settings were built in Sprint 4.
 
 *(Former Sprint 5–7 breakdown is consolidated into Sprint 4 above.)*
 

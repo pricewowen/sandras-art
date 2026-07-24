@@ -68,7 +68,7 @@ Task tracking and sprint board: Jira (PROJ board). Detailed Jira specs live in t
 | **Local dev** | Terminal: `docker compose up -d postgres`; IntelliJ `.run/` (**Start All Services**); root `pom.xml` Maven reactor; Project SDK Java 21 |
 | **Hosting** | Microsoft Azure Canada Central (App Services: frontend + gateway + artwork, commission, auth, order; Postgres flexible server; Blob in artwork-service) |
 | **Email** | Gmail SMTP (`GMAIL_USERNAME` / `GMAIL_APP_PASSWORD`) |
-| **Payments** | Stripe planned; `LoggingPaymentAdapter` stub only mid Sprint 4 |
+| **Payments** | Stripe (`StripePaymentAdapter` when secret key set; `LoggingPaymentAdapter` stub otherwise) |
 | **CI/CD** | GitHub Actions (`backend-ci.yml`, `frontend-ci.yml`, `azure-deploy.yml` on push to `develop`) |
 | **PM / docs** | Jira, shared Drive/Teams folders, Markdown in `docs/` |
 

@@ -44,6 +44,7 @@ import { parseReferenceFilenames } from '@/lib/commissionReferenceFiles'
 import { commissionStatusKind } from '@/lib/commissionStatus'
 import { formatBudgetRangeLabel, formatPrice } from '@/lib/formatPrice'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
+import { useAdminAiEnabled } from '@/lib/hooks/useAdminAiEnabled'
 import { parseCommissionDescription } from '@/lib/mappers/commission'
 import { paymentActivityValue } from '@/lib/paymentStatus'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
@@ -90,6 +91,7 @@ export default function AdminCommissionDetailPage() {
   const [aiFlags, setAiFlags] = useState<string[]>([])
   const [aiQuestions, setAiQuestions] = useState<string[]>([])
   const [aiAssistRan, setAiAssistRan] = useState(false)
+  const { enabled: aiEnabled, loading: aiSettingsLoading } = useAdminAiEnabled()
   // Offer or Reject confirm. Null means no dialog is open.
   const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null)
   // Profile name from getAuthMe is required on every offer or decline PATCH.
@@ -477,18 +479,20 @@ export default function AdminCommissionDetailPage() {
               <p className="admin-resource__brief">
                 {parsed.vision || 'Not provided'}
               </p>
-              <AiModerateControl
-                text={[
-                  parsed.vision,
-                  commission.stylePreferences,
-                  commission.colorPreferences,
-                  commission.description,
-                ]
-                  .map((part) => (part ?? '').trim())
-                  .filter(Boolean)
-                  .join('\n\n')}
-                label="Check customer message"
-              />
+              {!aiSettingsLoading && aiEnabled ? (
+                <AiModerateControl
+                  text={[
+                    parsed.vision,
+                    commission.stylePreferences,
+                    commission.colorPreferences,
+                    commission.description,
+                  ]
+                    .map((part) => (part ?? '').trim())
+                    .filter(Boolean)
+                    .join('\n\n')}
+                  label="Check customer message"
+                />
+              ) : null}
             </div>
             <AdminMetaList items={projectItems} />
             <ReferenceImagesBlock
@@ -528,61 +532,63 @@ export default function AdminCommissionDetailPage() {
               </p>
             ) : (
               <div className="studio-form__group">
-                <div className="ai-assist">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    disabled={aiBusy}
-                    onClick={() => void onAiAssist()}
-                  >
-                    {aiBusy ? 'Thinking…' : 'Summarize & check'}
-                  </Button>
+                {!aiSettingsLoading && aiEnabled ? (
+                  <div className="ai-assist">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      disabled={aiBusy}
+                      onClick={() => void onAiAssist()}
+                    >
+                      {aiBusy ? 'Thinking…' : 'Summarize & check'}
+                    </Button>
 
-                  {aiError ? (
-                    <p className="form-field-error" role="alert">
-                      <span className="form-field-error__icon" aria-hidden>
-                        !
-                      </span>
-                      <span>{aiError}</span>
-                    </p>
-                  ) : null}
-
-                  {aiAssistRan && !aiError && !aiSummary && aiFlags.length === 0 && aiQuestions.length === 0 ? (
-                    <p className="admin-resource__muted">AI assist unavailable for this request right now.</p>
-                  ) : null}
-
-                  {aiSummary ? (
-                    <div className="ai-assist__preview">
-                      <p className="admin-resource__brief">
-                        <strong>Summary:</strong> {aiSummary}
+                    {aiError ? (
+                      <p className="form-field-error" role="alert">
+                        <span className="form-field-error__icon" aria-hidden>
+                          !
+                        </span>
+                        <span>{aiError}</span>
                       </p>
-                    </div>
-                  ) : null}
+                    ) : null}
 
-                  {aiFlags.length > 0 ? (
-                    <div className="ai-assist__preview">
-                      <p className="admin-resource__brief">
-                        <strong>Missing or vague:</strong> {aiFlags.join(', ')}
-                      </p>
-                    </div>
-                  ) : null}
+                    {aiAssistRan && !aiError && !aiSummary && aiFlags.length === 0 && aiQuestions.length === 0 ? (
+                      <p className="admin-resource__muted">AI assist unavailable for this request right now.</p>
+                    ) : null}
 
-                  {aiQuestions.length > 0 ? (
-                    <div className="ai-assist__preview">
-                      <p className="admin-resource__brief">
-                        <strong>Suggested questions</strong>
-                      </p>
-                      <ul className="ai-assist__list">
-                        {aiQuestions.map((q) => (
-                          <li key={q}>{q}</li>
-                        ))}
-                      </ul>
-                      <Button type="button" variant="secondary" onClick={insertQuestionsIntoReply}>
-                        Insert questions into message
-                      </Button>
-                    </div>
-                  ) : null}
-                </div>
+                    {aiSummary ? (
+                      <div className="ai-assist__preview">
+                        <p className="admin-resource__brief">
+                          <strong>Summary:</strong> {aiSummary}
+                        </p>
+                      </div>
+                    ) : null}
+
+                    {aiFlags.length > 0 ? (
+                      <div className="ai-assist__preview">
+                        <p className="admin-resource__brief">
+                          <strong>Missing or vague:</strong> {aiFlags.join(', ')}
+                        </p>
+                      </div>
+                    ) : null}
+
+                    {aiQuestions.length > 0 ? (
+                      <div className="ai-assist__preview">
+                        <p className="admin-resource__brief">
+                          <strong>Suggested questions</strong>
+                        </p>
+                        <ul className="ai-assist__list">
+                          {aiQuestions.map((q) => (
+                            <li key={q}>{q}</li>
+                          ))}
+                        </ul>
+                        <Button type="button" variant="secondary" onClick={insertQuestionsIntoReply}>
+                          Insert questions into message
+                        </Button>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
 
                 <Select
                   id="commission-decision"

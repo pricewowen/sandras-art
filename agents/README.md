@@ -34,5 +34,5 @@ Detailed Jira ticket specs and sprint guides live in the PM's workspace outside 
 
 - **Integration branch:** `develop` (not `main` for day-to-day work)
 - **Public API base:** `http://localhost:8082/api/v1` (gateway only — frontend never calls microservices directly)
-- **Frontend:** catalog, commission, `/sign-in` / `/sign-up` (Terms checkbox), admin CMS, commissions, and orders are **API-wired**; Stripe checkout and admin AI are not live — see [implementation-status.md](implementation-status.md)
+- **Frontend:** catalog, commission, `/sign-in` / `/sign-up` (Terms checkbox), admin CMS, commissions, orders, Studio settings, and Admin AI are **API-wired**; Stripe charges for real when `STRIPE_SECRET_KEY` is set — see [implementation-status.md](implementation-status.md)
 - **Postgres:** start manually — `docker compose up -d postgres` from repo root (not via IntelliJ); four logical DBs including `order_db`

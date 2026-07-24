@@ -7,8 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useRouter } from 'next/navigation'
 
 import CatalogPagination from '@/components/browse/CatalogPagination'
-import BrowseResultsQuery from '@/components/browse/BrowseResultsQuery'
-import BrowseResultsSearch from '@/components/browse/BrowseResultsSearch'
+import { formatResultsQuerySuffix } from '@/components/browse/BrowseResultsQuery'
 import { CATALOG_PAGE_SIZE } from '@/lib/browse/catalogPagination'
 import { clearJwtToken, getJwtToken } from '@/lib/auth'
 import { collectDeskDateBounds } from '@/lib/adminDeskFilters'
@@ -34,16 +33,8 @@ type AdminDeskListPageProps<T extends { dateCreated?: string }, F> = {
   headerActions?: ReactNode
   // Optional noun for the range line when the list is empty (e.g. accounts).
   resultNounPlural?: string
-  // Optional free-text query from filters for the Results for banner.
+  // Free-text query from sidebar filters for the Showing results for banner.
   getSearchQuery?: (filters: F) => string
-  // Optional results-column search (above Showing), e.g. User Search.
-  search?: {
-    id: string
-    label: string
-    placeholder?: string
-    value: (filters: F) => string
-    onChange: (filters: F, query: string) => F
-  }
   // Page supplies gateway fetch. Usually getCommissions or getOrders with JWT.
   load: (token: string) => Promise<T[]>
   emptyFilters: () => F
@@ -63,7 +54,6 @@ export default function AdminDeskListPage<T extends { dateCreated?: string }, F>
   headerActions,
   resultNounPlural,
   getSearchQuery,
-  search,
   load,
   emptyFilters,
   filtersActive,
@@ -211,33 +201,21 @@ export default function AdminDeskListPage<T extends { dateCreated?: string }, F>
           })}
 
           <div className="browse-results" ref={resultsTopRef}>
-            {search ? (
-              <BrowseResultsSearch
-                id={search.id}
-                label={search.label}
-                placeholder={search.placeholder}
-                value={search.value(filters)}
-                onChange={(query) => commitFilters(search.onChange(filters, query))}
-              />
-            ) : (
-              <BrowseResultsQuery
-                queries={
-                  getSearchQuery?.(filters).trim()
-                    ? [getSearchQuery(filters).trim()]
-                    : []
-                }
-              />
-            )}
             <div className="browse-results__toolbar admin-catalog__toolbar">
               <p className="admin-catalog__range" aria-live="polite">
-                {filtered.length === 0
+                {(filtered.length === 0
                   ? resultNounPlural
                     ? `0 ${resultNounPlural}`
                     : '0'
                   : `Showing ${pageStart + 1} to ${Math.min(
                       pageStart + CATALOG_PAGE_SIZE,
                       filtered.length,
-                    )} of ${filtered.length}`}
+                    )} of ${filtered.length}`) +
+                  formatResultsQuerySuffix(
+                    getSearchQuery?.(filters).trim()
+                      ? [getSearchQuery(filters).trim()]
+                      : [],
+                  )}
               </p>
               {headerActions ? (
                 <div className="admin-catalog__toolbar-actions">{headerActions}</div>

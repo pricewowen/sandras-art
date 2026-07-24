@@ -4,7 +4,7 @@ package com.sandrasart.authservice.dto;
 public class InstagramSettingsResponse {
     private final boolean configured;
     private final String maskedToken;
-    /** "db", "env", or "none". */
+    /** "vault" or "none". */
     private final String source;
     /** ISO-8601 expiry when known from Meta refresh or admin paste; null if unknown. */
     private final String expiresAt;

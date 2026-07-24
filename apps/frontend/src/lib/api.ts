@@ -400,6 +400,10 @@ export async function registerCustomer(
   if (res.status === 409) {
     throw new Error(json?.message?.trim() || 'An account already uses this email.')
   }
+  // Client-side softFetch timeout (hung gateway / SMTP before async fix).
+  if (res.status === 408) {
+    throw new Error(json?.message?.trim() || 'Request timed out. Try again.')
+  }
   // 400 and 422 are validation failures from the controller.
   if (res.status === 400 || res.status === 422) {
     throw new Error(json?.message?.trim() || 'Please check your details and try again.')
@@ -1348,6 +1352,8 @@ export type AdminAiSettings = {
   configured: boolean
   maskedKey: string | null
   source: 'vault' | 'none' | string
+  /** Desk AI help toggle from Studio settings. */
+  enabled: boolean
 }
 
 export type AdminInstagramSettings = {
@@ -1359,7 +1365,7 @@ export type AdminInstagramSettings = {
 }
 
 export async function getAdminAiSettings(
-    token: string,
+  token: string,
 ): Promise<ApiResponse<AdminAiSettings>> {
   const res = await apiFetch(`${BASE}/admin/settings/ai`, {
     method: 'GET',
@@ -1375,23 +1381,23 @@ export async function getAdminAiSettings(
 }
 
 export async function updateAdminAiSettings(
-    token: string,
-    apiKey: string,
+  token: string,
+  body: { apiKey?: string; enabled?: boolean },
 ): Promise<ApiResponse<AdminAiSettings>> {
   const res = await apiFetch(`${BASE}/admin/settings/ai`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ apiKey }),
+    body: JSON.stringify(body),
     credentials: 'omit',
     mode: 'cors',
   })
   throwIfAuthFailed(res)
   if (!res.ok) {
     const err = await readJson<ApiResponse<unknown>>(res)
-    throw new Error(err?.message || 'OpenRouter key could not be saved.')
+    throw new Error(err?.message || 'AI settings could not be saved.')
   }
   const json = await readJson<ApiResponse<AdminAiSettings>>(res)
-  if (!json) throw new Error('OpenRouter key could not be saved.')
+  if (!json) throw new Error('AI settings could not be saved.')
   return json
 }
 

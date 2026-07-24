@@ -142,7 +142,7 @@ Azure App Service reads secrets directly from Key Vault using managed identity �
 | `INTERNAL_SERVICE_SECRET` | *(required for live webhook→order and JWT enabled checks)* | Shared secret: artwork → order `POST /orders/internal`; order/commission/artwork → auth `GET /auth/internal/account-status` and `/auth/internal/ai-settings`; Next → auth `/auth/internal/instagram-settings` |
 | `AUTH_ACCOUNT_STATUS_URL` | `http://localhost:8083/api/v1/auth/internal/account-status` | Live JWT enabled check URL (order, commission, artwork) |
 | `AZURE_KEY_VAULT_URI` | *(required for Studio AI/Instagram secrets)* | Key Vault URL (e.g. `https://….vault.azure.net/`). OpenRouter + Instagram live here; rotate via Desk → Studio settings. Local: `az login` + RBAC. |
-| `AI_ADMIN_ASSISTANCE_ENABLED` | `true` (local default) | Gates artwork/commission `/admin/ai/**` assist endpoints |
+| `AI_ADMIN_ASSISTANCE_ENABLED` | `true` (default when Studio toggle unset) | Boot default for desk AI help; once saved in Desk → Studio settings, that toggle is SoT |
 | `AI_OPENROUTER_MODEL` | `openai/gpt-4o-mini` (default) | OpenRouter model id used by `libs/common-ai` |
 | `APP_SWAGGER_ENABLED` | `true` (local) / `false` (Azure) | Gates Springdoc UI and `/api-docs` on all services |
 

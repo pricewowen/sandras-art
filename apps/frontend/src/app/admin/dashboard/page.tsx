@@ -305,9 +305,9 @@ export default function AdminDashboardPage() {
 
   // Focus line calls out how many commission requests still need a reply.
   const focusLine = useMemo(() => {
-    if (pendingCount === 0) return 'No commission requests need review.'
-    if (pendingCount === 1) return '1 commission request needs a response.'
-    return `${pendingCount} commission requests need a response.`
+    if (pendingCount === 0) return 'No requests need review.'
+    if (pendingCount === 1) return '1 request needs a reply.'
+    return `${pendingCount} requests need a reply.`
   }, [pendingCount])
 
   // Checklist done flags come from open counts plus whether shop listings exist.
@@ -321,31 +321,28 @@ export default function AdminDashboardPage() {
     }[] = [
       {
         id: 'commission-requests',
-        label: 'Review commission requests',
+        label: 'Review requests',
         detail:
           pendingCount > 0
-            ? `${pendingCount} ${pendingCount === 1 ? 'request needs' : 'requests need'} a response`
-            : 'Requests are clear',
+            ? `${pendingCount} open`
+            : 'Caught up',
         href: '/admin/commissions',
         done: pendingCount === 0,
       },
       {
         id: 'open-orders',
-        label: 'Finish open orders',
+        label: 'Fulfill orders',
         detail:
           openOrderCount > 0
-            ? `${openOrderCount} shop ${openOrderCount === 1 ? 'order needs' : 'orders need'} fulfillment`
-            : 'Orders are clear',
+            ? `${openOrderCount} open`
+            : 'Caught up',
         href: '/admin/orders',
         done: openOrderCount === 0,
       },
       {
         id: 'shop-listings',
         label: 'Update listings',
-        detail:
-          shopCount > 0
-            ? 'Check pricing, availability, and sold status'
-            : 'Add your first listing',
+        detail: shopCount > 0 ? 'Shop catalog' : 'Add a listing',
         href: shopCount > 0 ? '/admin/listings' : '/admin/artworks/new?listing=shop',
         done: shopCount > 0,
       },
@@ -358,9 +355,7 @@ export default function AdminDashboardPage() {
       <header className="page-intro admin-dash__intro">
         <p className="subheading">Studio desk</p>
         <h1 className="page-intro__title font-display">Dashboard</h1>
-        <p className="page-intro__lede">
-          Review requests. Fulfill orders. Update listings.
-        </p>
+        <p className="page-intro__lede">Requests, orders, and listings.</p>
       </header>
 
       {error ? (
@@ -399,9 +394,6 @@ export default function AdminDashboardPage() {
             <div className="admin-dash-card__header">
               <div>
                 <h2 className="admin-dash-card__title font-display">Recent requests</h2>
-                <p className="admin-dash-card__lede">
-                  Latest commission requests.
-                </p>
               </div>
             </div>
 
@@ -409,7 +401,7 @@ export default function AdminDashboardPage() {
               <CommissionRowsSkeleton />
             ) : recentRequests.length === 0 ? (
               <div className="admin-dash-empty">
-                <p className="admin-dash-request__name">No commission requests yet.</p>
+                <p className="admin-dash-request__name">No requests yet.</p>
               </div>
             ) : (
               <ul className="admin-dash-requests">
@@ -432,9 +424,6 @@ export default function AdminDashboardPage() {
             <div className="admin-dash-card__header">
               <div>
                 <h2 className="admin-dash-card__title font-display">Recent orders</h2>
-                <p className="admin-dash-card__lede">
-                  Latest shop orders.
-                </p>
               </div>
             </div>
 
@@ -465,7 +454,6 @@ export default function AdminDashboardPage() {
         <aside className="admin-dash__side">
           <section className="admin-dash-card">
             <h2 className="admin-dash-card__title font-display">At a glance</h2>
-            <p className="admin-dash-card__lede">Catalog, requests, and orders.</p>
             {loading ? (
               <div className="admin-dash-metrics">
                 {[1, 2, 3, 4].map((key) => (
@@ -499,9 +487,6 @@ export default function AdminDashboardPage() {
 
           <section className="admin-dash-card">
             <h2 className="admin-dash-card__title font-display">Next steps</h2>
-            <p className="admin-dash-card__lede">
-              Requests, orders, and listings.
-            </p>
             {loading ? (
               <ul className="admin-dash-checklist">
                 {[1, 2, 3].map((key) => (
@@ -553,10 +538,7 @@ function AdminQuickSiteLinks() {
     <section className="admin-dash-card">
       <div className="admin-dash-card__header">
         <div>
-          <h2 className="admin-dash-card__title font-display">Customer view</h2>
-          <p className="admin-dash-card__lede">
-            View the public site.
-          </p>
+          <h2 className="admin-dash-card__title font-display">Site</h2>
         </div>
       </div>
       <div className="admin-dash-actions admin-dash-actions--grid">
