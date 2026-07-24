@@ -8,7 +8,13 @@ import ScrollReveal from '@/components/ui/ScrollReveal'
 export const metadata: Metadata = {
   title: 'Request a commission',
   description:
-    'Request a custom wood mosaic from Sandra Armstrong. Share your brief for wall panels, tables, or installations made for your space.',
+      'Request a custom wood mosaic from Sandra Armstrong. Share your brief for wall panels, tables, or installations made for your space.',
+  openGraph: {
+    title: 'Request a Commission | Sandra Armstrong',
+    description:
+        'Request a custom wood mosaic piece from Sandra Armstrong — wall panels, tables, or installations made for your space.',
+    images: [{ url: '/images/brand/logo-v2.png', alt: 'Sandra Armstrong' }],
+  },
 }
 
 export default function CommissionPage() {

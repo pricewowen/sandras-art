@@ -15,7 +15,13 @@ import {
 export const metadata: Metadata = {
   title: 'Contact',
   description:
-    'Contact Sandra Armstrong in Calgary for commissions, shop questions, studio visits, and press inquiries. Reach out when you are ready to start.',
+      'Contact Sandra Armstrong in Calgary for commissions, shop questions, studio visits, and press inquiries. Reach out when you are ready to start.',
+  openGraph: {
+    title: 'Contact | Sandra Armstrong',
+    description:
+        'Get in touch with Sandra Armstrong for commissions, shop questions, and studio visits in Calgary.',
+    images: [{ url: '/images/brand/logo-v2.png', alt: 'Sandra Armstrong' }],
+  },
 }
 
 // Static FAQ copy for payment, timing, and Calgary fulfillment.

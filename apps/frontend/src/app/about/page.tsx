@@ -9,12 +9,13 @@ import ScrollReveal from '@/components/ui/ScrollReveal'
 export const metadata: Metadata = {
   title: 'About',
   description:
-    'Meet Calgary wood mosaic artist Sandra Armstrong. Explore her studio process, natural materials, wall panels, and custom commission options in Alberta.',
+      'Meet Calgary wood mosaic artist Sandra Armstrong. Explore her studio process, natural materials, wall panels, and custom commission options in Alberta.',
   openGraph: {
     title: 'About | Sandra Armstrong',
     description:
-      'Calgary wood mosaic artist Sandra Armstrong builds wall panels and custom installs by hand from natural tree-ring cross-sections for homes and spaces.',
+        'Calgary wood mosaic artist Sandra Armstrong builds wall panels and custom installs by hand from natural tree-ring cross-sections for homes and spaces.',
     type: 'profile',
+    images: [{ url: '/images/brand/logo-v2.png', alt: 'Sandra Armstrong' }],
   },
 }
 

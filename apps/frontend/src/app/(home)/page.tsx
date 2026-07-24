@@ -9,7 +9,15 @@ import InstagramFeed from '@/components/home/InstagramFeed'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'Home',
+    title: 'Home',
+    description:
+        'Handmade wood mosaic wall panels, tabletops, and custom installs by Sandra Armstrong in Calgary, Alberta. Shop available work or request a commission.',
+    openGraph: {
+        title: 'Sandra Armstrong',
+        description:
+            'Handmade wood mosaic wall panels, tabletops, and custom installs by Sandra Armstrong in Calgary, Alberta.',
+        images: [{ url: '/images/brand/logo-v2.png', alt: 'Sandra Armstrong' }],
+    },
 }
 
 // Marketing home at /. Composes hero, promos, shop strip, Instagram, and explore links.

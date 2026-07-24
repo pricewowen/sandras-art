@@ -24,15 +24,29 @@ const sourceSans = Source_Sans_3({
 })
 
 export const metadata: Metadata = {
+  metadataBase: new URL('http://localhost:3000'),
   title: {
     default: 'Home | Sandra Armstrong',
     template: '%s | Sandra Armstrong',
   },
   description:
-    'Handmade wood mosaic wall panels, tabletops, and custom installs by Sandra Armstrong in Calgary, Alberta. Shop available work or request a commission.',
+      'Handmade wood mosaic wall panels, tabletops, and custom installs by Sandra Armstrong in Calgary, Alberta. Shop available work or request a commission.',
   icons: {
     icon: '/images/brand/favicon-v2.png',
     apple: '/images/brand/favicon-v2.png',
+  },
+  openGraph: {
+    siteName: 'Sandra Armstrong',
+    type: 'website',
+    locale: 'en_CA',
+    images: [
+      {
+        url: '/images/brand/logo-v2.png',
+        width: 512,
+        height: 512,
+        alt: 'Sandra Armstrong — handmade wood mosaic art',
+      },
+    ],
   },
 }
 
