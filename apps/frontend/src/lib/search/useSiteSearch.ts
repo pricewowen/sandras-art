@@ -13,6 +13,7 @@ const EMPTY_RETRY_MS = 2500
 const MAX_EMPTY_RETRIES = 4
 
 export function useSiteSearch(query: string) {
+  // Cached UI artworks for in-memory searchSite scoring.
   const [catalog, setCatalog] = useState<Artwork[]>([])
   const [loading, setLoading] = useState(true)
   // Ref lets focus handler see latest length without re-subscribing listeners.
@@ -27,6 +28,7 @@ export function useSiteSearch(query: string) {
     let cancelled = false
     let retryTimer: ReturnType<typeof setTimeout> | undefined
     let emptyRetries = 0
+    // Monotonic id so an older load cannot overwrite a newer one.
     let requestId = 0
 
     async function load(force = false) {
@@ -35,6 +37,7 @@ export function useSiteSearch(query: string) {
       if (!cancelled) setLoading(true)
 
       try {
+        // force clears module caches then refetches via gateway and artwork-service.
         const items = await loadSearchCatalog(force ? { force: true } : undefined)
         if (cancelled || myId !== requestId) return
 
@@ -104,5 +107,6 @@ export function useSiteSearch(query: string) {
     return searchSite(query, catalog)
   }, [catalog, query])
 
+  // catalogReady tells the header to show results only after at least one row loaded.
   return { results, loading, catalogReady: catalog.length > 0 }
 }

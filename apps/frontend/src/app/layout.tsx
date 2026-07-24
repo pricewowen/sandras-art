@@ -36,11 +36,16 @@ export const metadata: Metadata = {
   },
 }
 
+/**
+ * Root chrome for the whole App Router tree.
+ * Theme script, auth modal, header, main landmark, and footer wrap every page.
+ */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  // Theme script, auth modal, header search, and footer wrap every page.
   return (
+    // suppressHydrationWarning avoids theme and extension attribute mismatches on <html> and <body>.
     <html lang="en" className={`${lora.variable} ${sourceSans.variable}`} suppressHydrationWarning>
       <head>
+        {/* Runs before paint so the first frame matches the stored or system theme */}
         <ThemeScript />
       </head>
       <body
@@ -55,6 +60,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Suspense fallback={<header className="site-header" aria-label="Site header" />}>
             <Header />
           </Suspense>
+          {/* #main is the skip-link target for keyboard users */}
           <main id="main" className="main-content flex-1">
             {children}
           </main>

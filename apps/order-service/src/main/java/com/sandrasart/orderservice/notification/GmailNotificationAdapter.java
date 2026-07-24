@@ -14,10 +14,13 @@ import org.springframework.stereotype.Component;
 public class GmailNotificationAdapter implements NotificationPort {
 
     private static final Logger log = LoggerFactory.getLogger(GmailNotificationAdapter.class);
+    // Public studio inbox shown in email footers
     private static final String STUDIO_CONTACT_EMAIL = "hello@sandraarmstrong.com";
 
     private final JavaMailSender mailSender;
+    // SMTP from address. Usually spring.mail.username
     private final String fromEmail;
+    // Public site base for guest track and contact links
     private final String frontendBaseUrl;
 
     public GmailNotificationAdapter(
@@ -26,11 +29,13 @@ public class GmailNotificationAdapter implements NotificationPort {
             @Value("${app.frontend.base-url:http://localhost:3000}") String frontendBaseUrl) {
         this.mailSender = mailSender;
         this.fromEmail = fromEmail;
+        // Strip trailing slash so path joins stay clean
         this.frontendBaseUrl = frontendBaseUrl.endsWith("/")
                 ? frontendBaseUrl.substring(0, frontendBaseUrl.length() - 1)
                 : frontendBaseUrl;
     }
 
+    // Email hop after internal webhook create. Confirmation with guest track URL
     @Override
     public void notifyCustomerOrderCreated(ShopOrder order) {
         try {
@@ -43,13 +48,33 @@ public class GmailNotificationAdapter implements NotificationPort {
             mailSender.send(message);
             log.info("[EMAIL] Order confirmation sent to {} for order {}", order.getEmail(), ref(order));
         } catch (Exception e) {
+            // Fail soft. Order row already saved, email loss is logged only
             log.error("[EMAIL] Failed to send order confirmation for {}: {}", ref(order), e.getMessage());
         }
     }
 
+    // Email hop after admin status change. Includes studio contact when assigned
+    @Override
+    public void notifyCustomerOrderStatusUpdate(ShopOrder order) {
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom(fromEmail, "Sandra Armstrong");
+            helper.setTo(order.getEmail());
+            helper.setSubject("Order " + ref(order) + " update");
+            helper.setText(buildOrderStatusHtml(order), true);
+            mailSender.send(message);
+            log.info("[EMAIL] Order status update ({}) sent to {} for order {}",
+                    order.getStatus(), order.getEmail(), ref(order));
+        } catch (Exception e) {
+            log.error("[EMAIL] Failed to send order status update for {}: {}", ref(order), e.getMessage());
+        }
+    }
+
+    // HTML body for post-create confirmation with piece, total, and track link
     private String buildOrderCreatedHtml(ShopOrder order) {
         String amount = order.getTotalAmount() != null
-                ? "$" + order.getTotalAmount().toPlainString() + " CAD"
+                ? "CA$" + order.getTotalAmount().toPlainString()
                 : "";
         String trackUrl = guestAccessUrl(order);
         return """
@@ -80,6 +105,61 @@ public class GmailNotificationAdapter implements NotificationPort {
         );
     }
 
+    // HTML body for status update with optional assigned admin contact line
+    private String buildOrderStatusHtml(ShopOrder order) {
+        String trackUrl = guestAccessUrl(order);
+        String contactLine = studioContactHtml(order);
+        return """
+                <html>
+                <body style="font-family: Georgia, serif; color: #2c2c2c; max-width: 600px; margin: auto; padding: 32px;">
+                  <h2 style="color: #6b4c2a;">Order update</h2>
+                  <p>Hi %s,</p>
+                  <p><strong>Order number:</strong> %s</p>
+                  <p><strong>Piece:</strong> %s</p>
+                  <p><strong>Status:</strong> %s</p>
+                  %s
+                  <p><a href="%s" style="color: #6b4c2a;">View your order</a></p>
+                  <p style="color: #888; font-size: 14px;">This message is automated. For help, email <a href="mailto:%s" style="color: #6b4c2a;">%s</a> and include your order number, or visit the <a href="%s/contact" style="color: #6b4c2a;">Contact page</a>.</p>
+                  <br>
+                  <p>Thanks,<br>
+                  Sandra</p>
+                </body>
+                </html>
+                """.formatted(
+                fmt(order.getFirstName()),
+                fmt(ref(order)),
+                fmt(order.getArtworkTitle()),
+                fmt(order.getStatus()),
+                contactLine,
+                trackUrl,
+                STUDIO_CONTACT_EMAIL,
+                STUDIO_CONTACT_EMAIL,
+                frontendBaseUrl
+        );
+    }
+
+    // Optional studio contact paragraph from assignee snapshot. Empty when unassigned
+    private static String studioContactHtml(ShopOrder order) {
+        String email = order.getAssignedAdminEmail();
+        if (email == null || email.isBlank()) {
+            return "";
+        }
+        String name = ((order.getAssignedAdminFirstName() == null ? "" : order.getAssignedAdminFirstName().trim())
+                + " "
+                + (order.getAssignedAdminLastName() == null ? "" : order.getAssignedAdminLastName().trim())).trim();
+        if (name.isEmpty()) {
+            name = email.trim();
+        }
+        return "<p><strong>Your studio contact:</strong> "
+                + fmt(name)
+                + " (<a href=\"mailto:"
+                + fmt(email.trim())
+                + "\" style=\"color: #6b4c2a;\">"
+                + fmt(email.trim())
+                + "</a>)</p>";
+    }
+
+    // Guest track URL from access token. Falls back to contact page when token missing
     private String guestAccessUrl(ShopOrder order) {
         String token = order.getAccessToken();
         if (token == null || token.isBlank()) {
@@ -88,6 +168,7 @@ public class GmailNotificationAdapter implements NotificationPort {
         return frontendBaseUrl + "/order/access/" + token;
     }
 
+    // Prefer public code for subjects and bodies. Legacy id when code is blank
     private static String ref(ShopOrder order) {
         if (order.getPublicCode() != null && !order.getPublicCode().isBlank()) {
             return order.getPublicCode();
@@ -95,6 +176,7 @@ public class GmailNotificationAdapter implements NotificationPort {
         return order.getId() == null ? "" : String.valueOf(order.getId());
     }
 
+    // Escapes percent so String.formatted does not treat buyer text as format specs
     private static String fmt(Object value) {
         if (value == null) return "";
         return String.valueOf(value).replace("%", "%%");

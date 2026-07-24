@@ -21,9 +21,13 @@ const PIP: Record<OrderStatusKind, AdminStatusPipKind> = {
 export function orderStatusKind(status?: string | null): OrderStatusKind {
   const normalized = status?.trim().toLowerCase() ?? ''
 
+  // Processing is a legacy alias for preparing.
   if (normalized === 'preparing' || normalized === 'processing') return 'preparing'
+  // Shipped is a legacy alias for ready (Calgary pickup / drop-off).
   if (normalized === 'ready' || normalized === 'shipped') return 'ready'
+  // Delivered is a legacy alias for completed.
   if (normalized === 'completed' || normalized === 'delivered') return 'completed'
+  // Accept both cancelled spellings from older rows.
   if (normalized === 'cancelled' || normalized === 'canceled') return 'cancelled'
   // Pending (current) plus legacy New
   return 'pending'
@@ -47,9 +51,11 @@ export function orderStatusLabel(status?: string | null): string {
 
 /** Customer-facing labels (same Calgary wording). */
 export function customerOrderStatusLabel(status?: string | null): string {
+  // Account and admin share the same Calgary pickup / drop-off wording.
   return orderStatusLabel(status)
 }
 
+// Pip color for the admin status chip beside the label.
 export function orderStatusPip(status?: string | null): AdminStatusPipKind {
   return PIP[orderStatusKind(status)]
 }

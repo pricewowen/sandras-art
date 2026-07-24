@@ -8,6 +8,7 @@
 
 import type { ArtworkDimUnit, ArtworkListing, ArtworkShape } from '@/types'
 import type { ArtworkStatus } from '@/types/artwork'
+import { searchQueryTokens } from '@/lib/search/artworkSearchText'
 
 export type CatalogSort = 'newest' | 'oldest' | 'price-asc' | 'price-desc'
 export type DimShapeFilter = ArtworkShape
@@ -33,6 +34,7 @@ export interface BrowseFilters {
   dateTo?: string
   /** Portfolio: sort by created date */
   sort?: CatalogSort
+  // Free-text tokens from q= after searchQueryTokens split.
   queries: string[]
   /**
    * Shop availability: Available / Sold.
@@ -41,11 +43,13 @@ export interface BrowseFilters {
   statuses: ArtworkStatus[]
 }
 
+// Filter sheet category chips. Values are lowercase for matching UI category labels.
 export const BROWSE_CATEGORY_OPTIONS: { value: string; label: string }[] = [
   { value: 'wall art', label: 'Wall Art' },
   { value: 'tables', label: 'Tables' },
 ]
 
+// Medium chips. Substring match in matchArtwork so blends still hit.
 export const BROWSE_MEDIUM_OPTIONS: { value: string; label: string }[] = [
   { value: 'walnut', label: 'Walnut' },
   { value: 'oak', label: 'Oak' },
@@ -57,16 +61,19 @@ export const BROWSE_MEDIUM_OPTIONS: { value: string; label: string }[] = [
   { value: 'epoxy', label: 'Epoxy' },
 ]
 
+// Shop-only availability chips. Exactly one selected status narrows the grid.
 export const BROWSE_STATUS_OPTIONS: { value: ArtworkStatus; label: string }[] = [
   { value: 'Available', label: 'Available' },
   { value: 'Sold', label: 'Sold' },
 ]
 
+// Shape chips drive which size inputs (w/h vs d) appear in the filter sheet.
 export const BROWSE_SHAPE_OPTIONS: { value: DimShapeFilter; label: string }[] = [
   { value: 'rectangle', label: 'Rectangle' },
   { value: 'circle', label: 'Round' },
 ]
 
+// Unit select for size filters. Default inches stays off the URL.
 export const DIM_UNIT_OPTIONS: { value: ArtworkDimUnit; label: string }[] = [
   { value: 'in', label: 'in.' },
   { value: 'cm', label: 'cm' },
@@ -110,6 +117,7 @@ export function dimValueToInches(value: number, unit: ArtworkDimUnit): number {
 }
 
 export function hasDimensionFilter(filters: BrowseFilters): boolean {
+  // Any shape or size field counts as an active size filter for badges and URL unit.
   return (
     filters.dimShape != null ||
     filters.dimWidth != null ||
@@ -123,6 +131,7 @@ export function hasStatusFilter(filters: BrowseFilters): boolean {
   return filters.statuses.length === 1
 }
 
+// Fallback shop slider bounds when the catalog has no priced pieces yet.
 export const BROWSE_PRICE_FLOOR = 1000
 export const BROWSE_PRICE_CEILING = 5000
 export const BROWSE_PRICE_STEP = 50
@@ -139,6 +148,7 @@ export function emptyBrowseFilters(): BrowseFilters {
 }
 
 export function parseBrowseDim(value: string | null | undefined): number | undefined {
+  // Positive finite numbers round to two decimals for w, h, and d query params.
   const trimmed = value?.trim()
   if (!trimmed) return undefined
   const n = Number(trimmed)
@@ -185,6 +195,7 @@ function categoryUrlValue(value: string) {
 }
 
 function parseOptionalInt(value: string | null): number | undefined {
+  // Non-negative integers for minPrice and maxPrice query params.
   if (!value) return undefined
   const n = Number(value)
   return Number.isFinite(n) && n >= 0 ? Math.round(n) : undefined
@@ -195,6 +206,7 @@ function parseDateParam(value: string | null): string | undefined {
   if (!value) return undefined
   const trimmed = value.trim()
   if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return undefined
+  // Noon local validates the calendar day without timezone shift.
   const date = new Date(`${trimmed}T12:00:00`)
   if (!Number.isFinite(date.getTime())) return undefined
   return trimmed
@@ -214,6 +226,7 @@ function parseStatuses(params: URLSearchParams): ArtworkStatus[] {
 }
 
 function uniqueSorted(values: string[]) {
+  // Stable unique lists keep filter chip state and URL round-trips predictable.
   return Array.from(new Set(values)).sort()
 }
 
@@ -242,10 +255,14 @@ export function filtersFromBrowseSearchParams(
     mediums: uniqueSorted(
       splitParamValues(params, 'medium').map((value) => normalizeParam(value).replace(/-/g, ' ')),
     ),
+    // Without size params, keep default inches and omit unit from later serialization.
     dimUnit: hasDims ? dimUnit : 'in',
     queries: uniqueSorted(
-      splitParamValues(params, 'q').map((value) => value.trim().toLowerCase()).filter(Boolean),
+      splitParamValues(params, 'q')
+        .flatMap((value) => value.trim().toLowerCase().split(/\s+/))
+        .filter(Boolean),
     ),
+    // Portfolio ignores status= even if present on a pasted URL.
     statuses: mode === 'shop' ? parseStatuses(params) : [],
   }
 
@@ -306,6 +323,7 @@ export function browseQueryStringFromFilters(
     if (filters.dateTo) params.set('to', filters.dateTo)
   }
 
+  // Newest is the default sort so it stays off shareable links.
   if (filters.sort && filters.sort !== 'newest') params.set('sort', filters.sort)
 
   const queries = uniqueSorted(filters.queries)
@@ -334,6 +352,7 @@ function normalizeBrowseQueryString(query: string, mode: ArtworkListing = 'shop'
 }
 
 export function browseQueriesEqual(a: string, b: string, mode: ArtworkListing = 'shop'): boolean {
+  // Used when deciding whether router.replace would be a no-op.
   return normalizeBrowseQueryString(a, mode) === normalizeBrowseQueryString(b, mode)
 }
 
@@ -351,6 +370,7 @@ export function countActiveBrowseFilters(
   count += filters.categories.length
   count += filters.mediums.length
   count += filters.queries.length
+  // Size counts as one active filter even when several size fields are set.
   if (hasDimensionFilter(filters)) count += 1
   if (!options?.excludeSort && filters.sort && filters.sort !== 'newest') count += 1
 
@@ -364,7 +384,7 @@ export function countActiveBrowseFilters(
   return count
 }
 
-// Header search text lands on /shop?q=… or /portfolio?q=… so browse can filter without a separate search page.
+// Header search text lands on /shop or /portfolio with q= tokens so browse can filter without a separate search page.
 export function browseHrefFromQuery(
   query: string,
   mode: ArtworkListing = 'shop',
@@ -372,14 +392,16 @@ export function browseHrefFromQuery(
   const trimmed = query.trim()
   if (!trimmed) return catalogHref(mode)
 
+  // Tokens from the header search box become the only active browse filters.
   return catalogHref(mode, {
     ...emptyBrowseFilters(),
-    queries: [trimmed.toLowerCase()],
+    queries: searchQueryTokens(trimmed),
   })
 }
 
 /** Infer shop vs portfolio from the current route for header search. */
 export function listingModeFromPathname(pathname: string): ArtworkListing {
   if (pathname === '/portfolio' || pathname.startsWith('/portfolio/')) return 'portfolio'
+  // Shop, home, and other routes default to shop for See all results links.
   return 'shop'
 }

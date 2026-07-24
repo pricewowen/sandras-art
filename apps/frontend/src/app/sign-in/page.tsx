@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import AuthStandalonePage from '@/components/auth/AuthStandalonePage'
 
-// SEO metadata only. Auth flow lives in SignInForm, from form submit through login and JWT storage to redirect.
+// SEO metadata only. Auth flow lives in SignInForm.
+// Form then validation then login (api.ts) then JWT cookie then role redirect.
 export const metadata: Metadata = {
   title: 'Sign in',
   description: 'Sign in to manage commissions, orders, and account settings.',

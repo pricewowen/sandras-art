@@ -6,6 +6,7 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 function isValidIsoDate(value: string): boolean {
   if (!ISO_DATE.test(value.trim())) return false
   const [y, m, d] = value.trim().split('-').map(Number)
+  // Rebuild in UTC and compare parts so Feb 31 and similar dates fail.
   const dt = new Date(Date.UTC(y, m - 1, d))
   return (
     dt.getUTCFullYear() === y &&

@@ -2,20 +2,21 @@ package com.sandrasart.commissionservice.dto;
 
 import java.util.List;
 
-// Paginated list wrapper for admin GET /commissions
+// Paginated list wrapper for admin GET /commissions.
 public class PagedResponse<T> {
 
-    // Current page of commission rows
+    // Current page of commission rows with images attached.
     private List<T> items;
-    // Zero based page index from request
+    // Zero based page index from the request.
     private int page;
-    // Page size from request
+    // Page size from the request.
     private int size;
-    // Total rows matching filter across all pages
+    // Total rows matching the filter across all pages.
     private long totalItems;
-    // Derived page count from totalItems and size
+    // Derived page count from totalItems and size.
     private int totalPages;
 
+    // Builds the wrapper and computes totalPages in one shot.
     public PagedResponse(List<T> items, int page, int size, long totalItems) {
         this.items = items;
         this.page = page;
@@ -29,10 +30,4 @@ public class PagedResponse<T> {
     public int getSize() { return size; }
     public long getTotalItems() { return totalItems; }
     public int getTotalPages() { return totalPages; }
-
-    public void setItems(List<T> items) { this.items = items; }
-    public void setPage(int page) { this.page = page; }
-    public void setSize(int size) { this.size = size; }
-    public void setTotalItems(long totalItems) { this.totalItems = totalItems; }
-    public void setTotalPages(int totalPages) { this.totalPages = totalPages; }
 }

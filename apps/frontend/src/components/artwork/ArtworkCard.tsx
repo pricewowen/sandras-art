@@ -1,4 +1,5 @@
 // Catalog grid card for shop and portfolio browse pages.
+// Receives one mapped Artwork from mapArtworkToUi or mapArtworksToUi.
 import Link from 'next/link'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import MediaHoverExplore from '@/components/ui/MediaHoverExplore'
@@ -8,6 +9,7 @@ import type { Artwork } from '@/types/artwork'
 
 interface ArtworkCardProps {
   artwork: Artwork
+  // Override when the card sits in a strip that always links to shop or portfolio.
   detailPath?: string
   /** Called just before navigation so catalog pages can restore scroll on Back. */
   onNavigate?: () => void
@@ -19,6 +21,7 @@ export default function ArtworkCard({ artwork, detailPath, onNavigate }: Artwork
   const resolvedDetailPath = detailPath ?? (isShopListing ? '/shop' : '/portfolio')
   const href = `${resolvedDetailPath}/${artwork.id}`
   const hoverLabel = isShopListing ? 'View Listing' : 'View Work'
+  // Mapper sets image to the primary sorted image URL or a placeholder.
   const imageSrc = artwork.image
   const isSold = isShopListing && artwork.status === 'Sold'
 
@@ -50,6 +53,7 @@ export default function ArtworkCard({ artwork, detailPath, onNavigate }: Artwork
             <p className="artwork-listing-meta__price artwork-listing-meta__price--hero">
               {formatPrice(artwork.price)}
             </p>
+            {/* Shop leads with medium as the display title, then the formal title below. */}
             <h3 className="artwork-listing-meta__title font-display">{artwork.medium || artwork.title}</h3>
             <div className="artwork-listing-meta__summary">
               <span className="artwork-listing-meta__name font-display">{artwork.title}</span>

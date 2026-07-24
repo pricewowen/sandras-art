@@ -1,11 +1,11 @@
-/**
- * Homepage Instagram grid badges — stacked cards (carousel) and play-square (video).
- * Sized larger than Instagram’s default so they read on the studio feed.
- */
+// Homepage Instagram grid badges. Stacked cards for carousel, play square for video.
+// Sized larger than Instagram defaults so they read on the studio feed.
 import type { InstagramPost } from '@/lib/data/instagramPosts'
 
+// Shared pixel size for corner media-type badges on feed cards.
 const BADGE_SIZE = 28
 
+// Stacked-card glyph used when post.type is carousel.
 function InstagramCarouselBadge() {
   return (
     <svg
@@ -23,6 +23,7 @@ function InstagramCarouselBadge() {
   )
 }
 
+// Play-square glyph used when post.type is video.
 function InstagramVideoBadge() {
   return (
     <svg
@@ -43,7 +44,7 @@ function InstagramVideoBadge() {
   )
 }
 
-/** Filled heart for Explore-style hover. */
+// Filled heart for Explore-style hover overlay stats.
 export function InstagramLikeIcon() {
   return (
     <svg
@@ -59,7 +60,7 @@ export function InstagramLikeIcon() {
   )
 }
 
-/** Filled comment bubble for Explore-style hover. */
+// Filled comment bubble for Explore-style hover overlay stats.
 export function InstagramCommentIcon() {
   return (
     <svg
@@ -75,6 +76,7 @@ export function InstagramCommentIcon() {
   )
 }
 
+// Renders the corner badge for carousel or video. Image posts return null.
 export function InstagramMediaTypeBadge({ type }: { type: InstagramPost['type'] }) {
   if (type === 'image') return null
   return (

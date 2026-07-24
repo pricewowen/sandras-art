@@ -6,7 +6,7 @@ These notes explain how Sandra’s website works from a business point of view �
 |----------|----------------|
 | [MVP feature list](mvp-feature-list.md) | What is in the first release (public site + admin) |
 | [Content deadlines](content-deadlines.md) | What we need from Sandra/Erin and by when |
-| [How the site is managed and how commissions are stored](custom-admin-and-commission-storage.md) | Why we built a custom admin area (not Squarespace or Wix), and where commission requests go |
+| [How the site is managed and how commissions are stored](custom-admin-and-commission-storage.md) | Why we built a custom admin area, and where commission requests go |
 | [Questions we’d still like your input on](open-questions.md) | Open items waiting on a quick confirmation from Erin or Sandra |
 | [Paying online](payments-overview.md) | Who handles card payments and who pays the card fees |
 

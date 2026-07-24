@@ -6,18 +6,19 @@
   --color-white: #ffffff;
   --color-black: #000000;
 
-  /* Brand accents — walnut + richer pale oak (not golden caramel) */
+  /* Brand accents. Walnut + richer pale oak (not golden caramel). */
   --color-umber: #645036;
   --color-ochre: #d0b090;
 
-  /* 60% — dominant page surface */
+  /* 60%. Dominant page surface. */
   --color-bg: var(--color-white);
   --color-surface: var(--color-white);
   --home-band-light: var(--color-white);
 
-  /* Header/footer chrome — keep near-black for contrast over media */
+  /* Header/footer chrome. Keep near-black for contrast over media. */
   --color-header-bg: var(--color-black);
   --color-header-text: var(--color-white);
+  --color-header-border: rgba(255, 255, 255, 0.35);
 
   --color-text: var(--color-black);
   --color-text-muted: #5c534a;
@@ -36,12 +37,12 @@
   --color-text-on-accent: var(--color-white);
   --color-text-on-accent-soft: #2a1810;
 
-  /* 30% — secondary / supporting surfaces */
+  /* 30%. Secondary / supporting surfaces. */
   --color-surface-alt: #f3efe8;
   --color-surface-warm: #f7f4ef;
   --home-band-dark: var(--color-surface-alt);
 
-  /* 10% — accent surfaces & interactive */
+  /* 10%. Accent surfaces and interactive. */
   --color-accent: var(--color-umber);
   --color-accent-soft: var(--color-ochre);
   --color-accent-label: var(--color-umber);
@@ -83,7 +84,7 @@
   --section-gap: 48px;
   --section-gap-sm: 32px;
 
-  /* 5-size type scale — all divisible by 8. Prefer px over rem. */
+  /* 5-size type scale. All divisible by 8. Prefer px over rem. */
   --font-size-sm: 16px;
   --font-size-md: 24px;
   --font-size-lg: 32px;
@@ -160,7 +161,7 @@
   }
 }
 
-/* Explicit dark preference — same tokens as system-dark block above. */
+/* Explicit dark preference. Same tokens as system-dark block above. */
 :root[data-theme='dark'] {
   --color-bg: #0c0a09;
   --color-text: #f2f2f2;
@@ -428,7 +429,7 @@
     color: var(--color-text-muted);
   }
 
-  /* Privacy + Terms — full-width container, warm surface */
+  /* Privacy + Terms. Full-width container, warm surface. */
   .legal-page {
     background: var(--color-surface-warm);
     color: var(--color-text);
@@ -551,6 +552,15 @@
   .about-invite__media-reveal,
   .contact-invite__media-reveal {
     min-width: 0;
+  }
+
+  /* Mobile: copy and CTAs before tall media (desktop stays media | copy). */
+  @media (max-width: 899px) {
+    .about-meet__media-reveal,
+    .contact-meet__media-reveal,
+    .about-woods__media-reveal {
+      order: 2;
+    }
   }
 
   /* 1. Meet */
@@ -802,20 +812,12 @@
     color: var(--color-text-muted);
   }
 
-  /* 5. Invite */
+  /* 5. Invite — copy first on mobile (DOM order). Desktop stays copy | media. */
   .about-invite__grid,
   .contact-invite__grid {
     display: grid;
     gap: clamp(36px, 5vw, 64px);
     align-items: center;
-  }
-
-  /* Mobile: image above copy (desktop keeps copy | media columns). */
-  @media (max-width: 899px) {
-    .about-invite__media-reveal,
-    .contact-invite__media-reveal {
-      order: -1;
-    }
   }
 
   @media (min-width: 900px) {
@@ -1291,6 +1293,23 @@
     background-color: var(--color-black);
   }
 
+  .video-hero__media--missing .video-hero__video {
+    display: none;
+  }
+
+  .video-hero__fallback {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+  }
+
+  .video-hero:has(.video-hero__media--missing) .video-hero__pause {
+    display: none;
+  }
+
   .video-hero__video {
     position: absolute;
     inset: 0;
@@ -1428,6 +1447,13 @@
     flex: 1 1 100%;
     min-width: 0;
     width: 100%;
+  }
+
+  /* Mobile: headline and CTA before the image on every feature band. */
+  @media (max-width: 768px) {
+    .feature-row > .scroll-reveal:has(.feature-row__images) {
+      order: 2;
+    }
   }
 
   .feature-row__title {
@@ -2219,7 +2245,7 @@
     width: 1px;
     height: 1.15em;
     flex-shrink: 0;
-    background: var(--color-border);
+    background: var(--color-header-border);
   }
 
   @media (min-width: 1024px) and (max-width: 1280px) {
@@ -3311,48 +3337,6 @@
     user-select: none;
   }
 
-  .form-field__input--adorned {
-    display: flex;
-    align-items: center;
-    gap: 0;
-    padding-inline: 12px;
-  }
-
-  .form-field__adornment {
-    flex-shrink: 0;
-    font-family: var(--font-ui);
-    font-size: var(--font-size-md);
-    line-height: 1;
-    color: var(--color-text-subtle);
-    user-select: none;
-    pointer-events: none;
-  }
-
-  .quoted-title-input__control {
-    flex: 1 1 auto;
-    min-width: 0;
-    margin: 0;
-    padding: 10px 4px;
-    border: none;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    outline: none;
-    box-shadow: none;
-  }
-
-  .quoted-title-input__control:focus,
-  .quoted-title-input__control:focus-visible {
-    outline: none;
-    box-shadow: none;
-  }
-
-  .form-field__input--adorned:focus-within {
-    outline: 2px solid var(--color-focus-ring);
-    outline-offset: 2px;
-    border-color: var(--color-focus-ring);
-  }
-
   .form-field__label-row {
     display: flex;
     align-items: baseline;
@@ -3943,26 +3927,44 @@
     font-weight: 600;
   }
 
-  .sign-in-link {
+  .sign-in-link,
+  button.sign-in-link,
+  a.sign-in-link {
+    display: inline;
+    margin: 0;
     padding: 0;
+    border: none;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
     font-family: var(--font-ui);
-    font-size: var(--font-size-body-lg);
+    font-size: var(--font-size-sm);
     font-weight: 600;
+    font-style: normal;
+    line-height: 1.4;
+    letter-spacing: normal;
+    text-transform: none;
     color: var(--color-link);
     text-decoration: underline;
+    text-decoration-thickness: from-font;
     text-underline-offset: 3px;
-    background: none;
-    border: none;
+    text-decoration-skip-ink: auto;
     cursor: pointer;
     transition: color 0.15s ease;
+    -webkit-appearance: none;
+    appearance: none;
   }
 
-  .sign-in-link:hover {
+  .sign-in-link:hover,
+  button.sign-in-link:hover,
+  a.sign-in-link:hover {
     color: var(--color-link-hover);
   }
 
+  /* Alias kept for existing call sites — same look as .sign-in-link. */
   .sign-in-link--emphasis {
-    font-weight: 700;
+    font-size: var(--font-size-sm);
+    font-weight: 600;
   }
 
   .sign-in-card__footer {
@@ -3972,6 +3974,20 @@
     text-align: center;
     font-family: var(--font-ui);
     font-size: var(--font-size-sm);
+    font-weight: 400;
+    line-height: 1.4;
+    color: var(--color-text);
+  }
+
+  .sign-in-card__footer .sign-in-link,
+  .sign-in-card__footer button.sign-in-link,
+  .sign-in-card__footer a.sign-in-link {
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--color-link);
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
   .sign-in-error {
@@ -4367,13 +4383,19 @@
     font-family: var(--font-ui);
     font-size: var(--font-size-sm);
     line-height: 1.65;
-    color: var(--color-text-muted);
+    color: var(--color-link);
   }
 
   .form-success-card__copy a {
-    color: inherit;
+    color: var(--color-link);
     text-decoration: underline;
-    text-underline-offset: 2px;
+    text-underline-offset: 3px;
+    text-decoration-thickness: from-font;
+    transition: color 0.15s ease;
+  }
+
+  .form-success-card__copy a:hover {
+    color: var(--color-link-hover);
   }
 
   .form-success-card__copy p {
@@ -6141,21 +6163,6 @@
     color: var(--color-text-muted);
   }
 
-  .admin-catalog__empty {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
-  }
-
-  .admin-catalog__empty-hint {
-    margin: 0;
-    font-family: var(--font-ui);
-    font-size: var(--font-size-sm);
-    line-height: 1.45;
-    color: var(--color-text-subtle);
-  }
-
   .admin-browse-page .catalog-pagination {
     margin-top: 20px;
   }
@@ -6639,16 +6646,6 @@
     pointer-events: none;
   }
 
-  .artwork-media__slot-index {
-    font-family: var(--font-ui);
-    font-size: var(--font-size-sm);
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    line-height: 1;
-    text-transform: uppercase;
-    color: var(--color-text-muted);
-  }
-
   .artwork-media__actions {
     display: grid;
     grid-template-columns: 1fr 1fr 1fr;
@@ -6672,31 +6669,6 @@
 
   .artwork-media--sold .artwork-media__thumb img {
     filter: grayscale(100%);
-  }
-
-  .artwork-media__badge {
-    position: absolute;
-    top: 12px;
-    left: 12px;
-    z-index: 1;
-    display: inline-flex;
-    align-items: center;
-    min-height: 28px;
-    padding: 0 12px;
-    border-radius: var(--radius-sm);
-    background: var(--color-border);
-    color: var(--color-surface);
-    font-family: var(--font-ui);
-    font-size: var(--font-size-sm);
-    font-weight: 600;
-    line-height: 1;
-    pointer-events: none;
-  }
-
-  .artwork-media__badge--muted {
-    background: var(--color-surface);
-    color: var(--color-text);
-    border: 1px solid var(--color-border);
   }
 
   .artwork-media__action {
@@ -6833,6 +6805,7 @@
   }
 
   .admin-resource__main,
+  .admin-resource__actions-col,
   .admin-resource__aside {
     display: flex;
     flex-direction: column;
@@ -6845,11 +6818,52 @@
     position: static;
   }
 
+  /*
+   * Mobile with actions: summary → aside context → controls.
+   * Desktop keeps left column (main + actions) | sticky aside.
+   */
+  @media (max-width: 1099px) {
+    .admin-resource__grid--with-actions {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .admin-resource__grid--with-actions .admin-resource__main {
+      order: 1;
+    }
+
+    .admin-resource__grid--with-actions .admin-resource__aside {
+      order: 2;
+    }
+
+    .admin-resource__grid--with-actions .admin-resource__actions-col {
+      order: 3;
+    }
+  }
+
   /* Side-by-side Project | Customer only on wide desktops — never on mobile/tablet. */
   @media (min-width: 1100px) {
     .admin-resource__grid {
       grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
       gap: 24px;
+    }
+
+    .admin-resource__grid--with-actions {
+      grid-template-areas:
+        'main aside'
+        'actions aside';
+    }
+
+    .admin-resource__grid--with-actions .admin-resource__main {
+      grid-area: main;
+    }
+
+    .admin-resource__grid--with-actions .admin-resource__actions-col {
+      grid-area: actions;
+    }
+
+    .admin-resource__grid--with-actions .admin-resource__aside {
+      grid-area: aside;
     }
 
     .admin-resource__aside {
@@ -7032,6 +7046,13 @@
     text-align: center;
   }
 
+  /* Clickable refs: hand cursor only (no shop thumb zoom/scrim hover). */
+  button.admin-resource__ref-thumb--openable {
+    position: relative;
+    padding: 0;
+    cursor: pointer;
+  }
+
   /* Shop / portfolio artwork detail */
   .browse-detail {
     padding-bottom: 48px;
@@ -7191,54 +7212,29 @@
       flex-direction: column;
       align-items: stretch;
       justify-content: flex-start;
-      overflow: hidden;
-      height: 100%;
+      overflow: visible;
+      height: auto;
+      gap: 12px;
     }
 
-    /* Evenly fill the stage height no matter how many thumbs. */
+    /* Fixed square slots — do not stretch to fill stage height. */
     .browse-gallery__thumbs > li {
-      flex: 1 1 0;
-      min-height: 0;
+      flex: 0 0 auto;
       width: 100%;
     }
 
     .browse-gallery__thumb {
       width: 100%;
-      height: 100%;
+      height: auto;
       min-height: 0;
-      aspect-ratio: auto;
+      aspect-ratio: 1 / 1;
     }
   }
 
-  /* Match listing media-hover (scale + gradient), without explore text or blue ring. */
-  .browse-gallery__thumb::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    opacity: 0;
+  .browse-gallery__thumb--empty {
+    cursor: default;
     pointer-events: none;
-    transition: opacity 0.35s ease;
-    background: linear-gradient(
-      to top,
-      var(--color-scrim) 0%,
-      var(--color-overlay-soft) 38%,
-      transparent 65%
-    );
-  }
-
-  .browse-gallery__thumb:hover::after,
-  .browse-gallery__thumb:focus-visible::after {
-    opacity: 1;
-  }
-
-  .browse-gallery__thumb img {
-    transition: transform 0.45s ease;
-  }
-
-  .browse-gallery__thumb:hover img,
-  .browse-gallery__thumb:focus-visible img {
-    transform: scale(1.03);
+    background: var(--color-surface-alt);
   }
 
   .browse-gallery__thumb--active {

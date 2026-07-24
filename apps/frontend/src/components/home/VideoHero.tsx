@@ -4,19 +4,22 @@ import VideoHeroMedia from '@/components/home/VideoHeroMedia'
 import VideoHeroPause from '@/components/home/VideoHeroPause'
 import ScrollReveal from '@/components/ui/ScrollReveal'
 
-// Full-width looping video hero for the home page
+// Full-width looping video hero for the home page.
 interface VideoHeroCta {
   href: string
   label: string
 }
 
 interface VideoHeroProps {
+  // Path under public, passed into the shared video element.
   videoSrc: string
   title: string
   subtitle: string
   primaryCta: VideoHeroCta
   secondaryCta?: VideoHeroCta
+  // Home uses h1. Nested reuse can demote to h2.
   titleAs?: 'h1' | 'h2'
+  // When true, title becomes the brand logo image with title as alt text.
   titleLogo?: boolean
 }
 
@@ -31,7 +34,9 @@ export default function VideoHero({
 }: VideoHeroProps) {
   return (
     <section className="page-hero page-hero--flush video-hero" aria-label="Featured">
+      {/* Shared video node from videoHeroState, reused across navigations. */}
       <VideoHeroMedia src={videoSrc} />
+      {/* Pause control reads playback state from the same shared video element. */}
       <VideoHeroPause />
 
       <div className="video-hero__content">
@@ -57,6 +62,7 @@ export default function VideoHero({
         </ScrollReveal>
         <ScrollReveal variant="fade-up" delay={220}>
           <div className="video-hero__actions">
+            {/* Secondary CTA paints as the filled primary pill when present (Shop on home). */}
             {secondaryCta ? (
               <Link
                 href={secondaryCta.href}

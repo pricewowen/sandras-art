@@ -1,6 +1,7 @@
 'use client'
 
 // Commission request list. JWT getCommissions through gateway then in-memory filters.
+// Row hop: requestPublicPath link then commission detail for offer or decline.
 import Link from 'next/link'
 import { useCallback } from 'react'
 
@@ -16,6 +17,7 @@ import {
   type CommissionDeskFilters,
 } from '@/lib/adminDeskFilters'
 import { getCommissions } from '@/lib/api'
+import { assigneeListLabel } from '@/lib/assignedAdmin'
 import { commissionStatusLabel } from '@/lib/commissionStatus'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
 import { paymentStatusLabel } from '@/lib/paymentStatus'
@@ -80,7 +82,12 @@ export default function AdminCommissionsPage() {
                     {requestNumberLabel(c)}
                   </p>
                   <p className="admin-desk-row__detail">
-                    {[name, c.email?.trim(), paymentStatusLabel(c.paidAt)]
+                    {[
+                      name,
+                      c.email?.trim(),
+                      paymentStatusLabel(c.paidAt),
+                      assigneeListLabel(c),
+                    ]
                       .filter(Boolean)
                       .join(' · ')}
                   </p>

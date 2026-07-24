@@ -1,12 +1,14 @@
 'use client'
 
 // Admin user management. Super admin JWT for list, create, and enable or disable.
+// Data hop: validate then ConfirmDialog then createAdminUser or updateAdminUser enabled.
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 
 import { AdminResourceCard } from '@/components/admin/AdminResourceDetail'
 import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
 import { Button } from '@/components/ui/Button'
+import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { createAdminUser, getAdminUsers, updateAdminUser } from '@/lib/api'
@@ -64,6 +66,11 @@ export default function AdminUsersPage() {
   const [passwordChecked, setPasswordChecked] = useState(false)
   const [phone, setPhone] = useState('')
   const [role, setRole] = useState<'ADMIN' | 'SUPER_ADMIN'>('ADMIN')
+  // Create confirm opens after local validation passes.
+  const [confirmCreate, setConfirmCreate] = useState(false)
+  // Enable or disable confirm holds the row until updateAdminUser runs.
+  const [toggleTarget, setToggleTarget] = useState<Admin | null>(null)
+  const [toggleBusy, setToggleBusy] = useState(false)
 
   const loadAdmins = useCallback(async () => {
     const token = getJwtToken()
@@ -92,6 +99,7 @@ export default function AdminUsersPage() {
     void loadAdmins()
   }, [loadAdmins])
 
+  // Clears create form fields after success or when the card is closed.
   function resetForm() {
     setFirstName('')
     setLastName('')
@@ -109,9 +117,8 @@ export default function AdminUsersPage() {
     const token = getJwtToken()
     if (!token) return
 
-    setSubmitting(true)
     try {
-      // Client-side validation before POST createAdminUser to auth gateway.
+      // Client-side validation before confirm then POST createAdminUser.
       const firstErr = validatePersonName(firstName, 'First name')
       if (firstErr) throw new Error(firstErr)
       const lastErr = validatePersonName(lastName, 'Last name')
@@ -131,7 +138,20 @@ export default function AdminUsersPage() {
       if (!passwordMeetsRequirements(password)) {
         return
       }
+      setConfirmCreate(true)
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Failed to create admin')
+    }
+  }
 
+  // Confirm then createAdminUser. List reloads so the new row appears.
+  async function createAdmin() {
+    const token = getJwtToken()
+    if (!token) return
+
+    setSubmitting(true)
+    setFormError('')
+    try {
       await createAdminUser(token, {
         firstName: normalizePersonName(firstName),
         lastName: normalizePersonName(lastName),
@@ -142,25 +162,31 @@ export default function AdminUsersPage() {
       })
       resetForm()
       setShowForm(false)
-      // Reload list so new admin appears without full page refresh.
+      setConfirmCreate(false)
       await loadAdmins()
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Failed to create admin')
+      setConfirmCreate(false)
     } finally {
       setSubmitting(false)
     }
   }
 
-  async function handleToggleEnabled(admin: Admin) {
+  // Confirm then flip enabled on the auth gateway admin record.
+  async function applyToggleEnabled(admin: Admin) {
     const token = getJwtToken()
     if (!token) return
 
+    setToggleBusy(true)
     try {
-      // PATCH enabled flag through auth gateway updateAdminUser.
       await updateAdminUser(token, admin.id, { enabled: !admin.enabled })
+      setToggleTarget(null)
       await loadAdmins()
     } catch {
       setError('Failed to update admin account.')
+      setToggleTarget(null)
+    } finally {
+      setToggleBusy(false)
     }
   }
 
@@ -352,7 +378,8 @@ export default function AdminUsersPage() {
                 <Button
                   type="button"
                   variant="secondary"
-                  onClick={() => handleToggleEnabled(admin)}
+                  disabled={toggleBusy}
+                  onClick={() => setToggleTarget(admin)}
                 >
                   {admin.enabled ? 'Disable' : 'Enable'}
                 </Button>
@@ -361,6 +388,49 @@ export default function AdminUsersPage() {
           ))}
         </ul>
       )}
+
+      {/* Confirm then createAdminUser with role ADMIN or SUPER_ADMIN. */}
+      <ConfirmDialog
+        open={confirmCreate}
+        title="Create this admin?"
+        confirmLabel="Create admin"
+        cancelLabel="Keep editing"
+        busy={submitting}
+        onCancel={() => {
+          if (!submitting) setConfirmCreate(false)
+        }}
+        onConfirm={() => {
+          void createAdmin()
+        }}
+      >
+        <p>
+          Create a desk account for {normalizePersonName(firstName)}{' '}
+          {normalizePersonName(lastName)} ({email.trim().toLowerCase()}) with{' '}
+          {role === 'SUPER_ADMIN' ? 'super admin' : 'admin'} access.
+        </p>
+      </ConfirmDialog>
+
+      {/* Confirm then updateAdminUser enabled flip. Disabled admins cannot sign in. */}
+      <ConfirmDialog
+        open={toggleTarget != null}
+        title={toggleTarget?.enabled ? 'Disable this admin?' : 'Enable this admin?'}
+        confirmLabel={toggleTarget?.enabled ? 'Disable' : 'Enable'}
+        cancelLabel="Keep as is"
+        danger={Boolean(toggleTarget?.enabled)}
+        busy={toggleBusy}
+        onCancel={() => {
+          if (!toggleBusy) setToggleTarget(null)
+        }}
+        onConfirm={() => {
+          if (toggleTarget) void applyToggleEnabled(toggleTarget)
+        }}
+      >
+        <p>
+          {toggleTarget?.enabled
+            ? `${[toggleTarget.firstName, toggleTarget.lastName].filter(Boolean).join(' ') || toggleTarget.email} will not be able to sign in until enabled again.`
+            : `${[toggleTarget?.firstName, toggleTarget?.lastName].filter(Boolean).join(' ') || toggleTarget?.email} will be able to sign in again.`}
+        </p>
+      </ConfirmDialog>
     </div>
   )
 }

@@ -4,6 +4,10 @@
 import Link from 'next/link'
 import { useEffect } from 'react'
 
+/**
+ * App Router global error UI.
+ * reset() retries the failed segment. Links offer home and contact escapes.
+ */
 export default function GlobalError({
   error,
   reset,

@@ -8,10 +8,10 @@ import { formatCreatedDate } from '@/lib/formatCreatedDate'
 import { formatPrice } from '@/lib/formatPrice'
 import type { Artwork } from '@/types/artwork'
 
-// Detail layout for one mapped Artwork from mapArtworkToUi
+// Detail layout for one mapped Artwork from mapArtworkToUi.
 interface BrowseDetailViewProps {
   artwork: Artwork
-  // Similar mapped pieces for the related strip below the fold
+  // Similar mapped pieces for the related strip below the fold.
   relatedArtworks?: Artwork[]
 }
 
@@ -28,13 +28,14 @@ export default function BrowseDetailView({
   const dimensionsLabel = artwork.dimensions?.trim() || null
   const hasRelated = relatedArtworks.length > 0
 
-  // Availability copy depends on listing type and mapped status
+  // Availability copy depends on listing type and mapped status.
   const availabilityValue = isSold
     ? 'Sold'
     : isShopListing
       ? 'Available'
       : 'Portfolio piece'
 
+  // Related strip uses the dark band, so commission FeatureRow flips to light after it.
   const commissionBand = hasRelated ? 'light' : 'dark'
 
   return (
@@ -60,7 +61,7 @@ export default function BrowseDetailView({
               </h1>
 
               {isShopListing && !isSold ? (
-                // Mapped price from API cents or dollars field
+                // Mapped price from API cents or dollars field.
                 <div className="browse-detail__price-block">
                   <p className="browse-detail__price font-display">{formatPrice(artwork.price)}</p>
                 </div>
@@ -103,10 +104,11 @@ export default function BrowseDetailView({
               ) : null}
 
               {isShopListing && !isSold ? (
-                // Purchase flow only for available shop listings with a price
+                // Purchase flow only for available shop listings with a price.
                 <BrowseDetailShopCheckout artwork={artwork} />
               ) : (
                 <div className="browse-detail__checkout">
+                  {/* Portfolio and sold shop pieces share the commission CTA anchor id. */}
                   <div id="browse-detail-cta" className="browse-detail__actions">
                     <Button href="/commission" variant="primary" className="w-full">
                       Request a similar piece
@@ -120,7 +122,7 @@ export default function BrowseDetailView({
       </section>
 
       {hasRelated ? (
-        // Related strip uses the same mapped Artwork shape as the gallery cards
+        // Related strip uses the same mapped Artwork shape as the gallery cards.
         <section className={`${homeSectionAttrs('dark').className} browse-detail-related`}>
           <div className="container-page">
             <ArtworkStrip
@@ -132,6 +134,7 @@ export default function BrowseDetailView({
         </section>
       ) : null}
 
+      {/* Commission promo closes the detail page under related or the main band. */}
       <FeatureRow
         subheading="Commissions"
         title="Request a similar piece"

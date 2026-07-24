@@ -1,10 +1,14 @@
 package com.sandrasart.commissionservice.payment;
 
 // Response from PaymentPort back to commission checkout.
+// Real Stripe sets checkoutUrl. Stub leaves it blank then markPaid may run.
 public class CheckoutResult {
 
+    // False when Stripe call failed or secret key was missing.
     private boolean success;
+    // Hosted Stripe URL for the browser redirect. Null on stub success.
     private String checkoutUrl;
+    // Human message for API responses or error bodies.
     private String message;
 
     public CheckoutResult() {}
@@ -15,6 +19,7 @@ public class CheckoutResult {
         this.message = message;
     }
 
+    // Local demo path when stripe.secret-key is unset.
     public static CheckoutResult stub(String message) {
         return new CheckoutResult(true, null, message);
     }
@@ -22,8 +27,4 @@ public class CheckoutResult {
     public boolean isSuccess() { return success; }
     public String getCheckoutUrl() { return checkoutUrl; }
     public String getMessage() { return message; }
-
-    public void setSuccess(boolean success) { this.success = success; }
-    public void setCheckoutUrl(String checkoutUrl) { this.checkoutUrl = checkoutUrl; }
-    public void setMessage(String message) { this.message = message; }
 }

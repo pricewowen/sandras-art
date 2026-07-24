@@ -8,6 +8,7 @@ function artworkTags(artwork: Artwork): Set<string> {
   const category = artwork.category.trim().toLowerCase()
   if (category) tags.add(category)
 
+  // Medium splits on commas and symbols so walnut/epoxy blends yield multiple tags.
   artwork.medium
     .toLowerCase()
     .split(/[,/&+|]+/)
@@ -48,6 +49,7 @@ function dimensionArea(artwork: Artwork): number | null {
     return width * height
   }
 
+  // Two numbers become a rectangle area. One number is treated as a diameter.
   if (nums.length >= 2) return nums[0]! * nums[1]!
   if (nums.length === 1) return Math.PI * (nums[0]! / 2) ** 2
   return null
@@ -67,6 +69,7 @@ function similarityScore(seed: Artwork, candidate: Artwork): number {
   const candidateArea = dimensionArea(candidate)
   if (seedArea && candidateArea) {
     const ratio = Math.min(seedArea, candidateArea) / Math.max(seedArea, candidateArea)
+    // Smaller size proximity bonus after tags and price.
     score += ratio * 5
   }
 
@@ -82,6 +85,7 @@ export async function getSimilarArtworks(seed: Artwork, size = 10): Promise<Artw
     // Force refresh because RSC may hold a stale shop catalog from a prior request.
     const { items: catalog } = await loadListingCatalog('shop', { force: true })
     return catalog
+      // Exclude the current piece and any sold shop listings.
       .filter((artwork) => artwork.id !== seed.id && artwork.status === 'Available')
       .map((artwork) => ({
         artwork,
@@ -90,6 +94,7 @@ export async function getSimilarArtworks(seed: Artwork, size = 10): Promise<Artw
       }))
       .sort(
         (a, b) =>
+          // Shared tags first, then composite score, then title for a stable order.
           b.shared - a.shared ||
           b.score - a.score ||
           a.artwork.title.localeCompare(b.artwork.title),
@@ -97,6 +102,7 @@ export async function getSimilarArtworks(seed: Artwork, size = 10): Promise<Artw
       .slice(0, size)
       .map(({ artwork }) => artwork)
   } catch {
+    // Soft-fail so a detail page still renders without related rails.
     return []
   }
 }

@@ -1,6 +1,8 @@
 'use client'
 
-// Reset-password page. Reads the token from the URL, calls resetPasswordWithToken, then sends the user to sign-in. No JWT is stored here.
+// Reset-password page. Reads ?token= from the forgot-password email link.
+// New password goes to validation, then resetPasswordWithToken (api.ts), then auth-service.
+// No JWT is stored here. User signs in next for a fresh cookie.
 import PasswordRequirements from '@/components/auth/PasswordRequirements'
 import { Button } from '@/components/ui/Button'
 import { PasswordInput } from '@/components/ui/PasswordInput'
@@ -14,21 +16,26 @@ import {
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { FormEvent, Suspense, useState } from 'react'
+import { useFormStarted } from '@/hooks/useFormStarted'
 
-// Inner form reads ?token= from the email link (useSearchParams needs Suspense).
+// Inner form. useSearchParams requires a Suspense boundary in the page shell below.
 function ResetPasswordForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
+  // Token from the reset email link query string.
   const token = searchParams.get('token')?.trim() ?? ''
 
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Becomes true after submit so the checklist can show unmet rules.
   const [passwordChecked, setPasswordChecked] = useState(false)
   // True after api.ts succeeds, shows success copy then redirects to sign-in.
   const [done, setDone] = useState(false)
+  // Submit stays disabled until the user has typed something.
+  const { started, markStarted } = useFormStarted()
 
-  // Validate password locally, call api.ts, user signs in manually for JWT.
+  // Form then validateNewPassword then resetPasswordWithToken. User signs in manually for JWT.
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     if (!token) {
@@ -41,6 +48,7 @@ function ResetPasswordForm() {
       setError(pwdErr)
       return
     }
+    // Checklist failed. Keep error cleared so field invalid state drives the UI.
     if (!passwordMeetsRequirements(password)) {
       setError(null)
       return
@@ -88,7 +96,13 @@ function ResetPasswordForm() {
           Password updated. Redirecting to sign in…
         </p>
       ) : (
-        <form onSubmit={handleSubmit} className="sign-in-form" noValidate aria-busy={loading}>
+        <form
+          onSubmit={handleSubmit}
+          onInput={markStarted}
+          className="sign-in-form"
+          noValidate
+          aria-busy={loading}
+        >
           <fieldset className="sign-in-form__fieldset" disabled={loading}>
             <PasswordInput
               id="reset-password"
@@ -106,10 +120,15 @@ function ResetPasswordForm() {
               autoComplete="new-password"
               maxLength={FieldLimits.passwordMax}
             >
+              {/* Live rules run in the browser before api.ts is called. */}
               <PasswordRequirements password={password} showFailures={passwordInvalid} />
             </PasswordInput>
             <div className="sign-in-form__actions">
-              <Button type="submit" disabled={loading} className="sign-in-form__submit w-full">
+              <Button
+                type="submit"
+                disabled={loading || !started}
+                className="sign-in-form__submit w-full"
+              >
                 {loading ? 'Updating…' : 'Update password'}
               </Button>
             </div>

@@ -10,6 +10,7 @@ export function stripArtworkTitleQuotes(title: string): string {
 
 /** Always return `"inner"` (phone-mask style). */
 export function wrapArtworkTitleQuotes(inner: string): string {
+  // Strip first so wrapping never nests extra quote characters.
   return `"${stripArtworkTitleQuotes(inner)}"`
 }
 
@@ -21,8 +22,10 @@ export function formatQuotedTitleMask(
   raw: string,
   selectionStart: number | null,
 ): { value: string; caret: number } {
+  // Missing selection becomes the end of the raw string.
   const sel = Math.max(0, selectionStart ?? raw.length)
   const beforeCaret = raw.slice(0, sel)
+  // Count name characters before the caret so position survives re-wrap.
   const significantBefore = stripArtworkTitleQuotes(beforeCaret).length
   const value = wrapArtworkTitleQuotes(raw)
   // Caret lives after the opening quote plus the same number of name characters.
@@ -32,6 +35,8 @@ export function formatQuotedTitleMask(
 
 /** Clamp caret so it cannot leave the editable interior between quotes. */
 export function clampQuotedTitleCaret(value: string, caret: number): number {
+  // Too-short strings have no interior, so caret goes to zero.
   if (value.length < 2) return 0
+  // Keep caret between the opening and closing quote characters.
   return Math.max(1, Math.min(caret, value.length - 1))
 }

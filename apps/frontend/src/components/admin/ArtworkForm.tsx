@@ -1,12 +1,16 @@
 'use client'
 
 // Multipart create and edit form. JWT goes to artwork gateway create and update routes.
+// Data hop: validate then optional sold ConfirmDialog then createArtwork or updateArtwork.
+// CAD price uses CadPriceInput. Shop sold status hides the listing from the shop.
 import ArtworkDeleteZone from '@/components/admin/ArtworkDeleteZone'
 import ArtworkMediaField, {
   type ArtworkMediaSlot,
 } from '@/components/admin/ArtworkMediaField'
 import QuotedTitleInput from '@/components/admin/QuotedTitleInput'
 import { Button } from '@/components/ui/Button'
+import CadPriceInput from '@/components/ui/CadPriceInput'
+import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import FormStepReveal from '@/components/ui/FormStepReveal'
 import FormSuccessCard from '@/components/ui/FormSuccessCard'
 import { Input } from '@/components/ui/Input'
@@ -131,7 +135,10 @@ export default function ArtworkForm({
       url,
     })),
   )
+  // True while createArtwork or updateArtwork multipart call is in flight.
   const [submitting, setSubmitting] = useState(false)
+  // Sold confirm opens when shopStatus first flips to sold on save.
+  const [confirmSold, setConfirmSold] = useState(false)
   const [formError, setFormError] = useState<string | undefined>()
   const [saveSuccess, setSaveSuccess] = useState(false)
   const [successTitle, setSuccessTitle] = useState('Saved')
@@ -158,15 +165,17 @@ export default function ArtworkForm({
     })
   }, [slots, fileSlots.length, committedUrls])
 
+  // After first create success, further saves use updateArtwork with savedArtworkId.
   const effectiveMode: ArtworkFormMode = savedArtworkId ? 'edit' : 'create'
 
   const isDirty = useMemo(() => {
     if (galleryDirty) return true
-    // First create save is always allowed; after success, match edit dirty rules.
+    // First create save is always allowed. After success, match edit dirty rules.
     if (effectiveMode === 'create') return true
     return !artworkFormEquals(form, { ...committedValues, listingType: listing })
   }, [effectiveMode, galleryDirty, form, committedValues, listing])
 
+  // Sold preview dims media grid. Gateway still accepts the sold shopStatus on save.
   const isSoldPreview = listing === 'shop' && form.shopStatus === 'sold'
 
   // Clear a single field error when the user edits that input.
@@ -227,13 +236,29 @@ export default function ArtworkForm({
       return
     }
 
+    // First flip to sold opens ConfirmDialog before the multipart save hop.
+    const markingSold =
+      listing === 'shop' &&
+      form.shopStatus === 'sold' &&
+      committedValues.shopStatus !== 'sold'
+    if (markingSold && !confirmSold) {
+      setConfirmSold(true)
+      return
+    }
+
+    await saveArtwork()
+  }
+
+  const saveArtwork = async () => {
     const token = getJwtToken()
     if (!token) {
       // Admin layout should gate this but cookie may expire mid edit.
       setFormError('Please sign in again to save.')
+      setConfirmSold(false)
       return
     }
 
+    const values = { ...form, listingType: listing }
     setSubmitting(true)
     setFormError(undefined)
     setSaveSuccess(false)
@@ -282,6 +307,7 @@ export default function ArtworkForm({
             : 'Work saved',
       )
       setSaveSuccess(true)
+      setConfirmSold(false)
       router.refresh()
     } catch (err) {
       const raw =
@@ -291,6 +317,7 @@ export default function ArtworkForm({
       const message =
         raw === 'Unauthorized' ? 'Please sign in again to save.' : raw
       setFormError(/[.!?)]$/.test(message) ? message : `${message}.`)
+      setConfirmSold(false)
     } finally {
       setSubmitting(false)
     }
@@ -468,20 +495,17 @@ export default function ArtworkForm({
                   setField('medium', e.target.value)
                 }
               />
-              <Input
+              {/* CAD mask stores the numeric amount string for FormData price. */}
+              <CadPriceInput
                 label="Price"
                 name="price"
                 id="artwork-price"
-                type="text"
                 placeholder={Placeholders.price}
-                inputMode="decimal"
                 value={form.price}
                 required
                 maxLength={artworkFieldMaxLength.price}
                 error={errors.price}
-                onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                  setField('price', e.target.value)
-                }
+                onValueChange={(amount) => setField('price', amount)}
               />
             </div>
 
@@ -500,6 +524,7 @@ export default function ArtworkForm({
             />
 
             {listing === 'shop' ? (
+              // Listed vs sold. Sold confirm runs on submit when status newly becomes sold.
               <Select
                 label="Shop status"
                 name="shopStatus"
@@ -601,6 +626,27 @@ export default function ArtworkForm({
           disabled={submitting}
         />
       ) : null}
+
+      {/* Confirm then saveArtwork with shopStatus sold. Listing leaves the shop. */}
+      <ConfirmDialog
+        open={confirmSold}
+        title="Mark this listing sold?"
+        confirmLabel="Save as sold"
+        cancelLabel="Keep editing"
+        danger
+        busy={submitting}
+        onCancel={() => {
+          if (!submitting) setConfirmSold(false)
+        }}
+        onConfirm={() => {
+          void saveArtwork()
+        }}
+      >
+        <p>
+          Save {wrapArtworkTitleQuotes(form.title) || 'this listing'} as sold. It will be
+          hidden from the shop.
+        </p>
+      </ConfirmDialog>
     </div>
   )
 }

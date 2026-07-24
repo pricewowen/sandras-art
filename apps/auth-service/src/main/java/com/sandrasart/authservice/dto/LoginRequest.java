@@ -4,16 +4,17 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-// Request body for POST /auth/login
+// Request body for POST /auth/login.
+// AuthController normalizes email, then checks admin then customer, then issues a JWT.
 public class LoginRequest {
 
-    // Admin or customer email, normalized in controller
+    // Admin or customer email. Normalized lowercase in the controller before DB lookup.
     @Email
     @NotBlank
     @Size(max = 254)
     private String email;
 
-    // Plain password, compared with BCrypt hash in controller
+    // Plain password. Compared with BCrypt hash, then discarded. Never stored.
     @NotBlank
     @Size(max = 72)
     private String password;

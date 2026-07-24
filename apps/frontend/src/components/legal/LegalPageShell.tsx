@@ -8,7 +8,10 @@ type LegalPageShellProps = {
   children: React.ReactNode
 }
 
-/** Shared layout for Privacy Policy and Terms of Use pages. */
+/**
+ * Shared layout for Privacy Policy and Terms of Use pages.
+ * Children carry the long policy body. This shell only owns the intro chrome.
+ */
 export default function LegalPageShell({
   title,
   lede,

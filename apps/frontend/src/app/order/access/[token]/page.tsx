@@ -1,6 +1,7 @@
 'use client'
 
 // Guest order status page. Opened from email access-token links (no JWT).
+// Data hop: access token then getGuestOrderByToken. Paid status set by the Stripe webhook.
 import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
@@ -12,6 +13,7 @@ import AdminResourceDetail, {
   type AdminMetaItem,
 } from '@/components/admin/AdminResourceDetail'
 import { CustomerOrderStatusBadge } from '@/components/admin/AdminStatusBadge'
+import StudioContactCard from '@/components/admin/StudioContactCard'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import { getGuestOrderByToken } from '@/lib/api'
 import { meta, pieceTitle } from '@/lib/adminResourceMeta'
@@ -24,6 +26,7 @@ import type { ShopOrder } from '@/types'
 
 export default function GuestOrderAccessPage() {
   const params = useParams()
+  // Opaque token from the email link path segment.
   const accessToken = String(params.token ?? '')
   const { className: bandClass } = homeSectionAttrs('light')
 
@@ -31,6 +34,7 @@ export default function GuestOrderAccessPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
+  // Load via access token then getGuestOrderByToken. No Bearer JWT.
   const loadOrder = useCallback(async () => {
     if (!accessToken) return
     setLoading(true)
@@ -84,6 +88,7 @@ export default function GuestOrderAccessPage() {
   const title = orderNumberLabel(order)
   const price = formatPrice(Number(order.totalAmount))
 
+  // meta() drops empty fulfillment rows. Guest view has no shop piece link.
   const orderItems = (
     [
       meta('Piece', pieceTitle(order)),
@@ -95,6 +100,7 @@ export default function GuestOrderAccessPage() {
     ] as (AdminMetaItem | null)[]
   ).filter((item): item is AdminMetaItem => item != null)
 
+  // Dates and payment activity from the order row after checkout and webhook.
   const activityItems = (
     [
       order.dateCreated
@@ -132,9 +138,12 @@ export default function GuestOrderAccessPage() {
             </>
           }
           aside={
-            <AdminResourceCard title="Activity">
-              <AdminMetaList items={activityItems} />
-            </AdminResourceCard>
+            <>
+              <StudioContactCard row={order} />
+              <AdminResourceCard title="Activity">
+                <AdminMetaList items={activityItems} />
+              </AdminResourceCard>
+            </>
           }
         />
       </div>

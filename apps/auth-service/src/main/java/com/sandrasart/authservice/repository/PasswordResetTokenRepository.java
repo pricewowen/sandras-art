@@ -5,9 +5,10 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;
 
-// Spring Data JPA access to password_reset_tokens table
+// Spring Data JPA access to the password_reset_tokens table.
+// Forgot-password inserts a row, then reset-password looks it up by the emailed UUID.
 public interface PasswordResetTokenRepository extends JpaRepository<PasswordResetToken, Long> {
 
-    // POST /auth/reset-password looks up token from email link
+    // POST /auth/reset-password looks up the token from the email link.
     Optional<PasswordResetToken> findByToken(String token);
 }

@@ -70,9 +70,11 @@ function readImageSize(
 export async function validateImageFiles(
   files: File[],
   existingCount = 0,
+  options?: { maxFiles?: number },
 ): Promise<string | undefined> {
-  if (existingCount + files.length > imageUploadLimits.maxFiles) {
-    return `You can upload up to ${imageUploadLimits.maxFiles} images.`
+  const maxFiles = options?.maxFiles ?? imageUploadLimits.maxFiles
+  if (existingCount + files.length > maxFiles) {
+    return `You can upload up to ${maxFiles} images.`
   }
   for (const file of files) {
     const name = file.name.toLowerCase()
@@ -87,6 +89,7 @@ export async function validateImageFiles(
       return 'Each image must be 10 MB or smaller.'
     }
     const size = await readImageSize(file)
+    // Unreadable files fail closed so corrupt uploads never reach the API.
     if (!size || size.width < 1 || size.height < 1) {
       return 'Could not read one of the images. Try another PNG or JPEG.'
     }
@@ -97,5 +100,6 @@ export async function validateImageFiles(
       return `Each image must fit within ${imageUploadLimits.maxWidth}×${imageUploadLimits.maxHeight} pixels.`
     }
   }
+  // Undefined means every file in the batch passed.
   return undefined
 }

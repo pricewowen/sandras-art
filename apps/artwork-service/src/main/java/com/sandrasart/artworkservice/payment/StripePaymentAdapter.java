@@ -13,15 +13,18 @@ import org.springframework.web.client.RestTemplate;
 import java.util.Map;
 
 // Real checkout adapter. Created by PaymentConfig when stripe.secret-key is set.
+// Hop overview: ArtworkController builds PaymentRequest, this posts to Stripe, buyer pays,
+// then StripeWebhookController marks sold and OrderCreateClient creates the shop order.
 public class StripePaymentAdapter implements PaymentPort {
 
     private static final Logger log = LoggerFactory.getLogger(StripePaymentAdapter.class);
-    // Stripe Checkout Sessions REST endpoint
+    // Stripe Checkout Sessions REST endpoint.
     private static final String STRIPE_CHECKOUT_URL = "https://api.stripe.com/v1/checkout/sessions";
 
     private final String stripeSecretKey;
-    // Buyer returns here after payment. id query param helps webhook fallback lookup
+    // Buyer returns here after payment. id query param helps webhook fallback lookup.
     private final String successUrl;
+    // Buyer returns here when they cancel on the Stripe hosted page.
     private final String cancelUrl;
     private final RestTemplate restTemplate;
 
@@ -32,7 +35,7 @@ public class StripePaymentAdapter implements PaymentPort {
         this.restTemplate = new RestTemplate();
     }
 
-    // Checkout hop. Builds Stripe session, stores metadata for webhook, returns hosted URL
+    // Checkout hop. Builds Stripe session, stores metadata for webhook, returns hosted URL.
     @Override
     public CheckoutResult initiateCheckout(PaymentRequest request) {
         if (!StringUtils.hasText(stripeSecretKey)) {
@@ -41,34 +44,39 @@ public class StripePaymentAdapter implements PaymentPort {
         }
         try {
             HttpHeaders headers = new HttpHeaders();
+            // Stripe Checkout Sessions API expects form-urlencoded bodies.
             headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
+            // Secret key is sent as HTTP Basic username with an empty password.
             headers.setBasicAuth(stripeSecretKey, "");
 
-            // Stripe expects amount in cents
+            // Stripe expects amount in cents.
             long amountInCents = request.getAmount()
                     .multiply(java.math.BigDecimal.valueOf(100)).longValue();
 
             MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
             body.add("payment_method_types[]", "card");
             body.add("mode", "payment");
+            // Shop catalog prices are CAD.
             body.add("line_items[0][price_data][currency]", "cad");
             body.add("line_items[0][price_data][unit_amount]", String.valueOf(amountInCents));
             body.add("line_items[0][price_data][product_data][name]", request.getDescription());
             body.add("line_items[0][quantity]", "1");
+            // Append artwork id so webhook can recover the reference if metadata is missing.
             body.add("success_url", successUrl + "?id=" + request.getReferenceId());
             body.add("cancel_url", cancelUrl + "?id=" + request.getReferenceId());
 
-            // Metadata round trip: webhook reads these to mark sold and create order
+            // Metadata round trip: webhook reads these to mark sold and create order.
             body.add("metadata[artworkId]", request.getReferenceId());
             body.add("metadata[referenceId]", request.getReferenceId());
             body.add("metadata[paymentType]",
                     request.getPaymentType() != null ? request.getPaymentType() : "SHOP");
 
             if (request.getCustomerEmail() != null && !request.getCustomerEmail().isBlank()) {
+                // Prefills Stripe Checkout and can appear on the completed session object.
                 body.add("customer_email", request.getCustomerEmail());
                 addMetadata(body, "customerEmail", request.getCustomerEmail());
             }
-            // Buyer and fulfillment fields copied into session metadata for order-service hop
+            // Buyer and fulfillment fields copied into session metadata for order-service hop.
             addMetadata(body, "firstName", request.getFirstName());
             addMetadata(body, "lastName", request.getLastName());
             addMetadata(body, "phone", request.getPhone());
@@ -86,7 +94,7 @@ public class StripePaymentAdapter implements PaymentPort {
 
             HttpEntity<MultiValueMap<String, String>> entity = new HttpEntity<>(body, headers);
 
-            // POST to Stripe API. No local DB write until webhook fires
+            // POST to Stripe API. No local DB write until webhook fires.
             @SuppressWarnings("unchecked")
             Map<String, Object> response = restTemplate.postForObject(
                     STRIPE_CHECKOUT_URL, entity, Map.class);
@@ -97,6 +105,7 @@ public class StripePaymentAdapter implements PaymentPort {
                 return new CheckoutResult(false, null, "Stripe checkout initialization failed");
             }
 
+            // Hosted Checkout URL the frontend redirects the buyer to.
             String checkoutUrl = (String) response.get("url");
             log.info("[STRIPE] Checkout session created for reference {}", request.getReferenceId());
             return new CheckoutResult(true, checkoutUrl, "Redirecting to Stripe Checkout");
@@ -107,7 +116,7 @@ public class StripePaymentAdapter implements PaymentPort {
         }
     }
 
-    // Stripe metadata values are capped at 500 characters per key
+    // Stripe metadata values are capped at 500 characters per key.
     private static void addMetadata(MultiValueMap<String, String> body, String key, String value) {
         if (!StringUtils.hasText(value)) {
             return;

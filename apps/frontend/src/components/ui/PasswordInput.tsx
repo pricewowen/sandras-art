@@ -53,11 +53,17 @@ function EyeIcon({ open }: { open: boolean }) {
   )
 }
 
+/**
+ * Password input that reveals only while the eye control is held.
+ * Click-toggle is avoided so the value does not stay visible after focus moves.
+ */
 export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
   ({ label, error, invalid = false, required, id, className = '', children, ...props }, ref) => {
+    // Fall back to password when neither id nor name is provided.
     const inputId = id ?? props.name ?? 'password'
     const [visible, setVisible] = useState(false)
     const errorId = `${inputId}-error`
+    // invalid can mark the field without rendering an error message row.
     const showInvalid = Boolean(error) || invalid
 
     return (
@@ -91,6 +97,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
             // Hold pointer or Space/Enter to reveal then hide again on release.
             onPointerDown={(event) => {
               event.preventDefault()
+              // Capture keeps release events even if the pointer leaves the button.
               ;(event.currentTarget as HTMLButtonElement).setPointerCapture(event.pointerId)
               setVisible(true)
             }}
@@ -109,6 +116,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
                 setVisible(false)
               }
             }}
+            // Blur always hides so a focused leave cannot leave the value readable.
             onBlur={() => setVisible(false)}
           >
             <EyeIcon open={visible} />
@@ -122,6 +130,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
             {error}
           </p>
         ) : null}
+        {/* Optional slot for strength hints or helper links under the field */}
         {children}
       </div>
     )

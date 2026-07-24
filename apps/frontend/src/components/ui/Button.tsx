@@ -12,11 +12,13 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   href?: string
 }
 
+// CSS token map for filled vs outline pill styles.
 const variants: Record<ButtonVariant, string> = {
   primary: 'btn-pill--primary',
   secondary: 'btn-pill--secondary',
 }
 
+// CSS token map for form compact vs marketing large sizes.
 const sizes: Record<ButtonSize, string> = {
   compact: 'btn-pill--compact',
   lg: 'btn-pill--lg',
@@ -27,6 +29,10 @@ function buttonClassName(variant: ButtonVariant, size: ButtonSize, className = '
   return `btn-pill ${variants[variant]} ${sizes[size]}${className ? ` ${className}` : ''}`
 }
 
+/**
+ * Pill CTA used across forms and marketing.
+ * With href it becomes a Next Link. Without href it stays a native button.
+ */
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ({ variant = 'primary', size = 'compact', href, className = '', children, ...props }, ref) => {
     const classes = buttonClassName(variant, size, className)
@@ -40,6 +46,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       )
     }
 
+    // Native button path keeps ref and the rest of the button HTML attributes.
     return (
       <button ref={ref} className={classes} {...props}>
         {children}

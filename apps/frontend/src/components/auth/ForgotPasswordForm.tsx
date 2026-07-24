@@ -1,6 +1,7 @@
 'use client'
 
-// Forgot-password form. Email state goes to requestPasswordReset in api.ts, which sends an inbox link. No JWT is stored.
+// Forgot-password form. Email goes to validation, then requestPasswordReset in api.ts, then auth-service.
+// auth-service emails a reset link. No JWT is stored here.
 import { Button } from '@/components/ui/Button'
 import { Placeholders } from '@/lib/copy/placeholders'
 import { Input } from '@/components/ui/Input'
@@ -9,8 +10,10 @@ import { FieldLimits } from '@/lib/validation/fieldLimits'
 import { isValidEmail } from '@/lib/validation/email'
 import Link from 'next/link'
 import { FormEvent, useState } from 'react'
+import { useFormStarted } from '@/hooks/useFormStarted'
 
 type ForgotPasswordFormProps = {
+  // True inside AuthModal so the title uses h2 instead of h1.
   embedded?: boolean
   titleId?: string
   onSwitchToSignIn?: () => void
@@ -27,8 +30,10 @@ export default function ForgotPasswordForm({
   const [error, setError] = useState<string | null>(null)
   // True after api.ts succeeds, hides the form and shows confirmation copy.
   const [sent, setSent] = useState(false)
+  // Submit stays disabled until the user has typed something.
+  const { started, markStarted } = useFormStarted()
 
-  // Validate email locally then call api.ts (no cookie written here).
+  // Form then local email checks then requestPasswordReset (api.ts). No cookie written here.
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     const trimmed = email.trim()
@@ -47,7 +52,8 @@ export default function ForgotPasswordForm({
     setLoading(true)
     setError(null)
     try {
-      // api.ts POST /auth/forgot-password always responds generically for security.
+      // api.ts POST /auth/forgot-password goes to auth-service.
+      // Response is always generic so callers cannot probe which emails exist.
       await requestPasswordReset(trimmed)
       setSent(true)
     } catch (err) {
@@ -72,11 +78,18 @@ export default function ForgotPasswordForm({
       </header>
 
       {sent ? (
+        // Same success copy whether or not the account exists.
         <p className="sign-in-card__footer" role="status">
           If your account exists, check your inbox and spam folder for a reset link.
         </p>
       ) : (
-        <form onSubmit={handleSubmit} className="sign-in-form" noValidate aria-busy={loading}>
+        <form
+          onSubmit={handleSubmit}
+          onInput={markStarted}
+          className="sign-in-form"
+          noValidate
+          aria-busy={loading}
+        >
           <fieldset className="sign-in-form__fieldset" disabled={loading}>
             <Input
               id="forgot-email"
@@ -93,7 +106,11 @@ export default function ForgotPasswordForm({
               maxLength={FieldLimits.email}
             />
             <div className="sign-in-form__actions">
-              <Button type="submit" disabled={loading} className="sign-in-form__submit w-full">
+              <Button
+                type="submit"
+                disabled={loading || !started}
+                className="sign-in-form__submit w-full"
+              >
                 {loading ? 'Sending…' : 'Send reset link'}
               </Button>
             </div>
@@ -101,6 +118,7 @@ export default function ForgotPasswordForm({
         </form>
       )}
 
+      {/* Modal uses a button. Standalone pages link to /sign-in. */}
       <p className="sign-in-card__footer">
         {onSwitchToSignIn ? (
           <button

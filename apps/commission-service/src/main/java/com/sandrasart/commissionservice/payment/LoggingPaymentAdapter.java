@@ -4,10 +4,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 // Stub checkout when stripe.secret-key is unset. Caller marks commission paid.
+// No hosted URL. Webhook hop never runs on this path.
 public class LoggingPaymentAdapter implements PaymentPort {
 
     private static final Logger log = LoggerFactory.getLogger(LoggingPaymentAdapter.class);
 
+    // Logs the intended charge then returns success with a blank checkoutUrl.
     @Override
     public CheckoutResult initiateCheckout(PaymentRequest request) {
         log.info("[PAYMENT STUB] Commission checkout type: {}, reference: {}, amount: CAD {}, customer: {}",

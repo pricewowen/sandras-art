@@ -39,6 +39,7 @@ const faqs = [
 ]
 
 export default function ContactPage() {
+  // Light and dark band classes match the about and home section rhythm.
   const light = homeSectionAttrs('light').className
   const dark = homeSectionAttrs('dark').className
 
@@ -87,6 +88,7 @@ export default function ContactPage() {
   ]
 
   const showMap = hasContactLocation()
+  // Google Maps embed uses the configured studio location as the query.
   const mapEmbedSrc = showMap
     ? `https://maps.google.com/maps?q=${encodeURIComponent(contactInfo.location!)}&z=15&output=embed`
     : null

@@ -1,7 +1,7 @@
 'use client'
 
 // next/image wrapper that falls back to the site placeholder on missing or broken src.
-import { MISSING_ARTWORK_ALT, MISSING_ARTWORK_SRC } from '@/lib/media/placeholders'
+import { MISSING_MEDIA_ALT, MISSING_MEDIA_SRC } from '@/lib/media/placeholders'
 import Image, { type ImageProps } from 'next/image'
 import { useEffect, useState, type SyntheticEvent } from 'react'
 
@@ -10,6 +10,7 @@ type ImageWithFallbackProps = Omit<ImageProps, 'src'> & {
   fallbackSrc?: string
 }
 
+// Empty strings and null become unusable so the placeholder shows immediately.
 function isUsableSrc(src: ImageProps['src'] | null | undefined): src is ImageProps['src'] {
   if (src == null) return false
   if (typeof src === 'string') return src.trim().length > 0
@@ -34,12 +35,12 @@ function shouldSkipOptimizer(src: ImageProps['src']): boolean {
 }
 
 /**
- * next/image wrapper that swaps to the site placeholder when the source is
+ * next/image wrapper that swaps to the missing-media placeholder when the source is
  * missing or fails to load (broken URL, storage down, etc.).
  */
 export default function ImageWithFallback({
   src,
-  fallbackSrc = MISSING_ARTWORK_SRC,
+  fallbackSrc = MISSING_MEDIA_SRC,
   alt,
   onError,
   onLoad,
@@ -48,6 +49,7 @@ export default function ImageWithFallback({
   ...props
 }: ImageWithFallbackProps) {
   const hasSrc = isUsableSrc(src)
+  // Start on the real src when present, otherwise start on the placeholder.
   const [currentSrc, setCurrentSrc] = useState<ImageProps['src']>(hasSrc ? src : fallbackSrc)
   const [usedFallback, setUsedFallback] = useState(!hasSrc)
 
@@ -63,6 +65,7 @@ export default function ImageWithFallback({
   }, [src, fallbackSrc])
 
   function swapToPlaceholder() {
+    // Avoid looping if the placeholder itself fails to load.
     if (usedFallback) return
     setUsedFallback(true)
     setCurrentSrc(fallbackSrc)
@@ -74,10 +77,12 @@ export default function ImageWithFallback({
       // key forces a remount when the resolved src changes after a fallback swap.
       key={srcAsString(currentSrc) ?? 'fallback'}
       src={currentSrc}
-      alt={usedFallback ? MISSING_ARTWORK_ALT : alt}
+      // Placeholder uses a fixed missing-media alt instead of the piece caption.
+      alt={usedFallback ? MISSING_MEDIA_ALT : alt}
       className={`image-with-fallback${usedFallback ? ' image-with-fallback--missing' : ''}${
         className ? ` ${className}` : ''
       }`}
+      // Optimizer off for remote and blob hosts so onError can fire reliably.
       unoptimized={unoptimized ?? (usedFallback || shouldSkipOptimizer(currentSrc))}
       onError={(event) => {
         onError?.(event)

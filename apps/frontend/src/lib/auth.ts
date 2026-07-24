@@ -7,8 +7,10 @@ import {
   type UserRole,
 } from '@/lib/authEdge'
 
+// Re-export so UI modules can import role types from one auth helper.
 export type { UserRole }
 
+// Cookie name shared with middleware and setJwtToken writes.
 const JWT_COOKIE = 'jwt'
 const JWT_PREFIX = `${JWT_COOKIE}=`
 
@@ -25,14 +27,17 @@ const JWT_MAX_AGE_REMEMBER = JWT_MAX_AGE_DEFAULT
 
 // Hooks listen for this event after setJwtToken or clearJwtToken so nav updates without reload.
 function notifyAuthChange() {
+  // Server render has no window. Skip so RSC imports stay safe.
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new Event('auth-change'))
   }
 }
 
+// Resolves role from an explicit token or the current jwt cookie.
 export function getUserRole(token?: string | null): UserRole | null {
   const jwt = token ?? getJwtToken()
   if (!jwt) return null
+  // Role claim comes from authEdge helpers that also work in middleware.
   return getRoleFromToken(jwt)
 }
 
@@ -42,28 +47,35 @@ export function getJwtEmail(token?: string | null): string | null {
   if (!jwt) return null
 
   const payload = parseJwtPayload(jwt)
+  // Expired payloads are treated as signed out so UI matches API auth.
   if (!payload || isJwtExpired(payload)) return null
 
+  // auth-service usually puts the email in sub.
   const subject = payload.sub
   if (typeof subject === 'string' && subject.trim()) return subject.trim()
 
+  // Fallback when older tokens used a dedicated email claim.
   const email = payload.email
   if (typeof email === 'string' && email.trim()) return email.trim()
 
   return null
 }
 
+// ADMIN and SUPER_ADMIN both unlock staff routes.
 export function isAdminRole(role: UserRole | null): boolean {
   return role === 'ADMIN' || role === 'SUPER_ADMIN'
 }
 
+// SUPER_ADMIN alone can manage other admin users.
 export function isSuperAdminRole(role: UserRole | null): boolean {
   return role === 'SUPER_ADMIN'
 }
 
+// Login success then role claim then this path for the next navigation.
 export function getPostLoginPath(role: UserRole | null): string {
   if (role === 'CUSTOMER') return CUSTOMER_POST_LOGIN_PATH
   if (isAdminRole(role)) return ADMIN_POST_LOGIN_PATH
+  // Unknown or missing role falls back to the public home page.
   return '/'
 }
 
@@ -82,8 +94,10 @@ export function getJwtToken(): string | null {
 
   let token: string
   try {
+    // Cookie writes use encodeURIComponent. Decode so Bearer headers stay clean.
     token = decodeURIComponent(value)
   } catch {
+    // Malformed percent-encoding still tries the raw cookie value.
     token = value
   }
 
@@ -94,10 +108,12 @@ export function getJwtToken(): string | null {
     return null
   }
 
+  // Callers in api.ts attach this string as Authorization Bearer.
   return token
 }
 
 export function setJwtToken(token: string, remember = false): void {
+  // remember only picks max-age. Lifetime still matches auth-service JWT expiry.
   const maxAge = remember ? JWT_MAX_AGE_REMEMBER : JWT_MAX_AGE_DEFAULT
   // SameSite=Lax keeps the jwt on this origin only. Gateway reads Bearer, not this cookie.
   document.cookie = `${JWT_COOKIE}=${encodeURIComponent(token)}; path=/; SameSite=Lax; max-age=${maxAge}`

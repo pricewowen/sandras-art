@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import AdminCatalogPage from '@/components/admin/AdminCatalogPage'
 
+// Document title for the portfolio works catalog desk route.
 export const metadata: Metadata = {
   title: 'Portfolio works',
 }

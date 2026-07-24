@@ -9,22 +9,23 @@ import org.springframework.stereotype.Service;
 
 import jakarta.mail.internet.MimeMessage;
 
-// Sends transactional auth emails via Gmail SMTP
+// Sends transactional auth emails via Gmail SMTP.
+// Called from AuthController for signup verify, welcome, password reset, and email change.
 @Service
 public class EmailNotificationService {
 
     private static final Logger log = LoggerFactory.getLogger(EmailNotificationService.class);
 
-    // Spring JavaMailSender from application properties
+    // Spring JavaMailSender from application properties (Gmail host and credentials).
     private final JavaMailSender mailSender;
-    // From address, usually spring.mail.username
+    // From address, usually spring.mail.username.
     private final String fromEmail;
-    // When false, logs stub instead of sending real mail
+    // When false, logs stub instead of sending real mail (local and CI safe).
     private final boolean emailEnabled;
-    // Base URL for verify, reset, and confirm links in HTML bodies
+    // Frontend origin for verify, reset, and confirm links in HTML bodies.
     private final String frontendBaseUrl;
 
-    // Strips trailing slash from frontend base URL for link building
+    // Strips trailing slash from frontend base URL so link paths join cleanly.
     public EmailNotificationService(JavaMailSender mailSender,
                                     @Value("${spring.mail.username}") String fromEmail,
                                     @Value("${app.email.enabled:true}") boolean emailEnabled,

@@ -14,7 +14,7 @@ public class ShopOrder {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Customer-facing order number (SO + hex — Sandra Order). Used in account URLs and labels.
+    // Customer-facing order number (SO + hex, Sandra Order). Used in account URLs and labels.
     @Column(name = "public_code", nullable = false, length = 16, unique = true)
     private String publicCode;
 
@@ -24,7 +24,7 @@ public class ShopOrder {
     @Column(name = "last_name", nullable = false, length = 100)
     private String lastName;
 
-    // Buyer email from JWT subject on public create or webhook body on internal create
+    // Buyer email from webhook body on internal create
     @Column(nullable = false, length = 254)
     private String email;
 
@@ -35,6 +35,7 @@ public class ShopOrder {
     @Column(name = "fulfillment_method", length = 20)
     private String fulfillmentMethod;
 
+    // Street address for dropoff only. Cleared on pickup
     @Column(name = "address_line1", length = 200)
     private String addressLine1;
 
@@ -55,7 +56,7 @@ public class ShopOrder {
     @Column(name = "total_amount", nullable = false, precision = 10, scale = 2)
     private BigDecimal totalAmount;
 
-    // Pending | Preparing | Ready | Completed | Cancelled
+    // Pending, Preparing, Ready, Completed, or Cancelled
     // Set to Pending on create, changed only via admin PATCH /orders/{id}/status
     @Column(nullable = false, length = 20)
     private String status = "Pending";
@@ -80,6 +81,21 @@ public class ShopOrder {
     @Column(name = "date_updated")
     private LocalDateTime dateUpdated = LocalDateTime.now();
 
+    // Staff claim snapshot. Null until first admin status update.
+    @Column(name = "assigned_admin_email", length = 254)
+    private String assignedAdminEmail;
+
+    // Display name shown as studio contact in status emails
+    @Column(name = "assigned_admin_first_name", length = 100)
+    private String assignedAdminFirstName;
+
+    @Column(name = "assigned_admin_last_name", length = 100)
+    private String assignedAdminLastName;
+
+    // When the order was first claimed by an admin
+    @Column(name = "assigned_at")
+    private LocalDateTime assignedAt;
+
     public Long getId() { return id; }
     public String getPublicCode() { return publicCode; }
     public String getFirstName() { return firstName; }
@@ -99,6 +115,10 @@ public class ShopOrder {
     public LocalDateTime getAccessTokenExpiresAt() { return accessTokenExpiresAt; }
     public LocalDateTime getDateCreated() { return dateCreated; }
     public LocalDateTime getDateUpdated() { return dateUpdated; }
+    public String getAssignedAdminEmail() { return assignedAdminEmail; }
+    public String getAssignedAdminFirstName() { return assignedAdminFirstName; }
+    public String getAssignedAdminLastName() { return assignedAdminLastName; }
+    public LocalDateTime getAssignedAt() { return assignedAt; }
 
     public void setId(Long id) { this.id = id; }
     public void setPublicCode(String publicCode) { this.publicCode = publicCode; }
@@ -121,4 +141,14 @@ public class ShopOrder {
     }
     public void setDateCreated(LocalDateTime dateCreated) { this.dateCreated = dateCreated; }
     public void setDateUpdated(LocalDateTime dateUpdated) { this.dateUpdated = dateUpdated; }
+    public void setAssignedAdminEmail(String assignedAdminEmail) {
+        this.assignedAdminEmail = assignedAdminEmail;
+    }
+    public void setAssignedAdminFirstName(String assignedAdminFirstName) {
+        this.assignedAdminFirstName = assignedAdminFirstName;
+    }
+    public void setAssignedAdminLastName(String assignedAdminLastName) {
+        this.assignedAdminLastName = assignedAdminLastName;
+    }
+    public void setAssignedAt(LocalDateTime assignedAt) { this.assignedAt = assignedAt; }
 }

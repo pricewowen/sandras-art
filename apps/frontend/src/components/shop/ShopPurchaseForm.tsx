@@ -1,9 +1,11 @@
 'use client'
 
-// Shop purchase form. Validates contact and fulfillment then starts Stripe via checkoutArtwork.
+// Shop purchase form.
+// Data hop: local validate then ConfirmDialog then checkoutArtwork then Stripe checkoutUrl.
 import SignedInContactSummary from '@/components/account/SignedInContactSummary'
 import FulfillmentFields from '@/components/fulfillment/FulfillmentFields'
 import { Button } from '@/components/ui/Button'
+import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import FormSuccessCard from '@/components/ui/FormSuccessCard'
 import { Input } from '@/components/ui/Input'
 import {
@@ -36,6 +38,7 @@ import {
 } from '@/lib/validation/fulfillment'
 import { FormEvent, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useFormStarted } from '@/hooks/useFormStarted'
 
 type ShopPurchaseFormProps = {
   artworkId: string
@@ -57,14 +60,18 @@ export default function ShopPurchaseForm({
   const [phone, setPhone] = useState('')
   const [firstNameLocked, setFirstNameLocked] = useState(false)
   const [lastNameLocked, setLastNameLocked] = useState(false)
+  // Pickup or drop-off fields sent with checkoutArtwork as fulfillment payload.
   const [fulfillment, setFulfillment] = useState<FulfillmentFormData>(emptyFulfillmentForm)
   const [emailError, setEmailError] = useState<string | undefined>()
   const [firstNameError, setFirstNameError] = useState<string | undefined>()
   const [lastNameError, setLastNameError] = useState<string | undefined>()
   const [fulfillmentErrors, setFulfillmentErrors] = useState<FulfillmentFormErrors>({})
+  // True while checkoutArtwork is in flight or redirecting to Stripe.
   const [busy, setBusy] = useState(false)
+  const [confirmPay, setConfirmPay] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  // Presence flags from getAuthMe decide which contact inputs stay visible.
   const [profilePresence, setProfilePresence] = useState<ProfileContactPresence | null>(
     null,
   )
@@ -76,6 +83,7 @@ export default function ShopPurchaseForm({
     addressLine1: '',
     addressLine2: '',
   })
+  const { started, markStarted } = useFormStarted()
 
   // Prefill from JWT email and getAuthMe when the customer is signed in.
   useEffect(() => {
@@ -91,6 +99,7 @@ export default function ShopPurchaseForm({
     void (async () => {
       try {
         const res = await getAuthMe(token)
+        // Staff accounts should not place orders, and profile prefill is customer-only.
         if (cancelled || isAdminRole(res.data.role)) return
         const profile = res.data
         const values = profileValuesFromAuthMe(profile)
@@ -142,6 +151,7 @@ export default function ShopPurchaseForm({
     setFulfillmentErrors((previous) => {
       const next = { ...previous }
       delete next[key]
+      // Changing method clears address and notes errors that may no longer apply.
       if (key === 'fulfillmentMethod') {
         delete next.addressLine1
         delete next.addressLine2
@@ -174,8 +184,8 @@ export default function ShopPurchaseForm({
     }
   }
 
-  // Validate locally then POST checkoutArtwork and redirect to Stripe checkoutUrl.
-  async function onSubmit(event: FormEvent) {
+  // Validate locally then open confirm before Stripe checkout.
+  function onSubmit(event: FormEvent) {
     event.preventDefault()
     if (busy) return
 
@@ -194,6 +204,7 @@ export default function ShopPurchaseForm({
     const nextFirstNameError = validatePersonName(firstName, 'First name')
     const nextLastNameError = validatePersonName(lastName, 'Last name')
 
+    // Merge saved profile address for drop-off when the UI hid those fields.
     const fulfillmentForSubmit = withProfileAddressForDropoff(fulfillment, profileValues)
     const nextFulfillmentErrors = validateFulfillmentForm(fulfillmentForSubmit)
     setEmailError(nextEmailError)
@@ -210,8 +221,15 @@ export default function ShopPurchaseForm({
       return
     }
 
+    setConfirmPay(true)
+  }
+
+  async function startCheckout() {
+    if (busy) return
     setBusy(true)
+    setSubmitError(null)
     try {
+      const fulfillmentForSubmit = withProfileAddressForDropoff(fulfillment, profileValues)
       const fulfillmentPayload = normalizeFulfillmentForApi(fulfillmentForSubmit)
       // checkoutArtwork creates a Stripe session and returns checkoutUrl.
       const result = await checkoutArtwork(
@@ -247,12 +265,19 @@ export default function ShopPurchaseForm({
       setSubmitError(error instanceof Error ? error.message : 'Checkout could not start.')
     } finally {
       setBusy(false)
+      setConfirmPay(false)
     }
   }
 
   return (
     <div className="studio-form-shell">
-      <form className="studio-form" onSubmit={onSubmit} noValidate aria-busy={busy}>
+      <form
+        className="studio-form"
+        onSubmit={onSubmit}
+        onInput={markStarted}
+        noValidate
+        aria-busy={busy}
+      >
         <header className="studio-form__header">
           <p className="subheading">Purchase</p>
           <h2 className="studio-form__title font-display">{artworkTitle}</h2>
@@ -362,10 +387,11 @@ export default function ShopPurchaseForm({
           >
             Back to piece
           </Button>
+          {/* Submit only opens ConfirmDialog. startCheckout runs after confirm. */}
           <Button
             type="submit"
             variant="primary"
-            disabled={busy || artworkPrice <= 0}
+            disabled={busy || artworkPrice <= 0 || !started}
             className="studio-form__submit"
           >
             {busy ? 'Starting checkout…' : 'Continue to payment'}
@@ -376,6 +402,25 @@ export default function ShopPurchaseForm({
           <FormSuccessCard title="Checkout note" detail={notice} />
         ) : null}
       </form>
+
+      <ConfirmDialog
+        open={confirmPay}
+        title="Continue to payment?"
+        confirmLabel="Continue to payment"
+        cancelLabel="Keep editing"
+        busy={busy}
+        onCancel={() => {
+          if (!busy) setConfirmPay(false)
+        }}
+        onConfirm={() => {
+          void startCheckout()
+        }}
+      >
+        <p>
+          Continue to Stripe to pay {formatPrice(artworkPrice)} for {artworkTitle}. Your
+          order details are ready.
+        </p>
+      </ConfirmDialog>
     </div>
   )
 }

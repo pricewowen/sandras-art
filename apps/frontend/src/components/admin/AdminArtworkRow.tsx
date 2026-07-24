@@ -1,6 +1,7 @@
 'use client'
 
 // One artwork row in the admin shop or portfolio catalog list.
+// Shop rows show CAD price and Listed or Sold pip. Portfolio rows show relative listed day.
 import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
 import AdminRowOpenArrow from '@/components/admin/AdminRowOpenArrow'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
@@ -17,11 +18,13 @@ type AdminArtworkRowProps = {
 
 export default function AdminArtworkRow({ artwork, listing }: AdminArtworkRowProps) {
   const isShop = listing === 'shop'
+  // Gateway Sold status becomes muted row styling plus complete pip.
   const isSold = isShop && artwork.status === 'Sold'
   // Edit route carries listing query so form knows shop vs portfolio context.
   const editHref = `/admin/artworks/${artwork.id}/edit?listing=${listing}`
   const actionLabel = isShop ? 'Edit listing' : 'Edit work'
 
+  // Medium, dimensions, and category join into the secondary detail line.
   const secondary = [artwork.medium, artwork.dimensions, artwork.category]
     .map((value) => value?.trim())
     .filter((value): value is string => Boolean(value))
@@ -50,6 +53,7 @@ export default function AdminArtworkRow({ artwork, listing }: AdminArtworkRowPro
           {secondary ? <p className="admin-desk-row__detail">{secondary}</p> : null}
         </div>
         {isShop ? (
+          // CAD total from artwork.price for shop catalog rows.
           <p className="admin-desk-row__detail admin-desk-row__price">
             {formatPrice(artwork.price)}
           </p>

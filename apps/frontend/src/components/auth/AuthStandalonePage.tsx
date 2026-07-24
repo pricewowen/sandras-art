@@ -1,6 +1,7 @@
 'use client'
 
 // Standalone auth routes (/sign-in, /sign-up, etc.) render one form and navigate between them.
+// Unlike the modal, mode changes use router.push. Successful sign-in still goes through api then JWT then redirect.
 import ForgotPasswordForm from '@/components/auth/ForgotPasswordForm'
 import SignInForm from '@/components/auth/SignInForm'
 import SignUpForm from '@/components/auth/SignUpForm'
@@ -19,6 +20,7 @@ export default function AuthStandalonePage({
   pendingEmail?: string
 }) {
   const router = useRouter()
+  // Shared light band styling with other marketing-adjacent pages.
   const { className: bandClass } = homeSectionAttrs('light')
 
   return (
@@ -34,8 +36,10 @@ export default function AuthStandalonePage({
             }
           />
         ) : mode === 'sign-up' ? (
+          // Register then verify-email link. No JWT until verify completes.
           <SignUpForm onSwitchToSignIn={() => router.push('/sign-in')} />
         ) : mode === 'forgot-password' ? (
+          // Request reset email. Token page is /reset-password.
           <ForgotPasswordForm onSwitchToSignIn={() => router.push('/sign-in')} />
         ) : (
           // verify-pending mode reads email from page search params via pendingEmail prop.

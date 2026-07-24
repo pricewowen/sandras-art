@@ -27,7 +27,7 @@ export async function generateMetadata({
       return { title: isShop ? `Edit listing · ${name}` : `Edit work · ${name}` }
     }
   } catch {
-    // keep fallback title when artwork is missing or gateway is down
+    // Keep fallback title when artwork is missing or gateway is down.
   }
 
   return { title: fallback }

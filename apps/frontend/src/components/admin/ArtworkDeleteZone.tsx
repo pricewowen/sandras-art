@@ -1,6 +1,7 @@
 'use client'
 
 // Danger zone section on the edit artwork page below the save form.
+// Wires DeleteArtworkControl so confirm then gateway DELETE share one UI block.
 import DeleteArtworkControl from '@/components/admin/DeleteArtworkControl'
 import { Button } from '@/components/ui/Button'
 import { wrapArtworkTitleQuotes } from '@/lib/formatArtworkTitle'

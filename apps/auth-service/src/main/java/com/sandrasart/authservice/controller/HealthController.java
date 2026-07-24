@@ -6,11 +6,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
 
-// Simple liveness endpoint, permitAll in SecurityConfig
+// Simple liveness endpoint for probes and gateway checks.
+// PermitAll in SecurityConfig so no JWT is required.
 @RestController
 public class HealthController {
 
-    // Returns UP status for auth-service probes
+    // Returns UP status and service name for auth-service on port 8083.
     @GetMapping("/health")
     public ApiResponse<Map<String, String>> health() {
         return ApiResponse.ok(Map.of("status", "UP", "service", "auth-service"));

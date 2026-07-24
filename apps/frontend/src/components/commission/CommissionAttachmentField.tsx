@@ -1,6 +1,7 @@
 'use client'
 
 // Reference photo picker for the commission brief step.
+// Data hop: File[] stay local then uploadCommissionImages after submitCommission returns id and token.
 import ArtworkMediaField, {
   type ArtworkMediaSlot,
 } from '@/components/admin/ArtworkMediaField'

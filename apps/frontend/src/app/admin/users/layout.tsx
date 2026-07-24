@@ -1,19 +1,17 @@
-'use client'
+import type { Metadata } from 'next'
 
-// Extra gate on users route. Only super admin JWT may manage desk accounts.
-import { useRequireSuperAdmin } from '@/hooks/useRequireSuperAdmin'
+import AdminUsersGate from './AdminUsersGate'
 
-export default function AdminUsersLayout({ children }: { children: React.ReactNode }) {
-    // Hook redirects non super admins away from auth user management APIs.
-    const status = useRequireSuperAdmin()
+// Document title for the super-admin users desk route.
+export const metadata: Metadata = {
+  title: 'Users',
+}
 
-    if (status !== 'authenticated') {
-        return (
-            <div className="p-6" aria-live="polite">
-                Loading...
-            </div>
-        )
-    }
-
-    return <>{children}</>
+export default function AdminUsersLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  // Extra gate: only SUPER_ADMIN JWT may reach the users page.
+  return <AdminUsersGate>{children}</AdminUsersGate>
 }

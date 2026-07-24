@@ -11,6 +11,7 @@ type CatalogBrowseShellProps = {
   loadingUI: ReactNode
   errorUI: ReactNode
   sidebar: ReactNode
+  // Anchor for scroll-into-view when the page query changes.
   resultsTopRef: Ref<HTMLDivElement>
   children: ReactNode
 }
@@ -26,9 +27,9 @@ export default function CatalogBrowseShell({
   resultsTopRef,
   children,
 }: CatalogBrowseShellProps) {
-  // Show skeleton until getArtworks and mapper finish
+  // Show skeleton until getArtworks and mapper finish.
   if (loading) return <>{loadingUI}</>
-  // Soft fail replaces the whole layout with retry actions
+  // Soft fail replaces the whole layout with retry actions.
   if (error) return <>{errorUI}</>
 
   return (

@@ -1,4 +1,3 @@
-// Parse listed or created-at strings into a sortable timestamp.
 /** Parse listed-/created-at strings for sorting (date-only or ISO). */
 export function listedTime(value?: string): number {
   // Date-only strings get noon local so timezone shifts do not flip the calendar day.

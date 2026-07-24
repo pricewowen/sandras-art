@@ -8,6 +8,7 @@ const mainNavLinks = [
   { href: '/contact', label: 'Contact' },
 ] as const
 
+// One primary header link, optionally with a divider or exact active match.
 export type HeaderNavLink = {
   href: string
   label: string
@@ -19,7 +20,7 @@ export type HeaderNavLink = {
 
 /**
  * Guest + customer primary header (discovery only).
- * Logo = Home. Keep ≤5–7 items. Utilities live in Account (industry pattern).
+ * Logo = Home. Keep about 5 to 7 items. Utilities live in Account (industry pattern).
  */
 export const headerNavLinks: readonly HeaderNavLink[] = [
   { href: '/commission', label: 'Commission' },
@@ -29,6 +30,7 @@ export const headerNavLinks: readonly HeaderNavLink[] = [
   { href: '/contact', label: 'Contact' },
 ]
 
+// One item in the Account dropdown for customers or admins.
 export type AccountMenuLink = {
   href: string
   label: string

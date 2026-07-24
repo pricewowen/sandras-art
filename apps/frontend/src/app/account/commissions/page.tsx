@@ -1,6 +1,7 @@
 'use client'
 
 // Signed-in customer commission list. Same filters and pagination as the admin desk.
+// Data hop: AdminDeskListPage then Bearer then getMyCommissions.
 import Link from 'next/link'
 import { useCallback } from 'react'
 
@@ -27,12 +28,14 @@ export default function CustomerCommissionsPage() {
   // Same band + container frame as account settings and request detail.
   const { className: bandClass } = homeSectionAttrs('light')
 
+  // Token comes from AdminDeskListPage after the account layout JWT gate.
   const load = useCallback(async (token: string) => {
     const response = await getMyCommissions(token)
     if (response.success === false) return []
     return response.data ?? []
   }, [])
 
+  // Client-side filter and sort. Matches the admin commissions desk helpers.
   const filterAndSort = useCallback(
     (items: Commission[], filters: CommissionDeskFilters) => {
       const matched = items.filter((item) =>
@@ -70,8 +73,10 @@ export default function CustomerCommissionsPage() {
             />
           )}
           renderRow={(commission) => {
+            // Public path prefers SR ref when present for stable customer URLs.
             const path = requestPublicPath(commission)
             const title = requestNumberLabel(commission)
+            // Secondary line joins piece, size or budget, payment, and relative day.
             const secondary = [
               commission.pieceType?.trim(),
               commission.dimensions?.trim() || commission.budgetRange?.trim(),

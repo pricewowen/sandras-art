@@ -41,6 +41,7 @@ export type ArtworkFormErrors = Partial<
   Record<keyof ArtworkFormValues | 'images', string>
 >
 
+// Category select options for Wall Art versus Tables.
 export const artworkCategoryOptions: { value: ArtworkCategoryValue; label: string }[] = [
   { value: 'wall-art', label: 'Wall Art' },
   { value: 'table', label: 'Tables' },
@@ -51,6 +52,7 @@ export const artworkShapeOptions = shapeOptions
 
 export const artworkDimUnitOptions = dimUnitOptions
 
+// Available / Sold options for shop listings only.
 export const artworkShopStatusOptions: { value: ShopStatus; label: string }[] = [
   { value: 'available', label: 'Available' },
   { value: 'sold', label: 'Sold' },
@@ -78,6 +80,7 @@ export const artworkFieldMaxLength = {
 
 export const artworkImageAccept = IMAGE_ACCEPT
 
+// Hint string under the image upload control in the artwork editor.
 export const artworkImageSizeHint = imageSizeHint()
 
 // Shop price must be a non-negative decimal with up to two fraction digits.
@@ -88,6 +91,7 @@ function validatePrice(value: string): string | undefined {
   if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) {
     return 'Enter a valid price using a period for decimals (up to 2 places).'
   }
+  // Cap integer digits so the value fits DB / API numeric bounds.
   const [integerPart] = trimmed.split('.')
   if (integerPart.length > 8) {
     return 'Price is too large.'
@@ -219,6 +223,7 @@ export async function validateArtworkForm(
   return errors
 }
 
+// True when the artwork error map still has at least one message.
 export function hasArtworkErrors(errors: ArtworkFormErrors): boolean {
   return Object.keys(errors).length > 0
 }
@@ -227,6 +232,7 @@ export function hasArtworkErrors(errors: ArtworkFormErrors): boolean {
 export function emptyArtworkForm(listing: ArtworkListing): ArtworkFormValues {
   // Pin listing type, today's date, and shop status when the listing is shop.
   return {
+    // Quoted title mask starts as empty quotes so the caret sits inside.
     title: '""',
     type: '',
     shape: 'rectangle',

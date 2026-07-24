@@ -4,57 +4,59 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
-// JPA entity for registered customer accounts in auth_db
+// JPA entity for registered customer accounts in auth_db.
+// Used by register, login, profile, password reset, and email verify hops.
 @Entity
 @Table(name = "customer")
 public class Customer {
 
+    // Surrogate primary key. Referenced by verification, reset, and email-change token rows.
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Customer given name from register or profile update
+    // Customer given name from register or profile update.
     @Column(name = "first_name", nullable = false, length = 100)
     private String firstName;
 
-    // Customer family name from register or profile update
+    // Customer family name from register or profile update.
     @Column(name = "last_name", nullable = false, length = 100)
     private String lastName;
 
-    // Unique login email, must be verified before JWT login
+    // Unique login email. Must be verified before a CUSTOMER JWT is issued at login.
     @Column(nullable = false, unique = true, length = 254)
     private String email;
 
-    // BCrypt hash, never serialized to JSON
+    // BCrypt hash. Never serialized to JSON. Compared on login and password change.
     @JsonIgnore
     @Column(name = "password_hash", nullable = false, length = 255)
     private String passwordHash;
 
-    // Optional contact phone for commission and shop prefill
+    // Optional contact phone for commission and shop drop-off prefill.
     @Column(length = 20)
     private String phone;
 
-    // Optional address line 1 for drop-off prefill
+    // Optional address line 1 for drop-off prefill on checkout and commission forms.
     @Column(name = "address_line1", length = 200)
     private String addressLine1;
 
-    // Optional address line 2 for drop-off prefill
+    // Optional address line 2 for drop-off prefill.
     @Column(name = "address_line2", length = 200)
     private String addressLine2;
 
-    // false blocks login even when password is correct
+    // false blocks login and fails JwtAuthFilter account-status checks even when the password is correct.
     @Column(nullable = false)
     private boolean enabled = true;
 
-    // false until signup verification link is confirmed
+    // false until the signup verification link is confirmed. Login then returns 403 until true.
     @Column(name = "email_verified", nullable = false)
     private boolean emailVerified = false;
 
-    // Set on insert
+    // Set on insert. Not updated when the row changes.
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
-    // Bumped on profile, password, verify, or disable
+    // Bumped on profile, password, verify, email change, or disable updates.
     @Column(name = "updated_at")
     private LocalDateTime updatedAt = LocalDateTime.now();
 

@@ -3,7 +3,7 @@ package com.sandrasart.commissionservice.entity;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
-// JPA row for commission_images table. One row per reference photo blob
+// JPA row for commission_images table. One row per reference photo blob.
 @Entity
 @Table(name = "commission_images")
 public class CommissionImage {
@@ -12,19 +12,19 @@ public class CommissionImage {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Parent commission_requests id
+    // Parent commission_requests id. Loaded by service, not a JPA relation.
     @Column(name = "commission_id", nullable = false)
     private Long commissionId;
 
-    // Public Azure blob URL in references container
+    // Public Azure blob URL in the references container from the blob hop.
     @Column(name = "image_url", nullable = false, length = 1024)
     private String imageUrl;
 
-    // Original client filename for admin review
+    // Original client filename for admin review.
     @Column(name = "original_filename", length = 255)
     private String originalFilename;
 
-    // Gallery order within one commission
+    // Gallery order within one commission.
     @Column(name = "sort_order", nullable = false)
     private Integer sortOrder = 0;
 

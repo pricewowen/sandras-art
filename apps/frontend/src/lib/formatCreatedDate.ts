@@ -1,5 +1,6 @@
 /** YYYY-MM-DD for date inputs and default listed-at values. */
 export function todayDateInputValue(): string {
+  // UTC ISO date portion matches HTML date input value shape.
   return new Date().toISOString().slice(0, 10)
 }
 
@@ -10,6 +11,7 @@ export function todayDateInputValue(): string {
 // Long-form English date for artwork detail and admin read views.
 export function formatCreatedDate(isoDate: string): string | undefined {
   if (!isoDate) return undefined
+  // Date-only strings get noon so timezone shifts do not flip the calendar day.
   const date = new Date(isoDate.includes('T') ? isoDate : `${isoDate}T12:00:00`)
   if (!Number.isFinite(date.getTime())) return undefined
   return date.toLocaleDateString('en-US', {
@@ -25,6 +27,7 @@ export function toDateKey(isoDate: string): string | null {
   if (!isoDate) return null
   const date = new Date(isoDate.includes('T') ? isoDate : `${isoDate}T12:00:00`)
   if (!Number.isFinite(date.getTime())) return null
+  // Build from local calendar parts so the key matches what the user picked.
   const year = date.getFullYear()
   const month = String(date.getMonth() + 1).padStart(2, '0')
   const day = String(date.getDate()).padStart(2, '0')

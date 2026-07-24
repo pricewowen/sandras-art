@@ -59,7 +59,7 @@ More detail: [How the site is managed and how commissions are stored](custom-adm
 ## Out of MVP (by design)
 
 - Spreadsheet as the main place for commission requests  
-- Squarespace / Wix / WordPress CMS  
+- Hosted website-builder CMS  
 - Prices on portfolio cards  
 - Live Stripe card charges until merchant account + adapter are ready  
 - Admin AI assistance until it is built  

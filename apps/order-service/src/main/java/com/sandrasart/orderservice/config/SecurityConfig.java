@@ -23,11 +23,13 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @EnableWebSecurity
 public class SecurityConfig {
 
+    // Shared JWT secret with auth-service for signature checks
     @Bean
     public JwtValidator jwtValidator(@Value("${app.jwt.secret}") String secret) {
         return new JwtValidator(secret);
     }
 
+    // Live account status via auth-service, or fail-closed / permissive fallback
     @Bean
     public AccountStatusChecker accountStatusChecker(
             @Value("${app.auth.account-status-url:}") String statusUrl,
@@ -35,15 +37,18 @@ public class SecurityConfig {
             @Value("${app.auth.allow-permissive-account-status:false}") boolean allowPermissive) {
         if (statusUrl == null || statusUrl.isBlank()
                 || internalSecret == null || internalSecret.isBlank()) {
+            // Missing URL or secret. Permissive only when explicitly allowed for local use
             return allowPermissive
                     ? new PermissiveAccountStatusChecker()
                     : new DenyAllAccountStatusChecker();
         }
+        // Cache positive and negative status for 30 seconds
         return new CachingAccountStatusChecker(
                 new HttpAccountStatusChecker(statusUrl.trim(), internalSecret),
                 30_000L);
     }
 
+    // Filter that validates Bearer JWT and attaches roles before controllers run
     @Bean
     public JwtAuthFilter jwtAuthFilter(
             JwtValidator jwtValidator,
@@ -51,6 +56,7 @@ public class SecurityConfig {
         return new JwtAuthFilter(jwtValidator, accountStatusChecker);
     }
 
+    // Route rules. Internal webhook and guest token are JWT-free. Admin routes need ADMIN
     @Bean
     public SecurityFilterChain filterChain(
             HttpSecurity http,
@@ -73,7 +79,9 @@ public class SecurityConfig {
                 })
             )
             .authorizeHttpRequests(auth -> {
+                // Artwork-service Stripe webhook create. Secret checked in controller
                 auth.requestMatchers(HttpMethod.POST, "/orders/internal").permitAll();
+                // Guest status page from email link
                 auth.requestMatchers(HttpMethod.GET, "/orders/guest/{token}").permitAll();
                 auth.requestMatchers(HttpMethod.GET, "/orders/my")
                         .hasAnyRole("CUSTOMER", "ADMIN", "SUPER_ADMIN");
@@ -87,9 +95,12 @@ public class SecurityConfig {
                             "/api-docs/**"
                     ).permitAll();
                 }
+                // Admin inbox and fulfillment controls
                 auth.requestMatchers(HttpMethod.GET, "/orders").hasAnyRole("ADMIN", "SUPER_ADMIN");
                 auth.requestMatchers(HttpMethod.GET, "/orders/{id}").hasAnyRole("ADMIN", "SUPER_ADMIN");
                 auth.requestMatchers(HttpMethod.PATCH, "/orders/{id}/status")
+                        .hasAnyRole("ADMIN", "SUPER_ADMIN");
+                auth.requestMatchers(HttpMethod.POST, "/orders/{id}/unassign")
                         .hasAnyRole("ADMIN", "SUPER_ADMIN");
                 auth.anyRequest().authenticated();
             })

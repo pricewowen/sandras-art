@@ -12,6 +12,10 @@ interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   placeholder?: string
 }
 
+/**
+ * Shared form select.
+ * Matches Input layout so paired fields align across commission and admin forms.
+ */
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(
   (
     {
@@ -28,10 +32,13 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
     },
     ref,
   ) => {
+    // Prefer an explicit id, then fall back to the field name for label htmlFor.
     const selectId = id ?? props.name
     const errorId = selectId ? `${selectId}-error` : undefined
     const hintId = hint && selectId ? `${selectId}-hint` : undefined
+    // reserveHint keeps a blank spacer line when paired columns need equal height.
     const showHintSlot = Boolean(hint) || reserveHint
+    // aria-describedby lists error then hint when both are present.
     const describedBy =
       [error ? errorId : null, hintId].filter(Boolean).join(' ') || undefined
 
@@ -46,6 +53,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           ) : null}
         </label>
         {showHintSlot ? (
+          // Empty hint uses a non-breaking space so the spacer still takes height.
           <p
             id={hintId}
             className={`form-field__hint${hint ? '' : ' form-field__hint--spacer'}`}
@@ -64,6 +72,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           } ${className}`}
           {...props}
         >
+          {/* Empty value placeholder sits above real options when provided */}
           {placeholder ? <option value="">{placeholder}</option> : null}
           {/* options map value and label pairs from the caller */}
           {options.map((option) => (

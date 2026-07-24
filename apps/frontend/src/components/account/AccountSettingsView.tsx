@@ -1,7 +1,9 @@
 'use client'
 
 // Account settings UI. Loads profile via getAuthMe and saves via updateAuthMe and related auth APIs.
+// Data hop: getAuthMe on mount. Saves go to updateAuthMe, changeAuthPassword, or requestEmailChange.
 import { FormEvent, useEffect, useState } from 'react'
+import { useFormStarted } from '@/hooks/useFormStarted'
 
 import { Button } from '@/components/ui/Button'
 import FormSuccessCard from '@/components/ui/FormSuccessCard'
@@ -50,7 +52,9 @@ export default function AccountSettingsView({
   const { className: bandClass } = homeSectionAttrs('light')
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
+  // Role decides admin vs customer field set after getAuthMe returns.
   const [role, setRole] = useState<UserRole | null>(null)
+  // Email is read-only here. Changes go through requestEmailChange.
   const [email, setEmail] = useState('')
 
   // Profile form state mirrored from getAuthMe on mount.
@@ -70,6 +74,7 @@ export default function AccountSettingsView({
   }>({})
   const [profileSuccess, setProfileSuccess] = useState<string | null>(null)
 
+  // Password card state. Cleared after changeAuthPassword succeeds.
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [passwordBusy, setPasswordBusy] = useState(false)
@@ -78,8 +83,10 @@ export default function AccountSettingsView({
     newPassword?: string
   }>({})
   const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null)
+  // Flips true on submit so PasswordRequirements can show failures.
   const [passwordChecked, setPasswordChecked] = useState(false)
 
+  // Email change card. Confirmation link is emailed to the new address.
   const [emailChangePassword, setEmailChangePassword] = useState('')
   const [newEmail, setNewEmail] = useState('')
   const [emailChangeBusy, setEmailChangeBusy] = useState(false)
@@ -139,6 +146,8 @@ export default function AccountSettingsView({
 
   const emailChangeDirty = Boolean(emailChangePassword.trim() || newEmail.trim())
   const passwordDirty = Boolean(currentPassword.trim() || newPassword.trim())
+  // Profile save stays disabled until the user edits a profile field.
+  const { started: profileStarted, markStarted: markProfileStarted } = useFormStarted()
 
   type ProfileErrorKey =
     | 'firstName'
@@ -197,6 +206,7 @@ export default function AccountSettingsView({
 
       let phoneValue = ''
       if (admin) {
+        // Admin profile requires a complete phone. Customers may leave it blank.
         if (!phone.trim()) nextErrors.phone = 'Phone is required'
         else if (!isCompletePhoneNumber(phone)) {
           nextErrors.phone = 'Enter a 10-digit phone number.'
@@ -212,6 +222,7 @@ export default function AccountSettingsView({
       }
 
       if (!admin) {
+        // Customer address lines are optional but length-capped.
         if (addressLine1.trim().length > FieldLimits.addressLine) {
           nextErrors.addressLine1 = `Address must be ${FieldLimits.addressLine} characters or fewer.`
         }
@@ -227,6 +238,7 @@ export default function AccountSettingsView({
 
       const trimmedFirst = normalizePersonName(firstName)
       const trimmedLast = normalizePersonName(lastName)
+      // Admin payload omits address. Customer payload includes both address lines.
       const payload = admin
         ? { firstName: trimmedFirst, lastName: trimmedLast, phone: phoneValue }
         : {
@@ -240,6 +252,8 @@ export default function AccountSettingsView({
       const res = await updateAuthMe(token, payload)
       applyProfile(res.data)
       setProfileSuccess(res.message?.trim() || 'Profile updated')
+      // Refresh header account label when first name changes.
+      window.dispatchEvent(new Event('auth-change'))
     } catch (error) {
       setProfileErrors({
         firstName: error instanceof Error ? error.message : 'Failed to update profile',
@@ -372,7 +386,13 @@ export default function AccountSettingsView({
         >
           <div className="studio-form-shell account-settings-card account-settings-card--profile">
             {/* Profile card. Saves name, phone, and address via updateAuthMe. */}
-            <form className="studio-form" onSubmit={onSaveProfile} noValidate aria-busy={profileBusy}>
+            <form
+              className="studio-form"
+              onSubmit={onSaveProfile}
+              onInput={markProfileStarted}
+              noValidate
+              aria-busy={profileBusy}
+            >
               <div className="account-settings-card__body">
                 <header className="studio-form__header">
                   <p className="subheading">Details</p>
@@ -483,7 +503,7 @@ export default function AccountSettingsView({
                   <Button
                     type="submit"
                     variant="primary"
-                    disabled={profileBusy}
+                    disabled={profileBusy || !profileStarted}
                     className="studio-form__submit"
                   >
                     {profileBusy ? 'Saving…' : 'Save profile'}

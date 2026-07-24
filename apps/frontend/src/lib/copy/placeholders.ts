@@ -18,6 +18,7 @@ export const Placeholders = {
   constraints: 'Light maple with a soft clear epoxy river',
   commissionDescription: 'Living room wall piece with a quiet, natural feel',
 
+  // Dimension example values shown in width, height, and diameter inputs.
   width: '24',
   height: '36',
   diameter: '48',
@@ -28,8 +29,10 @@ export const Placeholders = {
   style: 'Abstract',
   artworkDescription: 'Maple, walnut, and clear epoxy finish',
 
-  adminReply: 'Happy to take this on for $2,450 CAD. Pay through your account to start.',
+  // Admin offer / reply composer on commission detail.
+  adminReply: 'Happy to take this on for CA$2,450. Pay through your account to start.',
 
+  // Site search input in the header.
   search: 'Search shop, portfolio, and pages',
 
   // Generic select placeholders when no value is chosen yet.

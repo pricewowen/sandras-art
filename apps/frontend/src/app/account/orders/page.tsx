@@ -1,6 +1,7 @@
 'use client'
 
 // Signed-in customer shop order list. Same filters and pagination as the admin desk.
+// Data hop: AdminDeskListPage then Bearer then getMyOrders.
 import Link from 'next/link'
 import { useCallback } from 'react'
 
@@ -30,12 +31,14 @@ export default function CustomerOrdersPage() {
   // Same band + container frame as account settings and order detail.
   const { className: bandClass } = homeSectionAttrs('light')
 
+  // Token comes from AdminDeskListPage after the account layout JWT gate.
   const load = useCallback(async (token: string) => {
     const response = await getMyOrders(token)
     if (response.success === false) return []
     return response.data ?? []
   }, [])
 
+  // Client-side filter and sort. Price bounds come from the loaded order list.
   const filterAndSort = useCallback((items: ShopOrder[], filters: OrderDeskFilters) => {
     const priceBounds = collectOrderPriceBounds(items)
     const matched = items.filter((item) =>
@@ -75,11 +78,14 @@ export default function CustomerOrdersPage() {
             )
           }}
           renderRow={(order) => {
+            // Public path prefers SO ref when present for stable customer URLs.
             const path = orderPublicPath(order)
             const title = orderNumberLabel(order)
             const price = formatPrice(Number(order.totalAmount))
+            // Strip wrapping quotes some titles still carry from older data.
             const piece =
               order.artworkTitle?.trim().replace(/^"|"$/g, '') || null
+            // Secondary line joins piece, price, fulfillment, payment, and relative day.
             const secondary = [
               piece,
               price,

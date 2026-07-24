@@ -16,8 +16,10 @@ import { homeSectionAttrs } from '@/components/home/homeBand'
 import ScrollReveal from '@/components/ui/ScrollReveal'
 import Link from 'next/link'
 
+// Section heading stays the same for loaded and soft-fail states.
 const SECTION_TITLE = 'Latest from the studio'
 
+// Hover overlay shows like and comment counts from the Graph API post payload.
 function EngagementOverlay({ post }: { post: InstagramPost }) {
   return (
     <span className="instafeed-card__overlay" aria-hidden>
@@ -33,10 +35,13 @@ function EngagementOverlay({ post }: { post: InstagramPost }) {
   )
 }
 
+// Server component. fetchLiveInstagramPosts goes to Instagram, then cards link out to permalinks.
 export default async function InstagramFeed({ band }: { band: HomeBand }) {
+  // Cap at four posts so the home grid stays compact.
   const result = await fetchLiveInstagramPosts(4)
 
   if (!result.ok) {
+    // Soft fail keeps the home page up when the token or network fails.
     return (
       <section {...homeSectionAttrs(band)}>
         <div className="container-page">
@@ -70,6 +75,7 @@ export default async function InstagramFeed({ band }: { band: HomeBand }) {
     )
   }
 
+  // posts are the display slice. mediaCount is the account total for the header meta line.
   const { posts, mediaCount } = result
 
   return (
@@ -91,6 +97,7 @@ export default async function InstagramFeed({ band }: { band: HomeBand }) {
                 </a>
               </p>
             </div>
+            {/* External follow CTA uses the same studio Instagram URL as contactInfo. */}
             <a
               href={contactInfo.instagramUrl}
               target="_blank"
@@ -109,6 +116,7 @@ export default async function InstagramFeed({ band }: { band: HomeBand }) {
         <ul className="instafeed-grid">
           {posts.map((post, index) => (
             <li key={post.id}>
+              {/* Staggered reveal so the grid does not pop in all at once. */}
               <ScrollReveal variant="scale" delay={index * 70}>
                 <a
                   href={post.permalink}
@@ -118,6 +126,7 @@ export default async function InstagramFeed({ band }: { band: HomeBand }) {
                   aria-label={`Open this post on Instagram (${contactInfo.instagramHandle})`}
                 >
                   <div className="instafeed-card__media">
+                    {/* Thumbnail URL comes from Instagram media, with ImageWithFallback for broken assets. */}
                     <ImageWithFallback
                       src={post.image}
                       alt={post.alt}
@@ -126,6 +135,7 @@ export default async function InstagramFeed({ band }: { band: HomeBand }) {
                       sizes="(max-width: 639px) 50vw, (max-width: 1023px) 25vw, 20vw"
                     />
                     <EngagementOverlay post={post} />
+                    {/* Badge only for carousel and video. Plain images stay clean. */}
                     <InstagramMediaTypeBadge type={post.type} />
                   </div>
                 </a>

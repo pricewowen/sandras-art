@@ -18,6 +18,10 @@ interface SearchPreviewDropdownProps {
   onSelect?: () => void
 }
 
+/**
+ * Combobox listbox under the header search field.
+ * Shows idle tips, loading, empty, or preview rows, then shop and portfolio view-all links.
+ */
 export default function SearchPreviewDropdown({
   id,
   query,
@@ -28,6 +32,7 @@ export default function SearchPreviewDropdown({
   onSelect,
 }: SearchPreviewDropdownProps) {
   const trimmed = query.trim()
+  // Footer links reuse the same q term for full browse pages.
   const viewAllShopHref = browseHrefFromQuery(trimmed, 'shop')
   const viewAllPortfolioHref = browseHrefFromQuery(trimmed, 'portfolio')
 

@@ -1,4 +1,4 @@
--- Rename legacy Fiverr-style FO… prefixes to Sandra Order (SO…).
+-- Rename legacy FO… prefixes to Sandra Order (SO…).
 -- Safe on fresh installs where V9 already wrote SO… (no matching FO rows).
 
 UPDATE shop_orders

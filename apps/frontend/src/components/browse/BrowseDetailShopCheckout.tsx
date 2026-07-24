@@ -1,6 +1,7 @@
 'use client'
 
-// Shop detail purchase CTA and sticky bar for a mapped Artwork
+// Shop detail purchase CTA and sticky bar for a mapped Artwork.
+// Click goes to /shop/[id]/purchase, which loads ShopPurchaseForm and checkoutArtwork.
 import BrowseDetailStickyBar from '@/components/browse/BrowseDetailStickyBar'
 import { Button } from '@/components/ui/Button'
 import type { Artwork } from '@/types/artwork'
@@ -13,10 +14,10 @@ type BrowseDetailShopCheckoutProps = {
 export default function BrowseDetailShopCheckout({ artwork }: BrowseDetailShopCheckoutProps) {
   const router = useRouter()
   const purchaseHref = `/shop/${artwork.id}/purchase`
-  // Mapper sets price to 0 when admin has not listed a dollar amount
+  // Mapper sets price to 0 when admin has not listed a dollar amount.
   const canPurchase = artwork.price > 0
 
-  // Navigate to checkout only when the mapped price is valid
+  // Navigate to checkout only when the mapped price is valid.
   function goToPurchase() {
     if (!canPurchase) return
     router.push(purchaseHref)
@@ -25,6 +26,7 @@ export default function BrowseDetailShopCheckout({ artwork }: BrowseDetailShopCh
   return (
     <>
       <div className="browse-detail__checkout">
+        {/* CTA id is observed by BrowseDetailStickyBar for show and hide. */}
         <div id="browse-detail-cta" className="browse-detail__actions">
           <Button
             type="button"

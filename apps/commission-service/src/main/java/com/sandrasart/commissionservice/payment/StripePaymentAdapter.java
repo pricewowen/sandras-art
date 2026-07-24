@@ -13,6 +13,7 @@ import org.springframework.web.client.RestTemplate;
 import java.util.Map;
 
 // Real Stripe Checkout for commission acceptance payment.
+// Client redirects to the returned URL. Paid status comes from the webhook hop.
 public class StripePaymentAdapter implements PaymentPort {
 
     private static final Logger log = LoggerFactory.getLogger(StripePaymentAdapter.class);
@@ -30,6 +31,7 @@ public class StripePaymentAdapter implements PaymentPort {
         this.restTemplate = new RestTemplate();
     }
 
+    // Checkout hop. Builds Stripe session, stores metadata for webhook, returns hosted URL.
     @Override
     public CheckoutResult initiateCheckout(PaymentRequest request) {
         if (!StringUtils.hasText(stripeSecretKey)) {
@@ -39,8 +41,10 @@ public class StripePaymentAdapter implements PaymentPort {
         try {
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
+            // Stripe secret key as Basic auth username with empty password.
             headers.setBasicAuth(stripeSecretKey, "");
 
+            // Offer amounts are CAD dollars. Stripe expects integer cents.
             long amountInCents = request.getAmount()
                     .multiply(java.math.BigDecimal.valueOf(100)).longValue();
 
@@ -51,12 +55,14 @@ public class StripePaymentAdapter implements PaymentPort {
             body.add("line_items[0][price_data][unit_amount]", String.valueOf(amountInCents));
             body.add("line_items[0][price_data][product_data][name]", request.getDescription());
             body.add("line_items[0][quantity]", "1");
+            // Prefer public code on return URLs so the frontend can show SR… labels.
             String returnId = StringUtils.hasText(request.getPublicCode())
                     ? request.getPublicCode()
                     : request.getReferenceId();
             body.add("success_url", successUrl + "?id=" + returnId);
             body.add("cancel_url", cancelUrl + "?id=" + returnId);
 
+            // Webhook looks up commissionId then marks paid. paymentType filters shop events.
             body.add("metadata[commissionId]", request.getReferenceId());
             body.add("metadata[referenceId]", request.getReferenceId());
             body.add("metadata[paymentType]", "COMMISSION");
@@ -95,6 +101,7 @@ public class StripePaymentAdapter implements PaymentPort {
         }
     }
 
+    // Stripe metadata values are capped at 500 characters.
     private static void addMetadata(MultiValueMap<String, String> body, String key, String value) {
         if (!StringUtils.hasText(value)) {
             return;

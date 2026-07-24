@@ -2,6 +2,7 @@
 
 // Sidebar filters for commission and order desk list pages.
 // Mobile uses the same bottom filter sheet as shop/portfolio.
+// Desktop commits on change. Mobile drafts locally then Show applies to the parent list.
 import {
   useEffect,
   useId,
@@ -46,7 +47,7 @@ import {
   type FilterSheetDrag,
 } from '@/lib/browse/filterSheet'
 import { clampToStep } from '@/lib/clamp'
-import { formatPrice } from '@/lib/formatPrice'
+import { formatPriceWhole } from '@/lib/formatPrice'
 import type { CommissionStatusKind } from '@/lib/commissionStatus'
 import type { OrderStatusKind } from '@/lib/orderStatus'
 
@@ -82,10 +83,12 @@ type OrderSidebarProps = {
 
 type AdminDeskFiltersSidebarProps = CommissionSidebarProps | OrderSidebarProps
 
+// Snap order total thumbs to the shared desk price step.
 function clampPrice(value: number, floor: number, ceiling: number) {
   return clampToStep(value, floor, ceiling, ORDER_PRICE_STEP)
 }
 
+// Deep copy so draft edits do not mutate committed parent filter state.
 function cloneCommissionFilters(filters: CommissionDeskFilters): CommissionDeskFilters {
   return { ...filters, statuses: [...filters.statuses] }
 }
@@ -97,12 +100,14 @@ function cloneOrderFilters(filters: OrderDeskFilters): OrderDeskFilters {
 // Renders sort, status checkboxes, date range, and optional price slider.
 export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarProps) {
   const isOrders = props.mode === 'orders'
+  // Customer account pages hide admin-only price slider and use customer status labels.
   const isCustomer = props.audience === 'customer'
   const titleId = useId()
   const [isMobile, setIsMobile] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const [sheetOffset, setSheetOffset] = useState(800)
   const [isDragging, setIsDragging] = useState(false)
+  // Mobile sheet drafts. Desktop writes straight through props.onChange.
   const [commissionDraft, setCommissionDraft] = useState<CommissionDeskFilters>(() =>
     cloneCommissionFilters(
       props.mode === 'commissions' ? props.filters : emptyCommissionDeskFilters(),
@@ -112,6 +117,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
     cloneOrderFilters(props.mode === 'orders' ? props.filters : emptyOrderDeskFilters()),
   )
 
+  // Price bounds clamp to loaded order totals when the parent supplies them.
   const priceFloor = isOrders
     ? Math.max(ORDER_PRICE_FLOOR, props.priceBounds.min)
     : ORDER_PRICE_FLOOR
@@ -125,6 +131,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
   const [rangeMax, setRangeMax] = useState(
     isOrders ? (props.filters.maxPrice ?? priceCeiling) : priceCeiling,
   )
+  // Debounce desktop price commits so URL or list updates are not per pixel.
   const commitTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const workingRef = useRef(props.filters)
   const expandedRef = useRef(expanded)
@@ -135,6 +142,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
   const dragRef = useRef<FilterSheetDrag | null>(null)
 
   const committedFilters = props.filters
+  // Expanded sheet edits draft. Collapsed desktop edits committed filters.
   const draftFilters = isOrders ? orderDraft : commissionDraft
   const working = expanded ? draftFilters : committedFilters
 
@@ -145,6 +153,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
     ? orderDeskFiltersActive(orderDraft)
     : commissionDeskFiltersActive(commissionDraft)
 
+  // Sheet count uses draft preview when parent supplies previewCount.
   const sheetCount = (() => {
     if (!props.previewCount) return props.resultCount
     if (isOrders) return props.previewCount(orderDraft)
@@ -158,6 +167,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
   const handleNoun =
     (expanded ? sheetCount : props.resultCount) === 1 ? nounSingular : nounPlural
 
+  // Chip on the mobile handle excludes sort so it reflects constraint filters only.
   const activeChipCount = useMemo(
     () =>
       isOrders
@@ -177,6 +187,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
     setRangeMax(orderNext.maxPrice ?? priceCeiling)
   }
 
+  // Measure how far the sheet can travel before it is fully collapsed.
   function measureSheet() {
     const dialog = dialogRef.current
     if (!dialog) return maxOffsetRef.current
@@ -216,6 +227,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
     }
   }, [])
 
+  // Lock body scroll while the mobile sheet is expanded.
   useEffect(() => {
     if (!expanded) return
     return acquireBodyScrollLock()
@@ -232,6 +244,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
     if (!expanded) return
     function onKeyDown(event: KeyboardEvent) {
       if (event.key !== 'Escape') return
+      // Escape discards draft and collapses without applying.
       collapseSheet(false)
     }
     window.addEventListener('keydown', onKeyDown)
@@ -253,6 +266,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
     [rangeMax, priceFloor, priceCeiling],
   )
 
+  // Sheet mode writes draft. Desktop mode calls parent onChange immediately.
   function commitWorking(next: CommissionDeskFilters | OrderDeskFilters) {
     if (expandedRef.current) {
       if (isOrders) {
@@ -269,6 +283,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
     props.onChange(next as never)
   }
 
+  // Full range clears minPrice and maxPrice so the filter is inactive.
   function schedulePriceCommit(nextMin: number, nextMax: number) {
     if (!isOrders) return
     const apply = () => {
@@ -289,6 +304,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
     commitTimer.current = setTimeout(apply, 180)
   }
 
+  // Keep From and To ordered when either date field changes.
   function setDateFrom(value: string) {
     const nextFrom = value || undefined
     let nextTo = working.dateTo
@@ -303,6 +319,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
     commitWorking({ ...working, dateFrom: nextFrom, dateTo: nextTo })
   }
 
+  // Flush pending price debounce into draft before Show applies filters.
   function flushDraftFromLocalFields(): CommissionDeskFilters | OrderDeskFilters {
     if (commitTimer.current) {
       clearTimeout(commitTimer.current)
@@ -330,6 +347,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
     return next
   }
 
+  // Open sheet by cloning committed filters into draft.
   function expandSheet() {
     if (commitTimer.current) {
       clearTimeout(commitTimer.current)
@@ -349,6 +367,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
     setSheetOffset(0)
   }
 
+  // apply true commits draft to parent. apply false discards and restores local fields.
   function collapseSheet(apply: boolean) {
     if (apply) {
       props.onChange(flushDraftFromLocalFields() as never)
@@ -363,6 +382,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
     setSheetOffset(measureSheet())
   }
 
+  // Clear resets draft and parent filters then collapses the sheet.
   function clearSheet() {
     if (commitTimer.current) {
       clearTimeout(commitTimer.current)
@@ -397,6 +417,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
     props.onClear()
   }
 
+  // Pointer drag on the handle expands, collapses, or toggles on tap.
   function onHandlePointerDown(event: ReactPointerEvent<HTMLButtonElement>) {
     if (event.button !== 0) return
     const max = measureSheet()
@@ -447,6 +468,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
 
   const currentSort: DeskSort = working.sort === 'oldest' ? 'oldest' : 'newest'
   const idPrefix = isOrders ? 'orders' : 'requests'
+  // Status chips use customer copy on account pages when statusOptions is omitted.
   const orderStatusOptions =
     props.mode === 'orders'
       ? (props.statusOptions ??
@@ -459,12 +481,14 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
           ? CUSTOMER_COMMISSION_STATUS_FILTER_OPTIONS
           : COMMISSION_STATUS_FILTER_OPTIONS))
       : COMMISSION_STATUS_FILTER_OPTIONS
+  // Customer pages label the date section by ordered or submitted.
   const dateHeading = isCustomer
     ? isOrders
       ? 'Date ordered'
       : 'Date submitted'
     : 'Date received'
 
+  // Shared panel body for desktop sidebar and mobile sheet scroll area.
   const panel = (
     <div className="browse-sidebar__panel">
       <div className="browse-sidebar__header">
@@ -588,6 +612,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
       </section>
 
       {isOrders && !isCustomer ? (
+        // Admin order desk only. CAD total range uses formatPriceWhole labels.
         <section
           className="browse-sidebar__section"
           aria-labelledby={`${idPrefix}-filter-price`}
@@ -596,7 +621,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
             Order total
           </h3>
           <p className="browse-sidebar__price-current">
-            {formatPrice(rangeMin)} to {formatPrice(rangeMax)}
+            {formatPriceWhole(rangeMin)} to {formatPriceWhole(rangeMax)}
             {rangeMax >= priceCeiling ? '+' : ''}
           </p>
           <div
@@ -621,6 +646,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
               max={priceCeiling}
               step={ORDER_PRICE_STEP}
               value={rangeMin}
+              aria-valuetext={formatPriceWhole(rangeMin)}
               onChange={(event) => {
                 const nextMin = clampPrice(
                   Math.min(Number(event.target.value), rangeMax - ORDER_PRICE_STEP),
@@ -642,6 +668,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
               max={priceCeiling}
               step={ORDER_PRICE_STEP}
               value={rangeMax}
+              aria-valuetext={formatPriceWhole(rangeMax)}
               onChange={(event) => {
                 const nextMax = clampPrice(
                   Math.max(Number(event.target.value), rangeMin + ORDER_PRICE_STEP),

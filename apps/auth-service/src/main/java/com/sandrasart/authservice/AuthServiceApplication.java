@@ -3,11 +3,12 @@ package com.sandrasart.authservice;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
-// Spring Boot entry point for auth-service microservice
+// Spring Boot entry point for the auth-service microservice on port 8083.
+// Owns login, register, JWT issue, email verify, password reset, and admin user CRUD.
 @SpringBootApplication
 public class AuthServiceApplication {
 
-    // Starts embedded Tomcat and loads SecurityConfig beans
+    // Starts embedded Tomcat, then loads SecurityConfig, controllers, and mail beans.
     public static void main(String[] args) {
         SpringApplication.run(AuthServiceApplication.class, args);
     }

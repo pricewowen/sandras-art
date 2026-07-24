@@ -1,8 +1,9 @@
 'use client'
 
 // Read-only customer order detail. Fulfillment and status only, no admin edits.
-import Link from 'next/link'
+// Data hop: Bearer then getMyOrderById. Paid status already set by the Stripe webhook.
 import { useCallback, useEffect, useState } from 'react'
+import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 
 import AdminResourceDetail, {
@@ -12,6 +13,7 @@ import AdminResourceDetail, {
   type AdminMetaItem,
 } from '@/components/admin/AdminResourceDetail'
 import { CustomerOrderStatusBadge } from '@/components/admin/AdminStatusBadge'
+import StudioContactCard from '@/components/admin/StudioContactCard'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import { getMyOrderById } from '@/lib/api'
 import { meta, pieceTitle } from '@/lib/adminResourceMeta'
@@ -26,6 +28,7 @@ import type { ShopOrder } from '@/types'
 export default function CustomerOrderDetailPage() {
   const router = useRouter()
   const params = useParams()
+  // Route segment may be a public SO ref or a numeric id.
   const id = String(params.id ?? '')
   const { className: bandClass } = homeSectionAttrs('light')
 
@@ -33,6 +36,7 @@ export default function CustomerOrderDetailPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
+  // Load via Bearer token then getMyOrderById. Unauthorized clears JWT.
   const loadOrder = useCallback(async () => {
     const token = getJwtToken()
     if (!token || !id) return
@@ -93,6 +97,7 @@ export default function CustomerOrderDetailPage() {
 
   const title = orderNumberLabel(order)
   const piece = pieceTitle(order)
+  // Piece links to shop detail when artworkId is present. meta() drops empty rows.
   const orderItems = (
     [
       {
@@ -111,6 +116,7 @@ export default function CustomerOrderDetailPage() {
     ] as (AdminMetaItem | null)[]
   ).filter((item): item is AdminMetaItem => item != null)
 
+  // Dates and payment activity from the order row after checkout and webhook.
   const activityItems = (
     [
       order.dateCreated
@@ -139,9 +145,12 @@ export default function CustomerOrderDetailPage() {
             </AdminResourceCard>
           }
           aside={
-            <AdminResourceCard title="Activity">
-              <AdminMetaList items={activityItems} />
-            </AdminResourceCard>
+            <>
+              <StudioContactCard row={order} />
+              <AdminResourceCard title="Activity">
+                <AdminMetaList items={activityItems} />
+              </AdminResourceCard>
+            </>
           }
         />
       </div>

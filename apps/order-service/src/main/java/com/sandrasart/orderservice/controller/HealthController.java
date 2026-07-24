@@ -13,6 +13,7 @@ import java.util.Map;
 @RequestMapping("/health")
 public class HealthController {
 
+    // Returns UP with service name for probes and smoke checks
     @GetMapping
     public ApiResponse<Map<String, String>> health() {
         return ApiResponse.ok(Map.of("service", "order-service", "status", "UP"));

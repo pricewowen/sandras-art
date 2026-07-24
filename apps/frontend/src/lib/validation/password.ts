@@ -1,7 +1,7 @@
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 
 // Composition rules for new passwords shown as a checklist in sign-up.
-/** New passwords: 8–72 chars, uppercase, digit, and symbol. */
+/** New passwords: 8-72 chars, uppercase, digit, and symbol. */
 const HAS_UPPER = /[A-Z]/
 const HAS_DIGIT = /\d/
 const HAS_SYMBOL = /[^A-Za-z0-9]/
@@ -44,6 +44,7 @@ export function passwordMeetsRequirements(value: string): boolean {
  * "Password is required" or composition sentence under the field.
  */
 export function validateNewPassword(value: string): string | undefined {
+  // Over-max is the only prose error. Composition lives in the checklist UI.
   if (value.length > FieldLimits.passwordMax) {
     return `Password must be ${FieldLimits.passwordMax} characters or fewer.`
   }

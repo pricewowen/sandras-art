@@ -1,6 +1,6 @@
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import { isValidEmail } from '@/lib/validation/email'
-import { validatePersonName, normalizePersonName } from '@/lib/validation/name'
+import { validatePersonName } from '@/lib/validation/name'
 import {
   passwordMeetsRequirements,
   validateNewPassword,
@@ -39,6 +39,7 @@ function validateSignUpField(
   }
 
   if (field === 'email') {
+    // Required, length-capped, then shape-checked against the shared email helper.
     if (typeof value !== 'string' || !value.trim()) return 'Email is required.'
     if (value.trim().length > FieldLimits.email) {
       return `Email must be ${FieldLimits.email} characters or fewer.`
@@ -53,6 +54,7 @@ function validateSignUpField(
   }
 
   if (field === 'acceptedTerms') {
+    // Terms checkbox must be checked before the form can submit.
     if (value !== true) return 'Please agree to the Terms of Use and Privacy Policy.'
     return undefined
   }
@@ -74,6 +76,7 @@ export function validateSignUpForm(data: SignUpFormData): SignUpFormErrors {
   return errors
 }
 
+// True when the sign-up error map still has at least one message.
 function hasSignUpErrors(errors: SignUpFormErrors): boolean {
   return Object.keys(errors).length > 0
 }

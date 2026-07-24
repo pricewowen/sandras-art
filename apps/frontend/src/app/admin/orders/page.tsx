@@ -1,6 +1,7 @@
 'use client'
 
 // Shop order list. JWT getOrders through gateway then in-memory filters.
+// Row hop: orderPublicPath link then order detail for fulfillment status PATCH.
 import Link from 'next/link'
 import { useCallback } from 'react'
 
@@ -17,6 +18,7 @@ import {
   type OrderDeskFilters,
 } from '@/lib/adminDeskFilters'
 import { getOrders } from '@/lib/api'
+import { assigneeListLabel } from '@/lib/assignedAdmin'
 import { formatPrice } from '@/lib/formatPrice'
 import { orderStatusLabel } from '@/lib/orderStatus'
 import { paymentStatusLabel } from '@/lib/paymentStatus'
@@ -70,15 +72,18 @@ export default function AdminOrdersPage() {
       }}
       renderRow={(order) => {
         const name = `${order.firstName} ${order.lastName}`.trim() || 'Customer'
+        // Name, piece, fulfillment, payment, and assignee join the secondary line.
         const secondary = [
           name,
           order.artworkTitle,
           fulfillmentMethodLabel(order.fulfillmentMethod),
           paymentStatusLabel(order.paidAt),
+          assigneeListLabel(order),
         ]
           .map((value) => value?.trim())
           .filter((value): value is string => Boolean(value))
           .join(' · ')
+        // CAD order total shown in the aside price column.
         const price = formatPrice(Number(order.totalAmount))
 
         // Row links to detail page for fulfillment status PATCH.

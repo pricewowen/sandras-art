@@ -1,6 +1,7 @@
 'use client'
 
 // Shared confirm-then-delete flow for shop listings and portfolio works.
+// Data hop: ConfirmDialog then deleteArtwork with admin JWT then redirect to catalog.
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import { deleteArtwork } from '@/lib/api'
 import { getJwtToken } from '@/lib/auth'

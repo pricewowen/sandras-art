@@ -5,7 +5,10 @@ export const metadata: Metadata = {
   title: 'Page not found',
 }
 
-// App Router 404 page with links back to home, shop, and contact.
+/**
+ * App Router 404 page.
+ * Offers recovery links back to home, shop, and contact.
+ */
 export default function NotFound() {
   return (
     <section className="section-gap">

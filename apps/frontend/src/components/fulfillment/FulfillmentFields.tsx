@@ -1,6 +1,7 @@
 'use client'
 
 // Pickup or drop-off fields shared by commission and shop purchase forms.
+// Values travel with submitCommission or checkoutArtwork as fulfillment payload.
 import { type ChangeEvent } from 'react'
 
 import FormStepReveal from '@/components/ui/FormStepReveal'
@@ -35,6 +36,7 @@ export default function FulfillmentFields({
     (event: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
       onChange(key, event.target.value)
 
+  // Reveal address inputs only for drop-off.
   const dropoffOpen = values.fulfillmentMethod === 'dropoff'
   // Address inputs only show for drop-off when the profile has no saved address.
   const showAddressInputs = dropoffOpen && !hideAddressFields

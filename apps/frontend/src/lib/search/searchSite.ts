@@ -1,13 +1,18 @@
-import { formatPrice } from '@/lib/formatPrice'
 import { staticSearchEntries } from '@/lib/search/staticEntries'
+import {
+  artworkSearchHaystack,
+  searchQueryTokens,
+} from '@/lib/search/artworkSearchText'
 import type { SearchResult, SearchResults } from '@/lib/search/types'
 import type { Artwork } from '@/types/artwork'
+import { formatPrice } from '@/lib/formatPrice'
+import { formatCreatedDate } from '@/lib/formatCreatedDate'
 
 // Client-side search over cached UI artworks plus static site pages.
 const PREVIEW_LIMIT = 5
 
 function normalize(value: string) {
-  // Case-insensitive matching for titles and matchText haystacks.
+  // Trim and lowercase before exact, prefix, and contains scoring.
   return value.trim().toLowerCase()
 }
 
@@ -23,12 +28,12 @@ function scoreField(field: string, query: string): number {
 }
 
 function scoreText(fields: string[], query: string): number {
-  // Best score wins across all searchable fields on one result row.
+  // Best single-field score across the list becomes the field score for this query.
   return fields.reduce((best, field) => Math.max(best, scoreField(field, query)), 0)
 }
 
-// Listing type picks shop vs portfolio href and which fields enter matchText.
 function artworkToResult(artwork: Artwork): SearchResult {
+  // UI artwork from the catalog cache becomes one typeahead row.
   const isShop = artwork.listingType === 'shop'
   const sold = isShop && artwork.status === 'Sold'
 
@@ -36,29 +41,26 @@ function artworkToResult(artwork: Artwork): SearchResult {
     id: `artwork-${artwork.id}`,
     title: artwork.title,
     subtitle: artwork.category,
+    // Shop and portfolio detail routes share the same numeric id.
     href: isShop ? `/shop/${artwork.id}` : `/portfolio/${artwork.id}`,
     type: isShop ? 'Shop' : 'Portfolio',
     image: artwork.image,
+    // Score fills in later during scoreResult.
     score: 0,
     medium: artwork.medium,
     category: artwork.category,
     dimensions: artwork.dimensions,
     priceLabel: isShop && artwork.price > 0 ? formatPrice(artwork.price) : undefined,
     sold,
-    matchText: [
-      artwork.title,
-      artwork.category,
-      artwork.medium,
-      artwork.dimensions,
-      artwork.description,
-      sold ? 'sold' : '',
-    ]
-      .join(' ')
-      .toLowerCase(),
+    statusLabel: isShop ? artwork.status : undefined,
+    listedAtLabel: !isShop ? formatCreatedDate(artwork.listedAt) : undefined,
+    // Haystack comes from artworkSearchText so browse and header stay aligned.
+    matchText: artworkSearchHaystack(artwork),
   }
 }
 
 function staticToResult(entry: (typeof staticSearchEntries)[number]): SearchResult {
+  // Hardcoded page or commission prompt becomes a typeahead row without an API fetch.
   return {
     id: entry.id,
     title: entry.title,
@@ -67,6 +69,7 @@ function staticToResult(entry: (typeof staticSearchEntries)[number]): SearchResu
     type: entry.type,
     image: entry.image,
     score: 0,
+    // Title, subtitle, keywords, and type join into one lowercase matchText.
     matchText: [entry.title, entry.subtitle, entry.keywords, entry.type]
       .join(' ')
       .toLowerCase(),
@@ -74,33 +77,45 @@ function staticToResult(entry: (typeof staticSearchEntries)[number]): SearchResu
 }
 
 function scoreResult(result: SearchResult, query: string): number {
-  // Title matches weigh slightly higher than body and metadata fields.
-  return Math.max(
+  const tokens = searchQueryTokens(query)
+  if (tokens.length === 0) return 0
+  // Every token must appear somewhere (same AND semantics as browse ?q=).
+  if (!tokens.every((token) => result.matchText.includes(token))) return 0
+
+  // Secondary fields used when the full query or a token is not a strong title hit.
+  const rankFields = [
+    result.subtitle,
+    result.medium ?? '',
+    result.dimensions ?? '',
+    result.priceLabel ?? '',
+    result.matchText,
+  ]
+
+  // Title matches get a slight boost over other fields.
+  const titleScore = Math.max(
     scoreField(result.title, query) * 1.2,
-    scoreText(
-      [
-        result.subtitle,
-        result.medium ?? '',
-        result.dimensions ?? '',
-        result.priceLabel ?? '',
-        result.matchText,
-      ],
-      query,
-    ),
+    ...tokens.map((token) => scoreField(result.title, token) * 1.15),
   )
+  const fieldScore = Math.max(
+    scoreText(rankFields, query),
+    ...tokens.map((token) => scoreText(rankFields, token)),
+  )
+
+  // Floor of 40 keeps weak-but-valid AND matches above the filtered-out zeros.
+  return Math.max(titleScore, fieldScore, 40)
 }
 
-// Artworks plus static page entries share one list keyed by href and title.
 function buildCatalog(catalog: Artwork[]): SearchResult[] {
+  // Live UI artworks plus static entries become the searchable universe.
   const artworkResults = catalog.map(artworkToResult)
   const staticResults = staticSearchEntries.map(staticToResult)
 
   const deduped: SearchResult[] = []
   const seen = new Set<string>()
 
+  // Drop duplicate href+title pairs so explore pages do not appear twice.
   for (const result of [...artworkResults, ...staticResults]) {
     const key = `${result.href}:${result.title}`
-    // Same href and title from static plus live catalog only appear once.
     if (seen.has(key)) continue
     seen.add(key)
     deduped.push(result)
@@ -112,8 +127,8 @@ function buildCatalog(catalog: Artwork[]): SearchResult[] {
 // Score then sort the full catalog and keep only the top preview rows for the dropdown.
 export function searchSite(query: string, catalog: Artwork[]): SearchResults {
   const draft = query.trim()
+  // Empty query clears the dropdown without scoring.
   if (!draft) {
-    // Empty query means closed dropdown with no highlighted rows.
     return { preview: [], totalCount: 0 }
   }
 
@@ -121,7 +136,7 @@ export function searchSite(query: string, catalog: Artwork[]): SearchResults {
     .map((result) => ({ ...result, score: scoreResult(result, draft) }))
     .filter((result) => result.score > 0)
     .sort((a, b) => {
-      // Available shop pieces first and sold matches still appear but last.
+      // Sold shop rows sink below available and static matches.
       const aSold = a.sold ? 1 : 0
       const bSold = b.sold ? 1 : 0
       if (aSold !== bSold) return aSold - bSold
@@ -130,8 +145,8 @@ export function searchSite(query: string, catalog: Artwork[]): SearchResults {
     })
 
   return {
+    // Header typeahead only shows the top PREVIEW_LIMIT rows.
     preview: results.slice(0, PREVIEW_LIMIT),
-    // totalCount is full match count even when preview is capped at five rows.
     totalCount: results.length,
   }
 }

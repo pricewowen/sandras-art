@@ -3,49 +3,51 @@ package com.sandrasart.authservice.entity;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
-// JPA entity for admin and super admin staff in auth_db
+// JPA entity for admin and super admin staff in auth_db.
+// Login checks this table first. Role becomes the JWT role claim.
 @Entity
 @Table(name = "admin")
 public class Admin {
 
+    // Surrogate primary key. Referenced by email-change token rows for staff.
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Given name, same profile model as customer
+    // Given name. Same profile model shape as customer for shared /auth/me updates.
     @Column(name = "first_name", nullable = false, length = 100)
     private String firstName;
 
-    // Family name, same profile model as customer
+    // Family name. Same profile model shape as customer.
     @Column(name = "last_name", nullable = false, length = 100)
     private String lastName;
 
-    // Unique login email, normalized lowercase in service layer
+    // Unique login email. Normalized lowercase in the service layer before save and lookup.
     @Column(name = "admin_email", nullable = false, unique = true, length = 254)
     private String email;
 
-    // BCrypt hash, never returned in JSON responses
+    // BCrypt hash. Never returned in JSON responses. Compared on login and password change.
     @Column(name = "admin_password_hash", nullable = false, length = 255)
     @com.fasterxml.jackson.annotation.JsonIgnore
     private String passwordHash;
 
-    // Required contact phone for staff profile
+    // Required contact phone for staff profile. Admins cannot clear this via PATCH /auth/me.
     @Column(name = "admin_phone", nullable = false, length = 20)
     private String phone;
 
-    // ADMIN or SUPER_ADMIN, used in JWT role claim
+    // ADMIN or SUPER_ADMIN. Copied into the JWT role claim at login for gateway and admin routes.
     @Column(nullable = false, length = 20)
     private String role = "ADMIN";
 
-    // false means soft-deleted or disabled, login blocked
+    // false means soft-deleted or disabled. Login blocked and JwtAuthFilter rejects the account.
     @Column(nullable = false)
     private boolean enabled = true;
 
-    // Set on insert, not updated on row changes
+    // Set on insert. Not updated on later row changes.
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
-    // Bumped on profile, password, or disable updates
+    // Bumped on profile, password, email change, or disable updates.
     @Column(name = "updated_at")
     private LocalDateTime updatedAt = LocalDateTime.now();
 

@@ -10,11 +10,14 @@ import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 
-// Request body for POST /orders and POST /orders/internal
+// Request body for POST /orders/internal
 // Sizes match shop_orders columns
+// Built by artwork-service after Stripe payment succeeds
 public class OrderCreateRequest {
 
+    // Letters with optional spaces, hyphens, or apostrophes between parts
     public static final String NAME_PATTERN = "^[\\p{L}]+(?:[ '\\-][\\p{L}]+)*$";
+    // Case-insensitive pickup or dropoff only
     public static final String FULFILLMENT_PATTERN = "^(?i)(pickup|dropoff)$";
 
     @NotBlank
@@ -27,7 +30,7 @@ public class OrderCreateRequest {
     @Pattern(regexp = NAME_PATTERN, message = "Last name can only include letters, spaces, hyphens, and apostrophes")
     private String lastName;
 
-    // Required on internal webhook create, overwritten from JWT on public POST /orders
+    // Required on internal webhook create from artwork-service
     @NotBlank
     @Email
     @Size(max = 254)
@@ -36,6 +39,7 @@ public class OrderCreateRequest {
     @Size(max = 20)
     private String phone;
 
+    // Optional. When set, must be pickup or dropoff
     @Size(max = 20)
     @Pattern(regexp = "^$|" + FULFILLMENT_PATTERN, message = "Fulfillment must be pickup or dropoff")
     private String fulfillmentMethod;
@@ -54,10 +58,12 @@ public class OrderCreateRequest {
     @NotNull
     private Long artworkId;
 
+    // Snapshot title at purchase time so inbox stays readable if catalog changes
     @NotBlank
     @Size(max = 150)
     private String artworkTitle;
 
+    // Paid amount from Stripe checkout, CAD dollars
     @NotNull
     @DecimalMin("0.01")
     @Digits(integer = 8, fraction = 2)

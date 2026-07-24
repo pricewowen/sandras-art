@@ -2,6 +2,7 @@ import { formatRelativeDay } from '@/lib/formatRelativeDay'
 
 /** True when payment has been recorded on the order or commission. */
 function isPaid(paidAt?: string | null): boolean {
+  // Any non-blank paidAt timestamp counts as paid.
   return Boolean(paidAt?.trim())
 }
 
@@ -16,6 +17,7 @@ export function paymentStatusLabel(paidAt?: string | null): 'Paid' | 'Unpaid' {
  */
 export function paymentActivityValue(paidAt?: string | null): string {
   if (!isPaid(paidAt)) return 'Unpaid'
+  // Relative day copy sits after the Paid label when the timestamp parses.
   const when = formatRelativeDay(paidAt!)
   return when ? `Paid · ${when}` : 'Paid'
 }

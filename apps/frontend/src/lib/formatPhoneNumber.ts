@@ -2,6 +2,7 @@
  * North American phone helpers. Storage/display mask `(403) 555-1122`.
  */
 
+// Ten digits is a complete NA number for validation gates.
 const PHONE_DIGIT_COUNT = 10
 
 // Strip non-digits and cap at ten digits for NA numbers.

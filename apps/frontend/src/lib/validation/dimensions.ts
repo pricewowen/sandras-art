@@ -1,17 +1,14 @@
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import type { ArtworkDimUnit, ArtworkShape } from '@/types'
 
-// Aliases over the shared types in types/index.ts (single source of truth).
-export type DimShape = ArtworkShape
-export type DimUnit = ArtworkDimUnit
-
 // Select options shown in dimension pickers across forms.
-export const shapeOptions: { value: DimShape; label: string }[] = [
+export const shapeOptions: { value: ArtworkShape; label: string }[] = [
   { value: 'rectangle', label: 'Rectangle' },
   { value: 'circle', label: 'Round' },
 ]
 
-export const dimUnitOptions: { value: DimUnit; label: string }[] = [
+// Unit labels shown beside width, height, and diameter inputs.
+export const dimUnitOptions: { value: ArtworkDimUnit; label: string }[] = [
   { value: 'in', label: 'in.' },
   { value: 'cm', label: 'cm' },
   { value: 'ft', label: 'ft' },
@@ -24,7 +21,7 @@ function isPositiveNumber(value: string): boolean {
 }
 
 // Narrow string to a known unit value for type-safe form state.
-export function isValidDimUnit(value: string): value is DimUnit {
+export function isValidDimUnit(value: string): value is ArtworkDimUnit {
   return value === 'in' || value === 'cm' || value === 'ft'
 }
 

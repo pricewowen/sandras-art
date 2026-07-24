@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 // Stripe webhook for commission acceptance payment.
+// Expected hop: Checkout complete, then this handler, then markPaid and paid email.
 @RestController
 @RequestMapping("/commissions/payments")
 public class CommissionStripeWebhookController {
@@ -25,6 +26,7 @@ public class CommissionStripeWebhookController {
     private static final Logger log = LoggerFactory.getLogger(CommissionStripeWebhookController.class);
 
     private final CommissionService commissionService;
+    // Signing secret from Stripe dashboard. Empty means webhook is not configured.
     private final String webhookSecret;
 
     public CommissionStripeWebhookController(
@@ -34,6 +36,7 @@ public class CommissionStripeWebhookController {
         this.webhookSecret = webhookSecret;
     }
 
+    // Stripe posts here after hosted Checkout succeeds. JWT is not used.
     @PostMapping("/webhook")
     public ResponseEntity<String> handleWebhook(
             @RequestBody String payload,
@@ -46,6 +49,7 @@ public class CommissionStripeWebhookController {
 
         Event event;
         try {
+            // Verifies signature before any DB write.
             event = Webhook.constructEvent(payload, sigHeader, webhookSecret);
         } catch (SignatureVerificationException e) {
             log.error("[STRIPE WEBHOOK] Invalid signature: {}", e.getMessage());
@@ -57,6 +61,7 @@ public class CommissionStripeWebhookController {
 
         log.info("[STRIPE WEBHOOK] Received event: {}", event.getType());
 
+        // Main post-payment hop when buyer completes Stripe Checkout for a commission.
         if ("checkout.session.completed".equals(event.getType())) {
             try {
                 ObjectMapper mapper = new ObjectMapper();
@@ -64,12 +69,14 @@ public class CommissionStripeWebhookController {
                 JsonNode data = root.path("data").path("object");
                 JsonNode metadata = data.path("metadata");
 
+                // Ignore shop sessions that share the same Stripe account.
                 String paymentType = text(metadata, "paymentType");
                 if (paymentType != null && !"COMMISSION".equalsIgnoreCase(paymentType)) {
                     log.info("[STRIPE WEBHOOK] Ignoring non-commission paymentType={}", paymentType);
                     return ResponseEntity.ok("Received");
                 }
 
+                // Prefer commissionId. Fall back to referenceId for older sessions.
                 String commissionIdStr = text(metadata, "commissionId");
                 if (commissionIdStr == null) {
                     commissionIdStr = text(metadata, "referenceId");
@@ -81,6 +88,7 @@ public class CommissionStripeWebhookController {
 
                 Long commissionId = Long.parseLong(commissionIdStr);
                 String sessionId = text(data, "id");
+                // Marks In Progress, stores session id, then emails the customer.
                 commissionService.markPaidFromWebhook(commissionId, sessionId);
                 log.info("[STRIPE WEBHOOK] Commission #{} marked paid", commissionId);
             } catch (Exception e) {
@@ -90,9 +98,11 @@ public class CommissionStripeWebhookController {
             }
         }
 
+        // Acknowledge other event types so Stripe does not retry forever.
         return ResponseEntity.ok("Received");
     }
 
+    // Safe text extract from a metadata or session JSON node.
     private static String text(JsonNode node, String field) {
         if (node == null || node.isMissingNode() || !node.has(field) || node.get(field).isNull()) {
             return null;
