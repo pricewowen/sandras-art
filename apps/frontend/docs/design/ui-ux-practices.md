@@ -58,7 +58,8 @@ Do not let accents compete with each other. **One primary action per section.**
 - **Colors only via CSS variables** — no raw hex/rgb in components or page styles. Add light + dark pairs in `globals.css` first, then `var(--token)`.
 - **Never** use `color-mix(...)` or translucent/`opacity` text as a mute stand-in.
 - All colors are **explicit** hex / rgb / rgba values exposed as CSS variables.
-- Hierarchy via size, weight, spacing, or a dedicated muted token defined for **both** light and dark — not alpha on the main text color.
+- Hierarchy via size, weight, spacing, or dedicated muted tokens (`--color-text-muted`, `--color-text-subtle`) defined for **both** light and dark — not alpha on the main text color.
+- **Brand text color** (umber / ochre / `--color-accent-label`): only on **buttons** and **section eyebrows/subtitles** (`.subheading`, collection eyebrows — e.g. “Get in touch”, “Step 1 of 3”). Do not use brand color for body, nav, meta, prices, search badges, or icons.
 - **Semantic colors only** for errors, warnings, success, and disabled states (see Color semantics).
 - Single `logo-v2.png` / `favicon-v2.png` brand marks on all pages.
 
@@ -246,7 +247,7 @@ Required for public browse/forms: portfolio/shop loading/empty, commission succe
 - [ ] 60-30-10 visual weight: one clear primary action per section
 - [ ] Type: even whole `px`, preferred 16/24/32/40/48; no mid-line size changes; **16px+ on form inputs**; `clamp` not used for `font-size`
 - [ ] Focus visible on all interactive elements; `prefers-reduced-motion` respected
-- [ ] **Warm theme + light/dark pairs** (not white/black-only); colors only via tokens; no `color-mix` / opacity-muted text
+- [ ] **Warm theme + light/dark pairs** (not white/black-only); colors only via tokens; no `color-mix` / opacity-muted text; brand text only on buttons / eyebrows
 - [ ] Color semantics: red = errors; yellow = warnings; explicit muted/disabled tokens; links need non-color cue
 - [ ] Spacing follows **2 / 4 / 8** scale; shared radius/elevation; sections clearly separated
 - [ ] Nav order matches `siteNav.ts`; footer Explore + Legal (Privacy / Terms); same logo treatment

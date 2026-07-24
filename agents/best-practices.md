@@ -47,6 +47,7 @@ Rules for working safely and usefully in this repo.
 - Differentiate labels from body with weight, letter-spacing, or uppercase — not a nested size change.
 - **`clamp()` OK for layout, not for `font-size`.**
 - **Warm tokens + light/dark pairs** — not white/black-only. Colors only via `var(--token)`; add pairs in `globals.css` before use. No raw hex in components.
+- **Brand text color** only for buttons and section eyebrows/subtitles (`.subheading`) — not body, nav, meta, prices, or badges.
 - **No `color-mix`.** No muted text via opacity on the main text color. Disabled = explicit disabled tokens.
 - Spacing on **2 / 4 / 8**; shared radius and card chrome. Touch targets ~**44×44px**; visible focus; `prefers-reduced-motion`; `button` vs `Link`; no nested interactive elements.
 ## Git and Jira

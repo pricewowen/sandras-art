@@ -70,6 +70,7 @@ Course / critique rules (keep these when editing UI):
 - **`clamp()` OK for layout** (padding, gaps, gutters). **Not for `font-size`** — use even px tokens (or media-query token swaps).
 - Prefer font weights **400 / 600 / 700**.
 - **Warm brand tokens** (umber / ochre / cream) — **not** a white/black-only theme. Reuse CSS variables; do not invent near-duplicate greys or hardcode hex in components.
+- **Brand text color** (umber/ochre/`--color-accent-label`) only for **buttons** and **section eyebrows/subtitles** (`.subheading`, e.g. “Get in touch”, “Step 1 of 3”). Not for body, nav, meta, prices, badges, or icons.
 - **Dark mode required:** every explicit light-mode color must have a readable dark counterpart (`prefers-color-scheme: dark` / `[data-theme='dark']`).
 - **No `color-mix(...)`.** No muted text via alpha/`opacity` on `--color-text`. All colors are explicit hex/rgb/rgba in tokens (then `var(--token)`). Hierarchy via size/weight/spacing or dedicated light+dark muted tokens. Disabled uses explicit disabled tokens, not opacity.
 - Spacing on the **2 / 4 / 8** scale (even px). Shared radius and card elevation/border language site-wide.
@@ -89,7 +90,7 @@ Defined in `apps/frontend/src/globals.css` `:root`. Cursor rule: `.cursor/rules/
 8. **Hardcoding absolute paths** (`C:\Users\...`) — use repo-relative paths only.
 9. **Committing `.env`** — secrets stay local; use `.env.example` as template.
 10. **Large unrelated refactors** — capstone deadline; minimal focused diffs.
-11. **Adding rem/`clamp` font sizes, odd/fractional px sizes, mid-line font-size changes, a third font family, raw hex in components, `color-mix`, opacity-muted text, or a white/black-only theme** — use even whole `px`, one size per text line, Lora + Source Sans 3 only, warm token + light/dark pairs, and shared spacing/radius/focus rules.
+11. **Adding rem/`clamp` font sizes, odd/fractional px sizes, mid-line font-size changes, a third font family, raw hex in components, `color-mix`, opacity-muted text, brand-colored body/nav/meta text, or a white/black-only theme** — use even whole `px`, one size per text line, Lora + Source Sans 3 only, warm token + light/dark pairs, brand text only on buttons/eyebrows, and shared spacing/radius/focus rules.
 
 ## Suggested first tasks (typical priorities)
 

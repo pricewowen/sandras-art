@@ -33,6 +33,14 @@ alwaysApply: false
 
 Inputs: **16px minimum** (iOS zoom).
 
+## Brand color on text (narrow)
+
+- Umber / ochre / `--color-accent-label` as **`color`** only for:
+  - **Buttons** (and button-like CTAs with brand fill)
+  - **Section eyebrows / subtitles** (`.subheading`, collection eyebrows — e.g. “Get in touch”, “Step 1 of 3”)
+- Do **not** use brand color for body copy, nav, meta, prices, search badges, icons, or admin chrome text. Use `--color-text`, `--color-text-muted`, `--color-text-subtle`, or on-dark header/footer whites instead.
+- Brand fills/borders for surfaces and buttons are fine; this rule is about **text `color`**.
+
 ## Color — warm tokens + dark pairs (not B/W-only)
 
 - Warm brand tokens are intentional (umber / ochre / cream surfaces). **Not** a white/black-only theme.
