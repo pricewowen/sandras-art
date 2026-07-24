@@ -1,7 +1,7 @@
 package com.sandrasart.authservice.controller;
 
 import com.sandrasart.authservice.dto.AISettingsResponse;
-import com.sandrasart.authservice.dto.ApiResponse;
+import com.sandrasart.common.ApiResponse;
 import com.sandrasart.authservice.dto.UpdateAISettingsRequest;
 import com.sandrasart.authservice.service.AppSettingService;
 import jakarta.validation.Valid;
