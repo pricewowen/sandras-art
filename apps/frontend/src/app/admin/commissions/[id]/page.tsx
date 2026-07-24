@@ -1,9 +1,12 @@
 'use client'
 
-// Commission detail. Send offer (CAD + message) or Decline through gateway APIs.
+// Commission detail. Accept with CAD offer + message, or decline with message only.
+// Data hop: validate then ConfirmDialog then sendCommissionOffer or updateCommissionStatus Reject.
+// Claim hop: first successful update assigns the viewer. Unassign returns the request to the inbox.
 import { useCallback, useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 
+import AdminAssignmentCard from '@/components/admin/AdminAssignmentCard'
 import AdminResourceDetail, {
   AdminMetaList,
   AdminResourceCard,
@@ -11,19 +14,35 @@ import AdminResourceDetail, {
   type AdminMetaItem,
 } from '@/components/admin/AdminResourceDetail'
 import { CommissionStatusBadge } from '@/components/admin/AdminStatusBadge'
+import ReferenceImagesBlock from '@/components/artwork/ReferenceImagesBlock'
 import { Button } from '@/components/ui/Button'
+import CadPriceInput from '@/components/ui/CadPriceInput'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
-import { Input } from '@/components/ui/Input'
+import FormStepReveal from '@/components/ui/FormStepReveal'
+import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
 import {
+  getAuthMe,
   getCommissionById,
   sendCommissionOffer,
+  unassignCommission,
   updateCommissionStatus,
 } from '@/lib/api'
-import { clearJwtToken, getJwtToken } from '@/lib/auth'
+import { field } from '@/lib/adminResourceMeta'
+import { isAssigned, isAssignedToEmail } from '@/lib/assignedAdmin'
+import {
+  clearJwtToken,
+  getJwtEmail,
+  getJwtToken,
+  getUserRole,
+  isSuperAdminRole,
+} from '@/lib/auth'
+import { parseReferenceFilenames } from '@/lib/commissionReferenceFiles'
 import { commissionStatusKind } from '@/lib/commissionStatus'
+import { formatPrice } from '@/lib/formatPrice'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
 import { parseCommissionDescription } from '@/lib/mappers/commission'
+import { paymentActivityValue } from '@/lib/paymentStatus'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import { Placeholders } from '@/lib/copy/placeholders'
 import { requestNumberLabel, requestPublicPath } from '@/lib/publicRef'
@@ -31,46 +50,19 @@ import type { Commission } from '@/types'
 
 // Which confirm dialog is open before offer or decline.
 type ConfirmAction = 'Offer' | 'Reject' | null
+// Parent select drives which reply fields are revealed.
+type DecisionChoice = 'accept' | 'decline' | ''
 
-function formatOfferCad(amount: number): string {
-  const label = new Intl.NumberFormat('en-CA', {
-    style: 'currency',
-    currency: 'CAD',
-    currencyDisplay: 'narrowSymbol',
-  }).format(amount)
-  return `${label} CAD`
+type DecisionFieldErrors = {
+  decision?: string
+  offerAmount?: string
+  reply?: string
 }
 
-// Always show the field so admins see every customer input slot.
-function field(
-  label: string,
-  value: string | null | undefined,
-  options?: { pre?: boolean }
-): AdminMetaItem {
-  const trimmed = value?.trim()
-  return {
-    label,
-    value: trimmed || 'Not provided',
-    pre: Boolean(options?.pre && trimmed),
-  }
-}
-
-function parseReferenceFilenames(raw?: string): string[] {
-  // Comma separated filenames stored inside description blob from submit.
-  if (!raw?.trim()) return []
-  return raw
-    .split(',')
-    .map((name) => name.trim())
-    .filter(Boolean)
-}
-
-// Short extension label for reference thumbnails without a URL.
-function referenceExtLabel(filename: string): string {
-  const ext = filename.includes('.')
-    ? filename.slice(filename.lastIndexOf('.') + 1).trim()
-    : ''
-  return (ext || 'img').slice(0, 4).toUpperCase()
-}
+const DECISION_OPTIONS = [
+  { value: 'accept', label: 'Accept' },
+  { value: 'decline', label: 'Decline' },
+] as const
 
 export default function AdminCommissionDetailPage() {
   const router = useRouter()
@@ -81,14 +73,36 @@ export default function AdminCommissionDetailPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  // Draft offer amount and message before Send offer or Decline is confirmed.
+  // Draft decision, CAD offer amount, and message before confirm.
+  const [decision, setDecision] = useState<DecisionChoice>('')
   const [offerAmount, setOfferAmount] = useState('')
   const [reply, setReply] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<DecisionFieldErrors>({})
   const [actionError, setActionError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [unassignBusy, setUnassignBusy] = useState(false)
+  // Offer or Reject confirm. Null means no dialog is open.
   const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null)
+  // Profile name from getAuthMe is required on every offer or decline PATCH.
+  const [adminFirstName, setAdminFirstName] = useState('')
+  const [adminLastName, setAdminLastName] = useState('')
+  const acceptOpen = decision === 'accept'
+  const declineOpen = decision === 'decline'
 
-  // Detail fetch seeds reply and offer amount from saved record.
+  // Viewer claim checks use JWT email. Super admin can unassign any claim.
+  const viewerEmail = getJwtEmail()
+  const canSuperUnassign = isSuperAdminRole(getUserRole())
+
+  function clearFieldError(key: keyof DecisionFieldErrors) {
+    setFieldErrors((previous) => {
+      if (!previous[key]) return previous
+      const next = { ...previous }
+      delete next[key]
+      return next
+    })
+  }
+
+  // Detail fetch seeds reply and CAD offer amount from saved record.
   const loadCommission = useCallback(async () => {
     const token = getJwtToken()
     if (!token || !id) return
@@ -97,15 +111,22 @@ export default function AdminCommissionDetailPage() {
     setError('')
 
     try {
-      const response = await getCommissionById(token, id)
+      // Parallel load: commission by id plus auth me for admin name on later PATCH.
+      const [response, meResponse] = await Promise.all([
+        getCommissionById(token, id),
+        getAuthMe(token),
+      ])
       setCommission(response.data)
       setReply(response.data.adminReply?.trim() ?? '')
       const amount = response.data.offerAmount
+      // CAD offer amount becomes a plain number string for CadPriceInput.
       setOfferAmount(
         amount != null && Number.isFinite(Number(amount))
           ? String(amount)
           : '',
       )
+      setAdminFirstName(meResponse.data.firstName?.trim() ?? '')
+      setAdminLastName(meResponse.data.lastName?.trim() ?? '')
     } catch (err) {
       if (err instanceof Error && err.message === 'Unauthorized') {
         clearJwtToken()
@@ -127,6 +148,7 @@ export default function AdminCommissionDetailPage() {
     void loadCommission()
   }, [loadCommission])
 
+  // Parse CadPriceInput text into a positive CAD amount for sendCommissionOffer.
   function parsedOfferAmount(): number | null {
     const raw = offerAmount.trim()
     if (!raw) return null
@@ -135,59 +157,85 @@ export default function AdminCommissionDetailPage() {
     return Math.round(value * 100) / 100
   }
 
-  // Open confirm dialog after validating reply (and amount for offer).
-  function requestDecision(action: ConfirmAction) {
-    if (!action) return
+  // Open confirm dialog after validating every visible decision field.
+  function requestDecision() {
+    const nextErrors: DecisionFieldErrors = {}
+    const action: ConfirmAction =
+      decision === 'accept' ? 'Offer' : decision === 'decline' ? 'Reject' : null
+
+    if (!action) {
+      nextErrors.decision = 'Choose accept or decline.'
+    }
+
     const message = reply.trim()
-    if (!message) {
-      setActionError(
-        action === 'Offer'
-          ? 'Write a message before sending the offer.'
-          : 'Write a message before declining.',
-      )
+    if (action) {
+      if (!message) {
+        nextErrors.reply = 'Message is required.'
+      } else if (message.length > FieldLimits.textLong) {
+        nextErrors.reply = `Message must be ${FieldLimits.textLong} characters or fewer.`
+      }
+    }
+
+    // Accept path requires a positive CAD offer before ConfirmDialog opens.
+    if (action === 'Offer') {
+      const raw = offerAmount.trim()
+      if (!raw) {
+        nextErrors.offerAmount = 'Offer amount is required.'
+      } else if (parsedOfferAmount() == null) {
+        nextErrors.offerAmount = 'Enter a positive offer amount in CAD.'
+      }
+    }
+
+    setFieldErrors(nextErrors)
+    if (Object.keys(nextErrors).length > 0) {
+      setActionError('')
       return
     }
-    if (message.length > FieldLimits.textLong) {
-      setActionError(`Reply must be ${FieldLimits.textLong} characters or fewer.`)
-      return
-    }
-    if (action === 'Offer' && parsedOfferAmount() == null) {
-      setActionError('Enter a positive offer amount in CAD.')
-      return
-    }
+
     setActionError('')
     setConfirmAction(action)
   }
 
+  // Confirm then offer or decline. Gateway emails the customer on success.
   async function onConfirmDecision() {
     if (!confirmAction || !commission) return
     const token = getJwtToken()
     if (!token) return
+    if (!adminFirstName || !adminLastName) {
+      setActionError('Your profile name is required before updating. Check Account settings.')
+      setConfirmAction(null)
+      return
+    }
 
     const message = reply.trim()
+    const admin = { firstName: adminFirstName, lastName: adminLastName }
     setBusy(true)
     setActionError('')
+    setFieldErrors({})
     try {
       const path = requestPublicPath(commission)
       if (confirmAction === 'Offer') {
         const amount = parsedOfferAmount()
         if (amount == null) {
-          setActionError('Enter a positive offer amount in CAD.')
+          setFieldErrors({ offerAmount: 'Enter a positive offer amount in CAD.' })
           setConfirmAction(null)
           return
         }
-        const response = await sendCommissionOffer(token, path, amount, message)
+        // sendCommissionOffer stores CAD amount and reply, then emails the customer.
+        const response = await sendCommissionOffer(token, path, amount, message, admin)
         setCommission(response.data)
         setReply(response.data.adminReply?.trim() ?? message)
         if (response.data.offerAmount != null) {
           setOfferAmount(String(response.data.offerAmount))
         }
       } else {
+        // Reject closes the request with message only. No CAD offer is sent.
         const response = await updateCommissionStatus(
           token,
           path,
           'Reject',
           message,
+          admin,
         )
         setCommission(response.data)
         setReply(response.data.adminReply?.trim() ?? message)
@@ -200,15 +248,36 @@ export default function AdminCommissionDetailPage() {
         return
       }
       setActionError(
-        confirmAction === 'Offer'
-          ? err instanceof Error && err.message
-            ? err.message
-            : 'Could not send this offer. Try again.'
-          : 'Could not decline this request. Try again.',
+        err instanceof Error && err.message
+          ? err.message
+          : 'Could not send this reply. Try again.',
       )
       setConfirmAction(null)
     } finally {
       setBusy(false)
+    }
+  }
+
+  // Unassign clears the claim so another admin can update from the shared inbox.
+  async function onUnassign() {
+    const token = getJwtToken()
+    if (!token || !commission) return
+    setUnassignBusy(true)
+    setActionError('')
+    try {
+      const response = await unassignCommission(token, requestPublicPath(commission))
+      setCommission(response.data)
+    } catch (err) {
+      if (err instanceof Error && err.message === 'Unauthorized') {
+        clearJwtToken()
+        router.replace('/sign-in')
+        return
+      }
+      setActionError(
+        err instanceof Error ? err.message : 'Request could not be unassigned. Try again.',
+      )
+    } finally {
+      setUnassignBusy(false)
     }
   }
 
@@ -232,16 +301,19 @@ export default function AdminCommissionDetailPage() {
   // Offer/decline while New or Awaiting Payment. Locked after pay or close.
   const canDecide = kind === 'new' || kind === 'awaiting-payment'
   const settled = !canDecide
+  const assigned = isAssigned(commission)
+  // Locked when another admin holds the claim. Viewer cannot offer or decline.
+  const lockedOut = assigned && !isAssignedToEmail(commission, viewerEmail)
+  const canUnassign =
+    assigned && (isAssignedToEmail(commission, viewerEmail) || canSuperUnassign)
+  const decisionLocked = settled || lockedOut
   // Description blob plus uploaded images fill reference slots for display.
   const parsed = parseCommissionDescription(commission.description)
   const referenceFiles = parseReferenceFilenames(parsed.referenceImages)
   const uploadedImages = commission.images ?? []
 
-  // Show at least three reference slots. Cap at five when images exist.
-  const REFERENCE_SLOT_COUNT = Math.max(
-    3,
-    Math.min(5, uploadedImages.length || referenceFiles.length),
-  )
+  // Always show three reference slots (empty boxes when unused).
+  const REFERENCE_SLOT_COUNT = 3
   const referenceSlots = Array.from({ length: REFERENCE_SLOT_COUNT }, (_, index) => {
     const image = uploadedImages[index]
     if (image) {
@@ -251,7 +323,7 @@ export default function AdminCommissionDetailPage() {
       }
     }
     const filename = referenceFiles[index] ?? null
-    return filename ? { filename, url: null as string | null } : null
+    return filename ? { filename } : null
   })
 
   // Customer contact and fulfillment fields for the aside card.
@@ -285,42 +357,61 @@ export default function AdminCommissionDetailPage() {
     field('Materials and colours', commission.colorPreferences, { pre: true }),
   ]
 
-  // Created, offer, and paid timestamps for the activity aside card.
+  // Created, CAD offer, and payment for the activity aside card.
   const activityItems: AdminMetaItem[] = [
     field('Submitted', formatRelativeDay(commission.dateCreated)),
     field('Updated', formatRelativeDay(commission.dateUpdated)),
     ...(commission.offerAmount != null
-      ? [field('Offer amount', formatOfferCad(Number(commission.offerAmount)))]
+      ? [field('Offer amount', formatPrice(Number(commission.offerAmount)))]
       : []),
     ...(commission.offerSentAt
       ? [field('Offer sent', formatRelativeDay(commission.offerSentAt))]
       : []),
-    ...(commission.paidAt
-      ? [field('Paid', formatRelativeDay(commission.paidAt))]
-      : []),
+    field('Payment', paymentActivityValue(commission.paidAt)),
   ]
 
+  // Footer button opens validate then ConfirmDialog for offer or decline.
   const decisionActions = (
     <div className="admin-resource__actions">
       <Button
         type="button"
-        variant="secondary"
-        className="studio-confirm__confirm--danger"
-        disabled={busy}
-        onClick={() => requestDecision('Reject')}
-      >
-        Decline and send reply
-      </Button>
-      <Button
-        type="button"
         variant="primary"
         className="studio-form__submit"
-        disabled={busy}
-        onClick={() => requestDecision('Offer')}
+        disabled={busy || lockedOut}
+        onClick={requestDecision}
       >
-        {busy ? 'Sending…' : 'Send offer'}
+        {busy ? 'Sending…' : 'Send reply'}
       </Button>
     </div>
+  )
+
+  function onDecisionChange(value: string) {
+    const next = (value === 'accept' || value === 'decline' ? value : '') as DecisionChoice
+    setDecision(next)
+    clearFieldError('decision')
+    if (next !== 'accept') clearFieldError('offerAmount')
+    if (!next) clearFieldError('reply')
+    if (actionError) setActionError('')
+  }
+
+  const messageField = (id: string) => (
+    <Textarea
+      label="Message"
+      name="adminReply"
+      id={id}
+      rows={6}
+      required
+      placeholder={Placeholders.adminReply}
+      maxLength={FieldLimits.textLong}
+      showCount
+      value={reply}
+      error={fieldErrors.reply}
+      onChange={(e) => {
+        setReply(e.target.value)
+        clearFieldError('reply')
+        if (actionError) setActionError('')
+      }}
+    />
   )
 
   return (
@@ -333,107 +424,100 @@ export default function AdminCommissionDetailPage() {
         backHref="/admin/commissions"
         backLabel="Back to requests"
         main={
-          <>
-            <AdminResourceCard title="Project">
-              <div className="admin-resource__vision">
-                <p className="admin-resource__meta-label">Project vision</p>
-                <p className="admin-resource__brief">
-                  {parsed.vision || 'Not provided'}
-                </p>
-              </div>
-              <AdminMetaList items={projectItems} />
-              <div className="admin-resource__refs-block">
-                <p className="admin-resource__meta-label">References</p>
-                <ul className="admin-resource__refs" aria-label="References">
-                  {referenceSlots.map((slot, index) => (
-                    <li
-                      key={slot ? `${slot.filename}-${index}` : `empty-${index}`}
-                      className={
-                        slot
-                          ? 'admin-resource__ref'
-                          : 'admin-resource__ref admin-resource__ref--empty'
-                      }
-                    >
-                      <span className="admin-resource__ref-thumb" aria-hidden>
-                        {slot?.url ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={slot.url} alt="" />
-                        ) : slot ? (
-                          referenceExtLabel(slot.filename)
-                        ) : (
-                          index + 1
-                        )}
-                      </span>
-                      {slot ? (
-                        <p className="admin-resource__ref-name">{slot.filename}</p>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </AdminResourceCard>
-
-            <AdminResourceCard
-              title={settled ? 'Message sent' : 'Your offer'}
-              description={
-                settled
+          <AdminResourceCard title="Project">
+            <div className="admin-resource__vision">
+              <p className="admin-resource__meta-label">Project vision</p>
+              <p className="admin-resource__brief">
+                {parsed.vision || 'Not provided'}
+              </p>
+            </div>
+            <AdminMetaList items={projectItems} />
+            <ReferenceImagesBlock
+              slots={referenceSlots}
+              previewTitle={requestNumberLabel(commission)}
+            />
+          </AdminResourceCard>
+        }
+        actions={
+          <AdminResourceCard
+            title={settled ? 'Reply sent' : 'Your response'}
+            description={
+              lockedOut
+                ? 'Assigned to another admin. Unassign or ask them to release it before updating.'
+                : settled
                   ? undefined
-                  : 'Set the exact CAD price and message. The customer pays this amount to start.'
-              }
-              footer={settled ? undefined : decisionActions}
-            >
-              {settled ? (
-                <>
-                  {commission.offerAmount != null ? (
-                    <p className="admin-resource__brief">
-                      Offer: {formatOfferCad(Number(commission.offerAmount))}
-                    </p>
-                  ) : null}
-                  {commission.adminReply ? (
-                    <p className="admin-resource__brief">{commission.adminReply}</p>
-                  ) : (
-                    <p className="admin-resource__muted">No message was recorded.</p>
-                  )}
-                </>
-              ) : (
-                <>
-                  <Input
-                    label="Offer amount (CAD)"
+                  : 'Send a short accept (with price) or decline. The customer is emailed when you update this.'
+            }
+            footer={decisionLocked ? undefined : decisionActions}
+          >
+            {settled ? (
+              <>
+                {commission.offerAmount != null ? (
+                  <p className="admin-resource__brief">
+                    Offer: {formatPrice(Number(commission.offerAmount))}
+                  </p>
+                ) : null}
+                {commission.adminReply ? (
+                  <p className="admin-resource__brief">{commission.adminReply}</p>
+                ) : (
+                  <p className="admin-resource__muted">No message was recorded.</p>
+                )}
+              </>
+            ) : lockedOut ? (
+              <p className="admin-resource__muted">
+                This request is assigned to another admin.
+              </p>
+            ) : (
+              <div className="studio-form__group">
+                <Select
+                  id="commission-decision"
+                  name="decision"
+                  label="Decision"
+                  required
+                  value={decision}
+                  onChange={(e) => onDecisionChange(e.target.value)}
+                  placeholder="Choose accept or decline"
+                  options={[...DECISION_OPTIONS]}
+                  hint="Accept includes an offer amount. Decline closes the request."
+                  error={fieldErrors.decision}
+                />
+
+                <FormStepReveal open={acceptOpen}>
+                  {/* CAD offer amount becomes sendCommissionOffer payload after confirm. */}
+                  <CadPriceInput
+                    label="Offer amount"
                     name="offerAmount"
                     id="commission-offer-amount"
-                    type="number"
-                    inputMode="decimal"
-                    min={0.01}
-                    step={0.01}
-                    required
+                    required={acceptOpen}
                     value={offerAmount}
-                    onChange={(e) => {
-                      setOfferAmount(e.target.value)
+                    error={fieldErrors.offerAmount}
+                    onValueChange={(amount) => {
+                      setOfferAmount(amount)
+                      clearFieldError('offerAmount')
                       if (actionError) setActionError('')
                     }}
-                    hint="Full price the customer pays to accept and start."
+                    hint="Full price the customer pays to start. Keep the message brief."
                   />
-                  <Textarea
-                    label="Message"
-                    name="adminReply"
-                    id="commission-reply"
-                    rows={6}
-                    placeholder={Placeholders.adminReply}
-                    maxLength={FieldLimits.textLong}
-                    showCount
-                    value={reply}
-                    onChange={(e) => {
-                      setReply(e.target.value)
-                      if (actionError) setActionError('')
-                    }}
-                  />
-                </>
-              )}
-            </AdminResourceCard>
-          </>
+                  {messageField('commission-reply-accept')}
+                </FormStepReveal>
+
+                <FormStepReveal open={declineOpen}>
+                  {messageField('commission-reply-decline')}
+                </FormStepReveal>
+              </div>
+            )}
+          </AdminResourceCard>
         }
         aside={
           <>
+            <AdminAssignmentCard
+              row={commission}
+              viewerEmail={viewerEmail}
+              canUnassign={canUnassign}
+              resourceLabel={requestNumberLabel(commission)}
+              busy={unassignBusy}
+              onUnassign={() => onUnassign()}
+            />
             <AdminResourceCard title="Customer">
               <AdminMetaList items={customerItems} />
             </AdminResourceCard>
@@ -444,10 +528,11 @@ export default function AdminCommissionDetailPage() {
         }
       />
 
+      {/* Confirm then sendCommissionOffer with CAD amount and reply message. */}
       <ConfirmDialog
         open={confirmAction === 'Offer'}
-        title="Send this offer?"
-        confirmLabel="Send offer"
+        title="Send this reply?"
+        confirmLabel="Send reply"
         cancelLabel="Keep reviewing"
         busy={busy}
         onCancel={() => {
@@ -458,19 +543,20 @@ export default function AdminCommissionDetailPage() {
         }}
       >
         <p>
-          The customer receives your message and offer amount by email.{' '}
+          The customer gets this short reply and offer by email.{' '}
           {requestNumberLabel(commission)} will wait for payment
           {parsedOfferAmount() != null
-            ? ` of ${formatOfferCad(parsedOfferAmount()!)}`
+            ? ` of ${formatPrice(parsedOfferAmount()!)}`
             : ''}
           .
         </p>
       </ConfirmDialog>
 
+      {/* Confirm then updateCommissionStatus Reject. Request closes without CAD offer. */}
       <ConfirmDialog
         open={confirmAction === 'Reject'}
-        title="Decline this request?"
-        confirmLabel="Decline and send"
+        title="Send this reply?"
+        confirmLabel="Send reply"
         cancelLabel="Keep reviewing"
         danger
         busy={busy}
@@ -482,7 +568,7 @@ export default function AdminCommissionDetailPage() {
         }}
       >
         <p>
-          The customer receives your message by email.{' '}
+          The customer gets this short decline by email.{' '}
           {requestNumberLabel(commission)} will be closed.
         </p>
       </ConfirmDialog>

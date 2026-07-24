@@ -2,30 +2,31 @@ package com.sandrasart.artworkservice.payment;
 
 import java.math.BigDecimal;
 
-// Checkout payload from ArtworkController into PaymentPort
+// Checkout payload from ArtworkController into PaymentPort.
+// After Stripe payment, the webhook reads the same fields back from session metadata.
 public class PaymentRequest {
 
-    // Artwork id as string. Becomes Stripe metadata artworkId for webhook lookup
+    // Artwork id as string. Becomes Stripe metadata artworkId for webhook lookup.
     private String referenceId;
 
-    // SHOP for catalog purchases
+    // SHOP for catalog purchases.
     private String paymentType;
 
-    // Charge amount in CAD copied into Stripe line item and metadata
+    // Charge amount in CAD copied into Stripe line item and metadata.
     private BigDecimal amount;
 
-    // Artwork title shown on Stripe checkout and stored in metadata
+    // Artwork title shown on Stripe checkout and stored in metadata.
     private String description;
 
-    // Buyer email for Stripe receipt and order-service create
+    // Buyer email for Stripe receipt and order-service create.
     private String customerEmail;
 
-    // Buyer identity fields echoed into Stripe metadata for webhook order hop
+    // Buyer identity fields echoed into Stripe metadata for webhook order hop.
     private String firstName;
     private String lastName;
     private String phone;
 
-    // Fulfillment choice and address copied into metadata for order-service
+    // Fulfillment choice and address copied into metadata for order-service.
     private String fulfillmentMethod;
     private String addressLine1;
     private String addressLine2;
@@ -33,6 +34,7 @@ public class PaymentRequest {
 
     public PaymentRequest() {}
 
+    // Core fields used for every checkout. Fulfillment setters are applied after construction.
     public PaymentRequest(String referenceId, String paymentType, BigDecimal amount,
                           String description, String customerEmail) {
         this.referenceId = referenceId;

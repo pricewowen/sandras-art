@@ -1,13 +1,18 @@
 'use client'
 
 // Multipart create and edit form. JWT goes to artwork gateway create and update routes.
+// Data hop: validate then optional sold ConfirmDialog then createArtwork or updateArtwork.
+// CAD price uses CadPriceInput. Shop sold status hides the listing from the shop.
 import ArtworkDeleteZone from '@/components/admin/ArtworkDeleteZone'
 import ArtworkMediaField, {
   type ArtworkMediaSlot,
 } from '@/components/admin/ArtworkMediaField'
 import QuotedTitleInput from '@/components/admin/QuotedTitleInput'
 import { Button } from '@/components/ui/Button'
+import CadPriceInput from '@/components/ui/CadPriceInput'
+import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import FormStepReveal from '@/components/ui/FormStepReveal'
+import FormSuccessCard from '@/components/ui/FormSuccessCard'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
@@ -16,6 +21,7 @@ import { Placeholders } from '@/lib/copy/placeholders'
 import { getJwtToken } from '@/lib/auth'
 import {
   buildArtworkFormData,
+  mapArtworkToFormValues,
   resolveExistingImageUrls,
 } from '@/lib/mappers/artworkForm'
 import { wrapArtworkTitleQuotes } from '@/lib/formatArtworkTitle'
@@ -31,6 +37,7 @@ import {
   validateArtworkForm,
 } from '@/lib/validation/artwork'
 import type { Artwork, ArtworkListing } from '@/types'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { FormEvent, type ChangeEvent, useEffect, useMemo, useState } from 'react'
 
@@ -120,6 +127,9 @@ export default function ArtworkForm({
   const copy = sectionCopy(mode, listing)
 
   const [form, setForm] = useState<ArtworkFormValues>(initialValues)
+  const [aiBusy, setAiBusy] = useState(false)
+  const [aiError, setAiError] = useState<string | undefined>()
+  const [aiSuccess, setAiSuccess] = useState<string | undefined>()
   const [errors, setErrors] = useState<ArtworkFormErrors>({})
   const [slots, setSlots] = useState<ArtworkMediaSlot[]>(() =>
     initialExistingUrls.map((url, index) => ({
@@ -128,11 +138,18 @@ export default function ArtworkForm({
       url,
     })),
   )
+  // True while createArtwork or updateArtwork multipart call is in flight.
   const [submitting, setSubmitting] = useState(false)
+  // Sold confirm opens when shopStatus first flips to sold on save.
+  const [confirmSold, setConfirmSold] = useState(false)
   const [formError, setFormError] = useState<string | undefined>()
-  const [aiBusy, setAiBusy] = useState(false)
-  const [aiError, setAiError] = useState<string | undefined>()
-  const [aiSuccess, setAiSuccess] = useState<string | undefined>()
+  const [saveSuccess, setSaveSuccess] = useState(false)
+  const [successTitle, setSuccessTitle] = useState('Saved')
+  /** After create, keep the new id so a further save updates instead of duplicating. */
+  const [savedArtworkId, setSavedArtworkId] = useState(artworkId)
+  /** Snapshot after last successful save so edit dirty-check stays accurate without redirect. */
+  const [committedValues, setCommittedValues] = useState(initialValues)
+  const [committedUrls, setCommittedUrls] = useState(initialExistingUrls)
 
   const fileSlots = useMemo(
     () => slots.filter((slot): slot is Extract<ArtworkMediaSlot, { kind: 'file' }> => slot.kind === 'file'),
@@ -141,22 +158,27 @@ export default function ArtworkForm({
   const existingCount = slots.length - fileSlots.length
   const uploadFiles = useMemo(() => fileSlots.map((slot) => slot.file), [fileSlots])
 
-  // Dirty when text fields or image slot order differs from loaded artwork.
+  // Dirty when text fields or image slot order differs from last committed save.
   const galleryDirty = useMemo(() => {
     if (fileSlots.length > 0) return true
-    if (slots.length !== initialExistingUrls.length) return true
+    if (slots.length !== committedUrls.length) return true
     return slots.some((slot, index) => {
       if (slot.kind !== 'existing') return true
-      return slot.url !== initialExistingUrls[index]
+      return slot.url !== committedUrls[index]
     })
-  }, [slots, fileSlots.length, initialExistingUrls])
+  }, [slots, fileSlots.length, committedUrls])
+
+  // After first create success, further saves use updateArtwork with savedArtworkId.
+  const effectiveMode: ArtworkFormMode = savedArtworkId ? 'edit' : 'create'
 
   const isDirty = useMemo(() => {
-    if (mode === 'create') return true
     if (galleryDirty) return true
-    return !artworkFormEquals(form, { ...initialValues, listingType: listing })
-  }, [mode, galleryDirty, form, initialValues, listing])
+    // First create save is always allowed. After success, match edit dirty rules.
+    if (effectiveMode === 'create') return true
+    return !artworkFormEquals(form, { ...committedValues, listingType: listing })
+  }, [effectiveMode, galleryDirty, form, committedValues, listing])
 
+  // Sold preview dims media grid. Gateway still accepts the sold shopStatus on save.
   const isSoldPreview = listing === 'shop' && form.shopStatus === 'sold'
 
   // Clear a single field error when the user edits that input.
@@ -190,12 +212,14 @@ export default function ArtworkForm({
       clearError('diameter')
     }
     setFormError(undefined)
+    setSaveSuccess(false)
   }
 
   const handleSlotsChange = (next: ArtworkMediaSlot[]) => {
     setSlots(next)
     clearError('images')
     setFormError(undefined)
+    setSaveSuccess(false)
   }
 
   const handleAiSuggest = async () => {
@@ -241,13 +265,12 @@ export default function ArtworkForm({
       }))
       setAiSuccess('AI suggestions applied.')
     } catch (err) {
-      setAiError(
-          err instanceof Error ? err.message : 'AI suggestion failed. Try again.',
-      )
+      setAiError(err instanceof Error ? err.message : 'AI suggestion failed. Try again.')
     } finally {
       setAiBusy(false)
     }
   }
+
   useEffect(() => {
     if (!aiSuccess) return
     const timer = setTimeout(() => setAiSuccess(undefined), 3000)
@@ -257,7 +280,11 @@ export default function ArtworkForm({
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     // Edit with no changes skips the gateway round trip.
-    if (mode === 'edit' && !isDirty) return
+    if (!isDirty) return
+    if (effectiveMode === 'edit' && !savedArtworkId) {
+      setFormError('Missing artwork id.')
+      return
+    }
 
     const values = { ...form, listingType: listing }
     // Async validation checks file count and size before multipart build.
@@ -267,15 +294,32 @@ export default function ArtworkForm({
       return
     }
 
+    // First flip to sold opens ConfirmDialog before the multipart save hop.
+    const markingSold =
+      listing === 'shop' &&
+      form.shopStatus === 'sold' &&
+      committedValues.shopStatus !== 'sold'
+    if (markingSold && !confirmSold) {
+      setConfirmSold(true)
+      return
+    }
+
+    await saveArtwork()
+  }
+
+  const saveArtwork = async () => {
     const token = getJwtToken()
     if (!token) {
       // Admin layout should gate this but cookie may expire mid edit.
       setFormError('Please sign in again to save.')
+      setConfirmSold(false)
       return
     }
 
+    const values = { ...form, listingType: listing }
     setSubmitting(true)
     setFormError(undefined)
+    setSaveSuccess(false)
 
     try {
       // Slot order becomes keepImageUrls plus new files in multipart FormData.
@@ -286,19 +330,42 @@ export default function ArtworkForm({
         slot.kind === 'existing' ? ('existing' as const) : ('new' as const),
       )
       const formData = buildArtworkFormData(values, uploadFiles, {
-        replaceImages: mode === 'edit' && galleryDirty,
+        replaceImages: effectiveMode === 'edit' && galleryDirty,
         keepImageUrls,
         imageSequence,
       })
-      if (mode === 'create') {
-        // POST multipart to artwork gateway create route.
-        await createArtwork(token, formData)
-      } else {
-        if (!artworkId) throw new Error('Missing artwork id.')
-        // PUT multipart to artwork gateway update route when gallery is dirty.
-        await updateArtwork(token, artworkId, formData)
+      const saved =
+        effectiveMode === 'create'
+          ? await createArtwork(token, formData)
+          : await updateArtwork(token, savedArtworkId!, formData)
+
+      const artwork = saved.data
+      if (artwork) {
+        const nextValues = mapArtworkToFormValues(artwork, listing)
+        const nextUrls = resolveExistingImageUrls(artwork)
+        setForm(nextValues)
+        setCommittedValues(nextValues)
+        setCommittedUrls(nextUrls)
+        setSlots(
+          nextUrls.map((url, index) => ({
+            key: `existing-${index}-${url}`,
+            kind: 'existing' as const,
+            url,
+          })),
+        )
+        if (artwork.id) setSavedArtworkId(String(artwork.id))
       }
-      router.push(cancelHref)
+      setSuccessTitle(
+        effectiveMode === 'create'
+          ? listing === 'shop'
+            ? 'Listing added'
+            : 'Work added'
+          : listing === 'shop'
+            ? 'Listing saved'
+            : 'Work saved',
+      )
+      setSaveSuccess(true)
+      setConfirmSold(false)
       router.refresh()
     } catch (err) {
       const raw =
@@ -308,6 +375,7 @@ export default function ArtworkForm({
       const message =
         raw === 'Unauthorized' ? 'Please sign in again to save.' : raw
       setFormError(/[.!?)]$/.test(message) ? message : `${message}.`)
+      setConfirmSold(false)
     } finally {
       setSubmitting(false)
     }
@@ -513,30 +581,23 @@ export default function ArtworkForm({
                   setField('medium', e.target.value)
                 }
               />
-              <Input
+              {/* CAD mask stores the numeric amount string for FormData price. */}
+              <CadPriceInput
                 label="Price"
                 name="price"
                 id="artwork-price"
-                type="text"
                 placeholder={Placeholders.price}
-                inputMode="decimal"
                 value={form.price}
                 required
                 maxLength={artworkFieldMaxLength.price}
                 error={errors.price}
-                onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                  setField('price', e.target.value)
-                }
+                onValueChange={(amount) => setField('price', amount)}
               />
             </div>
 
             <div
                 className="studio-form__group"
-                style={{
-                  margin: '4px 0 8px',
-                  display: 'flex',
-                  justifyContent: 'center',
-                }}
+                style={{ margin: '4px 0 8px', display: 'flex', justifyContent: 'center' }}
             >
               <button
                   type="button"
@@ -553,10 +614,9 @@ export default function ArtworkForm({
                     fontWeight: 600,
                     cursor: aiBusy || submitting ? 'not-allowed' : 'pointer',
                     opacity: aiBusy || submitting ? 0.5 : 1,
-                    transition: 'border-color 0.15s ease, background-color 0.15s ease',
                   }}
               >
-                {aiBusy ? 'Thinking…' : '✨ AI Suggestion for category, style & description'}
+                {aiBusy ? 'Thinking…' : '✨ Suggest category, style & description with AI'}
               </button>
               {aiError ? (
                   <p className="form-field-error" role="alert" style={{ marginTop: '6px' }}>
@@ -581,6 +641,7 @@ export default function ArtworkForm({
             />
 
             {listing === 'shop' ? (
+              // Listed vs sold. Sold confirm runs on submit when status newly becomes sold.
               <Select
                 label="Shop status"
                 name="shopStatus"
@@ -653,25 +714,56 @@ export default function ArtworkForm({
               <Button
                 type="submit"
                 variant="primary"
-                disabled={submitting || (mode === 'edit' && !isDirty)}
+                disabled={submitting || !isDirty}
                 className="studio-form__submit"
               >
-                {submitting ? 'Saving…' : primaryLabel(mode, listing)}
+                {submitting ? 'Saving…' : primaryLabel(effectiveMode, listing)}
               </Button>
           </div>
+
+          {saveSuccess ? (
+            <FormSuccessCard title={successTitle}>
+              <p>
+                <Link href={cancelHref}>
+                  {listing === 'shop' ? 'Back to listings' : 'Back to works'}
+                </Link>
+              </p>
+            </FormSuccessCard>
+          ) : null}
         </form>
       </div>
 
-      {mode === 'edit' && artworkId ? (
+      {effectiveMode === 'edit' && savedArtworkId ? (
         // Soft delete uses the same JWT as save but a separate DELETE call.
         <ArtworkDeleteZone
-          artworkId={artworkId}
+          artworkId={savedArtworkId}
           title={form.title}
           listing={listing}
           redirectHref={cancelHref}
           disabled={submitting}
         />
       ) : null}
+
+      {/* Confirm then saveArtwork with shopStatus sold. Listing leaves the shop. */}
+      <ConfirmDialog
+        open={confirmSold}
+        title="Mark this listing sold?"
+        confirmLabel="Save as sold"
+        cancelLabel="Keep editing"
+        danger
+        busy={submitting}
+        onCancel={() => {
+          if (!submitting) setConfirmSold(false)
+        }}
+        onConfirm={() => {
+          void saveArtwork()
+        }}
+      >
+        <p>
+          Save {wrapArtworkTitleQuotes(form.title) || 'this listing'} as sold. It will be
+          hidden from the shop.
+        </p>
+      </ConfirmDialog>
     </div>
       </>
   )

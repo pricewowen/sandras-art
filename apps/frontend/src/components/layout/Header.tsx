@@ -60,11 +60,13 @@ function useHeaderNavLinks(): readonly HeaderNavLink[] {
   return headerNavLinks
 }
 
+/** Account menu links for the signed-in role, including desk or public escape hatches. */
 function useAccountMenuLinks(): readonly AccountMenuLink[] {
   const pathname = usePathname()
   const { authenticated, role } = useAuth()
   if (!authenticated || !role) return []
   if (isAdminRole(role)) {
+    // SUPER_ADMIN gets the extra Users link on top of shared admin account links.
     const deskLinks = isSuperAdminRole(role)
       ? [...adminAccountMenuLinks, ...superAdminAccountMenuLinks]
       : adminAccountMenuLinks
@@ -80,6 +82,7 @@ function useAccountMenuLinks(): readonly AccountMenuLink[] {
       ...deskLinks,
     ]
   }
+  // Customers only see orders, commissions, and settings style links.
   return customerAccountMenuLinks
 }
 
@@ -151,6 +154,7 @@ export default function Header() {
     return acquireBodyScrollLock()
   }, [open])
 
+  // Opening search closes the nav drawer so only one mobile overlay is active.
   function openMobileSearch() {
     setOpen(false)
     setMobileSearchOpen(true)
@@ -303,6 +307,7 @@ function MobileAccountSection({ onNavigate }: { onNavigate?: () => void }) {
     pathname === '/sign-in' ||
     pathname === '/forgot-password'
 
+  // Signed out mobile drawer shows a Sign in button that opens the auth modal.
   if (!authenticated || !role) {
     return (
       <>
@@ -323,6 +328,7 @@ function MobileAccountSection({ onNavigate }: { onNavigate?: () => void }) {
     )
   }
 
+  // Signed in mobile drawer lists account links then a Sign out control.
   return (
     <>
       <div className="header-nav-divider" aria-hidden="true" />
@@ -341,6 +347,7 @@ function MobileAccountSection({ onNavigate }: { onNavigate?: () => void }) {
         onClick={() => {
           signOut()
           onNavigate?.()
+          // After sign out, always return to the public home page.
           router.push('/')
         }}
       >
@@ -361,12 +368,14 @@ function HeaderAccountControl({
 }) {
   const pathname = usePathname()
   const router = useRouter()
-  const { authenticated, role, signOut } = useAuth()
+  const { authenticated, role, firstName, signOut } = useAuth()
   const { isOpen, mode, open } = useAuthModal()
   const menuLinks = useAccountMenuLinks()
   const [menuOpen, setMenuOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const menuId = useId()
+  // Prefer the profile first name from /auth/me. Fall back to Account until it loads.
+  const accountLabel = firstName?.trim() || 'Account'
   const signInActive =
     (isOpen && (mode === 'sign-in' || mode === 'forgot-password')) ||
     pathname === '/sign-in' ||
@@ -400,6 +409,7 @@ function HeaderAccountControl({
     }
   }, [menuOpen])
 
+  // Signed in path. compact hides the name and chevron on the mobile bar.
   if (authenticated && role) {
     return (
       <div
@@ -418,7 +428,7 @@ function HeaderAccountControl({
           onClick={() => setMenuOpen((value) => !value)}
         >
           <UserIcon />
-          {compact ? null : <span>Account</span>}
+          {compact ? null : <span>{accountLabel}</span>}
           {compact ? null : <ChevronIcon open={menuOpen} />}
         </button>
 
@@ -427,7 +437,7 @@ function HeaderAccountControl({
             id={menuId}
             className="header-account-menu__panel"
             role="menu"
-            aria-label="Account"
+            aria-label={accountLabel}
           >
             {menuLinks.map((link) => {
               const active = isActive(pathname, link.href, link.exact)
@@ -468,6 +478,7 @@ function HeaderAccountControl({
     )
   }
 
+  // Signed out compact control on the mobile header bar.
   if (compact) {
     return (
       <button
@@ -485,6 +496,7 @@ function HeaderAccountControl({
     )
   }
 
+  // Signed out desktop control opens the auth modal without a full page trip.
   return (
     <div className="header-auth-actions">
       <button

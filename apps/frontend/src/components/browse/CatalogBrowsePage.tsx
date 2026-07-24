@@ -5,7 +5,8 @@ import { homeSectionAttrs } from '@/components/home/homeBand'
 import ScrollReveal from '@/components/ui/ScrollReveal'
 import type { ArtworkListing } from '@/types'
 
-// Page wrapper for /shop and /portfolio catalog routes
+// Page wrapper for /shop and /portfolio catalog routes.
+// mode goes to BrowseGallery then useCatalogBrowse then getArtworks.
 type CatalogBrowsePageProps = {
   mode: ArtworkListing
   subheading: string
@@ -19,6 +20,7 @@ export default function CatalogBrowsePage({
   title,
   lede,
 }: CatalogBrowsePageProps) {
+  // Reuse home band light chrome so catalog pages match the public site.
   const { className: bandClass } = homeSectionAttrs('light')
 
   return (
@@ -33,7 +35,7 @@ export default function CatalogBrowsePage({
         </ScrollReveal>
 
         <Suspense fallback={<BrowseGalleryFallback />}>
-          {/* BrowseGallery fetches via useCatalogBrowse and renders the mapped grid */}
+          {/* BrowseGallery fetches via useCatalogBrowse and renders the mapped grid. */}
           <BrowseGallery mode={mode} />
         </Suspense>
       </div>

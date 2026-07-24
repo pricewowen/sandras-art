@@ -16,7 +16,10 @@ function ExploreArrow() {
   )
 }
 
-// Decorative overlay copy on linked artwork thumbnails. Hidden from screen readers.
+/**
+ * Decorative overlay copy on linked artwork thumbnails.
+ * Hidden from screen readers because the surrounding link already names the piece.
+ */
 export default function MediaHoverExplore({ label }: { label: string }) {
   return (
     <span className="media-hover__explore" aria-hidden="true">

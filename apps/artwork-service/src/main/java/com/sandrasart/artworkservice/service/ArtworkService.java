@@ -22,14 +22,15 @@ import java.util.List;
 import java.util.Optional;
 
 // Core artwork logic. Upload path is multipart, watermark, blob, DB image row.
+// Controllers call this for catalog reads, admin writes, and checkout availability checks.
 @Service
 public class ArtworkService {
 
     private final ArtworkRepository artworkRepository;
     private final ArtworkImageRepository artworkImageRepository;
-    // Real Azure upload when enabled. NoOp refuses fake URLs in local dev
+    // Real Azure upload when enabled. NoOp refuses fake URLs in local dev.
     private final BlobStorageService blobStorageService;
-    // Applies brand watermark before bytes go to blob storage
+    // Applies brand watermark before bytes go to blob storage.
     private final ImageWatermarkService imageWatermarkService;
 
     public ArtworkService(ArtworkRepository artworkRepository,
@@ -49,20 +50,22 @@ public class ArtworkService {
         Page<Artwork> result = queryPage(category, listing, shopStatus, pageRequest);
 
         List<Artwork> artworks = result.getContent();
-        // Hydrate gallery from artwork_images table (URLs point at Azure blobs)
+        // Hydrate gallery from artwork_images table (URLs point at Azure blobs).
         artworks.forEach(a -> a.setImages(
                 artworkImageRepository.findByArtworkIdOrderBySortOrderAscIdAsc(a.getId())));
 
         return new PagedResponse<>(artworks, page, size, result.getTotalElements());
     }
 
-    // Picks the repository query from whichever filters the client sent
+    // Picks the repository query from whichever filters the client sent.
+    // Soft-deleted rows stay out of every branch via DeletedAtIsNull methods.
     private Page<Artwork> queryPage(String category, String listing, String shopStatus,
                                     PageRequest pageRequest) {
         boolean hasCategory = category != null && !category.isBlank();
         boolean hasListing = listing != null && !listing.isBlank();
         boolean hasShopStatus = shopStatus != null && !shopStatus.isBlank();
 
+        // Most specific filter combination first, then fall through to fewer filters.
         if (hasListing && hasShopStatus && hasCategory) {
             return artworkRepository.findByListingTypeAndCategoryAndShopStatusAndDeletedAtIsNull(
                     listing, category, shopStatus, pageRequest);
@@ -88,10 +91,11 @@ public class ArtworkService {
         if (hasCategory) {
             return artworkRepository.findByCategoryAndDeletedAtIsNull(category, pageRequest);
         }
+        // Unfiltered public catalog page.
         return artworkRepository.findByDeletedAtIsNull(pageRequest);
     }
 
-    // Single artwork read with gallery URLs loaded from DB
+    // Single artwork read with gallery URLs loaded from DB.
     public Optional<Artwork> getById(Long id) {
         return artworkRepository.findByIdAndDeletedAtIsNull(id).map(a -> {
             a.setImages(artworkImageRepository.findByArtworkIdOrderBySortOrderAscIdAsc(a.getId()));
@@ -99,12 +103,12 @@ public class ArtworkService {
         });
     }
 
-    // Create hop step 1: save artwork metadata row, then upload each multipart file
+    // Create hop step 1: save artwork metadata row, then upload each multipart file.
     @Transactional
     public Artwork create(ArtworkCreateRequest request) {
         Artwork artwork = new Artwork();
         applyRequest(artwork, request, true);
-        // Persist artwork first so we have an id for blob paths and image rows
+        // Persist artwork first so we have an id for blob paths and image rows.
         Artwork saved = artworkRepository.save(artwork);
 
         List<ArtworkImage> savedImages = new ArrayList<>();
@@ -112,12 +116,13 @@ public class ArtworkService {
         if (request.getImages() != null) {
             for (MultipartFile file : request.getImages()) {
                 if (file == null || file.isEmpty()) continue;
-                // Each file runs validate, watermark, blob upload, DB image row
+                // Each file runs validate, watermark, blob upload, DB image row.
                 savedImages.add(saveUploadedImage(
                         saved.getId(), saved.getListingType(), file, sortOrder++));
             }
         }
 
+        // Attach gallery on the returned entity for the API response.
         saved.setImages(savedImages);
         return saved;
     }
@@ -134,6 +139,7 @@ public class ArtworkService {
 
         Artwork saved = artworkRepository.save(artwork);
 
+        // New multipart files or an explicit replace flag both rebuild the gallery.
         boolean hasNewImages = request.getImages() != null
                 && java.util.Arrays.stream(request.getImages()).anyMatch(f -> f != null && !f.isEmpty());
         boolean replaceGallery = Boolean.TRUE.equals(request.getReplaceImages()) || hasNewImages;
@@ -141,6 +147,7 @@ public class ArtworkService {
         if (replaceGallery) {
             saved.setImages(rebuildGallery(saved, request));
         } else {
+            // Metadata-only update still returns current image rows.
             saved.setImages(artworkImageRepository.findByArtworkIdOrderBySortOrderAscIdAsc(id));
         }
 
@@ -155,12 +162,13 @@ public class ArtworkService {
 
         Artwork artwork = existingOpt.get();
         if (artwork.getDeletedAt() != null) {
-            return true; // idempotent
+            // Already soft-deleted. Treat as success so retries stay safe.
+            return true;
         }
 
         List<ArtworkImage> images =
                 artworkImageRepository.findByArtworkIdOrderBySortOrderAscIdAsc(id);
-        // Collect blob URLs before image rows are deleted from DB
+        // Collect blob URLs before image rows are deleted from DB.
         List<String> blobUrls = images.stream()
                 .map(ArtworkImage::getImageUrl)
                 .filter(url -> url != null && !url.isBlank())
@@ -171,7 +179,7 @@ public class ArtworkService {
         artworkRepository.save(artwork);
         artworkImageRepository.deleteByArtworkId(id);
 
-        // Delete Azure blobs after commit so DB never keeps URLs to missing files
+        // Delete Azure blobs after commit so DB never keeps URLs to missing files.
         if (org.springframework.transaction.support.TransactionSynchronizationManager
                 .isSynchronizationActive()) {
             org.springframework.transaction.support.TransactionSynchronizationManager
@@ -185,6 +193,7 @@ public class ArtworkService {
                                 }
                             });
         } else {
+            // No active transaction sync, so delete blobs immediately.
             for (String url : blobUrls) {
                 blobStorageService.delete(url);
             }
@@ -192,7 +201,7 @@ public class ArtworkService {
         return true;
     }
 
-    // Reorders kept URLs and new uploads, then deletes orphaned blobs after commit
+    // Reorders kept URLs and new uploads, then deletes orphaned blobs after commit.
     private List<ArtworkImage> rebuildGallery(Artwork artwork, ArtworkCreateRequest request) {
         Long artworkId = artwork.getId();
         java.util.List<String> keepUrls = new ArrayList<>();
@@ -208,11 +217,12 @@ public class ArtworkService {
             }
         }
 
+        // imageSequence tokens are "existing" or "new" and control final gallery order.
         java.util.List<String> sequence = new ArrayList<>();
         if (request.getImageSequence() != null) {
             sequence.addAll(request.getImageSequence());
         }
-        // Default order keeps existing URLs first then appends new uploads
+        // Default order keeps existing URLs first then appends new uploads.
         if (sequence.isEmpty()) {
             for (int i = 0; i < keepUrls.size(); i++) sequence.add("existing");
             for (int i = 0; i < newFiles.size(); i++) sequence.add("new");
@@ -221,6 +231,7 @@ public class ArtworkService {
         java.util.Set<String> keepSet = new java.util.HashSet<>(keepUrls);
         List<ArtworkImage> oldImages =
                 artworkImageRepository.findByArtworkIdOrderBySortOrderAscIdAsc(artworkId);
+        // URLs not in keepUrls become orphaned blobs after the DB rows are replaced.
         List<String> orphanUrls = new ArrayList<>();
         for (ArtworkImage img : oldImages) {
             if (img.getImageUrl() != null && !keepSet.contains(img.getImageUrl())) {
@@ -237,7 +248,7 @@ public class ArtworkService {
             if (kind == null) continue;
             if ("existing".equalsIgnoreCase(kind.trim())) {
                 if (keepIdx >= keepUrls.size()) continue;
-                // Reuse prior blob URL, only rewrite the DB image row
+                // Reuse prior blob URL, only rewrite the DB image row.
                 ArtworkImage image = new ArtworkImage();
                 image.setArtworkId(artworkId);
                 image.setImageUrl(keepUrls.get(keepIdx++));
@@ -245,7 +256,7 @@ public class ArtworkService {
                 gallery.add(artworkImageRepository.save(image));
             } else if ("new".equalsIgnoreCase(kind.trim())) {
                 if (newIdx >= newFiles.size()) continue;
-                // New multipart file goes through watermark and blob upload
+                // New multipart file goes through watermark and blob upload.
                 gallery.add(saveUploadedImage(
                         artworkId, artwork.getListingType(), newFiles.get(newIdx++), sortOrder++));
             }
@@ -255,7 +266,7 @@ public class ArtworkService {
         return gallery;
     }
 
-    // Defers Azure delete until the DB transaction commits
+    // Defers Azure delete until the DB transaction commits.
     private void scheduleBlobDeletesAfterCommit(List<String> blobUrls) {
         if (blobUrls == null || blobUrls.isEmpty()) return;
         if (org.springframework.transaction.support.TransactionSynchronizationManager
@@ -277,30 +288,30 @@ public class ArtworkService {
         }
     }
 
-    // Central upload hop: multipart in, watermarked JPEG out, blob URL saved to DB
+    // Central upload hop: multipart in, watermarked JPEG out, blob URL saved to DB.
     private ArtworkImage saveUploadedImage(
             Long artworkId, String listingType, MultipartFile file, int sortOrder) {
-        // Step 1: size and content type check before reading pixels again
+        // Step 1: size and content type check before reading pixels again.
         ArtworkImageConstraints.validateUploadBasics(file);
         ImageWatermarkService.WatermarkedImage watermarked;
         try {
-            // Step 2: read multipart stream, validate dimensions, apply watermark, encode JPEG
+            // Step 2: read multipart stream, validate dimensions, apply watermark, encode JPEG.
             watermarked = imageWatermarkService.process(
                     file.getInputStream(), file.getOriginalFilename());
         } catch (IOException e) {
             throw new UncheckedIOException("Failed to read uploaded image", e);
         }
 
-        // Step 3: build blob key under listings/ or pieces/ for this artwork id
+        // Step 3: build blob key under listings/ or pieces/ for this artwork id.
         String blobName = ArtworkBlobPaths.newImagePath(listingType, artworkId);
-        // Step 4: upload watermarked bytes to Azure and get public URL back
+        // Step 4: upload watermarked bytes to Azure and get public URL back.
         String url = blobStorageService.upload(
                 blobName,
                 watermarked.inputStream(),
                 watermarked.length(),
                 watermarked.contentType());
 
-        // Step 5: persist blob URL in artwork_images for catalog and checkout display
+        // Step 5: persist blob URL in artwork_images for catalog and checkout display.
         ArtworkImage image = new ArtworkImage();
         image.setArtworkId(artworkId);
         image.setImageUrl(url);
@@ -308,15 +319,18 @@ public class ArtworkService {
         return artworkImageRepository.save(image);
     }
 
-    // Maps create/update form fields onto the Artwork entity
+    // Maps create/update form fields onto the Artwork entity.
     private void applyRequest(Artwork artwork, ArtworkCreateRequest request, boolean isCreate) {
         artwork.setTitle(request.getTitle());
+        // Form field "type" becomes the category column used by browse filters.
         artwork.setCategory(request.getType());
         applyDimensions(artwork, request);
         artwork.setStyle(request.getStyle());
         if (isCreate) {
+            // New rows default to Available when the form omits status.
             artwork.setStatus(request.getStatus() != null ? request.getStatus() : "Available");
         } else {
+            // Update keeps the prior status when the form leaves it blank.
             artwork.setStatus(request.getStatus() != null ? request.getStatus() : artwork.getStatus());
         }
         artwork.setMedium(request.getMedium());
@@ -331,7 +345,7 @@ public class ArtworkService {
         applyDateCreated(artwork, request.getDateCreated(), isCreate);
     }
 
-    // Parses optional dateCreated from create form. Ignores bad input
+    // Parses optional dateCreated from create form. Ignores bad input.
     private static void applyDateCreated(Artwork artwork, String raw, boolean isCreate) {
         if (raw == null || raw.isBlank()) {
             if (isCreate && artwork.getDateCreated() == null) {
@@ -340,13 +354,14 @@ public class ArtworkService {
             return;
         }
         try {
+            // Date-only form values become midnight LocalDateTime.
             artwork.setDateCreated(java.time.LocalDate.parse(raw.trim()).atStartOfDay());
         } catch (java.time.format.DateTimeParseException ignored) {
-            // leave existing / default date when the payload is malformed
+            // Leave existing or default date when the payload is malformed.
         }
     }
 
-    // Maps shape and size fields from form onto artwork columns
+    // Maps shape and size fields from form onto artwork columns.
     private static void applyDimensions(Artwork artwork, ArtworkCreateRequest request) {
         String shape = blankToNull(request.getShape());
         String width = blankToNull(request.getWidth());
@@ -354,16 +369,7 @@ public class ArtworkService {
         String diameter = blankToNull(request.getDiameter());
         String dimUnit = blankToNull(request.getDimUnit());
 
-        if (shape == null && (width != null || height != null)) {
-            shape = "rectangle";
-        }
-        if (shape == null && diameter != null) {
-            shape = "circle";
-        }
-        if (dimUnit == null && (width != null || height != null || diameter != null)) {
-            dimUnit = "in";
-        }
-
+        // Circle listings keep diameter only. Rectangle listings keep width and height only.
         if ("circle".equalsIgnoreCase(shape)) {
             width = null;
             height = null;
@@ -376,16 +382,18 @@ public class ArtworkService {
         artwork.setHeight(height);
         artwork.setDiameter(diameter);
         artwork.setDimUnit(dimUnit);
+        // Display string is also stored for cards and legacy filters.
         artwork.setDimensions(formatDimensionsDisplay(shape, width, height, diameter, dimUnit));
     }
 
-    // Human readable dimensions string for cards and legacy filters
+    // Human readable dimensions string for cards and legacy filters.
     private static String formatDimensionsDisplay(
             String shape, String width, String height, String diameter, String dimUnit) {
         String unitSuffix = dimUnit == null || dimUnit.isBlank() ? "" : " " + dimUnit.trim();
         if ("circle".equalsIgnoreCase(shape)) {
             if (diameter == null || diameter.isBlank()) return null;
             String dims = ("Ø " + diameter.trim() + unitSuffix).trim();
+            // Column length cap keeps long unit strings from overflowing the DB field.
             return dims.length() <= 100 ? dims : dims.substring(0, 100);
         }
         String w = width == null ? "" : width.trim();
@@ -400,7 +408,7 @@ public class ArtworkService {
         return dims.length() <= 100 ? dims : dims.substring(0, 100);
     }
 
-    // Normalizes optional form strings to null when blank
+    // Normalizes optional form strings to null when blank.
     private static String blankToNull(String value) {
         if (value == null) return null;
         String trimmed = value.trim();

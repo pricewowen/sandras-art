@@ -41,8 +41,9 @@ Public (via gateway): `GET http://localhost:8082/api/v1/commissions`
 | `V8`–`V11` | Column limits, province, phone normalize, seed backfill |
 | `V12__commission_images.sql` | `commission_images` table |
 | `V13__commission_inbox_index.sql` | Inbox index |
-| `V20__commission_public_code.sql` | Public request codes (FR…) |
+| `V20__commission_public_code.sql` | Public request codes (SR…) |
 | `V21__commission_offer_payment.sql` | Statuses `New` \| `Awaiting Payment` \| `In Progress` \| `Closed`; offer/paid/session columns; `Accepted` → `In Progress` |
+| `V22__sandra_request_public_code_prefix.sql` | Legacy `FR…` → `SR…` |
 
 ## Notifications
 

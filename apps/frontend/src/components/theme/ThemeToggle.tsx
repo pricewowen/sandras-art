@@ -43,6 +43,7 @@ function MoonIcon() {
   )
 }
 
+// Resolve the effective theme after hydration without flashing the wrong icon.
 function readEffectiveTheme(): ThemePreference {
   const stored = getStoredTheme()
   if (stored) return stored
@@ -54,6 +55,7 @@ function readEffectiveTheme(): ThemePreference {
   return getSystemTheme()
 }
 
+/** Footer control that flips light and dark mode and persists the choice. */
 export default function ThemeToggle() {
   const [theme, setTheme] = useState<ThemePreference>('light')
   const [mounted, setMounted] = useState(false)

@@ -1,6 +1,6 @@
 package com.sandrasart.orderservice.controller;
 
-import com.sandrasart.orderservice.dto.ApiResponse;
+import com.sandrasart.common.ApiResponse;
 import com.sandrasart.orderservice.dto.OrderCreateRequest;
 import com.sandrasart.orderservice.dto.OrderStatusRequest;
 import com.sandrasart.orderservice.entity.ShopOrder;
@@ -16,13 +16,13 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.List;
 
-// REST controller for shop orders (customer checkout + admin inbox)
+// REST controller for shop orders. Customer list, admin inbox, and internal webhook create.
 @RestController
 @RequestMapping("/orders")
 public class OrderController {
 
     private final OrderService orderService;
-    // Shared secret for artwork-service webhook calls, not a JWT
+    // Shared secret for artwork-service webhook calls. Not a JWT.
     private final String internalSharedSecret;
 
     public OrderController(
@@ -32,42 +32,24 @@ public class OrderController {
         this.internalSharedSecret = internalSharedSecret;
     }
 
-    // POST /orders, public checkout path, JWT required by SecurityConfig
-    // Email in the body is ignored, JWT subject is the buyer identity
-    @PostMapping
-    public ResponseEntity<ApiResponse<ShopOrder>> create(
-            @Valid @RequestBody OrderCreateRequest req,
-            Authentication authentication) {
-        // JwtAuthFilter should always set this for POST /orders
-        if (authentication == null || authentication.getName() == null || authentication.getName().isBlank()) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(ApiResponse.error("Unauthorized"));
-        }
-        // Overwrite request email so clients cannot order on someone else's account
-        req.setEmail(authentication.getName());
-        ShopOrder saved = orderService.create(req);
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.ok(saved, "Order received. Thank you for your purchase."));
-    }
-
-    // POST /orders/internal, service-to-service path from artwork-service Stripe webhook
-    // SecurityConfig permits this without JWT, trust comes from X-Internal-Secret header
+    // Data hop: StripeWebhookController then OrderCreateClient then this endpoint then OrderService.create.
+    // SecurityConfig permits this without JWT. Trust comes from X-Internal-Secret header.
     @PostMapping("/internal")
     public ResponseEntity<ApiResponse<ShopOrder>> createInternal(
             @RequestHeader(value = "X-Internal-Secret", required = false) String secret,
             @Valid @RequestBody OrderCreateRequest req) {
-        // Reject when secret is missing, blank, or does not match app.internal.shared-secret
+        // Reject when secret is missing, blank, or does not match app.internal.shared-secret.
         if (!secretsMatch(secret, internalSharedSecret)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(ApiResponse.error("Unauthorized"));
         }
-        // Webhook payload must include buyer email because there is no JWT subject
+        // Webhook payload must include buyer email because there is no JWT subject.
         if (req.getEmail() == null || req.getEmail().isBlank()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(ApiResponse.error("Email is required"));
         }
-        // Same persistence logic as public create, including idempotent artwork guard
-        ShopOrder saved = orderService.createFromInternal(req);
+        // Persistence path for internal webhook create, including idempotent artwork guard.
+        ShopOrder saved = orderService.create(req);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok(saved, "Order received."));
     }
@@ -80,13 +62,19 @@ public class OrderController {
     }
 
     // GET /orders/my/{id}, customer detail when JWT email owns the order
-    // Path accepts FO… public code (preferred) or legacy numeric id.
+    // Path accepts SO… public code (preferred) or legacy numeric id.
     @GetMapping("/my/{id}")
     public ApiResponse<ShopOrder> getMineById(
             @PathVariable String id,
             Authentication authentication) {
         String email = authentication != null ? authentication.getName() : null;
         return ApiResponse.ok(orderService.getMineByKey(email, id));
+    }
+
+    // Guest status page via email access token (no JWT).
+    @GetMapping("/guest/{token}")
+    public ApiResponse<ShopOrder> getByAccessToken(@PathVariable String token) {
+        return ApiResponse.ok(orderService.getByAccessToken(token));
     }
 
     // GET /orders, admin inbox, JWT role ADMIN or SUPER_ADMIN required
@@ -103,13 +91,24 @@ public class OrderController {
 
     // PATCH /orders/{id}/status, admin fulfillment update, JWT admin role required
     // Body uses OrderStatusRequest, validated again in OrderService
+    // Status change then emails the buyer with the new status and studio contact
     @PatchMapping("/{id}/status")
     public ApiResponse<ShopOrder> updateStatus(
             @PathVariable String id,
-            @Valid @RequestBody OrderStatusRequest req) {
-        return ApiResponse.ok(orderService.updateStatus(id, req), "Status updated.");
+            @Valid @RequestBody OrderStatusRequest req,
+            Authentication authentication) {
+        return ApiResponse.ok(orderService.updateStatus(id, req, authentication), "Status updated.");
     }
 
+    // POST /orders/{id}/unassign, release claim so another admin can take it
+    @PostMapping("/{id}/unassign")
+    public ApiResponse<ShopOrder> unassign(
+            @PathVariable String id,
+            Authentication authentication) {
+        return ApiResponse.ok(orderService.unassign(id, authentication), "Order unassigned.");
+    }
+
+    // Constant-time compare of webhook secret bytes. Blank expected secret fails closed
     private static boolean secretsMatch(String provided, String expected) {
         if (expected == null || expected.isBlank() || provided == null) {
             return false;

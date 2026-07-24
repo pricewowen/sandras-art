@@ -1,6 +1,7 @@
 'use client'
 
 // Signed-in customer shop order list. Same filters and pagination as the admin desk.
+// Data hop: AdminDeskListPage then Bearer then getMyOrders.
 import Link from 'next/link'
 import { useCallback } from 'react'
 
@@ -21,25 +22,23 @@ import { getMyOrders } from '@/lib/api'
 import { formatPrice } from '@/lib/formatPrice'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
 import { customerOrderStatusLabel } from '@/lib/orderStatus'
+import { paymentStatusLabel } from '@/lib/paymentStatus'
 import { orderNumberLabel, orderPublicPath } from '@/lib/publicRef'
 import { fulfillmentMethodLabel } from '@/lib/validation/fulfillment'
 import type { ShopOrder } from '@/types'
-
-function orderTitle(order: ShopOrder): string {
-  const title = order.artworkTitle?.trim().replace(/^"|"$/g, '')
-  return title || 'Shop order'
-}
 
 export default function CustomerOrdersPage() {
   // Same band + container frame as account settings and order detail.
   const { className: bandClass } = homeSectionAttrs('light')
 
+  // Token comes from AdminDeskListPage after the account layout JWT gate.
   const load = useCallback(async (token: string) => {
     const response = await getMyOrders(token)
     if (response.success === false) return []
     return response.data ?? []
   }, [])
 
+  // Client-side filter and sort. Price bounds come from the loaded order list.
   const filterAndSort = useCallback((items: ShopOrder[], filters: OrderDeskFilters) => {
     const priceBounds = collectOrderPriceBounds(items)
     const matched = items.filter((item) =>
@@ -72,20 +71,26 @@ export default function CustomerOrdersPage() {
                 resultCount={resultCount}
                 dateBounds={dateBounds}
                 priceBounds={priceBounds}
+                previewCount={(draft) => filterAndSort(items, draft).length}
                 onChange={onChange}
                 onClear={onClear}
               />
             )
           }}
           renderRow={(order) => {
+            // Public path prefers SO ref when present for stable customer URLs.
             const path = orderPublicPath(order)
-            const number = orderNumberLabel(order)
-            const title = orderTitle(order)
+            const title = orderNumberLabel(order)
             const price = formatPrice(Number(order.totalAmount))
+            // Strip wrapping quotes some titles still carry from older data.
+            const piece =
+              order.artworkTitle?.trim().replace(/^"|"$/g, '') || null
+            // Secondary line joins piece, price, fulfillment, payment, and relative day.
             const secondary = [
-              number,
+              piece,
               price,
               fulfillmentMethodLabel(order.fulfillmentMethod),
+              paymentStatusLabel(order.paidAt),
               formatRelativeDay(order.dateCreated),
             ]
               .map((value) => value?.trim())
@@ -97,7 +102,7 @@ export default function CustomerOrdersPage() {
                 <Link
                   href={`/account/orders/${path}`}
                   className="admin-desk-row admin-desk-row--plain"
-                  aria-label={`View order ${number}, ${customerOrderStatusLabel(order.status)}`}
+                  aria-label={`View ${title}, ${customerOrderStatusLabel(order.status)}, ${paymentStatusLabel(order.paidAt)}`}
                 >
                   <div className="admin-desk-row__meta">
                     <div className="admin-desk-row__primary">

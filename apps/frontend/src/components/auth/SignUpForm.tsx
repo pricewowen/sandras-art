@@ -1,6 +1,7 @@
 'use client'
 
-// Sign-up form. Local state goes to registerCustomer in api.ts, which sends a verify-email link. No JWT yet.
+// Sign-up form. Local state goes to validation, then registerCustomer in api.ts, then auth-service.
+// auth-service sends a verify-email link. No JWT is issued until that link is opened.
 import Link from 'next/link'
 import PasswordRequirements from '@/components/auth/PasswordRequirements'
 import { Button } from '@/components/ui/Button'
@@ -8,15 +9,16 @@ import { Placeholders } from '@/lib/copy/placeholders'
 import { Input } from '@/components/ui/Input'
 import { PasswordInput } from '@/components/ui/PasswordInput'
 import { registerCustomer } from '@/lib/api'
+import { passwordMeetsRequirements } from '@/lib/validation/password'
 import {
   type SignUpFormData,
   type SignUpFormErrors,
   isSignUpFormValid,
-  passwordMeetsRequirements,
   signUpFieldMaxLength,
   validateSignUpForm,
 } from '@/lib/validation/signUp'
 import { FormEvent, useState } from 'react'
+import { useFormStarted } from '@/hooks/useFormStarted'
 
 // All sign-up fields start empty, terms unchecked.
 const initialForm: SignUpFormData = {
@@ -28,6 +30,7 @@ const initialForm: SignUpFormData = {
 }
 
 type SignUpFormProps = {
+  // True inside AuthModal so the title uses h2 instead of h1.
   embedded?: boolean
   titleId?: string
   onSuccess?: () => void
@@ -49,11 +52,14 @@ export default function SignUpForm({
   const [formError, setFormError] = useState('')
   // Set after successful registerCustomer, swaps form for "check your email" UI.
   const [registeredEmail, setRegisteredEmail] = useState<string | null>(null)
+  // Submit stays disabled until the user has typed something.
+  const { started, markStarted } = useFormStarted()
 
   // Sync input changes into form state and clear related errors.
   function updateField(key: keyof SignUpFormData, value: string | boolean) {
     setForm((previous) => ({ ...previous, [key]: value }))
     setFormError('')
+    // Editing password clears the failure highlight until the next submit.
     if (key === 'password') {
       setPasswordChecked(false)
     }
@@ -65,7 +71,7 @@ export default function SignUpForm({
     })
   }
 
-  // Validate locally, call api.ts registerCustomer, show verification prompt (no redirect).
+  // Form then validateSignUpForm then registerCustomer (api.ts) then check-email UI. No redirect.
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setFormError('')
@@ -75,6 +81,7 @@ export default function SignUpForm({
     setErrors(validationErrors)
 
     if (!isSignUpFormValid(form)) {
+      // Focus first invalid field, defaulting to password when the map is empty.
       const firstErrorField =
         (Object.keys(validationErrors)[0] as keyof SignUpFormData | undefined) ?? 'password'
       document.getElementById(`sign-up-${firstErrorField}`)?.focus()
@@ -84,7 +91,7 @@ export default function SignUpForm({
     setLoading(true)
 
     try {
-      // api.ts POST /auth/register sends verification email, does not return a JWT.
+      // api.ts POST /auth/register goes to auth-service, sends verification email, no JWT.
       // Create customer only (auth-service rejects admin emails and never creates ADMIN).
       const response = await registerCustomer({
         firstName: form.firstName,
@@ -102,6 +109,7 @@ export default function SignUpForm({
           ? error.message.trim()
           : 'Could not create your account. Try again in a moment.'
 
+      // Duplicate email becomes a field error under the email input.
       if (/email already registered/i.test(message)) {
         setErrors({ email: 'An account with this email already exists.' })
         document.getElementById('sign-up-email')?.focus()
@@ -134,7 +142,7 @@ export default function SignUpForm({
 
       {registeredEmail ? (
         <>
-          {/* Post-register success: no cookie yet, user verifies via email link. */}
+          {/* Post-register success. No cookie yet. User verifies via email link. */}
           <p className="sign-in-card__footer" role="status">
             We sent a verification link to <strong>{registeredEmail}</strong>. Open it to
             confirm your email.
@@ -156,7 +164,13 @@ export default function SignUpForm({
           </p>
         </>
       ) : (
-      <form onSubmit={handleSubmit} className="sign-in-form" noValidate aria-busy={loading}>
+      <form
+        onSubmit={handleSubmit}
+        onInput={markStarted}
+        className="sign-in-form"
+        noValidate
+        aria-busy={loading}
+      >
         {formError ? (
           <p className="sign-in-error" role="alert" aria-live="assertive">
             {formError}
@@ -165,6 +179,7 @@ export default function SignUpForm({
 
         <fieldset className="sign-in-form__fieldset" disabled={loading}>
           <div className="sign-in-form__fields">
+            {/* Name row shares one row on wider viewports. */}
             <div className="sign-up-form__name-row">
               <Input
                 id="sign-up-firstName"
@@ -221,9 +236,11 @@ export default function SignUpForm({
               autoComplete="new-password"
               maxLength={signUpFieldMaxLength.password}
             >
+              {/* Live rules run in the browser before api.ts is called. */}
               <PasswordRequirements password={form.password} showFailures={passwordInvalid} />
             </PasswordInput>
 
+            {/* Terms must be checked. validateSignUpForm rejects unchecked. */}
             <div className="sign-up-terms">
               <label className="sign-in-remember field-control" htmlFor="sign-up-acceptedTerms">
                 <input
@@ -260,7 +277,11 @@ export default function SignUpForm({
           </div>
 
           <div className="sign-in-form__actions">
-            <Button type="submit" disabled={loading} className="sign-in-form__submit w-full">
+            <Button
+              type="submit"
+              disabled={loading || !started}
+              className="sign-in-form__submit w-full"
+            >
               {loading ? 'Creating account…' : 'Create account'}
             </Button>
           </div>
@@ -268,6 +289,7 @@ export default function SignUpForm({
       </form>
       )}
 
+      {/* Modal-only switcher while the form is still shown. */}
       {!registeredEmail && onSwitchToSignIn ? (
         <p className="sign-in-card__footer">
           Already have an account?{' '}

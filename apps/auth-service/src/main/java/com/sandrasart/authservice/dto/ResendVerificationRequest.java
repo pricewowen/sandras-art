@@ -4,10 +4,11 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-// Request body for POST /auth/resend-verification
+// Request body for POST /auth/resend-verification.
+// When an unverified customer matches, a new EmailVerificationToken is emailed.
 public class ResendVerificationRequest {
 
-    // Public resend always answered 200 to avoid email enumeration
+    // Public resend always answered 200 to avoid email enumeration.
     @NotBlank
     @Email
     @Size(max = 254)

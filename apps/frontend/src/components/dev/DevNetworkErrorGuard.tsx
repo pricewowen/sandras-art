@@ -6,7 +6,7 @@ import { useEffect } from 'react'
 
 /**
  * Next.js dev overlay still surfaces some network failures as runtime errors.
- * Swallow those expected startup/offline signals so the site can soft-fail quietly.
+ * Swallow those expected startup and offline signals so the site can soft-fail quietly.
  */
 export default function DevNetworkErrorGuard() {
   useEffect(() => {
@@ -32,5 +32,6 @@ export default function DevNetworkErrorGuard() {
     }
   }, [])
 
+  // No DOM node. Listeners alone do the work.
   return null
 }

@@ -5,18 +5,20 @@ import type { HomeBand } from '@/components/home/homeBand'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import ScrollReveal from '@/components/ui/ScrollReveal'
 
-// Two-column promo block with image and CTA used on home and detail pages
+// Two-column promo block with image and CTA used on home and detail pages.
 interface FeatureRowProps {
   subheading: string
   title: string
   titleAs?: 'h1' | 'h2'
   image: string
   imageAlt: string
+  // Optional link wrapping the image so the whole tile navigates.
   imageHref?: string
   hoverLabel?: string
   href: string
   ctaLabel: string
   imagePosition?: 'left' | 'right'
+  // Alternating home band background from homeSectionAttrs.
   band: HomeBand
   children: React.ReactNode
 }
@@ -35,6 +37,7 @@ export default function FeatureRow({
   band,
   children,
 }: FeatureRowProps) {
+  // Image column. Linked tiles get MediaHoverExplore, plain tiles stay static.
   const imageBlock = (
     <div className="feature-row__images">
       <div className="feature-row__first-image">
@@ -66,6 +69,7 @@ export default function FeatureRow({
     </div>
   )
 
+  // Copy column. children are rich text paragraphs from the page composer.
   const textBlock = (
     <div className="feature-row__text text-left">
       <p className="subheading">{subheading}</p>
@@ -79,9 +83,10 @@ export default function FeatureRow({
     </div>
   )
 
+  // Reveal directions mirror column order so motion feels like the columns meet.
   const imageVariant = imagePosition === 'left' ? 'slide-left' : 'slide-right'
   const textVariant = imagePosition === 'left' ? 'slide-right' : 'slide-left'
-  // Flip column order when the image sits on the right
+  // Flip column order when the image sits on the right.
   const rowClass =
     imagePosition === 'right' ? 'feature-row feature-row--image-right' : 'feature-row'
 

@@ -22,6 +22,7 @@ export function useRequireAdmin(): AdminAuthStatus {
 
   // Read jwt from cookie and enforce admin or super-admin role on every check.
   const refresh = useCallback(() => {
+    // Cookie read is the gate input. Missing token means guest.
     const token = getJwtToken()
 
     // No token means guest. Send to sign-in and mark unauthenticated.
@@ -36,6 +37,7 @@ export function useRequireAdmin(): AdminAuthStatus {
     if (!isAdminRole(role)) {
       // Signed-in customer or unknown role cannot access admin tree.
       setStatus('forbidden')
+      // Wrong role goes to the customer post-login path, not sign-in.
       router.replace(CUSTOMER_POST_LOGIN_PATH)
       return
     }
@@ -47,7 +49,9 @@ export function useRequireAdmin(): AdminAuthStatus {
   useEffect(() => {
     // Run gate on mount and whenever auth cookie may have changed.
     refresh()
+    // Login and logout dispatch auth-change from token helpers.
     window.addEventListener('auth-change', refresh)
+    // Tab focus catches cookie changes from another tab.
     window.addEventListener('focus', refresh)
     return () => {
       window.removeEventListener('auth-change', refresh)

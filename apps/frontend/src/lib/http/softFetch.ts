@@ -12,6 +12,7 @@ function unavailableResponse(): Response {
   return new Response(null, { status: 503, statusText: 'Service Unavailable' })
 }
 
+// Browser path. Builds a fetch-like Response from XMLHttpRequest so api.ts stays shared.
 function xhrRequest(input: string, init?: RequestInit): Promise<Response> {
   return new Promise((resolve) => {
     try {
@@ -27,6 +28,7 @@ function xhrRequest(input: string, init?: RequestInit): Promise<Response> {
 
       const headers = init?.headers
       if (headers) {
+        // Normalize Headers, array pairs, or plain objects into one loop.
         const entries =
           headers instanceof Headers
             ? Array.from(headers.entries())
@@ -35,7 +37,7 @@ function xhrRequest(input: string, init?: RequestInit): Promise<Response> {
               : Object.entries(headers)
         for (const [key, value] of entries) {
           if (value == null) continue
-          // Let the browser set multipart boundaries.
+          // Let the browser set multipart boundaries for FormData artwork uploads.
           if (key.toLowerCase() === 'content-type' && init.body instanceof FormData) {
             continue
           }
@@ -61,6 +63,7 @@ function xhrRequest(input: string, init?: RequestInit): Promise<Response> {
         )
       }
 
+      // Network down, timeout, and abort all become 503 instead of a thrown TypeError.
       xhr.onerror = () => resolve(unavailableResponse())
       xhr.ontimeout = () => resolve(unavailableResponse())
       xhr.onabort = () => resolve(unavailableResponse())
@@ -69,6 +72,7 @@ function xhrRequest(input: string, init?: RequestInit): Promise<Response> {
       if (body == null || method === 'GET' || method === 'HEAD') {
         xhr.send()
       } else if (typeof body === 'string' || body instanceof Blob || body instanceof FormData) {
+        // JSON strings and multipart FormData from api.ts mutations go here.
         xhr.send(body)
       } else if (body instanceof URLSearchParams) {
         xhr.send(body.toString())
@@ -84,11 +88,13 @@ function xhrRequest(input: string, init?: RequestInit): Promise<Response> {
   })
 }
 
+// Server and RSC path. fetch is safe here because there is no Next overlay for Node.
 async function fetchRequest(input: string, init?: RequestInit): Promise<Response> {
   try {
     // Server components and RSC have no window.fetch overlay problem.
     return await fetch(input, init)
   } catch {
+    // Connection refused to :8082 becomes the same soft 503 the browser path uses.
     return unavailableResponse()
   }
 }
@@ -99,12 +105,14 @@ export async function softFetch(input: string, init?: RequestInit): Promise<Resp
     // Browser catalog reads hit this path so a down gateway never opens the Next overlay.
     return xhrRequest(input, init)
   }
+  // Node and edge runtimes without XHR use the fetch fallback.
   return fetchRequest(input, init)
 }
 
 // UI copy helper. Matches messages from soft-fail reads and synthetic 503 responses.
 export function isNetworkFailureMessage(value: unknown): boolean {
   if (value == null) return false
+  // Accept plain strings, Error instances, or objects with a message field.
   const message =
     typeof value === 'string'
       ? value
@@ -114,6 +122,7 @@ export function isNetworkFailureMessage(value: unknown): boolean {
           ? String((value as { message: unknown }).message)
           : String(value)
   const lower = message.toLowerCase()
+  // Phrases come from browser TypeErrors, softFetch 503 text, and api.ts soft-fail messages.
   return (
     lower.includes('failed to fetch')
     || lower.includes('networkerror')

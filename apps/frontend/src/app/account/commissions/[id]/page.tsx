@@ -1,6 +1,7 @@
 'use client'
 
 // Customer commission detail. Pay full offer when status is Awaiting Payment.
+// Data hop on pay: ConfirmDialog then checkoutCommission then Stripe then webhook marks paid.
 import { useCallback, useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 
@@ -11,83 +12,44 @@ import AdminResourceDetail, {
   type AdminMetaItem,
 } from '@/components/admin/AdminResourceDetail'
 import { CustomerCommissionStatusBadge } from '@/components/admin/AdminStatusBadge'
+import StudioContactCard from '@/components/admin/StudioContactCard'
+import ReferenceImagesBlock from '@/components/artwork/ReferenceImagesBlock'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import { Button } from '@/components/ui/Button'
+import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import {
   checkoutCommission,
   getMyCommissionById,
 } from '@/lib/api'
+import { field, meta } from '@/lib/adminResourceMeta'
 import { clearJwtToken, getJwtToken } from '@/lib/auth'
+import { parseReferenceFilenames } from '@/lib/commissionReferenceFiles'
 import { commissionStatusKind } from '@/lib/commissionStatus'
+import { contactInfo } from '@/lib/data/contact'
+import { formatPrice } from '@/lib/formatPrice'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
 import { parseCommissionDescription } from '@/lib/mappers/commission'
+import { paymentActivityValue } from '@/lib/paymentStatus'
 import { requestNumberLabel, requestPublicPath } from '@/lib/publicRef'
 import { fulfillmentMethodLabel } from '@/lib/validation/fulfillment'
 import type { Commission } from '@/types'
 
-function formatOfferCad(amount: number): string {
-  const label = new Intl.NumberFormat('en-CA', {
-    style: 'currency',
-    currency: 'CAD',
-    currencyDisplay: 'narrowSymbol',
-  }).format(amount)
-  return `${label} CAD`
-}
-
-function field(
-  label: string,
-  value: string | null | undefined,
-  options?: { pre?: boolean },
-): AdminMetaItem {
-  const trimmed = value?.trim()
-  return {
-    label,
-    value: trimmed || 'Not provided',
-    pre: Boolean(options?.pre && trimmed),
-  }
-}
-
-function optionalMeta(
-  label: string,
-  value: string | null | undefined,
-  options?: { pre?: boolean },
-): AdminMetaItem | null {
-  const trimmed = value?.trim()
-  if (!trimmed) return null
-  return { label, value: trimmed, pre: Boolean(options?.pre) }
-}
-
-function parseReferenceFilenames(raw?: string): string[] {
-  if (!raw?.trim()) return []
-  return raw
-    .split(',')
-    .map((name) => name.trim())
-    .filter(Boolean)
-}
-
-function referenceExtLabel(filename: string): string {
-  const ext = filename.includes('.')
-    ? filename.slice(filename.lastIndexOf('.') + 1).trim()
-    : ''
-  return (ext || 'img').slice(0, 4).toUpperCase()
-}
-
-function requestTitle(commission: Commission): string {
-  return commission.pieceType?.trim() || 'Commission request'
-}
-
 export default function CustomerCommissionDetailPage() {
   const router = useRouter()
   const params = useParams()
+  // Route segment may be a public SR ref or a numeric id.
   const id = String(params.id ?? '')
   const { className: bandClass } = homeSectionAttrs('light')
 
   const [commission, setCommission] = useState<Commission | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  // Checkout failures stay on this page. Success goes to Stripe or reloads.
   const [payError, setPayError] = useState('')
   const [paying, setPaying] = useState(false)
+  const [confirmPay, setConfirmPay] = useState(false)
 
+  // Load via Bearer token then getMyCommissionById. Unauthorized clears JWT.
   const loadCommission = useCallback(async () => {
     const token = getJwtToken()
     if (!token || !id) return
@@ -120,6 +82,7 @@ export default function CustomerCommissionDetailPage() {
     void loadCommission()
   }, [loadCommission])
 
+  // Pay and accept. checkoutCommission returns checkoutUrl, then browser goes to Stripe.
   async function onPayAndAccept() {
     if (!commission) return
     const token = getJwtToken()
@@ -131,11 +94,13 @@ export default function CustomerCommissionDetailPage() {
     setPaying(true)
     setPayError('')
     try {
+      // Public path id goes to the API so checkout matches the email offer link shape.
       const result = await checkoutCommission(
         token,
         requestPublicPath(commission),
       )
       if (result.checkoutUrl) {
+        // Hosted Checkout. Paid status becomes true after the Stripe webhook.
         window.location.assign(result.checkoutUrl)
         return
       }
@@ -151,6 +116,7 @@ export default function CustomerCommissionDetailPage() {
       setPayError(message || 'Payment could not start. Try again.')
     } finally {
       setPaying(false)
+      setConfirmPay(false)
     }
   }
 
@@ -180,7 +146,8 @@ export default function CustomerCommissionDetailPage() {
     )
   }
 
-  const title = requestTitle(commission)
+  const title = requestNumberLabel(commission)
+  // Kind drives offer card title, pay button visibility, and in-progress copy.
   const kind = commissionStatusKind(commission.status)
   const offerReady = kind === 'awaiting-payment'
   const inProgress = kind === 'in-progress'
@@ -188,13 +155,12 @@ export default function CustomerCommissionDetailPage() {
     commission.offerAmount != null && Number.isFinite(Number(commission.offerAmount))
       ? Number(commission.offerAmount)
       : null
+  // Description blob becomes structured fields for vision, environment, and refs.
   const parsed = parseCommissionDescription(commission.description)
   const referenceFiles = parseReferenceFilenames(parsed.referenceImages)
   const uploadedImages = commission.images ?? []
-  const REFERENCE_SLOT_COUNT = Math.max(
-    0,
-    Math.min(5, uploadedImages.length || referenceFiles.length),
-  )
+  const REFERENCE_SLOT_COUNT = 3
+  // Prefer uploaded image URLs. Fall back to filenames stored in the brief text.
   const referenceSlots = Array.from({ length: REFERENCE_SLOT_COUNT }, (_, index) => {
     const image = uploadedImages[index]
     if (image) {
@@ -204,11 +170,11 @@ export default function CustomerCommissionDetailPage() {
       }
     }
     const filename = referenceFiles[index] ?? null
-    return filename ? { filename, url: null as string | null } : null
+    return filename ? { filename } : null
   })
 
+  // Project card meta. Empty values are filtered inside field helpers.
   const projectItems: AdminMetaItem[] = [
-    field('Request number', requestNumberLabel(commission)),
     field('Piece type', commission.pieceType),
     field('Dimensions', commission.dimensions),
     field('Environment', parsed.environment),
@@ -221,10 +187,10 @@ export default function CustomerCommissionDetailPage() {
 
   const fulfillmentItems = (
     [
-      optionalMeta('Fulfillment', fulfillmentMethodLabel(commission.fulfillmentMethod)),
-      optionalMeta('Address line 1', commission.addressLine1),
-      optionalMeta('Address line 2', commission.addressLine2),
-      optionalMeta('Notes', commission.fulfillmentNotes, { pre: true }),
+      meta('Fulfillment', fulfillmentMethodLabel(commission.fulfillmentMethod)),
+      meta('Address line 1', commission.addressLine1),
+      meta('Address line 2', commission.addressLine2),
+      meta('Notes', commission.fulfillmentNotes, { pre: true }),
     ] as (AdminMetaItem | null)[]
   ).filter((item): item is AdminMetaItem => item != null)
 
@@ -232,15 +198,14 @@ export default function CustomerCommissionDetailPage() {
     field('Submitted', formatRelativeDay(commission.dateCreated)),
     field('Updated', formatRelativeDay(commission.dateUpdated)),
     ...(offerAmount != null
-      ? [field('Offer amount', formatOfferCad(offerAmount))]
+      ? [field('Offer amount', formatPrice(offerAmount))]
       : []),
-    ...(commission.paidAt
-      ? [field('Paid', formatRelativeDay(commission.paidAt))]
-      : []),
+    field('Payment', paymentActivityValue(commission.paidAt)),
   ]
 
   const studioReply = commission.adminReply?.trim()
 
+  // Pay button only when awaiting payment and a finite offer amount exists.
   const offerFooter =
     offerReady && offerAmount != null ? (
       <div className="admin-resource__actions">
@@ -249,11 +214,9 @@ export default function CustomerCommissionDetailPage() {
           variant="primary"
           className="studio-form__submit"
           disabled={paying}
-          onClick={() => {
-            void onPayAndAccept()
-          }}
+          onClick={() => setConfirmPay(true)}
         >
-          {paying ? 'Starting payment…' : `Pay and accept · ${formatOfferCad(offerAmount)}`}
+          {paying ? 'Starting payment…' : `Pay and accept · ${formatPrice(offerAmount)}`}
         </Button>
       </div>
     ) : undefined
@@ -264,7 +227,7 @@ export default function CustomerCommissionDetailPage() {
         <AdminResourceDetail
           subheading="Account"
           title={title}
-          lede="Your commission details and studio updates."
+          lede="Your commission details and initial studio reply."
           badge={<CustomerCommissionStatusBadge status={commission.status} large />}
           error={payError}
           backHref="/account/commissions"
@@ -279,53 +242,27 @@ export default function CustomerCommissionDetailPage() {
                   </p>
                 </div>
                 <AdminMetaList items={projectItems} />
-                {referenceSlots.length > 0 ? (
-                  <div className="admin-resource__refs-block">
-                    <p className="admin-resource__meta-label">References</p>
-                    <ul className="admin-resource__refs" aria-label="References">
-                      {referenceSlots.map((slot, index) => (
-                        <li
-                          key={slot ? `${slot.filename}-${index}` : `empty-${index}`}
-                          className={
-                            slot
-                              ? 'admin-resource__ref'
-                              : 'admin-resource__ref admin-resource__ref--empty'
-                          }
-                        >
-                          <span className="admin-resource__ref-thumb" aria-hidden>
-                            {slot?.url ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img src={slot.url} alt="" />
-                            ) : slot ? (
-                              referenceExtLabel(slot.filename)
-                            ) : (
-                              index + 1
-                            )}
-                          </span>
-                          {slot ? (
-                            <p className="admin-resource__ref-name">{slot.filename}</p>
-                          ) : null}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : null}
+                <ReferenceImagesBlock
+                  slots={referenceSlots}
+                  previewTitle={title}
+                  hideWhenEmpty
+                />
               </AdminResourceCard>
 
               <AdminResourceCard
                 title={offerReady ? 'Offer ready' : inProgress ? 'Commission started' : 'Studio reply'}
                 description={
                   offerReady
-                    ? 'Pay the offer amount to accept and start your commission.'
+                    ? 'Pay the offer amount to accept and start. Follow-up details come by email from the studio contact address.'
                     : inProgress
-                      ? 'Your payment was received. The studio is working on your piece.'
-                      : undefined
+                      ? `Payment received. Next steps continue by email from ${contactInfo.email}.`
+                      : `Initial studio reply appears here when ready. Follow-up is by email from ${contactInfo.email}.`
                 }
                 footer={offerFooter}
               >
                 {offerAmount != null ? (
                   <p className="admin-resource__brief">
-                    {inProgress ? 'Paid' : 'Offer'}: {formatOfferCad(offerAmount)}
+                    {inProgress ? 'Paid' : 'Offer'}: {formatPrice(offerAmount)}
                   </p>
                 ) : null}
                 {studioReply ? (
@@ -338,6 +275,7 @@ export default function CustomerCommissionDetailPage() {
           }
           aside={
             <>
+              <StudioContactCard row={commission} />
               {fulfillmentItems.length > 0 ? (
                 <AdminResourceCard title="Fulfillment">
                   <AdminMetaList items={fulfillmentItems} />
@@ -350,6 +288,29 @@ export default function CustomerCommissionDetailPage() {
           }
         />
       </div>
+
+      {/* Confirm then checkoutCommission then Stripe. Close blocked while paying. */}
+      {offerAmount != null ? (
+        <ConfirmDialog
+          open={confirmPay}
+          title="Pay and accept this offer?"
+          confirmLabel={`Pay ${formatPrice(offerAmount)}`}
+          cancelLabel="Keep reviewing"
+          busy={paying}
+          onCancel={() => {
+            if (!paying) setConfirmPay(false)
+          }}
+          onConfirm={() => {
+            void onPayAndAccept()
+          }}
+        >
+          <p>
+            Continue to Stripe to pay {formatPrice(offerAmount)} for{' '}
+            {requestNumberLabel(commission)}. This accepts the studio offer and starts
+            your commission.
+          </p>
+        </ConfirmDialog>
+      ) : null}
     </section>
   )
 }

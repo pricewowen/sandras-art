@@ -7,7 +7,8 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-// JPA row for commission_requests table
+// JPA row for commission_requests table.
+// Holds the request brief, offer, claim, payment markers, and guest tokens.
 @Entity
 @Table(name = "commission_requests")
 public class Commission {
@@ -16,7 +17,7 @@ public class Commission {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Customer-facing request number (FR + hex). Used in account URLs and labels.
+    // Customer-facing request number (SR + hex, Sandra Request). Used in account URLs and labels.
     @Column(name = "public_code", nullable = false, length = 16, unique = true)
     private String publicCode;
 
@@ -32,18 +33,11 @@ public class Commission {
     @Column(length = 20)
     private String phone;
 
-    // Legacy columns kept nullable for old rows
-    @Column(length = 100)
-    private String city;
-
-    @Column(length = 2)
-    private String province;
-
-    // pickup or dropoff in Calgary area
+    // pickup or dropoff in Calgary area.
     @Column(name = "fulfillment_method", length = 20)
     private String fulfillmentMethod;
 
-    // Required when fulfillment is dropoff
+    // Required when fulfillment is dropoff.
     @Column(name = "address_line1", length = 200)
     private String addressLine1;
 
@@ -56,11 +50,11 @@ public class Commission {
     @Column(name = "piece_type", nullable = false, length = 100)
     private String pieceType;
 
-    // Cached display string like 24 x 36 in or diameter form
+    // Cached display string like 24 x 36 in or diameter form.
     @Column(length = 100)
     private String dimensions;
 
-    // rectangle or circle
+    // rectangle or circle.
     @Column(length = 20)
     private String shape;
 
@@ -73,7 +67,7 @@ public class Commission {
     @Column(length = 10)
     private String diameter;
 
-    // in cm or ft
+    // in, cm, or ft.
     @Column(name = "dim_unit", length = 10)
     private String dimUnit;
 
@@ -92,11 +86,11 @@ public class Commission {
     @Column(nullable = false, length = 2000)
     private String description;
 
-    // New until admin reply or status change
+    // New until offer or decline. Then Awaiting Payment, In Progress, or Closed.
     @Column(nullable = false, length = 20)
     private String status = "New";
 
-    // Latest Sandra message to customer from offer or decline
+    // Latest Sandra message to customer from offer or decline.
     @Column(name = "admin_reply", length = 2000)
     private String adminReply;
 
@@ -104,12 +98,15 @@ public class Commission {
     @Column(name = "offer_amount", precision = 10, scale = 2)
     private java.math.BigDecimal offerAmount;
 
+    // Timestamp of last sendOffer call.
     @Column(name = "offer_sent_at")
     private LocalDateTime offerSentAt;
 
+    // Set when Stripe webhook or stub marks paid.
     @Column(name = "paid_at")
     private LocalDateTime paidAt;
 
+    // Stripe Checkout session id from webhook for audit.
     @Column(name = "stripe_checkout_session_id", length = 255)
     private String stripeCheckoutSessionId;
 
@@ -119,17 +116,40 @@ public class Commission {
     @Column(name = "date_updated")
     private LocalDateTime dateUpdated = LocalDateTime.now();
 
-    // One time upload secret. Never serialized on GET responses
+    // Staff claim snapshot. Null until first offer or decline.
+    @Column(name = "assigned_admin_email", length = 254)
+    private String assignedAdminEmail;
+
+    @Column(name = "assigned_admin_first_name", length = 100)
+    private String assignedAdminFirstName;
+
+    @Column(name = "assigned_admin_last_name", length = 100)
+    private String assignedAdminLastName;
+
+    @Column(name = "assigned_at")
+    private LocalDateTime assignedAt;
+
+    // One time upload secret. Never serialized on GET responses.
     @JsonIgnore
     @Column(name = "upload_token", length = 64)
     private String uploadToken;
 
-    // Returned only on POST create so client can call image upload route
+    // Guest email-link secret for track and pay without JWT. Never serialized.
+    @JsonIgnore
+    @Column(name = "access_token", length = 64)
+    private String accessToken;
+
+    // Guest link lifetime. Expired tokens look like missing (404).
+    @JsonIgnore
+    @Column(name = "access_token_expires_at")
+    private LocalDateTime accessTokenExpiresAt;
+
+    // Returned only on POST create so client can call the image upload route.
     @Transient
     @JsonProperty("uploadToken")
     private String uploadTokenForClient;
 
-    // Reference photo rows loaded by service layer from commission_images
+    // Reference photo rows loaded by service layer from commission_images.
     @Transient
     private List<CommissionImage> images = new ArrayList<>();
 
@@ -139,8 +159,6 @@ public class Commission {
     public String getLastName() { return lastName; }
     public String getEmail() { return email; }
     public String getPhone() { return phone; }
-    public String getCity() { return city; }
-    public String getProvince() { return province; }
     public String getFulfillmentMethod() { return fulfillmentMethod; }
     public String getAddressLine1() { return addressLine1; }
     public String getAddressLine2() { return addressLine2; }
@@ -165,7 +183,13 @@ public class Commission {
     public String getStripeCheckoutSessionId() { return stripeCheckoutSessionId; }
     public LocalDateTime getDateCreated() { return dateCreated; }
     public LocalDateTime getDateUpdated() { return dateUpdated; }
+    public String getAssignedAdminEmail() { return assignedAdminEmail; }
+    public String getAssignedAdminFirstName() { return assignedAdminFirstName; }
+    public String getAssignedAdminLastName() { return assignedAdminLastName; }
+    public LocalDateTime getAssignedAt() { return assignedAt; }
     public String getUploadToken() { return uploadToken; }
+    public String getAccessToken() { return accessToken; }
+    public LocalDateTime getAccessTokenExpiresAt() { return accessTokenExpiresAt; }
     public String getUploadTokenForClient() { return uploadTokenForClient; }
     public List<CommissionImage> getImages() { return images; }
 
@@ -175,8 +199,6 @@ public class Commission {
     public void setLastName(String lastName) { this.lastName = lastName; }
     public void setEmail(String email) { this.email = email; }
     public void setPhone(String phone) { this.phone = phone; }
-    public void setCity(String city) { this.city = city; }
-    public void setProvince(String province) { this.province = province; }
     public void setFulfillmentMethod(String fulfillmentMethod) { this.fulfillmentMethod = fulfillmentMethod; }
     public void setAddressLine1(String addressLine1) { this.addressLine1 = addressLine1; }
     public void setAddressLine2(String addressLine2) { this.addressLine2 = addressLine2; }
@@ -203,7 +225,21 @@ public class Commission {
     }
     public void setDateCreated(LocalDateTime dateCreated) { this.dateCreated = dateCreated; }
     public void setDateUpdated(LocalDateTime dateUpdated) { this.dateUpdated = dateUpdated; }
+    public void setAssignedAdminEmail(String assignedAdminEmail) {
+        this.assignedAdminEmail = assignedAdminEmail;
+    }
+    public void setAssignedAdminFirstName(String assignedAdminFirstName) {
+        this.assignedAdminFirstName = assignedAdminFirstName;
+    }
+    public void setAssignedAdminLastName(String assignedAdminLastName) {
+        this.assignedAdminLastName = assignedAdminLastName;
+    }
+    public void setAssignedAt(LocalDateTime assignedAt) { this.assignedAt = assignedAt; }
     public void setUploadToken(String uploadToken) { this.uploadToken = uploadToken; }
+    public void setAccessToken(String accessToken) { this.accessToken = accessToken; }
+    public void setAccessTokenExpiresAt(LocalDateTime accessTokenExpiresAt) {
+        this.accessTokenExpiresAt = accessTokenExpiresAt;
+    }
     public void setUploadTokenForClient(String uploadTokenForClient) {
         this.uploadTokenForClient = uploadTokenForClient;
     }

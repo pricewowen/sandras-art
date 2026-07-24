@@ -1,4 +1,5 @@
-// Skeleton placeholder while getArtworks loads the catalog
+// Skeleton placeholder while getArtworks loads the catalog.
+// Mirrors browse-layout so the real sidebar and grid do not jump on first paint.
 export default function BrowseGalleryFallback() {
   return (
     <div className="browse-layout">

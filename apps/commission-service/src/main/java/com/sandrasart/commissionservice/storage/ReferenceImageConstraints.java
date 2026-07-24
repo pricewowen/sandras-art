@@ -11,17 +11,17 @@ import java.io.InputStream;
 import java.util.Locale;
 import java.util.Set;
 
-// Reference photo rules for token upload route. PNG or JPEG only. No watermark
+// Reference photo rules for token upload route. PNG or JPEG only. No watermark.
 public final class ReferenceImageConstraints {
 
-    // Max files per commission including prior uploads in same window
-    public static final int MAX_FILES = 5;
-    // Per file byte cap before pixel read
+    // Max files per commission including prior uploads in same window.
+    public static final int MAX_FILES = 3;
+    // Per file byte cap before pixel read.
     public static final long MAX_BYTES = 10L * 1024L * 1024L;
-    // Max pixel box. Portrait or landscape both allowed
+    // Max pixel box. Portrait or landscape both allowed.
     public static final int MAX_WIDTH = 1920;
     public static final int MAX_HEIGHT = 1080;
-    // Min pixel box
+    // Min pixel box.
     public static final int MIN_WIDTH = 800;
     public static final int MIN_HEIGHT = 600;
 
@@ -33,7 +33,7 @@ public final class ReferenceImageConstraints {
 
     private ReferenceImageConstraints() {}
 
-    // Full validate on multipart file including pixel read
+    // Full validate on multipart file including pixel read before the blob hop.
     public static void validate(MultipartFile file) {
         validateUploadBasics(file);
 
@@ -53,7 +53,7 @@ public final class ReferenceImageConstraints {
         validateDimensions(image.getWidth(), image.getHeight());
     }
 
-    // Size and type only before stream is consumed for upload
+    // Size and type only before stream is consumed for upload.
     public static void validateUploadBasics(MultipartFile file) {
         if (file == null || file.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Image file is required.");
@@ -67,12 +67,13 @@ public final class ReferenceImageConstraints {
         String filename = file.getOriginalFilename() == null ? "" : file.getOriginalFilename();
         boolean typeOk = ALLOWED_CONTENT_TYPES.contains(normalizedType);
         boolean nameOk = filename.toLowerCase(Locale.ROOT).matches(".*\\.(png|jpe?g)$");
+        // Accept either declared type or extension so picky browsers still pass.
         if (!typeOk && !nameOk) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Images must be PNG or JPEG.");
         }
     }
 
-    // Pixel bounds match artwork catalog upload rules
+    // Pixel bounds match artwork catalog upload rules.
     public static void validateDimensions(int width, int height) {
         if (width < 1 || height < 1) {
             throw new ResponseStatusException(
@@ -92,11 +93,13 @@ public final class ReferenceImageConstraints {
         }
     }
 
+    // Allows portrait or landscape within the max box by swapping axes.
     private static boolean fitsMaxBox(int width, int height) {
         return (width <= MAX_WIDTH && height <= MAX_HEIGHT)
                 || (width <= MAX_HEIGHT && height <= MAX_WIDTH);
     }
 
+    // Allows portrait or landscape for the min box by swapping axes.
     private static boolean meetsMinBox(int width, int height) {
         return (width >= MIN_WIDTH && height >= MIN_HEIGHT)
                 || (width >= MIN_HEIGHT && height >= MIN_WIDTH);

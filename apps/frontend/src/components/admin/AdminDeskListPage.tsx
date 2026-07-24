@@ -1,16 +1,17 @@
 'use client'
 
 // Generic desk list shell. JWT load, filters, pagination for commissions and orders.
+// Data hop: getJwtToken then page load callback then in-memory filterAndSort then row render.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 
 import CatalogPagination from '@/components/browse/CatalogPagination'
-import { ADMIN_DESK_PAGE_SIZE } from '@/lib/browse/catalogPagination'
+import { CATALOG_PAGE_SIZE } from '@/lib/browse/catalogPagination'
 import { clearJwtToken, getJwtToken } from '@/lib/auth'
 import { collectDeskDateBounds } from '@/lib/adminDeskFilters'
 import { scheduleScrollResultsUnderHeader } from '@/lib/scrollResultsUnderHeader'
 
-export type AdminDeskFiltersRenderProps<F> = {
+type AdminDeskFiltersRenderProps<F> = {
   filters: F
   resultCount: number
   dateBounds: { min?: string; max?: string }
@@ -50,13 +51,16 @@ export default function AdminDeskListPage<T extends { dateCreated?: string }, F>
   renderRow,
 }: AdminDeskListPageProps<T, F>) {
   const router = useRouter()
+  // Full gateway list stays in memory. Filters and pagination slice locally.
   const [items, setItems] = useState<T[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  // Bumping retryCount re-runs loadItems after a soft failure.
   const [retryCount, setRetryCount] = useState(0)
   const [filters, setFilters] = useState<F>(emptyFilters)
   const [page, setPage] = useState(1)
   const resultsTopRef = useRef<HTMLDivElement>(null)
+  // True after pagination so the results scroll under the sticky header.
   const shouldScrollRef = useRef(false)
 
   // Cookie JWT unlocks the page load callback which fills the in-memory desk list.
@@ -96,10 +100,10 @@ export default function AdminDeskListPage<T extends { dateCreated?: string }, F>
   )
 
   // Pagination windows the filtered rows so the sidebar count stays global.
-  const totalPages = Math.max(1, Math.ceil(filtered.length / ADMIN_DESK_PAGE_SIZE))
+  const totalPages = Math.max(1, Math.ceil(filtered.length / CATALOG_PAGE_SIZE))
   const safePage = Math.min(page, totalPages)
-  const pageStart = (safePage - 1) * ADMIN_DESK_PAGE_SIZE
-  const visible = filtered.slice(pageStart, pageStart + ADMIN_DESK_PAGE_SIZE)
+  const pageStart = (safePage - 1) * CATALOG_PAGE_SIZE
+  const visible = filtered.slice(pageStart, pageStart + CATALOG_PAGE_SIZE)
 
   const onPageChange = useCallback((nextPage: number) => {
     shouldScrollRef.current = true
@@ -189,23 +193,30 @@ export default function AdminDeskListPage<T extends { dateCreated?: string }, F>
             {items.length === 0 && !error ? (
               <p className="admin-empty">{emptyMessage}</p>
             ) : filtered.length === 0 ? (
-              <div className="admin-dash-empty">
-                <p className="admin-dash-empty__text">{noMatchMessage}</p>
-                {filtersActive(filters) ? (
-                  <button
-                    type="button"
-                    className="browse-empty__action"
-                    onClick={() => commitFilters(emptyFilters())}
-                  >
-                    Clear filters
-                  </button>
-                ) : null}
+              <div className="browse-empty">
+                <p className="browse-empty__title">
+                  {noMatchMessage.replace(/\.$/, '')}
+                </p>
+                <p className="browse-empty__lede">
+                  Adjust or clear your filters.
+                </p>
+                <div className="browse-empty__actions">
+                  {filtersActive(filters) ? (
+                    <button
+                      type="button"
+                      className="browse-empty__action"
+                      onClick={() => commitFilters(emptyFilters())}
+                    >
+                      Clear filters
+                    </button>
+                  ) : null}
+                </div>
               </div>
             ) : (
               <>
                 <p className="admin-catalog__range">
                   Showing {pageStart + 1} to{' '}
-                  {Math.min(pageStart + ADMIN_DESK_PAGE_SIZE, filtered.length)} of{' '}
+                  {Math.min(pageStart + CATALOG_PAGE_SIZE, filtered.length)} of{' '}
                   {filtered.length}
                 </p>
 

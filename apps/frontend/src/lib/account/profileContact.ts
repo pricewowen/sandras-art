@@ -23,7 +23,7 @@ export type ProfileContactValues = {
   addressLine2: string
 }
 
-export function profileHasText(value: string | null | undefined): boolean {
+function profileHasText(value: string | null | undefined): boolean {
   // Treat whitespace-only API strings as empty for presence checks.
   return Boolean(value?.trim())
 }
@@ -48,6 +48,7 @@ export function profileValuesFromAuthMe(profile: AuthMeProfile): ProfileContactV
     firstName: profile.firstName?.trim() || '',
     lastName: profile.lastName?.trim() || '',
     email: profile.email?.trim() || '',
+    // Raw phone digits become the same display format used in validation.
     phone: profile.phone ? formatPhoneNumber(profile.phone) : '',
     addressLine1: profile.addressLine1?.trim() || '',
     addressLine2: profile.addressLine2?.trim() || '',
@@ -81,6 +82,7 @@ export function buildMissingProfileUpdate(
   if (!presence.lastName && values.lastName.trim()) {
     payload.lastName = normalizePersonName(values.lastName)
   }
+  // Phone goes out display-formatted when the account had none at load.
   if (!presence.phone && hasPhoneNumber(values.phone)) {
     payload.phone = formatPhoneNumber(values.phone)
   }
@@ -91,6 +93,7 @@ export function buildMissingProfileUpdate(
     payload.addressLine2 = values.addressLine2.trim()
   }
 
+  // Null means nothing to PATCH. Non-null goes to the auth profile update API.
   return Object.keys(payload).length > 0 ? payload : null
 }
 

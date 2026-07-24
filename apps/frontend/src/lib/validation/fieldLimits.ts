@@ -18,6 +18,7 @@ export const FieldLimits = {
   dimensions: 100,
   /** Shared width/height/diameter digit string. Commission + artwork. */
   dimPart: 10,
+  // Timeline select value and budget range display string.
   timeline: 100,
   budgetRange: 50,
   /** Long text. FE = API = DB VARCHAR(2000). */
@@ -45,6 +46,7 @@ export const FieldLimits = {
   attachments: 5,
   /** Shared image upload constraints (commission + artwork). */
   imageMaxBytes: 10 * 1024 * 1024,
+  // Minimum and maximum pixel boxes. Orientation may swap width and height.
   imageMinWidth: 800,
   imageMinHeight: 600,
   imageMaxWidth: 1920,

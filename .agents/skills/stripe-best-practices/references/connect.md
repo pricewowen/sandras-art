@@ -68,7 +68,7 @@ If dashboard is `express`, provide access through [login links](https://docs.str
 | On-demand services | `express` | `application` | `application` | Destination | Fast seller onboarding |
 | SaaS platform with payments | `full` | `stripe` | `stripe` | Direct | Sellers run own businesses/stores, own customer relationship |
 | AI/API platform (SaaS) | `full` | `stripe` | `stripe` | Direct | Providers own payment relationship |
-| E-commerce enabler (Shopify-like) | `full` | `stripe` | `stripe` | Direct | Sellers create own online stores, accept own payments |
+| E-commerce enabler | `full` | `stripe` | `stripe` | Direct | Sellers create own online stores, accept own payments |
 | Crowdfunding | `express` | `application` | `application` | Separate charges and transfers | Hold-and-release / delayed payouts |
 | Subscription platform | `express` | `application` | `application` | Destination | Platform manages recurring checkout |
 | Multi-seller cart | `express` | `application` | `application` | Separate charges and transfers | Multiple sellers per transaction |

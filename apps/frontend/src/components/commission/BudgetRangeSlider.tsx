@@ -1,6 +1,9 @@
 'use client'
 
 // Dual-handle budget slider for the commission project step.
+// Parent keeps budgetMin and budgetMax as strings on CommissionFormData.
+import { clamp } from '@/lib/clamp'
+import { formatPriceWhole } from '@/lib/formatPrice'
 import {
   COMMISSION_BUDGET_CEILING,
   COMMISSION_BUDGET_FLOOR,
@@ -18,11 +21,6 @@ type BudgetRangeSliderProps = {
   onChange: (budgetMin: string, budgetMax: string) => void
 }
 
-// Keep slider values inside allowed floor and ceiling.
-function clampBudget(value: number, floor: number, ceiling: number) {
-  return Math.min(ceiling, Math.max(floor, value))
-}
-
 export default function BudgetRangeSlider({
   budgetMin,
   budgetMax,
@@ -31,6 +29,7 @@ export default function BudgetRangeSlider({
 }: BudgetRangeSliderProps) {
   const floor = COMMISSION_BUDGET_FLOOR
   const ceiling = COMMISSION_BUDGET_CEILING
+  // Guard against a zero span if floor and ceiling ever match.
   const span = Math.max(ceiling - floor, 1)
 
   // Parse string props back to numbers for the range inputs.
@@ -42,18 +41,20 @@ export default function BudgetRangeSlider({
   // CSS custom properties position the filled track between the two handles.
   const minPercent = ((rangeMin - floor) / span) * 100
   const maxPercent = ((rangeMax - floor) / span) * 100
+  // Stable ids for aria-describedby on the slider group.
   const errorId = 'budgetRange-error'
   const hintId = 'budgetRange-hint'
 
   // Min handle cannot move past the current max.
   function onMinChange(value: number) {
-    const nextMin = clampBudget(value, floor, rangeMax)
+    const nextMin = clamp(value, floor, rangeMax)
+    // Persist as strings so CommissionFormData stays consistent.
     onChange(String(nextMin), String(rangeMax))
   }
 
   // Max handle cannot move below the current min.
   function onMaxChange(value: number) {
-    const nextMax = clampBudget(value, rangeMin, ceiling)
+    const nextMax = clamp(value, rangeMin, ceiling)
     onChange(String(rangeMin), String(nextMax))
   }
 
@@ -97,6 +98,7 @@ export default function BudgetRangeSlider({
           max={ceiling}
           step={COMMISSION_BUDGET_STEP}
           value={rangeMin}
+          aria-valuetext={formatPriceWhole(rangeMin)}
           aria-invalid={error ? true : undefined}
           onChange={(event) => onMinChange(Number(event.target.value))}
         />
@@ -111,6 +113,7 @@ export default function BudgetRangeSlider({
           max={ceiling}
           step={COMMISSION_BUDGET_STEP}
           value={rangeMax}
+          aria-valuetext={formatPriceWhole(rangeMax)}
           aria-invalid={error ? true : undefined}
           onChange={(event) => onMaxChange(Number(event.target.value))}
         />

@@ -1,14 +1,14 @@
 package com.sandrasart.commissionservice.controller;
 
-import com.sandrasart.commissionservice.dto.ApiResponse;
+import com.sandrasart.common.ApiResponse;
 import com.sandrasart.commissionservice.dto.CommissionOfferRequest;
-import com.sandrasart.commissionservice.dto.CommissionReplyRequest;
 import com.sandrasart.commissionservice.dto.CommissionRequest;
 import com.sandrasart.commissionservice.dto.CommissionStatusRequest;
 import com.sandrasart.commissionservice.dto.PagedResponse;
 import com.sandrasart.commissionservice.entity.Commission;
 import com.sandrasart.commissionservice.payment.CheckoutResult;
 import com.sandrasart.commissionservice.service.CommissionService;
+import com.sandrasart.security.SecurityRoles;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -19,22 +19,32 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
-// REST entry for commission create, offer, checkout, and admin review
+// REST entry for commission create, offer, decline, checkout, and admin review.
+// Public create, guest track, image upload, and webhook stay open in SecurityConfig.
 @RestController
 @RequestMapping("/commissions")
 public class CommissionController {
 
+    // Business rules and email or blob hops live in the service, not here.
     private final CommissionService commissionService;
 
     public CommissionController(CommissionService commissionService) {
         this.commissionService = commissionService;
     }
 
-    // Step 1 public create. Returns commission row plus uploadToken for image step
+    // Step 1 public create. Returns commission row plus uploadToken for image step.
+    // Guests and customers may submit. Staff JWTs are rejected (dual-account pattern).
     @PostMapping
     public ResponseEntity<ApiResponse<Commission>> submit(
             @Valid @RequestBody CommissionRequest req,
             Authentication authentication) {
+        // Staff accounts commission with a separate customer login, not their admin JWT.
+        if (SecurityRoles.isStaff(authentication)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(ApiResponse.error(
+                            "Staff accounts cannot submit commission requests. Use a customer account."));
+        }
+        // Logged-in customers always use JWT subject as email so history stays consistent.
         if (authentication != null
                 && authentication.isAuthenticated()
                 && authentication.getName() != null
@@ -47,18 +57,18 @@ public class CommissionController {
                 .body(ApiResponse.ok(saved, "Commission request submitted. I will be in touch soon."));
     }
 
+    // Step 2 image upload hop. X-Upload-Token proves create ownership without JWT.
     @PostMapping(path = "/{id}/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ApiResponse<java.util.Map<String, Object>>> uploadImages(
             @PathVariable Long id,
             @RequestHeader(value = "X-Upload-Token", required = false) String uploadToken,
-            @RequestParam(value = "uploadToken", required = false) String uploadTokenParam,
             @RequestParam("images") List<MultipartFile> images) {
-        String token = uploadToken != null && !uploadToken.isBlank() ? uploadToken : uploadTokenParam;
-        commissionService.uploadImages(id, token, images);
+        commissionService.uploadImages(id, uploadToken, images);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok(java.util.Map.of("id", id), "Reference images uploaded."));
     }
 
+    // Admin inbox. Optional status filter, newest first paging.
     @GetMapping
     public ApiResponse<PagedResponse<Commission>> getAll(
             @RequestParam(required = false) String status,
@@ -67,12 +77,14 @@ public class CommissionController {
         return ApiResponse.ok(commissionService.getAll(status, page, size));
     }
 
+    // Customer JWT history list for the authenticated email.
     @GetMapping("/my")
     public ApiResponse<List<Commission>> getMyCommissions(Authentication authentication) {
         String email = authentication.getName();
         return ApiResponse.ok(commissionService.getMyCommissions(email));
     }
 
+    // Customer JWT detail. Missing or wrong owner becomes 404.
     @GetMapping("/my/{id}")
     public ApiResponse<Commission> getMyCommissionById(
             @PathVariable String id,
@@ -81,7 +93,7 @@ public class CommissionController {
         return ApiResponse.ok(commissionService.getMyCommissionByKey(email, id));
     }
 
-    // Customer pays the full offer amount to start the commission.
+    // Customer checkout hop. Pays the full offer amount to start the commission.
     @PostMapping("/{id}/checkout")
     public ApiResponse<CheckoutResult> checkout(
             @PathVariable String id,
@@ -92,31 +104,50 @@ public class CommissionController {
                 "Checkout ready.");
     }
 
+    // Guest track page via email access token (no JWT).
+    @GetMapping("/guest/{token}")
+    public ApiResponse<Commission> getByAccessToken(@PathVariable String token) {
+        return ApiResponse.ok(commissionService.getByAccessToken(token));
+    }
+
+    // Guest checkout hop via email access token (no JWT).
+    @PostMapping("/guest/{token}/checkout")
+    public ApiResponse<CheckoutResult> checkoutByAccessToken(@PathVariable String token) {
+        return ApiResponse.ok(
+                commissionService.checkoutByAccessToken(token),
+                "Checkout ready.");
+    }
+
+    // Admin detail by public code or legacy numeric id.
     @GetMapping("/{id}")
     public ApiResponse<Commission> getById(@PathVariable String id) {
         return ApiResponse.ok(commissionService.resolve(id));
     }
 
-    @PostMapping("/{id}/reply")
-    public ApiResponse<Commission> reply(
-            @PathVariable String id,
-            @Valid @RequestBody CommissionReplyRequest req) {
-        return ApiResponse.ok(commissionService.reply(id, req), "Reply sent to customer.");
-    }
-
-    // Admin sends exact CAD offer. Customer must pay before In Progress.
+    // Offer hop. Admin sends exact CAD offer. Customer must pay before In Progress.
+    // First offer claims the request when admin names are present.
     @PostMapping("/{id}/offer")
     public ApiResponse<Commission> sendOffer(
             @PathVariable String id,
-            @Valid @RequestBody CommissionOfferRequest req) {
-        return ApiResponse.ok(commissionService.sendOffer(id, req), "Offer sent to customer.");
+            @Valid @RequestBody CommissionOfferRequest req,
+            Authentication authentication) {
+        return ApiResponse.ok(commissionService.sendOffer(id, req, authentication), "Offer sent to customer.");
     }
 
-    // Decline only. Accept was replaced by offer + payment.
+    // Decline hop only. Accept was replaced by offer plus payment.
     @PatchMapping("/{id}/status")
     public ApiResponse<Commission> updateStatus(
             @PathVariable String id,
-            @Valid @RequestBody CommissionStatusRequest req) {
-        return ApiResponse.ok(commissionService.updateStatus(id, req), "Status updated.");
+            @Valid @RequestBody CommissionStatusRequest req,
+            Authentication authentication) {
+        return ApiResponse.ok(commissionService.updateStatus(id, req, authentication), "Status updated.");
+    }
+
+    // Release claim so another admin can take the request.
+    @PostMapping("/{id}/unassign")
+    public ApiResponse<Commission> unassign(
+            @PathVariable String id,
+            Authentication authentication) {
+        return ApiResponse.ok(commissionService.unassign(id, authentication), "Request unassigned.");
     }
 }

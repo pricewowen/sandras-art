@@ -15,6 +15,7 @@ interface StaticSearchEntry {
 // Hardcoded pages and commission prompts merge with live artworks in searchSite.
 export const staticSearchEntries: StaticSearchEntry[] = [
   {
+    // Shop landing promoted as the general browse entry in header search.
     id: 'page-browse',
     title: 'Browse',
     subtitle: 'Portfolio and available originals',
@@ -25,6 +26,7 @@ export const staticSearchEntries: StaticSearchEntry[] = [
       'browse shop buy purchase available originals for sale portfolio gallery wall art tables',
   },
   {
+    // Direct portfolio catalog link for past studio work queries.
     id: 'page-browse-portfolio',
     title: 'Portfolio',
     subtitle: 'Past studio work',
@@ -34,6 +36,7 @@ export const staticSearchEntries: StaticSearchEntry[] = [
     keywords: 'portfolio gallery past work studio archive browse',
   },
   {
+    // Alternate shop phrasing so purchase wording still finds /shop.
     id: 'page-browse-shop',
     title: 'Available to purchase',
     subtitle: 'Shop listings',
@@ -43,6 +46,7 @@ export const staticSearchEntries: StaticSearchEntry[] = [
     keywords: 'shop buy purchase available originals for sale browse',
   },
   {
+    // Main commission request page for custom work queries.
     id: 'page-commission',
     title: 'Request a commission',
     subtitle: 'Custom panels, tables, and installations',
@@ -53,6 +57,7 @@ export const staticSearchEntries: StaticSearchEntry[] = [
       'commission custom bespoke installation wall panel tabletop furniture inlay calgary',
   },
   {
+    // Keyword row that still navigates to the same commission form.
     id: 'commission-wall-panel',
     title: 'Wall panel commission',
     subtitle: 'Mosaic panels for homes and spaces',
@@ -80,6 +85,7 @@ export const staticSearchEntries: StaticSearchEntry[] = [
     keywords: 'installation office hospitality commercial feature wall',
   },
   {
+    // About page for artist and studio keyword searches.
     id: 'page-about',
     title: 'About Sandra Armstrong',
     subtitle: 'Calgary wood mosaic artist',
@@ -89,6 +95,7 @@ export const staticSearchEntries: StaticSearchEntry[] = [
     keywords: 'about sandra armstrong artist calgary studio process materials',
   },
   {
+    // Contact page for email, phone, and studio visit queries.
     id: 'page-contact',
     title: 'Contact',
     subtitle: 'Studio visits and inquiries',

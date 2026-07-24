@@ -16,6 +16,7 @@ function validateSignInField(
   value: string,
 ): string | undefined {
   if (field === 'email') {
+    // Required, length-capped, then shape-checked against the shared email helper.
     if (!value.trim()) return 'Email is required.'
     if (value.trim().length > FieldLimits.email) {
       return `Email must be ${FieldLimits.email} characters or fewer.`

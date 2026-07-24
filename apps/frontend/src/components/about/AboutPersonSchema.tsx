@@ -1,5 +1,6 @@
 import { contactInfo } from '@/lib/data/contact'
 
+// Public site origin for absolute schema URLs. Falls back to the production host.
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://sandraarmstrong.com'
 
 // contactInfo plus site URL become JSON-LD for the about page head.
@@ -25,10 +26,14 @@ const personSchema = {
     'Sustainable woodworking',
     'Calgary art commissions',
   ],
+  // sameAs is only added when an Instagram URL is configured.
   ...(contactInfo.instagramUrl ? { sameAs: [contactInfo.instagramUrl] } : {}),
 }
 
-// Injects schema.org Person JSON for SEO on the about route.
+/**
+ * Injects schema.org Person JSON for SEO on the about route.
+ * Rendered as a script tag so crawlers can read the structured data.
+ */
 export default function AboutPersonSchema() {
   return (
     <script

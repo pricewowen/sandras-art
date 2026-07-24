@@ -7,9 +7,12 @@ type LayoutProps = {
 }
 
 // Tab title uses the public request number from the route segment.
+// SR hex ids become Request SR.... Numeric ids become Request #id.
 export async function generateMetadata({ params }: LayoutProps): Promise<Metadata> {
   const { id } = await params
-  const title = /^FR[0-9A-Fa-f]{11}$/i.test(id) ? id.toUpperCase() : `Request #${id}`
+  const title = /^SR[0-9A-Fa-f]{11}$/i.test(id)
+    ? `Request ${id.toUpperCase()}`
+    : `Request #${id}`
   return { title }
 }
 

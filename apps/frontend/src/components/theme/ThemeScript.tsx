@@ -17,7 +17,10 @@ const themeScript = `
 })();
 `
 
-// Injected once from root layout. No client bundle needed for the flash guard.
+/**
+ * Injected once from root layout.
+ * No client bundle is needed for this first-paint theme flash guard.
+ */
 export default function ThemeScript() {
   return <script dangerouslySetInnerHTML={{ __html: themeScript }} />
 }

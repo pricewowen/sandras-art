@@ -4,15 +4,16 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-// Request body for POST /auth/reset-password
+// Request body for POST /auth/reset-password.
+// Controller loads PasswordResetToken by token, then BCrypt-hashes newPassword onto the customer.
 public class ResetPasswordRequest {
 
-    // UUID from password reset email link
+    // UUID from the password reset email link. Must be unused and not expired.
     @NotBlank
     @Size(max = 255)
     private String token;
 
-    // New password re-hashed with BCrypt on success
+    // New password. Re-hashed with BCrypt on success, then the reset token is marked used.
     @NotBlank
     @Size(min = 8, max = 72, message = RegisterRequest.PASSWORD_MESSAGE)
     @Pattern(regexp = RegisterRequest.PASSWORD_PATTERN, message = RegisterRequest.PASSWORD_MESSAGE)

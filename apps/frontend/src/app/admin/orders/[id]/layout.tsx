@@ -7,9 +7,12 @@ type LayoutProps = {
 }
 
 // Tab title uses the public order number from the route segment.
+// SO hex ids become Order SO.... Numeric ids become Order #id.
 export async function generateMetadata({ params }: LayoutProps): Promise<Metadata> {
   const { id } = await params
-  const title = /^FO[0-9A-Fa-f]{11}$/i.test(id) ? id.toUpperCase() : `Order #${id}`
+  const title = /^SO[0-9A-Fa-f]{11}$/i.test(id)
+    ? `Order ${id.toUpperCase()}`
+    : `Order #${id}`
   return { title }
 }
 

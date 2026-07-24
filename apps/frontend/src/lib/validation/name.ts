@@ -26,6 +26,7 @@ export function validatePersonName(
   if (normalized.length > FieldLimits.name) {
     return `${label} must be ${FieldLimits.name} characters or fewer.`
   }
+  // Reject digits and punctuation outside hyphen and apostrophe.
   if (!NAME_PATTERN.test(normalized)) {
     return `${label} can only include letters, spaces, hyphens, and apostrophes.`
   }

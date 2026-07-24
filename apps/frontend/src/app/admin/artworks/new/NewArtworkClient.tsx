@@ -1,6 +1,7 @@
 'use client'
 
 // Create artwork page. Wires empty form values into multipart ArtworkForm.
+// Data hop: listing query then emptyArtworkForm then createArtwork on submit.
 import Link from 'next/link'
 import ArtworkForm from '@/components/admin/ArtworkForm'
 import { adminCatalogPath } from '@/lib/adminCatalogPath'

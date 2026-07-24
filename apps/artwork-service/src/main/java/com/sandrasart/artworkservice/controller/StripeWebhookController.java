@@ -24,15 +24,18 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 
 // Stripe webhook entry. Paid checkout marks artwork sold then calls order-service.
+// SecurityConfig leaves POST /payments/webhook open. Trust comes from Stripe-Signature.
 @RestController
 @RequestMapping("/payments")
 public class StripeWebhookController {
 
     private static final Logger log = LoggerFactory.getLogger(StripeWebhookController.class);
 
+    // Local artwork rows are updated here before any outbound order hop.
     private final ArtworkRepository artworkRepository;
-    // HTTP client hop to order-service after local DB update
+    // HTTP client hop to order-service after local DB update.
     private final OrderCreateClient orderCreateClient;
+    // Shared with Stripe Dashboard endpoint signing secret.
     private final String webhookSecret;
 
     public StripeWebhookController(
@@ -44,12 +47,14 @@ public class StripeWebhookController {
         this.webhookSecret = webhookSecret;
     }
 
-    // Public route secured by Stripe signature, not JWT
+    // Public route secured by Stripe signature, not JWT.
+    // Expected hop: Stripe Checkout complete, then this handler, then order-service internal create.
     @PostMapping("/webhook")
     public ResponseEntity<String> handleWebhook(
             @RequestBody String payload,
             @RequestHeader("Stripe-Signature") String sigHeader) {
 
+        // Without a secret we cannot verify events, so refuse rather than process blindly.
         if (!StringUtils.hasText(webhookSecret)) {
             log.error("[STRIPE WEBHOOK] stripe.webhook-secret is not configured");
             return ResponseEntity.internalServerError().body("Webhook not configured");
@@ -57,7 +62,7 @@ public class StripeWebhookController {
 
         Event event;
         try {
-            // Verify payload came from Stripe before any side effects
+            // Verify payload came from Stripe before any side effects.
             event = Webhook.constructEvent(payload, sigHeader, webhookSecret);
         } catch (SignatureVerificationException e) {
             log.error("[STRIPE WEBHOOK] Invalid signature: {}", e.getMessage());
@@ -69,20 +74,23 @@ public class StripeWebhookController {
 
         log.info("[STRIPE WEBHOOK] Received event: {}", event.getType());
 
-        // Main post-payment hop triggered when buyer completes Stripe Checkout
+        // Main post-payment hop triggered when buyer completes Stripe Checkout.
+        // Other event types are acknowledged but ignored.
         if ("checkout.session.completed".equals(event.getType())) {
             try {
+                // Parse raw JSON so metadata fields are easy to read without Stripe SDK casting.
                 ObjectMapper mapper = new ObjectMapper();
                 JsonNode root = mapper.readTree(payload);
                 JsonNode data = root.path("data").path("object");
                 JsonNode metadata = data.path("metadata");
 
-                // Resolve artwork id from metadata set during checkout initiation
+                // Resolve artwork id from metadata set during checkout initiation.
                 String artworkIdStr = text(metadata, "artworkId");
                 if (artworkIdStr == null) {
+                    // Older sessions may only have referenceId, which is the same artwork id.
                     artworkIdStr = text(metadata, "referenceId");
                 }
-                // Fallback parse from success_url query if metadata is missing
+                // Fallback parse from success_url query if metadata is missing.
                 if (artworkIdStr == null) {
                     JsonNode successUrlNode = data.path("success_url");
                     if (!successUrlNode.isMissingNode()) {
@@ -94,35 +102,43 @@ public class StripeWebhookController {
                     }
                 }
 
+                // Acknowledge without retry when we cannot map the session to an artwork.
                 if (artworkIdStr == null) {
                     log.warn("[STRIPE WEBHOOK] No artworkId found in session metadata or success URL");
                     return ResponseEntity.ok("Received");
                 }
 
                 Long artworkId = Long.parseLong(artworkIdStr);
-                Optional<Artwork> artworkOpt = artworkRepository.findById(artworkId);
+                // Soft-deleted rows are treated as missing so sold updates do not revive them.
+                Optional<Artwork> artworkOpt = artworkRepository.findByIdAndDeletedAtIsNull(artworkId);
                 if (artworkOpt.isEmpty()) {
                     log.warn("[STRIPE WEBHOOK] Artwork #{} not found", artworkId);
                     return ResponseEntity.ok("Received");
                 }
 
                 Artwork artwork = artworkOpt.get();
-                // Mark sold in artwork DB so catalog hides the listing from other buyers
-                if (!"sold".equalsIgnoreCase(artwork.getShopStatus())) {
+                // Mark sold in artwork DB so catalog hides the listing from other buyers.
+                boolean alreadySold = "sold".equalsIgnoreCase(artwork.getShopStatus())
+                        || "Sold".equalsIgnoreCase(artwork.getStatus());
+                if (!alreadySold) {
                     artwork.setShopStatus("sold");
+                    artwork.setStatus("Sold");
                     artwork.setDateUpdated(LocalDateTime.now());
                     artworkRepository.save(artwork);
                     log.info("[STRIPE WEBHOOK] Artwork #{} marked as sold", artworkId);
                 } else {
+                    // Stripe may retry the same event. Local sold write stays idempotent.
                     log.info("[STRIPE WEBHOOK] Artwork #{} already sold (idempotent)", artworkId);
                 }
 
-                // Pull buyer and fulfillment fields echoed from checkout metadata
+                // Pull buyer and fulfillment fields echoed from checkout metadata.
                 String email = text(metadata, "customerEmail");
                 if (email == null) {
+                    // Stripe may put email on the session itself when customer_email was set.
                     email = text(data, "customer_email");
                 }
                 if (email == null) {
+                    // Nested customer_details.email is another Stripe session shape.
                     email = text(data, "customer_details", "email");
                 }
 
@@ -131,14 +147,17 @@ public class StripeWebhookController {
                 String phone = text(metadata, "phone");
                 String artworkTitle = text(metadata, "artworkTitle");
                 if (artworkTitle == null) {
+                    // Fall back to the DB title when metadata omitted the product name.
                     artworkTitle = artwork.getTitle();
                 }
                 BigDecimal totalAmount = parseAmount(text(metadata, "totalAmount"));
                 if (totalAmount == null) {
+                    // Fall back to the artwork price row when metadata amount is missing.
                     totalAmount = artwork.getPrice();
                 }
 
-                // Final hop: create shop order row in order-service via internal API
+                // Final hop: create shop order row in order-service via internal API.
+                // OrderCreateClient POSTs to /api/v1/orders/internal with X-Internal-Secret.
                 orderCreateClient.createShopOrder(
                         artworkId,
                         artworkTitle,
@@ -154,16 +173,18 @@ public class StripeWebhookController {
                 );
 
             } catch (Exception e) {
+                // Non-2xx tells Stripe to retry. Local sold write may already have committed.
                 log.error("[STRIPE WEBHOOK] Failed to process checkout.session.completed: {}",
                         e.getMessage());
                 return ResponseEntity.internalServerError().body("Processing failed");
             }
         }
 
+        // Stripe expects a quick 2xx ack for events we do not handle.
         return ResponseEntity.ok("Received");
     }
 
-    // Parses totalAmount metadata from checkout session. Falls back to artwork price
+    // Parses totalAmount metadata from checkout session. Falls back to artwork price.
     private static BigDecimal parseAmount(String value) {
         if (!StringUtils.hasText(value)) {
             return null;
@@ -175,7 +196,7 @@ public class StripeWebhookController {
         }
     }
 
-    // Reads trimmed non blank string from JSON node field
+    // Reads trimmed non blank string from JSON node field.
     private static String text(JsonNode node, String field) {
         if (node == null || node.isMissingNode() || !node.has(field) || node.get(field).isNull()) {
             return null;
@@ -184,7 +205,7 @@ public class StripeWebhookController {
         return StringUtils.hasText(value) ? value.trim() : null;
     }
 
-    // Reads nested JSON field through parent node
+    // Reads nested JSON field through parent node.
     private static String text(JsonNode node, String parent, String field) {
         if (node == null || node.isMissingNode()) {
             return null;
@@ -192,7 +213,7 @@ public class StripeWebhookController {
         return text(node.path(parent), field);
     }
 
-    // Fallback artwork id parse from success_url query when metadata is missing
+    // Fallback artwork id parse from success_url query when metadata is missing.
     private static String queryParam(String url, String name) {
         if (url == null || url.isBlank()) {
             return null;

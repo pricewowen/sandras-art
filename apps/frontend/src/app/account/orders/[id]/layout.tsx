@@ -1,0 +1,21 @@
+import type { Metadata } from 'next'
+
+type LayoutProps = {
+  children: React.ReactNode
+  // Next.js async params for the order public id or numeric id segment.
+  params: Promise<{ id: string }>
+}
+
+// Browser tab title. SO-prefixed public refs show as Order SO…, else Order #id.
+export async function generateMetadata({ params }: LayoutProps): Promise<Metadata> {
+  const { id } = await params
+  const title = /^SO[0-9A-Fa-f]{11}$/i.test(id)
+    ? `Order ${id.toUpperCase()}`
+    : `Order #${id}`
+  return { title }
+}
+
+// Passthrough layout. Detail page owns getMyOrderById and read-only fulfillment cards.
+export default function AccountOrderDetailLayout({ children }: LayoutProps) {
+  return children
+}

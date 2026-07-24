@@ -14,6 +14,7 @@ import {
 } from '@/lib/orderStatus'
 
 // Shared label plus pip badge for desk rows and detail headers.
+// Admin variants use desk wording. Customer variants use account-facing labels.
 type AdminStatusBadgeProps = {
   label: string
   // Pip kind maps gateway status strings to desk visual language.
@@ -75,6 +76,7 @@ export function CustomerCommissionStatusBadge({
   large?: boolean
   className?: string
 }) {
+  // Same pip mapping as admin. Label copy differs for the customer account UI.
   return (
     <AdminStatusBadge
       label={customerCommissionStatusLabel(status)}
@@ -115,6 +117,7 @@ export function CustomerOrderStatusBadge({
   large?: boolean
   className?: string
 }) {
+  // Same pip mapping as admin. Label copy differs for the customer account UI.
   return (
     <AdminStatusBadge
       label={customerOrderStatusLabel(status)}

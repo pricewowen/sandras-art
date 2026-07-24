@@ -8,6 +8,7 @@ import java.util.List;
 
 // JPA entity for one artwork row in the artworks table.
 // Covers portfolio pieces and shop listings in a single catalog model.
+// Soft delete keeps shop_orders.artwork_id valid after catalog removal.
 @Entity
 @Table(name = "artworks")
 public class Artwork {
@@ -91,6 +92,7 @@ public class Artwork {
     private LocalDateTime deletedAt;
 
     // Gallery images loaded separately and attached in service layer responses.
+    // Not a JPA relation. ArtworkImageRepository fills this after the artwork page query.
     @Transient
     private List<ArtworkImage> images;
 
@@ -114,6 +116,7 @@ public class Artwork {
     public String getStatus() { return status; }
     public LocalDateTime getDateCreated() { return dateCreated; }
     public LocalDateTime getDateUpdated() { return dateUpdated; }
+    // Hidden from JSON responses. Soft-delete is an internal catalog concern.
     @JsonIgnore
     public LocalDateTime getDeletedAt() { return deletedAt; }
     public List<ArtworkImage> getImages() { return images; }

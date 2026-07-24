@@ -35,7 +35,7 @@ export const emptyFulfillmentForm: FulfillmentFormData = {
 }
 
 // Type guard for values read from uncontrolled selects or API strings.
-export function isFulfillmentMethod(value: string): value is FulfillmentMethod {
+function isFulfillmentMethod(value: string): value is FulfillmentMethod {
   return value === 'pickup' || value === 'dropoff'
 }
 
@@ -81,11 +81,13 @@ export function withProfileAddressForDropoff(
   data: FulfillmentFormData,
   profile?: { addressLine1?: string; addressLine2?: string } | null,
 ): FulfillmentFormData {
+  // Pickup and missing profiles leave the form untouched.
   if (data.fulfillmentMethod !== 'dropoff' || !profile) {
     return data
   }
   return {
     ...data,
+    // Prefer typed form values, then fall back to the saved profile lines.
     addressLine1: data.addressLine1.trim() || profile.addressLine1?.trim() || '',
     addressLine2: data.addressLine2.trim() || profile.addressLine2?.trim() || '',
   }
@@ -99,12 +101,14 @@ export function normalizeFulfillmentForApi(data: FulfillmentFormData): {
   addressLine2?: string
   fulfillmentNotes?: string
 } {
+  // Callers must validate method before normalize. Guard for safety.
   if (!isFulfillmentMethod(data.fulfillmentMethod)) {
     throw new Error('Fulfillment method is required')
   }
 
   const notes = data.fulfillmentNotes.trim()
   if (data.fulfillmentMethod === 'pickup') {
+    // Pickup payloads omit address lines entirely.
     return {
       fulfillmentMethod: 'pickup',
       fulfillmentNotes: notes || undefined,
@@ -115,6 +119,7 @@ export function normalizeFulfillmentForApi(data: FulfillmentFormData): {
   const line2 = data.addressLine2.trim()
   return {
     fulfillmentMethod: 'dropoff',
+    // Empty lines become undefined so the API omits blank fields.
     addressLine1: line1 || undefined,
     addressLine2: line2 || undefined,
     fulfillmentNotes: notes || undefined,
@@ -125,5 +130,6 @@ export function normalizeFulfillmentForApi(data: FulfillmentFormData): {
 export function fulfillmentMethodLabel(method: string | null | undefined): string {
   if (method === 'pickup') return 'Pickup in Calgary'
   if (method === 'dropoff') return 'Drop-off in Calgary'
+  // Unknown values pass through trimmed for legacy rows.
   return method?.trim() || ''
 }

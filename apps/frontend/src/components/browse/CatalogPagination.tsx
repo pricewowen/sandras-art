@@ -2,14 +2,15 @@
 
 import { clamp } from '@/lib/clamp'
 
-// Page number controls for the mapped artwork grid
+// Page number controls for the mapped artwork grid.
+// Parent owns page state in the URL via useCatalogBrowse goToPage.
 interface CatalogPaginationProps {
   page: number
   totalPages: number
   onPageChange: (page: number) => void
 }
 
-// Build a sliding window of page numbers around the current page
+// Build a sliding window of page numbers around the current page.
 function pageWindow(current: number, total: number, size = 5): number[] {
   if (total <= size) {
     return Array.from({ length: total }, (_, index) => index + 1)
@@ -54,7 +55,7 @@ export default function CatalogPagination({
   totalPages,
   onPageChange,
 }: CatalogPaginationProps) {
-  // Parent owns page state in the URL.
+  // Clamp against bad URL or stale totals so buttons stay safe.
   const safeTotal = Math.max(1, totalPages)
   const safePage = clamp(page, 1, safeTotal)
   const pages = pageWindow(safePage, safeTotal)
@@ -74,6 +75,7 @@ export default function CatalogPagination({
       </button>
 
       <ul className="catalog-pagination__pages">
+        {/* Leading ellipsis when the window does not start at page 1. */}
         {pages[0] != null && pages[0] > 1 ? (
           <li className="catalog-pagination__ellipsis" aria-hidden>
             …
@@ -95,6 +97,7 @@ export default function CatalogPagination({
             </li>
           )
         })}
+        {/* Trailing ellipsis when more pages exist past the window. */}
         {pages[pages.length - 1] != null && pages[pages.length - 1]! < safeTotal ? (
           <li className="catalog-pagination__ellipsis" aria-hidden>
             …

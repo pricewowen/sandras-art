@@ -9,17 +9,22 @@ function uniqueTerms(query: string | undefined): string[] {
   return term ? [term] : []
 }
 
-// Query terms split the string so matching pieces render as mark spans.
+/**
+ * Splits display text so matching query slices render as mark spans.
+ * Used in header search preview rows and view-all footer links.
+ */
 export default function SearchHighlight({ text, query }: SearchHighlightProps) {
   const highlights = uniqueTerms(query)
   if (highlights.length === 0) return <>{text}</>
 
   // Case-insensitive alternation wraps each matched slice in SearchHighlight CSS.
+  // Special regex characters in the query are escaped before building the pattern.
   const pattern = new RegExp(
     `(${highlights.map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`,
     'gi',
   )
 
+  // split keeps the matched pieces so they can be wrapped in mark elements.
   const parts = text.split(pattern).filter(Boolean)
 
   return (

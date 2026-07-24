@@ -4,7 +4,7 @@ import { FieldLimits } from '@/lib/validation/fieldLimits'
 export const IMAGE_ACCEPT = '.png,.jpg,.jpeg,image/png,image/jpeg'
 
 // Central limits object so commission and artwork forms stay aligned.
-export const imageUploadLimits = {
+const imageUploadLimits = {
   maxFiles: FieldLimits.attachments,
   maxBytes: FieldLimits.imageMaxBytes,
   minWidth: FieldLimits.imageMinWidth,
@@ -35,7 +35,7 @@ function meetsMinBox(width: number, height: number): boolean {
 }
 
 // Read pixel dimensions from a File using createImageBitmap or Image fallback.
-export function readImageSize(
+function readImageSize(
   file: File,
 ): Promise<{ width: number; height: number } | null> {
   return new Promise((resolve) => {
@@ -70,9 +70,11 @@ export function readImageSize(
 export async function validateImageFiles(
   files: File[],
   existingCount = 0,
+  options?: { maxFiles?: number },
 ): Promise<string | undefined> {
-  if (existingCount + files.length > imageUploadLimits.maxFiles) {
-    return `You can upload up to ${imageUploadLimits.maxFiles} images.`
+  const maxFiles = options?.maxFiles ?? imageUploadLimits.maxFiles
+  if (existingCount + files.length > maxFiles) {
+    return `You can upload up to ${maxFiles} images.`
   }
   for (const file of files) {
     const name = file.name.toLowerCase()
@@ -87,6 +89,7 @@ export async function validateImageFiles(
       return 'Each image must be 10 MB or smaller.'
     }
     const size = await readImageSize(file)
+    // Unreadable files fail closed so corrupt uploads never reach the API.
     if (!size || size.width < 1 || size.height < 1) {
       return 'Could not read one of the images. Try another PNG or JPEG.'
     }
@@ -97,5 +100,6 @@ export async function validateImageFiles(
       return `Each image must fit within ${imageUploadLimits.maxWidth}×${imageUploadLimits.maxHeight} pixels.`
     }
   }
+  // Undefined means every file in the batch passed.
   return undefined
 }

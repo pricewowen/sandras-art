@@ -16,6 +16,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
 
 export default function AddArtworkPage() {
   // Client form reads searchParams for listing type and multipart create target.
+  // Suspense wraps useSearchParams in NewArtworkClient.
   return (
     <Suspense
       fallback={

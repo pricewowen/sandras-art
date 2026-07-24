@@ -1,6 +1,7 @@
 'use client'
 
 // Desk home. Parallel gateway loads for catalog counts, commissions, and orders.
+// Data hop: JWT then getArtworks counts plus getCommissions and getOrders then metrics.
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -88,7 +89,7 @@ function CommissionRow({ commission }: { commission: Commission }) {
 function OrderRow({ order }: { order: ShopOrder }) {
   const status = order.status?.trim() || 'Pending'
   const piece = order.artworkTitle?.trim() || 'Shop piece'
-  // Fulfillment method and total from order gateway record.
+  // Fulfillment method and CAD total from order gateway record.
   const details = [
     fulfillmentMethodLabel(order.fulfillmentMethod),
     formatPrice(Number(order.totalAmount)),
@@ -189,12 +190,15 @@ function ListSectionFoot({
 
 export default function AdminDashboardPage() {
   const router = useRouter()
+  // Catalog totals from public artwork list endpoints (page size 1 is enough).
   const [shopCount, setShopCount] = useState(0)
   const [portfolioCount, setPortfolioCount] = useState(0)
+  // Full desk arrays drive recent previews, open counts, and checklist flags.
   const [commissions, setCommissions] = useState<Commission[]>([])
   const [orders, setOrders] = useState<ShopOrder[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // Bumping retryCount re-runs loadDashboard after a partial failure.
   const [retryCount, setRetryCount] = useState(0)
 
   // Four parallel loads fill counts and the recent request and order previews.
@@ -289,14 +293,17 @@ export default function AdminDashboardPage() {
     [orders],
   )
 
+  // Newest three requests for the Recent requests card.
   const recentRequests = useMemo(() => {
     return [...commissions].sort(sortByNewest).slice(0, LIST_LIMIT)
   }, [commissions])
 
+  // Newest three orders for the Recent orders card.
   const recentOrders = useMemo(() => {
     return [...orders].sort(sortByNewest).slice(0, LIST_LIMIT)
   }, [orders])
 
+  // Focus line calls out how many commission requests still need a reply.
   const focusLine = useMemo(() => {
     if (pendingCount === 0) return 'No commission requests need review.'
     if (pendingCount === 1) return '1 commission request needs a response.'

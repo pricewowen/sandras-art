@@ -15,14 +15,16 @@ import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.Map;
 
-// Outbound hop from Stripe webhook to order-service internal create endpoint
+// Outbound hop from Stripe webhook to order-service internal create endpoint.
+// Called only after artwork shopStatus is set to sold locally.
 @Component
 public class OrderCreateClient {
 
     private static final Logger log = LoggerFactory.getLogger(OrderCreateClient.class);
 
+    // Base URL such as http://localhost:8084 or the Docker service name.
     private final String orderServiceBaseUrl;
-    // Shared secret header so order-service trusts this internal call
+    // Shared secret header so order-service trusts this internal call.
     private final String internalSharedSecret;
     private final RestTemplate restTemplate = new RestTemplate();
 
@@ -33,7 +35,8 @@ public class OrderCreateClient {
         this.internalSharedSecret = internalSharedSecret;
     }
 
-    // Called after artwork shopStatus is set to sold in the webhook handler
+    // Called after artwork shopStatus is set to sold in the webhook handler.
+    // Failure throws and becomes a webhook 500 so Stripe can retry.
     public void createShopOrder(
             Long artworkId,
             String artworkTitle,
@@ -63,9 +66,10 @@ public class OrderCreateClient {
             throw new IllegalArgumentException("totalAmount is required");
         }
 
+        // order-service SecurityConfig permits this path when X-Internal-Secret matches.
         String url = orderServiceBaseUrl + "/api/v1/orders/internal";
 
-        // JSON body mirrors checkout metadata collected during Stripe session creation
+        // JSON body mirrors checkout metadata collected during Stripe session creation.
         Map<String, Object> body = new HashMap<>();
         body.put("firstName", firstName.trim());
         body.put("lastName", lastName.trim());
@@ -92,9 +96,10 @@ public class OrderCreateClient {
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
+        // Must match order-service app.internal.shared-secret.
         headers.set("X-Internal-Secret", internalSharedSecret);
 
-        // POST hop to order-service. Failure surfaces as webhook 500
+        // POST hop to order-service. Failure surfaces as webhook 500.
         ResponseEntity<String> response = restTemplate.postForEntity(
                 url, new HttpEntity<>(body, headers), String.class);
 
@@ -105,7 +110,7 @@ public class OrderCreateClient {
         log.info("[ORDER CLIENT] Created/ensured shop order for artwork #{}", artworkId);
     }
 
-    // Default order-service base URL when env var is unset
+    // Default order-service base URL when env var is unset.
     private static String trimTrailingSlash(String url) {
         if (url == null || url.isBlank()) {
             return "http://localhost:8084";

@@ -1,6 +1,6 @@
 package com.sandrasart.authservice.controller;
 
-import com.sandrasart.authservice.dto.ApiResponse;
+import com.sandrasart.common.ApiResponse;
 import com.sandrasart.authservice.dto.ChangePasswordRequest;
 import com.sandrasart.authservice.dto.ConfirmEmailChangeRequest;
 import com.sandrasart.authservice.dto.ForgotPasswordRequest;
@@ -239,7 +239,8 @@ public class AuthController {
                     .body(ApiResponse.error("This password reset link has expired. Request a new one."));
         }
 
-        // BCrypt hash new password and mark token used so link cannot replay
+        // BCrypt hash new password and mark token used so link cannot replay.
+        // No new JWT here. Client signs in again with the new password.
         Customer customer = resetToken.getCustomer();
         customer.setPasswordHash(passwordEncoder.encode(req.getNewPassword()));
         customerRepository.save(customer);
@@ -412,6 +413,7 @@ public class AuthController {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                         .body(ApiResponse.error("Your current password is incorrect. Try again."));
             }
+            // New hash stored. Existing JWTs stay valid until expiry.
             admin.setPasswordHash(passwordEncoder.encode(req.getNewPassword()));
             admin.setUpdatedAt(LocalDateTime.now());
             adminRepository.save(admin);
@@ -429,6 +431,7 @@ public class AuthController {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                         .body(ApiResponse.error("Your current password is incorrect. Try again."));
             }
+            // New hash stored. Existing JWTs stay valid until expiry.
             customer.setPasswordHash(passwordEncoder.encode(req.getNewPassword()));
             customer.setUpdatedAt(LocalDateTime.now());
             customerRepository.save(customer);

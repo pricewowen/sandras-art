@@ -1,4 +1,5 @@
 // Server shell for shop listings and portfolio works admin catalog pages.
+// Suspense wraps client gallery while URL browse params hydrate.
 import { Suspense } from 'react'
 import AdminCatalogGallery from '@/components/admin/AdminCatalogGallery'
 import BrowseGalleryFallback from '@/components/browse/BrowseGalleryFallback'

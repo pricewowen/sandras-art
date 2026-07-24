@@ -8,6 +8,7 @@ import java.util.Optional;
 
 // Spring Data JPA repository for artwork catalog queries.
 // Every finder excludes soft-deleted rows via deletedAtIsNull.
+// ArtworkService.queryPage picks the method that matches the client filters.
 public interface ArtworkRepository extends JpaRepository<Artwork, Long> {
 
     // Load one active artwork by id for detail and admin edit flows.

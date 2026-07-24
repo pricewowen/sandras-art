@@ -18,6 +18,7 @@ const EFFECTIVE_DATE = 'July 20, 2026'
 
 // Terms of use page content rendered inside LegalPageShell.
 export default function TermsPage() {
+  // Optional phone line only renders when contact helpers say it is configured.
   const phoneLine = hasContactPhone() ? contactInfo.phoneDisplay : null
   // Fall back to city copy when a street address is not configured.
   const addressLine = hasContactLocation()
@@ -30,6 +31,7 @@ export default function TermsPage() {
       lede="Rules for this site, shop purchases, and commissions."
       effectiveDate={EFFECTIVE_DATE}
     >
+      {/* Static terms body. Keep legal wording intact when editing structure. */}
       <p>
         By using this website, creating an account, submitting a commission request, or placing an
         order, you agree to these Terms of Use. If you do not agree, please do not use the site.

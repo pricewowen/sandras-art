@@ -10,6 +10,7 @@ import {
   type BrowseFilters,
 } from '@/lib/browse/browseQuery'
 import { toDateKey } from '@/lib/formatCreatedDate'
+import { artworkSearchHaystack } from '@/lib/search/artworkSearchText'
 
 // Client-side catalog filtering against BrowseFilters from the URL.
 function normalize(value: string) {
@@ -42,6 +43,7 @@ function dimensionSidesInches(artwork: Artwork): number[] | null {
     ) {
       return 12
     }
+    // Inches or unknown unit leave the numeric value unchanged.
     return 1
   }
 
@@ -52,6 +54,7 @@ function dimensionSidesInches(artwork: Artwork): number[] | null {
   if (artwork.shape === 'circle' || artwork.diameter) {
     const d = Number(artwork.diameter)
     if (Number.isFinite(d) && d > 0) {
+      // One side (diameter) in inches for the circle size check.
       return [d * factor]
     }
   }
@@ -76,6 +79,7 @@ function dimensionSidesInches(artwork: Artwork): number[] | null {
       .map((match) => {
         const value = Number(match[1])
         if (!Number.isFinite(value) || value <= 0) return null
+        // Per-token unit wins when present, otherwise fall back to the whole string hint.
         const unitToken = match[2] ?? dimsText
         return value * unitFactor(unitToken)
       })
@@ -122,6 +126,7 @@ function matchesDimensionFilter(artwork: Artwork, filters: BrowseFilters): boole
         ? dimValueToInches(filters.dimDiameter, filters.dimUnit)
         : undefined
     if (limit == null) return true
+    // Longest side (diameter) must fit under the typed max diameter.
     return Math.max(...sides) <= limit + 0.01
   }
 
@@ -139,6 +144,7 @@ function matchesDimensionFilter(artwork: Artwork, filters: BrowseFilters): boole
     return shortest <= maxA + 0.01 && longest <= maxB + 0.01
   }
 
+  // Single typed side becomes a max-longest-side limit.
   const limit = widthIn ?? heightIn
   if (limit == null) return true
   return Math.max(...sides) <= limit + 0.01
@@ -182,16 +188,7 @@ function artworkMatchesBrowseFilters(
   }
 
   if (filters.queries.length > 0) {
-    const haystack = [
-      artwork.title,
-      artwork.medium,
-      artwork.category,
-      artwork.dimensions,
-      artwork.description ?? '',
-      artwork.listedAt,
-    ]
-      .join(' ')
-      .toLowerCase()
+    const haystack = artworkSearchHaystack(artwork)
     // Every q= token must appear somewhere in the haystack (AND semantics).
     if (!filters.queries.every((query) => haystack.includes(query))) return false
   }
@@ -218,6 +215,7 @@ export function filterArtworks(
     }
     if (filters.sort === 'price-asc') return a.price - b.price
     if (filters.sort === 'price-desc') return b.price - a.price
+    // Default and newest put later listedAt first. Oldest reverses that.
     const newestFirst = filters.sort !== 'oldest'
     const delta = createdTime(a.listedAt) - createdTime(b.listedAt)
     return newestFirst ? -delta : delta
@@ -254,10 +252,12 @@ export function collectPriceBounds(catalog: Artwork[]): { min: number; max: numb
     max = Math.max(max, artwork.price)
   }
 
+  // Empty or unpriced catalog falls back to the default slider range.
   if (!Number.isFinite(min) || !Number.isFinite(max)) {
     return { min: BROWSE_PRICE_FLOOR, max: BROWSE_PRICE_CEILING }
   }
 
+  // Snap to BROWSE_PRICE_STEP so the dual-range slider lands on clean ticks.
   const steppedMin = Math.floor(min / BROWSE_PRICE_STEP) * BROWSE_PRICE_STEP
   const steppedMax = Math.ceil(max / BROWSE_PRICE_STEP) * BROWSE_PRICE_STEP
   if (steppedMax <= steppedMin) {
@@ -295,6 +295,7 @@ export function countBrowseFacet(
   } else if (facet === 'status') {
     next.statuses = [value as Artwork['status']]
   } else if (facet === 'shape') {
+    // Shape chip preview clears typed size so counts reflect shape alone.
     next.dimShape = value as NonNullable<BrowseFilters['dimShape']>
     next.dimWidth = undefined
     next.dimHeight = undefined

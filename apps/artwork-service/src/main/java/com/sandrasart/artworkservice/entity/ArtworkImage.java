@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 
 // JPA entity for one image row linked to an artwork.
 // Multiple rows per artwork form the ordered gallery on detail pages.
+// imageUrl points at the Azure blob from the watermark then upload hop.
 @Entity
 @Table(name = "artwork_images")
 public class ArtworkImage {

@@ -1,8 +1,9 @@
 'use client'
 
 // Read-only customer order detail. Fulfillment and status only, no admin edits.
-import Link from 'next/link'
+// Data hop: Bearer then getMyOrderById. Paid status already set by the Stripe webhook.
 import { useCallback, useEffect, useState } from 'react'
+import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 
 import AdminResourceDetail, {
@@ -12,32 +13,22 @@ import AdminResourceDetail, {
   type AdminMetaItem,
 } from '@/components/admin/AdminResourceDetail'
 import { CustomerOrderStatusBadge } from '@/components/admin/AdminStatusBadge'
+import StudioContactCard from '@/components/admin/StudioContactCard'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import { getMyOrderById } from '@/lib/api'
+import { meta, pieceTitle } from '@/lib/adminResourceMeta'
 import { clearJwtToken, getJwtToken } from '@/lib/auth'
 import { formatPrice } from '@/lib/formatPrice'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
+import { paymentActivityValue } from '@/lib/paymentStatus'
 import { orderNumberLabel } from '@/lib/publicRef'
 import { fulfillmentMethodLabel } from '@/lib/validation/fulfillment'
 import type { ShopOrder } from '@/types'
 
-function meta(
-  label: string,
-  value: string | null | undefined,
-): AdminMetaItem | null {
-  const trimmed = value?.trim()
-  if (!trimmed) return null
-  return { label, value: trimmed }
-}
-
-function orderTitle(order: ShopOrder): string {
-  const title = order.artworkTitle?.trim().replace(/^"|"$/g, '')
-  return title || 'Shop order'
-}
-
 export default function CustomerOrderDetailPage() {
   const router = useRouter()
   const params = useParams()
+  // Route segment may be a public SO ref or a numeric id.
   const id = String(params.id ?? '')
   const { className: bandClass } = homeSectionAttrs('light')
 
@@ -45,6 +36,7 @@ export default function CustomerOrderDetailPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
+  // Load via Bearer token then getMyOrderById. Unauthorized clears JWT.
   const loadOrder = useCallback(async () => {
     const token = getJwtToken()
     if (!token || !id) return
@@ -103,17 +95,17 @@ export default function CustomerOrderDetailPage() {
     )
   }
 
-  const title = orderTitle(order)
-  const number = orderNumberLabel(order)
+  const title = orderNumberLabel(order)
+  const piece = pieceTitle(order)
+  // Piece links to shop detail when artworkId is present. meta() drops empty rows.
   const orderItems = (
     [
-      { label: 'Order number', value: number },
       {
         label: 'Piece',
         value: order.artworkId ? (
-          <Link href={`/shop/${order.artworkId}`}>{title}</Link>
+          <Link href={`/shop/${order.artworkId}`}>{piece}</Link>
         ) : (
-          title
+          piece
         ),
       },
       { label: 'Total', value: formatPrice(Number(order.totalAmount)) },
@@ -124,6 +116,7 @@ export default function CustomerOrderDetailPage() {
     ] as (AdminMetaItem | null)[]
   ).filter((item): item is AdminMetaItem => item != null)
 
+  // Dates and payment activity from the order row after checkout and webhook.
   const activityItems = (
     [
       order.dateCreated
@@ -132,6 +125,7 @@ export default function CustomerOrderDetailPage() {
       order.dateUpdated
         ? { label: 'Updated', value: formatRelativeDay(order.dateUpdated) }
         : null,
+      { label: 'Payment', value: paymentActivityValue(order.paidAt) },
     ] as (AdminMetaItem | null)[]
   ).filter((item): item is AdminMetaItem => item != null)
 
@@ -151,9 +145,12 @@ export default function CustomerOrderDetailPage() {
             </AdminResourceCard>
           }
           aside={
-            <AdminResourceCard title="Activity">
-              <AdminMetaList items={activityItems} />
-            </AdminResourceCard>
+            <>
+              <StudioContactCard row={order} />
+              <AdminResourceCard title="Activity">
+                <AdminMetaList items={activityItems} />
+              </AdminResourceCard>
+            </>
           }
         />
       </div>

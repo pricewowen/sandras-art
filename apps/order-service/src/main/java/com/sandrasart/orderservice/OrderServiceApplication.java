@@ -7,6 +7,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 // Loads SecurityConfig JWT rules and order REST controllers
 @SpringBootApplication
 public class OrderServiceApplication {
+    // Boots the Spring context for order-service
     public static void main(String[] args) {
         SpringApplication.run(OrderServiceApplication.class, args);
     }

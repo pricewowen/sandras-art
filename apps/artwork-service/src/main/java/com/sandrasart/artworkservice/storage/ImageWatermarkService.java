@@ -24,20 +24,22 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Iterator;
 
-// Watermark hop between multipart read and Azure blob upload
+// Watermark hop between multipart read and Azure blob upload.
+// ArtworkService validates basics, then process, then BlobStorageService.upload.
 @Service
 public class ImageWatermarkService {
 
     private static final Logger log = LoggerFactory.getLogger(ImageWatermarkService.class);
 
-    // Watermark overlay strength. Lower keeps photo detail visible
+    // Watermark overlay strength. Lower keeps photo detail visible.
     private static final float OPACITY = 0.35f;
-    // JPEG export quality after watermark is applied
+    // JPEG export quality after watermark is applied.
     private static final float JPEG_QUALITY = 0.92f;
 
-    // Brand PNG loaded once at startup from classpath
+    // Brand PNG loaded once at startup from classpath.
     private final BufferedImage watermark;
 
+    // Loads branding/watermark.png (or configured resource) before any upload can run.
     public ImageWatermarkService(
             ResourceLoader resourceLoader,
             @Value("${app.artwork.watermark-resource:classpath:branding/watermark.png}")
@@ -64,7 +66,7 @@ public class ImageWatermarkService {
         }
     }
 
-    // Multipart stream in, watermarked JPEG bytes out for blob upload
+    // Multipart stream in, watermarked JPEG bytes out for blob upload.
     public WatermarkedImage process(InputStream source, String originalFilename) {
         BufferedImage photo;
         try {
@@ -82,9 +84,10 @@ public class ImageWatermarkService {
 
         int width = photo.getWidth();
         int height = photo.getHeight();
-        // Dimension guard before compositing and encoding
+        // Dimension guard before compositing and encoding.
         ArtworkImageConstraints.validateDimensions(width, height);
 
+        // RGB canvas so JPEG encode has no alpha channel surprises.
         BufferedImage canvas = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = canvas.createGraphics();
         try {
@@ -93,22 +96,23 @@ public class ImageWatermarkService {
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g.setColor(java.awt.Color.WHITE);
             g.fillRect(0, 0, width, height);
-            // Draw original photo full frame
+            // Draw original photo full frame.
             g.drawImage(photo, 0, 0, null);
 
-            // Overlay brand watermark at reduced opacity
+            // Overlay brand watermark at reduced opacity.
             g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, OPACITY));
             drawWatermarkCover(g, watermark, width, height);
         } finally {
             g.dispose();
         }
 
-        // Always export JPEG for consistent blob content type
+        // Always export JPEG for consistent blob content type.
         byte[] jpeg = encodeJpeg(canvas);
         return new WatermarkedImage(jpeg, "image/jpeg");
     }
 
-    // Scale watermark to cover canvas without stretching aspect ratio
+    // Scale watermark to cover canvas without stretching aspect ratio.
+    // Centered cover crop style. Edges may extend past the photo bounds.
     static void drawWatermarkCover(Graphics2D g, BufferedImage mark, int canvasW, int canvasH) {
         int wmW = mark.getWidth();
         int wmH = mark.getHeight();
@@ -122,6 +126,7 @@ public class ImageWatermarkService {
         g.drawImage(mark, x, y, drawW, drawH, null);
     }
 
+    // Compress canvas to JPEG bytes at JPEG_QUALITY for the blob upload hop.
     private static byte[] encodeJpeg(BufferedImage image) {
         try {
             Iterator<ImageWriter> writers = ImageIO.getImageWritersByFormatName("jpg");
@@ -148,13 +153,14 @@ public class ImageWatermarkService {
         }
     }
 
-    // Byte wrapper passed from watermark step into blob upload
+    // Byte wrapper passed from watermark step into blob upload.
     public record WatermarkedImage(byte[] bytes, String contentType) {
-        // Fresh stream for each Azure upload call
+        // Fresh stream for each Azure upload call.
         public ByteArrayInputStream inputStream() {
             return new ByteArrayInputStream(bytes);
         }
 
+        // Byte length for BlobClient.upload content-length.
         public long length() {
             return bytes.length;
         }

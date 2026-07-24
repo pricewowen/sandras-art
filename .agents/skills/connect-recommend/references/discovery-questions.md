@@ -20,9 +20,9 @@ What best describes your business?
 
 Options:
 
-- “Marketplace (buyers + sellers, for example Etsy, Airbnb)”
-- “Platform with service providers (for example Uber, DoorDash)”
-- “SaaS enabling payments (for example Shopify, Squarespace)”
+- “Marketplace (buyers + sellers)”
+- “Platform with service providers”
+- “SaaS enabling payments”
 - “Crowdfunding, subscription, or other model”
 
 #### Q2: Who are the parties? (skip if auto-filled)

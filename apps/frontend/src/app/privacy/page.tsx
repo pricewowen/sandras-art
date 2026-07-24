@@ -18,6 +18,7 @@ const EFFECTIVE_DATE = 'July 20, 2026'
 
 // Privacy policy page content rendered inside LegalPageShell.
 export default function PrivacyPage() {
+  // Optional contact lines only render when phone or location env data is set.
   const phoneLine = hasContactPhone() ? contactInfo.phoneDisplay : null
   const addressLine = hasContactLocation() ? contactInfo.location : null
 
@@ -27,6 +28,7 @@ export default function PrivacyPage() {
       lede="How this site collects and uses personal information."
       effectiveDate={EFFECTIVE_DATE}
     >
+      {/* Static policy body. Keep legal wording intact when editing structure. */}
       <p>
         Sandra Armstrong operates a wood mosaic studio in Calgary, Alberta. This policy explains what
         personal information we collect through this site, why we collect it, and how we protect it.

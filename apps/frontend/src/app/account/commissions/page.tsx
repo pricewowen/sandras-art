@@ -1,6 +1,7 @@
 'use client'
 
 // Signed-in customer commission list. Same filters and pagination as the admin desk.
+// Data hop: AdminDeskListPage then Bearer then getMyCommissions.
 import Link from 'next/link'
 import { useCallback } from 'react'
 
@@ -19,23 +20,22 @@ import {
 import { getMyCommissions } from '@/lib/api'
 import { customerCommissionStatusLabel } from '@/lib/commissionStatus'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
+import { paymentStatusLabel } from '@/lib/paymentStatus'
 import { requestNumberLabel, requestPublicPath } from '@/lib/publicRef'
 import type { Commission } from '@/types'
-
-function requestTitle(commission: Commission): string {
-  return commission.pieceType?.trim() || 'Commission request'
-}
 
 export default function CustomerCommissionsPage() {
   // Same band + container frame as account settings and request detail.
   const { className: bandClass } = homeSectionAttrs('light')
 
+  // Token comes from AdminDeskListPage after the account layout JWT gate.
   const load = useCallback(async (token: string) => {
     const response = await getMyCommissions(token)
     if (response.success === false) return []
     return response.data ?? []
   }, [])
 
+  // Client-side filter and sort. Matches the admin commissions desk helpers.
   const filterAndSort = useCallback(
     (items: Commission[], filters: CommissionDeskFilters) => {
       const matched = items.filter((item) =>
@@ -52,7 +52,7 @@ export default function CustomerCommissionsPage() {
         <AdminDeskListPage
           subheading="Account"
           title="Your requests"
-          lede="Commission requests and studio replies."
+          lede="Commission requests and your initial studio reply."
           emptyMessage="No commission requests yet."
           noMatchMessage="No requests match these filters."
           loadErrorMessage="Your requests did not load. Try again."
@@ -60,24 +60,27 @@ export default function CustomerCommissionsPage() {
           emptyFilters={emptyCommissionDeskFilters}
           filtersActive={commissionDeskFiltersActive}
           filterAndSort={filterAndSort}
-          renderFilters={({ filters, resultCount, dateBounds, onChange, onClear }) => (
+          renderFilters={({ filters, resultCount, dateBounds, onChange, onClear, items }) => (
             <AdminDeskFiltersSidebar
               mode="commissions"
               audience="customer"
               filters={filters}
               resultCount={resultCount}
               dateBounds={dateBounds}
+              previewCount={(draft) => filterAndSort(items, draft).length}
               onChange={onChange}
               onClear={onClear}
             />
           )}
           renderRow={(commission) => {
+            // Public path prefers SR ref when present for stable customer URLs.
             const path = requestPublicPath(commission)
-            const number = requestNumberLabel(commission)
-            const title = requestTitle(commission)
+            const title = requestNumberLabel(commission)
+            // Secondary line joins piece, size or budget, payment, and relative day.
             const secondary = [
-              number,
+              commission.pieceType?.trim(),
               commission.dimensions?.trim() || commission.budgetRange?.trim(),
+              paymentStatusLabel(commission.paidAt),
               formatRelativeDay(commission.dateCreated),
             ]
               .map((value) => value?.trim())
@@ -89,7 +92,7 @@ export default function CustomerCommissionsPage() {
                 <Link
                   href={`/account/commissions/${path}`}
                   className="admin-desk-row admin-desk-row--plain"
-                  aria-label={`View request ${number}, ${customerCommissionStatusLabel(commission.status)}`}
+                  aria-label={`View ${title}, ${customerCommissionStatusLabel(commission.status)}, ${paymentStatusLabel(commission.paidAt)}`}
                 >
                   <div className="admin-desk-row__meta">
                     <div className="admin-desk-row__primary">

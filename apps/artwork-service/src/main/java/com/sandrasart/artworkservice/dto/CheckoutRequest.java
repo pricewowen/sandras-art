@@ -5,41 +5,52 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-// DTO for initiating a Stripe checkout session for an available artwork
+// Buyer details for starting Stripe checkout on an available shop artwork.
+// ArtworkController validates this, then builds PaymentRequest for the payment port.
 public class CheckoutRequest {
 
+    // Allowed fulfillment values. Case insensitive pickup or dropoff.
     public static final String FULFILLMENT_PATTERN = "^(?i)(pickup|dropoff)$";
+    // Letters plus optional space, hyphen, or apostrophe inside the name.
     public static final String NAME_PATTERN = "^[\\p{L}]+(?:[ '\\-][\\p{L}]+)*$";
 
+    // Receipt and Stripe customer email. Also stamped onto the shop order later.
     @NotBlank
     @Email
     @Size(max = 254)
     private String customerEmail;
 
+    // Buyer first name. Passed through checkout metadata into order creation.
     @NotBlank
     @Size(max = 100)
     @Pattern(regexp = NAME_PATTERN, message = "First name can only include letters, spaces, hyphens, and apostrophes")
     private String firstName;
 
+    // Buyer last name. Passed through checkout metadata into order creation.
     @NotBlank
     @Size(max = 100)
     @Pattern(regexp = NAME_PATTERN, message = "Last name can only include letters, spaces, hyphens, and apostrophes")
     private String lastName;
 
+    // Optional contact phone for fulfillment follow-up.
     @Size(max = 20)
     private String phone;
 
+    // pickup or dropoff. Dropoff expects address fields from the buyer.
     @NotBlank
     @Size(max = 20)
     @Pattern(regexp = FULFILLMENT_PATTERN, message = "Fulfillment must be pickup or dropoff")
     private String fulfillmentMethod;
 
+    // Street address for dropoff. Optional for pickup.
     @Size(max = 200)
     private String addressLine1;
 
+    // Apartment, suite, or extra address line for dropoff.
     @Size(max = 200)
     private String addressLine2;
 
+    // Free-text notes for Sandra or the fulfillment hop after payment.
     @Size(max = 500)
     private String fulfillmentNotes;
 

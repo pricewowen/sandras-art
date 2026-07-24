@@ -1,6 +1,7 @@
 'use client'
 
 // Client catalog grid. Loads artworks through the gateway with admin JWT context.
+// Filters and pagination reuse browse helpers. Rows open multipart edit forms.
 import AdminArtworkRow from '@/components/admin/AdminArtworkRow'
 import BrowseFiltersSidebar from '@/components/browse/BrowseFiltersSidebar'
 import CatalogBrowseShell from '@/components/browse/CatalogBrowseShell'
@@ -10,6 +11,7 @@ import { useCatalogBrowse } from '@/hooks/useCatalogBrowse'
 import { filtersHaveActive } from '@/lib/browse/browseQuery'
 import { filterArtworks } from '@/lib/browse/matchArtwork'
 import type { ArtworkListing } from '@/types'
+import Link from 'next/link'
 import { useCallback } from 'react'
 
 type AdminCatalogGalleryProps = {
@@ -136,22 +138,37 @@ export default function AdminCatalogGallery({
 
       {catalogEmpty ? (
         // No rows yet for this listing type. CTA goes to multipart create form.
-        <div className="admin-dash-empty admin-catalog__empty">
-          <p className="admin-dash-empty__text">No {nounPlural} yet.</p>
-          <p className="admin-catalog__empty-hint">
+        <div className="browse-empty">
+          <p className="browse-empty__title">No {nounPlural} yet</p>
+          <p className="browse-empty__lede">
             Create your first {nounSingular} to show it here.
           </p>
-          <Button href={addHref} variant="primary" size="compact">
-            {addLabel}
-          </Button>
+          <div className="browse-empty__actions">
+            <Link href={addHref} className="browse-empty__action">
+              {addLabel}
+            </Link>
+          </div>
         </div>
       ) : filtersEmpty ? (
         // Catalog has items but active URL filters exclude every row.
-        <div className="admin-dash-empty admin-catalog__empty">
-          <p className="admin-dash-empty__text">No {nounPlural} match these filters.</p>
-          <button type="button" className="browse-empty__action" onClick={clearFilters}>
-            Clear filters
-          </button>
+        <div className="browse-empty">
+          <p className="browse-empty__title">No {nounPlural} match these filters</p>
+          <p className="browse-empty__lede">
+            Adjust or clear your filters. You can also add a new {nounSingular}.
+          </p>
+          <div className="browse-empty__actions">
+            {filtersActive ? (
+              <button type="button" className="browse-empty__action" onClick={clearFilters}>
+                Clear filters
+              </button>
+            ) : null}
+            <Link href={addHref} className="browse-empty__action">
+              {addLabel}
+            </Link>
+            <button type="button" className="browse-empty__action" onClick={clearFilters}>
+              View all {nounPlural}
+            </button>
+          </div>
         </div>
       ) : (
         <>

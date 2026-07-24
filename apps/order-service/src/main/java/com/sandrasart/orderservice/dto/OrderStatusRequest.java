@@ -7,11 +7,25 @@ import jakarta.validation.constraints.Size;
 // Allowed values enforced again in OrderService.ALLOWED_STATUSES
 public class OrderStatusRequest {
 
-    // Pending | Processing | Shipped | Delivered | Cancelled
+    // Pending, Preparing, Ready, Completed, or Cancelled
     @NotBlank
     @Size(max = 20)
     private String status;
 
+    // Required when claiming an unassigned order (first status update).
+    @Size(max = 100)
+    private String adminFirstName;
+
+    // Required with adminFirstName on first claim for customer email display
+    @Size(max = 100)
+    private String adminLastName;
+
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+
+    public String getAdminFirstName() { return adminFirstName; }
+    public void setAdminFirstName(String adminFirstName) { this.adminFirstName = adminFirstName; }
+
+    public String getAdminLastName() { return adminLastName; }
+    public void setAdminLastName(String adminLastName) { this.adminLastName = adminLastName; }
 }

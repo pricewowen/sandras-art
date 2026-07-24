@@ -10,13 +10,16 @@ import {
 } from '@/lib/orderStatus'
 import type { Commission, ShopOrder } from '@/types'
 
+// One chip in a multi-select status filter panel.
 export type AdminListFilterOption<T extends string = string> = {
   value: T
   label: string
 }
 
+// Newest or oldest by dateCreated on desk sidebars.
 export type DeskSort = 'newest' | 'oldest'
 
+// Sort radio options shared by commission and order desks.
 export const DESK_SORT_OPTIONS: { value: DeskSort; label: string }[] = [
   { value: 'newest', label: 'Newest first' },
   { value: 'oldest', label: 'Oldest first' },
@@ -40,25 +43,27 @@ export const CUSTOMER_COMMISSION_STATUS_FILTER_OPTIONS: readonly AdminListFilter
     { value: 'closed', label: 'Closed' },
   ]
 
+// Status chips shown in the order desk filter panel (admin wording).
 export const ORDER_STATUS_FILTER_OPTIONS: readonly AdminListFilterOption<OrderStatusKind>[] =
   [
     { value: 'pending', label: 'Pending' },
-    { value: 'processing', label: 'In progress' },
-    { value: 'shipped', label: 'On the way' },
-    { value: 'delivered', label: 'Completed' },
+    { value: 'preparing', label: 'Preparing' },
+    { value: 'ready', label: 'Ready' },
+    { value: 'completed', label: 'Completed' },
     { value: 'cancelled', label: 'Cancelled' },
   ]
 
-// Account order filters: pickup/drop-off wording, no shipping metaphors.
+// Account order filters: same Calgary pickup/drop-off wording.
 export const CUSTOMER_ORDER_STATUS_FILTER_OPTIONS: readonly AdminListFilterOption<OrderStatusKind>[] =
   [
     { value: 'pending', label: 'Pending' },
-    { value: 'processing', label: 'Preparing' },
-    { value: 'shipped', label: 'Ready' },
-    { value: 'delivered', label: 'Completed' },
+    { value: 'preparing', label: 'Preparing' },
+    { value: 'ready', label: 'Ready' },
+    { value: 'completed', label: 'Completed' },
     { value: 'cancelled', label: 'Cancelled' },
   ]
 
+// Commission sidebar filter state. Empty statuses means show every kind.
 export type CommissionDeskFilters = {
   statuses: CommissionStatusKind[]
   sort: DeskSort
@@ -66,6 +71,7 @@ export type CommissionDeskFilters = {
   dateTo?: string
 }
 
+// Order sidebar filter state, including optional price slider thumbs.
 export type OrderDeskFilters = {
   statuses: OrderStatusKind[]
   sort: DeskSort
@@ -80,6 +86,7 @@ export const ORDER_PRICE_FLOOR = 0
 export const ORDER_PRICE_CEILING = 10000
 export const ORDER_PRICE_STEP = 50
 
+// Fresh commission filters with newest-first sort and no chips selected.
 export function emptyCommissionDeskFilters(): CommissionDeskFilters {
   return {
     statuses: [],
@@ -87,6 +94,7 @@ export function emptyCommissionDeskFilters(): CommissionDeskFilters {
   }
 }
 
+// Fresh order filters with newest-first sort and no chips or price thumbs set.
 export function emptyOrderDeskFilters(): OrderDeskFilters {
   return {
     statuses: [],
@@ -104,6 +112,7 @@ export function commissionDeskFiltersActive(filters: CommissionDeskFilters): boo
   )
 }
 
+// True when any non-default filter is applied on the order desk.
 export function orderDeskFiltersActive(filters: OrderDeskFilters): boolean {
   return (
     filters.statuses.length > 0 ||
@@ -113,6 +122,31 @@ export function orderDeskFiltersActive(filters: OrderDeskFilters): boolean {
     filters.minPrice != null ||
     filters.maxPrice != null
   )
+}
+
+/** Count active filters for badges. Sort can be excluded (mobile sheet chip count). */
+export function countActiveCommissionDeskFilters(
+  filters: CommissionDeskFilters,
+  options?: { excludeSort?: boolean },
+): number {
+  let count = filters.statuses.length
+  // Date from/to counts as a single active filter pair.
+  if (filters.dateFrom || filters.dateTo) count += 1
+  if (!options?.excludeSort && filters.sort === 'oldest') count += 1
+  return count
+}
+
+// Same badge count rules for orders, plus one for a narrowed price range.
+export function countActiveOrderDeskFilters(
+  filters: OrderDeskFilters,
+  options?: { excludeSort?: boolean },
+): number {
+  let count = filters.statuses.length
+  // Date from/to counts as a single active filter pair.
+  if (filters.dateFrom || filters.dateTo) count += 1
+  if (filters.minPrice != null || filters.maxPrice != null) count += 1
+  if (!options?.excludeSort && filters.sort === 'oldest') count += 1
+  return count
 }
 
 // Normalize API timestamps to yyyy-MM-dd so range compares stay calendar-day based.
@@ -188,6 +222,7 @@ function toggleValue<T extends string>(values: T[], value: T): T[] {
     : [...values, value]
 }
 
+// Immutable update when a commission status chip is clicked.
 export function toggleCommissionStatus(
   filters: CommissionDeskFilters,
   value: CommissionStatusKind,
@@ -195,6 +230,7 @@ export function toggleCommissionStatus(
   return { ...filters, statuses: toggleValue(filters.statuses, value) }
 }
 
+// Immutable update when an order status chip is clicked.
 export function toggleOrderStatus(
   filters: OrderDeskFilters,
   value: OrderStatusKind,

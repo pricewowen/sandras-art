@@ -3,33 +3,35 @@ package com.sandrasart.authservice.entity;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
-// One-time forgot-password token row linked to a customer
+// One-time forgot-password token row linked to a customer.
+// Created on forgot-password, emailed as a link, then consumed by reset-password.
 @Entity
 @Table(name = "password_reset_tokens")
 public class PasswordResetToken {
 
+    // Surrogate primary key for the token row.
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Owner of this reset link
+    // Owner of this reset link. Password update goes to this customer on success.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "customer_id", nullable = false)
     private Customer customer;
 
-    // UUID string sent in reset email query param
+    // UUID string sent in the reset email query param. Looked up by findByToken.
     @Column(nullable = false, unique = true, length = 255)
     private String token;
 
-    // Typically one hour after creation
+    // Typically one hour after creation. Expired tokens are rejected at reset-password.
     @Column(name = "expires_at", nullable = false)
     private LocalDateTime expiresAt;
 
-    // true after successful reset-password call
+    // true after a successful reset-password call. Prevents reuse of the same link.
     @Column(nullable = false)
     private boolean used = false;
 
-    // Audit timestamp for token creation
+    // Audit timestamp for when the reset email was issued.
     @Column(name = "created_at")
     private LocalDateTime createdAt = LocalDateTime.now();
 

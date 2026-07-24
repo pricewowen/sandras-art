@@ -1,6 +1,7 @@
 'use client'
 
 // Commission request list. JWT getCommissions through gateway then in-memory filters.
+// Row hop: requestPublicPath link then commission detail for offer or decline.
 import Link from 'next/link'
 import { useCallback } from 'react'
 
@@ -16,8 +17,10 @@ import {
   type CommissionDeskFilters,
 } from '@/lib/adminDeskFilters'
 import { getCommissions } from '@/lib/api'
+import { assigneeListLabel } from '@/lib/assignedAdmin'
 import { commissionStatusLabel } from '@/lib/commissionStatus'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
+import { paymentStatusLabel } from '@/lib/paymentStatus'
 import { requestNumberLabel, requestPublicPath } from '@/lib/publicRef'
 import type { Commission } from '@/types'
 
@@ -44,7 +47,7 @@ export default function AdminCommissionsPage() {
   return (
     <AdminDeskListPage
       title="Commission requests"
-      lede="Review the brief. Send a response."
+      lede="Review the brief. Send a short accept or decline."
       emptyMessage="No commission requests yet."
       noMatchMessage="No requests match these filters."
       loadErrorMessage="Commission requests did not load. Try again."
@@ -52,12 +55,13 @@ export default function AdminCommissionsPage() {
       emptyFilters={emptyCommissionDeskFilters}
       filtersActive={commissionDeskFiltersActive}
       filterAndSort={filterAndSort}
-      renderFilters={({ filters, resultCount, dateBounds, onChange, onClear }) => (
+      renderFilters={({ filters, resultCount, dateBounds, onChange, onClear, items }) => (
         <AdminDeskFiltersSidebar
           mode="commissions"
           filters={filters}
           resultCount={resultCount}
           dateBounds={dateBounds}
+          previewCount={(draft) => filterAndSort(items, draft).length}
           onChange={onChange}
           onClear={onClear}
         />
@@ -70,7 +74,7 @@ export default function AdminCommissionsPage() {
             <Link
               href={`/admin/commissions/${requestPublicPath(c)}`}
               className="admin-desk-row admin-desk-row--plain"
-              aria-label={`View ${requestNumberLabel(c)} from ${name}, ${commissionStatusLabel(c.status)}`}
+              aria-label={`View ${requestNumberLabel(c)} from ${name}, ${commissionStatusLabel(c.status)}, ${paymentStatusLabel(c.paidAt)}`}
             >
               <div className="admin-desk-row__meta">
                 <div className="admin-desk-row__primary">
@@ -78,7 +82,14 @@ export default function AdminCommissionsPage() {
                     {requestNumberLabel(c)}
                   </p>
                   <p className="admin-desk-row__detail">
-                    {[name, c.email?.trim()].filter(Boolean).join(' · ')}
+                    {[
+                      name,
+                      c.email?.trim(),
+                      paymentStatusLabel(c.paidAt),
+                      assigneeListLabel(c),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </p>
                 </div>
                 <p className="admin-desk-row__detail admin-desk-row__aside">

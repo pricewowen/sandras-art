@@ -1,4 +1,5 @@
 // Shared two-column layout for commission and order detail pages.
+// Title row then main brief, optional actions column, and aside meta cards.
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 
@@ -22,8 +23,14 @@ type AdminResourceDetailProps = {
   // Blue back link at the bottom of the page (above site footer).
   backHref?: string
   backLabel?: string
-  // Primary column holds brief, reply form, or fulfillment controls.
+  // Primary column: project brief, order summary, etc.
   main: ReactNode
+  /**
+   * Optional action card(s) under main on desktop (same left column).
+   * On mobile these stack after the aside so customer/assignment context
+   * appears before reply or fulfillment controls.
+   */
+  actions?: ReactNode
   // Sidebar holds customer contact and activity timestamps.
   aside: ReactNode
 }
@@ -38,6 +45,7 @@ export default function AdminResourceDetail({
   backHref,
   backLabel,
   main,
+  actions,
   aside,
 }: AdminResourceDetailProps) {
   // Commission and order pages supply main work area and aside meta cards.
@@ -55,6 +63,7 @@ export default function AdminResourceDetail({
       </header>
 
       {error ? (
+        // Gateway or validation errors from offer, decline, or status PATCH.
         <p className="form-field-error admin-resource__error" role="alert" aria-live="polite">
           <span className="form-field-error__icon" aria-hidden>
             !
@@ -63,8 +72,16 @@ export default function AdminResourceDetail({
         </p>
       ) : null}
 
-      <div className="admin-resource__grid">
+      <div
+        className={`admin-resource__grid${
+          actions != null ? ' admin-resource__grid--with-actions' : ''
+        }`}
+      >
         <div className="admin-resource__main">{main}</div>
+        {actions != null ? (
+          // Reply or fulfillment controls sit under main on desktop.
+          <div className="admin-resource__actions-col">{actions}</div>
+        ) : null}
         <aside className="admin-resource__aside">{aside}</aside>
       </div>
 
@@ -82,7 +99,7 @@ export function AdminResourceCard({
   title,
   description,
   children,
-  // Footer often holds Accept or Update status buttons.
+  // Footer often holds Accept, Send reply, or Update status buttons.
   footer,
 }: {
   title: string

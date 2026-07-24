@@ -1,4 +1,5 @@
 // Read-only summary of saved profile fields on commission and shop forms.
+// Values come from getAuthMe then profileValuesFromAuthMe in the parent form.
 import Link from 'next/link'
 
 import {
@@ -24,6 +25,7 @@ export default function SignedInContactSummary({
   const name = [values.firstName.trim(), values.lastName.trim()]
     .filter(Boolean)
     .join(' ')
+  // Join line 1 and line 2 with a comma when both are present.
   const address = [values.addressLine1.trim(), values.addressLine2.trim()]
     .filter(Boolean)
     .join(', ')

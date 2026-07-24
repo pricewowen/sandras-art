@@ -10,6 +10,10 @@ interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   maxLength?: number
 }
 
+/**
+ * Shared multiline form field.
+ * Optional count sits beside the label when showCount is enabled.
+ */
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
   (
     {
@@ -26,12 +30,14 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
     },
     ref,
   ) => {
+    // Prefer an explicit id, then fall back to the field name for label htmlFor.
     const textareaId = id ?? props.name
     const errorId = textareaId ? `${textareaId}-error` : undefined
     const hintId = hint && textareaId ? `${textareaId}-hint` : undefined
     // aria-describedby wires hint and error text to the control.
     const describedBy =
       [error ? errorId : null, hintId].filter(Boolean).join(' ') || undefined
+    // Count only tracks string values. Uncontrolled textareas show zero until typed.
     const currentLength = typeof value === 'string' ? value.length : 0
 
     const labelEl = (

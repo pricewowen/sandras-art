@@ -10,10 +10,13 @@ export interface ArtworkImage {
 // Shared query enums. Same strings are sent on the gateway query string from api.ts.
 export type ArtworkListing = 'portfolio' | 'shop'
 
+// Shop availability filter. Goes on shopStatus query params to artwork-service.
 export type ShopStatus = 'available' | 'sold'
 
+// Shape of the piece for dimension fields on create and edit forms.
 export type ArtworkShape = 'rectangle' | 'circle'
 
+// Unit for width, height, and diameter when the form posts to artwork-service.
 export type ArtworkDimUnit = 'in' | 'cm' | 'ft'
 
 // This Artwork shape is what the gateway returns. UI cards use the mapped model in types/artwork.ts.
@@ -24,16 +27,19 @@ export interface Artwork {
   // Slug category from artwork-service. UI maps wall-art to Wall Art for labels.
   category: 'wall-art' | 'table' | 'commissions'
   description?: string
+  // Legacy combined size string. Prefer width, height, diameter, and dimUnit when present.
   dimensions?: string
   shape?: ArtworkShape | null
   width?: string | null
   height?: string | null
   diameter?: string | null
   dimUnit?: ArtworkDimUnit | string | null
+  // CAD amount from artwork-service. Shop checkout sends this to Stripe later.
   price: number
   medium: string
   style?: string | null
   status?: string | null
+  // portfolio shows in the gallery. shop enables purchase when shopStatus is available.
   listingType?: ArtworkListing
   shopStatus?: ShopStatus | null
   dateCreated?: string
@@ -45,13 +51,15 @@ export interface Artwork {
 // Standard paginated envelope from gateway list endpoints.
 export interface PagedResponse<T> {
   items: T[]
+  // Zero-based page index matching Spring paging on the services.
   page: number
   size: number
   totalItems: number
   totalPages: number
 }
 
-export interface CommissionImage {
+// Reference image row from commission-service. Stored in the references blob container.
+interface CommissionImage {
   id: number
   commissionId: number
   // Reference uploads use a separate blob container without a watermark.
@@ -63,13 +71,14 @@ export interface CommissionImage {
 
 export interface Commission {
   id: number
-  // Fiverr-style request number (FR…). Used in account URLs and labels.
+  // Sandra request number (SR…). Used in account URLs and labels.
   publicCode?: string
   // Customer contact fields from the commission form POST body.
   firstName: string
   lastName: string
   email: string
   phone?: string
+  // pickup or dropoff from the form. Dropoff needs address lines below.
   fulfillmentMethod?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
@@ -86,14 +95,21 @@ export interface Commission {
   timeline: string
   budgetRange?: string
   description: string
+  // Workflow status string from commission-service. Admin desk filters on this.
   status: string
   adminReply?: string | null
   // Exact CAD offer from admin. Customer pays this full amount to start.
   offerAmount?: number | null
   offerSentAt?: string | null
+  // Set after Stripe or stub payment succeeds.
   paidAt?: string | null
   dateCreated?: string
   dateUpdated?: string
+  // Staff claim snapshot. Null until an admin offers or declines.
+  assignedAdminEmail?: string | null
+  assignedAdminFirstName?: string | null
+  assignedAdminLastName?: string | null
+  assignedAt?: string | null
   /** Present only on create response. Required for reference image upload. */
   uploadToken?: string
   images?: CommissionImage[]
@@ -102,7 +118,7 @@ export interface Commission {
 /** Shop purchase of a catalog piece (order-service). */
 export interface ShopOrder {
   id: number
-  // Fiverr-style order number (FO…). Used in account URLs and labels.
+  // Sandra order number (SO…). Used in account URLs and labels.
   publicCode?: string
   firstName: string
   lastName: string
@@ -112,15 +128,25 @@ export interface ShopOrder {
   addressLine1?: string | null
   addressLine2?: string | null
   fulfillmentNotes?: string | null
+  // Links back to the catalog piece in artwork-service.
   artworkId: number
   // Title snapshot at purchase time. Still shown if the artwork is later soft-deleted.
   artworkTitle: string
+  // CAD total charged through Stripe checkout.
   totalAmount: number
   status: string
+  // Set when payment is recorded. Null means unpaid.
+  paidAt?: string | null
   dateCreated?: string
   dateUpdated?: string
+  // Staff claim snapshot. Null until first admin status update.
+  assignedAdminEmail?: string | null
+  assignedAdminFirstName?: string | null
+  assignedAdminLastName?: string | null
+  assignedAt?: string | null
 }
 
+// Body shape for the public commission form before submitCommission posts it.
 export interface CommissionRequest {
   firstName: string
   lastName: string
@@ -149,9 +175,11 @@ export interface CommissionRequest {
 export interface ApiResponse<T> {
   success: boolean
   data: T
+  // Human-readable error or success text. Forms show this when present.
   message?: string
 }
 
+// Staff account row from auth-service admin endpoints.
 export interface Admin {
   id: number
   firstName: string
@@ -159,11 +187,13 @@ export interface Admin {
   email: string
   phone: string
   role: 'ADMIN' | 'SUPER_ADMIN'
+  // false disables login without deleting the account.
   enabled: boolean
   createdAt?: string
   updatedAt?: string
 }
 
+// Create-admin form payload. Goes to POST /admin/users via api.ts.
 export interface CreateAdminRequest {
   firstName: string
   lastName: string
@@ -173,6 +203,7 @@ export interface CreateAdminRequest {
   role?: 'ADMIN' | 'SUPER_ADMIN'
 }
 
+// Partial update for enable flags or password resets on an existing admin.
 export interface UpdateAdminRequest {
   enabled?: boolean
   password?: string

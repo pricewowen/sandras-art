@@ -6,6 +6,7 @@ export const metadata: Metadata = {
 }
 
 // Portfolio catalog route. Same BrowseGallery flow with mode portfolio.
+// Data hop: CatalogBrowsePage then useCatalogBrowse then getArtworks then mapped grid.
 export default function PortfolioPage() {
   return (
     <CatalogBrowsePage

@@ -1,4 +1,4 @@
-// Multi-step commission request form. Validation, options, and step wiring.
+import { formatPriceWhole } from '@/lib/formatPrice'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import { isValidEmail } from '@/lib/validation/email'
 import { isCompletePhoneNumber } from '@/lib/formatPhoneNumber'
@@ -50,6 +50,7 @@ export interface CommissionFormData extends FulfillmentFormData {
 
 export type CommissionFormErrors = Partial<Record<keyof CommissionFormData, string>>
 
+// Wizard step ids used by progress UI and getStepIndexForField.
 type CommissionStepId = 'contact' | 'project' | 'brief'
 
 // One wizard step with title, helper copy, and the fields validated on Next.
@@ -68,6 +69,7 @@ export const pieceTypeOptions: { value: string; label: string }[] = [
   { value: 'other', label: 'Other' },
 ]
 
+// Indoor / outdoor / unsure options for the environment field.
 export const environmentOptions: { value: string; label: string }[] = [
   { value: 'indoor', label: 'Indoor' },
   { value: 'outdoor', label: 'Outdoor' },
@@ -77,12 +79,14 @@ export const environmentOptions: { value: string; label: string }[] = [
 // Re-export dimension helpers so the commission form imports from one place.
 export { shapeOptions, dimUnitOptions }
 
+// Mounting preference options for freestanding versus wall-mounted pieces.
 export const mountingOptions: { value: string; label: string }[] = [
   { value: 'wall-mounted', label: 'Wall mounted' },
   { value: 'freestanding', label: 'Freestanding' },
   { value: 'unsure', label: "I'm not sure yet" },
 ]
 
+// Timeline options, including a specific-date choice that unlocks timelineDate.
 export const timelineOptions: { value: string; label: string }[] = [
   { value: 'flexible', label: 'Flexible' },
   { value: 'about-2-weeks', label: 'About 2 weeks' },
@@ -90,7 +94,6 @@ export const timelineOptions: { value: string; label: string }[] = [
   { value: 'specific-date', label: 'Needed by a specific date' },
 ]
 
-// Dual-thumb budget slider bounds in CAD whole dollars.
 /** Dual-thumb budget slider bounds (CAD, whole dollars). */
 export const COMMISSION_BUDGET_FLOOR = 200
 export const COMMISSION_BUDGET_CEILING = 15000
@@ -98,16 +101,9 @@ export const COMMISSION_BUDGET_STEP = 100
 export const COMMISSION_BUDGET_DEFAULT_MIN = 800
 export const COMMISSION_BUDGET_DEFAULT_MAX = 2000
 
-// Format a min/max pair for the slider label and review summary.
+/** Format a min/max pair for the slider label and review summary. */
 export function formatCommissionBudgetRange(min: number, max: number): string {
-  const fmt = (amount: number) =>
-    new Intl.NumberFormat('en-CA', {
-      style: 'currency',
-      currency: 'CAD',
-      currencyDisplay: 'narrowSymbol',
-      maximumFractionDigits: 0,
-    }).format(amount)
-  return `${fmt(min)} - ${fmt(max)}`
+  return `${formatPriceWhole(min)} - ${formatPriceWhole(max)}`
 }
 
 // Parse a budget input string to a number or undefined when empty or invalid.
@@ -133,7 +129,8 @@ export const commissionFieldMaxLength = {
   inspiration: FieldLimits.textLong,
   constraints: FieldLimits.textLong,
   description: FieldLimits.textLong,
-  attachments: FieldLimits.attachments,
+  /** Commission reference photos only (shop/portfolio artwork still uses FieldLimits.attachments). */
+  attachments: 3,
 } as const
 
 export const commissionAttachmentAccept = IMAGE_ACCEPT
@@ -141,7 +138,7 @@ export const commissionImageSizeHint = imageSizeHint()
 
 // Delegate to shared image rules. Commission allows zero existing images on create.
 export async function validateCommissionAttachments(files: File[]): Promise<string | undefined> {
-  return validateImageFiles(files, 0)
+  return validateImageFiles(files, 0, { maxFiles: commissionFieldMaxLength.attachments })
 }
 
 // Three-step wizard definition driving progress UI and per-step validation.
@@ -343,6 +340,7 @@ export function validateCommissionForm(data: CommissionFormData): CommissionForm
   return errors
 }
 
+// True when the error map still has at least one field message.
 export function hasErrors(errors: CommissionFormErrors): boolean {
   return Object.keys(errors).length > 0
 }
@@ -360,4 +358,5 @@ export function optionLabel(
   return options.find((option) => option.value === value)?.label ?? value
 }
 
+// Re-export blank fulfillment defaults for commission form initial state.
 export { emptyFulfillmentForm }

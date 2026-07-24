@@ -3,15 +3,22 @@ package com.sandrasart.commissionservice.payment;
 import java.math.BigDecimal;
 
 // Checkout payload into PaymentPort for commission acceptance payment.
+// Built in CommissionService.checkoutCommission before the Stripe hop.
 public class PaymentRequest {
 
-    // Commission id as string for Stripe metadata and webhook lookup
+    // Commission id as string for Stripe metadata and webhook lookup.
     private String referenceId;
+    // Customer facing SR… code used in success and cancel return URLs.
     private String publicCode;
+    // Always COMMISSION so shop webhooks can ignore these sessions.
     private String paymentType = "COMMISSION";
+    // Exact CAD offer amount charged on Checkout.
     private BigDecimal amount;
+    // Line item name shown on the Stripe hosted page.
     private String description;
+    // Prefills Stripe Checkout and rides in metadata.
     private String customerEmail;
+    // Optional metadata for receipt context.
     private String firstName;
     private String lastName;
 

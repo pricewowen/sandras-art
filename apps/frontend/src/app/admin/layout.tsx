@@ -1,6 +1,7 @@
 'use client'
 
 // Root admin layout. JWT admin gate then shared AdminShell wrapper.
+// Data hop: useRequireAdmin then AdminShell then nested desk pages.
 import AdminShell from '@/components/admin/AdminShell'
 import { useRequireAdmin } from '@/hooks/useRequireAdmin'
 

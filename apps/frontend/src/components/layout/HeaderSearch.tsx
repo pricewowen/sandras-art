@@ -8,6 +8,10 @@ import { usePathname, useRouter } from 'next/navigation'
 import { FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { Placeholders } from '@/lib/copy/placeholders'
 
+/**
+ * Site header search field.
+ * Live preview opens under the field. Enter hands the query to shop or portfolio browse.
+ */
 export default function HeaderSearch({
   id = 'header-search',
   className = '',
@@ -21,6 +25,7 @@ export default function HeaderSearch({
 }) {
   const router = useRouter()
   const pathname = usePathname()
+  // listboxId ties the combobox input to the preview dropdown.
   const listboxId = useId()
   const rootRef = useRef<HTMLFormElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -28,6 +33,7 @@ export default function HeaderSearch({
   const [open, setOpen] = useState(false)
   // Typed query feeds the shared catalog hook which fills the preview dropdown.
   const { results, loading } = useSiteSearch(query)
+  // Pathname decides whether Enter opens shop or portfolio browse with the same q.
   const browseMode = listingModeFromPathname(pathname)
 
   const trimmed = query.trim()
@@ -63,6 +69,7 @@ export default function HeaderSearch({
     }
     setQuery('')
     setOpen(false)
+    // onNavigate closes mobile search chrome after a handoff.
     onNavigate?.()
   }
 
@@ -77,6 +84,7 @@ export default function HeaderSearch({
     inputRef.current?.focus()
   }
 
+  // Result click clears the field so the preview does not linger on the next page.
   function handleSelect() {
     setQuery('')
     setOpen(false)

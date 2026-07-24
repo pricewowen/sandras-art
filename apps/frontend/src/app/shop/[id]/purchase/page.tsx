@@ -1,4 +1,5 @@
 import ArtworkNotFound from '@/components/artwork/ArtworkNotFound'
+import StaffCommerceGate from '@/components/auth/StaffCommerceGate'
 import ShopPurchaseForm from '@/components/shop/ShopPurchaseForm'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import ScrollReveal from '@/components/ui/ScrollReveal'
@@ -72,27 +73,34 @@ export default async function ShopPurchasePage({ params }: ShopPurchasePageProps
   }
 
   // Checkout form with Stripe and Calgary fulfillment options.
+  // StaffCommerceGate swaps the form for an unavailable shell when an admin JWT is present.
   return (
-    <section className={bandClass}>
-      <div className="container-page">
-        <ScrollReveal variant="fade-up">
-          <header className="page-intro">
-            <p className="subheading">Shop</p>
-            <h1 className="page-intro__title font-display">Complete your purchase</h1>
-            <p className="page-intro__lede">
-              Confirm pickup or drop-off in Calgary, then pay securely with Stripe.
-            </p>
-          </header>
-        </ScrollReveal>
+    <StaffCommerceGate
+      title="Staff accounts cannot place orders"
+      secondaryHref="/shop"
+      secondaryLabel="View shop"
+    >
+      <section className={bandClass}>
+        <div className="container-page">
+          <ScrollReveal variant="fade-up">
+            <header className="page-intro">
+              <p className="subheading">Shop</p>
+              <h1 className="page-intro__title font-display">Complete your purchase</h1>
+              <p className="page-intro__lede">
+                Confirm pickup or drop-off in Calgary, then pay securely with Stripe.
+              </p>
+            </header>
+          </ScrollReveal>
 
-        <ScrollReveal variant="fade-up" delay={80}>
-          <ShopPurchaseForm
-            artworkId={artwork.id}
-            artworkTitle={artwork.title}
-            artworkPrice={artwork.price}
-          />
-        </ScrollReveal>
-      </div>
-    </section>
+          <ScrollReveal variant="fade-up" delay={80}>
+            <ShopPurchaseForm
+              artworkId={artwork.id}
+              artworkTitle={artwork.title}
+              artworkPrice={artwork.price}
+            />
+          </ScrollReveal>
+        </div>
+      </section>
+    </StaffCommerceGate>
   )
 }

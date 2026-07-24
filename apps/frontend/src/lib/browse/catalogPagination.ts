@@ -11,9 +11,6 @@ import type { ArtworkListing } from '@/types'
  */
 export const CATALOG_PAGE_SIZE = 12
 
-/** Alias for admin requests / orders (same page size site-wide). */
-export const ADMIN_DESK_PAGE_SIZE = CATALOG_PAGE_SIZE
-
 export function pageFromSearchParams(params: URLSearchParams): number {
   // Missing or invalid page= falls back to 1 so grids never start on NaN.
   const raw = Number(params.get('page'))
@@ -28,6 +25,7 @@ export function hrefWithPage(
   mode: ArtworkListing,
   page: number,
 ) {
+  // Start from the same filter query the catalog already uses for shareable links.
   const filterQuery = browseQueryStringFromFilters(filters, mode)
   const params = new URLSearchParams(
     filterQuery.startsWith('?') ? filterQuery.slice(1) : filterQuery,
@@ -35,5 +33,6 @@ export function hrefWithPage(
   // Page 1 omits page= so default catalog URLs stay clean.
   if (page > 1) params.set('page', String(page))
   const query = params.toString()
+  // Pathname is /shop, /portfolio, or an admin listings path.
   return `${pathname}${query ? `?${query}` : ''}`
 }

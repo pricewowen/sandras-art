@@ -1,6 +1,7 @@
 'use client'
 
 // Masked title input. Stored value is always wrapped in quote characters.
+// Typing stays between quotes. Blur rewraps through wrapArtworkTitleQuotes.
 import { Input } from '@/components/ui/Input'
 import {
   clampQuotedTitleCaret,
@@ -18,7 +19,7 @@ import {
 
 type QuotedTitleInputProps = Omit<
   ComponentProps<typeof Input>,
-  'value' | 'onChange' | 'onBlur' | 'startAdornment' | 'endAdornment'
+  'value' | 'onChange' | 'onBlur'
 > & {
   /** Stored title always kept as quoted text. */
   value: string
@@ -34,6 +35,7 @@ export default function QuotedTitleInput({
 }: QuotedTitleInputProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [caret, setCaret] = useState<number | null>(null)
+  // Ensure display always starts with a quote even if parent passed bare text.
   const display = value?.startsWith('"') ? value : wrapArtworkTitleQuotes(value ?? '')
 
   // Restore caret after React re-renders the masked display string.
@@ -44,6 +46,7 @@ export default function QuotedTitleInput({
   }, [display, caret])
 
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
+    // formatQuotedTitleMask keeps outer quotes and reports the next caret.
     const { value: next, caret: nextCaret } = formatQuotedTitleMask(
       event.target.value,
       event.target.selectionStart,
@@ -118,6 +121,7 @@ export default function QuotedTitleInput({
       onChange={handleChange}
       onKeyDown={handleKeyDown}
       onSelect={handleSelect}
+      // Blur normalizes any mask drift back to quoted title storage.
       onBlur={() => onValueChange(wrapArtworkTitleQuotes(display))}
       onFocus={(event) => {
         const el = event.currentTarget

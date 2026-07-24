@@ -5,36 +5,40 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-// Request body for POST /admin/users, SUPER_ADMIN only
+// Request body for POST /admin/users. SUPER_ADMIN only.
+// AdminService creates the staff row with a BCrypt password. No signup verification email for admins.
 public class CreateAdminRequest {
 
+    // Staff given name. Trimmed then stored on the admin row.
     @NotBlank
     @Size(max = 100)
     @Pattern(regexp = RegisterRequest.NAME_PATTERN, message = "First name can only include letters, spaces, hyphens, and apostrophes")
     private String firstName;
 
+    // Staff family name. Trimmed then stored on the admin row.
     @NotBlank
     @Size(max = 100)
     @Pattern(regexp = RegisterRequest.NAME_PATTERN, message = "Last name can only include letters, spaces, hyphens, and apostrophes")
     private String lastName;
 
-    // Must not exist on admin or customer row
+    // Must not already exist on an admin or customer row. Becomes JWT subject on login.
     @Email
     @NotBlank
     @Size(max = 254)
     private String email;
 
-    // Stored as BCrypt hash in AdminService
+    // Plain password. Stored as BCrypt hash in AdminService. Never returned in responses.
     @NotBlank
     @Size(min = 8, max = 72, message = RegisterRequest.PASSWORD_MESSAGE)
     @Pattern(regexp = RegisterRequest.PASSWORD_PATTERN, message = RegisterRequest.PASSWORD_MESSAGE)
     private String password;
 
+    // Required staff contact phone. Stored on the admin profile.
     @NotBlank
     @Size(max = 20)
     private String phone;
 
-    // Defaults to ADMIN when omitted
+    // ADMIN or SUPER_ADMIN. Defaults to ADMIN when omitted. Copied into the JWT role claim at login.
     private String role = "ADMIN";
 
     public String getFirstName() { return firstName; }

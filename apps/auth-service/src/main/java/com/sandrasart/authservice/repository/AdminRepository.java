@@ -5,12 +5,13 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;
 
-// Spring Data JPA access to admin table
+// Spring Data JPA access to the admin table in auth_db.
+// Used by AuthController, AdminService, and DatabaseAccountStatusChecker.
 public interface AdminRepository extends JpaRepository<Admin, Long> {
 
-    // Login and JWT me lookup by normalized email
+    // Login and JWT /auth/me lookup by normalized email. Checked before customer at login.
     Optional<Admin> findByEmail(String email);
 
-    // Register and email change uniqueness check against staff
+    // Register, create-admin, and email-change uniqueness check against staff emails.
     boolean existsByEmail(String email);
 }

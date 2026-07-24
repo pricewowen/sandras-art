@@ -2,6 +2,7 @@
 
 // Client shell for the admin artwork edit page.
 // Loads the record by route id then maps it into the multipart ArtworkForm.
+// Data hop: getArtworkById then mapArtworkToFormValues then updateArtwork on save.
 import Link from 'next/link'
 import ArtworkForm from '@/components/admin/ArtworkForm'
 import { adminCatalogPath } from '@/lib/adminCatalogPath'

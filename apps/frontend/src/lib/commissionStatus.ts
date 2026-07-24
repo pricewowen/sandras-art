@@ -9,9 +9,13 @@ export type CommissionStatusKind =
 
 // Maps each normalized kind to a pip color on admin desk rows.
 const PIP: Record<CommissionStatusKind, AdminStatusPipKind> = {
+  // Needs reply uses the incomplete pip.
   new: 'incomplete',
+  // Waiting on customer payment uses the partial pip.
   'awaiting-payment': 'partial',
+  // Active studio work also uses the partial pip.
   'in-progress': 'partial',
+  // Settled or declined requests use the cancelled pip.
   closed: 'cancelled',
 }
 
@@ -19,6 +23,7 @@ const PIP: Record<CommissionStatusKind, AdminStatusPipKind> = {
 export function commissionStatusKind(status?: string | null): CommissionStatusKind {
   const normalized = status?.trim().toLowerCase() ?? ''
 
+  // Accept spaced, hyphen, and underscore variants from older rows.
   if (
     normalized === 'awaiting payment' ||
     normalized === 'awaiting-payment' ||
@@ -44,6 +49,7 @@ export function commissionStatusKind(status?: string | null): CommissionStatusKi
   ) {
     return 'in-progress'
   }
+  // Anything unrecognized, including blank, becomes new / needs reply.
   return 'new'
 }
 
@@ -57,6 +63,7 @@ export function commissionStatusLabel(status?: string | null): string {
     case 'in-progress':
       return 'In Progress'
     default:
+      // new kind reads as Needs reply on the admin desk.
       return 'Needs reply'
   }
 }
@@ -65,16 +72,19 @@ export function commissionStatusLabel(status?: string | null): string {
 export function customerCommissionStatusLabel(status?: string | null): string {
   switch (commissionStatusKind(status)) {
     case 'awaiting-payment':
+      // Customer sees Offer ready when payment is waiting.
       return 'Offer ready'
     case 'closed':
       return 'Closed'
     case 'in-progress':
       return 'In progress'
     default:
+      // new kind reads as Submitted on the customer account.
       return 'Submitted'
   }
 }
 
+// Pip color for the admin status chip beside the label.
 export function commissionStatusPip(status?: string | null): AdminStatusPipKind {
   return PIP[commissionStatusKind(status)]
 }

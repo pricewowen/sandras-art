@@ -7,9 +7,10 @@ export async function generateArtworkDetailMetadata(
   fallbackTitle: string,
 ): Promise<Metadata> {
   try {
-    // Route id to artwork title for the browser tab.
+    // Route id goes to the API helper then gateway then artwork-service.
     const artwork = await getArtworkById(id)
     const name = artwork?.title?.trim()
+    // Successful title becomes the browser tab title for the detail page.
     if (name) return { title: name }
   } catch {
     // API unreachable or missing row uses the route fallback title.

@@ -34,6 +34,7 @@ function FooterExploreLink({ href, label }: { href: string; label: string }) {
   )
 }
 
+/** Site-wide footer mounted from the root layout under every page. */
 export default function Footer() {
   const year = new Date().getFullYear()
   // Optional contact rows hide when env-backed contact data is empty.

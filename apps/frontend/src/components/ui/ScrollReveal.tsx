@@ -3,7 +3,7 @@
 // IntersectionObserver wrapper that adds scroll-in animation classes to children.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
-export type ScrollRevealVariant =
+type ScrollRevealVariant =
   | 'fade-up'
   | 'slide-left'
   | 'slide-right'
@@ -19,6 +19,10 @@ interface ScrollRevealProps {
   rootMargin?: string
 }
 
+/**
+ * Scroll-triggered reveal wrapper for marketing bands.
+ * once keeps the visible class after the first intersect. Otherwise it toggles.
+ */
 export default function ScrollReveal({
   children,
   className = '',
@@ -51,6 +55,7 @@ export default function ScrollReveal({
       ([entry]) => {
         if (entry.isIntersecting) {
           setVisible(true)
+          // once disconnects so later scroll-outs do not hide the content again.
           if (once) observer.disconnect()
         } else if (!once) {
           setVisible(false)

@@ -5,7 +5,10 @@ type FormStepRevealProps = {
   children: ReactNode
 }
 
-/** Collapsible step section used by commission and artwork multi step forms. */
+/**
+ * Collapsible step section used by commission and artwork multi step forms.
+ * Closed steps stay mounted so field state is not lost between steps.
+ */
 export default function FormStepReveal({ open, children }: FormStepRevealProps) {
   // Closed steps stay in the DOM but inert so focus cannot land inside them.
   return (
