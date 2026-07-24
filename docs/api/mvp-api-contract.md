@@ -10,11 +10,11 @@
 
 ---
 
-> **Document status:** Aligned with Sprint-4 code (2026-07-23), database-per-service architecture, and API gateway entry (`:8082`).
+> **Document status:** Aligned with Sprint-4 code (2026-07-24), database-per-service architecture, and API gateway entry (`:8082`).
 >
 > | Pending / planned item | Owner | Notes |
 > |---|---|---|
-> | Admin AI assistance | Anagha | `POST /admin/ai/**` **documented as planned — not implemented** (PROJ-266). |
+> | *(none for AI)* | — | Admin AI + Studio settings (OpenRouter / Instagram) are implemented. |
 
 ---
 
@@ -186,19 +186,25 @@ All endpoints require `SUPER_ADMIN` JWT.
 
 ---
 
-### 3. Admin — AI Assistance (planned — not implemented)
+### 3. Admin — AI Assistance + Studio settings
 
-> **Not implemented** as of 2026-07-20. The endpoints below are a planning placeholder only; there is no `/admin/ai/**` controller or feature flag in the codebase yet.
+OpenRouter-backed drafts for admin review only; customers never see AI output.
+API key is rotated from **Desk → Studio settings** (`GET/PATCH /admin/settings/ai`). Stored in **Azure Key Vault** (`openrouter-api-key`). Instagram Graph token uses the same vault (`instagram-access-token`). Shared HTTP clients live in `libs/common-ai`.
 
 | Method | Endpoint | Access | Description | Status |
 |---|---|---|---|---|
-| POST | `/admin/ai/categorize` | ADMIN | Suggest artwork category and style tags | Planned — not built |
-| POST | `/admin/ai/describe` | ADMIN | Generate draft artwork description and tags | Planned — not built |
-| POST | `/admin/ai/commission-check/:id` | ADMIN | Detect missing commission details | Planned — not built |
-| GET | `/admin/ai/commission-summary/:id` | ADMIN | Summarize commission request | Planned — not built |
-| POST | `/admin/ai/moderate` | ADMIN | Check content for offensive or spam content | Planned — not built |
+| GET | `/admin/settings/ai` | ADMIN | Masked OpenRouter key status (`configured`, `maskedKey`, `source`: vault\|none) | ✅ |
+| PATCH | `/admin/settings/ai` | ADMIN | Rotate OpenRouter API key in Key Vault | ✅ |
+| GET | `/admin/settings/instagram` | ADMIN | Masked Instagram token status + expiry / refresh hint | ✅ |
+| PATCH | `/admin/settings/instagram` | ADMIN | Rotate Instagram Graph token in Key Vault | ✅ |
+| POST | `/admin/settings/instagram/extend` | ADMIN | Meta `refresh_access_token` then save token + expiry to Key Vault | ✅ |
+| POST | `/admin/ai/categorize` | ADMIN | Suggest artwork category (`wall-art` \| `table`) and style tags | ✅ |
+| POST | `/admin/ai/describe` | ADMIN | Generate draft artwork description and tags | ✅ |
+| POST | `/admin/ai/commission-check/:publicPath` | ADMIN | Detect missing commission details | ✅ |
+| GET | `/admin/ai/commission-summary/:publicPath` | ADMIN | Summarize commission request | ✅ |
+| POST | `/admin/ai/moderate` | ADMIN | Soft-check reply text (advisory, not blocking) | ✅ |
 
-> Intended: OpenRouter-backed drafts for admin review only; customers never see AI output.
+> Gated by `AI_ADMIN_ASSISTANCE_ENABLED`. Internal key fetch: `GET /auth/internal/ai-settings` with `X-Internal-Secret` (gateway returns 404 for `/internal/**`).
 
 ---
 

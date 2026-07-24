@@ -41,19 +41,19 @@ Visual diagram: `mvp-site-map-diagram.svg` (may lag behind this table; prefer th
 | `/admin/commissions/[id]` | Commission detail |
 | `/admin/orders` | Shop orders |
 | `/admin/orders/[id]` | Order detail |
-| `/admin/users` | Users (SUPER_ADMIN) |
+| `/admin/users` | Users (customers for ADMIN+; staff for SUPER_ADMIN) |
 
 **Primary nav** (`siteNav.ts` `mainNavLinks`, left to right): Home · Commission · Shop · Portfolio · About · Contact  
 
 **Header nav:** `Commission · Shop · Portfolio · About · Contact` (logo = Home)  
 
-**Utility:** Sign in (auth modal). Customer Account menu → Requests · Orders · Account settings · Sign out. Admin desk on `/admin*`: `Dashboard · Listings · Works · Requests · Orders`; Account menu → Account settings · Sign out (+ Users for SUPER_ADMIN; Back to dashboard when on public pages).
+**Utility:** Sign in (auth modal). Customer Account menu → Requests · Orders · Account settings · Sign out. Admin desk on `/admin*`: `Dashboard · Listings · Works · Requests · Orders`; Account menu → Users · Studio settings · Account settings · Sign out (Back to dashboard when on public pages).
 
 **Footer Explore:** Home · Commission · Shop · Portfolio · About · Contact · Sign in  
 
 **Footer Legal:** Privacy Policy · Terms of Use  
 
-**Admin header:** Dashboard | Listings · Works | Requests · Orders (+ Users for SUPER_ADMIN)
+**Admin header:** Dashboard | Listings · Works | Requests · Orders (Users in Account menu for all admins)
 
 ---
 

@@ -19,6 +19,7 @@ import {
 } from '@/lib/adminDeskFilters'
 import { getMyCommissions } from '@/lib/api'
 import { customerCommissionStatusLabel } from '@/lib/commissionStatus'
+import { formatBudgetRangeLabel } from '@/lib/formatPrice'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
 import { paymentStatusLabel } from '@/lib/paymentStatus'
 import { requestNumberLabel, requestPublicPath } from '@/lib/publicRef'
@@ -60,6 +61,13 @@ export default function CustomerCommissionsPage() {
           emptyFilters={emptyCommissionDeskFilters}
           filtersActive={commissionDeskFiltersActive}
           filterAndSort={filterAndSort}
+          search={{
+            id: 'account-requests-query',
+            label: 'Request Search',
+            placeholder: 'Piece type or request number',
+            value: (f) => f.query,
+            onChange: (f, query) => ({ ...f, query }),
+          }}
           renderFilters={({ filters, resultCount, dateBounds, onChange, onClear, items }) => (
             <AdminDeskFiltersSidebar
               mode="commissions"
@@ -79,7 +87,9 @@ export default function CustomerCommissionsPage() {
             // Secondary line joins piece, size or budget, payment, and relative day.
             const secondary = [
               commission.pieceType?.trim(),
-              commission.dimensions?.trim() || commission.budgetRange?.trim(),
+              commission.dimensions?.trim() ||
+                formatBudgetRangeLabel(commission.budgetRange) ||
+                null,
               paymentStatusLabel(commission.paidAt),
               formatRelativeDay(commission.dateCreated),
             ]

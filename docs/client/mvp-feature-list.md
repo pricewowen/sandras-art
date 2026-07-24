@@ -62,7 +62,7 @@ More detail: [How the site is managed and how commissions are stored](custom-adm
 - Hosted website-builder CMS  
 - Prices on portfolio cards  
 - Live Stripe card charges until merchant account + adapter are ready  
-- Admin AI assistance until it is built  
+- Admin AI assistance (OpenRouter drafts + Studio settings for API keys)  
 
 ---
 

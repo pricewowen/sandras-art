@@ -30,7 +30,8 @@
 | `SPRING_DATASOURCE_PASSWORD` | `auth-db-password` | PostgreSQL password |
 | `JWT_SECRET` | `jwt-secret` | Min 256-bit random string (maps to `app.jwt.secret`) |
 | `APP_JWT_EXPIRATION_MS` | — | Optional; defaults to `86400000` (24h) via `app.jwt.expiration-ms` |
-| `INTERNAL_SERVICE_SECRET` | `internal-service-secret` | Shared with artwork/order/commission for internal account-status |
+| `INTERNAL_SERVICE_SECRET` | `internal-service-secret` | Shared with artwork/order/commission/frontend for internal peer calls |
+| `AZURE_KEY_VAULT_URI` | — | Key Vault URL for OpenRouter + Instagram (`openrouter-api-key`, `instagram-access-token`); Managed Identity get/set |
 | `APP_SWAGGER_ENABLED` | — | Set `false` in Azure to disable Springdoc UI and `/api-docs` |
 | `GMAIL_USERNAME` | `gmail-username` | `noreply.sandrasart@gmail.com` |
 | `GMAIL_APP_PASSWORD` | `gmail-app-password` | 16-char Gmail App Password |
@@ -99,6 +100,8 @@
 | Variable | Notes |
 |---|---|
 | `NEXT_PUBLIC_API_URL` | **Build-time only** (Next.js inlines it during `npm run build`). Not read from Azure App Settings at runtime. Set in GitHub Actions: dev gateway for `sandras-art-dev-frontend`, staging gateway for `sandras-art-staging-frontend` (`vars.STAGING_GATEWAY_API_URL` optional override). |
+| `AUTH_SERVICE_URL` | Runtime — auth App Service URL for homepage Instagram token lookup |
+| `INTERNAL_SERVICE_SECRET` | Runtime — same as auth; required for `GET /auth/internal/instagram-settings` |
 
 ---
 
@@ -121,10 +124,10 @@ The following secrets are shared across multiple services — store once in Key 
 | Secret | Used by |
 |---|---|
 | `jwt-secret` | auth-service, artwork-service, commission-service, order-service |
-| `internal-service-secret` | auth-service, artwork-service, commission-service, order-service |
+| `internal-service-secret` | auth-service, artwork-service, commission-service, order-service, frontend (Instagram token) |
 | `gmail-username` | auth-service, commission-service |
 | `gmail-app-password` | auth-service, commission-service |
 
 ---
 
-*Document version: 1.1 · Last updated: 2026-07-23*
+*Document version: 1.2 · Last updated: 2026-07-24*

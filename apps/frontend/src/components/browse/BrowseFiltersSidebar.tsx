@@ -31,6 +31,8 @@ import {
 import { countBrowseFacet } from '@/lib/browse/matchArtwork'
 import { acquireBodyScrollLock } from '@/lib/bodyScrollLock'
 import { formatPriceWhole } from '@/lib/formatPrice'
+import { Input } from '@/components/ui/Input'
+import { searchQueryTokens } from '@/lib/search/artworkSearchText'
 import type { ArtworkDimUnit, ArtworkListing } from '@/types'
 import type { Artwork, ArtworkStatus } from '@/types/artwork'
 import {
@@ -642,6 +644,22 @@ export default function BrowseFiltersSidebar({
         <p className="browse-sidebar__count">
           {panelCount} {panelCount === 1 ? 'piece' : 'pieces'}
         </p>
+      </div>
+
+      <div className="browse-sidebar__section">
+        <Input
+          label={isShop ? 'Listing Search' : 'Portfolio Search'}
+          name="catalog-query"
+          id="catalog-query"
+          value={working.queries.join(' ')}
+          placeholder="Title, medium, or category"
+          onChange={(event) =>
+            commitWorking({
+              ...working,
+              queries: searchQueryTokens(event.target.value),
+            })
+          }
+        />
       </div>
 
       {/* Sort commits through commitWorking, which drafts on mobile and writes URL on desktop. */}

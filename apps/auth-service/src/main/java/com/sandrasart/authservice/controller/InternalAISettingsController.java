@@ -1,31 +1,54 @@
 package com.sandrasart.authservice.controller;
 
-import com.sandrasart.common.ApiResponse;
 import com.sandrasart.authservice.service.AppSettingService;
-import org.springframework.web.bind.annotation.*;
+import com.sandrasart.common.ApiResponse;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.Map;
 
 // Internal, service-to-service only — never exposed externally.
-// The gateway's DenyInternalPathsFilter blocks any request containing
-// "/internal/" from reaching this service from outside, same pattern as
-// /auth/internal/account-status.
+// Gateway DenyInternalPathsFilter blocks /internal/ from outside.
+// Guarded by X-Internal-Secret like account-status.
 @RestController
 @RequestMapping("/auth/internal/ai-settings")
 public class InternalAISettingsController {
 
     private final AppSettingService appSettingService;
+    private final String internalSharedSecret;
 
-    public InternalAISettingsController(AppSettingService appSettingService) {
+    public InternalAISettingsController(
+            AppSettingService appSettingService,
+            @Value("${app.internal.shared-secret:}") String internalSharedSecret) {
         this.appSettingService = appSettingService;
+        this.internalSharedSecret = internalSharedSecret == null ? "" : internalSharedSecret;
     }
 
-    // Returns the real (unmasked) key for other services to call OpenRouter with.
-    // apiKey is null if nothing is configured — callers should treat that as
-    // "AI assistance unavailable" and fall back gracefully.
+    // Returns the real (unmasked) OpenRouter key for artwork/commission AI clients.
     @GetMapping
-    public ApiResponse<Map<String, String>> getKey() {
+    public ResponseEntity<ApiResponse<Map<String, String>>> getKey(
+            @RequestHeader(value = "X-Internal-Secret", required = false) String secret) {
+        if (!secretsMatch(secret, internalSharedSecret)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(ApiResponse.error("Unauthorized"));
+        }
         String key = appSettingService.getActiveKey();
-        return ApiResponse.ok(Map.of("apiKey", key == null ? "" : key));
+        return ResponseEntity.ok(ApiResponse.ok(Map.of("apiKey", key == null ? "" : key)));
+    }
+
+    private static boolean secretsMatch(String provided, String expected) {
+        if (expected == null || expected.isBlank() || provided == null) {
+            return false;
+        }
+        byte[] a = provided.getBytes(StandardCharsets.UTF_8);
+        byte[] b = expected.getBytes(StandardCharsets.UTF_8);
+        return MessageDigest.isEqual(a, b);
     }
 }

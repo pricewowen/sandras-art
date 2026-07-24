@@ -13,7 +13,7 @@ import type { UserRole } from '@/lib/auth'
 import { getJwtToken } from '@/lib/auth'
 import { softFetch } from '@/lib/http/softFetch'
 import { invalidateArtworkCatalogs } from '@/lib/search/catalog'
-import type { Admin, CreateAdminRequest, UpdateAdminRequest } from '@/types'
+import type { Admin, CreateAdminRequest, UpdateAdminRequest, AdminCustomer, UpdateAdminCustomerRequest } from '@/types'
 
 // Login body from auth-service. The token is stored in the jwt cookie by the login page.
 export interface LoginResponse {
@@ -1108,6 +1108,22 @@ export async function getAdminUsers(token: string): Promise<ApiResponse<Admin[]>
   return res.json()
 }
 
+export async function getAdminUser(
+    token: string,
+    id: number,
+): Promise<ApiResponse<Admin>> {
+  const res = await fetch(`${BASE}/admin/users/${id}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: 'no-store',
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  throwIfAuthFailed(res)
+  if (res.status === 404) throw new Error('Not found')
+  if (!res.ok) throw new Error('Admin user could not be loaded. Try again.')
+  return res.json()
+}
+
 // Create-admin form then gateway then auth-service inserts a staff row in DB.
 export async function createAdminUser(
     token: string,
@@ -1132,7 +1148,7 @@ export async function createAdminUser(
   return res.json()
 }
 
-// Enable, disable, or reset password for an existing staff account.
+// Enable, disable, profile, or reset password for an existing staff account.
 export async function updateAdminUser(
     token: string,
     id: number,
@@ -1150,6 +1166,59 @@ export async function updateAdminUser(
   })
   throwIfAuthFailed(res)
   if (!res.ok) throw new Error('This admin user could not be updated. Try again.')
+  return res.json()
+}
+
+export async function getAdminCustomers(
+    token: string,
+): Promise<ApiResponse<AdminCustomer[]>> {
+  const res = await fetch(`${BASE}/admin/customers`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: 'no-store',
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  throwIfAuthFailed(res)
+  if (!res.ok) throw new Error('Customers could not be loaded. Try again.')
+  return res.json()
+}
+
+export async function getAdminCustomer(
+    token: string,
+    id: number,
+): Promise<ApiResponse<AdminCustomer>> {
+  const res = await fetch(`${BASE}/admin/customers/${id}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: 'no-store',
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  throwIfAuthFailed(res)
+  if (res.status === 404) throw new Error('Not found')
+  if (!res.ok) throw new Error('Customer could not be loaded. Try again.')
+  return res.json()
+}
+
+export async function updateAdminCustomer(
+    token: string,
+    id: number,
+    data: UpdateAdminCustomerRequest,
+): Promise<ApiResponse<AdminCustomer>> {
+  const res = await fetch(`${BASE}/admin/customers/${id}`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(data),
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  throwIfAuthFailed(res)
+  if (!res.ok) {
+    const errBody: ApiResponse<null> = await res.json().catch(() => null as never)
+    throw new Error(errBody?.message || 'Customer could not be updated. Try again.')
+  }
   return res.json()
 }
 
@@ -1247,5 +1316,137 @@ export async function aiCommissionSummary(
   if (!res.ok) throw new Error('AI summary could not be generated. Try again.')
   const json = await readJson<ApiResponse<AICommissionSummaryResult>>(res)
   if (!json) throw new Error('AI summary could not be generated. Try again.')
+  return json
+}
+
+export type AIModerateResult = {
+  flagged: boolean
+  reason: string
+  confidence: string
+}
+
+// Soft content check before sending a commission reply — advisory only.
+export async function aiModerate(
+    token: string,
+    text: string,
+): Promise<ApiResponse<AIModerateResult>> {
+  const res = await apiFetch(`${BASE}/admin/ai/moderate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ text }),
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  throwIfAuthFailed(res)
+  if (!res.ok) throw new Error('AI moderation could not run. Try again.')
+  const json = await readJson<ApiResponse<AIModerateResult>>(res)
+  if (!json) throw new Error('AI moderation could not run. Try again.')
+  return json
+}
+
+export type AdminAiSettings = {
+  configured: boolean
+  maskedKey: string | null
+  source: 'vault' | 'none' | string
+}
+
+export type AdminInstagramSettings = {
+  configured: boolean
+  maskedToken: string | null
+  source: 'vault' | 'none' | string
+  expiresAt: string | null
+  refreshRecommended: boolean
+}
+
+export async function getAdminAiSettings(
+    token: string,
+): Promise<ApiResponse<AdminAiSettings>> {
+  const res = await apiFetch(`${BASE}/admin/settings/ai`, {
+    method: 'GET',
+    headers: { Authorization: `Bearer ${token}` },
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  throwIfAuthFailed(res)
+  if (!res.ok) throw new Error('AI settings could not be loaded.')
+  const json = await readJson<ApiResponse<AdminAiSettings>>(res)
+  if (!json) throw new Error('AI settings could not be loaded.')
+  return json
+}
+
+export async function updateAdminAiSettings(
+    token: string,
+    apiKey: string,
+): Promise<ApiResponse<AdminAiSettings>> {
+  const res = await apiFetch(`${BASE}/admin/settings/ai`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ apiKey }),
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  throwIfAuthFailed(res)
+  if (!res.ok) {
+    const err = await readJson<ApiResponse<unknown>>(res)
+    throw new Error(err?.message || 'OpenRouter key could not be saved.')
+  }
+  const json = await readJson<ApiResponse<AdminAiSettings>>(res)
+  if (!json) throw new Error('OpenRouter key could not be saved.')
+  return json
+}
+
+export async function getAdminInstagramSettings(
+    token: string,
+): Promise<ApiResponse<AdminInstagramSettings>> {
+  const res = await apiFetch(`${BASE}/admin/settings/instagram`, {
+    method: 'GET',
+    headers: { Authorization: `Bearer ${token}` },
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  throwIfAuthFailed(res)
+  if (!res.ok) throw new Error('Instagram settings could not be loaded.')
+  const json = await readJson<ApiResponse<AdminInstagramSettings>>(res)
+  if (!json) throw new Error('Instagram settings could not be loaded.')
+  return json
+}
+
+export async function updateAdminInstagramSettings(
+    token: string,
+    accessToken: string,
+): Promise<ApiResponse<AdminInstagramSettings>> {
+  const res = await apiFetch(`${BASE}/admin/settings/instagram`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ accessToken }),
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  throwIfAuthFailed(res)
+  if (!res.ok) {
+    const err = await readJson<ApiResponse<unknown>>(res)
+    throw new Error(err?.message || 'Instagram token could not be saved.')
+  }
+  const json = await readJson<ApiResponse<AdminInstagramSettings>>(res)
+  if (!json) throw new Error('Instagram token could not be saved.')
+  return json
+}
+
+export async function extendAdminInstagramToken(
+    token: string,
+): Promise<ApiResponse<AdminInstagramSettings>> {
+  const res = await apiFetch(`${BASE}/admin/settings/instagram/extend`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    credentials: 'omit',
+    mode: 'cors',
+  })
+  throwIfAuthFailed(res)
+  if (!res.ok) {
+    const err = await readJson<ApiResponse<unknown>>(res)
+    throw new Error(err?.message || 'Instagram token could not be extended.')
+  }
+  const json = await readJson<ApiResponse<AdminInstagramSettings>>(res)
+  if (!json) throw new Error('Instagram token could not be extended.')
   return json
 }

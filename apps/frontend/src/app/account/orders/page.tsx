@@ -61,6 +61,13 @@ export default function CustomerOrdersPage() {
           emptyFilters={emptyOrderDeskFilters}
           filtersActive={orderDeskFiltersActive}
           filterAndSort={filterAndSort}
+          search={{
+            id: 'account-orders-query',
+            label: 'Order Search',
+            placeholder: 'Piece or order number',
+            value: (f) => f.query,
+            onChange: (f, query) => ({ ...f, query }),
+          }}
           renderFilters={({ filters, resultCount, dateBounds, onChange, onClear, items }) => {
             const priceBounds = collectOrderPriceBounds(items)
             return (

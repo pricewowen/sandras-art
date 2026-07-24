@@ -26,7 +26,7 @@ import { clearJwtToken, getJwtToken } from '@/lib/auth'
 import { parseReferenceFilenames } from '@/lib/commissionReferenceFiles'
 import { commissionStatusKind } from '@/lib/commissionStatus'
 import { contactInfo } from '@/lib/data/contact'
-import { formatPrice } from '@/lib/formatPrice'
+import { formatBudgetRangeLabel, formatPrice } from '@/lib/formatPrice'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
 import { parseCommissionDescription } from '@/lib/mappers/commission'
 import { paymentActivityValue } from '@/lib/paymentStatus'
@@ -180,7 +180,7 @@ export default function CustomerCommissionDetailPage() {
     field('Environment', parsed.environment),
     field('Mounting', parsed.mounting),
     field('Timeline', commission.timeline),
-    field('Budget range (your estimate)', commission.budgetRange),
+    field('Budget range (your estimate)', formatBudgetRangeLabel(commission.budgetRange)),
     field('Inspiration', commission.stylePreferences, { pre: true }),
     field('Materials and colours', commission.colorPreferences, { pre: true }),
   ]

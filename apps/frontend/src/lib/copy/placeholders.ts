@@ -30,7 +30,7 @@ export const Placeholders = {
   artworkDescription: 'Maple, walnut, and clear epoxy finish',
 
   // Admin offer / reply composer on commission detail.
-  adminReply: 'Happy to take this on for CA$2,450. Pay through your account to start.',
+  adminReply: 'Happy to take this on for CA$2,449.99. Pay through your account to start.',
 
   // Site search input in the header.
   search: 'Search shop, portfolio, and pages',

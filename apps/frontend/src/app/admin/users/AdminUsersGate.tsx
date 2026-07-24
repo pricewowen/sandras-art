@@ -1,13 +1,11 @@
 'use client'
 
-// Extra gate on users route. Only super admin JWT may manage desk accounts.
-// useRequireSuperAdmin redirects non-super admins away before the page mounts.
-import { useRequireSuperAdmin } from '@/hooks/useRequireSuperAdmin'
+// Users desk gate: any admin JWT. Staff create/edit stays behind AdminUsersStaffGate.
+import { useRequireAdmin } from '@/hooks/useRequireAdmin'
 
 export default function AdminUsersGate({ children }: { children: React.ReactNode }) {
-  const status = useRequireSuperAdmin()
+  const status = useRequireAdmin()
 
-  // Hold a loading shell while the hook checks role or redirects.
   if (status !== 'authenticated') {
     return (
       <div className="p-6" aria-live="polite">

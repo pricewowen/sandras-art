@@ -1,5 +1,6 @@
 package com.sandrasart.authservice.service;
 
+import com.sandrasart.authservice.dto.UpdateCustomerAdminRequest;
 import com.sandrasart.authservice.entity.Customer;
 import com.sandrasart.authservice.repository.CustomerRepository;
 import org.springframework.http.HttpStatus;
@@ -9,30 +10,53 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDateTime;
 import java.util.List;
 
-// Super admin customer management. Lists all shoppers and soft-disables accounts.
-// Called from AdminCustomerController under SUPER_ADMIN JWT role checks.
-// Register, login, and profile flows live in AuthController, not here.
+// Admin customer management. List, view, soft-disable, and light profile edits.
+// Called from AdminCustomerController (ADMIN or SUPER_ADMIN).
 @Service
 public class CustomerService {
 
-    // Customer rows in auth_db. Soft delete only flips enabled.
     private final CustomerRepository customerRepository;
 
-    // Wires customer persistence from Spring.
     public CustomerService(CustomerRepository customerRepository) {
         this.customerRepository = customerRepository;
     }
 
-    // Full customer list for GET /admin/customers, including unverified and disabled.
     public List<Customer> listAll() {
         return customerRepository.findAll();
     }
 
-    // Soft delete sets enabled false. Customer cannot login after.
-    // Existing JWTs then fail JwtAuthFilter account-status until they expire.
-    public void delete(Long id) {
-        Customer customer = customerRepository.findById(id)
+    public Customer getById(Long id) {
+        return customerRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Customer not found"));
+    }
+
+    public Customer update(Long id, UpdateCustomerAdminRequest req) {
+        Customer customer = getById(id);
+        if (req.getEnabled() != null) {
+            customer.setEnabled(req.getEnabled());
+        }
+        if (req.getFirstName() != null && !req.getFirstName().isBlank()) {
+            customer.setFirstName(req.getFirstName().trim());
+        }
+        if (req.getLastName() != null && !req.getLastName().isBlank()) {
+            customer.setLastName(req.getLastName().trim());
+        }
+        if (req.getPhone() != null) {
+            customer.setPhone(req.getPhone().trim());
+        }
+        if (req.getAddressLine1() != null) {
+            customer.setAddressLine1(req.getAddressLine1().trim());
+        }
+        if (req.getAddressLine2() != null) {
+            customer.setAddressLine2(req.getAddressLine2().trim());
+        }
+        customer.setUpdatedAt(LocalDateTime.now());
+        return customerRepository.save(customer);
+    }
+
+    // Soft delete sets enabled false. Customer cannot login after.
+    public void delete(Long id) {
+        Customer customer = getById(id);
         customer.setEnabled(false);
         customer.setUpdatedAt(LocalDateTime.now());
         customerRepository.save(customer);

@@ -36,6 +36,7 @@ public class Admin {
     private String phone;
 
     // ADMIN or SUPER_ADMIN. Copied into the JWT role claim at login for gateway and admin routes.
+    // Desk create always stores ADMIN. SUPER_ADMIN accounts are provisioned outside this form.
     @Column(nullable = false, length = 20)
     private String role = "ADMIN";
 

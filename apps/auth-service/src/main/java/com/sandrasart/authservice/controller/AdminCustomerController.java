@@ -1,36 +1,43 @@
 package com.sandrasart.authservice.controller;
 
-import com.sandrasart.common.ApiResponse;
+import com.sandrasart.authservice.dto.UpdateCustomerAdminRequest;
 import com.sandrasart.authservice.entity.Customer;
 import com.sandrasart.authservice.service.CustomerService;
+import com.sandrasart.common.ApiResponse;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-// Super admin customer management at /admin/customers.
-// SecurityConfig requires SUPER_ADMIN role claim in the Bearer JWT.
+// Customer directory for desk admins (ADMIN + SUPER_ADMIN). Soft-disable and profile edits.
 @RestController
 @RequestMapping("/admin/customers")
 public class AdminCustomerController {
 
-    // List and soft-disable logic live in CustomerService.
     private final CustomerService customerService;
 
-    // Wires customer admin business logic from Spring.
     public AdminCustomerController(CustomerService customerService) {
         this.customerService = customerService;
     }
 
-    // GET all customer rows including unverified and disabled.
-    // Goes to CustomerService.listAll, then CustomerRepository.findAll.
     @GetMapping
     public ApiResponse<List<Customer>> listAll() {
         return ApiResponse.ok(customerService.listAll());
     }
 
-    // DELETE soft-disables customer so they cannot login.
-    // Enabled false then fails JwtAuthFilter account-status even if JWT is unexpired.
+    @GetMapping("/{id}")
+    public ApiResponse<Customer> get(@PathVariable Long id) {
+        return ApiResponse.ok(customerService.getById(id));
+    }
+
+    @PatchMapping("/{id}")
+    public ApiResponse<Customer> update(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateCustomerAdminRequest req) {
+        return ApiResponse.ok(customerService.update(id, req), "Customer account updated.");
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Long id) {
         customerService.delete(id);

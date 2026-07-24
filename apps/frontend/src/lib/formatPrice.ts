@@ -16,3 +16,17 @@ export function formatPriceWhole(price: number): string {
   }).format(price)
   return `CA$${amount}`
 }
+
+/**
+ * Display helper for stored budget_range strings.
+ * Older seeds used bare `$800 - $1,200`; normalize to CA$ without doubling.
+ */
+export function formatBudgetRangeLabel(value: string | null | undefined): string {
+  const raw = value?.trim() ?? ''
+  if (!raw) return ''
+  // Protect existing CA$ tokens, then prefix every remaining $.
+  return raw
+    .replace(/CA\$/g, '\u0000')
+    .replace(/\$/g, 'CA$')
+    .replace(/\u0000/g, 'CA$')
+}

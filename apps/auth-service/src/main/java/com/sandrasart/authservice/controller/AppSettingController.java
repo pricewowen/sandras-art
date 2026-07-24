@@ -7,7 +7,7 @@ import com.sandrasart.authservice.service.AppSettingService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
-// Admin-facing settings card — view (masked) and rotate the OpenRouter API key.
+// Admin-facing settings — view (masked) and rotate the OpenRouter API key in Key Vault.
 // Requires ADMIN or SUPER_ADMIN JWT role via gateway.
 @RestController
 @RequestMapping("/admin/settings/ai")

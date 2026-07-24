@@ -254,7 +254,7 @@ Customer account: profile + password at `/account`. Commission request history a
 
 ## Admin (CMS built)
 
-JWT-protected. Admin header nav (`siteNav.ts`): **Dashboard** | **Listings** · **Works** | **Requests** · **Orders** (+ **Users** for SUPER_ADMIN).
+JWT-protected. Admin header nav (`siteNav.ts`): **Dashboard** | **Listings** · **Works** | **Requests** · **Orders**. Account menu includes **Users** for all admins (staff create/edit is SUPER_ADMIN only).
 
 | Route | Purpose |
 |-------|---------|
@@ -268,7 +268,7 @@ JWT-protected. Admin header nav (`siteNav.ts`): **Dashboard** | **Listings** · 
 | `/admin/commissions/[id]` | Commission detail |
 | `/admin/orders` | Shop orders |
 | `/admin/orders/[id]` | Order detail |
-| `/admin/users` | User management (SUPER_ADMIN) |
+| `/admin/users` | User management (customers for all admins; staff for SUPER_ADMIN) |
 | `/admin/login` | Redirect → `/sign-in` |
 
 Public pages keep the customer header even when an admin is signed in.

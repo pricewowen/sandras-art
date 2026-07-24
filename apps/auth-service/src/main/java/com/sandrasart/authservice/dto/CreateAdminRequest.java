@@ -38,7 +38,7 @@ public class CreateAdminRequest {
     @Size(max = 20)
     private String phone;
 
-    // ADMIN or SUPER_ADMIN. Defaults to ADMIN when omitted. Copied into the JWT role claim at login.
+    // Ignored by AdminService.create. Desk always creates ADMIN staff only.
     private String role = "ADMIN";
 
     public String getFirstName() { return firstName; }

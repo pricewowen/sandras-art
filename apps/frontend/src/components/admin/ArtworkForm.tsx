@@ -39,7 +39,7 @@ import {
 import type { Artwork, ArtworkListing } from '@/types'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { FormEvent, type ChangeEvent, useEffect, useMemo, useState } from 'react'
+import { FormEvent, type ChangeEvent, useMemo, useState } from 'react'
 
 export type ArtworkFormMode = 'create' | 'edit'
 
@@ -129,7 +129,11 @@ export default function ArtworkForm({
   const [form, setForm] = useState<ArtworkFormValues>(initialValues)
   const [aiBusy, setAiBusy] = useState(false)
   const [aiError, setAiError] = useState<string | undefined>()
-  const [aiSuccess, setAiSuccess] = useState<string | undefined>()
+  const [aiPreview, setAiPreview] = useState<{
+    category: 'wall-art' | 'table' | null
+    style: string | null
+    description: string | null
+  } | null>(null)
   const [errors, setErrors] = useState<ArtworkFormErrors>({})
   const [slots, setSlots] = useState<ArtworkMediaSlot[]>(() =>
     initialExistingUrls.map((url, index) => ({
@@ -235,7 +239,7 @@ export default function ArtworkForm({
 
     setAiBusy(true)
     setAiError(undefined)
-    setAiSuccess(undefined)
+    setAiPreview(null)
 
     const dims =
         form.shape === 'circle'
@@ -248,7 +252,9 @@ export default function ArtworkForm({
         medium: form.medium,
         dimensions: dims,
       })
-      const category = catRes.data.category
+      const rawCategory = catRes.data.category
+      const category =
+        rawCategory === 'wall-art' || rawCategory === 'table' ? rawCategory : null
 
       const descRes = await aiDescribeArtwork(token, {
         title: form.title,
@@ -257,13 +263,16 @@ export default function ArtworkForm({
         category: category ?? form.type,
       })
 
-      setForm((prev) => ({
-        ...prev,
-        type: category ?? prev.type,
-        style: catRes.data.tags.length > 0 ? catRes.data.tags.join(', ') : prev.style,
-        description: descRes.data.description ?? prev.description,
-      }))
-      setAiSuccess('AI suggestions applied.')
+      const style =
+        catRes.data.tags.length > 0 ? catRes.data.tags.join(', ') : null
+      const description = descRes.data.description?.trim() || null
+
+      if (!category && !style && !description) {
+        setAiError('AI returned no suggestions. Try again or fill the fields manually.')
+        return
+      }
+
+      setAiPreview({ category, style, description })
     } catch (err) {
       setAiError(err instanceof Error ? err.message : 'AI suggestion failed. Try again.')
     } finally {
@@ -271,11 +280,22 @@ export default function ArtworkForm({
     }
   }
 
-  useEffect(() => {
-    if (!aiSuccess) return
-    const timer = setTimeout(() => setAiSuccess(undefined), 3000)
-    return () => clearTimeout(timer)
-  }, [aiSuccess])
+  function applyAiPreview() {
+    if (!aiPreview) return
+    setForm((prev) => ({
+      ...prev,
+      type: aiPreview.category ?? prev.type,
+      style: aiPreview.style ?? prev.style,
+      description: aiPreview.description ?? prev.description,
+    }))
+    setAiPreview(null)
+    setFormError(undefined)
+    setSaveSuccess(false)
+  }
+
+  function dismissAiPreview() {
+    setAiPreview(null)
+  }
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -386,33 +406,6 @@ export default function ArtworkForm({
 
   return (
       <>
-        {aiSuccess ? (
-            <div
-                role="status"
-                style={{
-                  position: 'fixed',
-                  top: '40vh',
-                  left: '50%',
-                  transform: 'translateX(-50%)',
-                  zIndex: 200,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  padding: '14px 24px',
-                  borderRadius: '9999px',
-                  background: 'var(--color-success-bg)',
-                  color: 'var(--color-success)',
-                  border: '1px solid color-mix(in srgb, var(--color-success) 45%, transparent)',
-                  boxShadow: '0 12px 32px rgba(0,0,0,0.22)',
-                  fontFamily: 'var(--font-ui)',
-                  fontSize: 'var(--font-size-md)',
-                  fontWeight: 600,
-                }}
-            >
-              <span aria-hidden>✓</span>
-              {aiSuccess}
-            </div>
-        ) : null}
     <div className="artwork-form-editor artwork-form-editor--stacked">
       <div className="studio-form-shell artwork-form-shell">
         <form
@@ -595,37 +588,6 @@ export default function ArtworkForm({
               />
             </div>
 
-            <div
-                className="studio-form__group"
-                style={{ margin: '4px 0 8px', display: 'flex', justifyContent: 'center' }}
-            >
-              <button
-                  type="button"
-                  disabled={aiBusy || submitting}
-                  onClick={handleAiSuggest}
-                  style={{
-                    padding: '12px 24px',
-                    border: '1px solid var(--color-border)',
-                    borderRadius: 'var(--radius-md)',
-                    background: 'var(--color-surface)',
-                    color: 'var(--color-text)',
-                    fontFamily: 'var(--font-ui)',
-                    fontSize: 'var(--font-size-sm)',
-                    fontWeight: 600,
-                    cursor: aiBusy || submitting ? 'not-allowed' : 'pointer',
-                    opacity: aiBusy || submitting ? 0.5 : 1,
-                  }}
-              >
-                {aiBusy ? 'Thinking…' : '✨ Suggest category, style & description with AI'}
-              </button>
-              {aiError ? (
-                  <p className="form-field-error" role="alert" style={{ marginTop: '6px' }}>
-                    <span className="form-field-error__icon" aria-hidden>!</span>
-                    <span>{aiError}</span>
-                  </p>
-              ) : null}
-            </div>
-
             <Input
               label="Style"
               name="style"
@@ -675,6 +637,51 @@ export default function ArtworkForm({
                 setField('listedAt', e.target.value)
               }
             />
+
+            <div className="studio-form__group ai-assist">
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={aiBusy || submitting}
+                onClick={() => void handleAiSuggest()}
+              >
+                {aiBusy ? 'Thinking…' : 'Suggest category, style & description'}
+              </Button>
+              {aiError ? (
+                <p className="form-field-error" role="alert">
+                  <span className="form-field-error__icon" aria-hidden>
+                    !
+                  </span>
+                  <span>{aiError}</span>
+                </p>
+              ) : null}
+              {aiPreview ? (
+                <div className="ai-assist__preview" role="region" aria-label="AI suggestions">
+                  <p className="admin-resource__brief">
+                    <strong>Review suggestions</strong> — apply only what you want.
+                  </p>
+                  {aiPreview.category ? (
+                    <p className="admin-resource__muted">
+                      Category: {aiPreview.category === 'wall-art' ? 'Wall Art' : 'Tables'}
+                    </p>
+                  ) : null}
+                  {aiPreview.style ? (
+                    <p className="admin-resource__muted">Style: {aiPreview.style}</p>
+                  ) : null}
+                  {aiPreview.description ? (
+                    <p className="admin-resource__brief">{aiPreview.description}</p>
+                  ) : null}
+                  <div className="studio-form__actions">
+                    <Button type="button" variant="primary" onClick={applyAiPreview}>
+                      Apply
+                    </Button>
+                    <Button type="button" variant="secondary" onClick={dismissAiPreview}>
+                      Dismiss
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
+            </div>
 
             <Textarea
               label="Description"

@@ -2,7 +2,8 @@ package com.sandrasart.commissionservice.controller;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.sandrasart.commissionservice.ai.OpenRouterClient;
+import com.sandrasart.ai.OpenRouterClient;
+import com.sandrasart.ai.OpenRouterResult;
 import com.sandrasart.commissionservice.dto.AICommissionCheckResponse;
 import com.sandrasart.commissionservice.dto.AICommissionSummaryResponse;
 import com.sandrasart.commissionservice.dto.AIModerateRequest;
@@ -19,10 +20,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.ArrayList;
 import java.util.List;
 
-// AI draft-assistance for admin — commission detail checks, summaries, and
-// content moderation. Every response is a draft for Sandra to review; nothing
-// is auto-sent to the customer. Requires ADMIN/SUPER_ADMIN JWT via gateway.
-// Gated by ai.admin-assistance.enabled.
+// AI draft-assistance for admin — commission checks, summaries, and soft moderation.
 @RestController
 @RequestMapping("/admin/ai")
 public class AIAssistanceController {
@@ -32,14 +30,16 @@ public class AIAssistanceController {
     private final OpenRouterClient openRouterClient;
     private final CommissionService commissionService;
     private final boolean aiEnabled;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper;
 
     public AIAssistanceController(
             OpenRouterClient openRouterClient,
             CommissionService commissionService,
+            ObjectMapper objectMapper,
             @Value("${ai.admin-assistance.enabled:false}") boolean aiEnabled) {
         this.openRouterClient = openRouterClient;
         this.commissionService = commissionService;
+        this.objectMapper = objectMapper;
         this.aiEnabled = aiEnabled;
     }
 
@@ -60,17 +60,15 @@ public class AIAssistanceController {
                 + "(an array of short follow-up questions to include in a reply). If everything looks "
                 + "clear, return empty arrays for both. Respond with JSON only, no other text.";
 
-        String userPrompt = buildCommissionSummaryPrompt(c);
-
-        String raw = openRouterClient.complete(systemPrompt, userPrompt);
-        if (raw == null) {
-            log.warn("[AI COMMISSION CHECK] OpenRouter unavailable, returning empty suggestion");
+        OpenRouterResult result = openRouterClient.complete(systemPrompt, buildCommissionSummaryPrompt(c));
+        if (!result.isOk()) {
+            log.warn("[AI COMMISSION CHECK] status={} detail={}", result.status(), result.detail());
             return ApiResponse.ok(new AICommissionCheckResponse(List.of(), List.of()),
                     "AI suggestion unavailable right now — try again later.");
         }
 
         try {
-            JsonNode node = objectMapper.readTree(raw);
+            JsonNode node = objectMapper.readTree(result.content());
             List<String> flaggedFields = new ArrayList<>();
             if (node.has("flaggedFields") && node.get("flaggedFields").isArray()) {
                 node.get("flaggedFields").forEach(f -> flaggedFields.add(f.asText()));
@@ -102,17 +100,15 @@ public class AIAssistanceController {
                 + "customer is asking for, suitable for a quick scan in an admin inbox). Respond "
                 + "with JSON only, no other text.";
 
-        String userPrompt = buildCommissionSummaryPrompt(c);
-
-        String raw = openRouterClient.complete(systemPrompt, userPrompt);
-        if (raw == null) {
-            log.warn("[AI COMMISSION SUMMARY] OpenRouter unavailable, returning empty suggestion");
+        OpenRouterResult result = openRouterClient.complete(systemPrompt, buildCommissionSummaryPrompt(c));
+        if (!result.isOk()) {
+            log.warn("[AI COMMISSION SUMMARY] status={} detail={}", result.status(), result.detail());
             return ApiResponse.ok(new AICommissionSummaryResponse(null),
                     "AI suggestion unavailable right now — try again later.");
         }
 
         try {
-            JsonNode node = objectMapper.readTree(raw);
+            JsonNode node = objectMapper.readTree(result.content());
             String summary = node.has("summary") ? node.get("summary").asText() : null;
             return ApiResponse.ok(new AICommissionSummaryResponse(summary),
                     "Draft summary — for quick reference only.");
@@ -137,15 +133,15 @@ public class AIAssistanceController {
                 + "explanation, empty string if not flagged), and \"confidence\" (one of: low, medium, "
                 + "high). Respond with JSON only, no other text.";
 
-        String raw = openRouterClient.complete(systemPrompt, req.getText());
-        if (raw == null) {
-            log.warn("[AI MODERATE] OpenRouter unavailable, returning unflagged default");
+        OpenRouterResult result = openRouterClient.complete(systemPrompt, req.getText());
+        if (!result.isOk()) {
+            log.warn("[AI MODERATE] status={} detail={}", result.status(), result.detail());
             return ApiResponse.ok(new AIModerateResponse(false, "", "low"),
                     "AI moderation unavailable right now — content was not checked.");
         }
 
         try {
-            JsonNode node = objectMapper.readTree(raw);
+            JsonNode node = objectMapper.readTree(result.content());
             boolean flagged = node.has("flagged") && node.get("flagged").asBoolean();
             String reason = node.has("reason") ? node.get("reason").asText() : "";
             String confidence = node.has("confidence") ? node.get("confidence").asText() : "low";

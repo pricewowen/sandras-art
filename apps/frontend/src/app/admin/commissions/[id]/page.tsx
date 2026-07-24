@@ -14,6 +14,7 @@ import AdminResourceDetail, {
   type AdminMetaItem,
 } from '@/components/admin/AdminResourceDetail'
 import { CommissionStatusBadge } from '@/components/admin/AdminStatusBadge'
+import AiModerateControl from '@/components/admin/AiModerateControl'
 import ReferenceImagesBlock from '@/components/artwork/ReferenceImagesBlock'
 import { Button } from '@/components/ui/Button'
 import CadPriceInput from '@/components/ui/CadPriceInput'
@@ -41,7 +42,7 @@ import {
 } from '@/lib/auth'
 import { parseReferenceFilenames } from '@/lib/commissionReferenceFiles'
 import { commissionStatusKind } from '@/lib/commissionStatus'
-import { formatPrice } from '@/lib/formatPrice'
+import { formatBudgetRangeLabel, formatPrice } from '@/lib/formatPrice'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
 import { parseCommissionDescription } from '@/lib/mappers/commission'
 import { paymentActivityValue } from '@/lib/paymentStatus'
@@ -88,6 +89,7 @@ export default function AdminCommissionDetailPage() {
   const [aiSummary, setAiSummary] = useState<string | null>(null)
   const [aiFlags, setAiFlags] = useState<string[]>([])
   const [aiQuestions, setAiQuestions] = useState<string[]>([])
+  const [aiAssistRan, setAiAssistRan] = useState(false)
   // Offer or Reject confirm. Null means no dialog is open.
   const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null)
   // Profile name from getAuthMe is required on every offer or decline PATCH.
@@ -296,15 +298,23 @@ export default function AdminCommissionDetailPage() {
     setAiSummary(null)
     setAiFlags([])
     setAiQuestions([])
+    setAiAssistRan(false)
     try {
       const path = requestPublicPath(commission)
       const [summaryRes, checkRes] = await Promise.all([
         aiCommissionSummary(token, path),
         aiCommissionCheck(token, path),
       ])
-      setAiSummary(summaryRes.data.summary)
-      setAiFlags(checkRes.data.flaggedFields)
-      setAiQuestions(checkRes.data.suggestedQuestions)
+      const summary = summaryRes.data.summary?.trim() || null
+      const flags = checkRes.data.flaggedFields ?? []
+      const questions = checkRes.data.suggestedQuestions ?? []
+      setAiSummary(summary)
+      setAiFlags(flags)
+      setAiQuestions(questions)
+      setAiAssistRan(true)
+      if (!summary && flags.length === 0 && questions.length === 0) {
+        setAiError('AI returned no suggestions for this request.')
+      }
     } catch (err) {
       setAiError(err instanceof Error ? err.message : 'AI assist failed. Try again.')
     } finally {
@@ -389,7 +399,7 @@ export default function AdminCommissionDetailPage() {
     field('Environment', parsed.environment),
     field('Mounting', parsed.mounting),
     field('Timeline', commission.timeline),
-    field('Budget range', commission.budgetRange),
+    field('Budget range', formatBudgetRangeLabel(commission.budgetRange)),
     field('Inspiration', commission.stylePreferences, { pre: true }),
     field('Materials and colours', commission.colorPreferences, { pre: true }),
   ]
@@ -467,6 +477,18 @@ export default function AdminCommissionDetailPage() {
               <p className="admin-resource__brief">
                 {parsed.vision || 'Not provided'}
               </p>
+              <AiModerateControl
+                text={[
+                  parsed.vision,
+                  commission.stylePreferences,
+                  commission.colorPreferences,
+                  commission.description,
+                ]
+                  .map((part) => (part ?? '').trim())
+                  .filter(Boolean)
+                  .join('\n\n')}
+                label="Check customer message"
+              />
             </div>
             <AdminMetaList items={projectItems} />
             <ReferenceImagesBlock
@@ -506,81 +528,59 @@ export default function AdminCommissionDetailPage() {
               </p>
             ) : (
               <div className="studio-form__group">
-                <div style={{ marginBottom: '12px' }}>
-                  <button
-                      type="button"
-                      disabled={aiBusy}
-                      onClick={onAiAssist}
-                      style={{
-                        padding: '10px 20px',
-                        border: '1px solid var(--color-border)',
-                        borderRadius: 'var(--radius-md)',
-                        background: 'var(--color-surface)',
-                        color: 'var(--color-text)',
-                        fontFamily: 'var(--font-ui)',
-                        fontSize: 'var(--font-size-sm)',
-                        fontWeight: 600,
-                        cursor: aiBusy ? 'not-allowed' : 'pointer',
-                        opacity: aiBusy ? 0.5 : 1,
-                      }}
+                <div className="ai-assist">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={aiBusy}
+                    onClick={() => void onAiAssist()}
                   >
-                    {aiBusy ? 'Thinking…' : '✨ Summarize & check with AI'}
-                  </button>
+                    {aiBusy ? 'Thinking…' : 'Summarize & check'}
+                  </Button>
 
                   {aiError ? (
-                      <p className="form-field-error" role="alert" style={{ marginTop: '6px' }}>
-                        <span className="form-field-error__icon" aria-hidden>!</span>
-                        <span>{aiError}</span>
-                      </p>
+                    <p className="form-field-error" role="alert">
+                      <span className="form-field-error__icon" aria-hidden>
+                        !
+                      </span>
+                      <span>{aiError}</span>
+                    </p>
+                  ) : null}
+
+                  {aiAssistRan && !aiError && !aiSummary && aiFlags.length === 0 && aiQuestions.length === 0 ? (
+                    <p className="admin-resource__muted">AI assist unavailable for this request right now.</p>
                   ) : null}
 
                   {aiSummary ? (
-                      <div
-                          style={{
-                            marginTop: '10px',
-                            padding: '12px',
-                            borderRadius: 'var(--radius-md)',
-                            background: 'var(--color-surface-alt)',
-                            fontSize: 'var(--font-size-sm)',
-                          }}
-                      >
+                    <div className="ai-assist__preview">
+                      <p className="admin-resource__brief">
                         <strong>Summary:</strong> {aiSummary}
-                      </div>
+                      </p>
+                    </div>
                   ) : null}
 
                   {aiFlags.length > 0 ? (
-                      <div
-                          style={{
-                            marginTop: '10px',
-                            padding: '12px',
-                            borderRadius: 'var(--radius-md)',
-                            background: 'var(--color-surface-alt)',
-                            fontSize: 'var(--font-size-sm)',
-                          }}
-                      >
+                    <div className="ai-assist__preview">
+                      <p className="admin-resource__brief">
                         <strong>Missing or vague:</strong> {aiFlags.join(', ')}
-                        {aiQuestions.length > 0 ? (
-                            <>
-                              <ul style={{ marginTop: '6px' }}>
-                                {aiQuestions.map((q) => (
-                                    <li key={q}>{q}</li>
-                                ))}
-                              </ul>
-                              <button
-                                  type="button"
-                                  onClick={insertQuestionsIntoReply}
-                                  style={{
-                                    marginTop: '4px',
-                                    textDecoration: 'underline',
-                                    color: 'var(--color-accent)',
-                                    fontSize: 'var(--font-size-sm)',
-                                  }}
-                              >
-                                Insert questions into message
-                              </button>
-                            </>
-                        ) : null}
-                      </div>
+                      </p>
+                    </div>
+                  ) : null}
+
+                  {aiQuestions.length > 0 ? (
+                    <div className="ai-assist__preview">
+                      <p className="admin-resource__brief">
+                        <strong>Suggested questions</strong>
+                      </p>
+                      <ul className="ai-assist__list">
+                        {aiQuestions.map((q) => (
+                          <li key={q}>{q}</li>
+                        ))}
+                      </ul>
+                      <Button type="button" variant="secondary" onClick={insertQuestionsIntoReply}>
+                        Insert questions into message
+                      </Button>
+                    </div>
                   ) : null}
                 </div>
 

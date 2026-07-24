@@ -5,6 +5,7 @@
 import ArtworkCard from '@/components/artwork/ArtworkCard'
 import BrowseFiltersSidebar from '@/components/browse/BrowseFiltersSidebar'
 import BrowseGalleryFallback from '@/components/browse/BrowseGalleryFallback'
+import BrowseResultsSearch from '@/components/browse/BrowseResultsSearch'
 import CatalogBrowseShell from '@/components/browse/CatalogBrowseShell'
 import CatalogPagination from '@/components/browse/CatalogPagination'
 import { useCatalogBrowse } from '@/hooks/useCatalogBrowse'
@@ -14,6 +15,7 @@ import {
 } from '@/lib/browse/browseQuery'
 import { rememberCatalogScroll } from '@/lib/browse/catalogScrollRestore'
 import { filterArtworks } from '@/lib/browse/matchArtwork'
+import { searchQueryTokens } from '@/lib/search/artworkSearchText'
 import type { ArtworkListing } from '@/types'
 import Link from 'next/link'
 import { useCallback } from 'react'
@@ -104,11 +106,18 @@ export default function BrowseGallery({ mode }: BrowseGalleryProps) {
         />
       }
     >
-      {filters.queries.length > 0 ? (
-        <p className="browse-results__query">
-          Results for {filters.queries.map((query) => `"${query}"`).join(', ')}
-        </p>
-      ) : null}
+      <BrowseResultsSearch
+        id={`${mode}-browse-search`}
+        label={mode === 'shop' ? 'Listing Search' : 'Portfolio Search'}
+        placeholder="Title, medium, or category"
+        value={filters.queries.join(' ')}
+        onChange={(raw) =>
+          commitFilters({
+            ...filters,
+            queries: searchQueryTokens(raw),
+          })
+        }
+      />
 
       <div className="browse-results__toolbar">
         <p className="browse-results__range" aria-live="polite">

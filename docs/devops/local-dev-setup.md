@@ -32,12 +32,16 @@ cp .env.example .env
 Open `.env` and fill in:
 - `AZURE_STORAGE_ACCOUNT_KEY` — from Azure Portal
 - `JWT_SECRET` — any long random string
+- `AZURE_KEY_VAULT_URI` — shared/dev Key Vault URL (required for Studio OpenRouter/Instagram; local uses `az login` + RBAC)
+- Optional: `AI_OPENROUTER_MODEL` (defaults to `openai/gpt-4o-mini`)
 
-### Step 3 — Install Common Security Library
+### Step 3 — Install shared libraries
 
 **Windows:**
 ```bash
 cd libs/common-security
+.\mvnw.cmd install -DskipTests
+cd ../common-ai
 .\mvnw.cmd install -DskipTests
 cd ../..
 ```
@@ -45,6 +49,8 @@ cd ../..
 **Mac/Linux:**
 ```bash
 cd libs/common-security
+./mvnw install -DskipTests
+cd ../common-ai
 ./mvnw install -DskipTests
 cd ../..
 ```
@@ -192,9 +198,11 @@ docker compose up -d postgres
 
 Then recreate the four databases (Step 5) and restart services. Do **not** re-edit applied migrations to “fix” checksums in shared environments without an intentional `flyway repair`.
 
-### common-security not found
+### common-security or common-ai not found
 ```bash
 cd libs/common-security
+.\mvnw.cmd install -DskipTests
+cd ../common-ai
 .\mvnw.cmd install -DskipTests
 ```
 

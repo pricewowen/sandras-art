@@ -48,6 +48,7 @@ import {
 } from '@/lib/browse/filterSheet'
 import { clampToStep } from '@/lib/clamp'
 import { formatPriceWhole } from '@/lib/formatPrice'
+import { Input } from '@/components/ui/Input'
 import type { CommissionStatusKind } from '@/lib/commissionStatus'
 import type { OrderStatusKind } from '@/lib/orderStatus'
 
@@ -498,6 +499,23 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
         <p className="browse-sidebar__count">
           {panelCount} {noun}
         </p>
+      </div>
+
+      <div className="browse-sidebar__section">
+        <Input
+          label={isOrders ? 'Order Search' : 'Request Search'}
+          name={`${idPrefix}-query`}
+          id={`${idPrefix}-query`}
+          value={working.query}
+          placeholder={
+            isOrders
+              ? 'Name, email, piece, or order number'
+              : 'Name, email, or request number'
+          }
+          onChange={(event) =>
+            commitWorking({ ...working, query: event.target.value })
+          }
+        />
       </div>
 
       <div className="browse-sidebar__sort">

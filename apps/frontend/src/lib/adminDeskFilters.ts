@@ -69,6 +69,7 @@ export type CommissionDeskFilters = {
   sort: DeskSort
   dateFrom?: string
   dateTo?: string
+  query: string
 }
 
 // Order sidebar filter state, including optional price slider thumbs.
@@ -79,6 +80,7 @@ export type OrderDeskFilters = {
   dateTo?: string
   minPrice?: number
   maxPrice?: number
+  query: string
 }
 
 // Default slider bounds before list-derived bounds are computed.
@@ -91,6 +93,7 @@ export function emptyCommissionDeskFilters(): CommissionDeskFilters {
   return {
     statuses: [],
     sort: 'newest',
+    query: '',
   }
 }
 
@@ -99,6 +102,7 @@ export function emptyOrderDeskFilters(): OrderDeskFilters {
   return {
     statuses: [],
     sort: 'newest',
+    query: '',
   }
 }
 
@@ -108,7 +112,8 @@ export function commissionDeskFiltersActive(filters: CommissionDeskFilters): boo
     filters.statuses.length > 0 ||
     filters.sort === 'oldest' ||
     Boolean(filters.dateFrom) ||
-    Boolean(filters.dateTo)
+    Boolean(filters.dateTo) ||
+    Boolean(filters.query.trim())
   )
 }
 
@@ -120,7 +125,8 @@ export function orderDeskFiltersActive(filters: OrderDeskFilters): boolean {
     Boolean(filters.dateFrom) ||
     Boolean(filters.dateTo) ||
     filters.minPrice != null ||
-    filters.maxPrice != null
+    filters.maxPrice != null ||
+    Boolean(filters.query.trim())
   )
 }
 
@@ -132,6 +138,7 @@ export function countActiveCommissionDeskFilters(
   let count = filters.statuses.length
   // Date from/to counts as a single active filter pair.
   if (filters.dateFrom || filters.dateTo) count += 1
+  if (filters.query.trim()) count += 1
   if (!options?.excludeSort && filters.sort === 'oldest') count += 1
   return count
 }
@@ -145,6 +152,7 @@ export function countActiveOrderDeskFilters(
   // Date from/to counts as a single active filter pair.
   if (filters.dateFrom || filters.dateTo) count += 1
   if (filters.minPrice != null || filters.maxPrice != null) count += 1
+  if (filters.query.trim()) count += 1
   if (!options?.excludeSort && filters.sort === 'oldest') count += 1
   return count
 }
@@ -249,7 +257,26 @@ export function matchesCommissionDeskFilters(
   ) {
     return false
   }
-  return inDateRange(item.dateCreated, filters.dateFrom, filters.dateTo)
+  if (!inDateRange(item.dateCreated, filters.dateFrom, filters.dateTo)) {
+    return false
+  }
+  const q = filters.query.trim().toLowerCase()
+  if (q) {
+    const hay = [
+      item.firstName,
+      item.lastName,
+      item.email,
+      item.phone,
+      item.pieceType,
+      item.publicCode,
+      item.description,
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase()
+    if (!hay.includes(q)) return false
+  }
+  return true
 }
 
 // Orders also match on total amount using list-derived price bounds when unset.
@@ -274,6 +301,22 @@ export function matchesOrderDeskFilters(
   const max =
     filters.maxPrice != null ? filters.maxPrice : priceBounds.max
   if (amount < min || amount > max) return false
+  const q = filters.query.trim().toLowerCase()
+  if (q) {
+    const hay = [
+      item.firstName,
+      item.lastName,
+      item.email,
+      item.phone,
+      item.publicCode,
+      item.artworkTitle,
+      String(item.totalAmount ?? ''),
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase()
+    if (!hay.includes(q)) return false
+  }
   return true
 }
 
@@ -287,4 +330,149 @@ export function sortDeskItems<T extends { dateCreated?: string }>(
     const diff = listedTime(b.dateCreated) - listedTime(a.dateCreated)
     return newestFirst ? diff : -diff
   })
+}
+
+// --- Users desk (admins + customers) ---
+
+export type UserAccountKind = 'customer' | 'admin'
+
+export type UserAccountStatus = 'enabled' | 'disabled'
+export type UserVerifiedFilter = 'verified' | 'unverified'
+export type UserDeskSort = DeskSort | 'name'
+
+export type DeskUser = {
+  kind: 'customer' | 'admin'
+  id: number
+  firstName: string
+  lastName: string
+  email: string
+  phone?: string | null
+  enabled: boolean
+  emailVerified?: boolean
+  role?: 'ADMIN' | 'SUPER_ADMIN'
+  dateCreated?: string
+  addressLine1?: string | null
+  addressLine2?: string | null
+}
+
+export type UserDeskFilters = {
+  kinds: UserAccountKind[]
+  statuses: UserAccountStatus[]
+  verified: UserVerifiedFilter[]
+  query: string
+  sort: UserDeskSort
+}
+
+export const USER_KIND_FILTER_OPTIONS: readonly AdminListFilterOption<UserAccountKind>[] = [
+  { value: 'customer', label: 'Customers' },
+  { value: 'admin', label: 'Admins' },
+]
+
+export const USER_STATUS_FILTER_OPTIONS: readonly AdminListFilterOption<UserAccountStatus>[] = [
+  { value: 'enabled', label: 'Enabled' },
+  { value: 'disabled', label: 'Disabled' },
+]
+
+export const USER_VERIFIED_FILTER_OPTIONS: readonly AdminListFilterOption<UserVerifiedFilter>[] = [
+  { value: 'verified', label: 'Email verified' },
+  { value: 'unverified', label: 'Email unverified' },
+]
+
+export const USER_SORT_OPTIONS: { value: UserDeskSort; label: string }[] = [
+  { value: 'newest', label: 'Newest first' },
+  { value: 'oldest', label: 'Oldest first' },
+  { value: 'name', label: 'Name A–Z' },
+]
+
+export function emptyUserDeskFilters(): UserDeskFilters {
+  return {
+    kinds: [],
+    statuses: [],
+    verified: [],
+    query: '',
+    sort: 'newest',
+  }
+}
+
+export function userDeskFiltersActive(filters: UserDeskFilters): boolean {
+  return (
+    filters.kinds.length > 0 ||
+    filters.statuses.length > 0 ||
+    filters.verified.length > 0 ||
+    Boolean(filters.query.trim()) ||
+    filters.sort !== 'newest'
+  )
+}
+
+export function countActiveUserDeskFilters(
+  filters: UserDeskFilters,
+  options?: { excludeSort?: boolean },
+): number {
+  let count =
+    filters.kinds.length + filters.statuses.length + filters.verified.length
+  if (filters.query.trim()) count += 1
+  if (!options?.excludeSort && filters.sort !== 'newest') count += 1
+  return count
+}
+
+export function toggleUserKind(
+  filters: UserDeskFilters,
+  value: UserAccountKind,
+): UserDeskFilters {
+  return { ...filters, kinds: toggleValue(filters.kinds, value) }
+}
+
+export function toggleUserStatus(
+  filters: UserDeskFilters,
+  value: UserAccountStatus,
+): UserDeskFilters {
+  return { ...filters, statuses: toggleValue(filters.statuses, value) }
+}
+
+export function toggleUserVerified(
+  filters: UserDeskFilters,
+  value: UserVerifiedFilter,
+): UserDeskFilters {
+  return { ...filters, verified: toggleValue(filters.verified, value) }
+}
+
+function userAccountKind(user: DeskUser): UserAccountKind {
+  return user.kind === 'customer' ? 'customer' : 'admin'
+}
+
+export function matchesUserDeskFilters(
+  user: DeskUser,
+  filters: UserDeskFilters,
+): boolean {
+  if (filters.kinds.length > 0 && !filters.kinds.includes(userAccountKind(user))) {
+    return false
+  }
+  if (filters.statuses.length > 0) {
+    const status: UserAccountStatus = user.enabled ? 'enabled' : 'disabled'
+    if (!filters.statuses.includes(status)) return false
+  }
+  if (filters.verified.length > 0) {
+    // Verified filter only applies to customers; staff always pass.
+    if (user.kind === 'customer') {
+      const flag: UserVerifiedFilter = user.emailVerified ? 'verified' : 'unverified'
+      if (!filters.verified.includes(flag)) return false
+    }
+  }
+  const q = filters.query.trim().toLowerCase()
+  if (q) {
+    const hay = `${user.firstName} ${user.lastName} ${user.email} ${user.phone ?? ''}`.toLowerCase()
+    if (!hay.includes(q)) return false
+  }
+  return true
+}
+
+export function sortDeskUsers(users: DeskUser[], sort: UserDeskSort): DeskUser[] {
+  if (sort === 'name') {
+    return [...users].sort((a, b) => {
+      const an = `${a.firstName} ${a.lastName}`.trim().toLowerCase()
+      const bn = `${b.firstName} ${b.lastName}`.trim().toLowerCase()
+      return an.localeCompare(bn) || a.email.localeCompare(b.email)
+    })
+  }
+  return sortDeskItems(users, sort)
 }

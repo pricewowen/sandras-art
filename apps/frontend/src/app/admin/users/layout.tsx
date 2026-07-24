@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 
 import AdminUsersGate from './AdminUsersGate'
 
-// Document title for the super-admin users desk route.
+// Document title for the users desk (customers for all admins; staff for SUPER).
 export const metadata: Metadata = {
   title: 'Users',
 }
@@ -12,6 +12,5 @@ export default function AdminUsersLayout({
 }: {
   children: React.ReactNode
 }) {
-  // Extra gate: only SUPER_ADMIN JWT may reach the users page.
   return <AdminUsersGate>{children}</AdminUsersGate>
 }

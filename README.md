@@ -43,7 +43,8 @@ sandras-art/
 │   ├── auth-service/          # JWT login/register, admin + customer auth (:8083)
 │   └── order-service/         # Shop orders API (:8084)
 ├── libs/
-│   └── common-security/       # Shared JWT validation library
+│   ├── common-security/       # Shared JWT validation library
+│   └── common-ai/             # Shared OpenRouter client + AI settings fetch
 ├── database/                  # Docker init scripts + per-service DB docs
 ├── docs/
 │   ├── api/                   # Contracts, Postman
@@ -101,8 +102,10 @@ JWT_SECRET=<long-random-string>
 INTERNAL_SERVICE_SECRET=<shared-secret-for-internal-calls>
 GMAIL_APP_PASSWORD=<gmail-app-password>
 AZURE_STORAGE_ACCOUNT_KEY=<from-azure-portal>
+AZURE_KEY_VAULT_URI=<https://your-dev-vault.vault.azure.net/>
 ```
 
+For Studio AI/Instagram secrets: `az login`, grant Key Vault Secrets User/Officer, then paste keys in Desk → Studio settings (not into `.env`).
 ### 2. Start PostgreSQL
 
 ```bash
@@ -111,13 +114,18 @@ docker compose up -d
 
 This starts PostgreSQL on port 5433 and pgAdmin on port 5050.
 
-### 3. Install common-security
+### 3. Install shared libraries
 On Windows, use `mvnw.cmd` instead of `./mvnw`.
+
+```bash
+cd libs/common-security && ./mvnw install -DskipTests && cd ../..
+cd libs/common-ai && ./mvnw install -DskipTests && cd ../..
+```
 
 ### 4. Open the project in IntelliJ
 
 - **File → Open** → select the `sandras-art` folder (the one that contains `docker-compose.yml`).
-- **Maven:** import the **root** [`pom.xml`](pom.xml) (reactor) so all modules and `libs/common-security` resolve — not just individual `apps/*/pom.xml` files.
+- **Maven:** import the **root** [`pom.xml`](pom.xml) (reactor) so all modules and `libs/common-security` / `libs/common-ai` resolve — not just individual `apps/*/pom.xml` files.
 - Set **Project SDK** to **Java 21** under **File → Project Structure → Project** (not Java 25).
 
 ## Run configurations (`.run/` folder)
@@ -145,6 +153,7 @@ Each Spring Boot config runs **Build** before launch, then starts the service. N
 
 ```bash
 cd libs/common-security && ./mvnw install -DskipTests && cd ../..
+cd libs/common-ai && ./mvnw install -DskipTests && cd ../..
 ```
 
 ### 4. Start all services

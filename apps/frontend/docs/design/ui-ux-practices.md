@@ -187,7 +187,7 @@ Required for public browse/forms: portfolio/shop loading/empty, commission succe
 - **Primary nav** (`siteNav.ts` `mainNavLinks`): Home · Commission · Shop · Portfolio · About · Contact. Header omits Home (logo links home).
 - Utility actions (**Sign in**) visually distinct from main nav; open auth modal (or `/sign-in`)
 - Footer Explore mirrors primary routes + Sign in; footer Legal: **Privacy Policy** · **Terms of Use**
-- Admin header (admin routes only): Listings · Works | Requests · Orders (+ Users for SUPER_ADMIN)
+- Admin header (admin routes only): Listings · Works | Requests · Orders; Account menu includes Users for all admins (staff create/edit is SUPER_ADMIN only)
 - Consistent labels ("Sign in" / "Sign up")
 
 ---

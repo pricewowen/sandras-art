@@ -12,15 +12,16 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Set;
 
 // Super admin user CRUD. Creates staff, toggles enabled, and BCrypt password reset.
 // Called from AdminController under SUPER_ADMIN JWT role checks.
+// SUPER_ADMIN rows are never listed or edited here. Only ADMIN staff and customers are managed.
 @Service
 public class AdminService {
 
-    // Only these role strings are stored on admin rows and later put in JWT role claims.
-    private static final Set<String> ALLOWED_ROLES = Set.of("ADMIN", "SUPER_ADMIN");
+    // Create and store only regular ADMIN. SUPER_ADMIN accounts are not desk-managed.
+    private static final String MANAGEABLE_ROLE = "ADMIN";
+    private static final String SUPER_ROLE = "SUPER_ADMIN";
 
     private final AdminRepository adminRepository;
     // Checked so one email cannot be both admin and customer across auth_db.
@@ -38,12 +39,22 @@ public class AdminService {
         this.passwordEncoder = passwordEncoder;
     }
 
-    // Full admin list for GET /admin/users, including soft-disabled rows.
+    // Desk staff list for GET /admin/users. SUPER_ADMIN rows are omitted.
     public List<Admin> listAll() {
-        return adminRepository.findAll();
+        return adminRepository.findAll().stream()
+                .filter(admin -> !isSuperAdmin(admin))
+                .toList();
     }
 
-    // Creates staff account with BCrypt password and role.
+    // Load one staff row. SUPER_ADMIN targets are hidden from desk management.
+    public Admin getById(Long id) {
+        Admin admin = adminRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Admin not found"));
+        rejectIfSuperAdmin(admin);
+        return admin;
+    }
+
+    // Creates ADMIN staff only. Role in the request is ignored so SUPER_ADMIN cannot be created here.
     // Email is normalized, then uniqueness is checked in both tables, then row is saved.
     public Admin create(CreateAdminRequest req) {
         String email = normalizeEmail(req.getEmail());
@@ -54,11 +65,6 @@ public class AdminService {
         if (adminRepository.existsByEmail(email) || customerRepository.existsByEmail(email)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "An account already uses this email.");
         }
-        // Default role ADMIN when client omits role. Uppercase before allow-list check.
-        String role = req.getRole() != null ? req.getRole().trim().toUpperCase() : "ADMIN";
-        if (!ALLOWED_ROLES.contains(role)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Role must be ADMIN or SUPER_ADMIN");
-        }
         Admin admin = new Admin();
         admin.setFirstName(req.getFirstName().trim());
         admin.setLastName(req.getLastName().trim());
@@ -66,19 +72,26 @@ public class AdminService {
         // Never store plain text password. Hash goes to password_hash column.
         admin.setPasswordHash(passwordEncoder.encode(req.getPassword()));
         admin.setPhone(req.getPhone().trim());
-        admin.setRole(role);
+        admin.setRole(MANAGEABLE_ROLE);
         return adminRepository.save(admin);
     }
 
-    // PATCH admin. Toggle enabled or set a new BCrypt password when password is non-blank.
-    // Soft-disabled admins fail login and JwtAuthFilter account-status checks.
+    // PATCH admin profile, enabled flag, and/or optional password reset.
+    // SUPER_ADMIN targets cannot be changed from this desk.
     public Admin update(Long id, UpdateAdminRequest req) {
-        Admin admin = adminRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Admin not found"));
+        Admin admin = getById(id);
         if (req.getEnabled() != null) {
             admin.setEnabled(req.getEnabled());
         }
-        // Optional password field re-hashes when non-blank. Blank means leave hash unchanged.
+        if (req.getFirstName() != null && !req.getFirstName().isBlank()) {
+            admin.setFirstName(req.getFirstName().trim());
+        }
+        if (req.getLastName() != null && !req.getLastName().isBlank()) {
+            admin.setLastName(req.getLastName().trim());
+        }
+        if (req.getPhone() != null) {
+            admin.setPhone(req.getPhone().trim());
+        }
         if (req.getPassword() != null && !req.getPassword().isBlank()) {
             admin.setPasswordHash(passwordEncoder.encode(req.getPassword()));
         }
@@ -87,12 +100,22 @@ public class AdminService {
     }
 
     // Soft delete sets enabled false. Row stays for audit and foreign-key history.
+    // SUPER_ADMIN targets cannot be soft-deleted from this desk.
     public void delete(Long id) {
-        Admin admin = adminRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Admin not found"));
+        Admin admin = getById(id);
         admin.setEnabled(false);
         admin.setUpdatedAt(LocalDateTime.now());
         adminRepository.save(admin);
+    }
+
+    private static boolean isSuperAdmin(Admin admin) {
+        return admin.getRole() != null && SUPER_ROLE.equalsIgnoreCase(admin.getRole().trim());
+    }
+
+    private static void rejectIfSuperAdmin(Admin admin) {
+        if (isSuperAdmin(admin)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Admin not found");
+        }
     }
 
     // Same normalization as AuthController login and register (trim, lowercase).

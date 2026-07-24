@@ -76,7 +76,7 @@ apps/frontend/
 | Source | Path | Status |
 |--------|------|--------|
 | Mock contact / nav | `src/lib/data/contact.ts`, `siteNav.ts` | **In use** (contact is placeholder until client content) |
-| Instagram live feed | `fetchLiveInstagramPosts.ts` + `InstagramFeed.tsx` | Needs `INSTAGRAM_ACCESS_TOKEN`; error notice if unavailable |
+| Instagram live feed | `resolveInstagramAccessToken.ts` + `fetchLiveInstagramPosts.ts` + `InstagramFeed.tsx` | Token from auth Key Vault via internal endpoint; error notice if unavailable |
 | API client | `src/lib/api.ts` | **In use** — catalog, commission, auth, orders |
 | Artwork mapper | `src/lib/mappers/artwork.ts` | **In use** |
 | Commission mapper | `src/lib/mappers/commission.ts` | **In use** — packs UI fields into API payload |

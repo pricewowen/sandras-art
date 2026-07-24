@@ -27,10 +27,14 @@ public class AdminController {
     }
 
     // GET all admin rows including disabled accounts.
-    // Goes to AdminService.listAll, then AdminRepository.findAll.
     @GetMapping
     public ApiResponse<List<Admin>> listAll() {
         return ApiResponse.ok(adminService.listAll());
+    }
+
+    @GetMapping("/{id}")
+    public ApiResponse<Admin> get(@PathVariable Long id) {
+        return ApiResponse.ok(adminService.getById(id));
     }
 
     // POST new staff account. Body becomes CreateAdminRequest, then BCrypt hash in AdminService.

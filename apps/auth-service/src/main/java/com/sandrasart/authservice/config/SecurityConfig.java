@@ -107,7 +107,8 @@ public class SecurityConfig {
                             "/auth/verify-email",
                             "/auth/resend-verification",
                             "/auth/internal/account-status",
-                            "/auth/internal/ai-settings"
+                            "/auth/internal/ai-settings",
+                            "/auth/internal/instagram-settings"
                     ).permitAll();
                     // Swagger UI only when app.swagger.enabled is true.
                     if (swaggerEnabled) {
@@ -117,11 +118,12 @@ public class SecurityConfig {
                                 "/api-docs/**"
                         ).permitAll();
                     }
-                    // Staff CRUD and customer soft-delete require SUPER_ADMIN role claim in JWT.
+                    // Staff CRUD requires SUPER_ADMIN. Customer directory is any desk admin.
                     auth.requestMatchers("/admin/users", "/admin/users/**").hasRole("SUPER_ADMIN");
-                    auth.requestMatchers("/admin/customers", "/admin/customers/**").hasRole("SUPER_ADMIN");
-                    // Admin AI settings (rotatable OpenRouter key) — any admin tier can manage it.
-                    auth.requestMatchers("/admin/settings/ai", "/admin/settings/ai/**").hasAnyRole("ADMIN", "SUPER_ADMIN");
+                    auth.requestMatchers("/admin/customers", "/admin/customers/**")
+                            .hasAnyRole("ADMIN", "SUPER_ADMIN");
+                    // Studio settings (OpenRouter / Instagram) — any admin tier.
+                    auth.requestMatchers("/admin/settings/**").hasAnyRole("ADMIN", "SUPER_ADMIN");
                     // Everything else needs a valid JWT (for example /auth/me and password change).
                     auth.anyRequest().authenticated();
                 })

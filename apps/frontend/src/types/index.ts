@@ -193,6 +193,21 @@ export interface Admin {
   updatedAt?: string
 }
 
+// Customer row from auth-service admin customer endpoints.
+export interface AdminCustomer {
+  id: number
+  firstName: string
+  lastName: string
+  email: string
+  phone?: string | null
+  addressLine1?: string | null
+  addressLine2?: string | null
+  enabled: boolean
+  emailVerified: boolean
+  createdAt?: string
+  updatedAt?: string
+}
+
 // Create-admin form payload. Goes to POST /admin/users via api.ts.
 export interface CreateAdminRequest {
   firstName: string
@@ -203,8 +218,21 @@ export interface CreateAdminRequest {
   role?: 'ADMIN' | 'SUPER_ADMIN'
 }
 
-// Partial update for enable flags or password resets on an existing admin.
+// Partial update for enable flags, profile fields, or password resets on an admin.
 export interface UpdateAdminRequest {
   enabled?: boolean
+  firstName?: string
+  lastName?: string
+  phone?: string
   password?: string
+}
+
+// Partial update for customer desk edits.
+export interface UpdateAdminCustomerRequest {
+  enabled?: boolean
+  firstName?: string
+  lastName?: string
+  phone?: string
+  addressLine1?: string
+  addressLine2?: string
 }

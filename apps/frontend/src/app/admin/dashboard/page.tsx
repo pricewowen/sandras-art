@@ -14,7 +14,7 @@ import { AdminStatusPip } from '@/components/admin/AdminStatusPip'
 import { getArtworks, getCommissions, getOrders } from '@/lib/api'
 import { clearJwtToken, getJwtToken } from '@/lib/auth'
 import { isActiveCommissionStatus, commissionStatusLabel } from '@/lib/commissionStatus'
-import { formatPrice } from '@/lib/formatPrice'
+import { formatBudgetRangeLabel, formatPrice } from '@/lib/formatPrice'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
 import { isOpenOrderStatus, orderStatusLabel } from '@/lib/orderStatus'
 import {
@@ -41,7 +41,7 @@ function CommissionRow({ commission }: { commission: Commission }) {
   // Fulfillment, budget, and timeline come from commission gateway record.
   const details = [
     fulfillmentMethodLabel(commission.fulfillmentMethod),
-    commission.budgetRange,
+    formatBudgetRangeLabel(commission.budgetRange),
     commission.timeline,
   ]
     .map((value) => value?.trim())

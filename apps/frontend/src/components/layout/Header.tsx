@@ -21,7 +21,6 @@ import {
   ADMIN_POST_LOGIN_PATH,
   CUSTOMER_POST_LOGIN_PATH,
   isAdminRole,
-  isSuperAdminRole,
 } from '@/lib/auth'
 import { acquireBodyScrollLock } from '@/lib/bodyScrollLock'
 import {
@@ -29,7 +28,6 @@ import {
   adminHeaderNavLinks,
   customerAccountMenuLinks,
   headerNavLinks,
-  superAdminAccountMenuLinks,
   type AccountMenuLink,
   type HeaderNavLink,
 } from '@/lib/data/siteNav'
@@ -66,20 +64,16 @@ function useAccountMenuLinks(): readonly AccountMenuLink[] {
   const { authenticated, role } = useAuth()
   if (!authenticated || !role) return []
   if (isAdminRole(role)) {
-    // SUPER_ADMIN gets the extra Users link on top of shared admin account links.
-    const deskLinks = isSuperAdminRole(role)
-      ? [...adminAccountMenuLinks, ...superAdminAccountMenuLinks]
-      : adminAccountMenuLinks
     // Desk and public site get opposite escape hatches in the Account menu.
     if (isAdminAppPath(pathname)) {
       return [
         { href: '/', label: 'View as customer', exact: true },
-        ...deskLinks,
+        ...adminAccountMenuLinks,
       ]
     }
     return [
       { href: ADMIN_POST_LOGIN_PATH, label: 'Back to dashboard' },
-      ...deskLinks,
+      ...adminAccountMenuLinks,
     ]
   }
   // Customers only see orders, commissions, and settings style links.
@@ -544,6 +538,8 @@ function NavIcon({ href }: { href: string }) {
       return <RequestsIcon />
     case '/admin/users':
       return <UsersIcon />
+    case '/admin/settings':
+      return <StudioSettingsIcon />
     case ADMIN_ACCOUNT_SETTINGS_PATH:
     case CUSTOMER_POST_LOGIN_PATH:
       return <SettingsIcon />
@@ -697,6 +693,22 @@ function SettingsIcon() {
     <HeaderIcon>
       <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.47a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
       <circle cx="12" cy="12" r="3" />
+    </HeaderIcon>
+  )
+}
+
+function StudioSettingsIcon() {
+  return (
+    <HeaderIcon>
+      <line x1="4" y1="21" x2="4" y2="14" />
+      <line x1="4" y1="10" x2="4" y2="3" />
+      <line x1="12" y1="21" x2="12" y2="12" />
+      <line x1="12" y1="8" x2="12" y2="3" />
+      <line x1="20" y1="21" x2="20" y2="16" />
+      <line x1="20" y1="12" x2="20" y2="3" />
+      <line x1="1" y1="14" x2="7" y2="14" />
+      <line x1="9" y1="8" x2="15" y2="8" />
+      <line x1="17" y1="16" x2="23" y2="16" />
     </HeaderIcon>
   )
 }

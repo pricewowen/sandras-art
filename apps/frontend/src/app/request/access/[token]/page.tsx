@@ -24,7 +24,7 @@ import {
 import { field } from '@/lib/adminResourceMeta'
 import { commissionStatusKind } from '@/lib/commissionStatus'
 import { contactInfo } from '@/lib/data/contact'
-import { formatPrice } from '@/lib/formatPrice'
+import { formatBudgetRangeLabel, formatPrice } from '@/lib/formatPrice'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
 import { paymentActivityValue } from '@/lib/paymentStatus'
 import { requestNumberLabel } from '@/lib/publicRef'
@@ -145,7 +145,7 @@ export default function GuestCommissionAccessPage() {
     field('Piece type', commission.pieceType),
     field('Dimensions', commission.dimensions),
     field('Timeline', commission.timeline),
-    field('Budget range', commission.budgetRange),
+    field('Budget range', formatBudgetRangeLabel(commission.budgetRange)),
   ]
 
   // Pay button only when awaiting payment and a finite offer amount exists.

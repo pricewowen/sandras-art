@@ -47,12 +47,9 @@ export const customerAccountMenuLinks: readonly AccountMenuLink[] = [
 
 /** Admin Account menu on the desk. */
 export const adminAccountMenuLinks: readonly AccountMenuLink[] = [
-  { href: '/admin/account', label: 'Account settings', exact: true },
-]
-
-/** SUPER_ADMIN-only Account menu addition (keeps primary nav lean). */
-export const superAdminAccountMenuLinks: readonly AccountMenuLink[] = [
   { href: '/admin/users', label: 'Users' },
+  { href: '/admin/settings', label: 'Studio settings', exact: true },
+  { href: '/admin/account', label: 'Account settings', exact: true },
 ]
 
 export type AdminHeaderNavLink = HeaderNavLink

@@ -24,6 +24,7 @@ sandras-art/
 │   ├── auth-service/       JWT login/register (:8083)
 │   └── order-service/      Orders CRUD/status (:8084)
 ├── libs/common-security/   Shared JWT validate/sign helpers
+├── libs/common-ai/         Shared OpenRouter client + AI settings fetch
 ├── database/init/          Local Postgres bootstrap only
 ├── docs/                   Team documentation (human + contract)
 ├── agents/                 This folder — AI onboarding

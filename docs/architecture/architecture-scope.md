@@ -45,7 +45,7 @@ There is no separate user-service. Admin and customer credentials live in Postgr
 | Cart / payment microservice | **Not built** — Stripe adapters live in artwork-service and commission-service |
 | File storage microservice | **Not built** — blob handled by artwork-service / commission reference uploads |
 | Notification microservice | **Not built** — email adapters live in auth-service and commission-service (Gmail default) |
-| Admin AI (`/admin/ai/**`) | **Not implemented** — planned only |
+| Admin AI (`/admin/ai/**`) | Implemented — OpenRouter via `libs/common-ai`; keys in Azure Key Vault (Studio settings) |
 
 **JWT:** `auth-service` issues tokens; gateway and admin routes validate via `libs/common-security`. See [mvp-api-contract.md](../api/mvp-api-contract.md#authentication).
 

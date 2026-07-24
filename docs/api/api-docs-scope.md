@@ -18,4 +18,6 @@ Swagger UI / OpenAPI (`/swagger-ui.html`, `/api-docs`) is gated by `APP_SWAGGER_
 **Internal paths** (service-to-service only; gateway returns 404 if called publicly):
 
 - `GET /auth/internal/account-status` — live JWT enabled check (header `X-Internal-Secret`)
+- `GET /auth/internal/ai-settings` — OpenRouter key from Key Vault for artwork/commission AI (header `X-Internal-Secret`)
+- `GET /auth/internal/instagram-settings` — Instagram Graph token from Key Vault for Next homepage (header `X-Internal-Secret`)
 - `POST /orders/internal` — artwork → order create after webhook (header `X-Internal-Secret`)

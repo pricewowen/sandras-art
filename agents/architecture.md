@@ -26,6 +26,7 @@ Frontend **never** calls `:8080`–`:8084` in production or local dev config.
 | Auth service | `apps/auth-service` | 8083 | `auth_db` |
 | Order service | `apps/order-service` | 8084 | `order_db` |
 | JWT library | `libs/common-security` | — | — |
+| OpenRouter AI client | `libs/common-ai` | — | — |
 
 ## Gateway routes
 
@@ -74,12 +75,11 @@ Browser CORS is configured **only on api-gateway** (`apps/api-gateway`). Microse
 ## Build
 
 - Root `pom.xml` aggregates all backend modules.
-- Install `libs/common-security` before first backend run:
+- Install `libs/common-security` and `libs/common-ai` before first backend run:
 
 ```bash
-./apps/artwork-service/mvnw.cmd -f pom.xml install -DskipTests
+cd libs/common-security && ./mvnw install -DskipTests && cd ../common-ai && ./mvnw install -DskipTests
 ```
-
 ## Azure (deployed)
 
 App Services (frontend + gateway + artwork, commission, auth, order) and Postgres flexible server (**4 DBs**) in **Canada Central**, with Blob storage. CD via `azure-deploy.yml` on push to `develop`. See [`docs/devops/azure-resource-plan.md`](../docs/devops/azure-resource-plan.md) and README Project Links.

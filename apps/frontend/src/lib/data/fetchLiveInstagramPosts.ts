@@ -1,4 +1,5 @@
 import type { InstagramPost } from './instagramPosts'
+import { resolveInstagramAccessToken } from './resolveInstagramAccessToken'
 
 // Raw media types returned by the Instagram Graph API.
 type IgMediaType = 'IMAGE' | 'VIDEO' | 'CAROUSEL_ALBUM'
@@ -35,7 +36,8 @@ function asCount(value: unknown): number {
  * Homepage shows cover thumbnails only (no carousel children or video playback).
  */
 export async function fetchLiveInstagramPosts(limit = 4): Promise<LiveInstagramResult> {
-  const token = process.env.INSTAGRAM_ACCESS_TOKEN
+  // Prefer encrypted DB token via auth-service; fall back to frontend env.
+  const token = await resolveInstagramAccessToken()
   // Without a token the homepage shows the missing-token notice instead of a grid.
   if (!token?.trim()) {
     return { ok: false, reason: 'missing_token' }
