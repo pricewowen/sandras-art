@@ -148,7 +148,8 @@ class AuthApiIntegrationTest {
         verify(emailNotificationService).sendSignupVerificationEmail(
                 org.mockito.ArgumentMatchers.eq("guest@example.com"),
                 org.mockito.ArgumentMatchers.eq("Guest"),
-                anyString());
+                anyString(),
+                org.mockito.ArgumentMatchers.anyBoolean());
     }
 
     @Test
