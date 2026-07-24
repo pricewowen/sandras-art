@@ -1,5 +1,5 @@
 /** Smooth-scroll an element so it sits just under the sticky site header. */
-export function scrollResultsUnderHeader(el: HTMLElement) {
+function scrollResultsUnderHeader(el: HTMLElement) {
   const header = document.querySelector('.site-header')
   const headerHeight =
     header instanceof HTMLElement ? header.getBoundingClientRect().height : 0

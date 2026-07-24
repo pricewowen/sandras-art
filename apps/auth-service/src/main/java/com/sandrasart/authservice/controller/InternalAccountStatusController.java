@@ -1,6 +1,6 @@
 package com.sandrasart.authservice.controller;
 
-import com.sandrasart.authservice.dto.ApiResponse;
+import com.sandrasart.common.ApiResponse;
 import com.sandrasart.security.AccountStatusChecker;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;

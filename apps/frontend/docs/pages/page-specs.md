@@ -15,7 +15,7 @@ Per-page layout, content sections, and how users interact. Aligns with `design/u
 | Mobile nav | Hamburger under 768px. Touch targets 44–48px. |
 | Auth modal | Sign in / Sign up overlay. Body scroll locks while open; dialog body scrolls on short viewports (`overflow-y: auto`). |
 | H1 | One main H1 per page. |
-| Colors | White background, black text. Header/footer black with white text. Home sections alternate white and `#EFEFEF` bands. Buttons use black/white — not blue. |
+| Colors | Warm brand tokens (cream/white surfaces, umber/ochre accents) with **light and dark pairs**. Header/footer use dark chrome tokens. Home sections may alternate surface tokens (e.g. cream bands). Primary buttons use warm accents — not blue. Colors only via CSS variables. |
 | Main content | Full-bleed section backgrounds; shared `--content-gutter` and max-width container align header, main, and footer content. |
 
 **Primary nav order** (from `siteNav.ts` `mainNavLinks`): Home · Commission · Shop · Portfolio · About · Contact. Header omits Home (logo links home).
@@ -24,7 +24,7 @@ Per-page layout, content sections, and how users interact. Aligns with `design/u
 
 ## Home (`/`)
 
-Layout follows the E J Wood Fine Art reference pattern (Impulse theme): full-width hero banners, centered rich-text strips, 50/50 feature rows, collection grids, about row, logo bar, commission hero, Instagram grid, and category collection cards. White/black tokens apply throughout.
+Layout follows the E J Wood Fine Art reference pattern (Impulse theme): full-width hero banners, centered rich-text strips, 50/50 feature rows, collection grids, about row, logo bar, commission hero, Instagram grid, and category collection cards. Warm light/dark tokens apply throughout.
 
 ### Sections (in order)
 
@@ -37,7 +37,7 @@ Layout follows the E J Wood Fine Art reference pattern (Impulse theme): full-wid
 7. **Second collection grid** — e.g. Wall Art category.
 8. **Commission hero (450px)** — centered overlay text + inverse button.
 9. **Feature row** — portfolio spotlight with shop CTA.
-10. **Studio + Instagram** (`#EFEFEF` band) — “Latest from the studio”, `N of {media_count} posts`, live Graph feed. Cards are thumbnails with Explore-style type badges and hover likes/comments; link to post `permalink`. Soft-fail error notice when token is missing or fetch fails.
+10. **Studio + Instagram** (alt surface band) — “Latest from the studio”, `N of {media_count} posts`, live Graph feed. Cards are thumbnails with Explore-style type badges and hover likes/comments; link to post `permalink`. Soft-fail error notice when token is missing or fetch fails.
 11. **Category collections** (white band) — 3 square collection cards with divider above.
 12. **Footer**
 

@@ -4,6 +4,7 @@
 import SignedInContactSummary from '@/components/account/SignedInContactSummary'
 import FulfillmentFields from '@/components/fulfillment/FulfillmentFields'
 import { Button } from '@/components/ui/Button'
+import FormSuccessCard from '@/components/ui/FormSuccessCard'
 import { Input } from '@/components/ui/Input'
 import {
   checkoutArtwork,
@@ -271,12 +272,6 @@ export default function ShopPurchaseForm({
           </p>
         ) : null}
 
-        {notice && !submitError ? (
-          <p className="account-settings__success" role="status">
-            {notice}
-          </p>
-        ) : null}
-
         <fieldset className="studio-form__fields" disabled={busy || artworkPrice <= 0}>
           {profilePresence ? (
             <SignedInContactSummary
@@ -376,6 +371,10 @@ export default function ShopPurchaseForm({
             {busy ? 'Starting checkout…' : 'Continue to payment'}
           </Button>
         </div>
+
+        {notice && !submitError ? (
+          <FormSuccessCard title="Checkout note" detail={notice} />
+        ) : null}
       </form>
     </div>
   )

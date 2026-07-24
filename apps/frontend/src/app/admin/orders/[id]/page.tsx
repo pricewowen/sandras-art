@@ -16,19 +16,21 @@ import { Button } from '@/components/ui/Button'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import { Select } from '@/components/ui/Select'
 import { getOrderById, updateOrderStatus } from '@/lib/api'
+import { meta } from '@/lib/adminResourceMeta'
 import { clearJwtToken, getJwtToken } from '@/lib/auth'
 import { formatPrice } from '@/lib/formatPrice'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
 import { orderStatusLabel } from '@/lib/orderStatus'
+import { paymentActivityValue } from '@/lib/paymentStatus'
 import { orderNumberLabel, orderPublicPath } from '@/lib/publicRef'
 import type { ShopOrder } from '@/types'
 
 // Allowed fulfillment statuses stored on the shop order record.
 const ORDER_STATUSES = [
   'Pending',
-  'Processing',
-  'Shipped',
-  'Delivered',
+  'Preparing',
+  'Ready',
+  'Completed',
   'Cancelled',
 ] as const
 
@@ -37,16 +39,6 @@ const STATUS_OPTIONS = ORDER_STATUSES.map((status) => ({
   value: status,
   label: orderStatusLabel(status),
 }))
-
-// Build a meta row only when the value is non-empty after trim.
-function meta(
-  label: string,
-  value: string | null | undefined
-): AdminMetaItem | null {
-  const trimmed = value?.trim()
-  if (!trimmed) return null
-  return { label, value: trimmed }
-}
 
 export default function AdminOrderDetailPage() {
   const router = useRouter()
@@ -186,7 +178,7 @@ export default function AdminOrderDetailPage() {
     ] as (AdminMetaItem | null)[]
   ).filter((item): item is AdminMetaItem => item != null)
 
-  // Placed and updated timestamps when present on the record.
+  // Placed, updated, and payment status for the activity aside.
   const activityItems = (
     [
       order.dateCreated
@@ -195,6 +187,7 @@ export default function AdminOrderDetailPage() {
       order.dateUpdated
         ? { label: 'Updated', value: formatRelativeDay(order.dateUpdated) }
         : null,
+      { label: 'Payment', value: paymentActivityValue(order.paidAt) },
     ] as (AdminMetaItem | null)[]
   ).filter((item): item is AdminMetaItem => item != null)
 

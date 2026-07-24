@@ -2,6 +2,7 @@ package com.sandrasart.commissionservice.config;
 
 import com.sandrasart.security.AccountStatusChecker;
 import com.sandrasart.security.CachingAccountStatusChecker;
+import com.sandrasart.security.DenyAllAccountStatusChecker;
 import com.sandrasart.security.HttpAccountStatusChecker;
 import com.sandrasart.security.JwtAuthFilter;
 import com.sandrasart.security.JwtValidator;
@@ -30,10 +31,13 @@ public class SecurityConfig {
     @Bean
     public AccountStatusChecker accountStatusChecker(
             @Value("${app.auth.account-status-url:}") String statusUrl,
-            @Value("${app.internal.shared-secret:}") String internalSecret) {
+            @Value("${app.internal.shared-secret:}") String internalSecret,
+            @Value("${app.auth.allow-permissive-account-status:false}") boolean allowPermissive) {
         if (statusUrl == null || statusUrl.isBlank()
                 || internalSecret == null || internalSecret.isBlank()) {
-            return new PermissiveAccountStatusChecker();
+            return allowPermissive
+                    ? new PermissiveAccountStatusChecker()
+                    : new DenyAllAccountStatusChecker();
         }
         return new CachingAccountStatusChecker(
                 new HttpAccountStatusChecker(statusUrl.trim(), internalSecret),
@@ -51,7 +55,7 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(
             HttpSecurity http,
             JwtAuthFilter jwtAuthFilter,
-            @Value("${app.swagger.enabled:true}") boolean swaggerEnabled) throws Exception {
+            @Value("${app.swagger.enabled:false}") boolean swaggerEnabled) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session ->
@@ -70,6 +74,8 @@ public class SecurityConfig {
                 )
                 .authorizeHttpRequests(auth -> {
                     auth.requestMatchers(HttpMethod.POST, "/commissions").permitAll();
+                    auth.requestMatchers(HttpMethod.GET, "/commissions/guest/{token}").permitAll();
+                    auth.requestMatchers(HttpMethod.POST, "/commissions/guest/{token}/checkout").permitAll();
                     auth.requestMatchers(HttpMethod.GET, "/commissions/my")
                             .hasAnyRole("CUSTOMER", "ADMIN", "SUPER_ADMIN");
                     auth.requestMatchers(HttpMethod.GET, "/commissions/my/{id}")

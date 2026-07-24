@@ -4,6 +4,7 @@
 import { FormEvent, useEffect, useState } from 'react'
 
 import { Button } from '@/components/ui/Button'
+import FormSuccessCard from '@/components/ui/FormSuccessCard'
 import { Input } from '@/components/ui/Input'
 import { PasswordInput } from '@/components/ui/PasswordInput'
 import { homeSectionAttrs } from '@/components/home/homeBand'
@@ -19,7 +20,6 @@ import { FieldLimits } from '@/lib/validation/fieldLimits'
 import { isValidEmail } from '@/lib/validation/email'
 import { validatePersonName, normalizePersonName } from '@/lib/validation/name'
 import {
-  isValidNewPassword,
   passwordMeetsRequirements,
   validateNewPassword,
 } from '@/lib/validation/password'
@@ -270,7 +270,7 @@ export default function AccountSettingsView({
       const pwdErr = validateNewPassword(newPassword)
       if (pwdErr) nextErrors.newPassword = pwdErr
 
-      if (Object.keys(nextErrors).length > 0 || !isValidNewPassword(newPassword)) {
+      if (Object.keys(nextErrors).length > 0 || !passwordMeetsRequirements(newPassword)) {
         setPasswordErrors(nextErrors)
         return
       }
@@ -386,12 +386,6 @@ export default function AccountSettingsView({
                   </p>
                 </header>
 
-                {profileSuccess ? (
-                  <p className="account-settings__success" role="status">
-                    {profileSuccess}
-                  </p>
-                ) : null}
-
                 <fieldset className="studio-form__fields" disabled={profileBusy}>
                   <div className="studio-form__grid studio-form__grid--2">
                     <Input
@@ -495,6 +489,10 @@ export default function AccountSettingsView({
                     {profileBusy ? 'Saving…' : 'Save profile'}
                   </Button>
                 </div>
+
+                {profileSuccess ? (
+                  <FormSuccessCard title={profileSuccess} />
+                ) : null}
               </div>
             </form>
           </div>
@@ -515,12 +513,6 @@ export default function AccountSettingsView({
                     Confirm with your password. We&apos;ll email a link to the new address.
                   </p>
                 </header>
-
-                {emailChangeSuccess ? (
-                  <p className="account-settings__success" role="status">
-                    {emailChangeSuccess}
-                  </p>
-                ) : null}
 
                 <fieldset className="studio-form__fields" disabled={emailChangeBusy}>
                   <PasswordInput
@@ -564,6 +556,10 @@ export default function AccountSettingsView({
                     {emailChangeBusy ? 'Sending…' : 'Send confirmation'}
                   </Button>
                 </div>
+
+                {emailChangeSuccess ? (
+                  <FormSuccessCard title="Confirmation sent" detail={emailChangeSuccess} />
+                ) : null}
               </div>
             </form>
           </div>
@@ -584,12 +580,6 @@ export default function AccountSettingsView({
                     Confirm with your current password, then choose a new one.
                   </p>
                 </header>
-
-                {passwordSuccess ? (
-                  <p className="account-settings__success" role="status">
-                    {passwordSuccess}
-                  </p>
-                ) : null}
 
                 <fieldset className="studio-form__fields" disabled={passwordBusy}>
                   <PasswordInput
@@ -641,6 +631,10 @@ export default function AccountSettingsView({
                     {passwordBusy ? 'Updating…' : 'Update password'}
                   </Button>
                 </div>
+
+                {passwordSuccess ? (
+                  <FormSuccessCard title={passwordSuccess} />
+                ) : null}
               </div>
             </form>
           </div>

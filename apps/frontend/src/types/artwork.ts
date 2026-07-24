@@ -9,8 +9,6 @@ import type {
   ArtworkShape,
 } from '@/types'
 
-export type { ArtworkDimUnit, ArtworkListing, ArtworkShape }
-
 // Display labels for filters and cards. API DTO uses slug values like wall-art instead.
 export type ArtworkCategory = 'Wall Art' | 'Tables'
 

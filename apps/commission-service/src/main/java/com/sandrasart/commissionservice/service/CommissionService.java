@@ -16,7 +16,8 @@ import com.sandrasart.commissionservice.repository.CommissionRepository;
 import com.sandrasart.commissionservice.storage.BlobStorageService;
 import com.sandrasart.commissionservice.storage.ReferenceBlobPaths;
 import com.sandrasart.commissionservice.storage.ReferenceImageConstraints;
-import com.sandrasart.commissionservice.util.PublicRefCodes;
+import com.sandrasart.common.PublicRefCodes;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -40,6 +41,9 @@ import java.util.UUID;
 @Service
 public class CommissionService {
 
+    // Guest track/pay link lifetime from last mint (create or offer resend).
+    private static final int ACCESS_TOKEN_DAYS = 30;
+
     private final CommissionRepository commissionRepository;
     private final CommissionImageRepository commissionImageRepository;
     // Azure references container when configured, otherwise NoOpBlobStorageService
@@ -47,18 +51,21 @@ public class CommissionService {
     // Gmail SMTP adapter for admin alert and customer update emails
     private final NotificationPort notificationPort;
     private final PaymentPort paymentPort;
+    private final boolean allowPaymentStub;
 
     public CommissionService(
             CommissionRepository commissionRepository,
             CommissionImageRepository commissionImageRepository,
             BlobStorageService blobStorageService,
             NotificationPort notificationPort,
-            PaymentPort paymentPort) {
+            PaymentPort paymentPort,
+            @Value("${app.payments.allow-stub:false}") boolean allowPaymentStub) {
         this.commissionRepository = commissionRepository;
         this.commissionImageRepository = commissionImageRepository;
         this.blobStorageService = blobStorageService;
         this.notificationPort = notificationPort;
         this.paymentPort = paymentPort;
+        this.allowPaymentStub = allowPaymentStub;
     }
 
     // Create hop. Saves row, mints uploadToken, emails admin, returns token to client once
@@ -82,9 +89,12 @@ public class CommissionService {
         // One time secret for anonymous image upload without sequential id guessing
         String uploadToken = UUID.randomUUID().toString().replace("-", "");
         c.setUploadToken(uploadToken);
+        mintAccessToken(c);
         Commission saved = commissionRepository.save(c);
         // Email hop to Sandra when a new request lands
         notificationPort.notifyAdminNewCommission(saved);
+        // Guest track link for customers without an account
+        notificationPort.notifyCustomerSubmitted(saved);
         Commission response = withImages(saved);
         // Exposed only on create response. Never on admin or customer GETs
         response.setUploadTokenForClient(uploadToken);
@@ -167,6 +177,8 @@ public class CommissionService {
         c.setOfferSentAt(LocalDateTime.now());
         c.setStatus("Awaiting Payment");
         c.setDateUpdated(LocalDateTime.now());
+        // Rotate guest link when offer is (re)sent so old unpaid links stay valid for the new offer window.
+        mintAccessToken(c);
         Commission saved = commissionRepository.save(c);
         notificationPort.notifyCustomerOffer(saved);
         return withImages(saved);
@@ -196,6 +208,22 @@ public class CommissionService {
     @Transactional
     public CheckoutResult checkout(String email, String key) {
         Commission c = getMyCommissionByKey(email, key);
+        return checkoutCommission(c);
+    }
+
+    // Guest pay via email access token. Same payment rules as JWT checkout.
+    @Transactional
+    public CheckoutResult checkoutByAccessToken(String accessToken) {
+        Commission c = resolveByAccessToken(accessToken);
+        return checkoutCommission(c);
+    }
+
+    // Guest track/pay page load. Uniform 404 for missing or expired tokens.
+    public Commission getByAccessToken(String accessToken) {
+        return withImages(resolveByAccessToken(accessToken));
+    }
+
+    private CheckoutResult checkoutCommission(Commission c) {
         if (!"Awaiting Payment".equals(c.getStatus())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "This commission is not awaiting payment");
@@ -228,8 +256,12 @@ public class CommissionService {
                     result.getMessage() != null ? result.getMessage() : "Checkout failed");
         }
 
-        // Stub path has no webhook. Mark paid so local demo reaches In Progress.
+        // Stub path has no webhook. Only mark paid when explicitly allowed for local demos.
         if (result.getCheckoutUrl() == null || result.getCheckoutUrl().isBlank()) {
+            if (!allowPaymentStub) {
+                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                        "Online checkout is not configured.");
+            }
             markPaid(c, "stub-" + UUID.randomUUID().toString().replace("-", ""));
         }
         return result;
@@ -277,6 +309,26 @@ public class CommissionService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Commission not found");
         }
         return c;
+    }
+
+    // Resolve guest access token. Do not distinguish missing vs expired (anti-enumeration).
+    private Commission resolveByAccessToken(String accessToken) {
+        if (accessToken == null || accessToken.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Commission not found");
+        }
+        Commission c = commissionRepository.findByAccessToken(accessToken.trim())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Commission not found"));
+        LocalDateTime expires = c.getAccessTokenExpiresAt();
+        if (expires == null || expires.isBefore(LocalDateTime.now())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Commission not found");
+        }
+        return c;
+    }
+
+    // 128-bit hex token bound to this commission for email links.
+    private static void mintAccessToken(Commission c) {
+        c.setAccessToken(UUID.randomUUID().toString().replace("-", ""));
+        c.setAccessTokenExpiresAt(LocalDateTime.now().plusDays(ACCESS_TOKEN_DAYS));
     }
 
     // Image upload hop. Raw PNG or JPEG to private references container. No watermark
@@ -402,9 +454,6 @@ public class CommissionService {
             commission.setAddressLine2(null);
         }
         commission.setFulfillmentNotes(blankToNull(request.getFulfillmentNotes()));
-        // Legacy city and province columns stay null on new submissions
-        commission.setCity(null);
-        commission.setProvince(null);
     }
 
     // Builds shape fields and human readable dimensions string for admin emails

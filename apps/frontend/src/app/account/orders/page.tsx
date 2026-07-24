@@ -21,6 +21,7 @@ import { getMyOrders } from '@/lib/api'
 import { formatPrice } from '@/lib/formatPrice'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
 import { customerOrderStatusLabel } from '@/lib/orderStatus'
+import { paymentStatusLabel } from '@/lib/paymentStatus'
 import { orderNumberLabel, orderPublicPath } from '@/lib/publicRef'
 import { fulfillmentMethodLabel } from '@/lib/validation/fulfillment'
 import type { ShopOrder } from '@/types'
@@ -83,6 +84,7 @@ export default function CustomerOrdersPage() {
               piece,
               price,
               fulfillmentMethodLabel(order.fulfillmentMethod),
+              paymentStatusLabel(order.paidAt),
               formatRelativeDay(order.dateCreated),
             ]
               .map((value) => value?.trim())
@@ -94,7 +96,7 @@ export default function CustomerOrdersPage() {
                 <Link
                   href={`/account/orders/${path}`}
                   className="admin-desk-row admin-desk-row--plain"
-                  aria-label={`View ${title}, ${customerOrderStatusLabel(order.status)}`}
+                  aria-label={`View ${title}, ${customerOrderStatusLabel(order.status)}, ${paymentStatusLabel(order.paidAt)}`}
                 >
                   <div className="admin-desk-row__meta">
                     <div className="admin-desk-row__primary">

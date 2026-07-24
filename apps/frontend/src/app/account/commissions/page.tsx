@@ -19,6 +19,7 @@ import {
 import { getMyCommissions } from '@/lib/api'
 import { customerCommissionStatusLabel } from '@/lib/commissionStatus'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
+import { paymentStatusLabel } from '@/lib/paymentStatus'
 import { requestNumberLabel, requestPublicPath } from '@/lib/publicRef'
 import type { Commission } from '@/types'
 
@@ -48,7 +49,7 @@ export default function CustomerCommissionsPage() {
         <AdminDeskListPage
           subheading="Account"
           title="Your requests"
-          lede="Commission requests and studio replies."
+          lede="Commission requests and your initial studio reply."
           emptyMessage="No commission requests yet."
           noMatchMessage="No requests match these filters."
           loadErrorMessage="Your requests did not load. Try again."
@@ -74,6 +75,7 @@ export default function CustomerCommissionsPage() {
             const secondary = [
               commission.pieceType?.trim(),
               commission.dimensions?.trim() || commission.budgetRange?.trim(),
+              paymentStatusLabel(commission.paidAt),
               formatRelativeDay(commission.dateCreated),
             ]
               .map((value) => value?.trim())
@@ -85,7 +87,7 @@ export default function CustomerCommissionsPage() {
                 <Link
                   href={`/account/commissions/${path}`}
                   className="admin-desk-row admin-desk-row--plain"
-                  aria-label={`View ${title}, ${customerCommissionStatusLabel(commission.status)}`}
+                  aria-label={`View ${title}, ${customerCommissionStatusLabel(commission.status)}, ${paymentStatusLabel(commission.paidAt)}`}
                 >
                   <div className="admin-desk-row__meta">
                     <div className="admin-desk-row__primary">

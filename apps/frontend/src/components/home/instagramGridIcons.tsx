@@ -6,7 +6,7 @@ import type { InstagramPost } from '@/lib/data/instagramPosts'
 
 const BADGE_SIZE = 28
 
-export function InstagramCarouselBadge() {
+function InstagramCarouselBadge() {
   return (
     <svg
       className="instafeed-card__badge-icon"
@@ -23,7 +23,7 @@ export function InstagramCarouselBadge() {
   )
 }
 
-export function InstagramVideoBadge() {
+function InstagramVideoBadge() {
   return (
     <svg
       className="instafeed-card__badge-icon"

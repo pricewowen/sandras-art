@@ -8,11 +8,11 @@ import { Placeholders } from '@/lib/copy/placeholders'
 import { Input } from '@/components/ui/Input'
 import { PasswordInput } from '@/components/ui/PasswordInput'
 import { registerCustomer } from '@/lib/api'
+import { passwordMeetsRequirements } from '@/lib/validation/password'
 import {
   type SignUpFormData,
   type SignUpFormErrors,
   isSignUpFormValid,
-  passwordMeetsRequirements,
   signUpFieldMaxLength,
   validateSignUpForm,
 } from '@/lib/validation/signUp'

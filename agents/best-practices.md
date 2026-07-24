@@ -39,12 +39,16 @@ Rules for working safely and usefully in this repo.
 
 ### Frontend typography & CSS
 
-- Prefer **`px`** over `rem`/`em` for font sizes, spacing, and border radii in new or edited CSS. `globals.css` and Tailwind `spacing` / `fontSize` are configured in **px**.
-- **Max two font faces:** Lora (display) + Source Sans 3 (UI). Never add another `next/font` import or third family.
-- Stay on the shared 5-size scale (all divisible by 8): **16 / 24 / 32 / 40 / 48** via `--font-size-sm` … `--font-size-2xl` in `globals.css`.
-- Differentiate labels from body with weight, letter-spacing, or uppercase — not a new size.
-- Reuse color tokens; do not invent extra greys (`#efefef` vs `#f5f5f5` style duplicates).
-
+- Font sizes, spacing, and radii in **`px` only** (no `rem`/`em` for `font-size`). `globals.css` and Tailwind `spacing` / `fontSize` use **px**.
+- Every font-size is a **whole even px** (÷2): `12px` OK; `13px` and `12.5px` not.
+- **Max two font faces:** Lora (display) + Source Sans 3 (UI). Never add another `next/font` import or third family. Prefer weights **400 / 600 / 700**.
+- Prefer the shared 5 tokens **16 / 24 / 32 / 40 / 48**; extra sizes allowed only if even whole px.
+- **Do not change `font-size` mid-line** inside one element; hierarchy is between elements only.
+- Differentiate labels from body with weight, letter-spacing, or uppercase — not a nested size change.
+- **`clamp()` OK for layout, not for `font-size`.**
+- **Warm tokens + light/dark pairs** — not white/black-only. Colors only via `var(--token)`; add pairs in `globals.css` before use. No raw hex in components.
+- **No `color-mix`.** No muted text via opacity on the main text color. Disabled = explicit disabled tokens.
+- Spacing on **2 / 4 / 8**; shared radius and card chrome. Touch targets ~**44×44px**; visible focus; `prefers-reduced-motion`; `button` vs `Link`; no nested interactive elements.
 ## Git and Jira
 
 - Branch: `feature/PROJ-###-short-description` from `develop` or role branch.

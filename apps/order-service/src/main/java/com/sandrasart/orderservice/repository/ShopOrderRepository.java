@@ -23,4 +23,7 @@ public interface ShopOrderRepository extends JpaRepository<ShopOrder, Long> {
     Optional<ShopOrder> findByPublicCodeIgnoreCase(String publicCode);
 
     boolean existsByPublicCodeIgnoreCase(String publicCode);
+
+    // Guest email-link lookup. High-entropy token, not publicCode.
+    Optional<ShopOrder> findByAccessToken(String accessToken);
 }

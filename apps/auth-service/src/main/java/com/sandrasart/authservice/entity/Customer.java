@@ -34,22 +34,6 @@ public class Customer {
     @Column(length = 20)
     private String phone;
 
-    // Legacy unused, Calgary-only fulfillment
-    @Column(length = 100)
-    private String city;
-
-    // Legacy unused ISO 3166-2 CA province code
-    @Column(length = 2)
-    private String province;
-
-    // Legacy street address, prefer address_line1
-    @Column(name = "shipping_address", length = 500)
-    private String shippingAddress;
-
-    // Legacy unused Canadian postal code
-    @Column(name = "postal_code", length = 7)
-    private String postalCode;
-
     // Optional address line 1 for drop-off prefill
     @Column(name = "address_line1", length = 200)
     private String addressLine1;
@@ -80,10 +64,6 @@ public class Customer {
     public String getEmail() { return email; }
     public String getPasswordHash() { return passwordHash; }
     public String getPhone() { return phone; }
-    public String getCity() { return city; }
-    public String getProvince() { return province; }
-    public String getShippingAddress() { return shippingAddress; }
-    public String getPostalCode() { return postalCode; }
     public String getAddressLine1() { return addressLine1; }
     public String getAddressLine2() { return addressLine2; }
     public boolean isEnabled() { return enabled; }
@@ -97,10 +77,6 @@ public class Customer {
     public void setEmail(String email) { this.email = email; }
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
     public void setPhone(String phone) { this.phone = phone; }
-    public void setCity(String city) { this.city = city; }
-    public void setProvince(String province) { this.province = province; }
-    public void setShippingAddress(String shippingAddress) { this.shippingAddress = shippingAddress; }
-    public void setPostalCode(String postalCode) { this.postalCode = postalCode; }
     public void setAddressLine1(String addressLine1) { this.addressLine1 = addressLine1; }
     public void setAddressLine2(String addressLine2) { this.addressLine2 = addressLine2; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }

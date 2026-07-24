@@ -1,6 +1,6 @@
 package com.sandrasart.artworkservice.controller;
 
-import com.sandrasart.artworkservice.dto.ApiResponse;
+import com.sandrasart.common.ApiResponse;
 import com.sandrasart.artworkservice.dto.ArtworkCreateRequest;
 import com.sandrasart.artworkservice.dto.CheckoutRequest;
 import com.sandrasart.artworkservice.dto.PagedResponse;

@@ -49,12 +49,13 @@ Do not email the client unless the user is Owen or explicitly authorized.
 
 Course / critique rules (keep these when editing UI):
 
-- Prefer **`px`** for font sizes, spacing, and radii. Do **not** introduce new `rem`/`em` sizes. `apps/frontend/src/globals.css` is maintained in **px**.
+- Font sizes, spacing, and radii use **`px` only**. Do **not** use `rem`/`em` for `font-size`. `apps/frontend/src/globals.css` is maintained in **px**.
+- Every `font-size` must be a **whole even number of px** (divisible by **2**): `12px` OK, `13px` bad, `12.5px` bad.
 - **Maximum two font faces** across the entire site:
   - **Lora** (`--font-display` / `font-display`) — headings and display titles
   - **Source Sans 3** (`--font-ui` / body default) — body, nav, buttons, labels, meta
   - Do **not** import another Google font, add a third `next/font`, or hardcode other families (Inter, Roboto, Arial, etc.). System fallbacks only (`Georgia`, `system-ui`, generic `serif`/`sans-serif`).
-- Use at most **5 font sizes**, each divisible by **8**:
+- Prefer the shared **5 type tokens** (also even px):
 
 | Token | Size | Use |
 |-------|------|-----|
@@ -64,10 +65,17 @@ Course / critique rules (keep these when editing UI):
 | `--font-size-xl` | **40px** | Desktop section headings |
 | `--font-size-2xl` | **48px** | Hero titles |
 
-- Fonts: **Lora** (display) + **Source Sans 3** (UI) only — hard maximum of two faces.
-- Colors: reuse existing CSS variables (`--color-bg`, `--color-text`, `--color-surface`, `--color-surface-alt`, `--home-band-*`). Do not add near-duplicate greys.
+- Extra sizes (e.g. `12px`, `14px`, `18px`) are allowed only if they stay **even whole px**.
+- **Do not change `font-size` mid-line** inside one text element (no nested span/em with a different size on the same line). Use weight, letter-spacing, or case instead.
+- **`clamp()` OK for layout** (padding, gaps, gutters). **Not for `font-size`** — use even px tokens (or media-query token swaps).
+- Prefer font weights **400 / 600 / 700**.
+- **Warm brand tokens** (umber / ochre / cream) — **not** a white/black-only theme. Reuse CSS variables; do not invent near-duplicate greys or hardcode hex in components.
+- **Dark mode required:** every explicit light-mode color must have a readable dark counterpart (`prefers-color-scheme: dark` / `[data-theme='dark']`).
+- **No `color-mix(...)`.** No muted text via alpha/`opacity` on `--color-text`. All colors are explicit hex/rgb/rgba in tokens (then `var(--token)`). Hierarchy via size/weight/spacing or dedicated light+dark muted tokens. Disabled uses explicit disabled tokens, not opacity.
+- Spacing on the **2 / 4 / 8** scale (even px). Shared radius and card elevation/border language site-wide.
+- **Touch targets ~44×44px** on buttons/nav/filters. **Visible focus** (never bare `outline: none`). Respect **`prefers-reduced-motion`**. `button` vs `Link`; no nested interactive elements.
 
-Defined in `apps/frontend/src/globals.css` `:root`.
+Defined in `apps/frontend/src/globals.css` `:root`. Cursor rule: `.cursor/rules/frontend-typography.mdc`.
 
 ## Common mistakes (avoid these)
 
@@ -81,7 +89,7 @@ Defined in `apps/frontend/src/globals.css` `:root`.
 8. **Hardcoding absolute paths** (`C:\Users\...`) — use repo-relative paths only.
 9. **Committing `.env`** — secrets stay local; use `.env.example` as template.
 10. **Large unrelated refactors** — capstone deadline; minimal focused diffs.
-11. **Adding rem font sizes, a 6th type size, or a third font family** — use the 5-size `px` scale and only Lora + Source Sans 3.
+11. **Adding rem/`clamp` font sizes, odd/fractional px sizes, mid-line font-size changes, a third font family, raw hex in components, `color-mix`, opacity-muted text, or a white/black-only theme** — use even whole `px`, one size per text line, Lora + Source Sans 3 only, warm token + light/dark pairs, and shared spacing/radius/focus rules.
 
 ## Suggested first tasks (typical priorities)
 

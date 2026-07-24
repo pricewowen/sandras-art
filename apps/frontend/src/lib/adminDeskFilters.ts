@@ -43,19 +43,19 @@ export const CUSTOMER_COMMISSION_STATUS_FILTER_OPTIONS: readonly AdminListFilter
 export const ORDER_STATUS_FILTER_OPTIONS: readonly AdminListFilterOption<OrderStatusKind>[] =
   [
     { value: 'pending', label: 'Pending' },
-    { value: 'processing', label: 'In progress' },
-    { value: 'shipped', label: 'On the way' },
-    { value: 'delivered', label: 'Completed' },
+    { value: 'preparing', label: 'Preparing' },
+    { value: 'ready', label: 'Ready' },
+    { value: 'completed', label: 'Completed' },
     { value: 'cancelled', label: 'Cancelled' },
   ]
 
-// Account order filters: pickup/drop-off wording, no shipping metaphors.
+// Account order filters: same Calgary pickup/drop-off wording.
 export const CUSTOMER_ORDER_STATUS_FILTER_OPTIONS: readonly AdminListFilterOption<OrderStatusKind>[] =
   [
     { value: 'pending', label: 'Pending' },
-    { value: 'processing', label: 'Preparing' },
-    { value: 'shipped', label: 'Ready' },
-    { value: 'delivered', label: 'Completed' },
+    { value: 'preparing', label: 'Preparing' },
+    { value: 'ready', label: 'Ready' },
+    { value: 'completed', label: 'Completed' },
     { value: 'cancelled', label: 'Cancelled' },
   ]
 

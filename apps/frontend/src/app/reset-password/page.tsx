@@ -8,7 +8,6 @@ import { homeSectionAttrs } from '@/components/home/homeBand'
 import { resetPasswordWithToken } from '@/lib/api'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import {
-  isValidNewPassword,
   passwordMeetsRequirements,
   validateNewPassword,
 } from '@/lib/validation/password'
@@ -42,7 +41,7 @@ function ResetPasswordForm() {
       setError(pwdErr)
       return
     }
-    if (!isValidNewPassword(password)) {
+    if (!passwordMeetsRequirements(password)) {
       setError(null)
       return
     }

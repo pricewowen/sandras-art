@@ -29,14 +29,14 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     private final AccountStatusChecker accountStatusChecker;
 
     public JwtAuthFilter(JwtValidator jwtValidator) {
-        this(jwtValidator, new PermissiveAccountStatusChecker());
+        this(jwtValidator, new DenyAllAccountStatusChecker());
     }
 
     public JwtAuthFilter(JwtValidator jwtValidator, AccountStatusChecker accountStatusChecker) {
         this.jwtValidator = jwtValidator;
         this.accountStatusChecker = accountStatusChecker != null
                 ? accountStatusChecker
-                : new PermissiveAccountStatusChecker();
+                : new DenyAllAccountStatusChecker();
     }
 
     // Reads Bearer header, validates JWT, and sets the authenticated user on the request

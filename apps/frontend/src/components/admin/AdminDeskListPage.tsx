@@ -5,12 +5,12 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useRouter } from 'next/navigation'
 
 import CatalogPagination from '@/components/browse/CatalogPagination'
-import { ADMIN_DESK_PAGE_SIZE } from '@/lib/browse/catalogPagination'
+import { CATALOG_PAGE_SIZE } from '@/lib/browse/catalogPagination'
 import { clearJwtToken, getJwtToken } from '@/lib/auth'
 import { collectDeskDateBounds } from '@/lib/adminDeskFilters'
 import { scheduleScrollResultsUnderHeader } from '@/lib/scrollResultsUnderHeader'
 
-export type AdminDeskFiltersRenderProps<F> = {
+type AdminDeskFiltersRenderProps<F> = {
   filters: F
   resultCount: number
   dateBounds: { min?: string; max?: string }
@@ -96,10 +96,10 @@ export default function AdminDeskListPage<T extends { dateCreated?: string }, F>
   )
 
   // Pagination windows the filtered rows so the sidebar count stays global.
-  const totalPages = Math.max(1, Math.ceil(filtered.length / ADMIN_DESK_PAGE_SIZE))
+  const totalPages = Math.max(1, Math.ceil(filtered.length / CATALOG_PAGE_SIZE))
   const safePage = Math.min(page, totalPages)
-  const pageStart = (safePage - 1) * ADMIN_DESK_PAGE_SIZE
-  const visible = filtered.slice(pageStart, pageStart + ADMIN_DESK_PAGE_SIZE)
+  const pageStart = (safePage - 1) * CATALOG_PAGE_SIZE
+  const visible = filtered.slice(pageStart, pageStart + CATALOG_PAGE_SIZE)
 
   const onPageChange = useCallback((nextPage: number) => {
     shouldScrollRef.current = true
@@ -205,7 +205,7 @@ export default function AdminDeskListPage<T extends { dateCreated?: string }, F>
               <>
                 <p className="admin-catalog__range">
                   Showing {pageStart + 1} to{' '}
-                  {Math.min(pageStart + ADMIN_DESK_PAGE_SIZE, filtered.length)} of{' '}
+                  {Math.min(pageStart + CATALOG_PAGE_SIZE, filtered.length)} of{' '}
                   {filtered.length}
                 </p>
 

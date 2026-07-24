@@ -32,13 +32,6 @@ public class Commission {
     @Column(length = 20)
     private String phone;
 
-    // Legacy columns kept nullable for old rows
-    @Column(length = 100)
-    private String city;
-
-    @Column(length = 2)
-    private String province;
-
     // pickup or dropoff in Calgary area
     @Column(name = "fulfillment_method", length = 20)
     private String fulfillmentMethod;
@@ -124,6 +117,15 @@ public class Commission {
     @Column(name = "upload_token", length = 64)
     private String uploadToken;
 
+    // Guest email-link secret for track/pay without JWT. Never serialized.
+    @JsonIgnore
+    @Column(name = "access_token", length = 64)
+    private String accessToken;
+
+    @JsonIgnore
+    @Column(name = "access_token_expires_at")
+    private LocalDateTime accessTokenExpiresAt;
+
     // Returned only on POST create so client can call image upload route
     @Transient
     @JsonProperty("uploadToken")
@@ -139,8 +141,6 @@ public class Commission {
     public String getLastName() { return lastName; }
     public String getEmail() { return email; }
     public String getPhone() { return phone; }
-    public String getCity() { return city; }
-    public String getProvince() { return province; }
     public String getFulfillmentMethod() { return fulfillmentMethod; }
     public String getAddressLine1() { return addressLine1; }
     public String getAddressLine2() { return addressLine2; }
@@ -166,6 +166,8 @@ public class Commission {
     public LocalDateTime getDateCreated() { return dateCreated; }
     public LocalDateTime getDateUpdated() { return dateUpdated; }
     public String getUploadToken() { return uploadToken; }
+    public String getAccessToken() { return accessToken; }
+    public LocalDateTime getAccessTokenExpiresAt() { return accessTokenExpiresAt; }
     public String getUploadTokenForClient() { return uploadTokenForClient; }
     public List<CommissionImage> getImages() { return images; }
 
@@ -175,8 +177,6 @@ public class Commission {
     public void setLastName(String lastName) { this.lastName = lastName; }
     public void setEmail(String email) { this.email = email; }
     public void setPhone(String phone) { this.phone = phone; }
-    public void setCity(String city) { this.city = city; }
-    public void setProvince(String province) { this.province = province; }
     public void setFulfillmentMethod(String fulfillmentMethod) { this.fulfillmentMethod = fulfillmentMethod; }
     public void setAddressLine1(String addressLine1) { this.addressLine1 = addressLine1; }
     public void setAddressLine2(String addressLine2) { this.addressLine2 = addressLine2; }
@@ -204,6 +204,10 @@ public class Commission {
     public void setDateCreated(LocalDateTime dateCreated) { this.dateCreated = dateCreated; }
     public void setDateUpdated(LocalDateTime dateUpdated) { this.dateUpdated = dateUpdated; }
     public void setUploadToken(String uploadToken) { this.uploadToken = uploadToken; }
+    public void setAccessToken(String accessToken) { this.accessToken = accessToken; }
+    public void setAccessTokenExpiresAt(LocalDateTime accessTokenExpiresAt) {
+        this.accessTokenExpiresAt = accessTokenExpiresAt;
+    }
     public void setUploadTokenForClient(String uploadTokenForClient) {
         this.uploadTokenForClient = uploadTokenForClient;
     }

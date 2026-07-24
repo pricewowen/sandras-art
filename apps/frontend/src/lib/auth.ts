@@ -1,9 +1,16 @@
 // Browser-side session storage for the auth-service JWT.
 // The token is read here and sent as Bearer on gateway calls from api.ts.
+import {
+  getRoleFromToken,
+  isJwtExpired,
+  parseJwtPayload,
+  type UserRole,
+} from '@/lib/authEdge'
+
+export type { UserRole }
+
 const JWT_COOKIE = 'jwt'
 const JWT_PREFIX = `${JWT_COOKIE}=`
-
-export type UserRole = 'ADMIN' | 'CUSTOMER' | 'SUPER_ADMIN'
 
 // Post-login redirects depend on the role claim inside the jwt payload.
 export const ADMIN_POST_LOGIN_PATH = '/admin/dashboard'
@@ -23,48 +30,10 @@ function notifyAuthChange() {
   }
 }
 
-function parseJwtPayload(token: string): Record<string, unknown> | null {
-  // Middle JWT segment becomes the role claim payload used by gates and redirects.
-  try {
-    const payload = token.split('.')[1]
-    if (!payload) return null
-    let base64 = payload.replace(/-/g, '+').replace(/_/g, '/')
-    const pad = base64.length % 4
-    if (pad) {
-      base64 += '='.repeat(4 - pad)
-    }
-    const json = atob(base64)
-    return JSON.parse(json) as Record<string, unknown>
-  } catch {
-    return null
-  }
-}
-
-function normalizeRole(value: unknown): UserRole | null {
-  // Gateway and auth-service use the same three role strings in the JWT.
-  if (value === 'ADMIN' || value === 'CUSTOMER' || value === 'SUPER_ADMIN') {
-    return value
-  }
-  return null
-}
-
-function isJwtExpired(payload: Record<string, unknown> | null): boolean {
-  if (!payload) return true
-  const exp = payload.exp
-  // Fail closed: tokens without a usable exp must not keep the UI signed in.
-  if (typeof exp !== 'number' || !Number.isFinite(exp)) return true
-  // Small skew so near-expiry tokens are treated as expired.
-  return exp * 1000 <= Date.now() + 5_000
-}
-
 export function getUserRole(token?: string | null): UserRole | null {
   const jwt = token ?? getJwtToken()
   if (!jwt) return null
-
-  const payload = parseJwtPayload(jwt)
-  if (!payload || isJwtExpired(payload)) return null
-  // role gates admin routes. API calls still send the full jwt as Bearer.
-  return normalizeRole(payload.role)
+  return getRoleFromToken(jwt)
 }
 
 /** Email subject from the current JWT, or null when signed out / unreadable. */

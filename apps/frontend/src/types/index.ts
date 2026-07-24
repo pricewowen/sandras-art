@@ -51,7 +51,7 @@ export interface PagedResponse<T> {
   totalPages: number
 }
 
-export interface CommissionImage {
+interface CommissionImage {
   id: number
   commissionId: number
   // Reference uploads use a separate blob container without a watermark.
@@ -117,6 +117,8 @@ export interface ShopOrder {
   artworkTitle: string
   totalAmount: number
   status: string
+  // Set when payment is recorded. Null means unpaid.
+  paidAt?: string | null
   dateCreated?: string
   dateUpdated?: string
 }

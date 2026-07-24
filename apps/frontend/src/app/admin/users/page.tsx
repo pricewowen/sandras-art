@@ -17,7 +17,6 @@ import { FieldLimits } from '@/lib/validation/fieldLimits'
 import { Placeholders } from '@/lib/copy/placeholders'
 import { validatePersonName, normalizePersonName } from '@/lib/validation/name'
 import {
-  isValidNewPassword,
   passwordMeetsRequirements,
   validateNewPassword,
 } from '@/lib/validation/password'
@@ -129,7 +128,7 @@ export default function AdminUsersPage() {
       const pwdErr = validateNewPassword(password)
       if (pwdErr) throw new Error(pwdErr)
       setPasswordChecked(true)
-      if (!isValidNewPassword(password)) {
+      if (!passwordMeetsRequirements(password)) {
         return
       }
 

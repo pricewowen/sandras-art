@@ -2,7 +2,7 @@
 
 // Filter sidebar for shop and portfolio catalog pages.
 // Receives mapped Artwork[] from the parent gallery hook.
-import { clamp, clampToStep } from '@/lib/clamp'
+import { clampToStep } from '@/lib/clamp'
 import {
   BROWSE_CATEGORY_OPTIONS,
   BROWSE_MEDIUM_OPTIONS,
@@ -19,6 +19,15 @@ import {
   type DimShapeFilter,
   type CatalogSort,
 } from '@/lib/browse/browseQuery'
+import {
+  MOBILE_QUERY,
+  SHEET_PEEK_HEIGHT,
+  measureSheetMax,
+  sheetDragMoved,
+  sheetDragOffset,
+  sheetShouldExpand,
+  type FilterSheetDrag,
+} from '@/lib/browse/filterSheet'
 import { countBrowseFacet } from '@/lib/browse/matchArtwork'
 import { acquireBodyScrollLock } from '@/lib/bodyScrollLock'
 import { formatPrice } from '@/lib/formatPrice'
@@ -48,9 +57,6 @@ interface BrowseFiltersSidebarProps {
   onChange: (next: BrowseFilters) => void
   onClear: () => void
 }
-
-const MOBILE_QUERY = '(max-width: 899px)'
-const SHEET_PEEK_HEIGHT = 76
 
 // Add or remove a checkbox value from a multi-select filter list
 function toggleValue<T extends string>(values: T[], value: T): T[] {
@@ -148,12 +154,7 @@ export default function BrowseFiltersSidebar({
   const dialogRef = useRef<HTMLDivElement>(null)
   const handleRef = useRef<HTMLButtonElement>(null)
   const maxOffsetRef = useRef(400)
-  const dragRef = useRef<{
-    pointerId: number
-    startY: number
-    startOffset: number
-    moved: boolean
-  } | null>(null)
+  const dragRef = useRef<FilterSheetDrag | null>(null)
 
   const isShop = mode === 'shop'
   // Price and availability filters only apply to shop listings
@@ -218,8 +219,7 @@ export default function BrowseFiltersSidebar({
   function measureSheet() {
     const dialog = dialogRef.current
     if (!dialog) return maxOffsetRef.current
-    const peek = handleRef.current?.offsetHeight ?? SHEET_PEEK_HEIGHT
-    const nextMax = Math.max(0, dialog.offsetHeight - peek)
+    const nextMax = measureSheetMax(dialog, handleRef.current, SHEET_PEEK_HEIGHT)
     maxOffsetRef.current = nextMax
     return nextMax
   }
@@ -592,8 +592,8 @@ export default function BrowseFiltersSidebar({
     if (!drag || drag.pointerId !== event.pointerId) return
     const max = maxOffsetRef.current
     const dy = event.clientY - drag.startY
-    if (Math.abs(dy) > 4) drag.moved = true
-    setSheetOffset(clamp(drag.startOffset + dy, 0, max))
+    if (sheetDragMoved(dy)) drag.moved = true
+    setSheetOffset(sheetDragOffset(drag.startOffset, event.clientY, drag.startY, max))
   }
 
   function onHandlePointerUp(event: ReactPointerEvent<HTMLButtonElement>) {
@@ -601,7 +601,7 @@ export default function BrowseFiltersSidebar({
     if (!drag || drag.pointerId !== event.pointerId) return
     const max = maxOffsetRef.current
     const dy = event.clientY - drag.startY
-    const current = clamp(drag.startOffset + dy, 0, max)
+    const current = sheetDragOffset(drag.startOffset, event.clientY, drag.startY, max)
     const moved = drag.moved
     dragRef.current = null
     setIsDragging(false)
@@ -612,8 +612,7 @@ export default function BrowseFiltersSidebar({
       return
     }
 
-    const shouldExpand = current < max * 0.55 || dy < -48
-    if (shouldExpand) {
+    if (sheetShouldExpand(current, max, dy)) {
       if (!expanded) expandSheet()
       else setSheetOffset(0)
     } else if (expanded) {

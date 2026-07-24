@@ -13,11 +13,11 @@
 
 The industry-standard **60-30-10 rule** balances layout and color:
 
-| Share | Role | Examples |
+| Share | Role | Examples (warm system) |
 |-------|------|----------|
-| **~60%** | Dominant / neutral | `#FFFFFF` page background (or `#EFEFEF` home bands) |
-| **~30%** | Secondary | Same palette — sections via spacing or subtle opacity, not new colors |
-| **~10%** | Accent | Buttons, active nav, focus — black on light / white on dark |
+| **~60%** | Dominant / neutral | White page (`--color-bg`) |
+| **~30%** | Secondary | Cream / warm alt surfaces (`--color-surface-alt`, `--color-surface-warm`, home bands) |
+| **~10%** | Accent | Umber / ochre CTAs and labels (`--color-umber`, `--color-ochre`) |
 
 These are **visual weight** guides, not exact pixel math. They should sum to 100%.
 
@@ -27,21 +27,22 @@ Do not let accents compete with each other. **One primary action per section.**
 
 ### Scalable typography
 
-Use font sizes and spacing on a **2 / 4 / 8 scale** (increments divisible by 2, 4, or 8) to keep rhythm and alignment across the UI.
-
-- Example type steps: **12, 14, 16, 18, 20, 24, 32, 40** (px or rem). Prefer values that fit the 2/4/8 grid (16, 24, 32 are ideal anchors)
-- You may also use a **modular ratio** (e.g. 1.25) as long as final sizes snap to the 2/4/8 scale where possible
-- **Form inputs:** **16px minimum** font-size on inputs (below 16px, iOS Safari often zooms on focus)
-- **Body text:** **16px** is the usual default; **14px** only if contrast still passes WCAG AA
+- Font sizes use **`px` only** (no `rem`/`em` for `font-size`).
+- Every size is a **whole even number of px** (divisible by **2**): `12px` OK, `13px` / `12.5px` not.
+- Prefer the shared tokens: **16, 24, 32, 40, 48**. Extra even sizes (12, 14, 18, 20, …) are allowed when needed.
+- **Do not change `font-size` mid-line** inside one element (no nested spans that enlarge/shrink type within the same line). Hierarchy is between elements.
+- **`clamp()` is OK for layout** (padding, gaps, gutters). **Do not use `clamp()` / `rem` for `font-size`** — use even px tokens or media-query token swaps.
+- Prefer font weights **400 / 600 / 700**.
+- **Form inputs:** **16px minimum** (below 16px, iOS Safari often zooms on focus)
+- **Body text:** **16px** default
 - Line length: **~45–75 characters** per line for body copy. In CSS use **`max-width: 60–65ch`**
 
 ### Typography consistency
 
-- **Serif** for display headings and quotes only (project choice)
-- **Sans** for nav, forms, and body
+- **Serif (Lora)** for display headings and quotes only
+- **Sans (Source Sans 3)** for nav, forms, and body
 - Same font family, weight, and style rules on every page
-- Do not mix unrelated typefaces (e.g. serif logo on one page, sans on another)
-- Limit loaded families (2 is a practical max for performance)
+- Limit loaded families to **2** (hard max)
 
 ### Keyboard accessibility
 
@@ -52,17 +53,12 @@ Use font sizes and spacing on a **2 / 4 / 8 scale** (increments divisible by 2, 
 - Avoid **`tabindex` > 0**; rely on logical DOM order
 - Keyboard shortcuts are optional for MVP; basic tab navigation is required
 
-### Minimal text colors
+### Explicit colors (no mixing)
 
-**Use as few text colors as possible.** Most UI text should use **one color per surface** (black on white, white on black), not separate greys for body, captions, and metadata.
-
-| Role | Light surfaces | Dark surfaces |
-|------|----------------|---------------|
-| **Background** | `#FFFFFF` | `#000000` |
-| **Text (all body, headings, nav, captions)** | `#000000` | `#FFFFFF` |
-
-- Create hierarchy with **font size, weight, and spacing** — not extra text colors.
-- **Do not add** `text-secondary`, `text-muted`, or grey body copy unless contrast fails (then adjust opacity of the main text color first).
+- **Colors only via CSS variables** — no raw hex/rgb in components or page styles. Add light + dark pairs in `globals.css` first, then `var(--token)`.
+- **Never** use `color-mix(...)` or translucent/`opacity` text as a mute stand-in.
+- All colors are **explicit** hex / rgb / rgba values exposed as CSS variables.
+- Hierarchy via size, weight, spacing, or a dedicated muted token defined for **both** light and dark — not alpha on the main text color.
 - **Semantic colors only** for errors, warnings, success, and disabled states (see Color semantics).
 - Single `logo-v2.png` / `favicon-v2.png` brand marks on all pages.
 
@@ -77,26 +73,27 @@ Use font sizes and spacing on a **2 / 4 / 8 scale** (increments divisible by 2, 
 
 Also check:
 
-- **No dark on dark, no light on light:** do not put dark text on a dark background or light text on a light background. Text and icons must stay readable on white and black surfaces
+- **No dark on dark, no light on light:** text and icons must stay readable on every surface in **light and dark**
 - **UI components and graphics** (icons, input borders): **3:1** against adjacent colors (WCAG 1.4.11)
 - Do not rely on **color alone** for meaning (WCAG 1.4.1). Add text, icons, or patterns for errors, links, and states
 - Placeholder text must not replace visible labels
-- **Disabled controls** are exempt from text contrast requirements (WCAG 1.4.3), but must still use `disabled` / `aria-disabled` and look inactive (grey is conventional)
+- **Disabled controls** are exempt from text contrast requirements (WCAG 1.4.3), but must still use `disabled` / `aria-disabled` and look inactive
 
-### Theme
+### Theme (warm + dark pairs)
 
-**Single theme:** white and black only — no light/dark mode toggle.
+**Warm brand system** with **light and dark** (system preference and/or `data-theme`).
 
-| Surface | Background | Text |
-|---------|------------|------|
-| **Page / light home bands** | `#FFFFFF` (white) | `#000000` (black) |
-| **Home alternate bands** | `#EFEFEF` | `#000000` (black) |
-| **Header, footer** | `#000000` (black) | `#FFFFFF` (white) |
+| Role | Light | Dark |
+|------|-------|------|
+| Page / surfaces | White + cream alts | Dark warm surfaces (`globals.css` dark tokens) |
+| Text | Near-black / black | Near-white |
+| Accent | Umber / ochre | Ochre / umber (paired for contrast) |
+| Header / footer | Black chrome | Same or dark-paired chrome |
 
-- **Surfaces** (cards, inputs): white background with black borders at reduced opacity
-- **Primary buttons:** black background, white label on light surfaces
-- **Borders / dividers:** black at reduced opacity on light surfaces; white at reduced opacity on dark surfaces
-- Artwork photos stay full color; UI chrome follows the white/black palette
+- Every explicit light-mode color token **must** have a readable dark counterpart.
+- Primary / secondary buttons use warm accent tokens (not a separate blue CTA).
+- Artwork photos stay full color; UI chrome follows the warm token set.
+- Borders / dividers: explicit border tokens for light and dark (no `color-mix` to invent them).
 
 ### Color semantics
 
@@ -104,20 +101,21 @@ Users bring expectations from the web. Use color **by meaning**, not decoration.
 
 | Color | Usual meaning | Use for |
 |-------|---------------|---------|
-| **Blue** | Link (convention) | Often used for text links, but **WCAG does not require blue**. Links must be distinguishable **without color alone** (underline, icon, or bold). **Not** primary buttons (those use black/white) |
+| **Blue** | Link (convention) | Often used for text links, but **WCAG does not require blue**. Links must be distinguishable **without color alone** (underline, icon, or bold). **Not** primary buttons (those use warm accent tokens) |
 | **Red** | Error, danger, destructive | Validation errors, failed submit, destructive confirms. **Not** neutral controls (e.g. password show/hide) |
 | **Yellow / amber** | Warning, caution | Non-blocking alerts, unsaved changes. Include clear text; yellow on white often **fails contrast** — test or use amber/dark text |
 | **Green** | Success (convention) | Confirmations, success messages. Not a WCAG requirement — always include text |
-| **Grey** | Inactive, disabled, muted | Disabled controls only. Prefer **`opacity` on the main text color** before adding grey. Use **`disabled` / `aria-disabled`**. **Not** for body copy or active nav |
+| **Grey / muted** | Inactive, disabled, secondary | Use **explicit muted / disabled tokens** (light + dark pairs). **Not** `opacity` or `color-mix` on the main text color. Use **`disabled` / `aria-disabled`**. **Not** for body copy or active nav |
 
-**Brand colors (this project):** **`#FFFFFF`** (white) and **`#000000`** (black).
+**Brand colors (this project):** warm white / cream surfaces, umber + ochre accents, with paired dark-mode tokens in `globals.css`.
 
 **Rules:**
-- Primary buttons use **black/white pair**, not blue.
+- Primary buttons use warm accent tokens (umber/ochre), not blue.
 - Red only for errors and destructive actions.
-- Grey only for inactive/disabled — not for CTAs or selected states.
+- Disabled uses explicit disabled tokens (light + dark) — not ad-hoc grey mixes.
 - Yellow/amber only for warnings, with text (not color alone).
-- Body links: **underline or other non-color cue** (WCAG 1.4.1). Color can match brand if the cue is clear.
+- Body links: **underline or other non-color cue** (WCAG 1.4.1). Color can match link tokens if the cue is clear.
+- **No `color-mix`.** Explicit values only.
 
 Always pair semantic color with **text or an icon** for errors, warnings, and success.
 
@@ -141,7 +139,7 @@ Separate sections with one or more of:
 
 ### Consistent spacing
 
-- Use a **2 / 4 / 8 spacing scale** for padding, margins, and gaps (e.g. 4, 8, 12, 16, 24, 32, 48, 64px)
+- Use a **2 / 4 / 8 spacing scale** for padding, margins, and gaps (e.g. 4, 8, 12, 16, 24, 32, 48, 64px) — even px only; no one-off odd gaps (`13px`, `15px`)
 - **8px** is the main step; **4px** for fine tuning; **16px+** for section gaps
 - Same card padding and grid gutters across pages
 - Align related elements to a shared column grid
@@ -209,7 +207,8 @@ Required for public browse/forms: portfolio/shop loading/empty, commission succe
 
 - **`button`** for actions (submit, toggle, open menu). **`a` / `Link`** for navigation (change URL or in-page anchor). Do not use `div` click handlers for primary actions
 - Clickable cards and links should look clickable (hover, cursor, focus)
-- Entire portfolio card links to detail where possible (one link per card; avoid nested interactive elements)
+- Entire portfolio card links to detail where possible (**one link per card; no nested interactive elements**)
+- Never remove focus outlines without a **visible focus replacement** token
 - Contact email, phone, Instagram use `mailto:`, `tel:`, and external links with `rel="noopener noreferrer"` when opening new tabs
 
 ### Images and performance
@@ -237,7 +236,7 @@ Required for public browse/forms: portfolio/shop loading/empty, commission succe
 
 ### Elevation and borders
 
-- One rule for cards: same shadow/border everywhere, or flat everywhere
+- One rule for cards: same shadow/border everywhere, or flat everywhere — reuse shared radius and elevation tokens; do not invent a new card chrome per page
 - Input borders visible enough to meet **3:1** non-text contrast; clear focus state
 
 ---
@@ -245,14 +244,15 @@ Required for public browse/forms: portfolio/shop loading/empty, commission succe
 ## Agent checklist (before shipping UI)
 
 - [ ] 60-30-10 visual weight: one clear primary action per section
-- [ ] Type scale uses **2 / 4 / 8** steps; **16px+ font-size on form inputs**
-- [ ] Focus visible on all interactive elements
-- [ ] **Single theme:** white `#FFFFFF` / black `#000000` (home alternate bands `#EFEFEF`); hierarchy via size/weight, not extra greys
-- [ ] Color semantics: red = errors; yellow = warnings; grey/opacity = disabled only; links need non-color cue
-- [ ] Spacing follows **2 / 4 / 8** scale; sections clearly separated
+- [ ] Type: even whole `px`, preferred 16/24/32/40/48; no mid-line size changes; **16px+ on form inputs**; `clamp` not used for `font-size`
+- [ ] Focus visible on all interactive elements; `prefers-reduced-motion` respected
+- [ ] **Warm theme + light/dark pairs** (not white/black-only); colors only via tokens; no `color-mix` / opacity-muted text
+- [ ] Color semantics: red = errors; yellow = warnings; explicit muted/disabled tokens; links need non-color cue
+- [ ] Spacing follows **2 / 4 / 8** scale; shared radius/elevation; sections clearly separated
 - [ ] Nav order matches `siteNav.ts`; footer Explore + Legal (Privacy / Terms); same logo treatment
 - [ ] Mobile: responsive nav, stacked layouts, ~44–48px touch targets; auth modal body scrolls
 - [ ] Loading, empty, error, and success states implemented
 - [ ] Forms: labels, required markers, inline errors; commission multi-step + `acceptedTerms`; sign-up `acceptedTerms`
 - [ ] Images: appropriate alt text, aspect-ratio, lazy-load where appropriate
 - [ ] Shop checkout uses Stripe when configured
+- [ ] `button` vs `Link`; no nested interactive elements

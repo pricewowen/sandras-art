@@ -1,17 +1,27 @@
 ---
-description: Frontend typography and CSS unit conventions
+description: Frontend typography, color tokens, spacing, a11y, and CSS conventions
 globs: apps/frontend/**/*.{css,tsx,ts}
 alwaysApply: false
 ---
 
-# Frontend typography & CSS
+# Frontend UI — typography, color & CSS
 
-- Prefer **`px`** for font sizes, spacing, and radii. Do not add new `rem`/`em` sizes. `globals.css` and Tailwind spacing/fontSize use **px**.
-- **Maximum two font faces** site-wide:
-  - **Lora** — display / headings (`--font-display`, `font-display`)
-  - **Source Sans 3** — UI / body (`--font-ui`)
-  - Do not import a third font (no Inter, Roboto, Arial, etc.)
-- At most **5** font sizes, each divisible by **8**:
+## Units
+
+- Font sizes, spacing, and radii use **`px` only**. Do not use `rem`/`em` for `font-size` (letter-spacing `em` for tracking is fine).
+- Every font-size must be a **whole even number of px** (divisible by **2**): `12px` OK, `13px` bad, `12.5px` bad.
+- Prefer the shared 5-token scale below for UI chrome. Extra sizes (e.g. `12px`, `14px`, `18px`, `20px`) are allowed only if they stay even whole px.
+- **Do not change `font-size` mid-line** inside one text element (no nested spans/em with a different size on the same line). One size per text node / line of copy; vary weight, case, or color tokens instead.
+- **`clamp()` is OK for layout** (padding, gaps, gutters, section rhythm). **Do not use `clamp()` / `rem` for `font-size`** — pick an even px token (or a media-query swap between tokens).
+
+## Fonts (max two faces)
+
+- **Lora** — display / headings (`--font-display`, `font-display`)
+- **Source Sans 3** — UI / body (`--font-ui`)
+- Do not import a third font (no Inter, Roboto, Arial, etc.). System fallbacks only (`Georgia`, `system-ui`, generic `serif`/`sans-serif`).
+- Prefer weights **400 / 600 / 700** only unless an existing token already uses another.
+
+## Preferred type tokens
 
 | Token | Size | Use |
 |-------|------|-----|
@@ -21,5 +31,38 @@ alwaysApply: false
 | `--font-size-xl` | 40px | Desktop section headings |
 | `--font-size-2xl` | 48px | Hero titles |
 
-- Reuse existing color tokens; no near-duplicate greys.
-- Full notes: `agents/onboarding.md`, `agents/best-practices.md`, root `AGENTS.md`.
+Inputs: **16px minimum** (iOS zoom).
+
+## Color — warm tokens + dark pairs (not B/W-only)
+
+- Warm brand tokens are intentional (umber / ochre / cream surfaces). **Not** a white/black-only theme.
+- **Colors only via tokens** — no raw hex/rgb in components or page CSS. Add a light + dark pair in `globals.css` `:root` first, then `var(--token)`.
+- **Light and dark both required.** Every explicit light-mode color token must have a **readable dark-mode** counterpart (`prefers-color-scheme: dark` and/or `[data-theme='dark']`).
+- Do not ship light-only UI chrome that becomes unreadable in dark.
+
+## No color mixing
+
+- **Never** use `color-mix(...)`, `opacity` on text as a stand-in for a muted color token, or semi-transparent text colors for hierarchy.
+- All colors are **explicit hex / rgb / rgba token values** (or `var(--token)` pointing at those).
+- Hierarchy: size, weight, spacing, or a dedicated explicit muted token defined for **both** light and dark — not `color-mix` or ad-hoc alpha on `--color-text`.
+- Disabled: explicit disabled tokens (light + dark) + `disabled` / `aria-disabled` — not grey via opacity on text.
+
+## Spacing, radius, elevation
+
+- Spacing on the **2 / 4 / 8 scale** (even px): 4, 8, 12, 16, 24, 32, 48, 64… — no one-off odd gaps (`13px`, `15px`).
+- Reuse shared **radius** and **shadow/border** tokens. One card chrome language site-wide (same elevation/border pattern, or flat everywhere) — do not invent a new card style per page.
+
+## Interaction & a11y (ship blockers)
+
+- **Touch targets** ~**44×44px** (aim) on buttons, nav, filters — do not treat WCAG’s 24px floor as the goal.
+- **Focus must stay visible** — never `outline: none` without a visible focus replacement token.
+- Respect **`prefers-reduced-motion: reduce`** for anything beyond subtle hover/focus.
+- **`button`** for actions; **`a` / `Link`** for navigation. No nested interactive elements (e.g. button inside a linked card).
+- One primary action per section (**60 / 30 / 10** visual weight).
+
+## 60 / 30 / 10
+
+- ~60% dominant surface, ~30% secondary surface, ~10% accent (visual weight).
+- One primary action per section.
+
+Full notes: `agents/onboarding.md`, `agents/best-practices.md`, `apps/frontend/docs/design/ui-ux-practices.md`, root `AGENTS.md`.

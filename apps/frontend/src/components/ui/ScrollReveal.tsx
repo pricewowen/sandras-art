@@ -3,7 +3,7 @@
 // IntersectionObserver wrapper that adds scroll-in animation classes to children.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
-export type ScrollRevealVariant =
+type ScrollRevealVariant =
   | 'fade-up'
   | 'slide-left'
   | 'slide-right'

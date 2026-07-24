@@ -14,26 +14,14 @@ import AdminResourceDetail, {
 import { CustomerOrderStatusBadge } from '@/components/admin/AdminStatusBadge'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import { getMyOrderById } from '@/lib/api'
+import { meta, pieceTitle } from '@/lib/adminResourceMeta'
 import { clearJwtToken, getJwtToken } from '@/lib/auth'
 import { formatPrice } from '@/lib/formatPrice'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
+import { paymentActivityValue } from '@/lib/paymentStatus'
 import { orderNumberLabel } from '@/lib/publicRef'
 import { fulfillmentMethodLabel } from '@/lib/validation/fulfillment'
 import type { ShopOrder } from '@/types'
-
-function meta(
-  label: string,
-  value: string | null | undefined,
-): AdminMetaItem | null {
-  const trimmed = value?.trim()
-  if (!trimmed) return null
-  return { label, value: trimmed }
-}
-
-function pieceTitle(order: ShopOrder): string {
-  const title = order.artworkTitle?.trim().replace(/^"|"$/g, '')
-  return title || 'Shop piece'
-}
 
 export default function CustomerOrderDetailPage() {
   const router = useRouter()
@@ -131,6 +119,7 @@ export default function CustomerOrderDetailPage() {
       order.dateUpdated
         ? { label: 'Updated', value: formatRelativeDay(order.dateUpdated) }
         : null,
+      { label: 'Payment', value: paymentActivityValue(order.paidAt) },
     ] as (AdminMetaItem | null)[]
   ).filter((item): item is AdminMetaItem => item != null)
 

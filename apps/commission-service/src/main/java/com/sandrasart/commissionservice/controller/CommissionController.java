@@ -1,6 +1,6 @@
 package com.sandrasart.commissionservice.controller;
 
-import com.sandrasart.commissionservice.dto.ApiResponse;
+import com.sandrasart.common.ApiResponse;
 import com.sandrasart.commissionservice.dto.CommissionOfferRequest;
 import com.sandrasart.commissionservice.dto.CommissionReplyRequest;
 import com.sandrasart.commissionservice.dto.CommissionRequest;
@@ -51,10 +51,8 @@ public class CommissionController {
     public ResponseEntity<ApiResponse<java.util.Map<String, Object>>> uploadImages(
             @PathVariable Long id,
             @RequestHeader(value = "X-Upload-Token", required = false) String uploadToken,
-            @RequestParam(value = "uploadToken", required = false) String uploadTokenParam,
             @RequestParam("images") List<MultipartFile> images) {
-        String token = uploadToken != null && !uploadToken.isBlank() ? uploadToken : uploadTokenParam;
-        commissionService.uploadImages(id, token, images);
+        commissionService.uploadImages(id, uploadToken, images);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok(java.util.Map.of("id", id), "Reference images uploaded."));
     }
@@ -89,6 +87,20 @@ public class CommissionController {
         String email = authentication != null ? authentication.getName() : null;
         return ApiResponse.ok(
                 commissionService.checkout(email, id),
+                "Checkout ready.");
+    }
+
+    // Guest track page via email access token (no JWT).
+    @GetMapping("/guest/{token}")
+    public ApiResponse<Commission> getByAccessToken(@PathVariable String token) {
+        return ApiResponse.ok(commissionService.getByAccessToken(token));
+    }
+
+    // Guest pay via email access token (no JWT).
+    @PostMapping("/guest/{token}/checkout")
+    public ApiResponse<CheckoutResult> checkoutByAccessToken(@PathVariable String token) {
+        return ApiResponse.ok(
+                commissionService.checkoutByAccessToken(token),
                 "Checkout ready.");
     }
 

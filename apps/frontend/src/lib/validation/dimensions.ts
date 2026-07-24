@@ -1,8 +1,9 @@
 import { FieldLimits } from '@/lib/validation/fieldLimits'
+import type { ArtworkDimUnit, ArtworkShape } from '@/types'
 
-// Shared shape and unit types for commission and artwork dimension fields.
-export type DimShape = 'rectangle' | 'circle'
-export type DimUnit = 'in' | 'cm' | 'ft'
+// Aliases over the shared types in types/index.ts (single source of truth).
+export type DimShape = ArtworkShape
+export type DimUnit = ArtworkDimUnit
 
 // Select options shown in dimension pickers across forms.
 export const shapeOptions: { value: DimShape; label: string }[] = [
@@ -17,7 +18,7 @@ export const dimUnitOptions: { value: DimUnit; label: string }[] = [
 ]
 
 // True when the trimmed string parses to a finite number greater than zero.
-export function isPositiveNumber(value: string): boolean {
+function isPositiveNumber(value: string): boolean {
   const n = Number(value.trim())
   return Number.isFinite(n) && n > 0
 }
@@ -25,11 +26,6 @@ export function isPositiveNumber(value: string): boolean {
 // Narrow string to a known unit value for type-safe form state.
 export function isValidDimUnit(value: string): value is DimUnit {
   return value === 'in' || value === 'cm' || value === 'ft'
-}
-
-// Narrow string to rectangle or circle for conditional required fields.
-export function isValidDimShape(value: string): value is DimShape {
-  return value === 'rectangle' || value === 'circle'
 }
 
 // Build a human-readable size string for detail views and summaries.

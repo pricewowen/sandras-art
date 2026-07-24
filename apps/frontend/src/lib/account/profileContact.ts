@@ -23,7 +23,7 @@ export type ProfileContactValues = {
   addressLine2: string
 }
 
-export function profileHasText(value: string | null | undefined): boolean {
+function profileHasText(value: string | null | undefined): boolean {
   // Treat whitespace-only API strings as empty for presence checks.
   return Boolean(value?.trim())
 }

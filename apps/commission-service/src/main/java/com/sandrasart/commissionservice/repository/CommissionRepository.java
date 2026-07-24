@@ -24,4 +24,7 @@ public interface CommissionRepository extends JpaRepository<Commission, Long> {
     Optional<Commission> findByPublicCodeIgnoreCase(String publicCode);
 
     boolean existsByPublicCodeIgnoreCase(String publicCode);
+
+    // Guest email-link lookup. High-entropy token, not publicCode.
+    Optional<Commission> findByAccessToken(String accessToken);
 }

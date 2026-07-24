@@ -8,6 +8,9 @@ public interface NotificationPort {
     // Fired right after public POST create saves the commission row
     void notifyAdminNewCommission(Commission commission);
 
+    // Fired after public create so guests can track without an account
+    void notifyCustomerSubmitted(Commission commission);
+
     // Fired after admin POST reply while still New
     void notifyCustomerReply(Commission commission);
 

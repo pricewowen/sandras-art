@@ -10,10 +10,6 @@ import type { ArtworkListing } from '@/types'
  * 12 fits common ecommerce norms and divides evenly by 2 / 3 / 4 column layouts.
  */
 export const CATALOG_PAGE_SIZE = 12
-
-/** Alias for admin requests / orders (same page size site-wide). */
-export const ADMIN_DESK_PAGE_SIZE = CATALOG_PAGE_SIZE
-
 export function pageFromSearchParams(params: URLSearchParams): number {
   // Missing or invalid page= falls back to 1 so grids never start on NaN.
   const raw = Number(params.get('page'))

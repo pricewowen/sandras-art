@@ -17,60 +17,21 @@ import {
   checkoutCommission,
   getMyCommissionById,
 } from '@/lib/api'
+import { field, meta } from '@/lib/adminResourceMeta'
 import { clearJwtToken, getJwtToken } from '@/lib/auth'
+import {
+  parseReferenceFilenames,
+  referenceExtLabel,
+} from '@/lib/commissionReferenceFiles'
 import { commissionStatusKind } from '@/lib/commissionStatus'
+import { contactInfo } from '@/lib/data/contact'
+import { formatOfferCad } from '@/lib/formatCad'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
 import { parseCommissionDescription } from '@/lib/mappers/commission'
+import { paymentActivityValue } from '@/lib/paymentStatus'
 import { requestNumberLabel, requestPublicPath } from '@/lib/publicRef'
 import { fulfillmentMethodLabel } from '@/lib/validation/fulfillment'
 import type { Commission } from '@/types'
-
-function formatOfferCad(amount: number): string {
-  const label = new Intl.NumberFormat('en-CA', {
-    style: 'currency',
-    currency: 'CAD',
-    currencyDisplay: 'narrowSymbol',
-  }).format(amount)
-  return `${label} CAD`
-}
-
-function field(
-  label: string,
-  value: string | null | undefined,
-  options?: { pre?: boolean },
-): AdminMetaItem {
-  const trimmed = value?.trim()
-  return {
-    label,
-    value: trimmed || 'Not provided',
-    pre: Boolean(options?.pre && trimmed),
-  }
-}
-
-function optionalMeta(
-  label: string,
-  value: string | null | undefined,
-  options?: { pre?: boolean },
-): AdminMetaItem | null {
-  const trimmed = value?.trim()
-  if (!trimmed) return null
-  return { label, value: trimmed, pre: Boolean(options?.pre) }
-}
-
-function parseReferenceFilenames(raw?: string): string[] {
-  if (!raw?.trim()) return []
-  return raw
-    .split(',')
-    .map((name) => name.trim())
-    .filter(Boolean)
-}
-
-function referenceExtLabel(filename: string): string {
-  const ext = filename.includes('.')
-    ? filename.slice(filename.lastIndexOf('.') + 1).trim()
-    : ''
-  return (ext || 'img').slice(0, 4).toUpperCase()
-}
 
 export default function CustomerCommissionDetailPage() {
   const router = useRouter()
@@ -216,10 +177,10 @@ export default function CustomerCommissionDetailPage() {
 
   const fulfillmentItems = (
     [
-      optionalMeta('Fulfillment', fulfillmentMethodLabel(commission.fulfillmentMethod)),
-      optionalMeta('Address line 1', commission.addressLine1),
-      optionalMeta('Address line 2', commission.addressLine2),
-      optionalMeta('Notes', commission.fulfillmentNotes, { pre: true }),
+      meta('Fulfillment', fulfillmentMethodLabel(commission.fulfillmentMethod)),
+      meta('Address line 1', commission.addressLine1),
+      meta('Address line 2', commission.addressLine2),
+      meta('Notes', commission.fulfillmentNotes, { pre: true }),
     ] as (AdminMetaItem | null)[]
   ).filter((item): item is AdminMetaItem => item != null)
 
@@ -229,9 +190,7 @@ export default function CustomerCommissionDetailPage() {
     ...(offerAmount != null
       ? [field('Offer amount', formatOfferCad(offerAmount))]
       : []),
-    ...(commission.paidAt
-      ? [field('Paid', formatRelativeDay(commission.paidAt))]
-      : []),
+    field('Payment', paymentActivityValue(commission.paidAt)),
   ]
 
   const studioReply = commission.adminReply?.trim()
@@ -259,7 +218,7 @@ export default function CustomerCommissionDetailPage() {
         <AdminResourceDetail
           subheading="Account"
           title={title}
-          lede="Your commission details and studio updates."
+          lede="Your commission details and initial studio reply."
           badge={<CustomerCommissionStatusBadge status={commission.status} large />}
           error={payError}
           backHref="/account/commissions"
@@ -311,10 +270,10 @@ export default function CustomerCommissionDetailPage() {
                 title={offerReady ? 'Offer ready' : inProgress ? 'Commission started' : 'Studio reply'}
                 description={
                   offerReady
-                    ? 'Pay the offer amount to accept and start your commission.'
+                    ? 'Pay the offer amount to accept and start. Follow-up details come by email from the studio contact address.'
                     : inProgress
-                      ? 'Your payment was received. The studio is working on your piece.'
-                      : undefined
+                      ? `Payment received. Next steps continue by email from ${contactInfo.email}.`
+                      : `Initial studio reply appears here when ready. Follow-up is by email from ${contactInfo.email}.`
                 }
                 footer={offerFooter}
               >

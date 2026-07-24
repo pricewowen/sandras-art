@@ -1,0 +1,22 @@
+import type { ReactNode } from 'react'
+
+type FormSuccessCardProps = {
+  title: string
+  children?: ReactNode
+  /** Optional extra line under the main copy. */
+  detail?: string
+}
+
+/** Green confirmation card for form saves (account, catalog, commission, shop checkout notices). */
+export default function FormSuccessCard({ title, children, detail }: FormSuccessCardProps) {
+  return (
+    <div className="form-success-card" role="status" aria-live="polite">
+      <div className="form-success-card__icon" aria-hidden>
+        ✓
+      </div>
+      <h2 className="form-success-card__title font-display">{title}</h2>
+      {children ? <div className="form-success-card__copy">{children}</div> : null}
+      {detail ? <p className="form-success-card__copy">{detail}</p> : null}
+    </div>
+  )
+}

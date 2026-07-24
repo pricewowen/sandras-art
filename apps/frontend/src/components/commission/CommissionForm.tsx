@@ -7,6 +7,7 @@ import SignedInContactSummary from '@/components/account/SignedInContactSummary'
 import FulfillmentFields from '@/components/fulfillment/FulfillmentFields'
 import { Button } from '@/components/ui/Button'
 import FormStepReveal from '@/components/ui/FormStepReveal'
+import FormSuccessCard from '@/components/ui/FormSuccessCard'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
@@ -880,17 +881,13 @@ export default function CommissionForm() {
   // Success screen replaces the wizard after submitCommission completes.
   if (success) {
     return (
-      <div className="commission-success" role="status" aria-live="polite">
-        <div className="commission-success__icon" aria-hidden>
-          ✓
-        </div>
-        <h2 className="commission-success__title font-display">Request received</h2>
-        <p className="commission-success__copy">
+      <FormSuccessCard title="Request received">
+        <p>
           Thank you for your brief. I will review your details and reply within a few business days.
           If you are signed in, track it under Requests.
         </p>
-        {submitError ? <p className="commission-success__copy">{submitError}</p> : null}
-      </div>
+        {submitError ? <p>{submitError}</p> : null}
+      </FormSuccessCard>
     )
   }
 

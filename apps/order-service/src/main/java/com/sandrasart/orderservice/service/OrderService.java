@@ -3,8 +3,9 @@ package com.sandrasart.orderservice.service;
 import com.sandrasart.orderservice.dto.OrderCreateRequest;
 import com.sandrasart.orderservice.dto.OrderStatusRequest;
 import com.sandrasart.orderservice.entity.ShopOrder;
+import com.sandrasart.orderservice.notification.NotificationPort;
 import com.sandrasart.orderservice.repository.ShopOrderRepository;
-import com.sandrasart.orderservice.util.PublicRefCodes;
+import com.sandrasart.common.PublicRefCodes;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -14,20 +15,26 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 // Business logic for shop order create, list, and status updates
 @Service
 public class OrderService {
 
+    // Guest status link lifetime from create.
+    private static final int ACCESS_TOKEN_DAYS = 90;
+
     // Allowed fulfillment lifecycle values for admin PATCH /orders/{id}/status
     private static final Set<String> ALLOWED_STATUSES = Set.of(
-            "Pending", "Processing", "Shipped", "Delivered", "Cancelled"
+            "Pending", "Preparing", "Ready", "Completed", "Cancelled"
     );
 
     private final ShopOrderRepository shopOrderRepository;
+    private final NotificationPort notificationPort;
 
-    public OrderService(ShopOrderRepository shopOrderRepository) {
+    public OrderService(ShopOrderRepository shopOrderRepository, NotificationPort notificationPort) {
         this.shopOrderRepository = shopOrderRepository;
+        this.notificationPort = notificationPort;
     }
 
     // Shared create path for JWT checkout and internal webhook create
@@ -51,12 +58,36 @@ public class OrderService {
         order.setTotalAmount(req.getTotalAmount());
         // Every new order starts in Pending until admin moves it forward
         order.setStatus("Pending");
-        return shopOrderRepository.save(order);
+        // Orders are created after payment (Stripe webhook or checkout stub).
+        order.setPaidAt(LocalDateTime.now());
+        mintAccessToken(order);
+        ShopOrder saved = shopOrderRepository.save(order);
+        notificationPort.notifyCustomerOrderCreated(saved);
+        return saved;
     }
 
     // Entry point for POST /orders/internal from artwork-service after payment
     public ShopOrder createFromInternal(OrderCreateRequest req) {
         return create(req);
+    }
+
+    // Guest status page via email access token. Uniform 404 for missing/expired.
+    public ShopOrder getByAccessToken(String accessToken) {
+        if (accessToken == null || accessToken.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found");
+        }
+        ShopOrder order = shopOrderRepository.findByAccessToken(accessToken.trim())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
+        LocalDateTime expires = order.getAccessTokenExpiresAt();
+        if (expires == null || expires.isBefore(LocalDateTime.now())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found");
+        }
+        return order;
+    }
+
+    private static void mintAccessToken(ShopOrder order) {
+        order.setAccessToken(UUID.randomUUID().toString().replace("-", ""));
+        order.setAccessTokenExpiresAt(LocalDateTime.now().plusDays(ACCESS_TOKEN_DAYS));
     }
 
     // Finds newest non-Cancelled order for an artwork, used for webhook idempotency
@@ -120,7 +151,7 @@ public class OrderService {
         String status = req.getStatus() == null ? "" : req.getStatus().trim();
         if (!ALLOWED_STATUSES.contains(status)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Invalid status. Use Pending, Processing, Shipped, Delivered, or Cancelled");
+                    "Invalid status. Use Pending, Preparing, Ready, Completed, or Cancelled");
         }
         order.setStatus(status);
         order.setDateUpdated(LocalDateTime.now());
@@ -148,10 +179,6 @@ public class OrderService {
             order.setAddressLine2(null);
         }
         order.setFulfillmentNotes(blankToNull(req.getFulfillmentNotes()));
-        // Legacy shipping columns unused for new Calgary pickup / drop-off orders
-        order.setCity(null);
-        order.setPostalCode(null);
-        order.setShippingAddress(null);
     }
 
     private static String blankToNull(String value) {

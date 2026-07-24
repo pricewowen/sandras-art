@@ -1,6 +1,6 @@
 package com.sandrasart.artworkservice.config;
 
-import com.sandrasart.artworkservice.dto.ApiResponse;
+import com.sandrasart.common.ApiResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;

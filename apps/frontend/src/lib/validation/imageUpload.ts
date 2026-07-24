@@ -4,7 +4,7 @@ import { FieldLimits } from '@/lib/validation/fieldLimits'
 export const IMAGE_ACCEPT = '.png,.jpg,.jpeg,image/png,image/jpeg'
 
 // Central limits object so commission and artwork forms stay aligned.
-export const imageUploadLimits = {
+const imageUploadLimits = {
   maxFiles: FieldLimits.attachments,
   maxBytes: FieldLimits.imageMaxBytes,
   minWidth: FieldLimits.imageMinWidth,
@@ -35,7 +35,7 @@ function meetsMinBox(width: number, height: number): boolean {
 }
 
 // Read pixel dimensions from a File using createImageBitmap or Image fallback.
-export function readImageSize(
+function readImageSize(
   file: File,
 ): Promise<{ width: number; height: number } | null> {
   return new Promise((resolve) => {

@@ -15,6 +15,8 @@ public class GmailNotificationAdapter implements NotificationPort {
 
     private static final Logger log = LoggerFactory.getLogger(GmailNotificationAdapter.class);
 
+    private static final String STUDIO_CONTACT_EMAIL = "hello@sandraarmstrong.com";
+
     private final JavaMailSender mailSender;
     // SMTP from address. Usually spring.mail.username
     private final String fromEmail;
@@ -49,6 +51,23 @@ public class GmailNotificationAdapter implements NotificationPort {
             log.info("[EMAIL] Admin notified of new commission {}", ref(commission));
         } catch (Exception e) {
             log.error("[EMAIL] Failed to notify admin of commission {}: {}", ref(commission), e.getMessage());
+        }
+    }
+
+    // Guest track link after public create (no account required).
+    @Override
+    public void notifyCustomerSubmitted(Commission commission) {
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom(fromEmail, "Sandra Armstrong");
+            helper.setTo(commission.getEmail());
+            helper.setSubject("We received your commission request");
+            helper.setText(buildCustomerSubmittedHtml(commission), true);
+            mailSender.send(message);
+            log.info("[EMAIL] Submit confirmation sent to {} for commission {}", commission.getEmail(), ref(commission));
+        } catch (Exception e) {
+            log.error("[EMAIL] Failed to send submit confirmation for commission {}: {}", ref(commission), e.getMessage());
         }
     }
 
@@ -162,8 +181,36 @@ public class GmailNotificationAdapter implements NotificationPort {
         );
     }
 
+    // HTML for customer after public create
+    private String buildCustomerSubmittedHtml(Commission commission) {
+        String trackUrl = guestAccessUrl(commission);
+        return """
+                <html>
+                <body style="font-family: Georgia, serif; color: #2c2c2c; max-width: 600px; margin: auto; padding: 32px;">
+                  <h2 style="color: #6b4c2a;">We received your request</h2>
+                  <p>Hi %s,</p>
+                  <p><strong>Request number:</strong> %s</p>
+                  <p>I will review your brief and reply with an accept or decline. You can track this request with the link below (no account needed).</p>
+                  <p><a href="%s" style="color: #6b4c2a;">View your request</a></p>
+                  <p style="color: #888; font-size: 14px;">This message is automated. For follow-up, email <a href="mailto:%s" style="color: #6b4c2a;">%s</a> and include your request number, or visit the <a href="%s/contact" style="color: #6b4c2a;">Contact page</a>.</p>
+                  <br>
+                  <p>Thanks,<br>
+                  Sandra</p>
+                </body>
+                </html>
+                """.formatted(
+                fmt(commission.getFirstName()),
+                fmt(ref(commission)),
+                trackUrl,
+                STUDIO_CONTACT_EMAIL,
+                STUDIO_CONTACT_EMAIL,
+                frontendBaseUrl
+        );
+    }
+
     // HTML for customer after admin reply hop
     private String buildCustomerReplyHtml(Commission commission) {
+        String trackUrl = guestAccessUrl(commission);
         return """
                 <html>
                 <body style="font-family: Georgia, serif; color: #2c2c2c; max-width: 600px; margin: auto; padding: 32px;">
@@ -173,7 +220,8 @@ public class GmailNotificationAdapter implements NotificationPort {
                   <div style="background: #f9f5f0; padding: 16px; border-left: 4px solid #6b4c2a; margin: 16px 0;">
                     <p>%s</p>
                   </div>
-                  <p style="color: #888; font-size: 14px;">This message is automated. Replies are not monitored. For help, visit the <a href="%s/contact" style="color: #6b4c2a;">Contact page</a> and include your request number.</p>
+                  <p><a href="%s" style="color: #6b4c2a;">View your request</a></p>
+                  <p style="color: #888; font-size: 14px;">This message is automated. For follow-up, email <a href="mailto:%s" style="color: #6b4c2a;">%s</a> and include your request number, or visit the <a href="%s/contact" style="color: #6b4c2a;">Contact page</a>.</p>
                   <br>
                   <p>Thanks,<br>
                   Sandra</p>
@@ -183,6 +231,9 @@ public class GmailNotificationAdapter implements NotificationPort {
                 fmt(commission.getFirstName()),
                 fmt(ref(commission)),
                 fmt(commission.getAdminReply()),
+                trackUrl,
+                STUDIO_CONTACT_EMAIL,
+                STUDIO_CONTACT_EMAIL,
                 frontendBaseUrl
         );
     }
@@ -198,6 +249,7 @@ public class GmailNotificationAdapter implements NotificationPort {
                 + fmt(commission.getAdminReply())
                 + "</p></div>"
                 : "";
+        String trackUrl = guestAccessUrl(commission);
         return """
                 <html>
                 <body style="font-family: Georgia, serif; color: #2c2c2c; max-width: 600px; margin: auto; padding: 32px;">
@@ -206,7 +258,8 @@ public class GmailNotificationAdapter implements NotificationPort {
                   <p><strong>Request number:</strong> %s</p>
                   <p>%s</p>
                   %s
-                  <p style="color: #888; font-size: 14px;">This message is automated. Replies are not monitored. For help, visit the <a href="%s/contact" style="color: #6b4c2a;">Contact page</a>.</p>
+                  <p><a href="%s" style="color: #6b4c2a;">View your request</a></p>
+                  <p style="color: #888; font-size: 14px;">This message is automated. For follow-up, email <a href="mailto:%s" style="color: #6b4c2a;">%s</a> and include your request number, or visit the <a href="%s/contact" style="color: #6b4c2a;">Contact page</a>.</p>
                   <br>
                   <p>Thanks,<br>
                   Sandra</p>
@@ -218,6 +271,9 @@ public class GmailNotificationAdapter implements NotificationPort {
                 fmt(ref(commission)),
                 statusMessage,
                 adminNote,
+                trackUrl,
+                STUDIO_CONTACT_EMAIL,
+                STUDIO_CONTACT_EMAIL,
                 frontendBaseUrl
         );
     }
@@ -226,10 +282,7 @@ public class GmailNotificationAdapter implements NotificationPort {
         String amount = commission.getOfferAmount() != null
                 ? "$" + commission.getOfferAmount().toPlainString() + " CAD"
                 : "";
-        String path = commission.getPublicCode() != null && !commission.getPublicCode().isBlank()
-                ? commission.getPublicCode()
-                : String.valueOf(commission.getId());
-        String payUrl = frontendBaseUrl + "/account/commissions/" + path;
+        String payUrl = guestAccessUrl(commission);
         return """
                 <html>
                 <body style="font-family: Georgia, serif; color: #2c2c2c; max-width: 600px; margin: auto; padding: 32px;">
@@ -240,9 +293,9 @@ public class GmailNotificationAdapter implements NotificationPort {
                   <div style="background: #f9f5f0; padding: 16px; border-left: 4px solid #6b4c2a; margin: 16px 0;">
                     <p>%s</p>
                   </div>
-                  <p>Pay the offer amount to accept and start your commission.</p>
+                  <p>Pay the offer amount to accept and start your commission. No account is required.</p>
                   <p><a href="%s" style="color: #6b4c2a;">View offer and pay</a></p>
-                  <p style="color: #888; font-size: 14px;">This message is automated. Replies are not monitored.</p>
+                  <p style="color: #888; font-size: 14px;">This message is automated. For follow-up after you pay, email <a href="mailto:%s" style="color: #6b4c2a;">%s</a> and include your request number.</p>
                   <br>
                   <p>Thanks,<br>
                   Sandra</p>
@@ -253,7 +306,9 @@ public class GmailNotificationAdapter implements NotificationPort {
                 fmt(ref(commission)),
                 fmt(amount),
                 fmt(commission.getAdminReply()),
-                payUrl
+                payUrl,
+                STUDIO_CONTACT_EMAIL,
+                STUDIO_CONTACT_EMAIL
         );
     }
 
@@ -261,6 +316,7 @@ public class GmailNotificationAdapter implements NotificationPort {
         String amount = commission.getOfferAmount() != null
                 ? "$" + commission.getOfferAmount().toPlainString() + " CAD"
                 : "";
+        String trackUrl = guestAccessUrl(commission);
         return """
                 <html>
                 <body style="font-family: Georgia, serif; color: #2c2c2c; max-width: 600px; margin: auto; padding: 32px;">
@@ -268,8 +324,9 @@ public class GmailNotificationAdapter implements NotificationPort {
                   <p>Hi %s,</p>
                   <p><strong>Request number:</strong> %s</p>
                   <p><strong>Amount paid:</strong> %s</p>
-                  <p>Your commission is now in progress. I will be in touch with next steps.</p>
-                  <p style="color: #888; font-size: 14px;">This message is automated. Replies are not monitored.</p>
+                  <p>Your commission is now in progress. Next steps will come by email from %s.</p>
+                  <p><a href="%s" style="color: #6b4c2a;">View your request</a></p>
+                  <p style="color: #888; font-size: 14px;">This message is automated. Reply to Sandra at <a href="mailto:%s" style="color: #6b4c2a;">%s</a> and include your request number.</p>
                   <br>
                   <p>Thanks,<br>
                   Sandra</p>
@@ -278,8 +335,21 @@ public class GmailNotificationAdapter implements NotificationPort {
                 """.formatted(
                 fmt(commission.getFirstName()),
                 fmt(ref(commission)),
-                fmt(amount)
+                fmt(amount),
+                STUDIO_CONTACT_EMAIL,
+                trackUrl,
+                STUDIO_CONTACT_EMAIL,
+                STUDIO_CONTACT_EMAIL
         );
+    }
+
+    // Guest email deep link. Token is the capability secret (not publicCode).
+    private String guestAccessUrl(Commission commission) {
+        String token = commission.getAccessToken();
+        if (token == null || token.isBlank()) {
+            return frontendBaseUrl + "/contact";
+        }
+        return frontendBaseUrl + "/request/access/" + token;
     }
 
     // Prefer public request number; fall back to numeric id for older rows mid-migration.

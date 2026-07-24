@@ -62,7 +62,7 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(
             HttpSecurity http,
             JwtAuthFilter jwtAuthFilter,
-            @Value("${app.swagger.enabled:true}") boolean swaggerEnabled) throws Exception {
+            @Value("${app.swagger.enabled:false}") boolean swaggerEnabled) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session ->

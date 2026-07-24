@@ -31,6 +31,7 @@ export const passwordRequirements = [
 ] as const
 
 // All checklist rules must pass and length must stay within bcrypt bounds.
+/** True when a new password may be submitted. */
 export function passwordMeetsRequirements(value: string): boolean {
   if (value.length > FieldLimits.passwordMax) return false
   return passwordRequirements.every((requirement) => requirement.test(value))
@@ -47,10 +48,4 @@ export function validateNewPassword(value: string): string | undefined {
     return `Password must be ${FieldLimits.passwordMax} characters or fewer.`
   }
   return undefined
-}
-
-// Gate submit until every composition rule passes.
-/** True when a new password may be submitted. */
-export function isValidNewPassword(value: string): boolean {
-  return passwordMeetsRequirements(value)
 }

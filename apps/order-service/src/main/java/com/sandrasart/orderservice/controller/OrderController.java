@@ -1,6 +1,6 @@
 package com.sandrasart.orderservice.controller;
 
-import com.sandrasart.orderservice.dto.ApiResponse;
+import com.sandrasart.common.ApiResponse;
 import com.sandrasart.orderservice.dto.OrderCreateRequest;
 import com.sandrasart.orderservice.dto.OrderStatusRequest;
 import com.sandrasart.orderservice.entity.ShopOrder;
@@ -30,24 +30,6 @@ public class OrderController {
             @Value("${app.internal.shared-secret:}") String internalSharedSecret) {
         this.orderService = orderService;
         this.internalSharedSecret = internalSharedSecret;
-    }
-
-    // POST /orders, public checkout path, JWT required by SecurityConfig
-    // Email in the body is ignored, JWT subject is the buyer identity
-    @PostMapping
-    public ResponseEntity<ApiResponse<ShopOrder>> create(
-            @Valid @RequestBody OrderCreateRequest req,
-            Authentication authentication) {
-        // JwtAuthFilter should always set this for POST /orders
-        if (authentication == null || authentication.getName() == null || authentication.getName().isBlank()) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(ApiResponse.error("Unauthorized"));
-        }
-        // Overwrite request email so clients cannot order on someone else's account
-        req.setEmail(authentication.getName());
-        ShopOrder saved = orderService.create(req);
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.ok(saved, "Order received. Thank you for your purchase."));
     }
 
     // POST /orders/internal, service-to-service path from artwork-service Stripe webhook
@@ -87,6 +69,12 @@ public class OrderController {
             Authentication authentication) {
         String email = authentication != null ? authentication.getName() : null;
         return ApiResponse.ok(orderService.getMineByKey(email, id));
+    }
+
+    // Guest status page via email access token (no JWT).
+    @GetMapping("/guest/{token}")
+    public ApiResponse<ShopOrder> getByAccessToken(@PathVariable String token) {
+        return ApiResponse.ok(orderService.getByAccessToken(token));
     }
 
     // GET /orders, admin inbox, JWT role ADMIN or SUPER_ADMIN required

@@ -8,6 +8,7 @@ import ArtworkMediaField, {
 import QuotedTitleInput from '@/components/admin/QuotedTitleInput'
 import { Button } from '@/components/ui/Button'
 import FormStepReveal from '@/components/ui/FormStepReveal'
+import FormSuccessCard from '@/components/ui/FormSuccessCard'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
@@ -16,6 +17,7 @@ import { Placeholders } from '@/lib/copy/placeholders'
 import { getJwtToken } from '@/lib/auth'
 import {
   buildArtworkFormData,
+  mapArtworkToFormValues,
   resolveExistingImageUrls,
 } from '@/lib/mappers/artworkForm'
 import { wrapArtworkTitleQuotes } from '@/lib/formatArtworkTitle'
@@ -31,6 +33,7 @@ import {
   validateArtworkForm,
 } from '@/lib/validation/artwork'
 import type { Artwork, ArtworkListing } from '@/types'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { FormEvent, type ChangeEvent, useMemo, useState } from 'react'
 
@@ -130,6 +133,13 @@ export default function ArtworkForm({
   )
   const [submitting, setSubmitting] = useState(false)
   const [formError, setFormError] = useState<string | undefined>()
+  const [saveSuccess, setSaveSuccess] = useState(false)
+  const [successTitle, setSuccessTitle] = useState('Saved')
+  /** After create, keep the new id so a further save updates instead of duplicating. */
+  const [savedArtworkId, setSavedArtworkId] = useState(artworkId)
+  /** Snapshot after last successful save so edit dirty-check stays accurate without redirect. */
+  const [committedValues, setCommittedValues] = useState(initialValues)
+  const [committedUrls, setCommittedUrls] = useState(initialExistingUrls)
 
   const fileSlots = useMemo(
     () => slots.filter((slot): slot is Extract<ArtworkMediaSlot, { kind: 'file' }> => slot.kind === 'file'),
@@ -138,21 +148,24 @@ export default function ArtworkForm({
   const existingCount = slots.length - fileSlots.length
   const uploadFiles = useMemo(() => fileSlots.map((slot) => slot.file), [fileSlots])
 
-  // Dirty when text fields or image slot order differs from loaded artwork.
+  // Dirty when text fields or image slot order differs from last committed save.
   const galleryDirty = useMemo(() => {
     if (fileSlots.length > 0) return true
-    if (slots.length !== initialExistingUrls.length) return true
+    if (slots.length !== committedUrls.length) return true
     return slots.some((slot, index) => {
       if (slot.kind !== 'existing') return true
-      return slot.url !== initialExistingUrls[index]
+      return slot.url !== committedUrls[index]
     })
-  }, [slots, fileSlots.length, initialExistingUrls])
+  }, [slots, fileSlots.length, committedUrls])
+
+  const effectiveMode: ArtworkFormMode = savedArtworkId ? 'edit' : 'create'
 
   const isDirty = useMemo(() => {
-    if (mode === 'create') return true
     if (galleryDirty) return true
-    return !artworkFormEquals(form, { ...initialValues, listingType: listing })
-  }, [mode, galleryDirty, form, initialValues, listing])
+    // First create save is always allowed; after success, match edit dirty rules.
+    if (effectiveMode === 'create') return true
+    return !artworkFormEquals(form, { ...committedValues, listingType: listing })
+  }, [effectiveMode, galleryDirty, form, committedValues, listing])
 
   const isSoldPreview = listing === 'shop' && form.shopStatus === 'sold'
 
@@ -187,18 +200,24 @@ export default function ArtworkForm({
       clearError('diameter')
     }
     setFormError(undefined)
+    setSaveSuccess(false)
   }
 
   const handleSlotsChange = (next: ArtworkMediaSlot[]) => {
     setSlots(next)
     clearError('images')
     setFormError(undefined)
+    setSaveSuccess(false)
   }
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     // Edit with no changes skips the gateway round trip.
-    if (mode === 'edit' && !isDirty) return
+    if (!isDirty) return
+    if (effectiveMode === 'edit' && !savedArtworkId) {
+      setFormError('Missing artwork id.')
+      return
+    }
 
     const values = { ...form, listingType: listing }
     // Async validation checks file count and size before multipart build.
@@ -217,6 +236,7 @@ export default function ArtworkForm({
 
     setSubmitting(true)
     setFormError(undefined)
+    setSaveSuccess(false)
 
     try {
       // Slot order becomes keepImageUrls plus new files in multipart FormData.
@@ -227,19 +247,41 @@ export default function ArtworkForm({
         slot.kind === 'existing' ? ('existing' as const) : ('new' as const),
       )
       const formData = buildArtworkFormData(values, uploadFiles, {
-        replaceImages: mode === 'edit' && galleryDirty,
+        replaceImages: effectiveMode === 'edit' && galleryDirty,
         keepImageUrls,
         imageSequence,
       })
-      if (mode === 'create') {
-        // POST multipart to artwork gateway create route.
-        await createArtwork(token, formData)
-      } else {
-        if (!artworkId) throw new Error('Missing artwork id.')
-        // PUT multipart to artwork gateway update route when gallery is dirty.
-        await updateArtwork(token, artworkId, formData)
+      const saved =
+        effectiveMode === 'create'
+          ? await createArtwork(token, formData)
+          : await updateArtwork(token, savedArtworkId!, formData)
+
+      const artwork = saved.data
+      if (artwork) {
+        const nextValues = mapArtworkToFormValues(artwork, listing)
+        const nextUrls = resolveExistingImageUrls(artwork)
+        setForm(nextValues)
+        setCommittedValues(nextValues)
+        setCommittedUrls(nextUrls)
+        setSlots(
+          nextUrls.map((url, index) => ({
+            key: `existing-${index}-${url}`,
+            kind: 'existing' as const,
+            url,
+          })),
+        )
+        if (artwork.id) setSavedArtworkId(String(artwork.id))
       }
-      router.push(cancelHref)
+      setSuccessTitle(
+        effectiveMode === 'create'
+          ? listing === 'shop'
+            ? 'Listing added'
+            : 'Work added'
+          : listing === 'shop'
+            ? 'Listing saved'
+            : 'Work saved',
+      )
+      setSaveSuccess(true)
       router.refresh()
     } catch (err) {
       const raw =
@@ -530,19 +572,29 @@ export default function ArtworkForm({
               <Button
                 type="submit"
                 variant="primary"
-                disabled={submitting || (mode === 'edit' && !isDirty)}
+                disabled={submitting || !isDirty}
                 className="studio-form__submit"
               >
-                {submitting ? 'Saving…' : primaryLabel(mode, listing)}
+                {submitting ? 'Saving…' : primaryLabel(effectiveMode, listing)}
               </Button>
           </div>
+
+          {saveSuccess ? (
+            <FormSuccessCard title={successTitle}>
+              <p>
+                <Link href={cancelHref}>
+                  {listing === 'shop' ? 'Back to listings' : 'Back to works'}
+                </Link>
+              </p>
+            </FormSuccessCard>
+          ) : null}
         </form>
       </div>
 
-      {mode === 'edit' && artworkId ? (
+      {effectiveMode === 'edit' && savedArtworkId ? (
         // Soft delete uses the same JWT as save but a separate DELETE call.
         <ArtworkDeleteZone
-          artworkId={artworkId}
+          artworkId={savedArtworkId}
           title={form.title}
           listing={listing}
           redirectHref={cancelHref}

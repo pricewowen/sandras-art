@@ -1,6 +1,6 @@
 package com.sandrasart.authservice.config;
 
-import com.sandrasart.authservice.dto.ApiResponse;
+import com.sandrasart.common.ApiResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;

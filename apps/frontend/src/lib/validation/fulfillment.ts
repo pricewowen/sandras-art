@@ -35,7 +35,7 @@ export const emptyFulfillmentForm: FulfillmentFormData = {
 }
 
 // Type guard for values read from uncontrolled selects or API strings.
-export function isFulfillmentMethod(value: string): value is FulfillmentMethod {
+function isFulfillmentMethod(value: string): value is FulfillmentMethod {
   return value === 'pickup' || value === 'dropoff'
 }
 

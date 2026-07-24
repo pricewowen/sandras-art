@@ -36,7 +36,16 @@ import {
   type OrderDeskFilters,
 } from '@/lib/adminDeskFilters'
 import { acquireBodyScrollLock } from '@/lib/bodyScrollLock'
-import { clamp, clampToStep } from '@/lib/clamp'
+import {
+  MOBILE_QUERY,
+  SHEET_PEEK_HEIGHT,
+  measureSheetMax,
+  sheetDragMoved,
+  sheetDragOffset,
+  sheetShouldExpand,
+  type FilterSheetDrag,
+} from '@/lib/browse/filterSheet'
+import { clampToStep } from '@/lib/clamp'
 import { formatPrice } from '@/lib/formatPrice'
 import type { CommissionStatusKind } from '@/lib/commissionStatus'
 import type { OrderStatusKind } from '@/lib/orderStatus'
@@ -72,9 +81,6 @@ type OrderSidebarProps = {
 }
 
 type AdminDeskFiltersSidebarProps = CommissionSidebarProps | OrderSidebarProps
-
-const MOBILE_QUERY = '(max-width: 899px)'
-const SHEET_PEEK_HEIGHT = 76
 
 function clampPrice(value: number, floor: number, ceiling: number) {
   return clampToStep(value, floor, ceiling, ORDER_PRICE_STEP)
@@ -126,12 +132,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
   const dialogRef = useRef<HTMLDivElement>(null)
   const handleRef = useRef<HTMLButtonElement>(null)
   const maxOffsetRef = useRef(400)
-  const dragRef = useRef<{
-    pointerId: number
-    startY: number
-    startOffset: number
-    moved: boolean
-  } | null>(null)
+  const dragRef = useRef<FilterSheetDrag | null>(null)
 
   const committedFilters = props.filters
   const draftFilters = isOrders ? orderDraft : commissionDraft
@@ -179,8 +180,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
   function measureSheet() {
     const dialog = dialogRef.current
     if (!dialog) return maxOffsetRef.current
-    const peek = handleRef.current?.offsetHeight ?? SHEET_PEEK_HEIGHT
-    const nextMax = Math.max(0, dialog.offsetHeight - peek)
+    const nextMax = measureSheetMax(dialog, handleRef.current, SHEET_PEEK_HEIGHT)
     maxOffsetRef.current = nextMax
     return nextMax
   }
@@ -415,8 +415,8 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
     if (!drag || drag.pointerId !== event.pointerId) return
     const max = maxOffsetRef.current
     const dy = event.clientY - drag.startY
-    if (Math.abs(dy) > 4) drag.moved = true
-    setSheetOffset(clamp(drag.startOffset + dy, 0, max))
+    if (sheetDragMoved(dy)) drag.moved = true
+    setSheetOffset(sheetDragOffset(drag.startOffset, event.clientY, drag.startY, max))
   }
 
   function onHandlePointerUp(event: ReactPointerEvent<HTMLButtonElement>) {
@@ -424,7 +424,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
     if (!drag || drag.pointerId !== event.pointerId) return
     const max = maxOffsetRef.current
     const dy = event.clientY - drag.startY
-    const current = clamp(drag.startOffset + dy, 0, max)
+    const current = sheetDragOffset(drag.startOffset, event.clientY, drag.startY, max)
     const moved = drag.moved
     dragRef.current = null
     setIsDragging(false)
@@ -435,8 +435,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
       return
     }
 
-    const shouldExpand = current < max * 0.55 || dy < -48
-    if (shouldExpand) {
+    if (sheetShouldExpand(current, max, dy)) {
       if (!expanded) expandSheet()
       else setSheetOffset(0)
     } else if (expanded) {

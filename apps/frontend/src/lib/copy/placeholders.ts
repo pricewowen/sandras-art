@@ -28,7 +28,7 @@ export const Placeholders = {
   style: 'Abstract',
   artworkDescription: 'Maple, walnut, and clear epoxy finish',
 
-  adminReply: 'Thanks for your request. Here is what I propose next.',
+  adminReply: 'Happy to take this on for $2,450 CAD. Pay through your account to start.',
 
   search: 'Search shop, portfolio, and pages',
 

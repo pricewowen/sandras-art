@@ -1,0 +1,21 @@
+import { formatRelativeDay } from '@/lib/formatRelativeDay'
+
+/** True when payment has been recorded on the order or commission. */
+function isPaid(paidAt?: string | null): boolean {
+  return Boolean(paidAt?.trim())
+}
+
+/** Short list label: Paid or Unpaid. */
+export function paymentStatusLabel(paidAt?: string | null): 'Paid' | 'Unpaid' {
+  return isPaid(paidAt) ? 'Paid' : 'Unpaid'
+}
+
+/**
+ * Activity meta value. Paid rows include the relative day when available.
+ * Example: "Paid · 3 days ago" or "Unpaid".
+ */
+export function paymentActivityValue(paidAt?: string | null): string {
+  if (!isPaid(paidAt)) return 'Unpaid'
+  const when = formatRelativeDay(paidAt!)
+  return when ? `Paid · ${when}` : 'Paid'
+}

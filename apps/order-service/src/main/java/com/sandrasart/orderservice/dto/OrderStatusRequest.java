@@ -7,7 +7,7 @@ import jakarta.validation.constraints.Size;
 // Allowed values enforced again in OrderService.ALLOWED_STATUSES
 public class OrderStatusRequest {
 
-    // Pending | Processing | Shipped | Delivered | Cancelled
+    // Pending | Preparing | Ready | Completed | Cancelled
     @NotBlank
     @Size(max = 20)
     private String status;

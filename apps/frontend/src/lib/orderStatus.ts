@@ -1,19 +1,19 @@
 import type { AdminStatusPipKind } from '@/components/admin/AdminStatusPip'
 
-/** Backend statuses: Pending | Processing | Shipped | Delivered | Cancelled */
+/** Backend statuses: Pending | Preparing | Ready | Completed | Cancelled */
 export type OrderStatusKind =
   | 'pending'
-  | 'processing'
-  | 'shipped'
-  | 'delivered'
+  | 'preparing'
+  | 'ready'
+  | 'completed'
   | 'cancelled'
 
 // Maps each normalized kind to a pip color on admin desk rows.
 const PIP: Record<OrderStatusKind, AdminStatusPipKind> = {
   pending: 'incomplete',
-  processing: 'partial',
-  shipped: 'partial',
-  delivered: 'complete',
+  preparing: 'partial',
+  ready: 'partial',
+  completed: 'complete',
   cancelled: 'cancelled',
 }
 
@@ -21,22 +21,22 @@ const PIP: Record<OrderStatusKind, AdminStatusPipKind> = {
 export function orderStatusKind(status?: string | null): OrderStatusKind {
   const normalized = status?.trim().toLowerCase() ?? ''
 
-  if (normalized === 'processing') return 'processing'
-  if (normalized === 'shipped') return 'shipped'
-  if (normalized === 'delivered' || normalized === 'completed') return 'delivered'
+  if (normalized === 'preparing' || normalized === 'processing') return 'preparing'
+  if (normalized === 'ready' || normalized === 'shipped') return 'ready'
+  if (normalized === 'completed' || normalized === 'delivered') return 'completed'
   if (normalized === 'cancelled' || normalized === 'canceled') return 'cancelled'
   // Pending (current) plus legacy New
   return 'pending'
 }
 
-/** Admin-facing labels: fulfillment actions or settled state. */
+/** Admin-facing labels for Calgary pickup / drop-off fulfillment. */
 export function orderStatusLabel(status?: string | null): string {
   switch (orderStatusKind(status)) {
-    case 'processing':
-      return 'In progress'
-    case 'shipped':
-      return 'On the way'
-    case 'delivered':
+    case 'preparing':
+      return 'Preparing'
+    case 'ready':
+      return 'Ready'
+    case 'completed':
       return 'Completed'
     case 'cancelled':
       return 'Cancelled'
@@ -45,20 +45,9 @@ export function orderStatusLabel(status?: string | null): string {
   }
 }
 
-/** Customer-facing labels for Calgary pickup and drop-off orders. */
+/** Customer-facing labels (same Calgary wording). */
 export function customerOrderStatusLabel(status?: string | null): string {
-  switch (orderStatusKind(status)) {
-    case 'processing':
-      return 'Preparing'
-    case 'shipped':
-      return 'Ready'
-    case 'delivered':
-      return 'Completed'
-    case 'cancelled':
-      return 'Cancelled'
-    default:
-      return 'Pending'
-  }
+  return orderStatusLabel(status)
 }
 
 export function orderStatusPip(status?: string | null): AdminStatusPipKind {
@@ -68,5 +57,5 @@ export function orderStatusPip(status?: string | null): AdminStatusPipKind {
 /** Still needs studio attention (not finished or cancelled). */
 export function isOpenOrderStatus(status?: string | null): boolean {
   const kind = orderStatusKind(status)
-  return kind === 'pending' || kind === 'processing' || kind === 'shipped'
+  return kind === 'pending' || kind === 'preparing' || kind === 'ready'
 }

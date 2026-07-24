@@ -19,6 +19,7 @@ import {
 import { getOrders } from '@/lib/api'
 import { formatPrice } from '@/lib/formatPrice'
 import { orderStatusLabel } from '@/lib/orderStatus'
+import { paymentStatusLabel } from '@/lib/paymentStatus'
 import { orderNumberLabel, orderPublicPath } from '@/lib/publicRef'
 import { fulfillmentMethodLabel } from '@/lib/validation/fulfillment'
 import type { ShopOrder } from '@/types'
@@ -73,6 +74,7 @@ export default function AdminOrdersPage() {
           name,
           order.artworkTitle,
           fulfillmentMethodLabel(order.fulfillmentMethod),
+          paymentStatusLabel(order.paidAt),
         ]
           .map((value) => value?.trim())
           .filter((value): value is string => Boolean(value))
@@ -85,7 +87,7 @@ export default function AdminOrdersPage() {
             <Link
               href={`/admin/orders/${orderPublicPath(order)}`}
               className="admin-desk-row admin-desk-row--plain"
-              aria-label={`View ${orderNumberLabel(order)} from ${name}, ${orderStatusLabel(order.status)}`}
+              aria-label={`View ${orderNumberLabel(order)} from ${name}, ${orderStatusLabel(order.status)}, ${paymentStatusLabel(order.paidAt)}`}
             >
               <div className="admin-desk-row__meta">
                 <div className="admin-desk-row__primary">

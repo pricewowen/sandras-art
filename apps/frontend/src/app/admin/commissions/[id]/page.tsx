@@ -22,12 +22,20 @@ import {
   sendCommissionOffer,
   updateCommissionStatus,
 } from '@/lib/api'
+import { field } from '@/lib/adminResourceMeta'
 import { clearJwtToken, getJwtToken } from '@/lib/auth'
+import {
+  parseReferenceFilenames,
+  referenceExtLabel,
+} from '@/lib/commissionReferenceFiles'
 import { commissionStatusKind } from '@/lib/commissionStatus'
+import { formatOfferCad } from '@/lib/formatCad'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
 import { parseCommissionDescription } from '@/lib/mappers/commission'
+import { paymentActivityValue } from '@/lib/paymentStatus'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import { Placeholders } from '@/lib/copy/placeholders'
+import { contactInfo } from '@/lib/data/contact'
 import { requestNumberLabel, requestPublicPath } from '@/lib/publicRef'
 import type { Commission } from '@/types'
 
@@ -46,46 +54,6 @@ const DECISION_OPTIONS = [
   { value: 'accept', label: 'Accept' },
   { value: 'decline', label: 'Decline' },
 ] as const
-
-function formatOfferCad(amount: number): string {
-  const label = new Intl.NumberFormat('en-CA', {
-    style: 'currency',
-    currency: 'CAD',
-    currencyDisplay: 'narrowSymbol',
-  }).format(amount)
-  return `${label} CAD`
-}
-
-// Always show the field so admins see every customer input slot.
-function field(
-  label: string,
-  value: string | null | undefined,
-  options?: { pre?: boolean }
-): AdminMetaItem {
-  const trimmed = value?.trim()
-  return {
-    label,
-    value: trimmed || 'Not provided',
-    pre: Boolean(options?.pre && trimmed),
-  }
-}
-
-function parseReferenceFilenames(raw?: string): string[] {
-  // Comma separated filenames stored inside description blob from submit.
-  if (!raw?.trim()) return []
-  return raw
-    .split(',')
-    .map((name) => name.trim())
-    .filter(Boolean)
-}
-
-// Short extension label for reference thumbnails without a URL.
-function referenceExtLabel(filename: string): string {
-  const ext = filename.includes('.')
-    ? filename.slice(filename.lastIndexOf('.') + 1).trim()
-    : ''
-  return (ext || 'img').slice(0, 4).toUpperCase()
-}
 
 export default function AdminCommissionDetailPage() {
   const router = useRouter()
@@ -328,7 +296,7 @@ export default function AdminCommissionDetailPage() {
     field('Materials and colours', commission.colorPreferences, { pre: true }),
   ]
 
-  // Created, offer, and paid timestamps for the activity aside card.
+  // Created, offer, and payment for the activity aside card.
   const activityItems: AdminMetaItem[] = [
     field('Submitted', formatRelativeDay(commission.dateCreated)),
     field('Updated', formatRelativeDay(commission.dateUpdated)),
@@ -338,9 +306,7 @@ export default function AdminCommissionDetailPage() {
     ...(commission.offerSentAt
       ? [field('Offer sent', formatRelativeDay(commission.offerSentAt))]
       : []),
-    ...(commission.paidAt
-      ? [field('Paid', formatRelativeDay(commission.paidAt))]
-      : []),
+    field('Payment', paymentActivityValue(commission.paidAt)),
   ]
 
   const decisionActions = (
@@ -437,11 +403,11 @@ export default function AdminCommissionDetailPage() {
             </AdminResourceCard>
 
             <AdminResourceCard
-              title={settled ? 'Message sent' : 'Your response'}
+              title={settled ? 'Reply sent' : 'Your response'}
               description={
                 settled
                   ? undefined
-                  : 'Choose accept or decline, then send your reply to the customer.'
+                  : `Send a short accept (with price) or decline. Follow-up details go by email from ${contactInfo.email}.`
               }
               footer={settled ? undefined : decisionActions}
             >
@@ -469,7 +435,7 @@ export default function AdminCommissionDetailPage() {
                     onChange={(e) => onDecisionChange(e.target.value)}
                     placeholder="Choose accept or decline"
                     options={[...DECISION_OPTIONS]}
-                    hint="Accept sends an offer. Decline closes the request."
+                    hint="Accept includes an offer amount. Decline closes the request."
                     error={fieldErrors.decision}
                   />
 
@@ -490,7 +456,7 @@ export default function AdminCommissionDetailPage() {
                         clearFieldError('offerAmount')
                         if (actionError) setActionError('')
                       }}
-                      hint="Full price the customer pays to accept and start."
+                      hint="Full price the customer pays to start. Keep the message brief."
                     />
                     {messageField('commission-reply-accept')}
                   </FormStepReveal>
@@ -529,12 +495,12 @@ export default function AdminCommissionDetailPage() {
         }}
       >
         <p>
-          The customer receives your message and offer amount by email.{' '}
+          The customer gets this short reply and offer by email.{' '}
           {requestNumberLabel(commission)} will wait for payment
           {parsedOfferAmount() != null
             ? ` of ${formatOfferCad(parsedOfferAmount()!)}`
             : ''}
-          .
+          . Further details continue from {contactInfo.email}.
         </p>
       </ConfirmDialog>
 
@@ -553,7 +519,7 @@ export default function AdminCommissionDetailPage() {
         }}
       >
         <p>
-          The customer receives your message by email.{' '}
+          The customer gets this short decline by email.{' '}
           {requestNumberLabel(commission)} will be closed.
         </p>
       </ConfirmDialog>

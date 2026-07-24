@@ -821,6 +821,76 @@ export async function checkoutCommission(
   return json.data
 }
 
+// Guest commission detail via email access token (no JWT).
+export async function getGuestCommissionByToken(
+  accessToken: string,
+): Promise<ApiResponse<Commission>> {
+  const res = await apiFetch(
+    `${BASE}/commissions/guest/${encodeURIComponent(accessToken)}`,
+    {
+      cache: 'no-store',
+      credentials: 'omit',
+      mode: 'cors',
+    },
+  )
+  if (res.status === 404) {
+    throw new Error('That page or item could not be found. Check the link and try again.')
+  }
+  if (!res.ok) throw new Error('This request did not load. Try again.')
+  const json = await readJson<ApiResponse<Commission>>(res)
+  if (!json?.data) throw new Error('This request did not load. Try again.')
+  return json
+}
+
+// Guest commission pay via email access token (no JWT).
+export async function checkoutGuestCommission(
+  accessToken: string,
+): Promise<CommissionCheckoutResult> {
+  const res = await apiFetch(
+    `${BASE}/commissions/guest/${encodeURIComponent(accessToken)}/checkout`,
+    {
+      method: 'POST',
+      cache: 'no-store',
+      credentials: 'omit',
+      mode: 'cors',
+    },
+  )
+  const json = await readJson<ApiResponse<CommissionCheckoutResult>>(res)
+  if (!res.ok) {
+    throw new Error(
+      json?.message?.trim() ||
+        (res.status === 404
+          ? 'That page or item could not be found. Check the link and try again.'
+          : 'Checkout could not start. Try again.'),
+    )
+  }
+  if (!json?.data) {
+    throw new Error(json?.message?.trim() || 'Checkout could not start. Try again.')
+  }
+  return json.data
+}
+
+// Guest order detail via email access token (no JWT).
+export async function getGuestOrderByToken(
+  accessToken: string,
+): Promise<ApiResponse<ShopOrder>> {
+  const res = await apiFetch(
+    `${BASE}/orders/guest/${encodeURIComponent(accessToken)}`,
+    {
+      cache: 'no-store',
+      credentials: 'omit',
+      mode: 'cors',
+    },
+  )
+  if (res.status === 404) {
+    throw new Error('That page or item could not be found. Check the link and try again.')
+  }
+  if (!res.ok) throw new Error('This order did not load. Try again.')
+  const json = await readJson<ApiResponse<ShopOrder>>(res)
+  if (!json?.data) throw new Error('This order did not load. Try again.')
+  return json
+}
+
 export async function getOrders(
   token: string
 ): Promise<ApiResponse<ShopOrder[]>> {

@@ -1,6 +1,6 @@
 package com.sandrasart.authservice.controller;
 
-import com.sandrasart.authservice.dto.ApiResponse;
+import com.sandrasart.common.ApiResponse;
 import com.sandrasart.authservice.dto.CreateAdminRequest;
 import com.sandrasart.authservice.dto.UpdateAdminRequest;
 import com.sandrasart.authservice.entity.Admin;

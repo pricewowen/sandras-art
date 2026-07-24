@@ -1,6 +1,6 @@
 package com.sandrasart.commissionservice.controller;
 
-import com.sandrasart.commissionservice.dto.ApiResponse;
+import com.sandrasart.common.ApiResponse;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
