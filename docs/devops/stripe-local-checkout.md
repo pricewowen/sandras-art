@@ -73,6 +73,22 @@ Order-service is not required for Checkout redirect alone (sold/order creation s
 
 ---
 
+---
+
+## 6 — Commission deposit checkout (Accept flow)
+
+Admin sends an offer on a commission request → customer gets an email with a payment link → customer pays the deposit via Stripe (or sees a stub notice locally).
+
+### Happy path
+
+1. Admin sends an offer: `POST /commissions/{id}/offer` with `amount`, `message`, `adminFirstName`, `adminLastName`.
+2. Status changes to **Awaiting Payment**, `offerAmount` and `offerSentAt` are set.
+3. Customer receives an email (via `GmailNotificationAdapter`) with a link: `{FRONTEND_BASE_URL}/request/access/{accessToken}?checkout=1`.
+4. Customer opens the link, sees the offer amount and a **"Pay and accept"** button.
+5. Clicking it opens a confirm dialog, then calls the checkout endpoint.
+6. With `STRIPE_SECRET_KEY` set: redirects to Stripe hosted Checkout, same pattern as shop purchases.
+7. Without `STRIPE_SECRET_KEY` (stub path): shows **"Online checkout is not configured"** on the page. commission-service logs:
+
 ## Related
 
 - [adr-payment.md](../architecture/adr-payment.md)
