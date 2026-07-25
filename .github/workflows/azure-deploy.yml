@@ -26,8 +26,8 @@ jobs:
         working-directory: apps/frontend
         run: npm run build
         env:
-          NEXT_PUBLIC_API_URL: https://sandras-art-dev-gateway-d7aqgrg2f2awhwfn.canadacentral-01.azurewebsites.net/api/v1     
-    
+          NEXT_PUBLIC_API_URL: https://sandras-art-dev-gateway-d7aqgrg2f2awhwfn.canadacentral-01.azurewebsites.net/api/v1
+
       - name: Copy static files to standalone
         run: |
           cp -r apps/frontend/.next/static apps/frontend/.next/standalone/.next/static
@@ -46,7 +46,14 @@ jobs:
           app-name: sandras-art-staging-frontend
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_STAGING_FRONTEND }}
           package: apps/frontend/.next/standalone
-          
+
+      - name: Deploy to Azure Prod
+        uses: azure/webapps-deploy@v2
+        with:
+          app-name: sandras-art-prod-frontend
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_PROD_FRONTEND }}
+          package: apps/frontend/.next/standalone
+
   deploy-artwork:
     name: Deploy Artwork Service
     runs-on: ubuntu-latest
@@ -80,6 +87,13 @@ jobs:
         with:
           app-name: sandras-art-staging-artwork
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_STAGING_ARTWORK }}
+          package: apps/artwork-service/target/*.jar
+
+      - name: Deploy to Azure Prod
+        uses: azure/webapps-deploy@v2
+        with:
+          app-name: sandras-art-prod-artwork
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_PROD_ARTWORK }}
           package: apps/artwork-service/target/*.jar
 
   deploy-commission:
@@ -117,6 +131,13 @@ jobs:
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_STAGING_COMMISSION }}
           package: apps/commission-service/target/*.jar
 
+      - name: Deploy to Azure Prod
+        uses: azure/webapps-deploy@v2
+        with:
+          app-name: sandras-art-prod-commission
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_PROD_COMMISSION }}
+          package: apps/commission-service/target/*.jar
+
   deploy-auth:
     name: Deploy Auth Service
     runs-on: ubuntu-latest
@@ -152,6 +173,13 @@ jobs:
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_STAGING_AUTH }}
           package: apps/auth-service/target/*.jar
 
+      - name: Deploy to Azure Prod
+        uses: azure/webapps-deploy@v2
+        with:
+          app-name: sandras-art-prod-auth
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_PROD_AUTH }}
+          package: apps/auth-service/target/*.jar
+
   deploy-gateway:
     name: Deploy API Gateway
     runs-on: ubuntu-latest
@@ -185,6 +213,13 @@ jobs:
         with:
           app-name: sandras-art-staging-gateway
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_STAGING_GATEWAY }}
+          package: apps/api-gateway/target/*.jar
+
+      - name: Deploy to Azure Prod
+        uses: azure/webapps-deploy@v2
+        with:
+          app-name: sandras-art-prod-gateway
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_PROD_GATEWAY }}
           package: apps/api-gateway/target/*.jar
 
   deploy-order:
@@ -225,4 +260,11 @@ jobs:
         with:
           app-name: sandras-art-staging-order
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_STAGING_ORDER }}
+          package: apps/order-service/target/*.jar
+
+      - name: Deploy to Azure Prod
+        uses: azure/webapps-deploy@v2
+        with:
+          app-name: sandras-art-prod-order
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_PROD_ORDER }}
           package: apps/order-service/target/*.jar
