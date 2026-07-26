@@ -1,18 +1,22 @@
-FROM node:18-alpine AS build
+FROM node:22-alpine AS build
 WORKDIR /app
 
-COPY package*.json ./
+# Install dependencies
+COPY apps/frontend/package*.json ./
 RUN npm install
 
-COPY . .
+# Copy source and build
+COPY apps/frontend/ ./
 RUN npm run build
 
-FROM node:18-alpine
+FROM node:22-alpine
 WORKDIR /app
-COPY --from=build /app/.next ./.next
-COPY --from=build /app/node_modules ./node_modules
-COPY --from=build /app/package.json ./package.json
+
+# Copy standalone build
+COPY --from=build /app/.next/standalone ./
+COPY --from=build /app/.next/static ./.next/static
 COPY --from=build /app/public ./public
 
 EXPOSE 3000
-ENTRYPOINT ["npm", "start"]
+ENV PORT=3000
+ENTRYPOINT ["node", "server.js"]

@@ -27,3 +27,5 @@ jobs:
 
       - name: Build and test all backend modules
         run: ./apps/artwork-service/mvnw -f pom.xml package -DskipTests
+
+        
