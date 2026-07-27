@@ -24,12 +24,14 @@ jobs:
         run: npm install
 
       - name: Build frontend (dev gateway)
+        if: github.ref == 'refs/heads/develop'
         working-directory: apps/frontend
         env:
           NEXT_PUBLIC_API_URL: https://sandras-art-dev-gateway-d7aqgrg2f2awhwfn.canadacentral-01.azurewebsites.net/api/v1
         run: npm run build
 
       - name: Copy static files to standalone (dev)
+        if: github.ref == 'refs/heads/develop'
         run: |
           cp -r apps/frontend/.next/static apps/frontend/.next/standalone/.next/static
           cp -r apps/frontend/public apps/frontend/.next/standalone/public
@@ -43,12 +45,14 @@ jobs:
           package: apps/frontend/.next/standalone
 
       - name: Build frontend (staging gateway)
+        if: github.ref == 'refs/heads/develop'
         working-directory: apps/frontend
         env:
           NEXT_PUBLIC_API_URL: ${{ vars.STAGING_GATEWAY_API_URL || 'https://sandras-art-staging-gateway.azurewebsites.net/api/v1' }}
         run: npm run build
 
       - name: Copy static files to standalone (staging)
+        if: github.ref == 'refs/heads/develop'
         run: |
           cp -r apps/frontend/.next/static apps/frontend/.next/standalone/.next/static
           cp -r apps/frontend/public apps/frontend/.next/standalone/public
@@ -60,6 +64,20 @@ jobs:
           app-name: sandras-art-staging-frontend
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_STAGING_FRONTEND }}
           package: apps/frontend/.next/standalone
+
+      - name: Build frontend (prod gateway)
+        if: github.ref == 'refs/heads/main'
+        working-directory: apps/frontend
+        env:
+          NEXT_PUBLIC_API_URL: ${{ vars.PROD_GATEWAY_API_URL }}
+          NEXT_PUBLIC_SITE_URL: ${{ vars.PROD_SITE_URL }}
+        run: npm run build
+
+      - name: Copy static files to standalone (prod)
+        if: github.ref == 'refs/heads/main'
+        run: |
+          cp -r apps/frontend/.next/static apps/frontend/.next/standalone/.next/static
+          cp -r apps/frontend/public apps/frontend/.next/standalone/public
 
       - name: Deploy to Azure Prod
         if: github.ref == 'refs/heads/main'
@@ -86,6 +104,7 @@ jobs:
         run: |
           chmod +x libs/common-security/mvnw
           chmod +x libs/common-ai/mvnw
+          chmod +x libs/common-payment/mvnw
           chmod +x apps/artwork-service/mvnw
 
       - name: Install common-security
@@ -94,6 +113,10 @@ jobs:
 
       - name: Install common-ai
         working-directory: libs/common-ai
+        run: ./mvnw install -DskipTests
+
+      - name: Install common-payment
+        working-directory: libs/common-payment
         run: ./mvnw install -DskipTests
 
       - name: Build JAR
@@ -141,6 +164,7 @@ jobs:
         run: |
           chmod +x libs/common-security/mvnw
           chmod +x libs/common-ai/mvnw
+          chmod +x libs/common-payment/mvnw
           chmod +x apps/commission-service/mvnw
 
       - name: Install common-security
@@ -149,6 +173,10 @@ jobs:
 
       - name: Install common-ai
         working-directory: libs/common-ai
+        run: ./mvnw install -DskipTests
+
+      - name: Install common-payment
+        working-directory: libs/common-payment
         run: ./mvnw install -DskipTests
 
       - name: Build JAR
