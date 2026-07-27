@@ -1,4 +1,7 @@
--- Structured dimensions: keep `dimensions` as display string; store measurable parts separately.
+-- V11: Structured dimensions for artwork pieces.
+-- Keep dimensions as display string. Store measurable parts in separate columns.
+
+-- Shape, width/height/diameter, and unit (in, cm, ft)
 ALTER TABLE artworks
     ADD COLUMN IF NOT EXISTS shape VARCHAR(20),
     ADD COLUMN IF NOT EXISTS width VARCHAR(40),

@@ -1,17 +1,18 @@
-'use client'
+import type { Metadata } from 'next'
 
-import { useRequireSuperAdmin } from '@/hooks/useRequireSuperAdmin'
+// Document title for the users desk.
+// Pass-through layout only. AdminUsersGate was removed, so role checks live in middleware.ts.
+// Any ADMIN JWT can open /admin/users and /admin/users/customer/[id].
+// Staff create and edit (/admin/users/new, /admin/users/admin/[id]) are SUPER_ADMIN-only in middleware.
+export const metadata: Metadata = {
+  title: 'Users',
+}
 
-export default function AdminUsersLayout({ children }: { children: React.ReactNode }) {
-    const status = useRequireSuperAdmin()
-
-    if (status !== 'authenticated') {
-        return (
-            <div className="p-6" aria-live="polite">
-                Loading...
-            </div>
-        )
-    }
-
-    return <>{children}</>
+export default function AdminUsersLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  // No client gate wrapper. middleware reads the jwt cookie before these pages render.
+  return children
 }

@@ -1,101 +1,60 @@
 /**
- * Soft HTTP for gateway calls.
+ * Soft HTTP for gateway calls from `@/lib/api`.
  *
- * Next.js instruments `window.fetch` and will open the runtime error overlay on
- * connection-refused TypeErrors even when callers wrap fetch in try/catch.
- * Browser requests therefore use XHR so a down gateway never surfaces that overlay.
- * Server / RSC still uses fetch with a swallowed catch → synthetic 503.
+ * Uses standard fetch everywhere (no XHR). Connection failures and timeouts become
+ * synthetic 503 / 408 responses so callers never see thrown TypeErrors.
+ * Callers in the api modules decide soft-fail empty lists versus throw on mutations.
  */
 
+/** Default wait when callers do not pass AbortSignal (keeps sign-up from spinning forever). */
+const DEFAULT_TIMEOUT_MS = 20_000
+
+/** Synthetic body when the gateway or network is unreachable. */
 function unavailableResponse(): Response {
   return new Response(null, { status: 503, statusText: 'Service Unavailable' })
 }
 
-function xhrRequest(input: string, init?: RequestInit): Promise<Response> {
-  return new Promise((resolve) => {
-    try {
-      const method = (init?.method ?? 'GET').toUpperCase()
-      const xhr = new XMLHttpRequest()
-      xhr.open(method, input, true)
-
-      if (init?.credentials === 'include') {
-        xhr.withCredentials = true
-      }
-
-      const headers = init?.headers
-      if (headers) {
-        const entries =
-          headers instanceof Headers
-            ? Array.from(headers.entries())
-            : Array.isArray(headers)
-              ? headers
-              : Object.entries(headers)
-        for (const [key, value] of entries) {
-          if (value == null) continue
-          // Let the browser set multipart boundaries.
-          if (key.toLowerCase() === 'content-type' && init.body instanceof FormData) {
-            continue
-          }
-          xhr.setRequestHeader(key, String(value))
-        }
-      }
-
-      xhr.onload = () => {
-        const headerLines = xhr.getAllResponseHeaders()
-        const responseHeaders = new Headers()
-        for (const line of headerLines.trim().split(/[\r\n]+/)) {
-          const idx = line.indexOf(':')
-          if (idx === -1) continue
-          responseHeaders.append(line.slice(0, idx).trim(), line.slice(idx + 1).trim())
-        }
-        resolve(
-          new Response(xhr.responseText, {
-            status: xhr.status,
-            statusText: xhr.statusText,
-            headers: responseHeaders,
-          }),
-        )
-      }
-
-      xhr.onerror = () => resolve(unavailableResponse())
-      xhr.ontimeout = () => resolve(unavailableResponse())
-      xhr.onabort = () => resolve(unavailableResponse())
-
-      const body = init?.body
-      if (body == null || method === 'GET' || method === 'HEAD') {
-        xhr.send()
-      } else if (typeof body === 'string' || body instanceof Blob || body instanceof FormData) {
-        xhr.send(body)
-      } else if (body instanceof URLSearchParams) {
-        xhr.send(body.toString())
-      } else if (body instanceof ArrayBuffer) {
-        xhr.send(body)
-      } else {
-        // ReadableStream / other RequestInit bodies — fall back without throwing.
-        resolve(unavailableResponse())
-      }
-    } catch {
-      resolve(unavailableResponse())
-    }
+/** Synthetic JSON body when AbortSignal.timeout (or caller abort) fires. */
+function timeoutResponse(): Response {
+  return new Response(JSON.stringify({ message: 'Request timed out. Try again.' }), {
+    status: 408,
+    statusText: 'Request Timeout',
+    headers: { 'Content-Type': 'application/json' },
   })
 }
 
-async function fetchRequest(input: string, init?: RequestInit): Promise<Response> {
+/** Prefer caller signal. Otherwise use AbortSignal.timeout when the runtime supports it. */
+function resolveTimeoutMs(init?: RequestInit): number {
+  // Caller already aborted. Skip attaching another timeout layer.
+  if (init?.signal?.aborted) return 0
+  return DEFAULT_TIMEOUT_MS
+}
+
+/** Never throws. Connection failures become HTTP 503 responses. Timeouts become 408. */
+export async function softFetch(input: string, init?: RequestInit): Promise<Response> {
   try {
-    return await fetch(input, init)
-  } catch {
+    const timeoutMs = resolveTimeoutMs(init)
+    // Reuse caller AbortSignal when present. Otherwise attach a timeout so hung sockets resolve.
+    const signal =
+      init?.signal
+      ?? (typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal && timeoutMs > 0
+        ? AbortSignal.timeout(timeoutMs)
+        : undefined)
+    return await fetch(input, { ...init, signal })
+  } catch (error) {
+    // Abort/timeout from AbortSignal.timeout becomes 408 so UI can show distinct copy.
+    if (
+      error instanceof Error
+      && (error.name === 'AbortError' || error.name === 'TimeoutError')
+    ) {
+      return timeoutResponse()
+    }
+    // DNS / connection refused / CORS network errors become soft 503 for api modules.
     return unavailableResponse()
   }
 }
 
-/** Never throws. Connection failures become HTTP 503 responses. */
-export async function softFetch(input: string, init?: RequestInit): Promise<Response> {
-  if (typeof XMLHttpRequest !== 'undefined') {
-    return xhrRequest(input, init)
-  }
-  return fetchRequest(input, init)
-}
-
+/** UI copy helper. Matches messages from soft-fail reads and synthetic 503 responses. */
 export function isNetworkFailureMessage(value: unknown): boolean {
   if (value == null) return false
   const message =
@@ -113,6 +72,7 @@ export function isNetworkFailureMessage(value: unknown): boolean {
     || lower.includes('network request failed')
     || lower.includes('load failed')
     || lower.includes('service unavailable')
+    || lower.includes('timed out')
     || lower.includes('failed to fetch artworks')
     || lower.includes('failed to fetch commissions')
     || lower.includes('failed to fetch orders')

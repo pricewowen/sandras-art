@@ -1,4 +1,5 @@
--- V7: Fix portfolio vs shop image paths; expand portfolio to full mock catalog (13 pieces)
+-- V7: Fix portfolio vs shop image paths. Expand portfolio to full mock catalog (13 pieces).
+-- Replaces legacy 3-piece portfolio seed. Corrects shop image URLs by title lookup.
 
 -- Correct shop inventory images (must live under /images/shop/)
 UPDATE artwork_images AS ai
@@ -20,9 +21,10 @@ WHERE ai.artwork_id = a.id
   AND a.listing_type = 'shop'
   AND a.title = v.title;
 
--- Replace legacy 3-piece portfolio seed with full portfolio catalog
+-- Remove old portfolio rows before inserting the expanded 13-piece catalog
 DELETE FROM artworks WHERE listing_type = 'portfolio';
 
+-- Full portfolio catalog (shop_status NULL for showcase-only pieces)
 INSERT INTO artworks (title, description, dimensions, price, category, medium, listing_type, shop_status)
 VALUES
   ('Boreal',
@@ -65,6 +67,7 @@ VALUES
    'A compact dining table with a mosaic inlay of tree cookies set in dark epoxy — suited to smaller dining spaces.',
    '36 x 48 in', 3950.00, 'table', 'Walnut, epoxy inlay', 'portfolio', NULL);
 
+-- Map each portfolio title to a static image (some titles reuse the same asset)
 INSERT INTO artwork_images (artwork_id, image_url)
 SELECT a.id, v.image_url
 FROM artworks AS a

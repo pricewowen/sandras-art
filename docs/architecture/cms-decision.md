@@ -1,22 +1,22 @@
 # CMS vs Custom Admin Decision Log
 
-**Project:** Sandra's Art (PROJ-309-SDB)  
+**Project:** Sandra Armstrong (PROJ-309-SDB)  
 **PROJ:** PROJ-8  
 **Status:** Accepted  
 **Last updated:** 2026-07-16
 
 ## Context
 
-The RFP asked whether Sandra should manage content through a hosted CMS (Squarespace, Wix) or a custom-built admin experience tied to the capstone architecture.
+The RFP asked whether Sandra should manage content through a hosted website-builder CMS or a custom-built admin experience tied to the capstone architecture.
 
 ## Decision
 
-**Custom admin panel** for MVP — not Squarespace/Wix.
+**Custom admin panel** for MVP.
 
 | Option | MVP choice | Reason |
 |--------|------------|--------|
 | **Custom admin view** | Selected | Structured commission intake, artwork CRUD, and workflows aligned to our Spring Boot + Next.js microservice architecture |
-| Squarespace / Wix | Not selected | Does not support the commission form, admin inbox, and API-driven portfolio model defined in the MVP scope |
+| Hosted website-builder CMS | Not selected | Does not support the commission form, admin inbox, and API-driven portfolio model defined in the MVP scope |
 
 ## Consequences
 

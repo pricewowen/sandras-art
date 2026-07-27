@@ -1,5 +1,5 @@
--- V10: Backfill province on seeded/legacy rows (form always required it;
--- before V9 it was only mashed into city or omitted from seeds).
+-- V10: Backfill province on seeded and legacy rows.
+-- Form always required province. Before V9 it was mashed into city or omitted from seeds.
 
 UPDATE commission_requests
 SET province = 'Alberta'

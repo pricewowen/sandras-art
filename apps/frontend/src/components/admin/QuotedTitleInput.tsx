@@ -1,5 +1,8 @@
 'use client'
 
+// Masked title input. Stored value is always wrapped in quote characters.
+// Typing stays between quotes. Blur rewraps through wrapArtworkTitleQuotes.
+// Parent form keeps the quoted string and later sends it in multipart FormData.
 import { Input } from '@/components/ui/Input'
 import {
   clampQuotedTitleCaret,
@@ -17,17 +20,14 @@ import {
 
 type QuotedTitleInputProps = Omit<
   ComponentProps<typeof Input>,
-  'value' | 'onChange' | 'onBlur' | 'startAdornment' | 'endAdornment'
+  'value' | 'onChange' | 'onBlur'
 > & {
   /** Stored title always kept as quoted text. */
   value: string
   onValueChange: (quotedTitle: string) => void
 }
 
-/**
- * Phone-mask style title. Value is always "name". Quotes are part of the
- * formatted string and the caret stays between them so arrow keys and typing work.
- */
+// Caret stays between quotes so typing and arrow keys feel like a mask.
 export default function QuotedTitleInput({
   value,
   onValueChange,
@@ -36,8 +36,10 @@ export default function QuotedTitleInput({
 }: QuotedTitleInputProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [caret, setCaret] = useState<number | null>(null)
+  // Ensure display always starts with a quote even if parent passed bare text.
   const display = value?.startsWith('"') ? value : wrapArtworkTitleQuotes(value ?? '')
 
+  // Restore caret after React re-renders the masked display string.
   useLayoutEffect(() => {
     if (caret == null || !inputRef.current) return
     const pos = clampQuotedTitleCaret(display, caret)
@@ -45,6 +47,7 @@ export default function QuotedTitleInput({
   }, [display, caret])
 
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
+    // formatQuotedTitleMask keeps outer quotes and reports the next caret.
     const { value: next, caret: nextCaret } = formatQuotedTitleMask(
       event.target.value,
       event.target.selectionStart,
@@ -60,6 +63,7 @@ export default function QuotedTitleInput({
     const len = el.value.length
     const collapsed = start === end
 
+    // Block caret and deletion from leaving the inner title region.
     if (event.key === 'ArrowLeft' && collapsed && start <= 1) {
       event.preventDefault()
       setCaret(1)
@@ -103,7 +107,7 @@ export default function QuotedTitleInput({
         el.setSelectionRange(pos, pos)
       }
     } else {
-      // Clamp selection inside quotes
+      // Clamp multi select so it never includes the outer quote characters.
       const a = clampQuotedTitleCaret(el.value, start)
       const b = clampQuotedTitleCaret(el.value, end)
       if (a !== start || b !== end) el.setSelectionRange(a, b)
@@ -118,6 +122,7 @@ export default function QuotedTitleInput({
       onChange={handleChange}
       onKeyDown={handleKeyDown}
       onSelect={handleSelect}
+      // Blur normalizes any mask drift back to quoted title storage.
       onBlur={() => onValueChange(wrapArtworkTitleQuotes(display))}
       onFocus={(event) => {
         const el = event.currentTarget

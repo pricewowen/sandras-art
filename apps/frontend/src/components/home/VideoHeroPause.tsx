@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getHeroVideoElement, subscribeHeroVideoPlayback } from '@/components/home/videoHeroState'
 
+// Play and pause toggle for the shared hero video element from videoHeroState.
 function PauseIcon() {
   return (
     <svg
@@ -33,9 +34,10 @@ function PlayIcon() {
 }
 
 export default function VideoHeroPause() {
+  // Start paused in UI until the shared video reports a live play event.
   const [paused, setPaused] = useState(true)
 
-  // Shared playback events from videoHeroState drive the play/pause icon.
+  // Shared playback events from videoHeroState drive the play pause icon.
   useEffect(() => subscribeHeroVideoPlayback(setPaused), [])
 
   const togglePlayback = useCallback(() => {
@@ -43,6 +45,7 @@ export default function VideoHeroPause() {
     if (!video) return
 
     if (video.paused) {
+      // play() can reject when autoplay policies block it. Ignore quietly.
       void video.play()
     } else {
       video.pause()

@@ -53,3 +53,8 @@ next-env.d.ts
 .idea/
 .vscode/
 *.iml
+
+# Python / temp artifacts
+__pycache__/
+*.pyc
+*.tmp.xlsx

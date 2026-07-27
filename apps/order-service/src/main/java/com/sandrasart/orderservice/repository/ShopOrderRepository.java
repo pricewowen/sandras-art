@@ -4,8 +4,27 @@ import com.sandrasart.orderservice.entity.ShopOrder;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
+import java.util.Optional;
 
-// JPA repository for shop orders
+// Spring Data JPA access to shop_orders in order_db.
 public interface ShopOrderRepository extends JpaRepository<ShopOrder, Long> {
+
+    // Admin GET /orders inbox. Newest paid purchases first.
     List<ShopOrder> findAllByOrderByDateCreatedDesc();
+
+    // Account GET /orders/my. Case-insensitive match on JWT email subject.
+    List<ShopOrder> findByEmailIgnoreCaseOrderByDateCreatedDesc(String email);
+
+    // Webhook idempotency. Newest non-Cancelled order for an artwork_id soft-ref.
+    Optional<ShopOrder> findFirstByArtworkIdAndStatusNotIgnoreCaseOrderByDateCreatedDesc(
+            Long artworkId, String status);
+
+    // Customer and admin lookup by Sandra order number (SO…).
+    Optional<ShopOrder> findByPublicCodeIgnoreCase(String publicCode);
+
+    // Used when PublicRefCodes.nextOrderCode allocates a unique SO… on create.
+    boolean existsByPublicCodeIgnoreCase(String publicCode);
+
+    // Guest GET /orders/guest/{token}. High-entropy secret, not the publicCode.
+    Optional<ShopOrder> findByAccessToken(String accessToken);
 }

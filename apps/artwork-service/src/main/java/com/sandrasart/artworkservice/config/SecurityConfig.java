@@ -1,7 +1,12 @@
 package com.sandrasart.artworkservice.config;
 
+import com.sandrasart.security.AccountStatusChecker;
+import com.sandrasart.security.CachingAccountStatusChecker;
+import com.sandrasart.security.DenyAllAccountStatusChecker;
+import com.sandrasart.security.HttpAccountStatusChecker;
 import com.sandrasart.security.JwtAuthFilter;
 import com.sandrasart.security.JwtValidator;
+import com.sandrasart.security.PermissiveAccountStatusChecker;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -13,53 +18,98 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
-// Security configuration for artwork-service — JWT validation and ADMIN role enforcement on write routes
+// JWT gate for admin writes. Public reads, checkout, and Stripe webhook stay open.
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
 
-    // Configures the JWT validator for verifying incoming tokens
+    // Shared secret must match the value auth-service used when minting tokens.
     @Bean
     public JwtValidator jwtValidator(@Value("${app.jwt.secret}") String secret) {
         return new JwtValidator(secret);
     }
 
-    // Configures the JWT auth filter using the validator
+    // Live enabled check against auth-service, or a local stub when URL or secret is missing.
     @Bean
-    public JwtAuthFilter jwtAuthFilter(JwtValidator jwtValidator) {
-        return new JwtAuthFilter(jwtValidator);
+    public AccountStatusChecker accountStatusChecker(
+            @Value("${app.auth.account-status-url:}") String statusUrl,
+            @Value("${app.internal.shared-secret:}") String internalSecret,
+            @Value("${app.auth.allow-permissive-account-status:false}") boolean allowPermissive) {
+        if (statusUrl == null || statusUrl.isBlank()
+                || internalSecret == null || internalSecret.isBlank()) {
+            // Permissive is for local only. Default is deny-all so missing wiring fails closed.
+            return allowPermissive
+                    ? new PermissiveAccountStatusChecker()
+                    : new DenyAllAccountStatusChecker();
+        }
+        // Cache reduces auth-service chatter. Thirty seconds is the TTL used here.
+        return new CachingAccountStatusChecker(
+                new HttpAccountStatusChecker(statusUrl.trim(), internalSecret),
+                30_000L);
     }
 
-    // Configures security filter chain — public GET routes, ADMIN-only write routes
+    // Servlet filter that validates Bearer JWTs before controller methods run.
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http, JwtAuthFilter jwtAuthFilter) throws Exception {
+    public JwtAuthFilter jwtAuthFilter(
+            JwtValidator jwtValidator,
+            AccountStatusChecker accountStatusChecker) {
+        return new JwtAuthFilter(jwtValidator, accountStatusChecker);
+    }
+
+    // Route rules: open catalog and Stripe webhook, lock admin mutations to ADMIN roles.
+    @Bean
+    public SecurityFilterChain filterChain(
+            HttpSecurity http,
+            JwtAuthFilter jwtAuthFilter,
+            @Value("${app.swagger.enabled:false}") boolean swaggerEnabled) throws Exception {
         http
+                // Stateless API. CSRF tokens are not used with JWT Bearer auth.
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(ex -> ex
+                        // Missing or invalid JWT becomes a JSON 401 for the frontend.
                         .authenticationEntryPoint((request, response, authException) -> {
                             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                             response.setContentType("application/json;charset=UTF-8");
                             response.getWriter().write("{\"success\":false,\"data\":null,\"message\":\"Unauthorized\"}");
                         })
+                        // Authenticated but wrong role becomes a JSON 403.
                         .accessDeniedHandler((request, response, accessDeniedException) -> {
                             response.setStatus(HttpServletResponse.SC_FORBIDDEN);
                             response.setContentType("application/json;charset=UTF-8");
-                            response.getWriter().write("{\"success\":false,\"data\":null,\"message\":\"Forbidden — ADMIN role required\"}");
+                            response.getWriter().write("{\"success\":false,\"data\":null,\"message\":\"Forbidden. ADMIN role required\"}");
                         })
                 )
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(
-                                "/health",
-                                "/swagger-ui.html", "/swagger-ui/**", "/api-docs/**"
-                        ).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/artworks", "/artworks/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/artworks").hasAnyRole("ADMIN", "SUPER_ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/artworks/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/artworks/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
-                        .anyRequest().authenticated()
-                )
+                .authorizeHttpRequests(auth -> {
+                    // Probes and load balancers hit this without credentials.
+                    auth.requestMatchers("/health").permitAll();
+                    if (swaggerEnabled) {
+                        // OpenAPI UI is optional and usually off in production.
+                        auth.requestMatchers(
+                                "/swagger-ui.html",
+                                "/swagger-ui/**",
+                                "/api-docs/**"
+                        ).permitAll();
+                    }
+                    // Public catalog list and detail reads (portfolio and shop GETs).
+                    auth.requestMatchers(HttpMethod.GET, "/artworks", "/artworks/**").permitAll();
+                    // Guest and customer checkout start. Staff JWTs are blocked later in the controller.
+                    auth.requestMatchers(HttpMethod.POST, "/artworks/*/checkout").permitAll();
+                    // Stripe signs this route. JWT is not used for webhook trust.
+                    auth.requestMatchers(HttpMethod.POST, "/payments/webhook").permitAll();
+                    // Admin create upload. JWT role gate: ADMIN or SUPER_ADMIN.
+                    auth.requestMatchers(HttpMethod.POST, "/artworks").hasAnyRole("ADMIN", "SUPER_ADMIN");
+                    // Admin metadata and gallery update. Same JWT role gate.
+                    auth.requestMatchers(HttpMethod.PUT, "/artworks/**").hasAnyRole("ADMIN", "SUPER_ADMIN");
+                    // Admin soft delete. Same JWT role gate.
+                    auth.requestMatchers(HttpMethod.DELETE, "/artworks/**").hasAnyRole("ADMIN", "SUPER_ADMIN");
+                    // Admin AI assistance drafts. Same JWT role gate.
+                    auth.requestMatchers("/admin/ai/**").hasAnyRole("ADMIN", "SUPER_ADMIN");
+                    // Anything else still needs a valid authenticated principal.
+                    auth.anyRequest().authenticated();
+                })
+                // Run JWT filter before Spring's username and password filter slot.
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }

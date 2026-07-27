@@ -1,5 +1,7 @@
--- V6: Seed shop-only inventory (disjoint from portfolio showcase pieces)
+-- V6: Seed shop-only inventory (disjoint from portfolio showcase pieces).
+-- Ten purchasable listings with local static image paths under /images/shop/.
 
+-- Shop catalog rows (ids 4-13 after V2/V7 portfolio seeds)
 INSERT INTO artworks (title, description, dimensions, price, category, medium, listing_type, shop_status)
 VALUES
   ('Amber Grove',
@@ -33,6 +35,7 @@ VALUES
    'Diagonal ridge of golden birch and cherry slices across a walnut field, high contrast.',
    '28 x 24 in', 2550.00, 'wall-art', 'Cherry, birch, walnut', 'shop', 'available');
 
+-- One primary image per shop piece (artwork_id 4-13 from insert order above)
 INSERT INTO artwork_images (artwork_id, image_url)
 VALUES
   (4, '/images/shop/amber-grove-panel.png'),

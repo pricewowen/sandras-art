@@ -2,12 +2,13 @@ package com.sandrasart.artworkservice.storage;
 
 import java.io.InputStream;
 
-/** Uploads artwork images to cloud blob storage. */
+// Blob storage port between watermark step and artwork_images DB row.
+// AzureBlobStorageService is the real hop. NoOpBlobStorageService refuses fake URLs.
 public interface BlobStorageService {
 
-    /** Uploads a file and returns the public URL stored in artwork_images. */
+    // Upload watermarked bytes, then return the public URL to persist on artwork_images.
     String upload(String blobName, InputStream data, long length, String contentType);
 
-    /** Deletes a blob given its stored URL (no-op if not exist). */
+    // Remove blob by stored URL after gallery or artwork DB rows are gone.
     void delete(String blobUrl);
 }

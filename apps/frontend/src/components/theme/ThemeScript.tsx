@@ -1,6 +1,8 @@
+// Runs in <head> before React hydrates so the first paint matches stored theme.
+// Without this, ThemeToggle would flash the wrong mode until client JS runs.
 import { THEME_STORAGE_KEY } from '@/lib/theme'
 
-// Inline script runs before paint so localStorage or system preference sets data-theme early.
+// Inline script reads localStorage then falls back to prefers-color-scheme dark.
 const themeScript = `
 (function () {
   try {
@@ -16,6 +18,11 @@ const themeScript = `
 })();
 `
 
+/**
+ * Injected once from root layout.
+ * No client bundle is needed for this first-paint theme flash guard.
+ */
 export default function ThemeScript() {
+  // dangerouslySetInnerHTML is required so the script runs before hydration.
   return <script dangerouslySetInnerHTML={{ __html: themeScript }} />
 }

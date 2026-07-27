@@ -1,23 +1,33 @@
 'use client'
 
+// Header combobox search with live preview dropdown and browse handoff.
 import SearchPreviewDropdown from '@/components/search/SearchPreviewDropdown'
-import { browseHrefFromQuery } from '@/lib/browse/browseQuery'
+import { browseHrefFromQuery, listingModeFromPathname } from '@/lib/browse/browseQuery'
 import { useSiteSearch } from '@/lib/search/useSiteSearch'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { FormEvent, useEffect, useId, useRef, useState } from 'react'
+import { Placeholders } from '@/lib/copy/placeholders'
 
-const PLACEHOLDER = 'Search artwork and pages'
-
+/**
+ * Site header search field.
+ * Live preview opens under the field. Enter hands the query to shop or portfolio browse.
+ */
 export default function HeaderSearch({
   id = 'header-search',
   className = '',
+  // Closes mobile search chrome after a result click or Enter handoff.
   onNavigate,
+  // True when the mobile header expands the search bar from the icon.
+  autoFocus = false,
 }: {
   id?: string
   className?: string
   onNavigate?: () => void
+  autoFocus?: boolean
 }) {
   const router = useRouter()
+  const pathname = usePathname()
+  // listboxId ties the combobox input to the preview dropdown.
   const listboxId = useId()
   const rootRef = useRef<HTMLFormElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -25,11 +35,22 @@ export default function HeaderSearch({
   const [open, setOpen] = useState(false)
   // Typed query feeds the shared catalog hook which fills the preview dropdown.
   const { results, loading } = useSiteSearch(query)
+  // Pathname decides whether Enter opens shop or portfolio browse with the same q.
+  const browseMode = listingModeFromPathname(pathname)
 
   const trimmed = query.trim()
   const hasActiveSearch = trimmed.length > 0
+  // Dropdown stays mounted while open even before the first character is typed.
   const showDropdown = open
 
+  // autoFocus runs when mobile search expands from the header icon.
+  useEffect(() => {
+    if (!autoFocus) return
+    inputRef.current?.focus()
+    setOpen(true)
+  }, [autoFocus])
+
+  // Click outside closes the preview listbox.
   useEffect(() => {
     function handlePointerDown(event: MouseEvent) {
       if (!rootRef.current?.contains(event.target as Node)) {
@@ -41,15 +62,16 @@ export default function HeaderSearch({
     return () => document.removeEventListener('mousedown', handlePointerDown)
   }, [])
 
-  // Empty Enter opens shop. Non-empty Enter pushes /shop?q= then clears the field.
+  // Empty Enter opens the current listing context. Non-empty Enter pushes ?q= then clears.
   function goToBrowse() {
     if (!trimmed) {
-      router.push('/shop')
+      router.push(browseMode === 'portfolio' ? '/portfolio' : '/shop')
     } else {
-      router.push(browseHrefFromQuery(trimmed))
+      router.push(browseHrefFromQuery(trimmed, browseMode))
     }
     setQuery('')
     setOpen(false)
+    // onNavigate closes mobile search chrome after a handoff.
     onNavigate?.()
   }
 
@@ -64,6 +86,7 @@ export default function HeaderSearch({
     inputRef.current?.focus()
   }
 
+  // Result click clears the field so the preview does not linger on the next page.
   function handleSelect() {
     setQuery('')
     setOpen(false)
@@ -77,7 +100,7 @@ export default function HeaderSearch({
       role="search"
     >
       <label htmlFor={id} className="sr-only">
-        Search artwork and pages
+        Search shop, portfolio, and pages
       </label>
 
       <div className="header-search__control">
@@ -87,7 +110,7 @@ export default function HeaderSearch({
             id={id}
             type="search"
             className="header-search__input"
-            placeholder={PLACEHOLDER}
+            placeholder={Placeholders.search}
             value={query}
             onChange={(event) => {
               setQuery(event.target.value)
@@ -95,6 +118,7 @@ export default function HeaderSearch({
             }}
             onFocus={() => setOpen(true)}
             autoComplete="off"
+            // combobox wiring for the preview listbox below the field
             role="combobox"
             aria-expanded={showDropdown}
             aria-controls={showDropdown ? listboxId : undefined}

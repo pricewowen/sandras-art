@@ -1,5 +1,8 @@
 'use client'
 
+// Drag reorder image picker for artwork CRUD and commission reference uploads.
+// Data hop: slot order becomes keepImageUrls plus new files in multipart FormData.
+// Sold preview dims the grid. Delete still goes through ConfirmDialog first.
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import {
@@ -10,6 +13,7 @@ import {
 import {
   commissionAttachmentAccept,
   commissionFieldMaxLength,
+  commissionImageSizeHint,
 } from '@/lib/validation/commission'
 import {
   type ChangeEvent,
@@ -30,11 +34,12 @@ type ArtworkMediaFieldProps = {
   onSlotsChange: (slots: ArtworkMediaSlot[]) => void
   error?: string
   disabled?: boolean
+  // Sold shop preview dims the grid without blocking reorder in edit.
   sold?: boolean
   maxFiles?: number
-  /** Artwork catalog images (reorder/cover) vs commission reference photos. */
+  // artwork mode feeds multipart CRUD. references mode is commission attachments only.
   variant?: 'artwork' | 'references'
-  /** Stable id when the parent needs to focus this control on validation errors. */
+  // Parent can focus this input when image validation fails.
   inputId?: string
   inputName?: string
 }
@@ -61,12 +66,13 @@ export default function ArtworkMediaField({
   const inputRef = useRef<HTMLInputElement>(null)
   const [draggingOver, setDraggingOver] = useState(false)
   const [dragIndex, setDragIndex] = useState<number | null>(null)
+  // Pending index opens ConfirmDialog before removeAt runs.
   const [pendingDeleteIndex, setPendingDeleteIndex] = useState<number | null>(null)
 
   const pendingSlot =
     pendingDeleteIndex != null ? slots[pendingDeleteIndex] ?? null : null
 
-  // File slots get blob URLs for preview. Cleanup revokes them when slots change.
+  // File slots get blob URLs for preview. Cleanup revokes them on unmount.
   const objectUrls = useMemo(
     () =>
       slots.map((slot) =>
@@ -87,12 +93,13 @@ export default function ArtworkMediaField({
   const remaining = Math.max(0, maxFiles - slots.length)
   const canAdd = remaining > 0 && !disabled
 
-  // New picks append as file slots until the max image count.
+  // New picks append as file slots until max image count.
   function addFiles(incoming: File[]) {
     if (!canAdd || incoming.length === 0) return
     const next = [...slots]
     for (const file of incoming) {
       if (next.length >= maxFiles) break
+      // Skip duplicate reference picks with same name and size.
       if (
         isReferences &&
         next.some(
@@ -116,6 +123,7 @@ export default function ArtworkMediaField({
   function onInputChange(event: ChangeEvent<HTMLInputElement>) {
     const incoming = event.target.files ? Array.from(event.target.files) : []
     addFiles(incoming)
+    // Clear so the same file can be picked again after remove.
     event.target.value = ''
   }
 
@@ -123,6 +131,7 @@ export default function ArtworkMediaField({
     onSlotsChange(slots.filter((_, i) => i !== index))
   }
 
+  // Button reorder for keyboard users when drag is awkward.
   function moveAt(index: number, direction: -1 | 1) {
     const target = index + direction
     if (target < 0 || target >= slots.length) return
@@ -145,6 +154,7 @@ export default function ArtworkMediaField({
     event.preventDefault()
     setDraggingOver(false)
     if (!canAdd) return
+    // Only image MIME types enter the multipart payload.
     const files = Array.from(event.dataTransfer.files).filter((file) =>
       file.type.startsWith('image/'),
     )
@@ -154,15 +164,16 @@ export default function ArtworkMediaField({
   const describedBy = [hintId, error ? errorId : null].filter(Boolean).join(' ') || undefined
   const label = isReferences ? 'Reference photos' : 'Images'
   const lede = isReferences
-    ? 'Optional. Spaces, mood images, or materials that help show the vision.'
-    : 'Your first image is the catalog cover. Drag to reorder. Images are watermarked when you save.'
-  const dropMeta = isReferences ? 'PNG or JPEG · up to 10 MB each' : artworkImageSizeHint
+    ? 'Optional photos that show the vision.'
+    : 'First image is the cover. Drag to reorder. New uploads are watermarked when saved.'
+  const dropMeta = isReferences ? commissionImageSizeHint : artworkImageSizeHint
   const gridLabel = isReferences ? 'Selected reference photos' : 'Artwork images'
   const accept = isReferences ? commissionAttachmentAccept : artworkImageAccept
 
   function renderCard(slot: ArtworkMediaSlot, index: number) {
     const src = objectUrls[index]
     const fileLabel = slot.kind === 'file' ? slot.file.name : `Image ${index + 1}`
+    // Commission references are append only. Artwork slots support reorder.
     const canReorder = !isReferences && !disabled
 
     return (
@@ -198,18 +209,12 @@ export default function ArtworkMediaField({
             className="object-cover"
             sizes={isReferences ? undefined : '200px'}
           />
-          {isReferences ? (
-            <span className="artwork-media__badge artwork-media__badge--muted">{index + 1}</span>
+          {!isReferences && index === 0 ? (
+            <span className="browse-gallery__count" aria-hidden>
+              Cover
+            </span>
           ) : null}
         </div>
-
-        {!isReferences ? (
-          index === 0 ? (
-            <span className="artwork-media__badge">Cover</span>
-          ) : (
-            <span className="artwork-media__badge artwork-media__badge--muted">{index + 1}</span>
-          )
-        ) : null}
 
         <div className="artwork-media__actions">
           {!isReferences ? (
@@ -249,16 +254,17 @@ export default function ArtworkMediaField({
   }
 
   const confirmTitle = isReferences ? 'Remove this photo?' : 'Delete this image?'
+  // Existing slots warn about storage removal on save. File slots are local only.
   const confirmCopy = (() => {
     if (!pendingSlot) return null
     if (isReferences) {
       return pendingSlot.kind === 'existing'
-        ? 'Are you sure you want to remove this reference photo? It will be permanently deleted when you submit.'
-        : 'Are you sure you want to remove this photo? It has not been uploaded yet.'
+        ? 'This reference photo will be deleted when you submit.'
+        : 'This photo has not been uploaded yet.'
     }
     return pendingSlot.kind === 'existing'
-      ? 'Are you sure you want to delete this image? It will be permanently removed from storage when you save.'
-      : 'Are you sure you want to remove this image? It has not been saved yet.'
+      ? 'This image is removed from storage when saved.'
+      : 'This image is not saved yet.'
   })()
   const confirmLabel = isReferences ? 'Remove' : 'Delete'
 
@@ -315,7 +321,7 @@ export default function ArtworkMediaField({
         onDrop={onDropZoneDrop}
       >
         <span className="artwork-media__dropzone-title">
-          {canAdd ? 'Drop images here, or browse' : 'Image limit reached'}
+          {canAdd ? 'Drop images here or browse' : 'Image limit reached'}
         </span>
         <span className="artwork-media__dropzone-meta">
           {dropMeta}
@@ -323,36 +329,25 @@ export default function ArtworkMediaField({
         </span>
       </button>
 
-      {isReferences ? (
-        slots.length > 0 ? (
-          <ul className="artwork-media__grid" aria-label={gridLabel}>
-            {slots.map((slot, index) => renderCard(slot, index))}
-          </ul>
-        ) : null
-      ) : (
-        <ul className="artwork-media__grid" aria-label={gridLabel}>
-          {Array.from({ length: maxFiles }, (_, index) => {
-            const slot = slots[index]
-            if (!slot) {
-              return (
-                <li
-                  key={`empty-${index}`}
-                  className="artwork-media__card artwork-media__card--empty"
-                  aria-hidden
-                >
-                  <div className="artwork-media__thumb artwork-media__thumb--empty">
-                    <span className="artwork-media__slot-index" aria-hidden>
-                      {index + 1}
-                    </span>
-                  </div>
-                  <div className="artwork-media__actions artwork-media__actions--spacer" />
-                </li>
-              )
-            }
-            return renderCard(slot, index)
-          })}
-        </ul>
-      )}
+      {/* Fixed slot grid shows empty placeholders up to maxFiles for artwork and references. */}
+      <ul className="artwork-media__grid" aria-label={gridLabel}>
+        {Array.from({ length: maxFiles }, (_, index) => {
+          const slot = slots[index]
+          if (!slot) {
+            return (
+              <li
+                key={`empty-${index}`}
+                className="artwork-media__card artwork-media__card--empty"
+                aria-hidden
+              >
+                <div className="artwork-media__thumb artwork-media__thumb--empty" />
+                <div className="artwork-media__actions artwork-media__actions--spacer" />
+              </li>
+            )
+          }
+          return renderCard(slot, index)
+        })}
+      </ul>
 
       {error ? (
         <p
@@ -376,6 +371,7 @@ export default function ArtworkMediaField({
         danger
         onCancel={() => setPendingDeleteIndex(null)}
         onConfirm={() => {
+          // Confirm then drop the slot from local state. Gateway delete waits for save.
           if (pendingDeleteIndex != null) removeAt(pendingDeleteIndex)
           setPendingDeleteIndex(null)
         }}

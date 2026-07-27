@@ -200,13 +200,7 @@ When listing next sprint tasks:
 - Owner: Owen
 - Related: `PROJ-57`, `PROJ-81`, `PROJ-58`
 
-### 10) Customer review system — scope confirmed (Sprint 5)
-
-- **Decision:** **Yes** — customer-submitted reviews on About page (**Sprint 5 PROJ-364–420**, required scope).
-- **Rules:** Only **registered customers** (CUSTOMER JWT) may submit. Reviews are for **commissions they received** or **shop pieces they purchased**.
-- Status: **Closed** — carried from Sprint 1; scheduled Sprint 5
-
-### 11) Commission request destination — team decision (email notify TBD)
+### 10) Commission request destination — team decision (email notify TBD)
 
 - **Team decision:** Commissions persist in PostgreSQL (`commission_requests` in `commission_db`) with admin inbox in commission-service.
 - **Still open with client:** Whether Sandra wants email notification on submit in addition to DB (defer full notify to Sprint 3 `PROJ-164`).
@@ -234,5 +228,4 @@ When listing next sprint tasks:
 | Sprint 1 risk | Sprint 2 disposition |
 |---------------|---------------------|
 | #6 Work is still planning-heavy | **Closed** — Sprint 2 is build phase |
-| #8 Customer reviews | **Closed** — Sprint 5 scope confirmed |
-| #9 Commission destination | **Partially closed** — see risk 11 above |
+| #8 Commission destination | **Partially closed** — see risk 10 above |

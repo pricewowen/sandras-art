@@ -1,12 +1,12 @@
-# Team Working Agreement — Sandra's Art
+# Team Working Agreement — Sandra Armstrong
 
-**Project:** Capstone Project - Sandra's Art (PROJ-309-SDB)  
+**Project:** Capstone Project - Sandra Armstrong (PROJ-309-SDB)  
 **Team name:** JASON  
 **Author:** Jasmeen Garcha  
 **PROJ:** PROJ-9  
 **Last updated:** 2026-05-22
 
-Team contract outlining communication norms, meeting expectations, and how the team handles common collaboration issues. Source outline: `agent/teamcontract_outline.docx`.
+Team contract outlining communication norms, meeting expectations, and how the team handles common collaboration issues. Source outline: CAPSTONE sibling `agent/teamcontract_outline.docx` *(outside this repo)*.
 
 ---
 

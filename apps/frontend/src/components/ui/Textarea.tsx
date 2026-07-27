@@ -1,3 +1,4 @@
+// Labeled textarea with optional hint, character count, and inline error row.
 import { TextareaHTMLAttributes, forwardRef } from 'react'
 
 interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
@@ -5,10 +6,15 @@ interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   error?: string
   required?: boolean
   hint?: string
+  // When true, shows currentLength and optional maxLength beside the label.
   showCount?: boolean
   maxLength?: number
 }
 
+/**
+ * Shared multiline form field.
+ * Optional count sits beside the label when showCount is enabled.
+ */
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
   (
     {
@@ -25,31 +31,41 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
     },
     ref,
   ) => {
+    // Prefer an explicit id, then fall back to the field name for label htmlFor.
     const textareaId = id ?? props.name
     const errorId = textareaId ? `${textareaId}-error` : undefined
     const hintId = hint && textareaId ? `${textareaId}-hint` : undefined
+    // aria-describedby wires hint and error text to the control.
     const describedBy =
       [error ? errorId : null, hintId].filter(Boolean).join(' ') || undefined
+    // Count only tracks string values. Uncontrolled textareas show zero until typed.
     const currentLength = typeof value === 'string' ? value.length : 0
+
+    const labelEl = (
+      <label htmlFor={textareaId} className="form-field__label">
+        {label}
+        {required ? (
+          <span className="form-field__required" aria-hidden>
+            *
+          </span>
+        ) : null}
+      </label>
+    )
 
     return (
       <div className="form-field">
-        <div className="form-field__label-row">
-          <label htmlFor={textareaId} className="form-field__label">
-            {label}
-            {required ? (
-              <span className="form-field__required" aria-hidden>
-                *
-              </span>
-            ) : null}
-          </label>
-          {showCount ? (
+        {showCount ? (
+          // Count sits beside the label when showCount is enabled.
+          <div className="form-field__label-row">
+            {labelEl}
             <span className="form-field__count" aria-live="polite">
               {currentLength}
               {maxLength ? ` / ${maxLength}` : ''}
             </span>
-          ) : null}
-        </div>
+          </div>
+        ) : (
+          labelEl
+        )}
         {hint ? (
           <p id={hintId} className="form-field__hint">
             {hint}

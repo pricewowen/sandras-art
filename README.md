@@ -1,102 +1,36 @@
-# Sandra's Art
+# Sandra Armstrong — Capstone Project
 
-**Capstone:** PROJ-309-SDB (Spring)  
-**Client:** Sandra Armstrong _(liaison: Erin Gates)_
+A full-stack web application for Sandra Armstrong, a Calgary-based wood mosaic artist. Built by team JASON as part of the SAIT Software Development Capstone.
 
-Custom portfolio and commission website built with a monorepo architecture using Next.js frontend and Spring Boot microservices deployed on Azure.
-
-Built by a five-person student team.
+**Live (Dev):** [sandras-art-dev-frontend-f6cydma5gagubgbf.canadacentral-01.azurewebsites.net](https://sandras-art-dev-frontend-f6cydma5gagubgbf.canadacentral-01.azurewebsites.net)  
+**API Gateway (Dev):** [sandras-art-dev-gateway-d7aqgrg2f2awhwfn.canadacentral-01.azurewebsites.net/api/v1](https://sandras-art-dev-gateway-d7aqgrg2f2awhwfn.canadacentral-01.azurewebsites.net/api/v1)
 
 ---
 
-## Goals
+## Team JASON
 
-- Increase discoverability
-- Showcase craftsmanship
-- Support consistent commission inquiries
-
----
-
-# Team
-
-| Name    | Role                                                              |
-| ------- | ----------------------------------------------------------------- |
-| Owen    | Project manager, client liaison, frontend                       |
-| Shiyun  | Backend & architecture (API contracts, C4, springdoc)             |
-| Anagha  | Frontend & backend (general support)                            |
-| Jasmeen | Database (PostgreSQL, Flyway, schema)                             |
-| Nikitha | DevOps & cloud (API gateway, Azure, CI)                           |
-
-### Contact Reference
-
-- Client / frontend → Owen
-- General frontend & backend → Anagha
-- API → Shiyun
-- DB → Jasmeen
-- Azure / CI → Nikitha
+| Name | Role |
+|---|---|
+| Owen Price | PM + Frontend |
+| Shiyun Li | Backend + APIs |
+| Anagha Roy | Frontend + Backend |
+| Jasmeen Garcha | Database + QA |
+| Nikitha Kommidi | DevOps + Cloud |
 
 ---
 
-# Project Links
+## Tech Stack
 
-| Resource                | Link                                                                                    |
-| ----------------------- | --------------------------------------------------------------------------------------- |
-| Jira                    | https://pricewowen.atlassian.net/jira/software/projects/PROJ/summary                    |
-| GitHub                  | https://github.com/pricewowen/sandras-art                                               |
-| Shared Drive            | https://drive.google.com/drive/folders/16KGpjecI-UVDobFLTDII5H-uHSSBUa1y?usp=drive_link |
-| Dev Site (Frontend)     | https://sandras-art-dev-frontend-f6cydma5gagubgbf.canadacentral-01.azurewebsites.net      |
-| Dev API (Gateway)       | https://sandras-art-dev-gateway-d7aqgrg2f2awhwfn.canadacentral-01.azurewebsites.net/api/v1 |
-| Dev Artwork Service     | https://sandras-art-dev-artwork-hwf2fpggehgwhmg7.canadacentral-01.azurewebsites.net     |
-| Dev Commission Service  | https://sandras-art-dev-commission-cmbwadasd2aqgbdh.canadacentral-01.azurewebsites.net    |
-| Dev Auth Service        | https://sandras-art-dev-auth-bdfhb9bcdqb0d5ad.canadacentral-01.azurewebsites.net          |
-| Azure Portal (dev RG)   | https://portal.azure.com/#@sait.ca/resource/subscriptions/b99788b2-2271-4f67-a49a-666ae895568b/resourceGroups/sandras-art-dev-rg |
-| Azure Storage (dev)     | https://portal.azure.com/#@sait.ca/resource/subscriptions/b99788b2-2271-4f67-a49a-666ae895568b/resourceGroups/sandras-art-dev-rg/providers/Microsoft.Storage/storageAccounts/sandraartdevstorage/overview |
-| Live Site               | TBD (production)                                                                        |
-| Instagram               | TBD                                                                                     |
-| Google Business Profile | TBD                                                                                     |
-
----
-
-# Documentation
-
-Full index: [`docs/docs-index.md`](docs/docs-index.md)
-
-| Document                | Path                                                                                       |
-| ----------------------- | ------------------------------------------------------------------------------------------ |
-| Monorepo layout         | [`docs/devops/repo-structure.md`](docs/devops/repo-structure.md)                           |
-| Branching strategy      | [`docs/devops/branching-strategy.md`](docs/devops/branching-strategy.md)                   |
-| MVP API contract        | [`docs/api/mvp-api-contract.md`](docs/api/mvp-api-contract.md)                             |
-| Postman collection      | [`docs/postman/Sandras-Art-MVP.postman_collection.json`](docs/postman/Sandras-Art-MVP.postman_collection.json) |
-| Architecture (C4, ADRs) | [`docs/architecture/architecture-scope.md`](docs/architecture/architecture-scope.md)       |
-| Design & UX             | [`docs/design/design-scope.md`](docs/design/design-scope.md)                               |
-| Client handoff docs     | [`docs/client/README.md`](docs/client/README.md)                                           |
-| Database (ERD, schema)  | [`docs/database/database-scope.md`](docs/database/database-scope.md)                       |
-| Admin DB usage          | [`artwork-service`](apps/artwork-service/docs/artwork-service-admin-database-usage.md) · [`commission-service`](apps/commission-service/docs/commission-service-admin-database-usage.md) |
-| Capstone milestones     | [`docs/project/capstone-milestones.md`](docs/project/capstone-milestones.md) _(team verified)_ |
-| Project coordination    | [`docs/project/project-coordination-scope.md`](docs/project/project-coordination-scope.md) |
-| Team & tech stack       | [`docs/project/team-and-tech-stack.md`](docs/project/team-and-tech-stack.md)               |
-| Azure plan              | [`docs/devops/azure-resource-plan.md`](docs/devops/azure-resource-plan.md)                 |
-| **AI agent onboarding** | [`agents/README.md`](agents/README.md) · [`AGENTS.md`](AGENTS.md) |
-
----
-
-# Tech Stack
-
-| Layer              | Technology                                         |
-| ------------------ | -------------------------------------------------- |
-| Frontend           | Next.js 16, TypeScript, Tailwind CSS (App Router) |
-| Backend            | Java 21, Spring Boot 3.5                           |
-| API                | REST (`/api/v1/...`) via Spring Cloud Gateway (:8082) |
-| Database           | PostgreSQL — database-per-service + Flyway per app      |
-| Cloud              | Microsoft Azure                                    |
-| CI/CD              | GitHub Actions                                     |
-| Version Control    | GitHub (`develop` integration branch)              |
-| Project Management | Jira (PROJ)                                        |
-
-SEO, forms, and social integrations are planned deliverables and will be documented in `docs/`.
-
----
-
+| Layer | Tech |
+|---|---|
+| Frontend | Next.js 14+, TypeScript, Tailwind CSS (App Router) |
+| Backend | Java 21, Spring Boot 3.5.5 |
+| Security | JWT (jjwt 0.12.5), BCrypt, common-security library |
+| Database | PostgreSQL (database-per-service), Flyway migrations |
+| Cloud | Azure App Service, Azure Blob Storage |
+| Email | Gmail SMTP via `noreply.sandrasart@gmail.com` |
+| Payment | Stripe Checkout when `STRIPE_SECRET_KEY` is set; otherwise logging stub |
+| Build | Maven wrapper (mvnw), npm |
 # Repository Structure
 
 ```text
@@ -106,9 +40,12 @@ sandras-art/
 │   ├── api-gateway/           # Spring Cloud Gateway (public API :8082)
 │   ├── artwork-service/       # Portfolio API + blob storage (:8080)
 │   ├── commission-service/    # Commission API (:8081)
-│   └── auth-service/          # Admin JWT login (:8083)
+│   ├── auth-service/          # JWT login/register, admin + customer auth (:8083)
+│   └── order-service/         # Shop orders API (:8084)
 ├── libs/
-│   └── common-security/       # Shared JWT validation library
+│   ├── common-security/       # Shared JWT validation library
+│   ├── common-ai/             # Shared OpenRouter client + AI settings fetch
+│   └── common-payment/        # Shared Stripe Checkout session helper
 ├── database/                  # Docker init scripts + per-service DB docs
 ├── docs/
 │   ├── api/                   # Contracts, Postman
@@ -120,91 +57,77 @@ sandras-art/
 ├── infra/                     # Azure / IaC (placeholder)
 ├── agents/                    # AI assistant onboarding & best practices
 ├── .run/                      # Shared IntelliJ run configurations (see Local Development)
-└── docker-compose.yml         # Local PostgreSQL (3 databases, port 5433)
+└── docker-compose.yml         # Local PostgreSQL (4 databases, port 5433)
 ```
 
 ---
 
-# Getting Started
+## Architecture — Microservices
 
-## Prerequisites
+All public traffic goes through the **API gateway** only. Internal services are not directly accessible from the browser.
 
-- Git
-- **IntelliJ IDEA** (Ultimate recommended — Java + JavaScript/npm support)
-- **Docker Desktop** — must be installed and **running before you start the app**
-- Node.js 20 LTS — [nodejs.org](https://nodejs.org)
-- Java 21 (Maven wrapper included in each service; use Java 21 in IntelliJ if possible)
-- Jira access (PROJ board)
+| Service | Local Port | Database | Responsibility |
+|---|---|---|---|
+| api-gateway | 8082 | — | Single entry point, routes all traffic, CORS |
+| auth-service | 8083 | auth_db | Login, registration, JWT, password reset, email |
+| artwork-service | 8080 | artwork_db | Artwork CRUD, Azure Blob image upload, payment |
+| commission-service | 8081 | commission_db | Commission form, admin review flow, email notifications |
+| order-service | 8084 | order_db | Order management |
+| frontend | 3000 | — | Next.js 14+ customer and admin UI |
 
----
-
-## Clone Repository
-
-```bash
-git clone https://github.com/pricewowen/sandras-art.git
-cd sandras-art
-git checkout develop
-git pull origin develop
-```
+See [docs/architecture/sandra-art-c4-microservices-v3.svg](docs/architecture/sandra-art-c4-microservices-v3.svg) for the C4 diagram.
 
 ---
 
-# Local Development (IntelliJ)
+## Local Development Setup
 
-This is the recommended way to run the full stack locally. Open the repo root (`sandras-art/`) as an IntelliJ project — do not open a single `apps/*` folder on its own.
+### Prerequisites
 
-## Before you run anything
+- Java 21
+- Node.js 22 LTS
+- Docker Desktop
+- Maven (via `mvnw`)
 
-1. **Start Docker Desktop** and wait until it is fully running (whale icon steady in the system tray).
-2. Complete the **one-time setup** below if you have not already.
-3. **Start Postgres in a terminal** from the repo root (see [Daily workflow](#daily-workflow)) — IntelliJ run configs do **not** start Docker for you.
+### 1. Environment Variables
 
-## One-time setup
-
-### 1. Environment files
-
-Copy [`.env.example`](.env.example) to `.env` at the **repo root** (used by Docker and all Spring Boot apps):
+Copy `.env.example` to `.env` at the repo root:
 
 ```bash
 cp .env.example .env
 ```
 
-Copy [`apps/frontend/.env.example`](apps/frontend/.env.example) to `apps/frontend/.env.local`:
+Fill in the required values (see `.env.example` for descriptions). Key variables:
 
-```bash
-cp apps/frontend/.env.example apps/frontend/.env.local
+```
+JWT_SECRET=<long-random-string>
+INTERNAL_SERVICE_SECRET=<shared-secret-for-internal-calls>
+GMAIL_APP_PASSWORD=<gmail-app-password>
+AZURE_STORAGE_ACCOUNT_KEY=<from-azure-portal>
+AZURE_KEY_VAULT_URI=<https://your-dev-vault.vault.azure.net/>
 ```
 
-### 2. Frontend dependencies
-
-In IntelliJ’s terminal (or any terminal), from the repo root:
-
-```bash
-cd apps/frontend
-npm install
-```
-
-### 3. Shared security library
-
-Install once per machine (or again after `libs/common-security` changes). From repo root you can build everything:
+For Studio AI/Instagram secrets: `az login`, grant Key Vault Secrets User/Officer, then paste keys in Desk → Studio settings (not into `.env`).
+### 2. Start PostgreSQL
 
 ```bash
-./apps/artwork-service/mvnw -f pom.xml install -DskipTests
+docker compose up -d
 ```
 
-Or install only the library:
+This starts PostgreSQL on port 5433 and pgAdmin on port 5050.
 
-```bash
-cd libs/common-security
-./mvnw install -DskipTests
-```
-
+### 3. Install shared libraries
 On Windows, use `mvnw.cmd` instead of `./mvnw`.
+
+```bash
+cd libs/common-security && ./mvnw install -DskipTests && cd ../..
+cd libs/common-ai && ./mvnw install -DskipTests && cd ../..
+cd libs/common-payment && ./mvnw install -DskipTests && cd ../..
+```
 
 ### 4. Open the project in IntelliJ
 
 - **File → Open** → select the `sandras-art` folder (the one that contains `docker-compose.yml`).
-- **Maven:** import the **root** [`pom.xml`](pom.xml) (reactor) so all modules and `libs/common-security` resolve — not just individual `apps/*/pom.xml` files.
+- **Maven:** import the **root** [`pom.xml`](pom.xml) (reactor) so all modules and `libs/common-security` / `libs/common-ai` / `libs/common-payment` resolve — not just individual `apps/*/pom.xml` files.
 - Set **Project SDK** to **Java 21** under **File → Project Structure → Project** (not Java 25).
 
 ## Run configurations (`.run/` folder)
@@ -215,50 +138,34 @@ Shared run configs live in [`.run/`](.run/). After opening the project, they app
 
 | Config | What it does |
 |--------|----------------|
-| **Start All Services** | Compound: 4 backends → api-gateway → frontend |
+| **Start All Services** | Compound: 5 backends → api-gateway → frontend |
 | **frontend** | `npm run dev` → http://localhost:3000 |
 | **api-gateway** | Spring Cloud Gateway → port **8082** |
 | **artwork-service** | Portfolio API → port **8080** |
 | **commission-service** | Commission API → port **8081** |
-| **auth-service** | Admin login / JWT → port **8083** |
+| **auth-service** | JWT login/register, admin + customer auth → port **8083** |
+| **order-service** | Shop orders API → port **8084** |
 
 Each Spring Boot config runs **Build** before launch, then starts the service. No Docker steps are attached to any run config.
 
 ## Daily workflow
 
-1. **Open Docker Desktop** and wait until it is ready.  
-2. In a terminal, **cd to the repo root** (`sandras-art/`) and start Postgres:
+1. **Open Docker Desktop** and wait until it is ready.
+2. In a terminal at the repo root (`sandras-art/`), start Postgres only:
 
 ```bash
 docker compose up -d postgres
 ```
 
-On Windows (PowerShell or cmd), same command from the folder that contains `docker-compose.yml`.
+3. In IntelliJ, run **Start All Services** (or individual configs from [`.run/`](.run/)).
 
-3. Open the project in **IntelliJ** (Project SDK = Java 21).  
-4. Select **Start All Services** in the run dropdown (or run individual services).  
-5. Click **Run** (green play).  
-6. Wait until all Spring Boot services show as started in the **Run** or **Services** tool window (~30–60s on first run).  
-7. Open **http://localhost:3000** in your browser.
-
-To stop Postgres when you are done:
-
-```bash
-docker compose down
-```
-
-Wipe local database data and re-run init scripts (rare — only when resetting dev DB):
-
-```bash
-docker compose down -v
-docker compose up -d postgres
-```
+On Windows, use `mvnw.cmd` if you start a service from a terminal instead of IntelliJ. First-time or after pulling lib changes, install shared libs once (see [Install shared libraries](#3-install-shared-libraries) above).
 
 ### What starts automatically
 
 | Layer | What happens |
 |-------|----------------|
-| **Docker** | You start Postgres manually: `docker compose up -d postgres` from repo root — port **5433**; init scripts create `artwork_db`, `commission_db`, `auth_db` on first volume create |
+| **Docker** | You start Postgres manually: `docker compose up -d postgres` from repo root — port **5433**; init scripts create `artwork_db`, `commission_db`, `auth_db`, `order_db` on first volume create |
 | **Spring Boot** | IntelliJ run configs start each service; **Flyway** applies migrations from `db/migration/` on startup |
 | **Frontend** | Next.js dev server on port **3000**; API calls go to the gateway at `http://localhost:8082/api/v1` |
 
@@ -270,9 +177,10 @@ docker compose up -d postgres
 | Public API (frontend + Postman) | http://localhost:8082/api/v1 |
 | Gateway health (direct) | http://localhost:8082/actuator/health |
 | API health via gateway | http://localhost:8082/api/v1/health |
-| Artwork Swagger (direct) | http://localhost:8080/api/v1/swagger-ui.html |
-| Commission Swagger (direct) | http://localhost:8081/api/v1/swagger-ui.html |
-| Auth Swagger (direct) | http://localhost:8083/api/v1/swagger-ui.html |
+| Artwork Swagger (direct) | http://localhost:8080/api/v1/swagger-ui.html — requires `APP_SWAGGER_ENABLED=true` |
+| Commission Swagger (direct) | http://localhost:8081/api/v1/swagger-ui.html — requires `APP_SWAGGER_ENABLED=true` |
+| Auth Swagger (direct) | http://localhost:8083/api/v1/swagger-ui.html — requires `APP_SWAGGER_ENABLED=true` |
+| Order Swagger (direct) | http://localhost:8084/api/v1/swagger-ui.html — requires `APP_SWAGGER_ENABLED=true` |
 
 ### Run a single service
 
@@ -283,7 +191,7 @@ docker compose up -d postgres
 | One backend | Terminal: Postgres up → individual Spring Boot config |
 | Frontend only | **frontend** (API calls need gateway + backends running) |
 
-Running **api-gateway** alone is enough to verify the gateway process (`/actuator/health`). Proxy routes need the matching upstream service on `:8080` / `:8081` / `:8083`.
+Running **api-gateway** alone is enough to verify the gateway process (`/actuator/health`). Proxy routes need the matching upstream service on `:8080` / `:8081` / `:8083` / `:8084`.
 
 ## Troubleshooting
 
@@ -298,82 +206,100 @@ Running **api-gateway** alone is enough to verify the gateway process (`/actuato
 | Gateway exits with code 130 | Usually IntelliJ stopped the process (compound re-run, Stop All) — not a gateway crash |
 | Config fails but **Run** on `main()` works | Set Project SDK to **Java 21**; remove any old Docker **Before launch** steps in Run → Edit Configurations |
 | `http://localhost:8082/` returns 404 | Normal — use `/actuator/health` or `/api/v1/...` |
-| API via gateway returns 502/503 | Upstream service not running — start artwork / commission / auth on `:8080`–`:8083` |
+| API via gateway returns 502/503 | Upstream service not running — start artwork / commission / auth / order on `:8080`–`:8084` |
 
 See also [database/README.md](database/README.md) for database details.
 
 ---
 
-## Authentication (JWT)
+## Seed Accounts
 
-Admin login goes through the API gateway. Token is valid for 24 hours on all protected routes.
+Local Flyway seeds create these logins. **Passwords are not documented in markdown** — see auth-service Flyway seed migrations (or ask a teammate).
 
-**Get a token:**
+| Role | Email |
+|---|---|
+| ADMIN | admin@sandrasart.ca |
+| SUPER_ADMIN | dev@sandrasart.ca |
+| ADMIN | maya.chen@sandrasart.ca |
+| ADMIN | noah.patel@sandrasart.ca |
+| ADMIN | elise.morgan@sandrasart.ca |
+| CUSTOMER | ava.reed@example.com |
+| CUSTOMER | marcus.cole@example.com |
+| CUSTOMER | nora.kim@example.com |
+| CUSTOMER | ethan.cole@example.com |
+| CUSTOMER | sofia.reyes@example.com |
+| CUSTOMER | daniel.hart@example.com |
 
-```bash
-curl -s -X POST http://localhost:8082/api/v1/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"admin@sandrasart.ca","password":"SandrasArt1!"}'
-```
-
-**Use the token on protected routes:**
-
-```bash
-curl http://localhost:8082/api/v1/commissions \
-  -H "Authorization: Bearer <your_token_here>"
-```
-
-**Test JWT filter:**
-
-```bash
-# Without token — expect 401
-curl -s -o /dev/null -w "%{http_code}" http://localhost:8082/api/v1/commissions
-
-# With token — expect 200
-curl -s -o /dev/null -w "%{http_code}" http://localhost:8082/api/v1/commissions \
-  -H "Authorization: Bearer <your_token_here>"
-```
-
-Protected routes: artwork admin CRUD (future), `GET /commissions`. Public: `GET /artworks`, `POST /commissions`, `POST /auth/login`.
+> Super admin display name is **Jordan Hale** (login email remains `dev@sandrasart.ca`). Staff phones use the site mask `(XXX) XXX-XXXX`. Demo customers have matching auth + order + commission history; advanced rows are claimed by real staff.
 
 ---
 
-# Environment Variables
+## API Documentation
 
-Set these up during [one-time setup](#one-time-setup):
+All endpoints are accessed via the API gateway (`http://localhost:8082/api/v1`).
 
-- Copy [`.env.example`](.env.example) to `.env` at the repo root for Docker and all Spring Boot apps
-- Copy [`apps/frontend/.env.example`](apps/frontend/.env.example) to `apps/frontend/.env.local` (`NEXT_PUBLIC_API_URL` points at gateway :8082)
-- Set `JWT_SECRET` once in root `.env` — shared by auth-service (sign) and other services (validate)
-- Never commit secrets (`.env` is gitignored)
+See [docs/api/mvp-api-contract.md](docs/api/mvp-api-contract.md) for the full API contract (v1.9.0).
+
+See [docs/postman/Sandras-Art-MVP.postman_collection.json](docs/postman/Sandras-Art-MVP.postman_collection.json) for the Postman collection.
+
+### Key Endpoints
+
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| POST | `/auth/login` | Public | Login (admin + customer) |
+| POST | `/auth/register` | Public | Customer registration |
+| POST | `/auth/forgot-password` | Public | Send password reset email |
+| GET | `/artworks` | Public | List artworks |
+| POST | `/commissions` | Public | Submit commission request |
+| GET | `/commissions/my` | CUSTOMER / ADMIN / SUPER_ADMIN JWT | Commission history for authenticated email |
+| GET | `/admin/users` | SUPER_ADMIN | List admin accounts |
 
 ---
 
-# Git Workflow
+## Database Migrations
 
-## Branch Naming
+Each service owns its own Flyway migrations:
 
-```text
-feature/PROJ-###-short-description
-```
+| Service | Database | Migration path |
+|---|---|---|
+| auth-service | auth_db | `apps/auth-service/src/main/resources/db/migration/` |
+| artwork-service | artwork_db | `apps/artwork-service/src/main/resources/db/migration/` |
+| commission-service | commission_db | `apps/commission-service/src/main/resources/db/migration/` |
 
-## Commit Format
+> If switching branches causes Flyway checksum errors, run:
+> ```sql
+> UPDATE flyway_schema_history SET description = 'admin role' WHERE version = '4';
+> ```
 
-```text
-PROJ-### Brief description
-```
+---
 
-## Example Workflow
+## Project Documentation
+
+| Document | Description |
+|---|---|
+| [docs/api/mvp-api-contract.md](docs/api/mvp-api-contract.md) | Full API contract v1.9.0 |
+| [docs/architecture/adr-auth.md](docs/architecture/adr-auth.md) | ADR-001: JWT authentication |
+| [docs/architecture/adr-payment.md](docs/architecture/adr-payment.md) | ADR-002: Stripe payment integration |
+| [docs/architecture/sandra-art-c4-microservices-v3.svg](docs/architecture/sandra-art-c4-microservices-v3.svg) | C4 microservices diagram |
+| [docs/database/mvp-database-schema-v0.1.md](docs/database/mvp-database-schema-v0.1.md) | Database schema |
+| [docs/postman/Sandras-Art-MVP.postman_collection.json](docs/postman/Sandras-Art-MVP.postman_collection.json) | Postman collection |
+
+---
+
+## Git Workflow
+
+All backend work goes on the `backend` branch:
 
 ```bash
-git checkout develop
-git pull origin develop
-git checkout -b feature/PROJ-48-readme-update
-git add .
-git commit -m "PROJ-48 Add project overview and doc links to README"
-git push origin feature/PROJ-48-readme-update
+git checkout backend
+git pull origin backend
+# make changes
+git add -A
+git commit -m "feat: description (PROJ-XX)"
+git push origin backend
 ```
 
+Never commit to `main` directly. PRs are reviewed before merging.
 ### Rules
 
 - Long-lived **role branches** (`frontend`, `backend`, `database`, `devops-cloud`, `dev-cloud`) merge to `develop` via PR
@@ -391,15 +317,11 @@ See [`docs/devops/branching-strategy.md`](docs/devops/branching-strategy.md).
 | Deliverable                            | Status      |
 | -------------------------------------- | ----------- |
 | Portfolio website with artwork content | In Progress — public catalog wired to API |
-| Commission request flow                | In Progress — public form wired; admin inbox partial |
+| Commission request flow                | In Progress — public form + commission admin inbox wired |
 | SEO optimization                       | Planned     |
 | Social integrations                    | Planned     |
 | Client training / handoff              | Planned     |
 
 ---
 
-# License
-
-See [LICENSE](LICENSE).
-
-Developed as a PROJ-309-SDB capstone project for client delivery. Rights to the final product belong to the client. Source code is proprietary and not for redistribution without client approval.
+*Sandra Armstrong · SAIT Capstone 2026 · Team JASON*

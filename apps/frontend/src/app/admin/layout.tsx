@@ -1,19 +1,28 @@
 'use client'
 
+// Root admin layout.
+// Initial route access is gated by middleware.ts only. This layout does not redirect on first paint.
+// AdminShell wraps desk nav. auth-change handles logout without a full reload.
+import { useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+
 import AdminShell from '@/components/admin/AdminShell'
-import { useRequireAdmin } from '@/hooks/useRequireAdmin'
+import { getJwtToken, isAdminRole, getUserRole } from '@/lib/auth'
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  // Cookie JWT must be admin before AdminShell mounts the page content.
-  const status = useRequireAdmin()
+  const router = useRouter()
 
-  if (status !== 'authenticated') {
-    return (
-      <div className="p-6" aria-live="polite">
-        Loading...
-      </div>
-    )
-  }
+  useEffect(() => {
+    const refresh = () => {
+      const token = getJwtToken()
+      // Fired after clearJwtToken or setJwtToken. Sends customers and signed-out users to sign in.
+      if (!token || !isAdminRole(getUserRole(token))) {
+        router.replace('/sign-in')
+      }
+    }
+    window.addEventListener('auth-change', refresh)
+    return () => window.removeEventListener('auth-change', refresh)
+  }, [router])
 
   return <AdminShell>{children}</AdminShell>
 }

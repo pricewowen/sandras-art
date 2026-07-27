@@ -59,12 +59,13 @@ https://github.com/pricewowen/sandras-art/actions/workflows/azure-deploy.yml
 | Field | Value |
 |---|---|
 | Email | admin@sandrasart.ca |
-| Password | admin123 |
+
+> Password omitted from docs — use the auth-service Flyway seed value locally.
 
 ### Admin Flows Verified
 
 #### Website Homepage
--  Sandra's Art website loads at http://localhost:3000
+-  Sandra Armstrong website loads at http://localhost:3000
 -  Navigation works (Home, Portfolio, Shop, Commission, About, Contact)
 -  Footer shows Sandra's contact details
 
@@ -75,7 +76,7 @@ https://github.com/pricewowen/sandras-art/actions/workflows/azure-deploy.yml
 
 #### Admin Login
 -  Sign in page accessible at http://localhost:3000/sign-in
--  Login with admin@sandrasart.ca / admin123
+-  Login with seeded admin `admin@sandrasart.ca` (password from Flyway seeds)
 
 #### API Health Checks
 -  Gateway actuator: http://localhost:8082/actuator/health — status UP
@@ -84,11 +85,15 @@ https://github.com/pricewowen/sandras-art/actions/workflows/azure-deploy.yml
 
 ### Known Limitations
 
-> Azure services return 504 Gateway Timeout because Azure PostgreSQL
-> is not yet configured. Full Azure admin flow verification will be
-> completed once Azure PostgreSQL is set up in Sprint 3.
+> **Sprint 3 (at verification):** Azure services returned 504 Gateway Timeout
+> because Azure PostgreSQL was not yet configured. Admin flows were verified
+> successfully on local development.
 >
-> All admin flows verified successfully on local development environment.
+> **Mid–Sprint 4 (2026-07-20):** Commission admin inbox is wired. Notifications
+> default to Gmail SMTP (`GMAIL_*`). Stripe
+> payment defaults to a stub when `STRIPE_SECRET_KEY` is unset. Order service
+> runs locally on `:8084` (Azure App Service name `sandras-art-dev-order` in
+> `azure-deploy.yml`). Prefer `/sign-in` with seeded admin email from Flyway.
 
 ---
 

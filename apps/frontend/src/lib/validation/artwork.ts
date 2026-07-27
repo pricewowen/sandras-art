@@ -1,10 +1,24 @@
+// Admin artwork create/edit form validation and default values.
+// Runs as a gate before buildArtworkFormData and the artwork-service create/update call.
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import { stripArtworkTitleQuotes, wrapArtworkTitleQuotes } from '@/lib/formatArtworkTitle'
 import { todayDateInputValue } from '@/lib/formatCreatedDate'
 import type { ArtworkDimUnit, ArtworkListing, ArtworkShape, ShopStatus } from '@/types'
+import {
+  dimUnitOptions,
+  shapeOptions,
+  validateDimPart,
+} from '@/lib/validation/dimensions'
+import { validateIsoDate } from '@/lib/validation/date'
+import {
+  IMAGE_ACCEPT,
+  imageSizeHint,
+  validateImageFiles,
+} from '@/lib/validation/imageUpload'
 
 export type ArtworkCategoryValue = 'wall-art' | 'table'
 
+// Controlled form state for the admin artwork editor.
 export interface ArtworkFormValues {
   title: string
   type: ArtworkCategoryValue | ''
@@ -28,34 +42,31 @@ export type ArtworkFormErrors = Partial<
   Record<keyof ArtworkFormValues | 'images', string>
 >
 
+// Category select options for Wall Art versus Tables.
 export const artworkCategoryOptions: { value: ArtworkCategoryValue; label: string }[] = [
   { value: 'wall-art', label: 'Wall Art' },
   { value: 'table', label: 'Tables' },
 ]
 
-export const artworkShapeOptions: { value: ArtworkShape; label: string }[] = [
-  { value: 'rectangle', label: 'Rectangle' },
-  { value: 'circle', label: 'Round' },
-]
+// Re-use shared dimension option lists from the validation module.
+export const artworkShapeOptions = shapeOptions
 
-export const artworkDimUnitOptions: { value: ArtworkDimUnit; label: string }[] = [
-  { value: 'in', label: 'in.' },
-  { value: 'cm', label: 'cm' },
-  { value: 'ft', label: 'ft' },
-]
+export const artworkDimUnitOptions = dimUnitOptions
 
+// Available / Sold options for shop listings only.
 export const artworkShopStatusOptions: { value: ShopStatus; label: string }[] = [
   { value: 'available', label: 'Available' },
   { value: 'sold', label: 'Sold' },
 ]
 
+// maxLength map for every text input in the artwork form.
 export const artworkFieldMaxLength = {
   title: FieldLimits.artworkTitle,
   type: FieldLimits.artworkCategory,
   shape: FieldLimits.artworkShape,
-  width: FieldLimits.artworkDimPart,
-  height: FieldLimits.artworkDimPart,
-  diameter: FieldLimits.artworkDimPart,
+  width: FieldLimits.dimPart,
+  height: FieldLimits.dimPart,
+  diameter: FieldLimits.dimPart,
   dimUnit: FieldLimits.artworkDimUnit,
   style: FieldLimits.artworkStyle,
   medium: FieldLimits.artworkMedium,
@@ -64,111 +75,24 @@ export const artworkFieldMaxLength = {
   listingType: FieldLimits.artworkListingType,
   shopStatus: FieldLimits.artworkShopStatus,
   listedAt: 10,
+  price: 11,
   images: FieldLimits.attachments,
 } as const
 
-export const artworkImageAccept = '.png,.jpg,.jpeg,image/png,image/jpeg'
+export const artworkImageAccept = IMAGE_ACCEPT
 
-const ARTWORK_IMAGE_MAX_BYTES = 10 * 1024 * 1024
-/** Long / short edge limits. Either landscape or portrait may fit. */
-const ARTWORK_IMAGE_MAX_WIDTH = 1920
-const ARTWORK_IMAGE_MAX_HEIGHT = 1080
-const ARTWORK_IMAGE_MIN_WIDTH = 800
-const ARTWORK_IMAGE_MIN_HEIGHT = 600
+// Hint string under the image upload control in the artwork editor.
+export const artworkImageSizeHint = imageSizeHint()
 
-export const artworkImageSizeHint = `PNG or JPEG · ${ARTWORK_IMAGE_MIN_WIDTH}×${ARTWORK_IMAGE_MIN_HEIGHT} to ${ARTWORK_IMAGE_MAX_WIDTH}×${ARTWORK_IMAGE_MAX_HEIGHT}`
-
-const IMAGE_MIME_TYPES = new Set(['image/png', 'image/jpeg'])
-const IMAGE_EXTENSION = /\.(png|jpe?g)$/i
-
-function isAllowedArtworkImage(file: File) {
-  const typeOk = !file.type || IMAGE_MIME_TYPES.has(file.type)
-  const nameOk = IMAGE_EXTENSION.test(file.name)
-  return typeOk && nameOk
-}
-
-function fitsMaxBox(width: number, height: number): boolean {
-  return (
-    (width <= ARTWORK_IMAGE_MAX_WIDTH && height <= ARTWORK_IMAGE_MAX_HEIGHT) ||
-    (width <= ARTWORK_IMAGE_MAX_HEIGHT && height <= ARTWORK_IMAGE_MAX_WIDTH)
-  )
-}
-
-function meetsMinBox(width: number, height: number): boolean {
-  return (
-    (width >= ARTWORK_IMAGE_MIN_WIDTH && height >= ARTWORK_IMAGE_MIN_HEIGHT) ||
-    (width >= ARTWORK_IMAGE_MIN_HEIGHT && height >= ARTWORK_IMAGE_MIN_WIDTH)
-  )
-}
-
-async function readImagePixelSize(
-  file: File,
-): Promise<{ width: number; height: number } | null> {
-  // Prefer createImageBitmap then fall back to an Image element for dimensions.
-  try {
-    if (typeof createImageBitmap === 'function') {
-      const bitmap = await createImageBitmap(file)
-      const size = { width: bitmap.width, height: bitmap.height }
-      bitmap.close()
-      return size
-    }
-  } catch {
-    // Fall through to HTMLImageElement probe
-  }
-
-  return new Promise((resolve) => {
-    const url = URL.createObjectURL(file)
-    const image = new Image()
-    image.onload = () => {
-      const size = { width: image.naturalWidth, height: image.naturalHeight }
-      URL.revokeObjectURL(url)
-      resolve(size)
-    }
-    image.onerror = () => {
-      URL.revokeObjectURL(url)
-      resolve(null)
-    }
-    image.src = url
-  })
-}
-
-async function validateArtworkImages(
-  files: File[],
-  existingCount = 0,
-): Promise<string | undefined> {
-  if (existingCount + files.length > artworkFieldMaxLength.images) {
-    return `You can have up to ${artworkFieldMaxLength.images} images.`
-  }
-
-  for (const file of files) {
-    if (!isAllowedArtworkImage(file)) {
-      return 'Images must be PNG or JPEG.'
-    }
-    if (file.size > ARTWORK_IMAGE_MAX_BYTES) {
-      return 'Each image must be 10 MB or smaller.'
-    }
-
-    const size = await readImagePixelSize(file)
-    if (!size || size.width < 1 || size.height < 1) {
-      return 'Could not read one of the images. Try another PNG or JPEG.'
-    }
-    if (!meetsMinBox(size.width, size.height)) {
-      return `Each image must be at least ${ARTWORK_IMAGE_MIN_WIDTH}×${ARTWORK_IMAGE_MIN_HEIGHT} pixels.`
-    }
-    if (!fitsMaxBox(size.width, size.height)) {
-      return `Each image must fit within ${ARTWORK_IMAGE_MAX_WIDTH}×${ARTWORK_IMAGE_MAX_HEIGHT} pixels.`
-    }
-  }
-
-  return undefined
-}
-
+// Shop price must be a non-negative decimal with up to two fraction digits.
 function validatePrice(value: string): string | undefined {
   const trimmed = value.trim()
   if (!trimmed) return 'Price is required.'
+  // Digits and optional period fraction only. No locale commas.
   if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) {
-    return 'Enter a valid price (up to 2 decimal places).'
+    return 'Enter a valid price using a period for decimals (up to 2 places).'
   }
+  // Cap integer digits so the value fits DB / API numeric bounds.
   const [integerPart] = trimmed.split('.')
   if (integerPart.length > 8) {
     return 'Price is too large.'
@@ -180,11 +104,7 @@ function validatePrice(value: string): string | undefined {
   return undefined
 }
 
-function isPositiveNumber(value: string) {
-  const n = Number(value)
-  return Number.isFinite(n) && n > 0
-}
-
+// Single-field validator. Shape drives which dimension fields are required.
 function validateArtworkField(
   field: keyof ArtworkFormValues,
   value: string,
@@ -213,32 +133,11 @@ function validateArtworkField(
       }
       return undefined
     case 'width':
-      if (data.shape === 'rectangle') {
-        if (!value.trim()) return 'Width is required.'
-        if (!isPositiveNumber(value)) return 'Enter a valid width.'
-      }
-      if (value.trim().length > FieldLimits.artworkDimPart) {
-        return `Must be ${FieldLimits.artworkDimPart} characters or fewer.`
-      }
-      return undefined
+      return validateDimPart(value, 'width', data.shape === 'rectangle')
     case 'height':
-      if (data.shape === 'rectangle') {
-        if (!value.trim()) return 'Height is required.'
-        if (!isPositiveNumber(value)) return 'Enter a valid height.'
-      }
-      if (value.trim().length > FieldLimits.artworkDimPart) {
-        return `Must be ${FieldLimits.artworkDimPart} characters or fewer.`
-      }
-      return undefined
+      return validateDimPart(value, 'height', data.shape === 'rectangle')
     case 'diameter':
-      if (data.shape === 'circle') {
-        if (!value.trim()) return 'Diameter is required.'
-        if (!isPositiveNumber(value)) return 'Enter a valid diameter.'
-      }
-      if (value.trim().length > FieldLimits.artworkDimPart) {
-        return `Must be ${FieldLimits.artworkDimPart} characters or fewer.`
-      }
-      return undefined
+      return validateDimPart(value, 'diameter', data.shape === 'circle')
     case 'dimUnit':
       if (!value.trim()) return 'Unit is required.'
       if (value !== 'in' && value !== 'cm' && value !== 'ft') {
@@ -264,17 +163,14 @@ function validateArtworkField(
     case 'price':
       return validatePrice(value)
     case 'listedAt':
-      if (!value.trim()) return 'Date is required.'
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(value.trim())) {
-        return 'Enter a valid date.'
-      }
-      return undefined
+      return validateIsoDate(value, 'Date')
     case 'listingType':
       if (value !== 'portfolio' && value !== 'shop') {
         return 'Listing type is invalid.'
       }
       return undefined
     case 'shopStatus':
+      // Shop status matters only when listing type is shop.
       if (data.listingType === 'shop') {
         if (!value.trim()) return 'Shop status is required.'
         if (value !== 'available' && value !== 'sold') {
@@ -292,12 +188,13 @@ function validateArtworkField(
   }
 }
 
+// Validate all scalar fields plus new and existing image attachments.
+// Callers block submit when hasArtworkErrors is true so bad data never reaches the mapper or API.
 export async function validateArtworkForm(
   data: ArtworkFormValues,
   images: File[],
   existingImageCount = 0,
 ): Promise<ArtworkFormErrors> {
-  // Field rules run first then async image checks fill the error map.
   const errors: ArtworkFormErrors = {}
   const fields: (keyof ArtworkFormValues)[] = [
     'title',
@@ -317,24 +214,29 @@ export async function validateArtworkForm(
     'status',
   ]
 
+  // Each field error becomes a key in the map shown under the matching input.
   for (const field of fields) {
     const fieldError = validateArtworkField(field, data[field], data)
     if (fieldError) errors[field] = fieldError
   }
 
-  const imageError = await validateArtworkImages(images, existingImageCount)
+  // Image pixel and type checks run last. Failures land under the images key.
+  const imageError = await validateImageFiles(images, existingImageCount)
   if (imageError) errors.images = imageError
 
   return errors
 }
 
+// True when the artwork error map still has at least one message.
 export function hasArtworkErrors(errors: ArtworkFormErrors): boolean {
   return Object.keys(errors).length > 0
 }
 
+// Sensible defaults when opening the create form for shop or portfolio.
 export function emptyArtworkForm(listing: ArtworkListing): ArtworkFormValues {
-  // Create defaults pin listing type, today's date, and shop status when needed.
+  // Pin listing type, today's date, and shop status when the listing is shop.
   return {
+    // Quoted title mask starts as empty quotes so the caret sits inside.
     title: '""',
     type: '',
     shape: 'rectangle',

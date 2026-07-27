@@ -1,8 +1,9 @@
 'use client'
 
+// IntersectionObserver wrapper that adds scroll-in animation classes to children.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
-export type ScrollRevealVariant =
+type ScrollRevealVariant =
   | 'fade-up'
   | 'slide-left'
   | 'slide-right'
@@ -11,13 +12,22 @@ export type ScrollRevealVariant =
 interface ScrollRevealProps {
   children: ReactNode
   className?: string
+  // CSS variant name. Maps to .scroll-reveal--* rules.
   variant?: ScrollRevealVariant
+  // Optional stagger in ms. Becomes --scroll-reveal-delay for CSS.
   delay?: number
+  // When true, stays visible after the first intersect. When false, toggles on scroll.
   once?: boolean
+  // Fraction of the element that must be visible before reveal.
   threshold?: number
+  // Expands or shrinks the observer root. Negative bottom delays the reveal a bit.
   rootMargin?: string
 }
 
+/**
+ * Scroll-triggered reveal wrapper for marketing bands.
+ * once keeps the visible class after the first intersect. Otherwise it toggles.
+ */
 export default function ScrollReveal({
   children,
   className = '',
@@ -31,6 +41,7 @@ export default function ScrollReveal({
   const [visible, setVisible] = useState(false)
   const [reduceMotion, setReduceMotion] = useState(false)
 
+  // Respect prefers-reduced-motion by showing content immediately with no observer.
   useEffect(() => {
     setReduceMotion(window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   }, [])
@@ -49,6 +60,7 @@ export default function ScrollReveal({
       ([entry]) => {
         if (entry.isIntersecting) {
           setVisible(true)
+          // once disconnects so later scroll-outs do not hide the content again.
           if (once) observer.disconnect()
         } else if (!once) {
           setVisible(false)
@@ -61,6 +73,7 @@ export default function ScrollReveal({
     return () => observer.disconnect()
   }, [once, threshold, rootMargin, reduceMotion])
 
+  // Optional stagger delay is passed through a CSS custom property.
   const style: CSSProperties | undefined = delay
     ? ({ '--scroll-reveal-delay': `${delay}ms` } as CSSProperties)
     : undefined
