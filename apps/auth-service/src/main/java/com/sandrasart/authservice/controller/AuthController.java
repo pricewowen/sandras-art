@@ -44,24 +44,24 @@ import java.util.UUID;
 @RequestMapping("/auth")
 public class AuthController {
 
-    // Signs JWTs after successful login or email verify
+    // Signs JWTs after successful login or email verify.
     private final JwtTokenService jwtTokenService;
-    // BCrypt encoder for register, login match, and password changes
+    // BCrypt encoder for register, login match, and password changes.
     private final PasswordEncoder passwordEncoder;
-    // Staff accounts checked first at login
+    // Staff accounts checked first at login.
     private final AdminRepository adminRepository;
-    // Customer accounts for register, login, and profile
+    // Customer accounts for register, login, and profile.
     private final CustomerRepository customerRepository;
-    // Stores one-time forgot-password tokens
+    // Stores one-time forgot-password tokens.
     private final PasswordResetTokenRepository passwordResetTokenRepository;
-    // Stores pending email change tokens for admin and customer
+    // Stores pending email change tokens for admin and customer.
     private final EmailChangeTokenRepository emailChangeTokenRepository;
-    // Stores signup verification links for new customers
+    // Stores signup verification links for new customers.
     private final EmailVerificationTokenRepository emailVerificationTokenRepository;
-    // Sends verification, reset, welcome, and email-change mail
+    // Sends verification, reset, welcome, and email-change mail via Gmail SMTP.
     private final EmailNotificationService emailNotificationService;
 
-    // Wires auth dependencies from Spring
+    // Wires auth dependencies from Spring.
     public AuthController(JwtTokenService jwtTokenService,
                           PasswordEncoder passwordEncoder,
                           AdminRepository adminRepository,

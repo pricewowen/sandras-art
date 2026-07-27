@@ -3,6 +3,7 @@ import AdminCatalogPage from '@/components/admin/AdminCatalogPage'
 
 // Document title for the portfolio works catalog desk route.
 // Root admin JWT gate already ran in /admin/layout.tsx.
+// Data hop: AdminCatalogPage then AdminCatalogGallery then getArtworks listing=portfolio.
 export const metadata: Metadata = {
   title: 'Portfolio works',
 }

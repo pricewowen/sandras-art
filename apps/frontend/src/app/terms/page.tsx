@@ -116,6 +116,7 @@ export default function TermsPage() {
       </p>
 
       <h2 className="legal-page__h2 font-display">8. Commissions</h2>
+      {/* Product charges the full studio offer after acceptance, not a percent deposit at submit. */}
       <p>
         A commission request on this site is an inquiry, not a finished purchase. The studio may
         accept, decline, or suggest changes. After acceptance, deposit, scope, timeline, and

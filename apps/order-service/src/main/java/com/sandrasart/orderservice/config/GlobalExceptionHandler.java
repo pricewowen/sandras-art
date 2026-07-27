@@ -14,10 +14,10 @@ import java.util.stream.Collectors;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    // Bean validation failures from @Valid request bodies become 400 field messages.
+    // Joins field errors into one message string for the UI. Semicolons here are in code, not comments.
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiResponse<Void>> handleValidationErrors(MethodArgumentNotValidException ex) {
-        // Joins field errors with a separator for a single message string to the UI.
+        // Field name plus validation text becomes the ApiResponse message body.
         String message = ex.getBindingResult().getFieldErrors().stream()
                 .map(error -> error.getField() + ": " + error.getDefaultMessage())
                 .collect(Collectors.joining("; "));

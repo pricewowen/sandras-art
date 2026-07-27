@@ -10,6 +10,7 @@ interface SearchResultRowProps {
  * One preview row of title, specs, and summary meta.
  * Artwork hits show medium and size. Static pages show type plus optional subtitle.
  * Sold shop pieces show Sold instead of the price label.
+ * Results come from HeaderSearch client search over mapped catalog plus static pages.
  */
 export default function SearchResultRow({ result, query }: SearchResultRowProps) {
   // Medium or dimensions mark an artwork row so shop price and page subtitle layouts diverge.

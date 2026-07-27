@@ -1,9 +1,11 @@
 // Studio settings vault panels: AI key and Instagram token. Secrets stay masked client-side.
+// Full secrets live in auth-service vault. Homepage Instagram feed reads the token server-side.
 import type { ApiResponse } from '@/types'
 import { BASE, apiFetch, readJson, throwIfAuthFailed, throwIfHttpFailed, throwIfTimedOut } from './http'
 
 // Studio settings AI panel. Key is masked. Full secret stays in vault via auth-service.
 export type AdminAiSettings = {
+  // True when a key is stored. Desk AI tools still respect enabled below.
   configured: boolean
   maskedKey: string | null
   source: 'vault' | 'none' | string
@@ -16,7 +18,9 @@ export type AdminInstagramSettings = {
   configured: boolean
   maskedToken: string | null
   source: 'vault' | 'none' | string
+  // ISO expiry from Instagram. Null when no token is stored.
   expiresAt: string | null
+  // True when Studio settings should nudge the admin to extend soon.
   refreshRecommended: boolean
 }
 

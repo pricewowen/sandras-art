@@ -17,7 +17,7 @@ Updated after the **Prod Prep + 2C** pass. Items below are still deferred. Done 
 
 ## Still deferred
 
-- **Full `commission_requests` schema rewrite** in `mvp-api-contract.md` (and note on frozen `mvp-database-schema-v0.1.md`).
+- **Full `commission_requests` schema rewrite** in `contract.md` (and note on frozen `schema.md`).
 - **Unify Forbidden-message wording** across Java services.
 - **PersonNames ↔ FE `name.ts` merge** — intentionally dual; keep in sync by hand.
 - **JWKS**; real contact address; AI RestTemplate 60s read; CSS/Tailwind orphan audit.

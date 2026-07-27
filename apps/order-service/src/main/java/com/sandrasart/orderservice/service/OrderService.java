@@ -85,20 +85,20 @@ public class OrderService {
         ShopOrder order = shopOrderRepository.findByAccessToken(accessToken.trim())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
         LocalDateTime expires = order.getAccessTokenExpiresAt();
-        // Expired tokens look the same as missing so guests cannot enumerate
+        // Expired tokens look the same as missing so guests cannot enumerate.
         if (expires == null || expires.isBefore(LocalDateTime.now())) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found");
         }
         return order;
     }
 
-    // 128-bit hex token bound to this order for email guest links
+    // 128-bit hex token bound to this order for email guest links.
     private static void mintAccessToken(ShopOrder order) {
         order.setAccessToken(UUID.randomUUID().toString().replace("-", ""));
         order.setAccessTokenExpiresAt(LocalDateTime.now().plusDays(ACCESS_TOKEN_DAYS));
     }
 
-    // Finds newest non-Cancelled order for an artwork, used for webhook idempotency
+    // Finds newest non-Cancelled order for an artwork, used for webhook idempotency.
     private Optional<ShopOrder> findOpenOrderForArtwork(Long artworkId) {
         if (artworkId == null) {
             return Optional.empty();
@@ -107,12 +107,12 @@ public class OrderService {
                 .findFirstByArtworkIdAndStatusNotIgnoreCaseOrderByDateCreatedDesc(artworkId, "Cancelled");
     }
 
-    // Admin inbox sorted newest first
+    // Admin inbox sorted newest first.
     public List<ShopOrder> getAll() {
         return shopOrderRepository.findAllByOrderByDateCreatedDesc();
     }
 
-    // Customer history for the email taken from JWT subject
+    // Customer history for the email taken from JWT subject.
     public List<ShopOrder> getMine(String email) {
         if (email == null || email.isBlank()) {
             return List.of();

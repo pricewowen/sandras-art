@@ -3,6 +3,7 @@
 // Shared presentational detail for a single shop order.
 // Used by the signed-in account page and the guest email access-token page.
 // Data loading and auth stay in the page. This component only renders.
+// Order rows come from order-service via the gateway after Stripe checkout and webhook.
 import Link from 'next/link'
 
 import AdminResourceDetail, {

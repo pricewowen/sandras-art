@@ -23,7 +23,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * PROJ-176 / PROJ-178 — MockMvc integration tests for multipart upload edge cases
+ * PROJ-176 / PROJ-178. MockMvc integration tests for multipart upload edge cases.
  * on POST /artworks: oversized files and invalid MIME types must be rejected
  * with clear, standardized error responses.
  */

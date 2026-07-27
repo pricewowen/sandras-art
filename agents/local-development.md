@@ -9,6 +9,8 @@ How to run and test. Team-facing duplicate: [`README.md`](../README.md).
 - Node **22** LTS (`apps/frontend`)
 - Root `.env` from `.env.example` (include `APP_PAYMENTS_ALLOW_STUB=true` when Stripe key is blank)
 - `apps/frontend/.env.local` from `.env.example`
+- Per-service `apps/<service>/.env.example` files are documentation of Azure keys only — local Spring still loads the **root** `.env`
+- Prod first-deploy checklist: [`docs/ops/env-production-checklist.md`](../docs/ops/env-production-checklist.md)
 
 ## Start Postgres (terminal — required first)
 

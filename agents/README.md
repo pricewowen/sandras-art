@@ -27,12 +27,12 @@ Sandra Armstrong is a capstone e-commerce/portfolio site for the independent woo
 
 | Topic | Path |
 |-------|------|
-| Full doc index | [`docs/docs-index.md`](../docs/docs-index.md) |
+| Full doc index | [`docs/README.md`](../docs/README.md) |
 | Local setup (team) | [`README.md`](../README.md) |
-| API contract | [`docs/api/mvp-api-contract.md`](../docs/api/mvp-api-contract.md) |
-| Milestones & sprints | [`docs/project/capstone-milestones.md`](../docs/project/capstone-milestones.md) |
-| Branching & commits | [`docs/devops/branching-strategy.md`](../docs/devops/branching-strategy.md) |
-| Frontend detail | [`docs/devops/frontend-structure.md`](../docs/devops/frontend-structure.md) |
+| API contract | [`docs/api/contract.md`](../docs/api/contract.md) |
+| Milestones & sprints | [`docs/project/milestones.md`](../docs/project/milestones.md) |
+| Branching & commits | [`docs/ops/branching.md`](../docs/ops/branching.md) |
+| Frontend detail | [`docs/ops/frontend.md`](../docs/ops/frontend.md) |
 
 Detailed Jira ticket specs and sprint guides live in the PM's workspace outside this repo — do not invent PROJ numbers; check Jira or ask Owen.
 

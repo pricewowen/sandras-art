@@ -24,5 +24,5 @@ AI assistants: **start at [`agents/README.md`](agents/README.md)** for onboardin
 | Full agent guide | [`agents/README.md`](agents/README.md) |
 | What's built vs missing | [`agents/implementation-status.md`](agents/implementation-status.md) |
 | Local setup | [`README.md`](README.md) |
-| API contract | [`docs/api/mvp-api-contract.md`](docs/api/mvp-api-contract.md) |
-| Git & commits | [`docs/devops/branching-strategy.md`](docs/devops/branching-strategy.md) |
+| API contract | [`docs/api/contract.md`](docs/api/contract.md) |
+| Git & commits | [`docs/ops/branching.md`](docs/ops/branching.md) |

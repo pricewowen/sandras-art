@@ -1,7 +1,8 @@
 'use client'
 
 // Create staff account. SUPER_ADMIN enforced by middleware on /admin/users/new before this page renders.
-// Data hop: AdminStaffForm then POST /admin/users through gateway then auth-service creates the desk row.
+// Data hop: AdminStaffForm then POST /admin/users through gateway :8082 then auth-service creates the desk row.
+// No load fetch here. Create mode starts with empty form fields.
 import Link from 'next/link'
 
 import AdminStaffForm from '@/components/admin/AdminStaffForm'
@@ -17,6 +18,7 @@ export default function NewAdminUserPage() {
         </p>
       </header>
 
+      {/* create mode posts new staff credentials. cancelHref returns to the users desk list. */}
       <AdminStaffForm mode="create" cancelHref="/admin/users" />
 
       <Link href="/admin/users" className="admin-resource__back">

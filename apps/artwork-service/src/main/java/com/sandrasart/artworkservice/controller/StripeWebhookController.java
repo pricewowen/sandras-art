@@ -91,20 +91,22 @@ public class StripeWebhookController {
                     return ResponseEntity.ok("Received");
                 }
 
-                // Prefer artworkId. Fall back to referenceId only for legacy shop sessions.
+                // Prefer artworkId from Checkout metadata written by StripePaymentAdapter.
                 String artworkIdStr = text(metadata, "artworkId");
                 if (artworkIdStr == null
                         && (paymentType == null || "SHOP".equalsIgnoreCase(paymentType))) {
-                    // Older shop sessions may only have referenceId (same as artwork id).
+                    // Older shop sessions may only have referenceId. Same value as artwork id.
                     artworkIdStr = text(metadata, "referenceId");
                 }
-                // Fallback parse from success_url query if metadata is missing.
+                // Last resort. Parse id or reference from the hosted Checkout success_url query.
                 if (artworkIdStr == null) {
                     JsonNode successUrlNode = data.path("success_url");
                     if (!successUrlNode.isMissingNode()) {
                         String successUrl = successUrlNode.asText();
+                        // Frontend success page uses ?id= for the artwork primary key.
                         artworkIdStr = queryParam(successUrl, "id");
                         if (artworkIdStr == null) {
+                            // Legacy success URLs used ?reference= instead of ?id=.
                             artworkIdStr = queryParam(successUrl, "reference");
                         }
                     }
@@ -125,27 +127,33 @@ public class StripeWebhookController {
                 }
 
                 Artwork artwork = artworkOpt.get();
+                // Idempotent path. Stripe may retry the same checkout.session.completed event.
                 boolean alreadySold = "sold".equalsIgnoreCase(artwork.getShopStatus())
                         || "Sold".equalsIgnoreCase(artwork.getStatus());
 
-                // Pull buyer and fulfillment fields echoed from checkout metadata.
+                // Buyer email for the order row. Metadata first, then Stripe session fields.
                 String email = text(metadata, "customerEmail");
                 if (email == null) {
+                    // Stripe may copy customer_email onto the session object itself.
                     email = text(data, "customer_email");
                 }
                 if (email == null) {
+                    // Nested customer_details.email when Checkout collected the address form.
                     email = text(data, "customer_details", "email");
                 }
 
+                // Names and phone were stamped into metadata at Checkout create time.
                 String firstName = text(metadata, "firstName");
                 String lastName = text(metadata, "lastName");
                 String phone = text(metadata, "phone");
                 String artworkTitle = text(metadata, "artworkTitle");
                 if (artworkTitle == null) {
+                    // Fall back to the live catalog title when metadata omitted it.
                     artworkTitle = artwork.getTitle();
                 }
                 BigDecimal totalAmount = parseAmount(text(metadata, "totalAmount"));
                 if (totalAmount == null) {
+                    // Fall back to the artwork price column in CAD dollars.
                     totalAmount = artwork.getPrice();
                 }
 

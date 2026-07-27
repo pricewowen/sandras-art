@@ -1,4 +1,5 @@
 // Shop order reads and admin mutations for customer, guest, and admin desk flows.
+// Creates happen after Stripe webhook on artwork-service. This module only reads and updates status.
 import type { ApiResponse, ShopOrder } from '@/types'
 import {
   BASE,
@@ -22,6 +23,7 @@ export async function getMyOrders(token: string): Promise<ApiResponse<ShopOrder[
   throwIfAuthFailed(res)
   const json = await readJson<ApiResponse<ShopOrder[]>>(res)
   if (!res.ok) {
+    // Soft-fail keeps the account orders page usable when order-service is down.
     return { success: false, data: [], message: softFailUnavailableMessage(res, json) }
   }
   if (!json) {

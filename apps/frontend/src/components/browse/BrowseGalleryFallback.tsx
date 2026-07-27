@@ -1,8 +1,10 @@
 // Skeleton placeholder while getArtworks loads the catalog.
 // Mirrors browse-layout so the real sidebar and grid do not jump on first paint.
+// Used by CatalogBrowsePage Suspense and AdminCatalogPage while URL params hydrate.
 export default function BrowseGalleryFallback() {
   return (
     <div className="browse-layout">
+      {/* Sidebar skeleton matches BrowseFiltersSidebar width before facets arrive. */}
       <div className="browse-sidebar" aria-hidden>
         <div className="skeleton h-64 w-full rounded-md" />
       </div>

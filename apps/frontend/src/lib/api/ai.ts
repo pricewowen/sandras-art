@@ -1,5 +1,6 @@
 // Admin desk AI helper drafts: artwork categorize/describe, commission check/summary, moderation.
 // All results are advisory drafts. Admin must review before saving.
+// Gateway routes these to the AI helper behind BASE. Nothing auto-saves to artwork-service.
 import type { ApiResponse } from '@/types'
 import { BASE, apiFetch, readJson, throwIfAuthFailed, throwIfHttpFailed } from './http'
 
@@ -7,6 +8,7 @@ import { BASE, apiFetch, readJson, throwIfAuthFailed, throwIfHttpFailed } from '
 type AICategorizeResult = {
   category: string | null
   tags: string[]
+  // draft true reminds the UI these values are suggestions only.
   draft: boolean
 }
 
@@ -22,6 +24,7 @@ export async function aiCategorizeArtwork(
     token: string,
     data: { title: string; medium?: string; dimensions?: string },
 ): Promise<ApiResponse<AICategorizeResult>> {
+  // Title and optional medium or dimensions seed the draft. No image bytes are sent here.
   const res = await apiFetch(`${BASE}/admin/ai/categorize`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -73,6 +76,7 @@ export async function aiCommissionCheck(
     token: string,
     publicPath: string,
 ): Promise<ApiResponse<AICommissionCheckResult>> {
+  // Path segment only. Service loads the commission body server-side.
   const res = await apiFetch(
     `${BASE}/admin/ai/commission-check/${encodeURIComponent(publicPath)}`,
     {
@@ -122,6 +126,7 @@ export async function aiModerate(
     token: string,
     text: string,
 ): Promise<ApiResponse<AIModerateResult>> {
+  // Composer text only. Result is a warning, not a hard block on send.
   const res = await apiFetch(`${BASE}/admin/ai/moderate`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },

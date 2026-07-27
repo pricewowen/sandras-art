@@ -1,6 +1,7 @@
 // Read-only summary of saved profile fields on commission and shop forms.
 // Values come from getAuthMe then profileValuesFromAuthMe in the parent form.
 // This card never PATCHes. Edit account goes to AccountSettingsView for real saves.
+// After submit, parents may call updateAuthMe for missing fields, then show showSyncHint.
 import Link from 'next/link'
 
 import {

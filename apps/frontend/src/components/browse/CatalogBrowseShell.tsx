@@ -2,11 +2,13 @@
 
 import type { ReactNode, Ref } from 'react'
 
-// Shared layout shell for shop, portfolio, and admin catalog grids
+// Shared layout shell for shop, portfolio, and admin catalog grids.
+// Parent owns fetch, soft-fail error string, and sidebar. This shell only switches chrome.
 type CatalogBrowseShellProps = {
   /** Extra classes on the browse layout (e.g. admin-catalog). */
   className?: string
   loading: boolean
+  // Soft-fail message from useCatalogBrowse when getArtworks fails.
   error: string | null
   loadingUI: ReactNode
   errorUI: ReactNode
@@ -29,7 +31,7 @@ export default function CatalogBrowseShell({
 }: CatalogBrowseShellProps) {
   // Show skeleton until getArtworks and mapper finish.
   if (loading) return <>{loadingUI}</>
-  // Soft fail replaces the whole layout with retry actions.
+  // Soft fail replaces the whole layout with retry actions from the parent.
   if (error) return <>{errorUI}</>
 
   return (

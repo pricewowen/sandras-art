@@ -1,5 +1,6 @@
--- V15: Optional customer contact and shipping profile.
--- All columns nullable so signup flow stays unchanged.
+-- V15: Optional customer contact and shipping profile used by checkout prefill.
+-- All columns nullable so the signup flow stays unchanged.
+-- Later V16 adds address_line1/2. V18 drops city, province, postal_code, and shipping_address.
 
 ALTER TABLE customer
     ADD COLUMN IF NOT EXISTS phone VARCHAR(20),

@@ -9,6 +9,7 @@ import { formatPrice } from '@/lib/formatPrice'
 import type { UiArtwork } from '@/types/artwork'
 
 // Detail layout for one mapped UiArtwork from mapArtworkToUi.
+// Parent page loads via getArtworkById through the gateway, then maps, then mounts this view.
 // listingType drives shop purchase UI vs portfolio commission-only UI.
 interface BrowseDetailViewProps {
   artwork: UiArtwork

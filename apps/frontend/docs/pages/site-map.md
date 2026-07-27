@@ -4,7 +4,7 @@
 **Version:** 0.4  
 **Status:** Sprint 4 (2026-07-23)
 
-Visual diagram: `mvp-site-map-diagram.svg` (may lag behind this table; prefer this doc + `siteNav.ts`).
+Visual diagram: `site-map.svg` (may lag behind this table; prefer this doc + `siteNav.ts`).
 
 ---
 

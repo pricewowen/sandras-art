@@ -17,29 +17,34 @@ export type DimShapeFilter = ArtworkShape
 
 // In-memory filter state mirrored to and from catalog URL query params.
 export interface BrowseFilters {
+  // Category chip values such as wall art and tables.
   categories: string[]
+  // Medium chip values such as walnut. Substring match in matchArtwork.
   mediums: string[]
-  /** rectangle | circle drives which size inputs apply */
+  /** Rectangle or circle drives which size inputs apply. */
   dimShape?: DimShapeFilter
-  /** Max width in the selected unit. Piece must fit within the typed size */
+  /** Max width in the selected unit. Piece must fit within the typed size. */
   dimWidth?: number
-  /** Max height in the selected unit. Piece must fit within the typed size */
+  /** Max height in the selected unit. Piece must fit within the typed size. */
   dimHeight?: number
-  /** Max diameter for circular pieces */
+  /** Max diameter for circular pieces. */
   dimDiameter?: number
+  // Unit for w, h, and d. Default inches stays off the shareable URL.
   dimUnit: ArtworkDimUnit
+  // Inclusive CAD price floor for shop catalogs.
   minPrice?: number
+  // Inclusive CAD price ceiling for shop catalogs.
   maxPrice?: number
-  /** Portfolio: created-on or after (YYYY-MM-DD) */
+  /** Portfolio listed-on or after date as YYYY-MM-DD. */
   dateFrom?: string
-  /** Portfolio: created-on or before (YYYY-MM-DD) */
+  /** Portfolio listed-on or before date as YYYY-MM-DD. */
   dateTo?: string
-  /** Portfolio: sort by created date */
+  /** Sort key. Newest is the default and stays off the URL. */
   sort?: CatalogSort
   // Free-text tokens from q= after searchQueryTokens split.
   queries: string[]
   /**
-   * Shop availability: Available / Sold.
+   * Shop availability: Available or Sold.
    * Empty or both selected means show all. A single value filters to that status.
    */
   statuses: ArtworkStatus[]

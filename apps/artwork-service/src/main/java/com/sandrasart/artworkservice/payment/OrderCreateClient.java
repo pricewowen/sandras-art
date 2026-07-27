@@ -57,6 +57,7 @@ public class OrderCreateClient {
             String addressLine2,
             String fulfillmentNotes) {
 
+        // Throw so StripeWebhookController returns 500 and Stripe retries the event.
         if (!StringUtils.hasText(internalSharedSecret)) {
             throw new IllegalStateException("INTERNAL_SERVICE_SECRET is not configured");
         }
@@ -73,18 +74,21 @@ public class OrderCreateClient {
             throw new IllegalArgumentException("totalAmount is required");
         }
 
+        // Peer path on order-service :8084. Gateway DenyInternalPathsFilter blocks browsers from this URL.
         // order-service SecurityConfig permits this path when X-Internal-Secret matches.
         String url = orderServiceBaseUrl + "/api/v1/orders/internal";
 
-        // JSON body mirrors checkout metadata collected during Stripe session creation.
+        // JSON body mirrors Checkout metadata. OrderController maps it into ShopOrder then emails.
         Map<String, Object> body = new HashMap<>();
         body.put("firstName", firstName.trim());
         body.put("lastName", lastName.trim());
         body.put("email", email.trim());
+        // Optional contact and ship fields. Omitted keys mean order-service leaves those columns null.
         if (StringUtils.hasText(phone)) {
             body.put("phone", phone.trim());
         }
         if (StringUtils.hasText(fulfillmentMethod)) {
+            // Lowercase pickup or ship so order-service status logic compares consistently.
             body.put("fulfillmentMethod", fulfillmentMethod.trim().toLowerCase());
         }
         if (StringUtils.hasText(addressLine1)) {
@@ -96,9 +100,11 @@ public class OrderCreateClient {
         if (StringUtils.hasText(fulfillmentNotes)) {
             body.put("fulfillmentNotes", fulfillmentNotes.trim());
         }
+        // Links the order row back to the sold artwork for admin inbox and account history.
         body.put("artworkId", artworkId);
         body.put("artworkTitle",
                 StringUtils.hasText(artworkTitle) ? artworkTitle.trim() : ("Artwork #" + artworkId));
+        // CAD dollars. order-service stores the same scale as artwork price.
         body.put("totalAmount", totalAmount);
 
         HttpHeaders headers = new HttpHeaders();

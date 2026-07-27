@@ -5,16 +5,19 @@ import { SITE_URL } from '@/lib/seo/siteMetadata'
  * Static public sitemap.
  * Listing detail URLs are omitted so sold or archived pieces do not linger in search.
  * Auth, account, checkout, and guest access routes stay out of this list.
+ * No artwork-service call here. Catalog detail SEO is handled per detail page metadata.
  */
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = SITE_URL
   return [
+    // Highest priority: marketing home.
     {
       url: `${baseUrl}/`,
       lastModified: new Date(),
       changeFrequency: 'weekly',
       priority: 1,
     },
+    // Catalog entry points. Detail pages are intentionally omitted above.
     {
       url: `${baseUrl}/portfolio`,
       lastModified: new Date(),
@@ -27,6 +30,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'weekly',
       priority: 0.9,
     },
+    // Form and studio story pages.
     {
       url: `${baseUrl}/commission`,
       lastModified: new Date(),
@@ -45,6 +49,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'monthly',
       priority: 0.6,
     },
+    // Legal pages change rarely.
     {
       url: `${baseUrl}/privacy`,
       lastModified: new Date(),

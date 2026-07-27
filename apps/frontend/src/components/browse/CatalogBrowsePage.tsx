@@ -6,7 +6,8 @@ import ScrollReveal from '@/components/ui/ScrollReveal'
 import type { ArtworkListing } from '@/types'
 
 // Page wrapper for /shop and /portfolio catalog routes.
-// mode goes to BrowseGallery then useCatalogBrowse then getArtworks.
+// Data hop: mode then BrowseGallery then useCatalogBrowse then getArtworks (gateway :8082) then mapArtworksToUi.
+// Soft-fail empty states live in BrowseGallery when artwork-service is down.
 type CatalogBrowsePageProps = {
   mode: ArtworkListing
   subheading: string

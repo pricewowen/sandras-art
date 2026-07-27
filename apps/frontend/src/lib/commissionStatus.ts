@@ -1,7 +1,8 @@
+// Commission status labels and pip colors for admin and account desks.
+// Status strings come from commission-service. Desk filters map them to these kinds.
 import type { AdminStatusPipKind } from '@/components/admin/AdminStatusPip'
 
-/** Backend statuses: New | Awaiting Payment | In Progress | Closed */
-// Status strings come from commission-service. Desk filters map them to these kinds.
+/** Backend statuses: New, Awaiting Payment, In Progress, Closed. */
 export type CommissionStatusKind =
   | 'new'
   | 'awaiting-payment'

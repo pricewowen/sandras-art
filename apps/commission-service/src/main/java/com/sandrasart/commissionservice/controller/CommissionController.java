@@ -32,7 +32,7 @@ public class CommissionController {
         this.commissionService = commissionService;
     }
 
-    // Step 1 public create. Returns commission row plus uploadToken for image step.
+    // Public create. Returns commission row plus uploadToken for the image upload that follows.
     // Guests and customers may submit. Staff JWTs are rejected (dual-account pattern).
     @PostMapping
     public ResponseEntity<ApiResponse<Commission>> submit(
@@ -52,17 +52,19 @@ public class CommissionController {
                 && !"anonymousUser".equalsIgnoreCase(authentication.getName())) {
             req.setEmail(authentication.getName());
         }
+        // Goes to CommissionService.submit, then DB insert, then Gmail notify soft-fail.
         Commission saved = commissionService.submit(req);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok(saved, "Commission request submitted. I will be in touch soon."));
     }
 
-    // Step 2 image upload hop. X-Upload-Token proves create ownership without JWT.
+    // Reference image upload after create. X-Upload-Token proves create ownership without JWT.
     @PostMapping(path = "/{id}/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ApiResponse<java.util.Map<String, Object>>> uploadImages(
             @PathVariable Long id,
             @RequestHeader(value = "X-Upload-Token", required = false) String uploadToken,
             @RequestParam("images") List<MultipartFile> images) {
+        // Token was minted on submit and returned once. Images go to Azure then commission_images rows.
         commissionService.uploadImages(id, uploadToken, images);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok(java.util.Map.of("id", id), "Reference images uploaded."));

@@ -1,6 +1,7 @@
 -- V2: Demo shop orders for local admin dashboard testing.
 -- Piece titles and artwork_id values mirror artwork-service catalog seeds.
 -- Mix of statuses so inbox filters are easy to click through.
+-- Later migrations drop city and shipping_address. Keep this insert as historical seed.
 
 INSERT INTO shop_orders (
   first_name,

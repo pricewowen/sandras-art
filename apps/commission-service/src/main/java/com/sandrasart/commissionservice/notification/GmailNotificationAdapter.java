@@ -47,10 +47,12 @@ public class GmailNotificationAdapter implements NotificationPort {
     }
 
     // Email hop to Sandra when a new commission is submitted.
+    // Soft-fail. Commission row is already saved. SMTP errors are logged only.
     @Async
     @Override
     public void notifyAdminNewCommission(Commission commission) {
         if (!emailEnabled) {
+            // Local and CI stub. Skips SMTP when EMAIL_ENABLED is false.
             log.info("[EMAIL STUB] Admin new commission {} disabled", ref(commission));
             return;
         }
@@ -58,17 +60,20 @@ public class GmailNotificationAdapter implements NotificationPort {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
             helper.setFrom(fromEmail, "Sandra Armstrong");
+            // APP_ADMIN_EMAIL studio inbox, not the SMTP From username.
             helper.setTo(adminEmail);
             helper.setSubject("New commission request " + ref(commission));
             helper.setText(buildAdminNewCommissionHtml(commission), true);
             mailSender.send(message);
             log.info("[EMAIL] Admin notified of new commission {}", ref(commission));
         } catch (Exception e) {
+            // Soft-fail. Create still succeeded for the customer.
             log.error("[EMAIL] Failed to notify admin of commission {}: {}", ref(commission), e.getMessage());
         }
     }
 
     // Email hop after public create. Guest track link, no account required.
+    // Soft-fail. Create response already returned uploadToken to the client.
     @Async
     @Override
     public void notifyCustomerSubmitted(Commission commission) {
@@ -86,11 +91,13 @@ public class GmailNotificationAdapter implements NotificationPort {
             mailSender.send(message);
             log.info("[EMAIL] Submit confirmation sent to {} for commission {}", commission.getEmail(), ref(commission));
         } catch (Exception e) {
+            // Soft-fail. Customer can still use the JSON uploadToken from the create response.
             log.error("[EMAIL] Failed to send submit confirmation for commission {}: {}", ref(commission), e.getMessage());
         }
     }
 
     // Email hop after admin declines. Status becomes Closed.
+    // Soft-fail. Closed status is already persisted before this method runs.
     @Async
     @Override
     public void notifyCustomerStatusUpdate(Commission commission) {
@@ -108,11 +115,13 @@ public class GmailNotificationAdapter implements NotificationPort {
             mailSender.send(message);
             log.info("[EMAIL] Status update ({}) sent to {} for commission {}", commission.getStatus(), commission.getEmail(), ref(commission));
         } catch (Exception e) {
+            // Soft-fail. Decline stays Closed even when Gmail is down.
             log.error("[EMAIL] Failed to send status update for commission {}: {}", ref(commission), e.getMessage());
         }
     }
 
-    // Email hop after admin offer. Includes CAD amount and guest pay link.
+    // Email hop after admin offer. Includes full CAD offer amount and guest pay link.
+    // Soft-fail. Awaiting Payment status is already saved before this method runs.
     @Async
     @Override
     public void notifyCustomerOffer(Commission commission) {

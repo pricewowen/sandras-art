@@ -1,11 +1,15 @@
+// Shared Next.js Metadata and Viewport helpers for public pages and artwork detail.
+// Pages call publicPageMetadata. Artwork detail routes go through artworkDetailMetadata first.
 import type { Metadata, Viewport } from 'next'
 
 /** Public site origin for absolute metadata URLs. */
 export const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL || 'https://sandraarmstrong.com'
 
+// Brand name used in titles, Open Graph siteName, and author fields.
 export const SITE_NAME = 'Sandra Armstrong'
 
+// Default meta description when a page does not supply its own copy.
 export const DEFAULT_DESCRIPTION =
   'Handmade wood mosaic wall panels, tabletops, and custom installs by Sandra Armstrong in Calgary, Alberta. Shop available work or request a commission.'
 
@@ -17,6 +21,7 @@ export const DEFAULT_OG_IMAGE = {
   alt: 'Sandra Armstrong handmade wood mosaic art',
 } as const
 
+// Root layout viewport. themeColor follows the light and dark brand surfaces.
 export const siteViewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
@@ -30,13 +35,13 @@ export const siteViewport: Viewport = {
 type PublicPageMetaInput = {
   title: string
   description: string
-  /** Path only, e.g. `/shop` or `/about`. Used for canonical + og:url. */
+  /** Path only, for example `/shop` or `/about`. Used for canonical and og:url. */
   path: string
   /** Open Graph type. Default website. About may pass profile. */
   ogType?: 'website' | 'profile' | 'article'
-  /** Optional share image override (artwork cover, etc.). */
+  /** Optional share image override such as an artwork cover. */
   image?: { url: string; alt?: string; width?: number; height?: number }
-  /** When true, search engines should not index (auth, checkout, account). */
+  /** When true, search engines should not index auth, checkout, or account pages. */
   noIndex?: boolean
 }
 
@@ -52,8 +57,11 @@ export function publicPageMetadata({
   image,
   noIndex = false,
 }: PublicPageMetaInput): Metadata {
+  // Ensure path always starts with a slash for canonical and og:url.
   const normalizedPath = path.startsWith('/') ? path : `/${path}`
+  // Home keeps a bare slash. Other pages keep their path segment.
   const canonical = normalizedPath === '/' ? '/' : normalizedPath
+  // Caller image wins. Otherwise the brand wordmark goes on the share card.
   const ogImage = image
     ? {
         url: image.url,
@@ -63,10 +71,11 @@ export function publicPageMetadata({
       }
     : { ...DEFAULT_OG_IMAGE }
 
-  // Full title for social cards (root template is for the document title only).
+  // Full title for social cards. Root template is for the document title only.
   const socialTitle =
     title === 'Home' ? SITE_NAME : `${title} | ${SITE_NAME}`
 
+  // Private flows set noIndex so sign-in and account pages stay out of search.
   const robots = noIndex
     ? { index: false, follow: false, googleBot: { index: false, follow: false } }
     : { index: true, follow: true }
@@ -79,6 +88,7 @@ export function publicPageMetadata({
     creator: SITE_NAME,
     publisher: SITE_NAME,
     category: 'art',
+    // Calgary wood mosaic keywords help public discovery pages.
     keywords: [
       'Sandra Armstrong',
       'wood mosaic',
@@ -96,6 +106,7 @@ export function publicPageMetadata({
       description,
       url: canonical,
       siteName: SITE_NAME,
+      // en_CA matches the studio location and CAD pricing.
       locale: 'en_CA',
       type: ogType,
       images: [ogImage],
@@ -106,6 +117,7 @@ export function publicPageMetadata({
       description,
       images: [ogImage.url],
     },
+    // Stop Safari from auto-linking phone and address snippets in body copy.
     formatDetection: {
       telephone: false,
       address: false,

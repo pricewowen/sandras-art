@@ -1,0 +1,29 @@
+# Documentation index
+
+Docs are grouped by role. Prefer this index over hunting the tree.
+
+| Folder | Team role(s) | Contents |
+|--------|--------------|----------|
+| [api/](api/) | Backend — Shiyun (Owen / Anagha) | [REST contract](api/contract.md), [Postman collection](postman/collection.json) |
+| [architecture/](architecture/) | Backend — Shiyun | [C4 diagram](architecture/c4.svg), [adr-auth](architecture/adr-auth.md), [adr-payment](architecture/adr-payment.md), NFR, CMS decision |
+| [handover/](handover/) | PM / client — Owen | Erin/Sandra-facing: [feature list](handover/feature-list.md), [content deadlines](handover/content-deadlines.md), [open questions](handover/open-questions.md), [payments overview](handover/payments-overview.md) |
+| [database/](database/) | Database — Jasmeen, Nikitha | [ERD](database/erd.svg), [schema overview](database/schema.md); Flyway SQL per service ([database/README.md](../database/README.md)) |
+| [design/](design/) | Frontend — Owen | [Site map](design/site-map.md) (live routes: [`apps/frontend/docs/pages/site-map.md`](../apps/frontend/docs/pages/site-map.md)); tokens live in frontend CSS |
+| [ops/](ops/) | Cloud — Nikitha, Jasmeen | [Azure resources](ops/azure-resources.md), [deploy handoff](ops/deploy-handoff.md), [env production](ops/env-production.md), [env checklist](ops/env-production-checklist.md), [image delivery](ops/image-delivery.md), [branching](ops/branching.md), service notes |
+| [project/](project/) | PM — Owen | [working agreement](project/working-agreement.md), [milestones](project/milestones.md), [team & stack](project/team.md), [validation matrix](project/validation-matrix.md) |
+| [agents/](../agents/) | AI assistants | Start at [agents/README.md](../agents/README.md) or root [AGENTS.md](../AGENTS.md) |
+
+## Architecture quick reference
+
+| Component | Path | Public port |
+|-----------|------|-------------|
+| Frontend | `apps/frontend` | 3000 |
+| API Gateway | `apps/api-gateway` | **8082** (browser entry) |
+| Artwork service | `apps/artwork-service` | 8080 (internal) |
+| Commission service | `apps/commission-service` | 8081 (internal) |
+| Auth service | `apps/auth-service` | 8083 (internal) |
+| Order service | `apps/order-service` | 8084 (internal) |
+| Shared JWT lib | `libs/common-security` | — |
+| Shared Stripe helper | `libs/common-payment` | — |
+
+See the root [README](../README.md) for Jira and shared Drive links.

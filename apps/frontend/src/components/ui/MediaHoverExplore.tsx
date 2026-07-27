@@ -1,4 +1,6 @@
-// Small arrow beside the hover label on catalog cards and strips.
+// Decorative overlay copy on linked artwork thumbnails.
+// Hidden from screen readers because the surrounding link already names the piece.
+// No navigation of its own. Parent Link or card owns the href to shop or portfolio detail.
 function ExploreArrow() {
   return (
     <svg

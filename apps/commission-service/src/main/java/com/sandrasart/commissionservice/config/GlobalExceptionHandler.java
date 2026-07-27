@@ -11,12 +11,14 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.stream.Collectors;
 
 // Catches validation and business rule failures and returns ApiResponse shape.
+// Controllers stay thin. CommissionService throws ResponseStatusException for claim and token errors.
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
     // @Valid failures on commission form and admin offer or decline bodies.
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiResponse<Void>> handleValidationErrors(MethodArgumentNotValidException ex) {
+        // Field name plus validation text becomes the ApiResponse message body.
         String message = ex.getBindingResult().getFieldErrors().stream()
                 .map(error -> error.getField() + ": " + error.getDefaultMessage())
                 .collect(Collectors.joining("; "));

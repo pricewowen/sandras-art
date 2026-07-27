@@ -1,8 +1,9 @@
 'use client'
 
 // Multipart create and edit form. JWT goes to artwork gateway create and update routes.
-// Data hop: validate then optional sold ConfirmDialog then createArtwork or updateArtwork.
+// Data hop: validate then optional sold ConfirmDialog then createArtwork or updateArtwork through gateway :8082.
 // CAD price uses CadPriceInput. Shop sold status hides the listing from the shop.
+// Soft delete stays in ArtworkDeleteZone below the save form.
 import ArtworkDeleteZone from '@/components/admin/ArtworkDeleteZone'
 import ArtworkMediaField, {
   type ArtworkMediaSlot,

@@ -1,7 +1,8 @@
+// Order status labels and pip colors for admin and account desks.
+// Status strings come from order-service. Desk filters map them to these kinds.
 import type { AdminStatusPipKind } from '@/components/admin/AdminStatusPip'
 
-/** Backend statuses: Pending | Preparing | Ready | Completed | Cancelled */
-// Status strings come from order-service. Desk filters map them to these kinds.
+/** Backend statuses: Pending, Preparing, Ready, Completed, Cancelled. */
 export type OrderStatusKind =
   | 'pending'
   | 'preparing'

@@ -1,6 +1,7 @@
+// Static nav and commission prompts merged into live artwork search results.
+// No API hop. searchSite joins these with UiArtwork rows from the catalog cache.
 import type { SearchResultType } from '@/lib/search/types'
 
-// Static nav and commission prompts merged into live artwork search results.
 interface StaticSearchEntry {
   id: string
   title: string

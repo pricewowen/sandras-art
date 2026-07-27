@@ -316,27 +316,27 @@ public class ArtworkService {
     // Central upload hop: multipart in, watermarked JPEG out, blob URL saved to DB.
     private ArtworkImage saveUploadedImage(
             Long artworkId, String listingType, MultipartFile file, int sortOrder) {
-        // Step 1: size and content type check before reading pixels again.
+        // Reject oversized or wrong content types before reading pixels again.
         ArtworkImageConstraints.validateUploadBasics(file);
         ImageWatermarkService.WatermarkedImage watermarked;
         try {
-            // Step 2: read multipart stream, validate dimensions, apply watermark, encode JPEG.
+            // Multipart bytes become a watermarked JPEG stream ready for Azure.
             watermarked = imageWatermarkService.process(
                     file.getInputStream(), file.getOriginalFilename());
         } catch (IOException e) {
             throw new UncheckedIOException("Failed to read uploaded image", e);
         }
 
-        // Step 3: build blob key under listings/ or pieces/ for this artwork id.
+        // Blob key under listings/ or pieces/ for this artwork id.
         String blobName = ArtworkBlobPaths.newImagePath(listingType, artworkId);
-        // Step 4: upload watermarked bytes to Azure and get public URL back.
+        // Watermarked bytes go to Azure. Returned URL becomes the public image URL.
         String url = blobStorageService.upload(
                 blobName,
                 watermarked.inputStream(),
                 watermarked.length(),
                 watermarked.contentType());
 
-        // Step 5: persist blob URL in artwork_images for catalog and checkout display.
+        // Persist blob URL in artwork_images for catalog and checkout display.
         ArtworkImage image = new ArtworkImage();
         image.setArtworkId(artworkId);
         image.setImageUrl(url);

@@ -14,7 +14,7 @@ Rules for working safely and usefully in this repo.
 
 1. Read the file you will change and its callers.
 2. Check [implementation-status.md](implementation-status.md) — do not assume features exist.
-3. Check [`docs/api/mvp-api-contract.md`](../docs/api/mvp-api-contract.md) for field names and routes.
+3. Check [`docs/api/contract.md`](../docs/api/contract.md) for field names and routes.
 4. For UI, check [`apps/frontend/docs/design/ui-ux-practices.md`](../apps/frontend/docs/design/ui-ux-practices.md).
 
 ## Backend rules
