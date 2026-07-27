@@ -1,14 +1,17 @@
+// Server shell for shop listings and portfolio works admin catalog pages.
+// Suspense wraps client gallery while URL browse params hydrate.
 import { Suspense } from 'react'
 import AdminCatalogGallery from '@/components/admin/AdminCatalogGallery'
 import BrowseGalleryFallback from '@/components/browse/BrowseGalleryFallback'
-import { Button } from '@/components/ui/Button'
 import type { ArtworkListing } from '@/types'
 
 type AdminCatalogPageProps = {
+  // shop or portfolio drives artwork API listingType filter.
   listing: ArtworkListing
   title: string
   lede: string
   addLabel: string
+  // Links to multipart create form with matching listing query param.
   addHref: string
 }
 
@@ -19,22 +22,21 @@ export default function AdminCatalogPage({
   addLabel,
   addHref,
 }: AdminCatalogPageProps) {
-  // Suspense wraps the gallery so searchParams-driven browse can suspend.
+  // Suspense wraps the client gallery while URL browse params hydrate.
   return (
     <div className="admin-browse-page">
       <header className="page-intro admin-browse-page__intro">
         <p className="subheading">Studio desk</p>
-        <div className="admin-browse-page__title-row">
-          <h1 className="page-intro__title font-display">{title}</h1>
-          <Button href={addHref} className="admin-browse-page__add">
-            {addLabel}
-          </Button>
-        </div>
+        <h1 className="page-intro__title font-display">{title}</h1>
         <p className="page-intro__lede">{lede}</p>
       </header>
 
       <Suspense fallback={<BrowseGalleryFallback />}>
-        <AdminCatalogGallery listing={listing} />
+        <AdminCatalogGallery
+          listing={listing}
+          addLabel={addLabel}
+          addHref={addHref}
+        />
       </Suspense>
     </div>
   )

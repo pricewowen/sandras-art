@@ -1,18 +1,24 @@
 import type { Artwork } from '@/types/artwork'
 import type { ArtworkListing } from '@/types'
 import {
+  BROWSE_PRICE_CEILING,
+  BROWSE_PRICE_FLOOR,
+  BROWSE_PRICE_STEP,
   dimValueToInches,
   hasDimensionFilter,
   hasStatusFilter,
   type BrowseFilters,
 } from '@/lib/browse/browseQuery'
 import { toDateKey } from '@/lib/formatCreatedDate'
+import { artworkSearchHaystack } from '@/lib/search/artworkSearchText'
 
+// Client-side catalog filtering against BrowseFilters from the URL.
 function normalize(value: string) {
   return value.trim().toLowerCase()
 }
 
 function inferShape(artwork: Artwork): 'rectangle' | 'circle' | null {
+  // Prefer structured shape then infer from diameter or legacy dimensions text.
   if (artwork.shape === 'circle' || artwork.shape === 'rectangle') return artwork.shape
   if (artwork.diameter) return 'circle'
   if (artwork.width || artwork.height) return 'rectangle'
@@ -24,18 +30,32 @@ function inferShape(artwork: Artwork): 'rectangle' | 'circle' | null {
 
 /** Parse numeric sides from structured fields or legacy dimension strings, as inches. */
 function dimensionSidesInches(artwork: Artwork): number[] | null {
-  // Prefer width/height/diameter columns then fall back to parsing the free-text dimensions string.
+  // Detect units even when glued to numbers ("8ft", "30cm"). `\bft\b` fails on those.
   const unitFactor = (unit?: string | null) => {
     const lower = (unit ?? '').toLowerCase()
-    if (lower === 'cm' || /\bcm\b/.test(lower)) return 1 / 2.54
-    if (lower === 'ft' || /\bft\b/.test(lower) || /\bfeet\b/.test(lower)) return 12
+    if (!lower) return 1
+    if (lower === 'cm' || /cm\b/.test(lower) || /centimet/.test(lower)) return 1 / 2.54
+    if (
+      lower === 'ft' ||
+      /ft\b/.test(lower) ||
+      /feet\b/.test(lower) ||
+      /foot\b/.test(lower)
+    ) {
+      return 12
+    }
+    // Inches or unknown unit leave the numeric value unchanged.
     return 1
   }
+
+  // Prefer unit hints from the display string when present (legacy rows often have wrong dimUnit).
+  const dimsText = artwork.dimensions?.trim() ?? ''
+  const factor = unitFactor(dimsText || artwork.dimUnit)
 
   if (artwork.shape === 'circle' || artwork.diameter) {
     const d = Number(artwork.diameter)
     if (Number.isFinite(d) && d > 0) {
-      return [d * unitFactor(artwork.dimUnit)]
+      // One side (diameter) in inches for the circle size check.
+      return [d * factor]
     }
   }
 
@@ -43,23 +63,35 @@ function dimensionSidesInches(artwork: Artwork): number[] | null {
     const nums = [artwork.width, artwork.height]
       .map((v) => Number(v))
       .filter((n) => Number.isFinite(n) && n > 0)
-      .map((n) => n * unitFactor(artwork.dimUnit))
+      .map((n) => n * factor)
     if (nums.length > 0) return nums
   }
 
-  const dimensions = artwork.dimensions ?? ''
-  const nums = dimensions.match(/[\d.]+/g)?.map(Number).filter((n) => Number.isFinite(n) && n > 0) ?? []
-  if (nums.length === 0) return null
+  const dimensions = dimsText
+  if (!dimensions) return null
 
-  const lower = dimensions.toLowerCase()
-  let factor = 1
-  if (/\bcm\b/.test(lower) || /centimet/.test(lower)) factor = 1 / 2.54
-  else if (/\bft\b/.test(lower) || /\bfeet\b/.test(lower) || /\bfoot\b/.test(lower)) factor = 12
+  // Prefer paired numbers with per-side units when parsing legacy dimension strings.
+  const pairs = Array.from(
+    dimensions.matchAll(/(\d+(?:\.\d+)?)\s*(in|inch|inches|ft|feet|foot|cm)?\b/gi),
+  )
+  if (pairs.length > 0) {
+    const nums = pairs
+      .map((match) => {
+        const value = Number(match[1])
+        if (!Number.isFinite(value) || value <= 0) return null
+        // Per-token unit wins when present, otherwise fall back to the whole string hint.
+        const unitToken = match[2] ?? dimsText
+        return value * unitFactor(unitToken)
+      })
+      .filter((n): n is number => n != null)
+    if (nums.length > 0) return nums
+  }
 
-  return nums.map((n) => n * factor)
+  return null
 }
 
 function createdTime(isoDate: string): number {
+  // listedAt from UI mapper is YYYY-MM-DD or full ISO from older rows.
   if (!isoDate) return 0
   const date = new Date(isoDate.includes('T') ? isoDate : `${isoDate}T12:00:00`)
   return Number.isFinite(date.getTime()) ? date.getTime() : 0
@@ -94,6 +126,7 @@ function matchesDimensionFilter(artwork: Artwork, filters: BrowseFilters): boole
         ? dimValueToInches(filters.dimDiameter, filters.dimUnit)
         : undefined
     if (limit == null) return true
+    // Longest side (diameter) must fit under the typed max diameter.
     return Math.max(...sides) <= limit + 0.01
   }
 
@@ -107,9 +140,11 @@ function matchesDimensionFilter(artwork: Artwork, filters: BrowseFilters): boole
     const [maxA, maxB] = [widthIn, heightIn].sort((a, b) => a - b)
     const longest = sides.length === 1 ? sides[0]! : pieceB!
     const shortest = sides.length === 1 ? sides[0]! : pieceA!
+    // Rectangle may rotate so shorter piece side must fit the smaller URL limit.
     return shortest <= maxA + 0.01 && longest <= maxB + 0.01
   }
 
+  // Single typed side becomes a max-longest-side limit.
   const limit = widthIn ?? heightIn
   if (limit == null) return true
   return Math.max(...sides) <= limit + 0.01
@@ -125,13 +160,14 @@ function artworkMatchesBrowseFilters(
 
   if (filters.categories.length > 0) {
     const category = normalize(artwork.category)
-    if (!filters.categories.some((value) => category === value || category.includes(value))) {
+    if (!filters.categories.some((value) => category === value)) {
       return false
     }
   }
 
   if (filters.mediums.length > 0) {
     const medium = normalize(artwork.medium)
+    // Medium filter is substring match so walnut matches walnut and epoxy blends.
     if (!filters.mediums.some((value) => medium.includes(value))) return false
   }
 
@@ -144,6 +180,7 @@ function artworkMatchesBrowseFilters(
   }
 
   if (mode === 'portfolio' && (filters.dateFrom || filters.dateTo)) {
+    // listedAt on UI artwork comes from API dateCreated via mapArtworkToUi.
     const key = toDateKey(artwork.listedAt)
     if (!key) return false
     if (filters.dateFrom && key < filters.dateFrom) return false
@@ -151,23 +188,15 @@ function artworkMatchesBrowseFilters(
   }
 
   if (filters.queries.length > 0) {
-    const haystack = [
-      artwork.title,
-      artwork.medium,
-      artwork.category,
-      artwork.dimensions,
-      artwork.description ?? '',
-      artwork.listedAt,
-    ]
-      .join(' ')
-      .toLowerCase()
+    const haystack = artworkSearchHaystack(artwork)
+    // Every q= token must appear somewhere in the haystack (AND semantics).
     if (!filters.queries.every((query) => haystack.includes(query))) return false
   }
 
   return true
 }
 
-// Full catalog + BrowseFilters → matched list. Filtering stays in the browser so URL edits feel instant.
+// Full catalog plus BrowseFilters become a matched list. Filtering stays in the browser so URL edits feel instant.
 export function filterArtworks(
   catalog: Artwork[],
   filters: BrowseFilters,
@@ -177,17 +206,17 @@ export function filterArtworks(
     artworkMatchesBrowseFilters(artwork, filters, mode),
   )
 
-  // Shop keeps Available above Sold. Portfolio sorts by listedAt using filters.sort.
-  if (mode === 'shop') {
-    return [...matched].sort((a, b) => {
+  // Shop: Available above Sold, then sort. Portfolio: sort only.
+  return [...matched].sort((a, b) => {
+    if (mode === 'shop') {
       const aSold = a.status === 'Sold' ? 1 : 0
       const bSold = b.status === 'Sold' ? 1 : 0
-      return aSold - bSold
-    })
-  }
-
-  const newestFirst = filters.sort !== 'oldest'
-  return [...matched].sort((a, b) => {
+      if (aSold !== bSold) return aSold - bSold
+    }
+    if (filters.sort === 'price-asc') return a.price - b.price
+    if (filters.sort === 'price-desc') return b.price - a.price
+    // Default and newest put later listedAt first. Oldest reverses that.
+    const newestFirst = filters.sort !== 'oldest'
     const delta = createdTime(a.listedAt) - createdTime(b.listedAt)
     return newestFirst ? -delta : delta
   })
@@ -209,4 +238,69 @@ export function collectCreatedDateBounds(catalog: Artwork[]): {
   }
 
   return { min, max }
+}
+
+/** Shop price slider bounds from real catalog prices (stepped). */
+export function collectPriceBounds(catalog: Artwork[]): { min: number; max: number } {
+  let min = Number.POSITIVE_INFINITY
+  let max = Number.NEGATIVE_INFINITY
+
+  for (const artwork of catalog) {
+    if (artwork.listingType !== 'shop') continue
+    if (!Number.isFinite(artwork.price) || artwork.price <= 0) continue
+    min = Math.min(min, artwork.price)
+    max = Math.max(max, artwork.price)
+  }
+
+  // Empty or unpriced catalog falls back to the default slider range.
+  if (!Number.isFinite(min) || !Number.isFinite(max)) {
+    return { min: BROWSE_PRICE_FLOOR, max: BROWSE_PRICE_CEILING }
+  }
+
+  // Snap to BROWSE_PRICE_STEP so the dual-range slider lands on clean ticks.
+  const steppedMin = Math.floor(min / BROWSE_PRICE_STEP) * BROWSE_PRICE_STEP
+  const steppedMax = Math.ceil(max / BROWSE_PRICE_STEP) * BROWSE_PRICE_STEP
+  if (steppedMax <= steppedMin) {
+    return { min: steppedMin, max: steppedMin + BROWSE_PRICE_STEP }
+  }
+  return { min: Math.max(0, steppedMin), max: steppedMax }
+}
+
+export type BrowseFacetKey = 'category' | 'medium' | 'status' | 'shape'
+
+/**
+ * Count matches if this facet value were the only selection in its group,
+ * while keeping filters from other groups.
+ */
+export function countBrowseFacet(
+  catalog: Artwork[],
+  filters: BrowseFilters,
+  mode: ArtworkListing,
+  facet: BrowseFacetKey,
+  value: string,
+): number {
+  const next: BrowseFilters = {
+    ...filters,
+    categories: [...filters.categories],
+    mediums: [...filters.mediums],
+    queries: [...filters.queries],
+    statuses: [...filters.statuses],
+  }
+
+  // Swap only the facet under test while keeping other active URL filters.
+  if (facet === 'category') {
+    next.categories = [value]
+  } else if (facet === 'medium') {
+    next.mediums = [value]
+  } else if (facet === 'status') {
+    next.statuses = [value as Artwork['status']]
+  } else if (facet === 'shape') {
+    // Shape chip preview clears typed size so counts reflect shape alone.
+    next.dimShape = value as NonNullable<BrowseFilters['dimShape']>
+    next.dimWidth = undefined
+    next.dimHeight = undefined
+    next.dimDiameter = undefined
+  }
+
+  return filterArtworks(catalog, next, mode).length
 }

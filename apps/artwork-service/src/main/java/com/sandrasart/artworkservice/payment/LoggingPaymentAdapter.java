@@ -2,29 +2,22 @@ package com.sandrasart.artworkservice.payment;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
 
-// Logging stub for payment processing — replace with HelcimPaymentAdapter when merchant account is live (PROJ-325)
-@Component
-@ConditionalOnProperty(name = "payment.mode", havingValue = "logging", matchIfMissing = true)
+// Stub checkout adapter used when stripe.secret-key is unset (local or CI).
 public class LoggingPaymentAdapter implements PaymentPort {
 
     private static final Logger log = LoggerFactory.getLogger(LoggingPaymentAdapter.class);
 
-    // Logs the payment intent and returns a mock success result — no real transaction is created
+    // No Stripe call. Logs intent and returns stub so checkout endpoint still responds.
     @Override
     public CheckoutResult initiateCheckout(PaymentRequest request) {
-        log.info("[PAYMENT STUB] Checkout initiated — type: {}, reference: {}, amount: CAD {}, customer: {}",
+        log.info("[PAYMENT STUB] Checkout initiated type: {}, reference: {}, amount: CAD {}, customer: {}",
                 request.getPaymentType(),
                 request.getReferenceId(),
                 request.getAmount(),
                 request.getCustomerEmail());
+        // No hosted URL. Webhook and order-service hops never run without real Stripe.
         return CheckoutResult.stub(
-                String.format("Stub checkout logged for %s reference %s — CAD %s",
-                        request.getPaymentType(),
-                        request.getReferenceId(),
-                        request.getAmount())
-        );
+                "Online checkout is not configured yet. Add STRIPE_SECRET_KEY to enable Stripe.");
     }
 }

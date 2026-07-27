@@ -1,5 +1,5 @@
 import ArtworkImageGallery from '@/components/artwork/ArtworkImageGallery'
-import BrowseDetailStickyBar from '@/components/browse/BrowseDetailStickyBar'
+import BrowseDetailShopCheckout from '@/components/browse/BrowseDetailShopCheckout'
 import ArtworkStrip from '@/components/home/ArtworkStrip'
 import FeatureRow from '@/components/home/FeatureRow'
 import { Button } from '@/components/ui/Button'
@@ -8,8 +8,10 @@ import { formatCreatedDate } from '@/lib/formatCreatedDate'
 import { formatPrice } from '@/lib/formatPrice'
 import type { Artwork } from '@/types/artwork'
 
+// Detail layout for one mapped Artwork from mapArtworkToUi.
 interface BrowseDetailViewProps {
   artwork: Artwork
+  // Similar mapped pieces for the related strip below the fold.
   relatedArtworks?: Artwork[]
 }
 
@@ -21,17 +23,19 @@ export default function BrowseDetailView({
   const hasDescription = Boolean(artwork.description?.trim())
   const isShopListing = artwork.listingType === 'shop'
   const isSold = isShopListing && artwork.status === 'Sold'
-  // UI artwork fields → display labels. Shop shows price/purchase portfolio swaps title/medium.
+  // UI artwork fields to display labels. Shop shows price and purchase. Portfolio swaps title and medium.
   const createdLabel = formatCreatedDate(artwork.listedAt) ?? null
   const dimensionsLabel = artwork.dimensions?.trim() || null
   const hasRelated = relatedArtworks.length > 0
 
+  // Availability copy depends on listing type and mapped status.
   const availabilityValue = isSold
     ? 'Sold'
     : isShopListing
       ? 'Available'
       : 'Portfolio piece'
 
+  // Related strip uses the dark band, so commission FeatureRow flips to light after it.
   const commissionBand = hasRelated ? 'light' : 'dark'
 
   return (
@@ -42,16 +46,22 @@ export default function BrowseDetailView({
             <div
               className={`browse-detail__gallery${isSold ? ' browse-detail__gallery--sold' : ''}`}
             >
-              <ArtworkImageGallery images={artwork.images} alt={imageAlt} />
+              <ArtworkImageGallery
+                images={artwork.images}
+                alt={imageAlt}
+                previewTitle={artwork.title}
+              />
             </div>
 
             <aside className="browse-detail__sidebar">
               <p className="subheading">{artwork.category}</p>
+              {/* Shop cards lead with medium. Portfolio cards lead with title. */}
               <h1 className="browse-detail__title font-display">
                 {isShopListing ? artwork.medium : artwork.title}
               </h1>
 
               {isShopListing && !isSold ? (
+                // Mapped price from API cents or dollars field.
                 <div className="browse-detail__price-block">
                   <p className="browse-detail__price font-display">{formatPrice(artwork.price)}</p>
                 </div>
@@ -93,30 +103,26 @@ export default function BrowseDetailView({
                 <p className="browse-detail__description">{artwork.description}</p>
               ) : null}
 
-              <div className="browse-detail__checkout">
-                <div id="browse-detail-cta" className="browse-detail__actions">
-                  {isShopListing && !isSold ? (
-                    <Button type="button" className="w-full">
-                      Purchase
+              {isShopListing && !isSold ? (
+                // Purchase flow only for available shop listings with a price.
+                <BrowseDetailShopCheckout artwork={artwork} />
+              ) : (
+                <div className="browse-detail__checkout">
+                  {/* Portfolio and sold shop pieces share the commission CTA anchor id. */}
+                  <div id="browse-detail-cta" className="browse-detail__actions">
+                    <Button href="/commission" variant="primary" className="w-full">
+                      Request a similar piece
                     </Button>
-                  ) : null}
-                  <Button
-                    href="/commission"
-                    variant={isShopListing && !isSold ? 'secondary' : 'primary'}
-                    className="w-full"
-                  >
-                    Request a similar piece
-                  </Button>
+                  </div>
                 </div>
-              </div>
+              )}
             </aside>
           </div>
         </div>
-
-        {isShopListing && !isSold ? <BrowseDetailStickyBar artwork={artwork} /> : null}
       </section>
 
       {hasRelated ? (
+        // Related strip uses the same mapped Artwork shape as the gallery cards.
         <section className={`${homeSectionAttrs('dark').className} browse-detail-related`}>
           <div className="container-page">
             <ArtworkStrip
@@ -128,6 +134,7 @@ export default function BrowseDetailView({
         </section>
       ) : null}
 
+      {/* Commission promo closes the detail page under related or the main band. */}
       <FeatureRow
         subheading="Commissions"
         title="Request a similar piece"
@@ -139,8 +146,8 @@ export default function BrowseDetailView({
         band={commissionBand}
       >
         <p>
-          Share size, wood preference, and the mood you want. I will design a one-of-a-kind mosaic
-          inspired by this piece.
+          Share the size, wood preferences, and style you want. I will create a
+          piece inspired by this work.
         </p>
       </FeatureRow>
     </>

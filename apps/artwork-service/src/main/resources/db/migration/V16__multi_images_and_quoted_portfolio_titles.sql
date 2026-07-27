@@ -1,19 +1,21 @@
 -- V16: Multi-image galleries (2–4 per catalog piece) + quote portfolio titles as "Name".
 -- Reuses the shared watermarked seed blobs from V15 (listings/0 + pieces/0).
 
--- Portfolio / works titles → "Existing Name" (strip any prior outer quotes first)
+-- Portfolio and works titles wrapped as "Existing Name" (strip any prior outer quotes first)
 UPDATE artworks
 SET title = '"' || trim(both '"' from trim(title)) || '"'
 WHERE listing_type = 'portfolio'
   AND deleted_at IS NULL
   AND coalesce(trim(title), '') <> '';
 
+-- Clear existing catalog images before multi-image rebuild
 DELETE FROM artwork_images ai
 USING artworks a
 WHERE ai.artwork_id = a.id
   AND a.listing_type IN ('shop', 'portfolio')
   AND a.deleted_at IS NULL;
 
+-- Active catalog rows with deterministic image count (2 to 4 per piece)
 WITH catalog AS (
   SELECT
     a.id,
@@ -28,6 +30,7 @@ WITH catalog AS (
   WHERE a.deleted_at IS NULL
     AND a.listing_type IN ('shop', 'portfolio')
 ),
+-- Expand each piece into sort_order slots 0 through n_images minus 1
 slots AS (
   SELECT
     c.id,
@@ -38,6 +41,7 @@ slots AS (
   FROM catalog c
   CROSS JOIN LATERAL generate_series(0, c.n_images - 1) AS s(sort_order)
 ),
+-- Assign blob URL per slot using id plus sort_order for variety
 picked AS (
   SELECT
     id,

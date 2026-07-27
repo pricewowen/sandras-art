@@ -1,55 +1,65 @@
 'use client'
 
+// Sign-up form. Local state goes to validation, then registerCustomer in api.ts, then auth-service.
+// auth-service sends a verify-email link. No JWT is issued until that link is opened.
+import Link from 'next/link'
 import PasswordRequirements from '@/components/auth/PasswordRequirements'
 import { Button } from '@/components/ui/Button'
+import { Placeholders } from '@/lib/copy/placeholders'
 import { Input } from '@/components/ui/Input'
 import { PasswordInput } from '@/components/ui/PasswordInput'
-import { login, registerCustomer } from '@/lib/api'
-import {
-  getPostLoginPath,
-  getUserRole,
-  setJwtToken,
-} from '@/lib/auth'
+import { registerCustomer } from '@/lib/api'
+import { passwordMeetsRequirements } from '@/lib/validation/password'
 import {
   type SignUpFormData,
   type SignUpFormErrors,
   isSignUpFormValid,
-  passwordMeetsRequirements,
+  signUpFieldMaxLength,
   validateSignUpForm,
 } from '@/lib/validation/signUp'
-import { useRouter } from 'next/navigation'
 import { FormEvent, useState } from 'react'
+import { useFormStarted } from '@/hooks/useFormStarted'
 
+// All sign-up fields start empty, terms unchecked.
 const initialForm: SignUpFormData = {
   firstName: '',
   lastName: '',
   email: '',
   password: '',
+  acceptedTerms: false,
 }
 
 type SignUpFormProps = {
+  // True inside AuthModal so the title uses h2 instead of h1.
   embedded?: boolean
   titleId?: string
   onSuccess?: () => void
   onSwitchToSignIn?: () => void
 }
 
+// Creates a customer account and prompts email verification before any JWT is issued.
 export default function SignUpForm({
   embedded = false,
   titleId,
-  onSuccess,
   onSwitchToSignIn,
 }: SignUpFormProps) {
-  const router = useRouter()
   const [form, setForm] = useState<SignUpFormData>(initialForm)
   const [errors, setErrors] = useState<SignUpFormErrors>({})
+  // Becomes true after first submit attempt so password checklist can show failures.
   const [passwordChecked, setPasswordChecked] = useState(false)
   const [loading, setLoading] = useState(false)
+  // Non-field API or server errors shown above the form.
   const [formError, setFormError] = useState('')
+  // Set after successful registerCustomer, swaps form for "check your email" UI.
+  const [registeredEmail, setRegisteredEmail] = useState<string | null>(null)
+  // Submit stays disabled until the user has typed something.
+  const { started, markStarted } = useFormStarted()
 
-  function updateField(key: keyof SignUpFormData, value: string) {
+  // Sync input changes into form state and clear related errors.
+  function updateField(key: keyof SignUpFormData, value: string | boolean) {
     setForm((previous) => ({ ...previous, [key]: value }))
     setFormError('')
+    // Editing password clears the failure highlight until the next submit.
     if (key === 'password') {
       setPasswordChecked(false)
     }
@@ -61,6 +71,7 @@ export default function SignUpForm({
     })
   }
 
+  // Form then validateSignUpForm then registerCustomer (api.ts) then check-email UI. No redirect.
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setFormError('')
@@ -70,6 +81,7 @@ export default function SignUpForm({
     setErrors(validationErrors)
 
     if (!isSignUpFormValid(form)) {
+      // Focus first invalid field, defaulting to password when the map is empty.
       const firstErrorField =
         (Object.keys(validationErrors)[0] as keyof SignUpFormData | undefined) ?? 'password'
       document.getElementById(`sign-up-${firstErrorField}`)?.focus()
@@ -79,26 +91,25 @@ export default function SignUpForm({
     setLoading(true)
 
     try {
+      // api.ts POST /auth/register goes to auth-service, sends verification email, no JWT.
       // Create customer only (auth-service rejects admin emails and never creates ADMIN).
-      await registerCustomer({
+      const response = await registerCustomer({
         firstName: form.firstName,
         lastName: form.lastName,
         email: form.email,
         password: form.password,
       })
-
-      // Sign in immediately so the guest lands in their account without a second form submit.
-      const response = await login(form.email.trim().toLowerCase(), form.password)
-      setJwtToken(response.data.token, false)
-      const role = response.data.role ?? getUserRole(response.data.token)
-      onSuccess?.()
-      router.push(getPostLoginPath(role))
+      // User must open /verify-email?token=… to get JWT and redirect.
+      setRegisteredEmail(
+        response.data?.email ?? form.email.trim().toLowerCase(),
+      )
     } catch (error) {
       const message =
         error instanceof Error && error.message.trim()
           ? error.message.trim()
           : 'Could not create your account. Try again in a moment.'
 
+      // Duplicate email becomes a field error under the email input.
       if (/email already registered/i.test(message)) {
         setErrors({ email: 'An account with this email already exists.' })
         document.getElementById('sign-up-email')?.focus()
@@ -122,10 +133,44 @@ export default function SignUpForm({
         <TitleTag id={titleId} className="sign-in-card__title font-display">
           Sign up
         </TitleTag>
-        <p className="sign-in-card__lede">Track commissions and orders.</p>
+        <p className="sign-in-card__lede">
+          {registeredEmail
+            ? 'Check your email to activate your account.'
+            : 'Track commissions and shop orders.'}
+        </p>
       </header>
 
-      <form onSubmit={handleSubmit} className="sign-in-form" noValidate aria-busy={loading}>
+      {registeredEmail ? (
+        <>
+          {/* Post-register success. No cookie yet. User verifies via email link. */}
+          <p className="sign-in-card__footer" role="status">
+            We sent a verification link to <strong>{registeredEmail}</strong>. Open it to
+            confirm your email.
+          </p>
+          <p className="sign-in-card__footer">
+            {onSwitchToSignIn ? (
+              <button
+                type="button"
+                className="sign-in-link sign-in-link--emphasis field-control"
+                onClick={onSwitchToSignIn}
+              >
+                Back to sign in
+              </button>
+            ) : (
+              <Link href="/sign-in" className="sign-in-link sign-in-link--emphasis">
+                Back to sign in
+              </Link>
+            )}
+          </p>
+        </>
+      ) : (
+      <form
+        onSubmit={handleSubmit}
+        onInput={markStarted}
+        className="sign-in-form"
+        noValidate
+        aria-busy={loading}
+      >
         {formError ? (
           <p className="sign-in-error" role="alert" aria-live="assertive">
             {formError}
@@ -134,6 +179,7 @@ export default function SignUpForm({
 
         <fieldset className="sign-in-form__fieldset" disabled={loading}>
           <div className="sign-in-form__fields">
+            {/* Name row shares one row on wider viewports. */}
             <div className="sign-up-form__name-row">
               <Input
                 id="sign-up-firstName"
@@ -145,7 +191,8 @@ export default function SignUpForm({
                 onChange={(event) => updateField('firstName', event.target.value)}
                 error={errors.firstName}
                 autoComplete="given-name"
-                placeholder="First name"
+                placeholder={Placeholders.firstName}
+                maxLength={signUpFieldMaxLength.firstName}
               />
               <Input
                 id="sign-up-lastName"
@@ -157,7 +204,8 @@ export default function SignUpForm({
                 onChange={(event) => updateField('lastName', event.target.value)}
                 error={errors.lastName}
                 autoComplete="family-name"
-                placeholder="Last name"
+                placeholder={Placeholders.lastName}
+                maxLength={signUpFieldMaxLength.lastName}
               />
             </div>
 
@@ -172,7 +220,8 @@ export default function SignUpForm({
               error={errors.email}
               autoComplete="email"
               inputMode="email"
-              placeholder="you@example.com"
+              placeholder={Placeholders.email}
+              maxLength={signUpFieldMaxLength.email}
             />
 
             <PasswordInput
@@ -183,31 +232,76 @@ export default function SignUpForm({
               value={form.password}
               onChange={(event) => updateField('password', event.target.value)}
               invalid={passwordInvalid}
+              error={errors.password}
               autoComplete="new-password"
-              placeholder="Create a password"
+              maxLength={signUpFieldMaxLength.password}
             >
+              {/* Live rules run in the browser before api.ts is called. */}
               <PasswordRequirements password={form.password} showFailures={passwordInvalid} />
             </PasswordInput>
+
+            {/* Terms must be checked. validateSignUpForm rejects unchecked. */}
+            <div className="sign-up-terms">
+              <label className="sign-in-remember field-control" htmlFor="sign-up-acceptedTerms">
+                <input
+                  id="sign-up-acceptedTerms"
+                  type="checkbox"
+                  name="acceptedTerms"
+                  checked={form.acceptedTerms}
+                  onChange={(event) => updateField('acceptedTerms', event.target.checked)}
+                  className="sign-in-remember__checkbox"
+                  aria-invalid={errors.acceptedTerms ? true : undefined}
+                  aria-describedby={errors.acceptedTerms ? 'sign-up-acceptedTerms-error' : undefined}
+                />
+                <span>
+                  I agree to the{' '}
+                  <Link href="/terms" className="sign-in-link" target="_blank" rel="noopener noreferrer">
+                    Terms of Use
+                  </Link>{' '}
+                  and{' '}
+                  <Link href="/privacy" className="sign-in-link" target="_blank" rel="noopener noreferrer">
+                    Privacy Policy
+                  </Link>
+                  .
+                </span>
+              </label>
+              {errors.acceptedTerms ? (
+                <p id="sign-up-acceptedTerms-error" className="form-field-error" role="alert">
+                  <span className="form-field-error__icon" aria-hidden>
+                    !
+                  </span>
+                  {errors.acceptedTerms}
+                </p>
+              ) : null}
+            </div>
           </div>
 
           <div className="sign-in-form__actions">
-            <Button type="submit" disabled={loading} className="sign-in-form__submit w-full">
+            <Button
+              type="submit"
+              disabled={loading || !started}
+              className="sign-in-form__submit w-full"
+            >
               {loading ? 'Creating account…' : 'Create account'}
             </Button>
           </div>
         </fieldset>
       </form>
+      )}
 
-      <p className="sign-in-card__footer">
-        Already have an account?{' '}
-        <button
-          type="button"
-          className="sign-in-link sign-in-link--emphasis field-control"
-          onClick={onSwitchToSignIn}
-        >
-          Sign in
-        </button>
-      </p>
+      {/* Modal-only switcher while the form is still shown. */}
+      {!registeredEmail && onSwitchToSignIn ? (
+        <p className="sign-in-card__footer">
+          Already have an account?{' '}
+          <button
+            type="button"
+            className="sign-in-link sign-in-link--emphasis field-control"
+            onClick={onSwitchToSignIn}
+          >
+            Sign in
+          </button>
+        </p>
+      ) : null}
     </div>
   )
 }

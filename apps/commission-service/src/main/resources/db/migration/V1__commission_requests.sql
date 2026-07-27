@@ -1,4 +1,5 @@
--- V1: Commission service schema (commission_db only)
+-- V1: Initial commission service schema (commission_db only).
+-- Stores inbound custom piece requests from the public commission form.
 
 CREATE TABLE IF NOT EXISTS commission_requests (
     id                  BIGSERIAL PRIMARY KEY,

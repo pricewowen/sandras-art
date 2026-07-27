@@ -1,53 +1,120 @@
 package com.sandrasart.orderservice.controller;
 
-import com.sandrasart.orderservice.dto.ApiResponse;
+import com.sandrasart.common.ApiResponse;
 import com.sandrasart.orderservice.dto.OrderCreateRequest;
 import com.sandrasart.orderservice.dto.OrderStatusRequest;
 import com.sandrasart.orderservice.entity.ShopOrder;
 import com.sandrasart.orderservice.service.OrderService;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.List;
 
-// REST controller for shop orders (customer checkout + admin inbox)
+// REST controller for shop orders. Customer list, admin inbox, and internal webhook create.
 @RestController
 @RequestMapping("/orders")
 public class OrderController {
 
     private final OrderService orderService;
+    // Shared secret for artwork-service webhook calls. Not a JWT.
+    private final String internalSharedSecret;
 
-    public OrderController(OrderService orderService) {
+    public OrderController(
+            OrderService orderService,
+            @Value("${app.internal.shared-secret:}") String internalSharedSecret) {
         this.orderService = orderService;
+        this.internalSharedSecret = internalSharedSecret;
     }
 
-    // Public endpoint — records a shop purchase (checkout placeholder)
-    @PostMapping
-    public ResponseEntity<ApiResponse<ShopOrder>> create(@Valid @RequestBody OrderCreateRequest req) {
+    // Data hop: StripeWebhookController then OrderCreateClient then this endpoint then OrderService.create.
+    // SecurityConfig permits this without JWT. Trust comes from X-Internal-Secret header.
+    @PostMapping("/internal")
+    public ResponseEntity<ApiResponse<ShopOrder>> createInternal(
+            @RequestHeader(value = "X-Internal-Secret", required = false) String secret,
+            @Valid @RequestBody OrderCreateRequest req) {
+        // Reject when secret is missing, blank, or does not match app.internal.shared-secret.
+        if (!secretsMatch(secret, internalSharedSecret)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(ApiResponse.error("Unauthorized"));
+        }
+        // Webhook payload must include buyer email because there is no JWT subject.
+        if (req.getEmail() == null || req.getEmail().isBlank()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error("Email is required"));
+        }
+        // Persistence path for internal webhook create, including idempotent artwork guard.
         ShopOrder saved = orderService.create(req);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.ok(saved, "Order received. Thank you for your purchase."));
+                .body(ApiResponse.ok(saved, "Order received."));
     }
 
-    // Protected — admin list (JWT required)
+    // GET /orders/my, customer order list scoped to JWT email
+    @GetMapping("/my")
+    public ApiResponse<List<ShopOrder>> getMine(Authentication authentication) {
+        String email = authentication != null ? authentication.getName() : null;
+        return ApiResponse.ok(orderService.getMine(email));
+    }
+
+    // GET /orders/my/{id}, customer detail when JWT email owns the order
+    // Path accepts SO… public code (preferred) or legacy numeric id.
+    @GetMapping("/my/{id}")
+    public ApiResponse<ShopOrder> getMineById(
+            @PathVariable String id,
+            Authentication authentication) {
+        String email = authentication != null ? authentication.getName() : null;
+        return ApiResponse.ok(orderService.getMineByKey(email, id));
+    }
+
+    // Guest status page via email access token (no JWT).
+    @GetMapping("/guest/{token}")
+    public ApiResponse<ShopOrder> getByAccessToken(@PathVariable String token) {
+        return ApiResponse.ok(orderService.getByAccessToken(token));
+    }
+
+    // GET /orders, admin inbox, JWT role ADMIN or SUPER_ADMIN required
     @GetMapping
     public ApiResponse<List<ShopOrder>> getAll() {
         return ApiResponse.ok(orderService.getAll());
     }
 
-    // Protected — admin detail (JWT required)
+    // GET /orders/{id}, admin detail view, JWT admin role required
     @GetMapping("/{id}")
-    public ApiResponse<ShopOrder> getById(@PathVariable Long id) {
-        return ApiResponse.ok(orderService.getById(id));
+    public ApiResponse<ShopOrder> getById(@PathVariable String id) {
+        return ApiResponse.ok(orderService.resolve(id));
     }
 
-    // Protected — update fulfillment status (JWT required)
+    // PATCH /orders/{id}/status, admin fulfillment update, JWT admin role required
+    // Body uses OrderStatusRequest, validated again in OrderService
+    // Status change then emails the buyer with the new status and studio contact
     @PatchMapping("/{id}/status")
     public ApiResponse<ShopOrder> updateStatus(
-            @PathVariable Long id,
-            @Valid @RequestBody OrderStatusRequest req) {
-        return ApiResponse.ok(orderService.updateStatus(id, req), "Status updated.");
+            @PathVariable String id,
+            @Valid @RequestBody OrderStatusRequest req,
+            Authentication authentication) {
+        return ApiResponse.ok(orderService.updateStatus(id, req, authentication), "Status updated.");
+    }
+
+    // POST /orders/{id}/unassign, release claim so another admin can take it
+    @PostMapping("/{id}/unassign")
+    public ApiResponse<ShopOrder> unassign(
+            @PathVariable String id,
+            Authentication authentication) {
+        return ApiResponse.ok(orderService.unassign(id, authentication), "Order unassigned.");
+    }
+
+    // Constant-time compare of webhook secret bytes. Blank expected secret fails closed
+    private static boolean secretsMatch(String provided, String expected) {
+        if (expected == null || expected.isBlank() || provided == null) {
+            return false;
+        }
+        byte[] a = provided.getBytes(StandardCharsets.UTF_8);
+        byte[] b = expected.getBytes(StandardCharsets.UTF_8);
+        return MessageDigest.isEqual(a, b);
     }
 }

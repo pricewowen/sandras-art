@@ -1,14 +1,19 @@
 'use client'
 
+// Site-wide guard that blocks drag and right-click save on images and videos.
 import { useEffect } from 'react'
 
+// Only direct img and video nodes are protected. Parent links still navigate.
 function isProtectedMedia(target: EventTarget | null): boolean {
   return target instanceof HTMLImageElement || target instanceof HTMLVideoElement
 }
 
-/** Blocks drag and right-click save on images/videos. Links wrapping media still click through. */
+/**
+ * Soft media save guard mounted from the root layout.
+ * Blocks drag and right-click save on images and videos. Links wrapping media still click through.
+ */
 export default function ProtectMedia() {
-  // Document listeners soft-block save/drag on media without changing link navigation.
+  // Document listeners soft-block save and drag on media without changing link navigation.
   useEffect(() => {
     const onContextMenu = (event: MouseEvent) => {
       if (isProtectedMedia(event.target)) event.preventDefault()
@@ -27,5 +32,6 @@ export default function ProtectMedia() {
     }
   }, [])
 
+  // No DOM node. Listeners alone do the work.
   return null
 }

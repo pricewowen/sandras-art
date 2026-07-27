@@ -1,16 +1,21 @@
 type PlaybackListener = (paused: boolean) => void
 
-// Module singleton so VideoHeroMedia and VideoHeroPause share one <video> element.
+// Module singleton so VideoHeroMedia and VideoHeroPause share one video element.
 let heroVideoEl: HTMLVideoElement | null = null
+// True after the first frame reveal so remounts skip the fade-in.
 let heroVideoRevealed = false
+// Guards against scheduling reveal twice while waiting for a frame callback.
 let heroVideoRevealPending = false
+// Delayed remove timer so quick navigations can reclaim the same node.
 let heroVideoDetachTimer: ReturnType<typeof setTimeout> | null = null
 const playbackListeners = new Set<PlaybackListener>()
 
+// Notify all pause button subscribers when playback changes.
 function notifyPlayback(paused: boolean) {
   playbackListeners.forEach((listener) => listener(paused))
 }
 
+// Bridge native video events into the React pause button state.
 function syncPlayback(event: Event) {
   const video = event.currentTarget as HTMLVideoElement
   notifyPlayback(video.paused)
@@ -27,6 +32,7 @@ function attachPlaybackListeners(video: HTMLVideoElement) {
   video.addEventListener('pause', syncPlayback)
   video.addEventListener('play', syncPlayback)
   video.addEventListener('playing', syncPlayback)
+  // Push current paused flag immediately so the button matches reality.
   notifyPlayback(video.paused)
 }
 
@@ -35,6 +41,7 @@ export function getHeroVideoElement() {
 }
 
 export function getOrCreateHeroVideoElement() {
+  // Lazily create the shared video node on first hero mount.
   if (!heroVideoEl) {
     heroVideoEl = document.createElement('video')
   }
@@ -42,6 +49,7 @@ export function getOrCreateHeroVideoElement() {
 }
 
 export function subscribeHeroVideoPlayback(listener: PlaybackListener) {
+  // Fire once with the current state, then keep the subscriber in the set.
   if (heroVideoEl) {
     listener(heroVideoEl.paused)
   }
@@ -53,6 +61,7 @@ export function subscribeHeroVideoPlayback(listener: PlaybackListener) {
 }
 
 export function registerHeroVideo(video: HTMLVideoElement) {
+  // Swap listeners when a new hero instance takes over the shared node.
   if (heroVideoEl && heroVideoEl !== video) {
     detachPlaybackListeners(heroVideoEl)
   }
@@ -66,6 +75,7 @@ export function unregisterHeroVideo() {
     detachPlaybackListeners(heroVideoEl)
   }
   heroVideoEl = null
+  // Treat missing video as paused for any remaining subscribers.
   notifyPlayback(true)
 }
 
@@ -94,6 +104,7 @@ export function setHeroVideoDetachTimer(timer: ReturnType<typeof setTimeout> | n
 }
 
 export function resetHeroVideoState() {
+  // Full teardown after the delayed detach timer removes the node.
   heroVideoEl = null
   heroVideoRevealed = false
   heroVideoRevealPending = false

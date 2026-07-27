@@ -2,24 +2,29 @@
 
 Per-page layout, content sections, and how users interact. Aligns with `design/ui-ux-practices.md` (colors, typography, spacing, accessibility).
 
+**Status:** Sprint 4 (2026-07-23)
+
 ---
 
 ## Global (all public pages)
 
 | Element | Behavior |
 |---------|----------|
-| Header | Logo links home. Primary nav shows active page (same accent style as filters). Sign in separated as utility link. |
-| Footer | Thin; Instagram (and optional social). Same treatment on every page. |
+| Header | Logo links home. Primary nav shows active page (same accent style as filters). Sign in opens the auth modal (or `/sign-in`); Sign up available from the modal / `/sign-up`. |
+| Footer | Thin; Instagram (and optional social). **Explore** mirrors primary routes plus Sign in. **Legal:** Privacy Policy · Terms of Use. Same treatment on every page. |
 | Mobile nav | Hamburger under 768px. Touch targets 44–48px. |
+| Auth modal | Sign in / Sign up overlay. Body scroll locks while open; dialog body scrolls on short viewports (`overflow-y: auto`). |
 | H1 | One main H1 per page. |
-| Colors | White background, black text. Header/footer black with white text. Home sections alternate white and `#EFEFEF` bands. Buttons use black/white — not blue. |
+| Colors | Warm brand tokens (cream/white surfaces, umber/ochre accents) with **light and dark pairs**. Header/footer use dark chrome tokens. Home sections may alternate surface tokens (e.g. cream bands). Primary buttons use warm accents — not blue. Colors only via CSS variables. |
 | Main content | Full-bleed section backgrounds; shared `--content-gutter` and max-width container align header, main, and footer content. |
+
+**Primary nav order** (from `siteNav.ts` `mainNavLinks`): Home · Commission · Shop · Portfolio · About · Contact. Header omits Home (logo links home).
 
 ---
 
 ## Home (`/`)
 
-Layout follows the E J Wood Fine Art reference pattern (Impulse theme): full-width hero banners, centered rich-text strips, 50/50 feature rows, collection grids, about row, logo bar, commission hero, Instagram grid, and category collection cards. White/black tokens apply throughout.
+Layout follows the E J Wood Fine Art reference pattern (Impulse theme): full-width hero banners, centered rich-text strips, 50/50 feature rows, collection grids, about row, logo bar, commission hero, Instagram grid, and category collection cards. Warm light/dark tokens apply throughout.
 
 ### Sections (in order)
 
@@ -32,7 +37,7 @@ Layout follows the E J Wood Fine Art reference pattern (Impulse theme): full-wid
 7. **Second collection grid** — e.g. Wall Art category.
 8. **Commission hero (450px)** — centered overlay text + inverse button.
 9. **Feature row** — portfolio spotlight with shop CTA.
-10. **Studio + Instagram** (`#EFEFEF` band) — centered “Latest from the studio” heading, Instagram handle link, and static 8-tile image grid in one section (no live API).
+10. **Studio + Instagram** (alt surface band) — “Latest from the studio”, `N of {media_count} posts`, live Graph feed. Cards are thumbnails with Explore-style type badges and hover likes/comments; link to post `permalink`. Soft-fail error notice when token is missing or fetch fails.
 11. **Category collections** (white band) — 3 square collection cards with divider above.
 12. **Footer**
 
@@ -116,32 +121,38 @@ Layout follows the E J Wood Fine Art reference pattern (Impulse theme): full-wid
 
 ---
 
+## Shop (`/shop`, `/shop/[id]`)
+
+Browse available pieces. Detail shows price and a **Purchase** CTA → `/shop/[id]/purchase`. `ShopPurchaseForm` collects buyer + Calgary pickup/drop-off fulfillment, then calls `checkoutArtwork()` → `POST /artworks/:id/checkout`. Stripe Checkout when `STRIPE_SECRET_KEY` is set; logging stub message otherwise. After payment, the Stripe webhook marks the piece sold and creates a shop order.
+
+---
+
 ## Commission (`/commission`)
 
-### Sections
+Multi-step form. Client mapper packs extras into existing API fields (e.g. environment/mounting into description; inspiration → `stylePreferences`; constraints → `colorPreferences`; shape/sizes → `dimensions`).
 
-1. **H1** — e.g. "Request a Commission"
-2. **Contact Information** — first name, last name, email, phone, city
-3. **Work Details** — piece type, dimensions, style preferences, color preferences, timeline, budget, description
-4. **Submit** — primary button
-5. **Footer**
+### Steps
+
+1. **Contact** — first name, last name, email, optional phone, Calgary fulfillment (pickup or drop-off; address required for drop-off)
+2. **Project** — piece type, environment, shape/dimensions, mounting, timeline, budget
+3. **Creative brief** — inspiration, constraints, description, reference photos (upload), required Terms + Privacy checkbox (`acceptedTerms`, client-only)
 
 ### User interaction
 
 | Action | Result |
 |--------|--------|
-| Fill required fields | Enable submit |
+| Complete required fields per step | Advance / enable continue |
 | Submit (valid) | Loading state → success confirmation (`aria-live` for screen readers) |
 | Submit (invalid) | Inline errors under fields; do not rely on color alone |
 | Submit while loading | Button disabled (prevent double submit) |
 
-Required fields marked with `*`. Labels above inputs; placeholders are hints only.
+Required fields marked with `*`. Labels above inputs; placeholders are hints only. Phone is optional.
 
 ### Responsive
 
 | Breakpoint | Layout |
 |------------|--------|
-| Mobile | Single column; full-width submit |
+| Mobile | Single column; full-width primary actions |
 | Tablet+ | Two columns where appropriate (e.g. first/last name side by side at ≥768px) |
 
 ---
@@ -200,33 +211,67 @@ All imagery lives under `/images/about/` and is unique to this page (no shared p
 
 ---
 
-## Sign in (`/sign-in`)
+## Privacy (`/privacy`) and Terms (`/terms`)
 
-Shared sign-in for **admin** (Sandra) and **customer** accounts. Same page, same header link; JWT role determines where the user lands after login.
+Legal pages for **Sandra Armstrong** (Alberta **PIPA**). Linked from footer legal links and from the sign-up and commission Terms + Privacy checkboxes. Cross-link each other and Contact.
 
-### Sections
+---
 
-1. **Same header/footer** as public pages
-2. **Form** — email, password, submit
-3. **Optional side panel** (tablet+) — subtle wood texture (`public/images/textures/`), not a busy artwork photo
+## Sign in (`/sign-in`) and Sign up (`/sign-up`)
+
+Shared auth for **admin** and **customer**. Also available via the **auth modal** (header Sign in).
+
+### Sign in
+
+1. Same header/footer as public pages (full page) or modal dialog
+2. Form — email, password, remember me, submit
+3. **Forgot your password?** → `/forgot-password` (or modal); email link opens `/reset-password?token=…`
+4. Link/switch to Sign up
+
+### Sign up (in MVP)
+
+1. Form — first name, last name, email, password
+2. **Terms + Privacy checkbox** (`acceptedTerms`) — required; links open `/terms` and `/privacy`
+3. Submit creates customer account
 
 ### User interaction
 
 | Action | Result |
 |--------|--------|
-| Submit valid admin credentials | Redirect to `/admin/commissions` |
-| Submit valid customer credentials | Redirect to prior page or account/reviews *(Sprint 5)* |
+| Submit valid admin credentials | Redirect to `/admin/dashboard` |
+| Submit valid customer credentials | Redirect to prior page or `/account` |
 | Submit invalid | Inline error |
 | Password show/hide | Toggle icon (neutral color, not red) |
+| Auth modal on mobile | Dialog body scrolls when content exceeds viewport |
 
-**Not in MVP:** Customer registration UI (Sprint 5), forgot password.
+---
 
-### Responsive
+## Account (`/account`, `/account/commissions`, `/account/orders`)
 
-| Breakpoint | Layout |
-|------------|--------|
-| Mobile | Form only; no split hero |
-| Tablet+ | Optional subtle texture beside form |
+Customer account: profile + password at `/account`. Commission request history at `/account/commissions` (`GET /commissions/my`) and detail at `/account/commissions/[id]`. Shop order history at `/account/orders` (`GET /orders/my`) and detail at `/account/orders/[id]`. Header Account menu links Requests and Orders. Route guards: `src/middleware.ts`.
+
+---
+
+## Admin (CMS built)
+
+JWT-protected. Admin header nav (`siteNav.ts`): **Dashboard** | **Listings** · **Works** | **Requests** · **Orders**. Account menu includes **Users** for all admins (staff create/edit is SUPER_ADMIN only).
+
+| Route | Purpose |
+|-------|---------|
+| `/admin` | Redirects toward dashboard |
+| `/admin/dashboard` | Admin dashboard |
+| `/admin/listings` | Shop listings CMS |
+| `/admin/works` | Portfolio works CMS |
+| `/admin/artworks/new` | Create artwork |
+| `/admin/artworks/[id]/edit` | Edit artwork |
+| `/admin/commissions` | Commission requests inbox |
+| `/admin/commissions/[id]` | Commission detail |
+| `/admin/orders` | Shop orders |
+| `/admin/orders/[id]` | Order detail |
+| `/admin/users` | User management (customers for all admins; staff for SUPER_ADMIN) |
+| `/admin/login` | Redirect → `/sign-in` |
+
+Public pages keep the customer header even when an admin is signed in.
 
 ---
 
@@ -234,16 +279,18 @@ Shared sign-in for **admin** (Sandra) and **customer** accounts. Same page, same
 
 | Page | States |
 |------|--------|
-| Portfolio | Loading, empty (after filter), error |
-| Artwork detail | Loading, error (invalid ID) |
-| Commission | Loading on submit, success, validation errors |
+| Portfolio / Shop | Loading, empty (after filter), error |
+| Artwork / shop detail | Loading, error (invalid ID) |
+| Commission | Loading on submit, success, validation errors (per step) |
+| Auth | Loading on submit, inline errors; modal scroll on short viewports |
 
 ---
 
-## Future (do not build in demo)
+## Deferred
 
-- Admin dashboard and artwork CRUD
-- Pay online / Helcim checkout on detail page
-- Instagram **live** API feed on Home
-- Commissions portfolio filter
-- Lightbox / image zoom on detail
+| Item | Status |
+|------|--------|
+| Shop checkout | Live when `STRIPE_SECRET_KEY` is set; `LoggingPaymentAdapter` stub otherwise |
+| Commission offer → pay → start | Live — admin Send offer; customer pays full offer (`checkoutCommission`); stub marks paid when no Stripe key |)
+| Lightbox / image zoom on detail | Later |
+| Commissions portfolio filter | Later |

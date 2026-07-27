@@ -1,7 +1,9 @@
+// Stroke Instagram glyph used in footer and contact channels.
 interface InstagramIconProps {
   className?: string
 }
 
+/** Decorative Instagram mark. Parent link supplies the accessible name. */
 export default function InstagramIcon({ className }: InstagramIconProps) {
   return (
     <svg

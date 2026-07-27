@@ -31,8 +31,16 @@ Public base URL: `http://localhost:8082/api/v1`
 
 CORS is configured **only on the api-gateway** for local dev (`localhost` / `127.0.0.1` on port 3000). Microservices do not set CORS — browser traffic must use the gateway. The frontend uses `NEXT_PUBLIC_API_URL=http://localhost:8082/api/v1`.
 
+## Security filters
+
+| Filter | Behavior |
+|--------|----------|
+| `DenyInternalPathsFilter` | Returns **404** for public paths that must stay service-to-service only: `/api/v1/orders/internal` and `/api/v1/auth/internal/**` |
+
+JWT validation and role checks still run on each downstream service. The gateway does not issue or validate JWTs.
+
 ## Resources
 
 - `src/main/resources/application.properties` — routes, CORS, upstream URLs from `.env`
-
-See [mvp-api-contract.md](../api/mvp-api-contract.md) and root [README.md](../../README.md).
+- [local-dev-setup.md](local-dev-setup.md) — `INTERNAL_SERVICE_SECRET`, Swagger gating
+- [mvp-api-contract.md](../api/mvp-api-contract.md) and root [README.md](../../README.md)

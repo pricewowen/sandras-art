@@ -1,5 +1,7 @@
 'use client'
 
+// Global modal state so any page can open sign-in without a route change.
+// open and switchMode only update React state. JWT and api.ts hops live in the child forms.
 import {
   createContext,
   useCallback,
@@ -12,62 +14,87 @@ import {
 } from 'react'
 import { usePathname } from 'next/navigation'
 
-export type AuthModalMode = 'sign-in' | 'sign-up'
+// Which form body AuthModal should render while open.
+export type AuthModalMode = 'sign-in' | 'sign-up' | 'forgot-password' | 'verify-pending'
+
+// Optional email handoff when switching into verify-pending after a failed sign-in.
+type SwitchModeOptions = {
+  email?: string
+}
 
 type AuthModalContextValue = {
   isOpen: boolean
   mode: AuthModalMode
-  open: (mode: AuthModalMode) => void
+  /** Prefill for verify-pending (from a failed sign-in). */
+  pendingEmail: string | null
+  open: (mode: AuthModalMode, options?: SwitchModeOptions) => void
   close: () => void
-  switchMode: (mode: AuthModalMode) => void
+  switchMode: (mode: AuthModalMode, options?: SwitchModeOptions) => void
 }
 
 const AuthModalContext = createContext<AuthModalContextValue | null>(null)
 
+// Wraps the app so header buttons can call open('sign-in') from any route.
 export function AuthModalProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname()
   const [isOpen, setIsOpen] = useState(false)
   const [mode, setMode] = useState<AuthModalMode>('sign-in')
+  // Carries email from failed sign-in into verify-pending form inside the modal.
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null)
 
-  const open = useCallback((nextMode: AuthModalMode) => {
-    // Mode plus open flag. Body scroll locks while the overlay is up.
+  // Update mode and optionally stash email for verify-pending (no api.ts call here).
+  const applyMode = useCallback((nextMode: AuthModalMode, options?: SwitchModeOptions) => {
     setMode(nextMode)
-    setIsOpen(true)
-    document.body.style.overflow = 'hidden'
-  }, [])
-
-  const close = useCallback(() => {
-    setIsOpen(false)
-    // Body scroll is restored after the modal exit animation finishes.
-  }, [])
-
-  const switchMode = useCallback((nextMode: AuthModalMode) => {
-    setMode(nextMode)
-  }, [])
-
-  useEffect(() => {
-    return () => {
-      document.body.style.overflow = ''
+    if (nextMode === 'verify-pending') {
+      // Normalize then store so VerifyPendingForm can resend without retyping.
+      const email = options?.email?.trim().toLowerCase()
+      setPendingEmail(email || null)
+    } else {
+      // Clear stashed email when leaving verify-pending.
+      setPendingEmail(null)
     }
   }, [])
 
-  // Close overlay when the route changes (e.g. user clicked a nav link).
+  // Open the overlay on a chosen mode. Forms handle validation then api then JWT.
+  const open = useCallback(
+    (nextMode: AuthModalMode, options?: SwitchModeOptions) => {
+      applyMode(nextMode, options)
+      setIsOpen(true)
+    },
+    [applyMode],
+  )
+
+  // Hide the overlay. Exit animation lives in AuthModal.
+  const close = useCallback(() => {
+    setIsOpen(false)
+  }, [])
+
+  // Switch form inside an already-open modal (JWT flow stays in child SignInForm).
+  const switchMode = useCallback(
+    (nextMode: AuthModalMode, options?: SwitchModeOptions) => {
+      applyMode(nextMode, options)
+    },
+    [applyMode],
+  )
+
   const pathnameRef = useRef(pathname)
+  // Close modal on navigation so JWT redirect and modal do not fight each other.
   useEffect(() => {
     if (pathnameRef.current === pathname) return
     pathnameRef.current = pathname
     setIsOpen(false)
-    document.body.style.overflow = ''
   }, [pathname])
 
+  // Stable context value for consumers like header Sign in buttons.
   const value = useMemo(
-    () => ({ isOpen, mode, open, close, switchMode }),
-    [isOpen, mode, open, close, switchMode],
+    () => ({ isOpen, mode, pendingEmail, open, close, switchMode }),
+    [isOpen, mode, pendingEmail, open, close, switchMode],
   )
 
   return <AuthModalContext.Provider value={value}>{children}</AuthModalContext.Provider>
 }
 
+// Hook for pages and header controls. Throws if used outside AuthModalProvider.
 export function useAuthModal() {
   const context = useContext(AuthModalContext)
   if (!context) {

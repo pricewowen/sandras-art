@@ -1,5 +1,6 @@
 'use client'
 
+// Header search preview listbox with result rows and browse-all footer links.
 import SearchHighlight from '@/components/search/SearchHighlight'
 import SearchResultRow from '@/components/search/SearchResultRow'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
@@ -17,6 +18,10 @@ interface SearchPreviewDropdownProps {
   onSelect?: () => void
 }
 
+/**
+ * Combobox listbox under the header search field.
+ * Shows idle tips, loading, empty, or preview rows, then shop and portfolio view-all links.
+ */
 export default function SearchPreviewDropdown({
   id,
   query,
@@ -27,9 +32,11 @@ export default function SearchPreviewDropdown({
   onSelect,
 }: SearchPreviewDropdownProps) {
   const trimmed = query.trim()
-  // Enter and "view all" both land on /shop?q= from the same browse helper.
-  const viewAllHref = browseHrefFromQuery(trimmed)
+  // Footer links reuse the same q term for full browse pages.
+  const viewAllShopHref = browseHrefFromQuery(trimmed, 'shop')
+  const viewAllPortfolioHref = browseHrefFromQuery(trimmed, 'portfolio')
 
+  // Clears the field and notifies header chrome after a result click.
   function handleSelect() {
     onSelect?.()
     onNavigate?.()
@@ -46,8 +53,9 @@ export default function SearchPreviewDropdown({
         loading ? (
           <p className="header-search__dropdown-status">Searching…</p>
         ) : results.preview.length === 0 ? (
+          // Empty state when the catalog hook returns no preview matches.
           <p className="header-search__dropdown-status">
-            No matches. Try another term or use filters.
+            No matches. Try different words or browse with filters.
           </p>
         ) : (
           <ul className="header-search__results">
@@ -78,20 +86,42 @@ export default function SearchPreviewDropdown({
           </ul>
         )
       ) : (
+        // Idle helper copy before the visitor types a query.
         <div className="header-search__dropdown-guide">
           <p className="header-search__dropdown-lead">
-            Search artwork, commissions, and pages.
+            Search the shop, portfolio, and site pages.
           </p>
           <p className="header-search__dropdown-hint">
-            Pick a result or press Enter to browse matches.
+            Select a result or press Enter to view all matches.
           </p>
         </div>
       )}
 
       {hasActiveSearch ? (
         <div className="header-search__dropdown-footer">
-          <Link href={viewAllHref} className="header-search__view-all" onClick={handleSelect}>
-            See full results for <SearchHighlight text={trimmed} query={trimmed} />
+          {/* Footer links open full shop or portfolio browse with the same q term */}
+          <Link
+            href={viewAllShopHref}
+            className="header-search__view-all"
+            onClick={handleSelect}
+          >
+            View all in shop
+            <span className="header-search__view-all-term">
+              <SearchHighlight text={trimmed} query={trimmed} />
+            </span>
+            <span className="header-search__view-all-chevron" aria-hidden>
+              ›
+            </span>
+          </Link>
+          <Link
+            href={viewAllPortfolioHref}
+            className="header-search__view-all"
+            onClick={handleSelect}
+          >
+            View all in portfolio
+            <span className="header-search__view-all-term">
+              <SearchHighlight text={trimmed} query={trimmed} />
+            </span>
             <span className="header-search__view-all-chevron" aria-hidden>
               ›
             </span>

@@ -1,4 +1,5 @@
--- V1: Auth service schema (auth_db only)
+-- V1: Initial auth service schema (auth_db only).
+-- Admin table for back-office login credentials.
 
 CREATE TABLE IF NOT EXISTS admin (
     id                  BIGSERIAL PRIMARY KEY,

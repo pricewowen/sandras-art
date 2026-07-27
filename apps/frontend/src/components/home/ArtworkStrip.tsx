@@ -5,16 +5,25 @@ import ArtworkCard from '@/components/artwork/ArtworkCard'
 import ScrollReveal from '@/components/ui/ScrollReveal'
 import type { Artwork } from '@/types/artwork'
 
+// Horizontal carousel of mapped Artwork cards for home and detail pages.
 interface ArtworkStripProps {
+  // Already mapped UI Artwork[] from getArtworks then mapArtworksToUi, or related fetch.
   artworks: Artwork[]
   title: string
+  // Base path for ArtworkCard links, usually /shop or /portfolio.
   detailPath?: string
 }
 
+// Three copies keep infinite scroll from hitting a hard edge.
 const LOOP_COPIES = 3
+// Auto-advance interval while the strip is idle.
 const AUTO_SCROLL_MS = 2000
+// How long user interaction pauses autoplay before it resumes.
+const USER_IDLE_MS = 5000
+// Fallback when scrollend is missing after a smooth scrollBy.
 const SCROLL_END_FALLBACK_MS = 450
 
+// True when pointer focus leaves the strip container entirely.
 function hasLeftContainer(
   container: HTMLElement,
   relatedTarget: EventTarget | null,
@@ -32,11 +41,18 @@ export default function ArtworkStrip({
   detailPath = '/shop',
 }: ArtworkStripProps) {
   const scrollerRef = useRef<HTMLUListElement>(null)
+  // Pixel width of one full artwork set, used for loop jumps.
   const setWidthRef = useRef(0)
+  // True while we programmatically rewrite scrollLeft so normalize ignores it.
   const isAdjustingRef = useRef(false)
+  // True during smooth scrollBy until scrollend or the fallback timer.
   const isSmoothScrollingRef = useRef(false)
-  const autoScrollPausedRef = useRef(false)
+  const hoverPausedRef = useRef(false)
+  const interactionResumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  )
   const scrollEndTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // Last pointer position so autoplay can detect hover without relying on enter alone.
   const pointerRef = useRef<{ x: number; y: number } | null>(null)
 
   // Three copies of the same list so scroll can jump between sets without a hard edge.
@@ -51,6 +67,7 @@ export default function ArtworkStrip({
     [artworks],
   )
 
+  // Measure one full set width from DOM offsets for infinite scroll math.
   const measureSetWidth = useCallback(() => {
     const el = scrollerRef.current
     if (!el || artworks.length === 0) return 0
@@ -61,6 +78,7 @@ export default function ArtworkStrip({
     return items[artworks.length].offsetLeft - items[0].offsetLeft
   }, [artworks.length])
 
+  // One card width plus gap. Used by prev next buttons and autoplay.
   const getCardStep = useCallback(() => {
     const el = scrollerRef.current
     if (!el) return 0
@@ -74,6 +92,7 @@ export default function ArtworkStrip({
     return firstItem.offsetWidth + gap
   }, [])
 
+  // Scroll one card width without snap animation for loop jumps.
   const jumpScroll = useCallback((nextLeft: number) => {
     const el = scrollerRef.current
     if (!el) return
@@ -110,6 +129,7 @@ export default function ArtworkStrip({
     }
   }, [jumpScroll])
 
+  // Park the scroller on the middle copy after mount and resize.
   const scrollToMiddleSet = useCallback(() => {
     const el = scrollerRef.current
     const setWidth = measureSetWidth()
@@ -119,6 +139,7 @@ export default function ArtworkStrip({
     jumpScroll(setWidth)
   }, [measureSetWidth, jumpScroll])
 
+  // After smooth scroll, wait then run normalize so loop edges stay seamless.
   const scheduleNormalizeAfterScroll = useCallback(() => {
     if (scrollEndTimerRef.current) {
       clearTimeout(scrollEndTimerRef.current)
@@ -149,14 +170,6 @@ export default function ArtworkStrip({
     [getCardStep, normalizeScroll, scheduleNormalizeAfterScroll],
   )
 
-  const pauseAutoScroll = useCallback(() => {
-    autoScrollPausedRef.current = true
-  }, [])
-
-  const resumeAutoScroll = useCallback(() => {
-    autoScrollPausedRef.current = false
-  }, [])
-
   const isPointerOverStrip = useCallback(() => {
     const scroller = scrollerRef.current
     const pointer = pointerRef.current
@@ -170,14 +183,30 @@ export default function ArtworkStrip({
     )
   }, [])
 
+  // Arm a timer. While it is non-null, autoplay stays paused.
+  const pauseForUserInteraction = useCallback(() => {
+    if (interactionResumeTimerRef.current) {
+      clearTimeout(interactionResumeTimerRef.current)
+    }
+
+    interactionResumeTimerRef.current = setTimeout(() => {
+      interactionResumeTimerRef.current = null
+    }, USER_IDLE_MS)
+  }, [])
+
+  const isInteractionPaused = useCallback(() => {
+    return interactionResumeTimerRef.current !== null
+  }, [])
+
   const shouldPauseAutoScroll = useCallback(() => {
-    return autoScrollPausedRef.current || isPointerOverStrip()
-  }, [isPointerOverStrip])
+    return hoverPausedRef.current || isInteractionPaused() || isPointerOverStrip()
+  }, [isInteractionPaused, isPointerOverStrip])
 
   useEffect(() => {
     const el = scrollerRef.current
     if (!el) return
 
+    // Recenter on the middle set when layout or item count changes.
     const init = () => scrollToMiddleSet()
     init()
 
@@ -192,6 +221,7 @@ export default function ArtworkStrip({
   }, [scrollToMiddleSet, loopedItems])
 
   useEffect(() => {
+    // Track pointer globally so isPointerOverStrip works during autoplay ticks.
     const onPointerMove = (event: PointerEvent) => {
       pointerRef.current = { x: event.clientX, y: event.clientY }
     }
@@ -206,6 +236,8 @@ export default function ArtworkStrip({
 
     const onScroll = () => {
       if (isAdjustingRef.current || isSmoothScrollingRef.current) return
+      // User swipe or drag. Wait before autoplay continues.
+      pauseForUserInteraction()
       normalizeScroll()
     }
 
@@ -228,12 +260,12 @@ export default function ArtworkStrip({
         clearTimeout(scrollEndTimerRef.current)
       }
     }
-  }, [normalizeScroll, loopedItems])
+  }, [normalizeScroll, loopedItems, pauseForUserInteraction])
 
   useEffect(() => {
     if (artworks.length === 0) return
 
-    // Auto-advance one card unless the pointer or focus is over the strip.
+    // Auto-advance one card unless hover, recent user move, or mid-scroll.
     const id = window.setInterval(() => {
       if (
         shouldPauseAutoScroll() ||
@@ -248,25 +280,38 @@ export default function ArtworkStrip({
     return () => window.clearInterval(id)
   }, [artworks.length, scrollByCard, shouldPauseAutoScroll])
 
+  useEffect(() => {
+    return () => {
+      if (interactionResumeTimerRef.current) {
+        clearTimeout(interactionResumeTimerRef.current)
+      }
+    }
+  }, [])
+
+  // Prev next buttons pause autoplay briefly then scroll one card.
   const handleManualScroll = (direction: -1 | 1) => {
-    pauseAutoScroll()
+    pauseForUserInteraction()
     scrollByCard(direction, 'smooth')
-    window.setTimeout(resumeAutoScroll, AUTO_SCROLL_MS * 3)
   }
 
   return (
     <div
       className="artwork-strip"
-      onPointerEnter={pauseAutoScroll}
+      onPointerEnter={() => {
+        hoverPausedRef.current = true
+      }}
       onPointerLeave={(event) => {
+        // Ignore leave events that only move between child controls.
         if (hasLeftContainer(event.currentTarget, event.relatedTarget)) {
-          resumeAutoScroll()
+          hoverPausedRef.current = false
         }
       }}
-      onFocusCapture={pauseAutoScroll}
+      onFocusCapture={() => {
+        hoverPausedRef.current = true
+      }}
       onBlurCapture={(event) => {
         if (hasLeftContainer(event.currentTarget, event.relatedTarget)) {
-          resumeAutoScroll()
+          hoverPausedRef.current = false
         }
       }}
     >
@@ -315,6 +360,7 @@ export default function ArtworkStrip({
             className="artwork-strip__scroller"
             aria-label={`${title} artworks`}
           >
+            {/* Each card gets one mapped Artwork. detailPath picks shop or portfolio href. */}
             {loopedItems.map(({ artwork, key }) => (
               <li key={key} className="artwork-strip__item">
                 <ArtworkCard artwork={artwork} detailPath={detailPath} />

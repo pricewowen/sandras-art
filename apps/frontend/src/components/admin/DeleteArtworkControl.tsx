@@ -1,5 +1,7 @@
 'use client'
 
+// Shared confirm-then-delete flow for shop listings and portfolio works.
+// Data hop: ConfirmDialog then deleteArtwork with admin JWT then redirect to catalog.
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import { deleteArtwork } from '@/lib/api'
 import { getJwtToken } from '@/lib/auth'
@@ -10,9 +12,9 @@ type DeleteArtworkControlProps = {
   artworkId: string
   artworkTitle: string
   listing: 'shop' | 'portfolio'
-  /** Where to go after a successful delete. */
+  // Catalog list to return to after gateway DELETE succeeds.
   redirectHref: string
-  /** Trigger button (or custom control). Receives openConfirm + busy. */
+  // Render prop supplies the trigger button and busy state.
   children: (args: {
     openConfirm: () => void
     deleting: boolean
@@ -20,10 +22,7 @@ type DeleteArtworkControlProps = {
   }) => ReactNode
 }
 
-/**
- * Shared soft-delete flow for shop listings and portfolio works.
- * ConfirmDialog then removes from catalog without orphaning order soft-refs.
- */
+// ConfirmDialog then DELETE through artwork gateway with admin JWT.
 export default function DeleteArtworkControl({
   artworkId,
   artworkTitle,
@@ -46,6 +45,7 @@ export default function DeleteArtworkControl({
     setOpen(true)
   }, [])
 
+  // Gateway DELETE removes catalog row and stored images.
   async function onConfirm() {
     const token = getJwtToken()
     if (!token) {
@@ -59,6 +59,7 @@ export default function DeleteArtworkControl({
       // JWT delete then navigate back to the catalog list for this listing.
       await deleteArtwork(token, artworkId)
       setOpen(false)
+      // Refresh server components so the list drops the removed row.
       router.push(redirectHref)
       router.refresh()
     } catch (err) {
@@ -66,7 +67,9 @@ export default function DeleteArtworkControl({
         err instanceof Error && err.message
           ? err.message.trim()
           : `Could not delete this ${noun}. Try again.`
-      setError(/[.!?)]$/.test(raw) ? raw : `${raw}.`)
+      const message =
+        raw === 'Unauthorized' ? 'Please sign in again to delete.' : raw
+      setError(/[.!?)]$/.test(message) ? message : `${message}.`)
     } finally {
       setDeleting(false)
     }
@@ -79,7 +82,7 @@ export default function DeleteArtworkControl({
         open={open}
         title={title}
         confirmLabel={confirmLabel}
-        cancelLabel="Keep it"
+        cancelLabel={listing === 'shop' ? 'Keep listing' : 'Keep work'}
         danger
         busy={deleting}
         onCancel={() => {
@@ -90,11 +93,11 @@ export default function DeleteArtworkControl({
         }}
       >
         <p>
-          This removes it from the {listing === 'shop' ? 'shop' : 'portfolio'} catalog and deletes
-          its photos from storage. You will not be able to restore it from the admin screens.
+          This removes it from the {listing === 'shop' ? 'shop' : 'portfolio'} and deletes
+          its photos. This cannot be undone.
         </p>
         {listing === 'shop' ? (
-          <p>Existing customer orders are not erased — they keep the purchased title and price.</p>
+          <p>Existing orders keep the purchased title and price.</p>
         ) : null}
         {error ? (
           <p className="studio-confirm__error" role="alert">

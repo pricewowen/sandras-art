@@ -6,6 +6,7 @@ type PageProps = {
   searchParams: Promise<{ listing?: string }>
 }
 
+// Tab title follows shop vs portfolio from the create form query param.
 export async function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
   const { listing } = await searchParams
   return {
@@ -14,6 +15,8 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
 }
 
 export default function AddArtworkPage() {
+  // Client form reads searchParams for listing type and multipart create target.
+  // Suspense wraps useSearchParams in NewArtworkClient.
   return (
     <Suspense
       fallback={

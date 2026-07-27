@@ -1,9 +1,13 @@
 'use client'
 
-import Link from 'next/link'
+// Order detail. Fulfillment status select PATCH through updateOrderStatus with JWT.
+// Data hop: status select then ConfirmDialog then updateOrderStatus then customer email.
+// Claim hop: first successful status update assigns the viewer. Unassign clears the claim.
 import { FormEvent, useCallback, useEffect, useState } from 'react'
+import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 
+import AdminAssignmentCard from '@/components/admin/AdminAssignmentCard'
 import AdminResourceDetail, {
   AdminMetaList,
   AdminResourceCard,
@@ -14,33 +18,42 @@ import { OrderStatusBadge } from '@/components/admin/AdminStatusBadge'
 import { Button } from '@/components/ui/Button'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import { Select } from '@/components/ui/Select'
-import { getOrderById, updateOrderStatus } from '@/lib/api'
-import { clearJwtToken, getJwtToken } from '@/lib/auth'
+import {
+  getAuthMe,
+  getOrderById,
+  unassignOrder,
+  updateOrderStatus,
+} from '@/lib/api'
+import { meta } from '@/lib/adminResourceMeta'
+import { isAssigned, isAssignedToEmail } from '@/lib/assignedAdmin'
+import {
+  clearJwtToken,
+  getJwtEmail,
+  getJwtToken,
+  getUserRole,
+  isSuperAdminRole,
+} from '@/lib/auth'
 import { formatPrice } from '@/lib/formatPrice'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
+import { orderStatusLabel } from '@/lib/orderStatus'
+import { paymentActivityValue } from '@/lib/paymentStatus'
+import { orderNumberLabel, orderPublicPath } from '@/lib/publicRef'
 import type { ShopOrder } from '@/types'
 
+// Allowed fulfillment statuses stored on the shop order record.
 const ORDER_STATUSES = [
   'Pending',
-  'Processing',
-  'Shipped',
-  'Delivered',
+  'Preparing',
+  'Ready',
+  'Completed',
   'Cancelled',
 ] as const
 
+// Select options use human labels from orderStatus helpers.
 const STATUS_OPTIONS = ORDER_STATUSES.map((status) => ({
   value: status,
-  label: status,
+  label: orderStatusLabel(status),
 }))
-
-function meta(
-  label: string,
-  value: string | null | undefined
-): AdminMetaItem | null {
-  const trimmed = value?.trim()
-  if (!trimmed) return null
-  return { label, value: trimmed }
-}
 
 export default function AdminOrderDetailPage() {
   const router = useRouter()
@@ -51,12 +64,21 @@ export default function AdminOrderDetailPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
+  // Draft status from the select before PATCH is applied.
   const [nextStatus, setNextStatus] = useState<string>('Pending')
   const [actionError, setActionError] = useState('')
   const [statusBusy, setStatusBusy] = useState(false)
-  const [confirmCancel, setConfirmCancel] = useState(false)
+  const [unassignBusy, setUnassignBusy] = useState(false)
+  // Confirm holds the chosen status until Update status ConfirmDialog runs.
+  const [confirmStatus, setConfirmStatus] = useState<string | null>(null)
+  // Profile name from getAuthMe is required on every status PATCH.
+  const [adminFirstName, setAdminFirstName] = useState('')
+  const [adminLastName, setAdminLastName] = useState('')
 
-  // Detail fetch also seeds the fulfillment status select from the record.
+  const viewerEmail = getJwtEmail()
+  const canSuperUnassign = isSuperAdminRole(getUserRole())
+
+  // Detail fetch also seeds fulfillment status select from gateway record.
   const loadOrder = useCallback(async () => {
     const token = getJwtToken()
     if (!token || !id) return
@@ -65,9 +87,15 @@ export default function AdminOrderDetailPage() {
     setError('')
 
     try {
-      const response = await getOrderById(token, id)
-      setOrder(response.data)
-      setNextStatus(response.data.status)
+      // Parallel load: order by id plus auth me for admin name on later PATCH.
+      const [orderResponse, meResponse] = await Promise.all([
+        getOrderById(token, id),
+        getAuthMe(token),
+      ])
+      setOrder(orderResponse.data)
+      setNextStatus(orderResponse.data.status)
+      setAdminFirstName(meResponse.data.firstName?.trim() ?? '')
+      setAdminLastName(meResponse.data.lastName?.trim() ?? '')
     } catch (err) {
       if (err instanceof Error && err.message === 'Unauthorized') {
         clearJwtToken()
@@ -89,32 +117,65 @@ export default function AdminOrderDetailPage() {
     void loadOrder()
   }, [loadOrder])
 
-  // Status PATCH refreshes order state from the response body.
+  // Status PATCH refreshes local order state from gateway response body.
+  // First successful update also claims the order for the viewer when unassigned.
   async function applyStatus(status: string) {
     const token = getJwtToken()
     if (!token || !order) return
+    if (!adminFirstName || !adminLastName) {
+      setActionError('Your profile name is required before updating. Check Account settings.')
+      return
+    }
 
     setStatusBusy(true)
     setActionError('')
     try {
-      const response = await updateOrderStatus(token, order.id, status)
+      const response = await updateOrderStatus(token, orderPublicPath(order), status, {
+        firstName: adminFirstName,
+        lastName: adminLastName,
+      })
       setOrder(response.data)
       setNextStatus(response.data.status)
-      setConfirmCancel(false)
+      setConfirmStatus(null)
     } catch (err) {
       if (err instanceof Error && err.message === 'Unauthorized') {
         clearJwtToken()
         router.replace('/sign-in')
         return
       }
-      setActionError('Status could not be updated. Try again.')
-      setConfirmCancel(false)
+      setActionError(
+        err instanceof Error ? err.message : 'Status could not be updated. Try again.',
+      )
+      setConfirmStatus(null)
     } finally {
       setStatusBusy(false)
     }
   }
 
-  // Cancelled goes through the confirm dialog before the same update path.
+  // Unassign clears the claim so another admin can update fulfillment.
+  async function onUnassign() {
+    const token = getJwtToken()
+    if (!token || !order) return
+    setUnassignBusy(true)
+    setActionError('')
+    try {
+      const response = await unassignOrder(token, orderPublicPath(order))
+      setOrder(response.data)
+    } catch (err) {
+      if (err instanceof Error && err.message === 'Unauthorized') {
+        clearJwtToken()
+        router.replace('/sign-in')
+        return
+      }
+      setActionError(
+        err instanceof Error ? err.message : 'Order could not be unassigned. Try again.',
+      )
+    } finally {
+      setUnassignBusy(false)
+    }
+  }
+
+  // Every status change goes through confirm (customer is emailed).
   function onSubmitStatus(event: FormEvent) {
     event.preventDefault()
     if (!order) return
@@ -122,11 +183,7 @@ export default function AdminOrderDetailPage() {
       setActionError('Pick a different status to update.')
       return
     }
-    if (nextStatus === 'Cancelled') {
-      setConfirmCancel(true)
-      return
-    }
-    void applyStatus(nextStatus)
+    setConfirmStatus(nextStatus)
   }
 
   if (loading) {
@@ -145,7 +202,13 @@ export default function AdminOrderDetailPage() {
   }
 
   const name = `${order.firstName} ${order.lastName}`.trim()
+  const assigned = isAssigned(order)
+  // Locked when another admin holds the claim. Viewer cannot change status.
+  const lockedOut = assigned && !isAssignedToEmail(order, viewerEmail)
+  const canUnassign =
+    assigned && (isAssignedToEmail(order, viewerEmail) || canSuperUnassign)
 
+  // Line items and fulfillment details for the main order card.
   const orderItems = (
     [
       {
@@ -155,19 +218,30 @@ export default function AdminOrderDetailPage() {
         ),
       },
       { label: 'Total', value: formatPrice(Number(order.totalAmount)) },
-      meta('Shipping', order.shippingAddress),
+      meta(
+        'Fulfillment',
+        order.fulfillmentMethod === 'pickup'
+          ? 'Pickup in Calgary'
+          : order.fulfillmentMethod === 'dropoff'
+            ? 'Drop-off in Calgary'
+            : order.fulfillmentMethod,
+      ),
+      meta('Address line 1', order.addressLine1),
+      meta('Address line 2', order.addressLine2),
+      meta('Notes', order.fulfillmentNotes),
     ] as (AdminMetaItem | null)[]
   ).filter((item): item is AdminMetaItem => item != null)
 
+  // Buyer contact fields for the aside customer card.
   const customerItems = (
     [
       { label: 'Name', value: name },
       { label: 'Email', value: order.email },
       meta('Phone', order.phone),
-      meta('City', order.city),
     ] as (AdminMetaItem | null)[]
   ).filter((item): item is AdminMetaItem => item != null)
 
+  // Placed, updated, and payment status for the activity aside.
   const activityItems = (
     [
       order.dateCreated
@@ -176,55 +250,74 @@ export default function AdminOrderDetailPage() {
       order.dateUpdated
         ? { label: 'Updated', value: formatRelativeDay(order.dateUpdated) }
         : null,
+      { label: 'Payment', value: paymentActivityValue(order.paidAt) },
     ] as (AdminMetaItem | null)[]
   ).filter((item): item is AdminMetaItem => item != null)
 
   return (
     <>
       <AdminResourceDetail
-        title={`Order #${order.id}`}
+        title={orderNumberLabel(order)}
         lede={`Purchase of ${order.artworkTitle}`}
         badge={<OrderStatusBadge status={order.status} large />}
         error={actionError}
+        backHref="/admin/orders"
+        backLabel="Back to orders"
         main={
-          <>
-            <AdminResourceCard title="Order">
-              <AdminMetaList items={orderItems} />
-            </AdminResourceCard>
-
-            <AdminResourceCard
-              title="Fulfillment"
-              description="Move this order through packing, shipping, and delivery."
-              footer={
-                <Button
-                  type="submit"
-                  form="order-status-form"
-                  variant="primary"
-                  className="studio-form__submit"
-                  disabled={statusBusy || nextStatus === order.status}
-                >
-                  {statusBusy ? 'Updating…' : 'Update status'}
-                </Button>
-              }
-            >
-              <form id="order-status-form" onSubmit={onSubmitStatus}>
-                <Select
-                  label="Status"
-                  name="orderStatus"
-                  id="order-status"
-                  value={nextStatus}
-                  options={STATUS_OPTIONS}
-                  onChange={(e) => {
-                    setNextStatus(e.target.value)
-                    setActionError('')
-                  }}
-                />
-              </form>
-            </AdminResourceCard>
-          </>
+          <AdminResourceCard title="Order">
+            <AdminMetaList items={orderItems} />
+          </AdminResourceCard>
+        }
+        actions={
+          <AdminResourceCard
+            title="Fulfillment"
+            description={
+              lockedOut
+                ? 'Assigned to another admin. Unassign or ask them to release it before updating.'
+                : 'Update packing, pickup, drop-off, and delivery status. The customer is emailed when you update this.'
+            }
+            footer={
+              <Button
+                type="submit"
+                form="order-status-form"
+                variant="primary"
+                className="studio-form__submit"
+                disabled={
+                  lockedOut ||
+                  statusBusy ||
+                  nextStatus === order.status
+                }
+              >
+                {statusBusy ? 'Updating…' : 'Update status'}
+              </Button>
+            }
+          >
+            <form id="order-status-form" onSubmit={onSubmitStatus}>
+              <Select
+                label="Status"
+                name="orderStatus"
+                id="order-status"
+                value={nextStatus}
+                options={STATUS_OPTIONS}
+                disabled={lockedOut || statusBusy}
+                onChange={(e) => {
+                  setNextStatus(e.target.value)
+                  setActionError('')
+                }}
+              />
+            </form>
+          </AdminResourceCard>
         }
         aside={
           <>
+            <AdminAssignmentCard
+              row={order}
+              viewerEmail={viewerEmail}
+              canUnassign={canUnassign}
+              resourceLabel={orderNumberLabel(order)}
+              busy={unassignBusy}
+              onUnassign={() => onUnassign()}
+            />
             <AdminResourceCard title="Customer">
               <AdminMetaList items={customerItems} />
             </AdminResourceCard>
@@ -237,23 +330,44 @@ export default function AdminOrderDetailPage() {
         }
       />
 
+      {/* Danger confirm for Cancelled. Remains in list under Cancelled after PATCH. */}
       <ConfirmDialog
-        open={confirmCancel}
+        open={confirmStatus === 'Cancelled'}
         title="Cancel this order?"
         confirmLabel="Cancel order"
         cancelLabel="Keep order"
         danger
         busy={statusBusy}
         onCancel={() => {
-          if (!statusBusy) setConfirmCancel(false)
+          if (!statusBusy) setConfirmStatus(null)
         }}
         onConfirm={() => {
           void applyStatus('Cancelled')
         }}
       >
         <p>
-          Mark order #{order.id} as cancelled. It will remain in the orders list
-          under Cancelled.
+          Mark {orderNumberLabel(order)} as cancelled. It will remain in the orders list
+          under Cancelled. The customer will be emailed.
+        </p>
+      </ConfirmDialog>
+
+      {/* Confirm then updateOrderStatus for non-cancelled fulfillment hops. */}
+      <ConfirmDialog
+        open={confirmStatus != null && confirmStatus !== 'Cancelled'}
+        title="Update this order?"
+        confirmLabel="Update status"
+        cancelLabel="Keep reviewing"
+        busy={statusBusy}
+        onCancel={() => {
+          if (!statusBusy) setConfirmStatus(null)
+        }}
+        onConfirm={() => {
+          if (confirmStatus) void applyStatus(confirmStatus)
+        }}
+      >
+        <p>
+          Set {orderNumberLabel(order)} to {orderStatusLabel(confirmStatus)}. The customer
+          will be emailed.
         </p>
       </ConfirmDialog>
     </>

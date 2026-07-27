@@ -1,5 +1,5 @@
--- V12: Customer reference images (Azure `references` container URLs).
--- Seed ~75% of existing requests with 1–3 shared demo blobs under folder 0/.
+-- V12: Customer reference images (Azure references container URLs).
+-- Seed about 75 percent of existing requests with 1 to 3 shared demo blobs under folder 0/.
 
 CREATE TABLE commission_images (
     id                  BIGSERIAL PRIMARY KEY,
@@ -12,6 +12,7 @@ CREATE TABLE commission_images (
 
 CREATE INDEX idx_commission_images_commission_id ON commission_images (commission_id);
 
+-- Shared demo blob URLs and filenames for seed rows
 WITH seed_urls AS (
     SELECT *
     FROM (
@@ -24,6 +25,7 @@ WITH seed_urls AS (
              'commission-reference-03-vertical-wall.png')
     ) AS t(ord, url, filename)
 ),
+-- Skip every 4th request. Assign 1, 2, or 3 images by id modulo 3
 targets AS (
     SELECT
         id,

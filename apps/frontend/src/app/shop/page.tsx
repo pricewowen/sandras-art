@@ -5,14 +5,15 @@ export const metadata: Metadata = {
   title: 'Shop',
 }
 
+// Shop catalog route. BrowseGallery loads getArtworks and maps to grid cards.
+// Data hop: CatalogBrowsePage then useCatalogBrowse then getArtworks then mapped grid.
 export default function ShopPage() {
-  // Thin route shell: mode="shop" picks shop filters and catalog load.
   return (
     <CatalogBrowsePage
       mode="shop"
       subheading="Studio shop"
       title="Shop"
-      lede="Available originals and sold work from the studio."
+      lede="Original wood mosaics available to buy."
     />
   )
 }

@@ -9,16 +9,20 @@ import type {
   ArtworkShape,
 } from '@/types'
 
-export type { ArtworkDimUnit, ArtworkListing, ArtworkShape }
-
+// Display labels for filters and cards. API DTO uses slug values like wall-art instead.
 export type ArtworkCategory = 'Wall Art' | 'Tables'
 
+// Shop badge copy. API shopStatus uses lowercase available and sold.
 export type ArtworkStatus = 'Available' | 'Sold'
 
+// Card and detail view model after the mapper runs. Not the raw gateway DTO.
 export interface Artwork {
+  // String id for React keys and routes. API returns a numeric id before mapping.
   id: string
   title: string
+  // Display category after wall-art becomes Wall Art in the mapper.
   category: ArtworkCategory
+  // Formatted size string for cards. Built from width, height, diameter, and dimUnit when needed.
   dimensions: string
   shape?: ArtworkShape | null
   width?: string | null
@@ -26,11 +30,17 @@ export interface Artwork {
   diameter?: string | null
   dimUnit?: ArtworkDimUnit | null
   medium: string
+  // CAD price shown on shop cards and passed into checkout.
   price: number
+  // Available or Sold badge for the shop UI.
   status: ArtworkStatus
+  // Primary cover URL after mapper resolves blob paths and sort order.
   image: string
+  // Full gallery list for detail views and carousels.
   images: string[]
+  // portfolio or shop. Controls which browse page shows the piece.
   listingType: ArtworkListing
   description: string
+  // Human-readable listed date for cards. API sends dateCreated on the DTO.
   listedAt: string
 }

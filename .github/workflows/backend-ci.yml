@@ -5,10 +5,13 @@ on:
     paths:
       - "pom.xml"
       - "libs/common-security/**"
+      - "libs/common-ai/**"
       - "apps/artwork-service/**"
       - "apps/commission-service/**"
       - "apps/auth-service/**"
+      - "apps/order-service/**"
       - "apps/api-gateway/**"
+      - ".github/workflows/backend-ci.yml"
 
 jobs:
   build:
@@ -26,4 +29,6 @@ jobs:
           distribution: "temurin"
 
       - name: Build and test all backend modules
+        env:
+          JWT_SECRET: ci-test-jwt-secret-must-be-at-least-256-bits-long-for-hmac
         run: ./apps/artwork-service/mvnw -f pom.xml verify

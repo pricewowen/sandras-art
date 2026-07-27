@@ -13,50 +13,78 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.util.List;
 
-// Servlet filter that validates Bearer JWT tokens and loads role into SecurityContext
+// Servlet filter registered on each protected microservice.
+// Runs once per HTTP request before controller code.
+// Data hop overview:
+//   1 auth-service login returns a JWT to the client.
+//   2 client sends Authorization Bearer token on each API call.
+//   3 this filter validates the token and fills SecurityContext.
+//   4 optional AccountStatusChecker re-checks enabled in auth_db.
+//   5 Spring Security @PreAuthorize and role checks read from SecurityContext.
 public class JwtAuthFilter extends OncePerRequestFilter {
 
+    // Shared validator that checks signature expiry and issued enabled claim.
     private final JwtValidator jwtValidator;
+    // Live enabled check against auth-service (or local DB on auth-service).
+    private final AccountStatusChecker accountStatusChecker;
 
-    // Injects the JWT validator
+    // Convenience ctor. Fail-closed when no live checker is supplied.
     public JwtAuthFilter(JwtValidator jwtValidator) {
-        this.jwtValidator = jwtValidator;
+        this(jwtValidator, new DenyAllAccountStatusChecker());
     }
 
-    // Extracts and validates the Bearer token; sets authentication with role authority if valid
+    // Preferred ctor. Wires validator plus the live or cached status checker.
+    public JwtAuthFilter(JwtValidator jwtValidator, AccountStatusChecker accountStatusChecker) {
+        this.jwtValidator = jwtValidator;
+        // Null checker becomes DenyAll so missing wiring cannot open access.
+        this.accountStatusChecker = accountStatusChecker != null
+                ? accountStatusChecker
+                : new DenyAllAccountStatusChecker();
+    }
+
+    // Reads Bearer header, validates JWT, and sets the authenticated user on the request.
     @Override
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
                                     FilterChain filterChain)
             throws ServletException, IOException {
 
-//        String header = request.getHeader("Authorization");
-//
-//        if (header != null && header.startsWith("Bearer ")) {
-//            String token = header.substring(7);
-//            if (jwtValidator.isValid(token)) {
+        // Standard header the frontend sets after login.
         String header = request.getHeader("Authorization");
-        System.out.println("DEBUG Authorization header: " + header);
 
+        // Only process requests that include a Bearer token.
         if (header != null && header.startsWith("Bearer ")) {
+            // Strip the Bearer prefix to get the raw JWT string.
             String token = header.substring(7);
-            boolean valid = jwtValidator.isValid(token);
-            System.out.println("DEBUG token valid? " + valid);
-            if (valid) {
+            // Reject invalid or expired tokens. Issued enabled claim is not source of truth.
+            if (jwtValidator.isValid(token) && jwtValidator.isEnabled(token)) {
+                // Subject is usually the user email from login.
                 String subject = jwtValidator.extractSubject(token);
-                String role = jwtValidator.extractRole(token);
+                // Live check so disabled accounts lose access before JWT expiry.
+                if (subject != null
+                        && !subject.isBlank()
+                        && accountStatusChecker.isAccountEnabled(subject)) {
+                    // Role claim such as ADMIN or CUSTOMER from token minting.
+                    String role = jwtValidator.extractRole(token);
 
-                List<SimpleGrantedAuthority> authorities = role != null
-                        ? List.of(new SimpleGrantedAuthority("ROLE_" + role))
-                        : List.of();
+                    // Spring expects ROLE_ prefix. Empty list when claim is missing.
+                    List<SimpleGrantedAuthority> authorities = role != null
+                            ? List.of(new SimpleGrantedAuthority("ROLE_" + role))
+                            : List.of();
 
-                UsernamePasswordAuthenticationToken auth =
-                        new UsernamePasswordAuthenticationToken(subject, null, authorities);
-                auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                SecurityContextHolder.getContext().setAuthentication(auth);
+                    // Principal becomes the email. Credentials stay null for JWT auth.
+                    UsernamePasswordAuthenticationToken auth =
+                            new UsernamePasswordAuthenticationToken(subject, null, authorities);
+                    // Attach request details for audit-style consumers of Authentication.
+                    auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    // Controllers and @PreAuthorize now see this user for the request.
+                    SecurityContextHolder.getContext().setAuthentication(auth);
+                }
             }
+            // Invalid, expired, or disabled account leaves SecurityContext empty, then 401.
         }
 
+        // Always continue the chain. Security config decides anonymous vs authenticated.
         filterChain.doFilter(request, response);
     }
 }

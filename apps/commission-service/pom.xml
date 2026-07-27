@@ -13,7 +13,7 @@
   <artifactId>commission-service</artifactId>
   <version>0.0.1-SNAPSHOT</version>
   <name>commission-service</name>
-  <description>Sandra's Art — Commission microservice</description>
+  <description>Sandra Armstrong — Commission microservice</description>
   <properties>
     <java.version>21</java.version>
   </properties>
@@ -21,6 +21,11 @@
     <dependency>
       <groupId>com.sandrasart</groupId>
       <artifactId>common-security</artifactId>
+      <version>0.0.1-SNAPSHOT</version>
+    </dependency>
+    <dependency>
+      <groupId>com.sandrasart</groupId>
+      <artifactId>common-ai</artifactId>
       <version>0.0.1-SNAPSHOT</version>
     </dependency>
     <dependency>
@@ -89,6 +94,11 @@
     <dependency>
       <groupId>org.eclipse.angus</groupId>
       <artifactId>jakarta.mail</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.stripe</groupId>
+      <artifactId>stripe-java</artifactId>
+      <version>28.3.0</version>
     </dependency>
   </dependencies>
   <build>

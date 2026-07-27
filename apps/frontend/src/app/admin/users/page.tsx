@@ -1,278 +1,168 @@
 'use client'
 
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { useRouter } from 'next/navigation'
+// Users desk: customers for all admins; staff rows for SUPER_ADMIN only.
+import Link from 'next/link'
+import { useCallback } from 'react'
 
-import { AdminResourceCard } from '@/components/admin/AdminResourceDetail'
+import AdminDeskListPage from '@/components/admin/AdminDeskListPage'
+import AdminRowOpenArrow from '@/components/admin/AdminRowOpenArrow'
 import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
+import AdminUsersFiltersSidebar from '@/components/admin/AdminUsersFiltersSidebar'
 import { Button } from '@/components/ui/Button'
-import { Input } from '@/components/ui/Input'
-import { Select } from '@/components/ui/Select'
-import { createAdminUser, getAdminUsers, updateAdminUser } from '@/lib/api'
-import { clearJwtToken, getJwtToken } from '@/lib/auth'
-import type { Admin } from '@/types'
+import {
+  emptyUserDeskFilters,
+  matchesUserDeskFilters,
+  sortDeskUsers,
+  userDeskFiltersActive,
+  type DeskUser,
+  type UserDeskFilters,
+} from '@/lib/adminDeskFilters'
+import { getAdminCustomers, getAdminUsers } from '@/lib/api'
+import { getUserRole, isSuperAdminRole } from '@/lib/auth'
+import { formatRelativeDay } from '@/lib/formatRelativeDay'
+import type { Admin, AdminCustomer } from '@/types'
 
-const ROLE_OPTIONS = [
-  { value: 'ADMIN', label: 'Admin' },
-  { value: 'SUPER_ADMIN', label: 'Super Admin' },
-]
+function adminToDeskUser(admin: Admin): DeskUser {
+  return {
+    kind: 'admin',
+    id: admin.id,
+    firstName: admin.firstName,
+    lastName: admin.lastName,
+    email: admin.email,
+    phone: admin.phone,
+    enabled: admin.enabled,
+    role: admin.role,
+    dateCreated: admin.createdAt,
+  }
+}
 
-function AdminRoleBadge({ role }: { role: Admin['role'] }) {
-  const isSuper = role === 'SUPER_ADMIN'
-  return (
-    <span
-      className={
-        isSuper
-          ? 'admin-role-badge admin-role-badge--super'
-          : 'admin-role-badge admin-role-badge--admin'
-      }
-    >
-      {isSuper ? 'Super Admin' : 'Admin'}
-    </span>
-  )
+function customerToDeskUser(customer: AdminCustomer): DeskUser {
+  return {
+    kind: 'customer',
+    id: customer.id,
+    firstName: customer.firstName,
+    lastName: customer.lastName,
+    email: customer.email,
+    phone: customer.phone,
+    enabled: customer.enabled,
+    emailVerified: customer.emailVerified,
+    dateCreated: customer.createdAt,
+    addressLine1: customer.addressLine1,
+    addressLine2: customer.addressLine2,
+  }
+}
+
+function UserKindBadge({ user }: { user: DeskUser }) {
+  const label = user.kind === 'customer' ? 'Customer' : 'Admin'
+  return <span className="admin-role-badge">{label}</span>
 }
 
 export default function AdminUsersPage() {
-  const router = useRouter()
-  const [admins, setAdmins] = useState<Admin[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const canManageStaff = isSuperAdminRole(getUserRole())
 
-  const [showForm, setShowForm] = useState(false)
-  const [formError, setFormError] = useState('')
-  const [submitting, setSubmitting] = useState(false)
-  const [username, setUsername] = useState('')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [phone, setPhone] = useState('')
-  const [role, setRole] = useState<'ADMIN' | 'SUPER_ADMIN'>('ADMIN')
-
-  const loadAdmins = useCallback(async () => {
-    const token = getJwtToken()
-    if (!token) return
-
-    setLoading(true)
-    setError('')
-    try {
-      const response = await getAdminUsers(token)
-      setAdmins(response.data ?? [])
-    } catch (err) {
-      if (err instanceof Error && err.message === 'Unauthorized') {
-        clearJwtToken()
-        router.replace('/sign-in')
-        return
+  const load = useCallback(
+    async (token: string) => {
+      const customersRes = await getAdminCustomers(token)
+      const customers = (customersRes.data ?? []).map(customerToDeskUser)
+      if (!canManageStaff) return customers
+      try {
+        const adminsRes = await getAdminUsers(token)
+        // Backend omits SUPER_ADMIN rows. Keep a client filter as a safety net.
+        const admins = (adminsRes.data ?? [])
+          .filter((admin) => admin.role !== 'SUPER_ADMIN')
+          .map(adminToDeskUser)
+        return [...admins, ...customers]
+      } catch {
+        // Staff list is SUPER_ADMIN-only; still show customers if that call fails.
+        return customers
       }
-      setError('Unable to load admin accounts.')
-      setAdmins([])
-    } finally {
-      setLoading(false)
-    }
-  }, [router])
+    },
+    [canManageStaff],
+  )
 
-  useEffect(() => {
-    void loadAdmins()
-  }, [loadAdmins])
-
-  function resetForm() {
-    setUsername('')
-    setEmail('')
-    setPassword('')
-    setPhone('')
-    setRole('ADMIN')
-    setFormError('')
-  }
-
-  async function handleCreate(e: FormEvent) {
-    e.preventDefault()
-    setFormError('')
-    const token = getJwtToken()
-    if (!token) return
-
-    setSubmitting(true)
-    try {
-      await createAdminUser(token, { username, email, password, phone, role })
-      resetForm()
-      setShowForm(false)
-      await loadAdmins()
-    } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Failed to create admin')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  async function handleToggleEnabled(admin: Admin) {
-    const token = getJwtToken()
-    if (!token) return
-
-    try {
-      await updateAdminUser(token, admin.id, { enabled: !admin.enabled })
-      await loadAdmins()
-    } catch {
-      setError('Failed to update admin account.')
-    }
-  }
+  const filterAndSort = useCallback((items: DeskUser[], filters: UserDeskFilters) => {
+    const matched = items.filter((item) => matchesUserDeskFilters(item, filters))
+    return sortDeskUsers(matched, filters.sort)
+  }, [])
 
   return (
-    <div className="admin-browse-page">
-      <header className="page-intro admin-browse-page__intro">
-        <p className="subheading">Studio desk</p>
-        <div className="admin-browse-page__title-row">
-          <h1 className="page-intro__title font-display">Admin Users</h1>
-          <Button
-            type="button"
-            className="admin-browse-page__add"
-            onClick={() => {
-              if (showForm) {
-                resetForm()
-                setShowForm(false)
-              } else {
-                setShowForm(true)
-              }
-            }}
-          >
-            {showForm ? 'Cancel' : 'Add admin'}
+    <AdminDeskListPage
+      title="Users"
+      lede={
+        canManageStaff
+          ? 'Customers and admins. Open a row to edit details.'
+          : 'Customer accounts. Open a row to edit details.'
+      }
+      emptyMessage="No accounts yet."
+      noMatchMessage="No accounts match these filters."
+      loadErrorMessage="Users did not load. Try again."
+      headerActions={
+        canManageStaff ? (
+          <Button href="/admin/users/new" variant="primary" size="compact">
+            Add admin
           </Button>
-        </div>
-        <p className="page-intro__lede">
-          Manage admin and super admin accounts. Super admin only.
-        </p>
-      </header>
+        ) : undefined
+      }
+      resultNounPlural="accounts"
+      getSearchQuery={(f) => f.query}
+      load={load}
+      emptyFilters={emptyUserDeskFilters}
+      filtersActive={userDeskFiltersActive}
+      filterAndSort={filterAndSort}
+      renderFilters={({ filters, resultCount, onChange, onClear, items }) => (
+        <AdminUsersFiltersSidebar
+          filters={filters}
+          resultCount={resultCount}
+          showStaffKinds={canManageStaff}
+          previewCount={(draft) => filterAndSort(items, draft).length}
+          onChange={onChange}
+          onClear={onClear}
+        />
+      )}
+      renderRow={(user) => {
+        const name = `${user.firstName} ${user.lastName}`.trim() || user.email
+        const href =
+          user.kind === 'customer'
+            ? `/admin/users/customer/${user.id}`
+            : `/admin/users/admin/${user.id}`
+        const detail = [
+          user.email,
+          user.phone?.trim(),
+          user.kind === 'customer'
+            ? user.emailVerified
+              ? 'Verified'
+              : 'Unverified'
+            : null,
+          formatRelativeDay(user.dateCreated),
+        ]
+          .filter(Boolean)
+          .join(' · ')
 
-      {error ? (
-        <div className="studio-form-error-banner" role="alert" aria-live="polite">
-          <p>{error}</p>
-        </div>
-      ) : null}
-
-      {showForm ? (
-        <AdminResourceCard
-          title="Create admin"
-          description="Add a new admin or super admin account. They can sign in right away with this password."
-          footer={
-            <>
-              <Button
-                type="button"
-                variant="secondary"
-                disabled={submitting}
-                onClick={() => {
-                  resetForm()
-                  setShowForm(false)
-                }}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" form="admin-users-create" disabled={submitting}>
-                {submitting ? 'Creating…' : 'Create admin'}
-              </Button>
-            </>
-          }
-        >
-          <form id="admin-users-create" className="studio-form" onSubmit={handleCreate} noValidate>
-            {formError ? (
-              <div className="studio-form-error-banner" role="alert" aria-live="polite">
-                <p>{formError}</p>
-              </div>
-            ) : null}
-
-            <fieldset className="studio-form__fields" disabled={submitting}>
-              <div className="studio-form__grid studio-form__grid--2">
-                <Input
-                  label="Username"
-                  name="username"
-                  id="admin-username"
-                  value={username}
-                  required
-                  autoComplete="username"
-                  onChange={(e) => setUsername(e.target.value)}
-                />
-                <Input
-                  label="Email"
-                  name="email"
-                  id="admin-email"
-                  type="email"
-                  value={email}
-                  required
-                  autoComplete="email"
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </div>
-
-              <div className="studio-form__grid studio-form__grid--2">
-                <Input
-                  label="Password"
-                  name="password"
-                  id="admin-password"
-                  type="password"
-                  value={password}
-                  required
-                  autoComplete="new-password"
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-                <Input
-                  label="Phone"
-                  name="phone"
-                  id="admin-phone"
-                  type="tel"
-                  value={phone}
-                  required
-                  autoComplete="tel"
-                  onChange={(e) => setPhone(e.target.value)}
-                />
-              </div>
-
-              <Select
-                label="Role"
-                name="role"
-                id="admin-role"
-                value={role}
-                required
-                options={ROLE_OPTIONS}
-                onChange={(e) =>
-                  setRole(e.target.value as 'ADMIN' | 'SUPER_ADMIN')
-                }
-              />
-            </fieldset>
-          </form>
-        </AdminResourceCard>
-      ) : null}
-
-      {loading ? (
-        <p className="admin-empty">Loading…</p>
-      ) : admins.length === 0 && !error ? (
-        <p className="admin-empty">No admin accounts found.</p>
-      ) : (
-        <ul className="admin-desk-list">
-          {admins.map((admin) => (
-            <li key={admin.id} className="admin-desk-row admin-desk-row--plain">
+        return (
+          <li key={`${user.kind}-${user.id}`}>
+            <Link
+              href={href}
+              className="admin-desk-row admin-desk-row--plain"
+              aria-label={`Edit ${name}`}
+            >
               <div className="admin-desk-row__meta">
                 <div className="admin-desk-row__primary">
-                  <p className="admin-desk-row__title font-display">
-                    {admin.username}
-                  </p>
-                  <p className="admin-desk-row__detail">
-                    {[admin.email, admin.phone].filter(Boolean).join(' · ')}
-                  </p>
+                  <p className="admin-desk-row__title font-display">{name}</p>
+                  <p className="admin-desk-row__detail">{detail}</p>
                 </div>
               </div>
               <div className="admin-desk-row__actions">
-                <AdminRoleBadge role={admin.role} />
+                <UserKindBadge user={user} />
                 <AdminStatusBadge
-                  label={admin.enabled ? 'Enabled' : 'Disabled'}
-                  pip={admin.enabled ? 'complete' : 'cancelled'}
+                  label={user.enabled ? 'Enabled' : 'Disabled'}
+                  pip={user.enabled ? 'complete' : 'cancelled'}
                 />
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => handleToggleEnabled(admin)}
-                >
-                  {admin.enabled ? 'Disable' : 'Enable'}
-                </Button>
+                <AdminRowOpenArrow />
               </div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+            </Link>
+          </li>
+        )
+      }}
+    />
   )
 }

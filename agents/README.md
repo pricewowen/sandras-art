@@ -1,8 +1,8 @@
-# AI agent guide — Sandra's Art
+# AI agent guide — Sandra Armstrong
 
 **Start here** if you are an AI assistant working in this repo.
 
-Sandra's Art is a capstone e-commerce/portfolio site for independent wood-mosaic artist **Sandra Armstrong** (client liaison: **Erin Gates**). Five-person student team (JASON), course **PROJ-309-SDB**.
+Sandra Armstrong is a capstone e-commerce/portfolio site for the independent wood-mosaic artist (client liaison: **Erin Gates**). Five-person student team (JASON), course **PROJ-309-SDB**.
 
 ## Read order
 
@@ -33,6 +33,6 @@ Detailed Jira ticket specs and sprint guides live in the PM's workspace outside 
 ## Quick facts
 
 - **Integration branch:** `develop` (not `main` for day-to-day work)
-- **Public API base:** `http://localhost:8082/api/v1` (gateway only — frontend never calls `:8080`–`:8083` directly)
-- **Frontend:** catalog, commission, shared `/sign-in`, and admin artwork add/edit are **API-wired**; admin commission detail still partial — see [implementation-status.md](implementation-status.md)
-- **Postgres:** start manually — `docker compose up -d postgres` from repo root (not via IntelliJ)
+- **Public API base:** `http://localhost:8082/api/v1` (gateway only — frontend never calls microservices directly)
+- **Frontend:** catalog, commission, `/sign-in` / `/sign-up` (Terms checkbox), admin CMS, commissions, orders, Studio settings, and Admin AI are **API-wired**; Stripe charges for real when `STRIPE_SECRET_KEY` is set — see [implementation-status.md](implementation-status.md)
+- **Postgres:** start manually — `docker compose up -d postgres` from repo root (not via IntelliJ); four logical DBs including `order_db`

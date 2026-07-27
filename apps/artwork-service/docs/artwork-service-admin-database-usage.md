@@ -2,7 +2,7 @@
 
 ## Overview
 
-The artwork-service database supports the administration of Sandra's artwork portfolio and shop inventory.
+The artwork-service database supports the administration of Sandra Armstrongwork portfolio and shop inventory.
 
 Administrators can:
 

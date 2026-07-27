@@ -1,4 +1,5 @@
--- V4: Seed sample resin/wood table commission data for local development
+-- V4: Seed sample resin/wood table commission data for local development.
+-- Three requests in New status with full contact and sizing fields.
 
 INSERT INTO commission_requests (
     first_name,

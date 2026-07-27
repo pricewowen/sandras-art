@@ -1,5 +1,5 @@
--- V11: Normalize phone to North American display format (403) 555-1122
--- Strips non-digits; drops a leading country code 1 when 11 digits.
+-- V11: Normalize phone to North American display format (403) 555-1122.
+-- Strips non-digits. Drops leading country code 1 when 11 digits.
 
 UPDATE commission_requests AS c
 SET phone = '(' || substr(d.digits, 1, 3) || ') '

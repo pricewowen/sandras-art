@@ -1,11 +1,11 @@
-# MVP Database Schema (v0.1) — Sandra's Art
+# MVP Database Schema (v0.1) — Sandra Armstrong
 
-**Project:** Sandra's Art  
+**Project:** Sandra Armstrong  
 **Author:** Jasmeen Garcha  
-**Version:** 0.2  
-**Last updated:** 2026-06-15
+**Version:** 0.4  
+**Last updated:** 2026-07-23
 
-Sandra's Art is an online platform where customers browse artwork and request custom commissions. The administrator manages artworks and commission requests.
+Sandra Armstrong is an online platform where customers browse artwork and request custom commissions. The administrator manages artworks and commission requests.
 
 **ERD:** [entity-relationship-diagram.svg](entity-relationship-diagram.svg) — physical **database-per-service** view (matches Flyway).
 
@@ -14,18 +14,18 @@ Sandra's Art is an online platform where customers browse artwork and request cu
 | Database | Service | Tables (implemented) |
 |----------|---------|----------------------|
 | `artwork_db` | artwork-service | `artworks`, `artwork_images` |
-| `commission_db` | commission-service | `commission_requests` |
-| `auth_db` | auth-service | `admin` |
+| `commission_db` | commission-service | `commission_requests`, `commission_images` |
+| `auth_db` | auth-service | `admin`, `customer`, `password_reset_tokens` |
+| `order_db` | order-service | `shop_orders` (and related order tables) |
 
 **DDL source of truth:** each service's `src/main/resources/db/migration/`. See [database/README.md](../../database/README.md).
 
-| Service | Scripts |
-|---------|---------|
-| artwork-service | V1–V7 in `apps/artwork-service/src/main/resources/db/migration/` |
-| commission-service | [V1](../../apps/commission-service/src/main/resources/db/migration/V1__commission_requests.sql), [V2 status/reply](../../apps/commission-service/src/main/resources/db/migration/V2__commission_status_and_reply.sql) |
-| auth-service | [V1 admin](../../apps/auth-service/src/main/resources/db/migration/V1__admin.sql), [V2 seed](../../apps/auth-service/src/main/resources/db/migration/V2__seed_admin.sql) |
-
-> **Legacy tables** below (`users`, `commissions`, `commission_artwork`, `commission_images`) were in the original single-DB design. They are **not** in current Flyway migrations. Guest commissions use `commission_requests` instead.
+| Service | Scripts (as of 2026-07-23) |
+|---------|----------------------------|
+| artwork-service | See `apps/artwork-service/src/main/resources/db/migration/` (includes demo seed) |
+| commission-service | See `apps/commission-service/src/main/resources/db/migration/` (includes demo seed) |
+| auth-service | See `apps/auth-service/src/main/resources/db/migration/` (includes demo seed) |
+| order-service | See `apps/order-service/src/main/resources/db/migration/` (includes demo seed) |
 
 ---
 
@@ -44,38 +44,65 @@ Spring Boot Hibernate maps entity `camelCase` ↔ database `snake_case` automati
 | DB column | Java / JSON field |
 |-----------|-------------------|
 | `id` | `id` or `artworkId` / `commissionId` in API responses *(see API contract)* |
-| `admin_username` | `adminUsername` |
+| `first_name` | `firstName` |
+| `last_name` | `lastName` |
 | `date_created` | `dateCreated` |
 | `date_updated` | `dateUpdated` |
 | `artwork_id` | `artworkId` |
 | `image_url` | `imageUrl` |
 | `customer_id` | `customerId` |
 | `budget_range` | `budgetRange` |
-| `user_first_name` | `userFirstName` |
+| `first_name` | `firstName` |
 
 ---
 
-## `admin`
+## `admin` (`auth_db`)
 
 | Column | Type | Constraints |
 |--------|------|-------------|
 | `id` | BIGSERIAL | PK, NOT NULL |
-| `admin_username` | VARCHAR(100) | NOT NULL, UNIQUE |
-| `admin_email` | VARCHAR(254) | NOT NULL, UNIQUE |
+| `first_name` | VARCHAR(100) | NOT NULL |
+| `last_name` | VARCHAR(100) | NOT NULL |
+| `admin_email` | VARCHAR(254) | NOT NULL, UNIQUE — login identifier |
 | `admin_password_hash` | VARCHAR(255) | NOT NULL |
 | `admin_phone` | VARCHAR(20) | NOT NULL |
+| `role` | VARCHAR(20) | `ADMIN` or `SUPER_ADMIN` — default `ADMIN` |
+| `enabled` | BOOLEAN | Default true — soft delete sets to false |
+| `created_at` | TIMESTAMP | Default now() |
+| `updated_at` | TIMESTAMP | Default now() |
+
+Default seed admin password: `SandrasArt1!` (email `admin@sandrasart.ca`).
+Default seed super admin password: `Admin123!` (email `dev@sandrasart.ca`).
 
 ---
 
-## `users` (customers)
+## `customer` (`auth_db`)
+
+Optional customer accounts (register / login / password reset).
 
 | Column | Type | Constraints |
 |--------|------|-------------|
 | `id` | BIGSERIAL | PK, NOT NULL |
-| `user_first_name` | VARCHAR(100) | NOT NULL |
-| `user_last_name` | VARCHAR(100) | NOT NULL |
-| `user_email` | VARCHAR(254) | NOT NULL, UNIQUE |
-| `user_password_hash` | VARCHAR(255) | NOT NULL |
+| `first_name` | VARCHAR(100) | NOT NULL |
+| `last_name` | VARCHAR(100) | NOT NULL |
+| `email` | VARCHAR(254) | NOT NULL, UNIQUE |
+| `password_hash` | VARCHAR(255) | NOT NULL |
+| `enabled` | BOOLEAN | Default true — soft delete sets to false |
+| `created_at` | TIMESTAMP | Default now() |
+| `updated_at` | TIMESTAMP | Default now() |
+
+---
+
+## `password_reset_tokens` (`auth_db`)
+
+| Column | Type | Constraints |
+|--------|------|-------------|
+| `id` | BIGSERIAL | PK |
+| `customer_id` | BIGINT | FK → `customer(id)` ON DELETE CASCADE |
+| `token` | VARCHAR(255) | UNIQUE |
+| `expires_at` | TIMESTAMP | 1 hour from creation |
+| `used` | BOOLEAN | Default false |
+| `created_at` | TIMESTAMP | Default now() |
 
 ---
 
@@ -92,6 +119,8 @@ Spring Boot Hibernate maps entity `camelCase` ↔ database `snake_case` automati
 | `medium` | VARCHAR(100) | NOT NULL |
 | `date_created` | TIMESTAMP | DEFAULT now(), NOT NULL |
 | `date_updated` | TIMESTAMP | DEFAULT now(), NOT NULL |
+
+Additional columns exist via later Flyway scripts (listing type, shop status, structured dimensions, soft delete, etc.). See artwork-service migrations.
 
 ---
 
@@ -116,8 +145,9 @@ Guest commission form submissions. Owned by commission-service.
 | `first_name` | VARCHAR(100) | NOT NULL |
 | `last_name` | VARCHAR(100) | NOT NULL |
 | `email` | VARCHAR(254) | NOT NULL |
-| `phone` | VARCHAR(20) | NOT NULL |
+| `phone` | VARCHAR(20) | NULL (optional — Flyway V6) |
 | `city` | VARCHAR(100) | NOT NULL |
+| `province` | VARCHAR(100) | NOT NULL on API (column added V9; required in DTO) |
 | `piece_type` | VARCHAR(100) | NOT NULL |
 | `dimensions` | VARCHAR(100) | NULL |
 | `color_preferences` | TEXT | NULL |
@@ -125,122 +155,82 @@ Guest commission form submissions. Owned by commission-service.
 | `timeline` | VARCHAR(100) | NOT NULL |
 | `budget_range` | VARCHAR(50) | NULL |
 | `description` | TEXT | NOT NULL |
-| `status` | VARCHAR(20) | DEFAULT `'pending'`, NOT NULL |
+| `status` | VARCHAR(20) | DEFAULT `'New'`, NOT NULL — `New`, `Awaiting Payment`, `In Progress`, `Closed` (Flyway V21; legacy `Accepted` → `In Progress`) |
+| `admin_reply` | TEXT | NULL |
+| `offer_amount` | DECIMAL(10,2) | NULL — exact CAD offer (V21) |
+| `offer_sent_at` | TIMESTAMP | NULL |
+| `paid_at` | TIMESTAMP | NULL |
+| `stripe_checkout_session_id` | VARCHAR(255) | NULL |
 | `date_created` | TIMESTAMP | NOT NULL |
 | `date_updated` | TIMESTAMP | NOT NULL |
 
+**Status values:** `New`, `Awaiting Payment`, `In Progress`, `Closed`.
+
 ---
 
-## `commissions` (legacy — not in current migrations)
+## `commission_images` (implemented)
+
+Customer-uploaded reference images (Azure `references` container URLs).
 
 | Column | Type | Constraints |
 |--------|------|-------------|
 | `id` | BIGSERIAL | PK, NOT NULL |
-| `customer_id` | BIGINT | FK → `users(id)`, NOT NULL |
-| `description` | TEXT | NOT NULL |
-| `medium` | VARCHAR(100) | NOT NULL |
-| `dimensions` | VARCHAR(100) | NULL |
-| `budget_range` | VARCHAR(50) | NULL |
-| `timeline` | VARCHAR(100) | NULL |
-| `status` | VARCHAR(20) | DEFAULT `'pending'`, NOT NULL |
+| `commission_id` | BIGINT | FK → `commission_requests(id)` ON DELETE CASCADE |
+| `image_url` | VARCHAR(1024) | NOT NULL |
+| `original_filename` | VARCHAR(255) | NULL |
+| `sort_order` | INTEGER | NOT NULL, DEFAULT 0 |
 | `date_created` | TIMESTAMP | DEFAULT now(), NOT NULL |
-| `date_updated` | TIMESTAMP | DEFAULT now(), NOT NULL |
-
-**Sprint 2–3 implementation note:** Public commission submissions store contact fields inline on `commission_request` (no customer login). Status values are **New, In Progress, Accepted, Closed** (Flyway V7) with `admin_reply` for the admin review flow.
-
----
-
-## `customer_reviews` (Sprint 5 — PROJ-367)
-
-**Service:** artwork-service · **Database:** `artwork_db`
-
-Customer-submitted reviews for the public About page. **Only registered customers** (`CUSTOMER` role) may create a row via `POST /api/v1/reviews`. One review per **commission** or **shop purchase** (not one total per customer).
-
-| Column | Type | Notes |
-|--------|------|--------|
-| `id` | UUID | PK |
-| `customer_id` | UUID | NOT NULL — auth-service user id |
-| `review_type` | VARCHAR(20) | NOT NULL — `COMMISSION` or `SHOP` |
-| `commission_id` | BIGINT | NULL — FK when reviewing a commission |
-| `artwork_id` | BIGINT | NULL — FK when reviewing a shop purchase |
-| `rating` | SMALLINT | NOT NULL, CHECK 1–5 |
-| `review_text` | TEXT | NOT NULL |
-| `status` | VARCHAR(20) | DEFAULT `'pending'` — `pending`, `published`, `rejected` |
-| `created_at` | TIMESTAMP | NOT NULL |
-| `updated_at` | TIMESTAMP | NOT NULL |
-
-**Constraints:** Exactly one of `commission_id` or `artwork_id` set. UNIQUE (`customer_id`, `commission_id`) and UNIQUE (`customer_id`, `artwork_id`).
-
-**Eligibility:** Customer must own an **Accepted** (or completed) commission linked to their account, or have completed checkout for the shop artwork.
-
-**Public API display:** `GET /api/v1/reviews` returns only `published` rows. `reviewerDisplayName` is **`{firstName} {lastNameInitial}.`** (e.g. `Jordan M.`) — never full last name or email. Includes `reviewType` and optional `subjectLabel`.
-
-**AI (PROJ-371):** **Only AI feature** — reads submitted review text and blocks or holds reviews with **offensive language**, **spam**, **irrelevant/off-topic** content, or **low quality** before they appear on the About page (Business Canvas #20).
-
-**UI (PROJ-369/370):** Submit from commission history or shop detail; About **table** — Reviewer, Rating, Date, Review, Type.
 
 ---
 
 ## Commission form field mapping (wireframe + RFP → API)
 
-Used by **PROJ-61** (frontend) and **PROJ-71** (commission-service POST). MVP stores flat fields on the request record (guest submit — no `users` row required).
+Used by frontend commission form and `POST /commissions`. MVP stores flat fields on the request record (guest submit — no account required).
 
 | Wireframe / RFP field | API field *(JSON, camelCase)* | Required |
 |----------------------|-------------------------------|----------|
 | First name | `firstName` | Yes |
 | Last name | `lastName` | Yes |
 | Email address | `email` | Yes |
-| Phone | `phone` | Yes |
-| City / location | `city` | Yes |
+| Phone | `phone` | **Optional** |
+| City | `city` | Yes |
+| Province | `province` | **Yes** (API `@NotBlank`) |
 | Type of piece | `pieceType` | Yes |
-| Dimensions (inches) | `dimensions` | Yes |
-| Color preferences | `colorPreferences` | Yes |
-| Style preferences | `stylePreferences` | Yes |
+| Dimensions (inches) | `dimensions` | Optional |
+| Color / materials preferences | `colorPreferences` | Optional |
+| Style preferences | `stylePreferences` | Optional |
 | Timeline | `timeline` | Yes |
-| Budget range | `budgetRange` | Optional (RFP) |
+| Budget range | `budgetRange` | Required |
 | Description | `description` | Yes |
 
-When persisted to PostgreSQL, commission-service maps API fields to **`snake_case` columns** (e.g. `first_name`, `budget_range`). Admin **View Request** (PROJ-TBD) displays the same fields. **Send Reply** (PROJ-TBD) emails the address in `email`.
+When persisted to PostgreSQL, commission-service maps API fields to **`snake_case` columns** (e.g. `first_name`, `budget_range`). Admin inbox displays the same fields. **Send Reply** emails the address in `email`.
 
 ---
 
 ## Artwork admin form field mapping (Add Piece wireframe → API)
 
-Used by **PROJ-68, 69** (backend), **PROJ-TBD** (admin UI).
+Used by admin artwork create/update UI.
 
 | Wireframe field | API field *(camelCase)* | DB column *(snake_case)* | Notes |
 |-----------------|-------------------------|--------------------------|-------|
 | Title | `title` | `title` | Required |
 | Type of piece | `category` | `category` | Wall Art, Tables, etc. |
 | Width + Height | `dimensions` | `dimensions` | e.g. `36" x 24"` |
-| Style | `style` | — | Optional; may map to `description` if no dedicated column |
-| Status | `status` | — | Artwork availability / listing status (e.g. Available); commission workflow uses `New`, `In Progress`, `Accepted`, `Closed` (Flyway V7) |
+| Style | `style` | `style` | Optional |
+| Status | `status` / `shopStatus` | listing / shop columns | Artwork availability; commission workflow uses `New`, `Awaiting Payment`, `In Progress`, `Closed` |
 | Material | `medium` | `medium` | e.g. Maple |
 | Image upload | `imageUrl` | `image_url` on `artwork_images` | Blob URL after upload |
 
 ---
 
-## `commission_artwork` (junction table)
+## `commission_artwork` (aspirational — not in Flyway)
 
-Allows a commission to reference multiple artworks. Pure many-to-many link — no additional attributes.
+Allows a commission to reference multiple artworks. **Not implemented.**
 
 | Column | Type | Constraints |
 |--------|------|-------------|
 | `commission_id` | BIGINT | PK, FK → `commissions(id)`, NOT NULL |
 | `artwork_id` | BIGINT | PK, FK → `artworks(id)`, NOT NULL |
-
----
-
-## `commission_images`
-
-Customer-uploaded reference images.
-
-| Column | Type | Constraints |
-|--------|------|-------------|
-| `id` | BIGSERIAL | PK, NOT NULL |
-| `commission_id` | BIGINT | FK → `commissions(id)`, NOT NULL |
-| `image_url` | VARCHAR(500) | NOT NULL |
-| `date_created` | TIMESTAMP | DEFAULT now(), NOT NULL |
 
 ---
 
@@ -250,6 +240,6 @@ Customer-uploaded reference images.
 |-------------|---------|--------------|
 | Admin ↔ Artwork | Admin manages artwork | 0..* ↔ 1..1 |
 | Artwork ↔ ArtworkImage | Artwork has images | 0..* ↔ 1..1 |
-| User ↔ Commission | Customer submits commissions | 0..* ↔ 1..1 |
-| Commission ↔ CommissionImage | Commission may include reference images | 0..* ↔ 1..1 |
-| Commission ↔ Artwork | Commission can reference multiple artworks | 0..* ↔ 0..* |
+| CommissionRequest ↔ CommissionImage | Commission may include reference images | 0..* ↔ 1..1 |
+| Customer (optional) ↔ Auth | Register/login for account features | 1..1 |
+| Guest commission | Contact fields inline on `commission_requests` | — |

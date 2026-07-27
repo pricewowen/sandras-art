@@ -1,18 +1,19 @@
 import type { Metadata } from 'next'
 import AdminCatalogPage from '@/components/admin/AdminCatalogPage'
 
+// Document title for the shop listings catalog desk route.
 export const metadata: Metadata = {
   title: 'Shop listings',
 }
 
 export default function AdminListingsPage() {
-  // Thin shell pins listing=shop into the shared admin catalog page.
+  // Thin shell pins listing shop into shared admin catalog page.
   return (
     <AdminCatalogPage
       listing="shop"
       title="Shop listings"
-      lede="Open any listing to update price, photos, availability, or mark it sold."
-      addLabel="+ Add Listing"
+      lede="Edit details, photos, and availability."
+      addLabel="Add listing"
       addHref="/admin/artworks/new?listing=shop"
     />
   )

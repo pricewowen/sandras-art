@@ -2,13 +2,18 @@ import { getArtworks } from '@/lib/api'
 import { mapArtworksToUi } from '@/lib/mappers/artwork'
 import type { Artwork } from '@/types/artwork'
 
+// Module-level catalog cache shared by browse grids and header search.
 const API_PAGE_SIZE = 20
 
 export type ListingCatalogLoad = {
+  // UI artworks after mapArtworksToUi for one listing type.
   items: Artwork[]
   /** True when the gateway/artwork-service could not be reached for this listing. */
   unavailable: boolean
 }
+
+/** Browser event: catalogs were cleared after admin create/update/delete. */
+export const ARTWORK_CATALOG_CHANGED_EVENT = 'artwork-catalog-changed'
 
 // Page through the API then map each page into UI artworks until every listing row is loaded.
 async function fetchAllByListing(listing: 'portfolio' | 'shop'): Promise<ListingCatalogLoad> {
@@ -17,14 +22,18 @@ async function fetchAllByListing(listing: 'portfolio' | 'shop'): Promise<Listing
   let hasMore = true
 
   while (hasMore) {
+    // getArtworks goes through the frontend API helper then gateway then artwork-service.
     const res = await getArtworks('All', page, API_PAGE_SIZE, listing)
     if (!res) {
-      // Soft-fail without throwing. Keep any pages already loaded.
-      return { items: all, unavailable: all.length === 0 }
+      // Soft-fail without treating a partial page set as a complete catalog.
+      return { items: all, unavailable: true }
     }
+    // API page items become UI artworks for browse grids and search.
     const incoming = mapArtworksToUi(res.data.items)
+    // Skip duplicate ids if the API repeats rows across pages.
     const existingIds = new Set(all.map((item) => item.id))
     all.push(...incoming.filter((item) => !existingIds.has(item.id)))
+    // Stop when this page index is the last totalPages entry from the service.
     hasMore = res.data.page + 1 < res.data.totalPages
     page += 1
   }
@@ -36,19 +45,29 @@ async function fetchAllByListing(listing: 'portfolio' | 'shop'): Promise<Listing
 const listingCatalogPromises: Partial<
   Record<'portfolio' | 'shop', Promise<ListingCatalogLoad>>
 > = {}
+// Merged portfolio plus shop list for site search only.
 let catalogPromise: Promise<Artwork[]> | null = null
 
-/** Drop cached shop/portfolio/search catalogs after admin create/update/delete. */
-export function invalidateArtworkCatalogs() {
+function clearCatalogCaches() {
+  // Drop listing and merged caches so the next load hits the API again.
   delete listingCatalogPromises.portfolio
   delete listingCatalogPromises.shop
   catalogPromise = null
 }
 
+/** Drop cached shop/portfolio/search catalogs after admin create/update/delete. */
+export function invalidateArtworkCatalogs() {
+  clearCatalogCaches()
+  if (typeof window !== 'undefined') {
+    // Notify React hooks such as useSiteSearch to refetch into component state.
+    window.dispatchEvent(new Event(ARTWORK_CATALOG_CHANGED_EVENT))
+  }
+}
+
 /**
  * Loads a listing catalog with in-flight dedupe.
  * Failed loads are not cached so Try again can recover after the API comes back.
- * Never rejects — connection failures return `{ items: [], unavailable: true }`.
+ * Never rejects and connection failures return `{ items: [], unavailable: true }`.
  */
 export function loadListingCatalog(
   listing: 'portfolio' | 'shop',
@@ -56,21 +75,21 @@ export function loadListingCatalog(
 ): Promise<ListingCatalogLoad> {
   if (options?.force) {
     delete listingCatalogPromises[listing]
-    // Keep search cache until a full search reload; clearing only this listing
-    // lets search rebuild from fresh listing data on the next loadSearchCatalog.
+    // Clearing one listing also drops the merged search cache.
     catalogPromise = null
   }
 
   if (!listingCatalogPromises[listing]) {
     listingCatalogPromises[listing] = fetchAllByListing(listing).then(
       (result) => {
-        // Never permanently cache a hard miss — services may still be starting.
+        // Never permanently cache a hard miss because services may still be starting.
         if (result.unavailable) {
           delete listingCatalogPromises[listing]
         }
         return result
       },
       () => {
+        // Unexpected throw also clears the slot and returns an empty soft-fail.
         delete listingCatalogPromises[listing]
         return { items: [] as Artwork[], unavailable: true }
       },
@@ -79,22 +98,20 @@ export function loadListingCatalog(
   return listingCatalogPromises[listing]!
 }
 
-/** Convenience for callers that only need artwork rows. */
-export async function loadListingCatalogItems(
-  listing: 'portfolio' | 'shop',
-  options?: { force?: boolean },
-): Promise<Artwork[]> {
-  const result = await loadListingCatalog(listing, options)
-  return result.items
-}
-
 async function buildSearchCatalog(): Promise<Artwork[]> {
+  // Load both listings in parallel for the header search universe.
   const [portfolio, shop] = await Promise.all([
     loadListingCatalog('portfolio'),
     loadListingCatalog('shop'),
   ])
 
+  // Do not treat a partial merge as a complete catalog (one side soft-failed).
+  if (portfolio.unavailable || shop.unavailable) {
+    throw new Error('Search catalog incomplete')
+  }
+
   const byId = new Map<string, Artwork>()
+  // Later duplicate ids from shop overwrite portfolio rows with the same id.
   for (const artwork of [...portfolio.items, ...shop.items]) {
     byId.set(artwork.id, artwork)
   }
@@ -103,24 +120,26 @@ async function buildSearchCatalog(): Promise<Artwork[]> {
 
 /**
  * Merge portfolio and shop into one list for header search.
- * Never rejects. Empty or incomplete results are not cached so the next call retries
+ * Never rejects. Incomplete or empty results are not cached so the next call retries
  * (covers service startup races and login/logout remounts).
  */
 export function loadSearchCatalog(options?: { force?: boolean }): Promise<Artwork[]> {
   if (options?.force) {
-    catalogPromise = null
+    // Force must clear listing caches too or rebuild reuses stale shop or portfolio promises.
+    clearCatalogCaches()
   }
 
   if (!catalogPromise) {
     catalogPromise = buildSearchCatalog()
       .then((items) => {
-        // Empty means services were likely down or still booting — do not pin that forever.
+        // Empty means services were likely down or still booting so do not pin that forever.
         if (items.length === 0) {
           catalogPromise = null
         }
         return items
       })
       .catch(() => {
+        // Incomplete merge clears the cache and returns empty for the hook to retry.
         catalogPromise = null
         return [] as Artwork[]
       })

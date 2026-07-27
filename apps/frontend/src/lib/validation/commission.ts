@@ -1,14 +1,33 @@
+import { formatPriceWhole } from '@/lib/formatPrice'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
-import { hasPhoneNumber, isCompletePhoneNumber } from '@/lib/formatPhoneNumber'
+import { isValidEmail } from '@/lib/validation/email'
+import { isCompletePhoneNumber } from '@/lib/formatPhoneNumber'
 import { todayDateInputValue } from '@/lib/formatCreatedDate'
+import { validatePersonName } from '@/lib/validation/name'
+import { validateIsoDate } from '@/lib/validation/date'
+import {
+  dimUnitOptions,
+  shapeOptions,
+  validateDimPart,
+  isValidDimUnit,
+} from '@/lib/validation/dimensions'
+import {
+  IMAGE_ACCEPT,
+  imageSizeHint,
+  validateImageFiles,
+} from '@/lib/validation/imageUpload'
+import {
+  emptyFulfillmentForm,
+  type FulfillmentFormData,
+  validateFulfillmentForm,
+} from '@/lib/validation/fulfillment'
 
-export interface CommissionFormData {
+// Full wizard state including contact, project specs, and creative brief fields.
+export interface CommissionFormData extends FulfillmentFormData {
   firstName: string
   lastName: string
   email: string
   phone: string
-  city: string
-  province: string
   pieceType: string
   pieceTypeOther: string
   environment: string
@@ -20,16 +39,21 @@ export interface CommissionFormData {
   mounting: string
   timeline: string
   timelineDate: string
-  budgetRange: string
+  budgetMin: string
+  budgetMax: string
   inspiration: string
   constraints: string
   description: string
+  /** Client-only. Required before submit; not sent to the API. */
+  acceptedTerms: boolean
 }
 
 export type CommissionFormErrors = Partial<Record<keyof CommissionFormData, string>>
 
+// Wizard step ids used by progress UI and getStepIndexForField.
 type CommissionStepId = 'contact' | 'project' | 'brief'
 
+// One wizard step with title, helper copy, and the fields validated on Next.
 interface CommissionStep {
   id: CommissionStepId
   title: string
@@ -37,51 +61,32 @@ interface CommissionStep {
   fields: (keyof CommissionFormData)[]
 }
 
-export const canadianProvinceOptions: { value: string; label: string }[] = [
-  { value: 'AB', label: 'Alberta' },
-  { value: 'BC', label: 'British Columbia' },
-  { value: 'MB', label: 'Manitoba' },
-  { value: 'NB', label: 'New Brunswick' },
-  { value: 'NL', label: 'Newfoundland and Labrador' },
-  { value: 'NS', label: 'Nova Scotia' },
-  { value: 'NT', label: 'Northwest Territories' },
-  { value: 'NU', label: 'Nunavut' },
-  { value: 'ON', label: 'Ontario' },
-  { value: 'PE', label: 'Prince Edward Island' },
-  { value: 'QC', label: 'Quebec' },
-  { value: 'SK', label: 'Saskatchewan' },
-  { value: 'YT', label: 'Yukon' },
-]
-
+// Select options for the piece type field on step two.
 export const pieceTypeOptions: { value: string; label: string }[] = [
   { value: 'wall-art', label: 'Wall Art' },
-  { value: 'table', label: 'Table / Tabletop' },
+  { value: 'table', label: 'Table or tabletop' },
   { value: 'installation', label: 'Custom Installation' },
   { value: 'other', label: 'Other' },
 ]
 
+// Indoor / outdoor / unsure options for the environment field.
 export const environmentOptions: { value: string; label: string }[] = [
   { value: 'indoor', label: 'Indoor' },
   { value: 'outdoor', label: 'Outdoor' },
   { value: 'unsure', label: 'Not sure yet' },
 ]
 
-export const shapeOptions: { value: string; label: string }[] = [
-  { value: 'rectangle', label: 'Rectangle' },
-  { value: 'circle', label: 'Round' },
-]
+// Re-export dimension helpers so the commission form imports from one place.
+export { shapeOptions, dimUnitOptions }
 
-export const dimUnitOptions: { value: string; label: string }[] = [
-  { value: 'in', label: 'in.' },
-  { value: 'cm', label: 'cm' },
-]
-
+// Mounting preference options for freestanding versus wall-mounted pieces.
 export const mountingOptions: { value: string; label: string }[] = [
   { value: 'wall-mounted', label: 'Wall mounted' },
   { value: 'freestanding', label: 'Freestanding' },
   { value: 'unsure', label: "I'm not sure yet" },
 ]
 
+// Timeline options, including a specific-date choice that unlocks timelineDate.
 export const timelineOptions: { value: string; label: string }[] = [
   { value: 'flexible', label: 'Flexible' },
   { value: 'about-2-weeks', label: 'About 2 weeks' },
@@ -89,69 +94,69 @@ export const timelineOptions: { value: string; label: string }[] = [
   { value: 'specific-date', label: 'Needed by a specific date' },
 ]
 
-export const budgetOptions: { value: string; label: string }[] = [
-  { value: '', label: 'Select a range (optional)' },
-  { value: 'under-300', label: 'Under $300' },
-  { value: '300-600', label: '$300 to $600' },
-  { value: '600-1000', label: '$600 to $1,000' },
-  { value: '1000-plus', label: '$1,000+' },
-  { value: 'unsure', label: 'Not sure yet' },
-]
+/** Dual-thumb budget slider bounds (CAD, whole dollars). */
+export const COMMISSION_BUDGET_FLOOR = 200
+export const COMMISSION_BUDGET_CEILING = 15000
+export const COMMISSION_BUDGET_STEP = 100
+export const COMMISSION_BUDGET_DEFAULT_MIN = 800
+export const COMMISSION_BUDGET_DEFAULT_MAX = 2000
 
+/** Format a min/max pair for the slider label and review summary. */
+export function formatCommissionBudgetRange(min: number, max: number): string {
+  return `${formatPriceWhole(min)} - ${formatPriceWhole(max)}`
+}
+
+// Parse a budget input string to a number or undefined when empty or invalid.
+export function parseCommissionBudgetAmount(value: string): number | undefined {
+  const trimmed = value.trim()
+  if (!trimmed) return undefined
+  const amount = Number(trimmed)
+  if (!Number.isFinite(amount)) return undefined
+  return amount
+}
+
+// maxLength map mirrors DB and API limits via FieldLimits.
 /** Field max lengths mirror DB / API (`FieldLimits`). */
 export const commissionFieldMaxLength = {
   firstName: FieldLimits.name,
   lastName: FieldLimits.name,
   email: FieldLimits.email,
   phone: FieldLimits.phoneDisplay,
-  city: FieldLimits.cityInput,
   pieceTypeOther: FieldLimits.pieceTypeOther,
-  width: FieldLimits.dimNumber,
-  height: FieldLimits.dimNumber,
-  diameter: FieldLimits.dimNumber,
+  width: FieldLimits.dimPart,
+  height: FieldLimits.dimPart,
+  diameter: FieldLimits.dimPart,
   inspiration: FieldLimits.textLong,
   constraints: FieldLimits.textLong,
   description: FieldLimits.textLong,
-  attachments: FieldLimits.attachments,
+  /** Commission reference photos only (shop/portfolio artwork still uses FieldLimits.attachments). */
+  attachments: 3,
 } as const
 
-export const commissionAttachmentAccept = '.png,.jpg,.jpeg,image/png,image/jpeg'
+export const commissionAttachmentAccept = IMAGE_ACCEPT
+export const commissionImageSizeHint = imageSizeHint()
 
-const COMMISSION_ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024
-
-const ATTACHMENT_MIME_TYPES = new Set(['image/png', 'image/jpeg'])
-const ATTACHMENT_EXTENSION = /\.(png|jpe?g)$/i
-
-function isAllowedCommissionAttachment(file: File) {
-  const typeOk = !file.type || ATTACHMENT_MIME_TYPES.has(file.type)
-  const nameOk = ATTACHMENT_EXTENSION.test(file.name)
-  return typeOk && nameOk
+// Delegate to shared image rules. Commission allows zero existing images on create.
+export async function validateCommissionAttachments(files: File[]): Promise<string | undefined> {
+  return validateImageFiles(files, 0, { maxFiles: commissionFieldMaxLength.attachments })
 }
 
-export function validateCommissionAttachments(files: File[]): string | undefined {
-  // Client-side gate before multipart upload: count, PNG/JPEG only, 10 MB each.
-  if (files.length > commissionFieldMaxLength.attachments) {
-    return `You can upload up to ${commissionFieldMaxLength.attachments} images.`
-  }
-
-  for (const file of files) {
-    if (!isAllowedCommissionAttachment(file)) {
-      return 'Attachments must be PNG or JPEG images.'
-    }
-    if (file.size > COMMISSION_ATTACHMENT_MAX_BYTES) {
-      return 'Each image must be 10 MB or smaller.'
-    }
-  }
-
-  return undefined
-}
-
+// Three-step wizard definition driving progress UI and per-step validation.
 export const commissionSteps: CommissionStep[] = [
   {
     id: 'contact',
     title: 'Contact',
-    description: 'Your contact details.',
-    fields: ['firstName', 'lastName', 'email', 'phone', 'city', 'province'],
+    description: 'How to reach you, and how you will receive the finished piece.',
+    fields: [
+      'firstName',
+      'lastName',
+      'email',
+      'phone',
+      'fulfillmentMethod',
+      'addressLine1',
+      'addressLine2',
+      'fulfillmentNotes',
+    ],
   },
   {
     id: 'project',
@@ -169,118 +174,126 @@ export const commissionSteps: CommissionStep[] = [
       'mounting',
       'timeline',
       'timelineDate',
-      'budgetRange',
+      'budgetMin',
+      'budgetMax',
     ],
   },
   {
     id: 'brief',
     title: 'Creative brief',
-    description: 'References, must-haves, and overall feel.',
-    fields: ['inspiration', 'constraints', 'description'],
+    description: 'References, materials, and overall feel.',
+    fields: ['inspiration', 'constraints', 'description', 'acceptedTerms'],
   },
 ]
 
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const TERMS_REQUIRED_MESSAGE =
+  'Please agree to the Terms of Use and Privacy Policy.'
 
-function isPositiveNumber(value: string) {
-  const n = Number(value)
-  return Number.isFinite(n) && n > 0
-}
-
+// Per-field rules. Fulfillment fields defer to validateFulfillmentForm on the contact step.
 function validateCommissionField(
   field: keyof CommissionFormData,
-  value: string,
+  value: string | boolean,
   data?: CommissionFormData,
 ): string | undefined {
+  if (field === 'acceptedTerms') {
+    return value === true ? undefined : TERMS_REQUIRED_MESSAGE
+  }
+
+  const text = typeof value === 'string' ? value : ''
   switch (field) {
     case 'firstName':
-      if (!value.trim()) return 'First name is required.'
-      if (value.trim().length > FieldLimits.name) {
-        return `First name must be ${FieldLimits.name} characters or fewer.`
-      }
-      return undefined
+      return validatePersonName(text, 'First name')
     case 'lastName':
-      if (!value.trim()) return 'Last name is required.'
-      if (value.trim().length > FieldLimits.name) {
-        return `Last name must be ${FieldLimits.name} characters or fewer.`
-      }
-      return undefined
+      return validatePersonName(text, 'Last name')
     case 'email':
-      if (!value.trim()) return 'Email is required.'
-      if (value.trim().length > FieldLimits.email) {
+      if (!text.trim()) return 'Email is required.'
+      if (text.trim().length > FieldLimits.email) {
         return `Email must be ${FieldLimits.email} characters or fewer.`
       }
-      if (!emailPattern.test(value.trim())) return 'Enter a valid email address.'
+      if (!isValidEmail(text)) return 'Enter a valid email address.'
       return undefined
     case 'phone':
-      if (!value.trim()) return undefined
-      if (!isCompletePhoneNumber(value)) {
+      // Phone is optional but must be a full ten digits when provided.
+      if (!text.trim()) return undefined
+      if (!isCompletePhoneNumber(text)) {
         return 'Enter a 10-digit phone number.'
       }
       return undefined
-    case 'city':
-      if (!value.trim()) return 'City is required.'
-      if (value.trim().length > FieldLimits.cityInput) {
-        return `City must be ${FieldLimits.cityInput} characters or fewer.`
-      }
-      return undefined
-    case 'province':
-      if (!value.trim()) return 'Province is required.'
+    case 'fulfillmentMethod':
+    case 'addressLine1':
+    case 'addressLine2':
+    case 'fulfillmentNotes':
+      // Handled in bulk by validateFulfillmentForm on the contact step.
       return undefined
     case 'pieceType':
-      if (!value.trim()) return 'Type of piece is required.'
+      if (!text.trim()) return 'Type of piece is required.'
       return undefined
     case 'pieceTypeOther':
-      if (data?.pieceType === 'other' && !value.trim()) {
+      if (data?.pieceType === 'other' && !text.trim()) {
         return 'Describe the type of piece.'
       }
-      if (value.trim().length > FieldLimits.pieceTypeOther) {
+      if (text.trim().length > FieldLimits.pieceTypeOther) {
         return `Keep this under ${FieldLimits.pieceTypeOther} characters.`
       }
       return undefined
     case 'environment':
-      if (!value.trim()) return 'Environment is required.'
+      if (!text.trim()) return 'Environment is required.'
       return undefined
     case 'shape':
-      if (!value.trim()) return 'Shape is required.'
+      if (!text.trim()) return 'Shape is required.'
       return undefined
     case 'width':
-      if (data?.shape === 'rectangle' && !isPositiveNumber(value)) {
-        return 'Enter a width.'
-      }
-      return undefined
+      return validateDimPart(text, 'width', data?.shape === 'rectangle')
     case 'height':
-      if (data?.shape === 'rectangle' && !isPositiveNumber(value)) {
-        return 'Enter a height.'
-      }
-      return undefined
+      return validateDimPart(text, 'height', data?.shape === 'rectangle')
     case 'diameter':
-      if (data?.shape === 'circle' && !isPositiveNumber(value)) {
-        return 'Enter a diameter.'
-      }
+      return validateDimPart(text, 'diameter', data?.shape === 'circle')
+    case 'dimUnit':
+      if (!isValidDimUnit(text)) return 'Select a unit.'
       return undefined
     case 'mounting':
-      if (!value.trim()) return 'Mounting preference is required.'
+      if (!text.trim()) return 'Mounting preference is required.'
       return undefined
     case 'timeline':
-      if (!value.trim()) return 'Timeline is required.'
+      if (!text.trim()) return 'Timeline is required.'
       return undefined
     case 'timelineDate':
       if (data?.timeline === 'specific-date') {
-        if (!value.trim()) return 'Choose a needed-by date.'
-        if (value < todayDateInputValue()) return 'Choose a future date.'
+        const dateErr = validateIsoDate(text, 'Needed-by date')
+        if (dateErr) return dateErr
+        if (text < todayDateInputValue()) return 'Choose a future date.'
       }
       return undefined
+    case 'budgetMin':
+    case 'budgetMax': {
+      // Both thumbs must land inside slider bounds with min <= max.
+      if (!data) return 'Budget range is required.'
+      const min = parseCommissionBudgetAmount(data.budgetMin)
+      const max = parseCommissionBudgetAmount(data.budgetMax)
+      if (min === undefined || max === undefined) {
+        return 'Budget range is required.'
+      }
+      if (
+        min < COMMISSION_BUDGET_FLOOR ||
+        max > COMMISSION_BUDGET_CEILING ||
+        min > max
+      ) {
+        return 'Choose a valid budget range.'
+      }
+      return undefined
+    }
     case 'inspiration':
     case 'constraints':
-      if (value.trim().length > FieldLimits.textLong) {
+      if (text.trim().length > FieldLimits.textLong) {
         return `Keep this under ${FieldLimits.textLong} characters.`
       }
       return undefined
     case 'description':
-      if (!value.trim()) return 'Project description is required.'
-      if (value.trim().length < 20) return 'Please provide at least 20 characters.'
-      if (value.trim().length > FieldLimits.textLong) {
+      if (!text.trim()) return 'Project description is required.'
+      if (text.trim().length < FieldLimits.descriptionMin) {
+        return `Please provide at least ${FieldLimits.descriptionMin} characters.`
+      }
+      if (text.trim().length > FieldLimits.textLong) {
         return `Description must be ${FieldLimits.textLong} characters or fewer.`
       }
       return undefined
@@ -289,11 +302,11 @@ function validateCommissionField(
   }
 }
 
+// Validate only the fields belonging to one wizard step before advancing.
 export function validateCommissionStep(
   stepIndex: number,
   data: CommissionFormData,
 ): CommissionFormErrors {
-  // Only the active wizard step's fields are checked so Continue can advance early.
   const errors: CommissionFormErrors = {}
   const step = commissionSteps[stepIndex]
   if (!step) return errors
@@ -303,11 +316,16 @@ export function validateCommissionStep(
     if (fieldError) errors[field] = fieldError
   }
 
+  // Contact step also runs fulfillment address and method rules.
+  if (step.id === 'contact') {
+    Object.assign(errors, validateFulfillmentForm(data))
+  }
+
   return errors
 }
 
+// Full-form validation used on final submit.
 export function validateCommissionForm(data: CommissionFormData): CommissionFormErrors {
-  // Final submit walks every step so a skipped conditional field cannot slip through.
   const errors: CommissionFormErrors = {}
 
   for (const step of commissionSteps) {
@@ -317,20 +335,28 @@ export function validateCommissionForm(data: CommissionFormData): CommissionForm
     }
   }
 
+  Object.assign(errors, validateFulfillmentForm(data))
+
   return errors
 }
 
+// True when the error map still has at least one field message.
 export function hasErrors(errors: CommissionFormErrors): boolean {
   return Object.keys(errors).length > 0
 }
 
+// Map a field key back to its wizard step for scroll-to-error behavior.
 export function getStepIndexForField(field: keyof CommissionFormData): number {
   return commissionSteps.findIndex((step) => step.fields.includes(field))
 }
 
+// Look up the display label for a stored select value on the review screen.
 export function optionLabel(
   options: { value: string; label: string }[],
   value: string,
 ) {
   return options.find((option) => option.value === value)?.label ?? value
 }
+
+// Re-export blank fulfillment defaults for commission form initial state.
+export { emptyFulfillmentForm }

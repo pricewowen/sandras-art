@@ -138,14 +138,7 @@ When listing next sprint tasks:
 - Owner: Team
 - Related: `PROJ-15`
 
-### 8) Customer review system — scope confirmed (Sprint 5)
-
-- **Decision:** **Yes** — customer-submitted reviews on About page (**Sprint 5 PROJ-364–420**, required scope).
-- **Rules:** Only **registered customers** (CUSTOMER JWT) may submit. Reviews are for **commissions they received** or **shop pieces they purchased**. Public table shows **First L.**, **1–5 stars**, **date**, review text, and type.
-- **Data:** `customer_reviews` table (`PROJ-367`); API `PROJ-368`; UI `PROJ-369–370`; **AI review moderation** `PROJ-371` (**only AI feature**).
-- Status: **Closed** — scheduled Sprint 5 (Jul 24 – Jul 31)
-
-### 9) Commission request destination — database vs email vs other
+### 8) Commission request destination — database vs email vs other
 
 - **Open question for Erin/Sandra:** When a customer submits a commission request, does it go into the **database**, **email**, **both**, or **somewhere else**?
 - Impact: Team is building toward PostgreSQL persistence (`commission_requests` in `commission_db`) and admin inbox; email-only or hybrid flow would change API, notifications, and PROJ-15 documentation
@@ -154,11 +147,10 @@ When listing next sprint tasks:
 - Related: `PROJ-6`, `PROJ-14`, `PROJ-15`, `PROJ-71`
 - Status: **Open** — logged 2026-06-05
 
-## Open client discovery items (tracked as risks 8–9)
+## Open client discovery items
 
 | Question | Ask Erin/Sandra | Team assumption until confirmed |
 |----------|-----------------|--------------------------------|
-| Customer review system for MVP? | Yes / No / Later | **Yes — Sprint 5 (PROJ-364–420)** |
 | Commission submission destination? | DB / email / both / other | **PostgreSQL** (`commission_requests` in commission-service) + admin panel; email notify TBD |
 
 ## Risk Log Update History
@@ -167,4 +159,4 @@ When listing next sprint tasks:
 - 2026-05-30: Updated in Friday planning follow-up
 - 2026-06-01: Tuesday update pushed to main
 - 2026-06-03: Updated after Wednesday sync / retro prep
-- 2026-06-05: Sprint 1 close — added risks 8–9 (customer reviews, commission storage); Jun 3 sync checkbox closed
+- 2026-06-05: Sprint 1 close — added commission storage risk; Jun 3 sync checkbox closed

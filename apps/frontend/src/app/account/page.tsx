@@ -1,25 +1,18 @@
 import type { Metadata } from 'next'
 
-import { homeSectionAttrs } from '@/components/home/homeBand'
+import AccountSettingsView from '@/components/account/AccountSettingsView'
 
+// Customer account settings page. Profile loads and saves via AccountSettingsView APIs.
 export const metadata: Metadata = {
-  title: 'My account',
-  description: 'Your Sandra Armstrong account.',
+  title: 'Account settings',
+  description: 'Manage your profile, email, password, orders, and commission requests.',
+  // Account pages stay out of search indexes.
   robots: { index: false, follow: false },
 }
 
 export default function AccountPage() {
-  const { className: bandClass } = homeSectionAttrs('light')
-
+  // Default withPageFrame wraps the forms in the light home band and container.
   return (
-    <section className={bandClass}>
-      <div className="container-page page-intro">
-        <p className="subheading">Account</p>
-        <h1 className="page-intro__title font-display">My account</h1>
-        <p className="page-intro__lede">
-          Commission history and reviews will appear here soon. You are signed in as a customer.
-        </p>
-      </div>
-    </section>
+    <AccountSettingsView lede="Manage your profile, email, and password." />
   )
 }

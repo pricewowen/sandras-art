@@ -1,54 +1,36 @@
+// UI commission form maps to API CommissionRequest and back again for admin display.
 import type { CommissionRequest } from '@/types'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import {
-  budgetOptions,
-  canadianProvinceOptions,
+  COMMISSION_BUDGET_CEILING,
+  COMMISSION_BUDGET_FLOOR,
   environmentOptions,
+  formatCommissionBudgetRange,
   mountingOptions,
   optionLabel,
+  parseCommissionBudgetAmount,
   pieceTypeOptions,
   timelineOptions,
   type CommissionFormData,
 } from '@/lib/validation/commission'
+import { formatDimensionsDisplay } from '@/lib/validation/dimensions'
+import { normalizePersonName } from '@/lib/validation/name'
 import {
   formatPhoneNumber,
   hasPhoneNumber,
 } from '@/lib/formatPhoneNumber'
+import { normalizeFulfillmentForApi } from '@/lib/validation/fulfillment'
 
-function provinceLabel(code: string) {
-  return canadianProvinceOptions.find((option) => option.value === code)?.label ?? code
-}
-
-function unitLabel(unit: string) {
-  return unit === 'cm' ? 'cm' : 'in'
-}
-
+// Keep outbound strings within backend FieldLimits caps.
 function clamp(value: string, max: number) {
+  // Truncate rather than reject so the form submit still reaches the API.
   return value.length <= max ? value : value.slice(0, max)
 }
 
-function formatCommissionDimensions(form: CommissionFormData): string | undefined {
-  const unit = unitLabel(form.dimUnit || 'in')
-
-  // Pack shape and sizes into one dimensions string the commission API accepts.
-  if (form.shape === 'circle') {
-    const diameter = form.diameter.trim()
-    if (!diameter) return undefined
-    return clamp(`Circle Ø ${diameter} ${unit}`, FieldLimits.dimensions)
-  }
-
-  if (form.shape === 'rectangle') {
-    const width = form.width.trim()
-    const height = form.height.trim()
-    if (!width || !height) return undefined
-    return clamp(`Rectangle ${width} × ${height} ${unit}`, FieldLimits.dimensions)
-  }
-
-  return undefined
-}
-
+// Turn timeline pick or calendar date into one API timeline string.
 function formatCommissionTimeline(form: CommissionFormData): string {
   if (form.timeline === 'specific-date' && form.timelineDate) {
+    // Noon local avoids off-by-one when formatting the date label.
     const date = new Date(`${form.timelineDate}T12:00:00`)
     const label = Number.isFinite(date.getTime())
       ? date.toLocaleDateString('en-CA', {
@@ -57,22 +39,42 @@ function formatCommissionTimeline(form: CommissionFormData): string {
           day: 'numeric',
         })
       : form.timelineDate
+    // Needed by {date} becomes the timeline column stored by commission-service.
     return clamp(`Needed by ${label}`, FieldLimits.timeline)
   }
 
+  // Named option (ASAP, flexible, etc.) becomes its display label for the API.
   return clamp(optionLabel(timelineOptions, form.timeline), FieldLimits.timeline)
 }
 
+// Min and max budget inputs become one human-readable range for the API.
+function formatBudgetRangeForApi(form: CommissionFormData): string {
+  // Invalid or empty amounts fall back to the validation floor and ceiling.
+  const min = parseCommissionBudgetAmount(form.budgetMin) ?? COMMISSION_BUDGET_FLOOR
+  const max = parseCommissionBudgetAmount(form.budgetMax) ?? COMMISSION_BUDGET_CEILING
+  return clamp(formatCommissionBudgetRange(min, max), FieldLimits.budgetRange)
+}
+
+// Main submit mapper. Form state plus selected files become a CommissionRequest.
 export function mapCommissionFormToApi(
   form: CommissionFormData,
   attachments: File[] = [],
 ): CommissionRequest {
-  const city = form.city.trim()
-  const provinceCode = form.province.trim()
+  // Blank phone stays out of the payload. Digits become a display formatted number.
   const phoneProvided = hasPhoneNumber(form.phone)
-  const dimensions = formatCommissionDimensions(form)
+  const shape = form.shape.trim()
+  const width = form.width.trim() || undefined
+  const height = form.height.trim() || undefined
+  const diameter = form.diameter.trim() || undefined
+  // Default inches when the form unit select is empty.
+  const dimUnit = form.dimUnit.trim() || 'in'
+  // Structured size fields become one display string for the dimensions column.
+  const dimensions =
+    formatDimensionsDisplay(shape, width, height, diameter, dimUnit) ?? undefined
+  // Pickup vs ship address fields normalized for the API payload.
+  const fulfillment = normalizeFulfillmentForApi(form)
 
-  // Environment and mounting (and selected filenames) are packed into description until the API has structured fields.
+  // Environment, mounting, and file names live in description preamble lines.
   const projectContext = [
     `Environment: ${optionLabel(environmentOptions, form.environment)}`,
     `Mounting: ${optionLabel(mountingOptions, form.mounting)}`,
@@ -83,38 +85,46 @@ export function mapCommissionFormToApi(
     .filter(Boolean)
     .join('\n')
 
+  // Preamble plus vision text becomes the description column after FieldLimits clamp.
   const description = clamp(
     `${projectContext}\n\n${form.description.trim()}`,
     FieldLimits.textLong,
   )
 
+  // Only send shape-specific dimension fields the backend expects.
   return {
-    firstName: clamp(form.firstName.trim(), FieldLimits.name),
-    lastName: clamp(form.lastName.trim(), FieldLimits.name),
+    firstName: clamp(normalizePersonName(form.firstName), FieldLimits.name),
+    lastName: clamp(normalizePersonName(form.lastName), FieldLimits.name),
     email: clamp(form.email.trim(), FieldLimits.email),
     phone: phoneProvided
       ? clamp(formatPhoneNumber(form.phone), FieldLimits.phoneDisplay)
       : undefined,
-    city: clamp(city, FieldLimits.cityInput),
-    province: provinceCode
-      ? clamp(provinceLabel(provinceCode), FieldLimits.province)
-      : undefined,
+    fulfillmentMethod: fulfillment.fulfillmentMethod,
+    addressLine1: fulfillment.addressLine1,
+    addressLine2: fulfillment.addressLine2,
+    fulfillmentNotes: fulfillment.fulfillmentNotes,
+    // Other piece type prepends the free-text label. Named options use their display label.
     pieceType:
       form.pieceType === 'other'
         ? clamp(`Other: ${form.pieceTypeOther.trim()}`, FieldLimits.pieceType)
         : clamp(optionLabel(pieceTypeOptions, form.pieceType), FieldLimits.pieceType),
-    dimensions,
+    shape: shape || undefined,
+    // Rectangle only sends width and height. Circle clears those keys.
+    width: shape === 'rectangle' ? width : undefined,
+    height: shape === 'rectangle' ? height : undefined,
+    diameter: shape === 'circle' ? diameter : undefined,
+    dimUnit,
+    dimensions: dimensions ? clamp(dimensions, FieldLimits.dimensions) : undefined,
+    // Inspiration input becomes stylePreferences on the commission request.
     stylePreferences: form.inspiration.trim()
       ? clamp(form.inspiration.trim(), FieldLimits.textLong)
       : undefined,
+    // Constraints input becomes colorPreferences on the commission request.
     colorPreferences: form.constraints.trim()
       ? clamp(form.constraints.trim(), FieldLimits.textLong)
       : undefined,
     timeline: formatCommissionTimeline(form),
-    budgetRange:
-      form.budgetRange.trim()
-        ? clamp(optionLabel(budgetOptions, form.budgetRange), FieldLimits.budgetRange)
-        : undefined,
+    budgetRange: formatBudgetRangeForApi(form),
     description,
   }
 }
@@ -123,36 +133,35 @@ export type ParsedCommissionDescription = {
   environment?: string
   mounting?: string
   referenceImages?: string
-  /** Customer project vision (body after structured preamble). */
+  // Free-text vision body after the labeled preamble lines.
   vision: string
 }
 
+// Keys we wrote into description lines during mapCommissionFormToApi.
 const DESCRIPTION_KEYS = [
   'Environment',
   'Mounting',
   'Reference images selected',
 ] as const
 
-/**
- * Unpack the structured preamble written by mapCommissionFormToApi.
- * Older seed rows with a plain description return the full text as vision.
- * Legacy Primary contact lines are ignored if still present.
- */
+// Unpack the structured preamble written by mapCommissionFormToApi.
 export function parseCommissionDescription(
-  description: string
+  description: string,
 ): ParsedCommissionDescription {
   const raw = description?.trim() ?? ''
+  // Empty description returns an empty vision so admin detail still renders.
   if (!raw) return { vision: '' }
 
   const lines = raw.split(/\r?\n/)
   const meta: Partial<Record<(typeof DESCRIPTION_KEYS)[number], string>> = {}
+  // Index where free-text vision starts after labeled preamble rows.
   let bodyStart = 0
   let sawPreamble = false
 
-  // Walk line by line until the blank line that separates metadata from the customer vision.
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim()
     if (!line) {
+      // First blank line after preamble marks the start of the vision body.
       if (sawPreamble) {
         bodyStart = i + 1
         break
@@ -160,6 +169,7 @@ export function parseCommissionDescription(
       continue
     }
 
+    // Legacy rows may include a contact line before environment fields.
     if (line.startsWith('Primary contact:')) {
       sawPreamble = true
       bodyStart = i + 1
@@ -170,6 +180,7 @@ export function parseCommissionDescription(
     for (const key of DESCRIPTION_KEYS) {
       const prefix = `${key}:`
       if (line.startsWith(prefix)) {
+        // Store the value after the label for admin detail chips.
         meta[key] = line.slice(prefix.length).trim()
         matched = true
         sawPreamble = true
@@ -178,8 +189,10 @@ export function parseCommissionDescription(
       }
     }
 
+    // First non-key line ends the preamble when we already saw labeled rows.
     if (!matched) {
       if (!sawPreamble) {
+        // No labeled preamble means the whole string is the vision.
         return { vision: raw }
       }
       bodyStart = i
@@ -187,6 +200,7 @@ export function parseCommissionDescription(
     }
   }
 
+  // Join remaining lines into vision. Fall back to raw if the body slice is empty.
   const vision = lines.slice(bodyStart).join('\n').trim() || raw
 
   return {

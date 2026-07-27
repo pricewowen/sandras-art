@@ -1,3 +1,5 @@
+// Catalog grid card for shop and portfolio browse pages.
+// Receives one mapped Artwork from mapArtworkToUi or mapArtworksToUi.
 import Link from 'next/link'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import MediaHoverExplore from '@/components/ui/MediaHoverExplore'
@@ -7,15 +9,19 @@ import type { Artwork } from '@/types/artwork'
 
 interface ArtworkCardProps {
   artwork: Artwork
+  // Override when the card sits in a strip that always links to shop or portfolio.
   detailPath?: string
+  /** Called just before navigation so catalog pages can restore scroll on Back. */
+  onNavigate?: () => void
 }
 
-export default function ArtworkCard({ artwork, detailPath }: ArtworkCardProps) {
+export default function ArtworkCard({ artwork, detailPath, onNavigate }: ArtworkCardProps) {
   // listingType picks shop vs portfolio href and which meta block (price vs date) renders.
   const isShopListing = artwork.listingType === 'shop'
   const resolvedDetailPath = detailPath ?? (isShopListing ? '/shop' : '/portfolio')
   const href = `${resolvedDetailPath}/${artwork.id}`
   const hoverLabel = isShopListing ? 'View Listing' : 'View Work'
+  // Mapper sets image to the primary sorted image URL or a placeholder.
   const imageSrc = artwork.image
   const isSold = isShopListing && artwork.status === 'Sold'
 
@@ -23,6 +29,7 @@ export default function ArtworkCard({ artwork, detailPath }: ArtworkCardProps) {
     <Link
       href={href}
       className={`grid-product block${isSold ? ' grid-product--sold' : ''}`}
+      onClick={() => onNavigate?.()}
     >
       <div className="grid-product__content">
         <div className="grid-product__image-wrap media-hover">
@@ -32,7 +39,7 @@ export default function ArtworkCard({ artwork, detailPath }: ArtworkCardProps) {
               alt={`${artwork.title}, ${artwork.medium}`}
               fill
               className="grid-product__image object-cover"
-              sizes="(min-width: 1100px) 28vw, (min-width: 769px) 40vw, 50vw"
+              sizes="(min-width: 1200px) 22vw, (min-width: 769px) 30vw, 46vw"
             />
           </div>
           {isSold ? (
@@ -41,10 +48,12 @@ export default function ArtworkCard({ artwork, detailPath }: ArtworkCardProps) {
           <MediaHoverExplore label={hoverLabel} />
         </div>
         {isShopListing ? (
+          // Shop cards lead with price then title and category metadata.
           <div className="artwork-listing-meta artwork-listing-meta--shop grid-product__meta">
-            <p className="artwork-listing-meta__price artwork-listing-meta__price--hero artwork-listing-meta__price--available">
+            <p className="artwork-listing-meta__price artwork-listing-meta__price--hero">
               {formatPrice(artwork.price)}
             </p>
+            {/* Shop leads with medium as the display title, then the formal title below. */}
             <h3 className="artwork-listing-meta__title font-display">{artwork.medium || artwork.title}</h3>
             <div className="artwork-listing-meta__summary">
               <span className="artwork-listing-meta__name font-display">{artwork.title}</span>
@@ -63,11 +72,12 @@ export default function ArtworkCard({ artwork, detailPath }: ArtworkCardProps) {
             </div>
           </div>
         ) : (
+          // Portfolio cards lead with title and listed date instead of price.
           <div className="artwork-listing-meta artwork-listing-meta--portfolio grid-product__meta">
             <h3 className="artwork-listing-meta__title font-display">{artwork.title}</h3>
             <div className="artwork-listing-meta__specs">
               {artwork.medium ? (
-                <span className="artwork-listing-meta__spec artwork-listing-meta__spec--truncate">
+                <span className="artwork-listing-meta__spec--truncate">
                   {artwork.medium}
                 </span>
               ) : null}
@@ -75,7 +85,7 @@ export default function ArtworkCard({ artwork, detailPath }: ArtworkCardProps) {
                 <span className="artwork-listing-meta__divider" aria-hidden="true" />
               ) : null}
               {artwork.dimensions ? (
-                <span className="artwork-listing-meta__spec artwork-listing-meta__spec--fixed">
+                <span className="artwork-listing-meta__spec--fixed">
                   {artwork.dimensions}
                 </span>
               ) : null}

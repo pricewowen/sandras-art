@@ -6,8 +6,12 @@ interface SearchResultRowProps {
   query: string
 }
 
-// Medium or dimensions mark an artwork row so shop price and page subtitle layouts diverge.
+/**
+ * One preview row of title, specs, and summary meta.
+ * Artwork hits show medium and size. Static pages show type plus optional subtitle.
+ */
 export default function SearchResultRow({ result, query }: SearchResultRowProps) {
+  // Medium or dimensions mark an artwork row so shop price and page subtitle layouts diverge.
   const isArtwork = Boolean(result.medium || result.dimensions)
   const isShopArtwork = isArtwork && result.type === 'Shop'
 
@@ -17,6 +21,7 @@ export default function SearchResultRow({ result, query }: SearchResultRowProps)
         <span className="header-search__result-name header-search__result-name--primary">
           <SearchHighlight text={result.title} query={query} />
         </span>
+        {/* Spec row shows medium and dimensions for catalog artwork hits */}
         <div className="header-search__result-specs">
           {result.medium ? (
             <span className="header-search__result-spec header-search__result-spec--truncate">
@@ -33,6 +38,7 @@ export default function SearchResultRow({ result, query }: SearchResultRowProps)
           ) : null}
         </div>
         <div className="header-search__result-summary">
+          {/* Shop sold badge takes priority over a price label */}
           {isShopArtwork && result.sold ? (
             <>
               <span className="header-search__result-price header-search__result-price--sold">
@@ -62,6 +68,7 @@ export default function SearchResultRow({ result, query }: SearchResultRowProps)
     )
   }
 
+  // Static pages and other non-artwork hits show type plus optional subtitle.
   return (
     <>
       <span className="header-search__result-name header-search__result-name--primary">
