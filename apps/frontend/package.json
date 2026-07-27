@@ -2,6 +2,9 @@
   "name": "sandras-art-frontend",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -16,11 +19,10 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.61.1",
-    "@types/node": "^20",
+    "@types/node": "^22.20.1",
     "@types/react": "^18",
     "@types/react-dom": "^18",
     "autoprefixer": "^10",
-    "dotenv": "^17.4.2",
     "eslint": "^9",
     "eslint-config-next": "^16.2.9",
     "postcss": "^8",

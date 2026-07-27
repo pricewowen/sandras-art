@@ -79,23 +79,25 @@ public class SecurityConfig {
                 })
             )
             .authorizeHttpRequests(auth -> {
-                // Artwork-service Stripe webhook create. Secret checked in controller
+                // Artwork-service Stripe webhook create. JWT skipped. Secret checked in controller.
                 auth.requestMatchers(HttpMethod.POST, "/orders/internal").permitAll();
-                // Guest status page from email link
+                // Guest status page from confirmation email link. Token checked in OrderService.
                 auth.requestMatchers(HttpMethod.GET, "/orders/guest/{token}").permitAll();
+                // Account "my orders" list and detail. CUSTOMER plus staff who shop with their own JWT.
                 auth.requestMatchers(HttpMethod.GET, "/orders/my")
                         .hasAnyRole("CUSTOMER", "ADMIN", "SUPER_ADMIN");
                 auth.requestMatchers(HttpMethod.GET, "/orders/my/{id}")
                         .hasAnyRole("CUSTOMER", "ADMIN", "SUPER_ADMIN");
                 auth.requestMatchers("/health").permitAll();
                 if (swaggerEnabled) {
+                    // Local OpenAPI UI only when APP_SWAGGER_ENABLED is true.
                     auth.requestMatchers(
                             "/swagger-ui.html",
                             "/swagger-ui/**",
                             "/api-docs/**"
                     ).permitAll();
                 }
-                // Admin inbox and fulfillment controls
+                // Admin inbox, detail, status claim, and unassign. Not open to CUSTOMER.
                 auth.requestMatchers(HttpMethod.GET, "/orders").hasAnyRole("ADMIN", "SUPER_ADMIN");
                 auth.requestMatchers(HttpMethod.GET, "/orders/{id}").hasAnyRole("ADMIN", "SUPER_ADMIN");
                 auth.requestMatchers(HttpMethod.PATCH, "/orders/{id}/status")

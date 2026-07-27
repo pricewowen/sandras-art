@@ -15,6 +15,7 @@ function uniqueTerms(query: string | undefined): string[] {
  */
 export default function SearchHighlight({ text, query }: SearchHighlightProps) {
   const highlights = uniqueTerms(query)
+  // No query means render the plain string with no mark wrappers.
   if (highlights.length === 0) return <>{text}</>
 
   // Case-insensitive alternation wraps each matched slice in SearchHighlight CSS.

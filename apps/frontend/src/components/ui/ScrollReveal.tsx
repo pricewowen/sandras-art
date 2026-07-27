@@ -12,10 +12,15 @@ type ScrollRevealVariant =
 interface ScrollRevealProps {
   children: ReactNode
   className?: string
+  // CSS variant name. Maps to .scroll-reveal--* rules.
   variant?: ScrollRevealVariant
+  // Optional stagger in ms. Becomes --scroll-reveal-delay for CSS.
   delay?: number
+  // When true, stays visible after the first intersect. When false, toggles on scroll.
   once?: boolean
+  // Fraction of the element that must be visible before reveal.
   threshold?: number
+  // Expands or shrinks the observer root. Negative bottom delays the reveal a bit.
   rootMargin?: string
 }
 

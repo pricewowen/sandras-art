@@ -3,20 +3,20 @@ package com.sandrasart.orderservice.dto;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-// Body for PATCH /orders/{id}/status, admin JWT required by SecurityConfig
-// Allowed values enforced again in OrderService.ALLOWED_STATUSES
+// Body for PATCH /orders/{id}/status. Admin JWT required by SecurityConfig.
+// Allowed status strings enforced again in OrderService.ALLOWED_STATUSES.
 public class OrderStatusRequest {
 
-    // Pending, Preparing, Ready, Completed, or Cancelled
+    // Pending, Preparing, Ready, Completed, or Cancelled.
     @NotBlank
     @Size(max = 20)
     private String status;
 
-    // Required when claiming an unassigned order (first status update).
+    // Required when claiming an unassigned order on the first status update.
     @Size(max = 100)
     private String adminFirstName;
 
-    // Required with adminFirstName on first claim for customer email display
+    // Required with adminFirstName on first claim for customer status email display.
     @Size(max = 100)
     private String adminLastName;
 

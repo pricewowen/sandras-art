@@ -18,7 +18,7 @@ export async function generateMetadata({
   params,
 }: ShopPurchasePageProps): Promise<Metadata> {
   const { id } = await params
-  // Metadata soft fails when getArtworkById throws
+  // Metadata soft fails when getArtworkById throws.
   const artwork = await getArtworkById(id).catch(() => null)
   const title = artwork?.title?.trim() || 'Shop piece'
   return {
@@ -27,16 +27,22 @@ export async function generateMetadata({
   }
 }
 
+/**
+ * Shop purchase page.
+ * Data hop: getArtworkById then mapArtworkToUi then redirects or ShopPurchaseForm.
+ * Form submit goes to create order then Stripe. Success lands on /checkout/success.
+ * Cancel lands on /checkout/cancel. Webhook marks the order paid on the server.
+ */
 export default async function ShopPurchasePage({ params }: ShopPurchasePageProps) {
   const { id } = await params
   const { className: bandClass } = homeSectionAttrs('light')
 
   let apiArtwork
   try {
-    // Load raw API artwork before mapping for checkout validation
+    // Load raw API artwork before mapping for checkout validation.
     apiArtwork = await getArtworkById(id)
   } catch {
-    // Soft fail with retry copy instead of an error boundary
+    // Soft fail with retry copy instead of an error boundary.
     return (
       <ArtworkNotFound
         title="Could not load this piece"
@@ -48,7 +54,7 @@ export default async function ShopPurchasePage({ params }: ShopPurchasePageProps
   }
 
   if (!apiArtwork) {
-    // Missing id after a successful HTTP response
+    // Missing body after a successful HTTP response.
     return (
       <ArtworkNotFound
         title="Piece not found"
@@ -59,7 +65,7 @@ export default async function ShopPurchasePage({ params }: ShopPurchasePageProps
     )
   }
 
-  // Map API DTO to UI Artwork for price and status checks
+  // Map API DTO to UiArtwork for price and status checks.
   const artwork = mapArtworkToUi(apiArtwork)
 
   if (artwork.listingType !== 'shop') {
@@ -68,12 +74,13 @@ export default async function ShopPurchasePage({ params }: ShopPurchasePageProps
   }
 
   if (artwork.status !== 'Available' || artwork.price <= 0) {
-    // Sold or unpriced pieces cannot enter checkout
+    // Sold or unpriced pieces cannot enter checkout.
     redirect(`/shop/${id}`)
   }
 
   // Checkout form with Stripe and Calgary fulfillment options.
   // StaffCommerceGate swaps the form for an unavailable shell when an admin JWT is present.
+  // After Stripe pays, artwork-service webhook marks sold and creates the shop order.
   return (
     <StaffCommerceGate
       title="Staff accounts cannot place orders"
@@ -93,6 +100,7 @@ export default async function ShopPurchasePage({ params }: ShopPurchasePageProps
           </ScrollReveal>
 
           <ScrollReveal variant="fade-up" delay={80}>
+            {/* ShopPurchaseForm owns validation, order create, and Stripe redirect. */}
             <ShopPurchaseForm
               artworkId={artwork.id}
               artworkTitle={artwork.title}

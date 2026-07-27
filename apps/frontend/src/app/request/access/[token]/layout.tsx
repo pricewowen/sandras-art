@@ -1,6 +1,9 @@
 import type { Metadata } from 'next'
 
-// Document title for guest commission track/pay links from email.
+/**
+ * Layout for guest commission track/pay links from email.
+ * Sets the document title only. Token load, offer pay, and Stripe live in page.tsx.
+ */
 export const metadata: Metadata = {
   title: 'Request',
 }
@@ -11,5 +14,6 @@ export default function GuestRequestAccessLayout({
 }: {
   children: React.ReactNode
 }) {
+  // No JWT gate here. The opaque path token is the only access control.
   return children
 }

@@ -1,8 +1,9 @@
+// AuthMeProfile API fields to checkout and account form UI values and PATCH payloads.
+// Presence snapshot decides which blanks the checkout form may fill on submit.
+
 import type { AuthMeProfile, UpdateProfilePayload } from '@/lib/api'
 import { formatPhoneNumber, hasPhoneNumber } from '@/lib/formatPhoneNumber'
 import { normalizePersonName } from '@/lib/validation/name'
-
-// AuthMeProfile API fields to checkout and account form UI values and PATCH payloads.
 
 /** Which profile contact fields already had a value when the form loaded. */
 export type ProfileContactPresence = {
@@ -93,7 +94,7 @@ export function buildMissingProfileUpdate(
     payload.addressLine2 = values.addressLine2.trim()
   }
 
-  // Null means nothing to PATCH. Non-null goes to the auth profile update API.
+  // Null means nothing to PATCH. Non-null goes to updateAuthMe then auth-service DB.
   return Object.keys(payload).length > 0 ? payload : null
 }
 

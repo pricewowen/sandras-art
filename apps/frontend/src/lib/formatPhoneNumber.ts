@@ -1,5 +1,6 @@
 /**
  * North American phone helpers. Storage/display mask `(403) 555-1122`.
+ * Formatted strings go into checkout, profile PATCH, and commission POST bodies.
  */
 
 // Ten digits is a complete NA number for validation gates.

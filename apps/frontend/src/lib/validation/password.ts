@@ -31,8 +31,9 @@ export const passwordRequirements = [
 ] as const
 
 // All checklist rules must pass and length must stay within bcrypt bounds.
-/** True when a new password may be submitted. */
+/** True when a new password may be submitted to auth-service. */
 export function passwordMeetsRequirements(value: string): boolean {
+  // bcrypt truncates above passwordMax, so reject over-long values client-side.
   if (value.length > FieldLimits.passwordMax) return false
   return passwordRequirements.every((requirement) => requirement.test(value))
 }

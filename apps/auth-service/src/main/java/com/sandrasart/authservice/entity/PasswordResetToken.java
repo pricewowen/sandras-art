@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 
 // One-time forgot-password token row linked to a customer.
 // Created on forgot-password, emailed as a link, then consumed by reset-password.
+// Admins do not use this flow. Staff password resets go through SUPER_ADMIN desk CRUD.
 @Entity
 @Table(name = "password_reset_tokens")
 public class PasswordResetToken {

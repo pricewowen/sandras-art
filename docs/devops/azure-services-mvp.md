@@ -20,7 +20,7 @@ This document lists Azure services required for the Sandra Armstrong MVP. The ar
 | Region | Canada Central |
 | Instances | frontend, api-gateway, artwork-service, commission-service, auth-service, order-service |
 
-**Not separate deployables:** file uploads (artwork-service + Blob), commission emails (commission-service notification adapter — Gmail SMTP default).
+**Not separate deployables:** file uploads (artwork-service + Blob), email (auth/commission/order notification adapters — Gmail SMTP).
 
 ### 2. Azure Database for PostgreSQL
 
@@ -51,7 +51,7 @@ See full details: [image-storage-plan.md](image-storage-plan.md)
 |---|---|
 | Purpose | Stores sensitive credentials and secrets |
 | Region | Canada Central |
-| Secrets Stored | `JWT_SECRET`, per-service DB connection strings, Blob credentials, Gmail SMTP credentials (`GMAIL_USERNAME` / `GMAIL_APP_PASSWORD`) |
+| Secrets Stored | `JWT_SECRET`, per-service DB connection strings, Blob account name/key, Gmail SMTP credentials (`GMAIL_USERNAME` / `GMAIL_APP_PASSWORD`) |
 | Access | App Service managed identity |
 
 ### 5. Azure Static Web Apps (optional alternative for frontend)
@@ -78,5 +78,5 @@ All services require environment variables, stored in Azure Key Vault in product
 | `COMMISSION_SERVICE_URL` | api-gateway |
 | `AUTH_SERVICE_URL` | api-gateway |
 | `ORDER_SERVICE_URL` | api-gateway |
-| `AZURE_STORAGE_CONNECTION_STRING` | artwork-service |
-| `GMAIL_USERNAME` / `GMAIL_APP_PASSWORD` | commission-service and auth-service (Gmail SMTP) |
+| `AZURE_STORAGE_ACCOUNT_NAME` / `AZURE_STORAGE_ACCOUNT_KEY` | artwork-service, commission-service (containers `artworks` / `references` are code constants — not env) |
+| `GMAIL_USERNAME` / `GMAIL_APP_PASSWORD` | auth-service, commission-service, order-service (Gmail SMTP) |

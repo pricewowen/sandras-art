@@ -35,13 +35,14 @@ function EngagementOverlay({ post }: { post: InstagramPost }) {
   )
 }
 
-// Server component. fetchLiveInstagramPosts goes to Instagram, then cards link out to permalinks.
+// Server component. fetchLiveInstagramPosts goes to Instagram Graph, then cards link out to permalinks.
+// Soft-fail path keeps the home page up when the token or network fails.
 export default async function InstagramFeed({ band }: { band: HomeBand }) {
   // Cap at four posts so the home grid stays compact.
   const result = await fetchLiveInstagramPosts(4)
 
   if (!result.ok) {
-    // Soft fail keeps the home page up when the token or network fails.
+    // Soft fail. No throw. Visitor still sees the section chrome and escape links.
     return (
       <section {...homeSectionAttrs(band)}>
         <div className="container-page">

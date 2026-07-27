@@ -9,8 +9,8 @@ import java.util.Date;
 
 // Creates signed JWT tokens after login or register.
 // Used only by auth-service when credentials are valid.
-// Other services never call this class.
-// Data hop step 1: auth-service issues a token to the client.
+// Other services never call this class. They only validate with JwtValidator.
+// Auth-service issues a token to the client. The client then sends it as Bearer on later calls.
 public class JwtTokenService {
 
     // HMAC signing key derived from the shared JWT_SECRET env var.
@@ -32,7 +32,7 @@ public class JwtTokenService {
 
     // Creates a signed JWT the client stores and sends on later requests.
     // subject is usually the user email.
-    // role becomes a Spring Security authority after the filter runs.
+    // role becomes a Spring Security authority after JwtAuthFilter runs.
     public String generateToken(String subject, String role) {
         // Start building the JWT payload.
         var builder = Jwts.builder()
@@ -51,6 +51,7 @@ public class JwtTokenService {
         }
 
         // Sign with the shared secret and return the compact string.
+        // Compact form goes back in the login or register JSON response body.
         return builder.signWith(key).compact();
     }
 }

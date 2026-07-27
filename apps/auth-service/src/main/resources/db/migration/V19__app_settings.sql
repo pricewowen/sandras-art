@@ -1,5 +1,6 @@
--- Generic key/value store for admin-rotatable settings (e.g. OpenRouter API key).
--- Key-value design so future settings don't require a new migration each time.
+-- V19: Generic key/value store for admin-rotatable Studio settings.
+-- Key-value design so future settings do not need a new migration each time.
+-- Early secrets lived here. V21 clears them after Key Vault move.
 CREATE TABLE app_settings (
                               id BIGSERIAL PRIMARY KEY,
                               setting_key VARCHAR(100) NOT NULL UNIQUE,
@@ -7,6 +8,6 @@ CREATE TABLE app_settings (
                               updated_at TIMESTAMP NOT NULL DEFAULT now()
 );
 
--- Seed the OpenRouter key row as empty; falls back to the OPENROUTER_API_KEY
--- env var at the application layer until an admin rotates it in via the UI.
+-- Seed the OpenRouter key row as empty. App falls back to OPENROUTER_API_KEY
+-- env var until an admin rotates a value in Studio settings.
 INSERT INTO app_settings (setting_key, setting_value) VALUES ('openrouter_api_key', NULL);

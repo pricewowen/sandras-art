@@ -1,13 +1,14 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
 
+// Document title when App Router cannot match a route.
 export const metadata: Metadata = {
   title: 'Page not found',
 }
 
 /**
  * App Router 404 page.
- * Offers recovery links back to home, shop, and contact.
+ * No data fetch. Offers recovery links back to home, shop, and contact.
  */
 export default function NotFound() {
   return (

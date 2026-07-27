@@ -1,5 +1,6 @@
 // Read-only summary of saved profile fields on commission and shop forms.
 // Values come from getAuthMe then profileValuesFromAuthMe in the parent form.
+// This card never PATCHes. Edit account goes to AccountSettingsView for real saves.
 import Link from 'next/link'
 
 import {
@@ -13,6 +14,7 @@ type SignedInContactSummaryProps = {
   values: ProfileContactValues
   // When true, show the save-missing-fields hint after submit.
   showSyncHint?: boolean
+  // Defaults to customer /account. Admin embeds can pass a different href.
   accountHref?: string
 }
 
@@ -30,7 +32,7 @@ export default function SignedInContactSummary({
     .filter(Boolean)
     .join(', ')
 
-  // Only render lines that have a value.
+  // Only render lines that have a value so empty phone or address stay hidden.
   const lines = [
     { key: 'name', value: name },
     { key: 'email', value: values.email.trim() },
@@ -41,6 +43,7 @@ export default function SignedInContactSummary({
     { key: 'address', value: address },
   ].filter((line) => Boolean(line.value))
 
+  // Nothing saved yet. Parent form still collects contact fields itself.
   if (lines.length === 0) return null
 
   return (
@@ -59,6 +62,7 @@ export default function SignedInContactSummary({
         ))}
       </div>
       {showSyncHint ? (
+        // Hint after checkout or commission submit when profile fields were incomplete.
         <p className="signed-in-contact__hint">{PROFILE_SYNC_HINT}</p>
       ) : null}
     </aside>

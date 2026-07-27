@@ -38,10 +38,8 @@ All environment variables are defined in `.env.example` at the repo root. Copy t
 | `AZURE_STORAGE_ENABLED` | `true` / `false` | Enable real Azure uploads (`false` uses no-op stub) |
 | `AZURE_STORAGE_ACCOUNT_NAME` | `sandraartdevstorage` | Azure storage account name |
 | `AZURE_STORAGE_ACCOUNT_KEY` | *(from Azure Portal)* | Storage account access key (**secret**) |
-| `AZURE_CDN_ENDPOINT` | *(empty for local)* | CDN URL for serving images |
-| `AZURE_STORAGE_CONNECTION_STRING` | *(from Azure Portal)* | Full connection string (**secret**) |
 
-Container names are **not** env vars — they are fixed in code as `artworks` (catalog) and `references` (commission photos). Only account credentials belong in env.
+Services build the Blob client from **account name + account key**. There is no `AZURE_STORAGE_CONNECTION_STRING`, `AZURE_STORAGE_CONTAINER_NAME`, or live `AZURE_CDN_ENDPOINT` env var — container names are fixed in code as `artworks` (catalog) and `references` (commission photos). Image URLs are direct Blob URLs today; see [cdn-image-optimization.md](cdn-image-optimization.md) (future only).
 
 > Get Azure keys from: `portal.azure.com → sandraartdevstorage → Security + networking → Access keys`
 
@@ -61,18 +59,22 @@ Container names are **not** env vars — they are fixed in code as `artworks` (c
 |---|---|---|
 | `GMAIL_USERNAME` | `noreply.sandrasart@gmail.com` | Gmail SMTP username |
 | `GMAIL_APP_PASSWORD` | *(App Password — secret)* | Gmail App Password (**secret**) |
-| `EMAIL_ENABLED` | `true` (default) | Auth-service only: set `false` to skip welcome/reset emails locally |
-| `FRONTEND_BASE_URL` | `http://localhost:3000` | Auth-service: public site URL used in password-reset email links |
+| `EMAIL_ENABLED` | `true` (default) | Auth, commission, and order services: set `false` to skip sending real mail locally (each service logs an `[EMAIL STUB]` line instead) |
+| `APP_ADMIN_EMAIL` | `hello@sandraarmstrong.com` (default) | Commission-service: studio inbox for new-request alerts (not the SMTP From username) |
+| `FRONTEND_BASE_URL` | `http://localhost:3000` | **Backend only** (auth, commission, order): public site URL used in email links (password reset, guest track/pay, contact page) |
 
-> Email is Gmail-only. There is no SendGrid path and no `NOTIFICATION_MODE` switch.
+> Email is Gmail-only (auth + commission + order). There is no SendGrid path and no `NOTIFICATION_MODE` switch.
 
 ### Frontend
 
 | Variable | Local Value | Description |
 |---|---|---|
 | `NEXT_PUBLIC_API_URL` | `http://localhost:8082/api/v1` | API gateway URL for frontend |
+| `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` (optional) | **Frontend only**: absolute site URL for SEO (`sitemap.xml`, `robots.txt`, JSON-LD). Defaults to `https://sandraarmstrong.com` when unset |
 
-> Frontend `.env.example` is at `apps/frontend/.env.example`
+> Frontend `.env.example` is at `apps/frontend/.env.example`.
+>
+> **Site URL vs email base URL:** `NEXT_PUBLIC_SITE_URL` is Next.js (build-time). `FRONTEND_BASE_URL` is Spring (email link host). They often share the same value locally (`http://localhost:3000`) but are separate env vars — there is no shared `SITE_URL`.
 
 ### pgAdmin (Local Only)
 
@@ -110,7 +112,6 @@ In production and Azure dev, secrets are never stored in environment files or co
 | `INTERNAL-SERVICE-SECRET` | Shared secret for internal service calls |
 | `POSTGRES-PASSWORD` | PostgreSQL password |
 | `AZURE-STORAGE-ACCOUNT-KEY` | Blob Storage access key |
-| `AZURE-STORAGE-CONNECTION-STRING` | Blob Storage connection string |
 | `GMAIL-APP-PASSWORD` | Gmail SMTP App Password (default notifications) |
 
 ### How It Works
@@ -144,7 +145,7 @@ Azure App Service reads secrets directly from Key Vault using managed identity �
 | `AZURE_KEY_VAULT_URI` | *(required for Studio AI/Instagram secrets)* | Key Vault URL (e.g. `https://….vault.azure.net/`). OpenRouter + Instagram live here; rotate via Desk → Studio settings. Local: `az login` + RBAC. |
 | `AI_ADMIN_ASSISTANCE_ENABLED` | `true` (default when Studio toggle unset) | Boot default for desk AI help; once saved in Desk → Studio settings, that toggle is SoT |
 | `AI_OPENROUTER_MODEL` | `openai/gpt-4o-mini` (default) | OpenRouter model id used by `libs/common-ai` |
-| `APP_SWAGGER_ENABLED` | `true` (local) / `false` (Azure) | Gates Springdoc UI and `/api-docs` on all services |
+| `APP_SWAGGER_ENABLED` | unset/`false` (default **off**) | Gates Springdoc UI and `/api-docs` on all services — set `true` locally to enable |
 
 ---
 

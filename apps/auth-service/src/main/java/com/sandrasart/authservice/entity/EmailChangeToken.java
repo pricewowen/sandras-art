@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 
 // Pending email change confirmed via link to the new address.
 // Exactly one of customer or admin is set. Confirm then updates that account email.
+// Success may return a fresh JWT whose subject is the new email.
 @Entity
 @Table(name = "email_change_tokens")
 public class EmailChangeToken {

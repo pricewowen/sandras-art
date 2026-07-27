@@ -1,4 +1,5 @@
 // localStorage key for persisting light or dark theme preference.
+// Theme is client-only. It never goes to the gateway or auth-service.
 export const THEME_STORAGE_KEY = 'theme'
 
 export type ThemePreference = 'light' | 'dark'

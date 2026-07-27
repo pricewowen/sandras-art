@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import CatalogBrowsePage from '@/components/browse/CatalogBrowsePage'
 
+// SEO for the public portfolio catalog. Detail routes own their own titles.
 export const metadata: Metadata = {
   title: 'Portfolio',
   description:
@@ -13,8 +14,11 @@ export const metadata: Metadata = {
   },
 }
 
-// Portfolio catalog route. Same BrowseGallery flow with mode portfolio.
-// Data hop: CatalogBrowsePage then useCatalogBrowse then getArtworks then mapped grid.
+/**
+ * Portfolio catalog route. Same BrowseGallery flow as shop with mode portfolio.
+ * Data hop: CatalogBrowsePage then useCatalogBrowse then getArtworks then mapArtworksToUi then grid cards.
+ * Soft-fail empty states live in the browse hook when artwork-service is down.
+ */
 export default function PortfolioPage() {
   return (
     <CatalogBrowsePage

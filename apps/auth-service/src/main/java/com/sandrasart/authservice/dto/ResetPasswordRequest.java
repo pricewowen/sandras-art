@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Size;
 
 // Request body for POST /auth/reset-password.
 // Controller loads PasswordResetToken by token, then BCrypt-hashes newPassword onto the customer.
+// No JWT is issued here. Client must sign in again with the new password.
 public class ResetPasswordRequest {
 
     // UUID from the password reset email link. Must be unused and not expired.

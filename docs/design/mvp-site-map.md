@@ -46,7 +46,7 @@ Multi-step lead capture for custom artwork requests.
 
 Fields include:
 
-- Name, email, optional phone, city, province
+- Name, email, optional phone, address (pickup/dropoff)
 - Piece type, environment, shape/dimensions, mounting
 - Timeline, budget
 - Inspiration, constraints, description

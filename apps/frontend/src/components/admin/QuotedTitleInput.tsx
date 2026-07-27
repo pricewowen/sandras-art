@@ -2,6 +2,7 @@
 
 // Masked title input. Stored value is always wrapped in quote characters.
 // Typing stays between quotes. Blur rewraps through wrapArtworkTitleQuotes.
+// Parent form keeps the quoted string and later sends it in multipart FormData.
 import { Input } from '@/components/ui/Input'
 import {
   clampQuotedTitleCaret,

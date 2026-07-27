@@ -77,9 +77,11 @@ Use the matching `apps/<service>` directory and port from `application.propertie
 
 ## Swagger (direct to service)
 
+Off by default — set `APP_SWAGGER_ENABLED=true` in root `.env` first.
+
 - Artwork: `http://localhost:8080/api/v1/swagger-ui.html`
 - Commission: `http://localhost:8081/api/v1/swagger-ui.html`
 - Auth: `http://localhost:8083/api/v1/swagger-ui.html`
-- Order: `http://localhost:8084/api/v1/swagger-ui.html` (if enabled)
+- Order: `http://localhost:8084/api/v1/swagger-ui.html`
 
 Postman collection: [`docs/postman/`](../docs/postman/).

@@ -1,12 +1,13 @@
 package com.sandrasart.authservice.dto;
 
-// PATCH body for Studio AI settings. Either field may be sent alone.
+// PATCH body for Studio AI settings at /admin/settings/ai.
+// Either field may be sent alone. Both null becomes 400 in AppSettingService.
 public class UpdateAISettingsRequest {
 
-    /** Optional OpenRouter API key to rotate in Key Vault. */
+    // Optional OpenRouter API key. When present, goes to Key Vault as openrouter-api-key.
     private String apiKey;
 
-    /** Optional desk AI help toggle persisted in app_settings. */
+    // Optional desk AI help toggle. When present, saved in app_settings as ai_assistance_enabled.
     private Boolean enabled;
 
     public String getApiKey() { return apiKey; }

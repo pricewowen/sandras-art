@@ -10,13 +10,14 @@ type LayoutProps = {
 // SR hex ids become Request SR.... Numeric ids become Request #id.
 export async function generateMetadata({ params }: LayoutProps): Promise<Metadata> {
   const { id } = await params
+  // Public SR path or legacy numeric id both work as the browser tab title.
   const title = /^SR[0-9A-Fa-f]{11}$/i.test(id)
     ? `Request ${id.toUpperCase()}`
     : `Request #${id}`
   return { title }
 }
 
-// Pass-through layout. Detail UI lives in page.tsx.
+// Pass-through layout. Detail UI lives in page.tsx with offer, decline, and claim hops.
 export default function AdminCommissionDetailLayout({ children }: LayoutProps) {
   return children
 }

@@ -20,16 +20,21 @@ import org.springframework.web.bind.annotation.*;
 import java.util.ArrayList;
 import java.util.List;
 
-// AI draft-assistance for admin — commission checks, summaries, and soft moderation.
+// Admin AI draft helpers for commission review. Locked to ADMIN and SUPER_ADMIN in SecurityConfig.
+// Soft-fail style: disabled AI or OpenRouter errors return empty drafts, not hard 500s.
 @RestController
 @RequestMapping("/admin/ai")
 public class AIAssistanceController {
 
     private static final Logger log = LoggerFactory.getLogger(AIAssistanceController.class);
 
+    // Calls OpenRouter with the shared model settings from auth-service.
     private final OpenRouterClient openRouterClient;
+    // Live toggle and key fetch from auth-service. When disabled, endpoints soft-return empty drafts.
     private final AISettingsClient aiSettingsClient;
+    // Loads the commission row so prompts include the real brief.
     private final CommissionService commissionService;
+    // Parses model JSON into the typed response DTOs.
     private final ObjectMapper objectMapper;
 
     public AIAssistanceController(
@@ -43,13 +48,17 @@ public class AIAssistanceController {
         this.objectMapper = objectMapper;
     }
 
+    // Admin AI hop. Flags vague fields and suggests follow-up questions before offer or decline.
+    // Never auto-sends to the customer. Draft only for the admin UI.
     @PostMapping("/commission-check/{id}")
     public ApiResponse<AICommissionCheckResponse> commissionCheck(@PathVariable String id) {
+        // Soft skip when studio toggled AI off in admin settings.
         if (!aiSettingsClient.isEnabled()) {
             return ApiResponse.ok(new AICommissionCheckResponse(List.of(), List.of()),
                     "AI assistance is disabled.");
         }
 
+        // Resolve SR… public code or legacy numeric id, same as admin detail.
         Commission c = commissionService.resolve(id);
 
         String systemPrompt = "You are an assistant helping a wood mosaic artist review incoming "
@@ -60,9 +69,11 @@ public class AIAssistanceController {
                 + "(an array of short follow-up questions to include in a reply). If everything looks "
                 + "clear, return empty arrays for both. Respond with JSON only, no other text.";
 
+        // OpenRouter hop. Brief text is the user message. System prompt sets JSON shape.
         OpenRouterResult result = openRouterClient.complete(systemPrompt, buildCommissionSummaryPrompt(c));
         if (!result.isOk()) {
             log.warn("[AI COMMISSION CHECK] status={} detail={}", result.status(), result.detail());
+            // Soft-fail so the admin inbox still loads without a hard error banner.
             return ApiResponse.ok(new AICommissionCheckResponse(List.of(), List.of()),
                     "AI suggestion unavailable right now — try again later.");
         }
@@ -81,11 +92,13 @@ public class AIAssistanceController {
                     "Draft review — check before replying.");
         } catch (Exception e) {
             log.warn("[AI COMMISSION CHECK] Failed to parse OpenRouter response: {}", e.getMessage());
+            // Soft-fail on bad JSON so a model glitch does not break the page.
             return ApiResponse.ok(new AICommissionCheckResponse(List.of(), List.of()),
                     "AI suggestion unavailable right now — try again later.");
         }
     }
 
+    // Admin AI hop. Short inbox summary for a single commission. Draft only.
     @GetMapping("/commission-summary/{id}")
     public ApiResponse<AICommissionSummaryResponse> commissionSummary(@PathVariable String id) {
         if (!aiSettingsClient.isEnabled()) {
@@ -119,6 +132,7 @@ public class AIAssistanceController {
         }
     }
 
+    // Admin AI hop. Soft moderation of free-text (description or reply drafts). Advisory only.
     @PostMapping("/moderate")
     public ApiResponse<AIModerateResponse> moderate(@Valid @RequestBody AIModerateRequest req) {
         if (!aiSettingsClient.isEnabled()) {
@@ -133,9 +147,11 @@ public class AIAssistanceController {
                 + "explanation, empty string if not flagged), and \"confidence\" (one of: low, medium, "
                 + "high). Respond with JSON only, no other text.";
 
+        // User message is the raw text from the admin UI or commission brief.
         OpenRouterResult result = openRouterClient.complete(systemPrompt, req.getText());
         if (!result.isOk()) {
             log.warn("[AI MODERATE] status={} detail={}", result.status(), result.detail());
+            // Soft-fail as not flagged so create or offer flows are not blocked by AI outages.
             return ApiResponse.ok(new AIModerateResponse(false, "", "low"),
                     "AI moderation unavailable right now — content was not checked.");
         }
@@ -153,6 +169,7 @@ public class AIAssistanceController {
         }
     }
 
+    // Builds the user prompt from commission brief fields. Missing values become "not provided".
     private static String buildCommissionSummaryPrompt(Commission c) {
         return String.format(
                 "Piece type: %s%nDimensions: %s%nColor preferences: %s%nStyle preferences: %s%n"
@@ -166,6 +183,7 @@ public class AIAssistanceController {
                 nullToUnknown(c.getDescription()));
     }
 
+    // Keeps the model from inventing details when a column is blank.
     private static String nullToUnknown(String value) {
         return value == null || value.isBlank() ? "not provided" : value;
     }

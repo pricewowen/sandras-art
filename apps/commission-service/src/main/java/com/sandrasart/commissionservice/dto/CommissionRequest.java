@@ -1,26 +1,28 @@
 package com.sandrasart.commissionservice.dto;
 
+import com.sandrasart.common.PersonNames;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-// Incoming public commission form. Field sizes match commission_requests columns.
+// Incoming public create body. Field sizes match commission_requests columns.
+// Goes to CommissionService.submit, then DB save, then admin and customer emails.
 public class CommissionRequest {
 
-    // Letters with optional space, hyphen, or apostrophe between name parts.
-    public static final String NAME_PATTERN = "^[\\p{L}]+(?:[ '\\-][\\p{L}]+)*$";
     // pickup or dropoff only, case insensitive.
     public static final String FULFILLMENT_PATTERN = "^(?i)(pickup|dropoff)$";
 
+    // Customer given name. Normalized on set. Letters with optional space, hyphen, or apostrophe.
     @NotBlank
     @Size(max = 100)
-    @Pattern(regexp = NAME_PATTERN, message = "First name can only include letters, spaces, hyphens, and apostrophes")
+    @Pattern(regexp = PersonNames.NAME_PATTERN, message = "First name can only include letters, spaces, hyphens, and apostrophes")
     private String firstName;
 
+    // Customer family name. Normalized on set.
     @NotBlank
     @Size(max = 100)
-    @Pattern(regexp = NAME_PATTERN, message = "Last name can only include letters, spaces, hyphens, and apostrophes")
+    @Pattern(regexp = PersonNames.NAME_PATTERN, message = "Last name can only include letters, spaces, hyphens, and apostrophes")
     private String lastName;
 
     // Overwritten from JWT subject when a customer is authenticated on submit.
@@ -29,9 +31,11 @@ public class CommissionRequest {
     @Size(max = 254)
     private String email;
 
+    // Optional contact phone stored on the request row for Sandra.
     @Size(max = 20)
     private String phone;
 
+    // Calgary pickup or dropoff. Address required only for dropoff in the service layer.
     @NotBlank
     @Size(max = 20)
     @Pattern(regexp = FULFILLMENT_PATTERN, message = "Fulfillment must be pickup or dropoff")
@@ -111,8 +115,8 @@ public class CommissionRequest {
     public String getBudgetRange() { return budgetRange; }
     public String getDescription() { return description; }
 
-    public void setFirstName(String firstName) { this.firstName = firstName; }
-    public void setLastName(String lastName) { this.lastName = lastName; }
+    public void setFirstName(String firstName) { this.firstName = PersonNames.normalize(firstName); }
+    public void setLastName(String lastName) { this.lastName = PersonNames.normalize(lastName); }
     public void setEmail(String email) { this.email = email; }
     public void setPhone(String phone) { this.phone = phone; }
     public void setFulfillmentMethod(String fulfillmentMethod) { this.fulfillmentMethod = fulfillmentMethod; }

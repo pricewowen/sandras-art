@@ -67,6 +67,7 @@ export const staticSearchEntries: StaticSearchEntry[] = [
     keywords: 'wall panel wall art mosaic panel residential installation',
   },
   {
+    // Tabletop keyword row for furniture and inlay commission searches.
     id: 'commission-tabletop',
     title: 'Tabletop commission',
     subtitle: 'Custom tabletops and inlays',
@@ -76,6 +77,7 @@ export const staticSearchEntries: StaticSearchEntry[] = [
     keywords: 'tabletop table furniture inlay dining coffee',
   },
   {
+    // Installation keyword row for commercial and hospitality commission searches.
     id: 'commission-installation',
     title: 'Installation commission',
     subtitle: 'Large-scale and hospitality work',

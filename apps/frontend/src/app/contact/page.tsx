@@ -1,4 +1,5 @@
 // Contact page with channels, studio visit details, FAQ, and closing CTAs.
+// Static marketing content only. Contact values come from lib/data/contact helpers.
 import type { Metadata } from 'next'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import Link from 'next/link'

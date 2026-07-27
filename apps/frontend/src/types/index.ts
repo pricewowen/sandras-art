@@ -1,4 +1,5 @@
 // API DTO types from gateway JSON. UI-facing Artwork lives in types/artwork.ts.
+// api.ts reads these shapes after softFetch to gateway :8082.
 export interface ArtworkImage {
   id: number
   // Raw blob URL from artwork-service. UI mappers may rewrite this for display or download.
@@ -21,7 +22,7 @@ export type ArtworkDimUnit = 'in' | 'cm' | 'ft'
 
 // This Artwork shape is what the gateway returns. UI cards use the mapped model in types/artwork.ts.
 /** API artwork payload from artwork-service (numeric id, raw blob URLs). */
-export interface Artwork {
+export interface ApiArtwork {
   id: number
   title: string
   // Slug category from artwork-service. UI maps wall-art to Wall Art for labels.
@@ -208,7 +209,7 @@ export interface AdminCustomer {
   updatedAt?: string
 }
 
-// Create-admin form payload. Goes to POST /admin/users via api.ts.
+// Create-admin form payload. Goes to POST /admin/users via api.ts then auth-service.
 export interface CreateAdminRequest {
   firstName: string
   lastName: string

@@ -13,6 +13,7 @@ import jakarta.mail.internet.MimeMessage;
 // Sends transactional auth emails via Gmail SMTP.
 // Called from AuthController for signup verify, welcome, password reset, and email change.
 // @Async keeps SMTP off the HTTP request thread so register does not hang.
+// Links point at app.frontend.base-url paths such as /verify-email and /reset-password.
 @Service
 public class EmailNotificationService {
 

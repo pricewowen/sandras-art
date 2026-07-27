@@ -1,7 +1,8 @@
 'use client'
 
 // Studio settings: update AI and Instagram keys used by the desk and homepage.
-// Data hop: load status on mount, then confirm before saving a new key.
+// Data hop: load status on mount then confirm dialog then update APIs in api.ts then gateway then Key Vault.
+// AI assist drafts on artwork and commission forms never auto-save. This page only stores keys and the enabled flag.
 import { FormEvent, useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 
@@ -18,16 +19,18 @@ import {
   type AdminAiSettings,
   type AdminInstagramSettings,
 } from '@/lib/api'
-import { clearJwtToken, getJwtToken } from '@/lib/auth'
+import { handleUnauthorizedError } from '@/lib/authApiError'
+import { getJwtToken } from '@/lib/auth'
 
 type ConfirmKind = 'openrouter' | 'instagram' | null
 
-// Matches artwork/commission AI_OPENROUTER_MODEL default (libs/common-ai).
+// Matches artwork and commission AI_OPENROUTER_MODEL default in libs/common-ai.
 const AI_MODEL_LABEL = 'openai/gpt-4o-mini'
 const AI_MODEL_PLAIN = 'GPT-4o mini'
 const OPENROUTER_KEYS_URL = 'https://openrouter.ai/keys'
 const INSTAGRAM_TOKEN_URL = 'https://developers.facebook.com'
 
+// Format Key Vault expiry for the Instagram token status line.
 function formatExpiry(expiresAt: string | null | undefined): string | null {
   if (!expiresAt?.trim()) return null
   try {
@@ -42,7 +45,7 @@ function formatExpiry(expiresAt: string | null | undefined): string | null {
   }
 }
 
-// Admin APIs never return the secret — only configured + a full mask.
+// Admin APIs never return the secret. They only return configured plus a full mask.
 function currentKeyLine(
   noun: string,
   configured: boolean,
@@ -60,9 +63,11 @@ export default function StudioSettingsView() {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
 
+  // Masked status from gateway GETs. Secrets never land in React state from the server.
   const [aiSettings, setAiSettings] = useState<AdminAiSettings | null>(null)
   const [igSettings, setIgSettings] = useState<AdminInstagramSettings | null>(null)
 
+  // Local paste fields. Cleared after a successful save so the secret is not left on screen.
   const [openRouterKey, setOpenRouterKey] = useState('')
   const [instagramToken, setInstagramToken] = useState('')
 
@@ -76,8 +81,10 @@ export default function StudioSettingsView() {
   const [extendBusy, setExtendBusy] = useState(false)
   const [enabledBusy, setEnabledBusy] = useState(false)
 
+  // Confirm dialog picks which secret replace path runs on Save.
   const [confirmKind, setConfirmKind] = useState<ConfirmKind>(null)
 
+  // Parallel GETs for AI and Instagram status. Soft-fail load becomes loadError with retry.
   const load = useCallback(async () => {
     const token = getJwtToken()
     if (!token) {
@@ -94,9 +101,13 @@ export default function StudioSettingsView() {
       setAiSettings(aiRes.data)
       setIgSettings(igRes.data)
     } catch (err) {
-      if (err instanceof Error && err.message === 'Unauthorized') {
-        clearJwtToken()
-        router.replace('/sign-in')
+      // JWT 401 clears session then goes to sign-in.
+      if (
+        handleUnauthorizedError(err, {
+          clearSession: true,
+          onCleared: () => router.replace('/sign-in'),
+        })
+      ) {
         return
       }
       setLoadError(
@@ -111,6 +122,7 @@ export default function StudioSettingsView() {
     void load()
   }, [load])
 
+  // Form submit only opens confirm. The real PATCH waits for ConfirmDialog.
   function onOpenRouterSubmit(event: FormEvent) {
     event.preventDefault()
     setAiError('')
@@ -133,6 +145,7 @@ export default function StudioSettingsView() {
     setConfirmKind('instagram')
   }
 
+  // Confirm then updateAdminAiSettings or updateAdminInstagramSettings then Key Vault.
   async function confirmSave() {
     const token = getJwtToken()
     if (!token || !confirmKind) return
@@ -141,14 +154,18 @@ export default function StudioSettingsView() {
       setAiBusy(true)
       setAiError('')
       try {
+        // api.ts then gateway then auth or studio settings service stores the key in Key Vault.
         const res = await updateAdminAiSettings(token, { apiKey: openRouterKey.trim() })
         setAiSettings(res.data)
         setOpenRouterKey('')
         setAiSuccess('AI key saved.')
       } catch (err) {
-        if (err instanceof Error && err.message === 'Unauthorized') {
-          clearJwtToken()
-          router.replace('/sign-in')
+        if (
+          handleUnauthorizedError(err, {
+            clearSession: true,
+            onCleared: () => router.replace('/sign-in'),
+          })
+        ) {
           return
         }
         setAiError(err instanceof Error ? err.message : 'Could not save AI key.')
@@ -167,9 +184,12 @@ export default function StudioSettingsView() {
       setInstagramToken('')
       setIgSuccess('Instagram token saved.')
     } catch (err) {
-      if (err instanceof Error && err.message === 'Unauthorized') {
-        clearJwtToken()
-        router.replace('/sign-in')
+      if (
+        handleUnauthorizedError(err, {
+          clearSession: true,
+          onCleared: () => router.replace('/sign-in'),
+        })
+      ) {
         return
       }
       setIgError(err instanceof Error ? err.message : 'Could not save Instagram token.')
@@ -179,6 +199,7 @@ export default function StudioSettingsView() {
     }
   }
 
+  // Enabled flag turns desk AI buttons on or off without replacing the key.
   async function onToggleAiEnabled(next: boolean) {
     const token = getJwtToken()
     if (!token) return
@@ -190,9 +211,12 @@ export default function StudioSettingsView() {
       setAiSettings(res.data)
       setAiSuccess(next ? 'AI help turned on.' : 'AI help turned off.')
     } catch (err) {
-      if (err instanceof Error && err.message === 'Unauthorized') {
-        clearJwtToken()
-        router.replace('/sign-in')
+      if (
+        handleUnauthorizedError(err, {
+          clearSession: true,
+          onCleared: () => router.replace('/sign-in'),
+        })
+      ) {
         return
       }
       setAiError(err instanceof Error ? err.message : 'Could not update AI help setting.')
@@ -201,6 +225,7 @@ export default function StudioSettingsView() {
     }
   }
 
+  // Extend renews the Graph token via Facebook without pasting a new value.
   async function onExtendInstagram() {
     const token = getJwtToken()
     if (!token) return
@@ -212,9 +237,12 @@ export default function StudioSettingsView() {
       setIgSettings(res.data)
       setIgSuccess('Instagram token renewed.')
     } catch (err) {
-      if (err instanceof Error && err.message === 'Unauthorized') {
-        clearJwtToken()
-        router.replace('/sign-in')
+      if (
+        handleUnauthorizedError(err, {
+          clearSession: true,
+          onCleared: () => router.replace('/sign-in'),
+        })
+      ) {
         return
       }
       setIgError(
@@ -229,6 +257,7 @@ export default function StudioSettingsView() {
     return <p className="admin-empty">Loading…</p>
   }
 
+  // Soft-fail load shows retry. Secrets stay out of this error path.
   if (loadError) {
     return (
       <div className="studio-settings">
@@ -262,6 +291,7 @@ export default function StudioSettingsView() {
       </header>
 
       <div className="studio-settings__grid">
+        {/* OpenRouter key powers desk AI assist. Drafts on forms still never auto-save. */}
         <section className="studio-form-shell account-settings-card">
           <form className="studio-form" onSubmit={onOpenRouterSubmit} noValidate>
             <div className="account-settings-card__body">
@@ -292,6 +322,7 @@ export default function StudioSettingsView() {
                 )}
               </p>
 
+              {/* Toggle writes enabled only. It does not replace the stored key. */}
               <label className="sign-in-remember studio-settings__toggle">
                 <input
                   type="checkbox"
@@ -339,6 +370,7 @@ export default function StudioSettingsView() {
           </form>
         </section>
 
+        {/* Instagram token feeds the homepage From the studio strip. */}
         <section className="studio-form-shell account-settings-card">
           <form className="studio-form" onSubmit={onInstagramSubmit} noValidate>
             <div className="account-settings-card__body">
@@ -432,6 +464,7 @@ export default function StudioSettingsView() {
         </section>
       </div>
 
+      {/* Confirm then confirmSave writes the pasted secret through the gateway. */}
       <ConfirmDialog
         open={confirmKind !== null}
         title={confirmKind === 'openrouter' ? 'Replace AI key?' : 'Replace Instagram token?'}

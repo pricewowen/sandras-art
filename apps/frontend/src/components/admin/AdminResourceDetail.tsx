@@ -1,5 +1,6 @@
 // Shared two-column layout for commission and order detail pages.
 // Title row then main brief, optional actions column, and aside meta cards.
+// Claim or assignment cards usually sit in aside. Reply and fulfillment controls sit in actions.
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 

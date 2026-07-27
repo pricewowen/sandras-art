@@ -1,7 +1,9 @@
 import type { Metadata } from 'next'
 
-// Layout for /reset-password. Sets the document title only.
-// Token plus new password form, api.ts reset, and sign-in redirect live in page.tsx.
+/**
+ * Layout for /reset-password.
+ * Sets the document title only. Token plus new password form, api.ts reset, and sign-in redirect live in page.tsx.
+ */
 export const metadata: Metadata = {
   title: 'Reset password',
 }
@@ -12,5 +14,6 @@ export default function ResetPasswordLayout({
 }: {
   children: React.ReactNode
 }) {
+  // Public token page opened from the forgot-password email link.
   return children
 }

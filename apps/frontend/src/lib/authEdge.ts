@@ -1,4 +1,5 @@
 /** Pure JWT helpers safe for Edge middleware (no window/document). */
+// Used by middleware and browser auth.ts. Signature check still happens on the gateway.
 
 // Roles issued by auth-service and stored in the JWT role claim.
 export type UserRole = 'ADMIN' | 'CUSTOMER' | 'SUPER_ADMIN'
@@ -25,7 +26,8 @@ export function parseJwtPayload(token: string): Record<string, unknown> | null {
 }
 
 // Unknown role strings are ignored so a bad claim cannot unlock admin UI.
-export function normalizeRole(value: unknown): UserRole | null {
+// Not exported: only used internally by getRoleFromToken below.
+function normalizeRole(value: unknown): UserRole | null {
   if (value === 'ADMIN' || value === 'CUSTOMER' || value === 'SUPER_ADMIN') {
     return value
   }

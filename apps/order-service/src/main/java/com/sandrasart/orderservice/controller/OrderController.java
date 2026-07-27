@@ -54,15 +54,18 @@ public class OrderController {
                 .body(ApiResponse.ok(saved, "Order received."));
     }
 
-    // GET /orders/my, customer order list scoped to JWT email
+    // GET /orders/my. Account order list scoped to JWT email subject.
+    // Roles: CUSTOMER, ADMIN, or SUPER_ADMIN (SecurityConfig). List is still email-scoped.
     @GetMapping("/my")
     public ApiResponse<List<ShopOrder>> getMine(Authentication authentication) {
+        // JWT subject becomes the buyer email filter in OrderService.getMine.
         String email = authentication != null ? authentication.getName() : null;
         return ApiResponse.ok(orderService.getMine(email));
     }
 
-    // GET /orders/my/{id}, customer detail when JWT email owns the order
+    // GET /orders/my/{id}. Account detail when JWT email owns the order.
     // Path accepts SO… public code (preferred) or legacy numeric id.
+    // Same roles as /my. Wrong owner becomes 404, not 403, so ids stay private.
     @GetMapping("/my/{id}")
     public ApiResponse<ShopOrder> getMineById(
             @PathVariable String id,
@@ -71,27 +74,28 @@ public class OrderController {
         return ApiResponse.ok(orderService.getMineByKey(email, id));
     }
 
-    // Guest status page via email access token (no JWT).
+    // Guest status page via email access token. No JWT. SecurityConfig permitsAll.
+    // Token was minted on create and included in the confirmation email link.
     @GetMapping("/guest/{token}")
     public ApiResponse<ShopOrder> getByAccessToken(@PathVariable String token) {
         return ApiResponse.ok(orderService.getByAccessToken(token));
     }
 
-    // GET /orders, admin inbox, JWT role ADMIN or SUPER_ADMIN required
+    // GET /orders. Admin inbox. JWT role ADMIN or SUPER_ADMIN required.
     @GetMapping
     public ApiResponse<List<ShopOrder>> getAll() {
         return ApiResponse.ok(orderService.getAll());
     }
 
-    // GET /orders/{id}, admin detail view, JWT admin role required
+    // GET /orders/{id}. Admin detail. JWT admin role required. Resolves SO… or numeric id.
     @GetMapping("/{id}")
     public ApiResponse<ShopOrder> getById(@PathVariable String id) {
         return ApiResponse.ok(orderService.resolve(id));
     }
 
-    // PATCH /orders/{id}/status, admin fulfillment update, JWT admin role required
-    // Body uses OrderStatusRequest, validated again in OrderService
-    // Status change then emails the buyer with the new status and studio contact
+    // PATCH /orders/{id}/status. Admin fulfillment update plus first-claim lock.
+    // Body uses OrderStatusRequest. Status values checked again in OrderService.
+    // Status change then emails the buyer with the new status and studio contact.
     @PatchMapping("/{id}/status")
     public ApiResponse<ShopOrder> updateStatus(
             @PathVariable String id,
@@ -100,7 +104,8 @@ public class OrderController {
         return ApiResponse.ok(orderService.updateStatus(id, req, authentication), "Status updated.");
     }
 
-    // POST /orders/{id}/unassign, release claim so another admin can take it
+    // POST /orders/{id}/unassign. Releases staff claim so another admin can take it.
+    // Assignee or SUPER_ADMIN only. Checked again in OrderService.unassign.
     @PostMapping("/{id}/unassign")
     public ApiResponse<ShopOrder> unassign(
             @PathVariable String id,
@@ -108,7 +113,7 @@ public class OrderController {
         return ApiResponse.ok(orderService.unassign(id, authentication), "Order unassigned.");
     }
 
-    // Constant-time compare of webhook secret bytes. Blank expected secret fails closed
+    // Constant-time compare of webhook secret bytes. Blank expected secret fails closed.
     private static boolean secretsMatch(String provided, String expected) {
         if (expected == null || expected.isBlank() || provided == null) {
             return false;

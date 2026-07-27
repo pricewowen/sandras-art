@@ -20,6 +20,7 @@ public class PaymentRequest {
     private String customerEmail;
     // Optional metadata for receipt context.
     private String firstName;
+    // Optional metadata for receipt context.
     private String lastName;
 
     public PaymentRequest() {}

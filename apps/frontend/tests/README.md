@@ -4,7 +4,7 @@ This folder contains end-to-end tests for the frontend app, run with [Playwright
 
 ## Prerequisites
 
-- Node.js 20+
+- Node.js 22+
 - Dependencies installed: `npm install` (run from `apps/frontend`)
 - Playwright browsers installed (one-time setup):
   ```

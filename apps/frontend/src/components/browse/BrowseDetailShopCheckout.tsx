@@ -1,23 +1,28 @@
 'use client'
 
-// Shop detail purchase CTA and sticky bar for a mapped Artwork.
-// Click goes to /shop/[id]/purchase, which loads ShopPurchaseForm and checkoutArtwork.
+// Shop detail purchase CTA and sticky bar for a mapped UiArtwork.
+// Click goes to /shop/[id]/purchase, which loads ShopPurchaseForm then checkoutArtwork (order-service).
+// Portfolio detail never mounts this component. BrowseDetailView gates on listingType === 'shop'.
 import BrowseDetailStickyBar from '@/components/browse/BrowseDetailStickyBar'
 import { Button } from '@/components/ui/Button'
-import type { Artwork } from '@/types/artwork'
+import type { UiArtwork } from '@/types/artwork'
 import { useRouter } from 'next/navigation'
 
 type BrowseDetailShopCheckoutProps = {
-  artwork: Artwork
+  // Mapped shop listing. price and id drive the purchase route and disabled state.
+  artwork: UiArtwork
 }
 
 export default function BrowseDetailShopCheckout({ artwork }: BrowseDetailShopCheckoutProps) {
   const router = useRouter()
+  // Purchase page path. Form validation and Stripe checkout live on that route.
   const purchaseHref = `/shop/${artwork.id}/purchase`
   // Mapper sets price to 0 when admin has not listed a dollar amount.
+  // Gate purchase so checkoutArtwork is never started without a real price.
   const canPurchase = artwork.price > 0
 
   // Navigate to checkout only when the mapped price is valid.
+  // StaffCommerceGate on the purchase page still blocks ADMIN roles afterward.
   function goToPurchase() {
     if (!canPurchase) return
     router.push(purchaseHref)
@@ -40,17 +45,20 @@ export default function BrowseDetailShopCheckout({ artwork }: BrowseDetailShopCh
           >
             Purchase
           </Button>
+          {/* Commission path for buyers who want a similar custom piece instead. */}
           <Button href="/commission" variant="secondary" className="w-full">
             Request a similar piece
           </Button>
         </div>
         {artwork.price <= 0 ? (
+          // Explains the disabled Purchase button when mapped price is unset.
           <p className="browse-detail__purchase-status" aria-live="polite">
             Purchase is unavailable until a price is set.
           </p>
         ) : null}
       </div>
 
+      {/* Sticky bar reuses goToPurchase so mobile users keep a purchase CTA while scrolling. */}
       <BrowseDetailStickyBar
         artwork={artwork}
         busy={false}

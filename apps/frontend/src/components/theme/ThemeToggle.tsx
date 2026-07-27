@@ -57,6 +57,7 @@ function readEffectiveTheme(): ThemePreference {
 
 /** Footer control that flips light and dark mode and persists the choice. */
 export default function ThemeToggle() {
+  // Default light until mounted. ThemeScript may already have stamped dark on <html>.
   const [theme, setTheme] = useState<ThemePreference>('light')
   const [mounted, setMounted] = useState(false)
 

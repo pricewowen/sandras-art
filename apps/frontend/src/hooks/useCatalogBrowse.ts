@@ -1,6 +1,7 @@
 'use client'
 
 // Catalog browse hook. Loads API data once then filters and paginates in the browser.
+// Pipeline: artwork-service pages become UiArtwork via catalog cache, then BrowseFilters match, then page slice.
 import {
   browseQueriesEqual,
   browseQueryStringFromFilters,
@@ -18,7 +19,7 @@ import { restoreCatalogScroll } from '@/lib/browse/catalogScrollRestore'
 import { listedTime } from '@/lib/listedTime'
 import { scheduleScrollResultsUnderHeader } from '@/lib/scrollResultsUnderHeader'
 import { loadListingCatalog, ARTWORK_CATALOG_CHANGED_EVENT } from '@/lib/search/catalog'
-import type { Artwork } from '@/types/artwork'
+import type { UiArtwork } from '@/types/artwork'
 import type { ArtworkListing } from '@/types'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -65,7 +66,7 @@ export function useCatalogBrowse({
   const requestedPage = useMemo(() => pageFromSearchParams(searchParamsObj), [searchParamsObj])
 
   // Full catalog snapshot returned from the API before client-side filtering.
-  const [catalog, setCatalog] = useState<Artwork[]>([])
+  const [catalog, setCatalog] = useState<UiArtwork[]>([])
   // True while the listing request is in flight.
   const [loading, setLoading] = useState(true)
   // Soft-fail message for the banner when fetch fails or marks unavailable.

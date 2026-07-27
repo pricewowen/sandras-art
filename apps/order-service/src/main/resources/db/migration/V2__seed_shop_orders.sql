@@ -1,5 +1,6 @@
--- V2: Demo shop orders for local dashboard testing.
--- Piece titles mirror artwork seed catalog. Mix of order statuses.
+-- V2: Demo shop orders for local admin dashboard testing.
+-- Piece titles and artwork_id values mirror artwork-service catalog seeds.
+-- Mix of statuses so inbox filters are easy to click through.
 
 INSERT INTO shop_orders (
   first_name,

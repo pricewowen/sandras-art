@@ -1,6 +1,7 @@
 'use client'
 
-// Shared create/edit form for desk staff accounts (SUPER_ADMIN only routes).
+// Shared create and edit form for desk staff accounts (SUPER_ADMIN only routes).
+// Data hop: form then validate then createAdminUser or updateAdminUser in api.ts then gateway then auth-service then DB.
 // Create sets an initial password. Edits never change passwords (use Account settings or reset email).
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -14,10 +15,12 @@ import { PasswordInput } from '@/components/ui/PasswordInput'
 import { Select } from '@/components/ui/Select'
 import { createAdminUser, updateAdminUser } from '@/lib/api'
 import { getJwtToken } from '@/lib/auth'
+import { handleUnauthorizedError } from '@/lib/authApiError'
 import { Placeholders } from '@/lib/copy/placeholders'
 import { isValidEmail } from '@/lib/validation/email'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
-import { validatePersonName } from '@/lib/validation/name'
+import { validatePersonName, normalizePersonName } from '@/lib/validation/name'
+import { formatPhoneNumber, isCompletePhoneNumber } from '@/lib/formatPhoneNumber'
 import {
   passwordMeetsRequirements,
   validateNewPassword,
@@ -39,7 +42,9 @@ type FieldErrors = Partial<Record<keyof AdminStaffFormValues, string>>
 
 type AdminStaffFormProps = {
   mode: AdminStaffFormMode
+  // Edit mode seeds from the loaded Admin DTO. Create starts empty.
   initialAdmin?: Admin | null
+  // Required for edit PATCH. Create ignores this.
   adminId?: number
   cancelHref?: string
 }
@@ -49,12 +54,13 @@ const STATUS_OPTIONS = [
   { value: 'false', label: 'Disabled' },
 ] as const
 
+// Map loaded Admin DTO into editable form values. Password stays blank on edit.
 function fromAdmin(admin: Admin): AdminStaffFormValues {
   return {
     firstName: admin.firstName ?? '',
     lastName: admin.lastName ?? '',
     email: admin.email ?? '',
-    phone: admin.phone ?? '',
+    phone: admin.phone ? formatPhoneNumber(admin.phone) : '',
     password: '',
     enabled: admin.enabled,
   }
@@ -67,20 +73,23 @@ function emptyValues(): AdminStaffFormValues {
     email: '',
     phone: '',
     password: '',
+    // New staff accounts start enabled so they can sign in after create.
     enabled: true,
   }
 }
 
+// Trim and normalize before dirty check and before the gateway payload.
 function normalize(values: AdminStaffFormValues): AdminStaffFormValues {
   return {
     ...values,
-    firstName: values.firstName.trim(),
-    lastName: values.lastName.trim(),
+    firstName: normalizePersonName(values.firstName),
+    lastName: normalizePersonName(values.lastName),
     email: values.email.trim(),
     phone: values.phone.trim(),
   }
 }
 
+// Create validates email, password, and phone. Edit reuses name and phone rules only.
 function validate(
   mode: AdminStaffFormMode,
   values: AdminStaffFormValues,
@@ -101,6 +110,9 @@ function validate(
     const passwordError = validateNewPassword(values.password)
     if (passwordError) errors.password = passwordError
     if (!values.phone.trim()) errors.phone = 'Phone is required.'
+    else if (!isCompletePhoneNumber(values.phone)) {
+      errors.phone = 'Enter a 10-digit phone number.'
+    }
   }
 
   if (values.phone.trim().length > FieldLimits.phone) {
@@ -126,8 +138,10 @@ export default function AdminStaffForm({
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [saveSuccess, setSaveSuccess] = useState(false)
+  // Flips true on create submit so PasswordRequirements can show failures.
   const [passwordChecked, setPasswordChecked] = useState(false)
 
+  // Dirty when profile fields change. Create also treats any password typing as dirty.
   const isDirty = useMemo(() => {
     const left = normalize(form)
     const right = normalize(baseline)
@@ -157,12 +171,14 @@ export default function AdminStaffForm({
     if (saveSuccess) setSaveSuccess(false)
   }
 
+  // Validate then createAdminUser or updateAdminUser. JWT 401 clears session.
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
     if (mode === 'create') setPasswordChecked(true)
     const nextErrors = validate(mode, form)
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) return
+    // Extra gate so checklist failures block even when string errors are empty.
     if (mode === 'create' && !passwordMeetsRequirements(form.password)) return
 
     const token = getJwtToken()
@@ -176,6 +192,7 @@ export default function AdminStaffForm({
     try {
       const values = normalize(form)
       if (mode === 'create') {
+        // New desk staff always get ADMIN role. SUPER_ADMIN is seeded separately.
         const payload: CreateAdminRequest = {
           firstName: values.firstName,
           lastName: values.lastName,
@@ -184,13 +201,16 @@ export default function AdminStaffForm({
           phone: values.phone,
           role: 'ADMIN',
         }
+        // api.ts then gateway then auth-service inserts the admin user in DB.
         const res = await createAdminUser(token, payload)
         setSaveSuccess(true)
+        // After create, open the new edit page so the super admin can review.
         router.push(`/admin/users/admin/${res.data.id}`)
         return
       }
 
       if (adminId == null) throw new Error('Missing admin id.')
+      // Edit payload omits email and password. Those change elsewhere.
       const payload: UpdateAdminRequest = {
         firstName: values.firstName,
         lastName: values.lastName,
@@ -200,6 +220,15 @@ export default function AdminStaffForm({
       await updateAdminUser(token, adminId, payload)
       setSaveSuccess(true)
     } catch (err) {
+      // Expired JWT or missing SUPER_ADMIN role clears session then unauthorized.
+      if (
+        handleUnauthorizedError(err, {
+          clearSession: true,
+          onCleared: () => router.replace('/unauthorized'),
+        })
+      ) {
+        return
+      }
       setFormError(err instanceof Error ? err.message : 'Could not save this admin.')
     } finally {
       setSubmitting(false)
@@ -270,6 +299,7 @@ export default function AdminStaffForm({
             </div>
 
             <div className="studio-form__grid studio-form__grid--2">
+              {/* Email is write-once on create. Edit keeps it read-only. */}
               <Input
                 label="Email"
                 name="email"
@@ -289,14 +319,15 @@ export default function AdminStaffForm({
                 id="admin-phone"
                 value={form.phone}
                 required={mode === 'create'}
-                maxLength={FieldLimits.phone}
+                maxLength={FieldLimits.phoneDisplay}
                 placeholder={Placeholders.phone}
                 error={errors.phone}
-                onChange={(e) => setField('phone', e.target.value)}
+                onChange={(e) => setField('phone', formatPhoneNumber(e.target.value))}
               />
             </div>
 
             {mode === 'edit' ? (
+              // Disabled staff cannot sign in. Super admin toggles this on save.
               <Select
                 label="Status"
                 name="enabled"
@@ -309,6 +340,7 @@ export default function AdminStaffForm({
                 }
               />
             ) : (
+              // Initial password is create-only. Later changes use Account settings.
               <PasswordInput
                 label="Password"
                 name="password"
@@ -357,6 +389,7 @@ export default function AdminStaffForm({
             </Button>
           </div>
 
+          {/* Create navigates away on success, so the card is edit-only. */}
           {saveSuccess && mode === 'edit' ? (
             <FormSuccessCard title="Admin saved">
               <p>

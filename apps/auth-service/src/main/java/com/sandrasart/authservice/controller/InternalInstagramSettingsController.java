@@ -15,21 +15,28 @@ import java.security.MessageDigest;
 import java.util.Map;
 
 // Internal peer endpoint for Next.js homepage Instagram fetch.
-// Gateway blocks /internal/; callers must send X-Internal-Secret.
+// PermitAll in SecurityConfig, then guarded by X-Internal-Secret.
+// Gateway blocks /internal/ from outside. Callers must send the shared secret header.
 @RestController
 @RequestMapping("/auth/internal/instagram-settings")
 public class InternalInstagramSettingsController {
 
+    // Reads the Instagram Graph token from Key Vault via AppSettingService.
     private final AppSettingService appSettingService;
+    // Shared secret from app.internal.shared-secret. Empty means all callers fail closed.
     private final String internalSharedSecret;
 
+    // Wires Instagram settings and internal secret from config.
     public InternalInstagramSettingsController(
             AppSettingService appSettingService,
             @Value("${app.internal.shared-secret:}") String internalSharedSecret) {
         this.appSettingService = appSettingService;
+        // Null config becomes empty string so secretsMatch always rejects.
         this.internalSharedSecret = internalSharedSecret == null ? "" : internalSharedSecret;
     }
 
+    // Returns the real Instagram access token for the homepage feed fetch.
+    // Wrong or missing X-Internal-Secret becomes 401. Empty string when unset.
     @GetMapping
     public ResponseEntity<ApiResponse<Map<String, String>>> getToken(
             @RequestHeader(value = "X-Internal-Secret", required = false) String secret) {
@@ -41,6 +48,8 @@ public class InternalInstagramSettingsController {
         return ResponseEntity.ok(ApiResponse.ok(Map.of("accessToken", token == null ? "" : token)));
     }
 
+    // Timing-safe equality so callers cannot probe secret length from response time.
+    // Blank expected secret fails closed (no open internal endpoint in misconfig).
     private static boolean secretsMatch(String provided, String expected) {
         if (expected == null || expected.isBlank() || provided == null) {
             return false;

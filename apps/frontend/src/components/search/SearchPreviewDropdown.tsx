@@ -11,10 +11,13 @@ import Link from 'next/link'
 interface SearchPreviewDropdownProps {
   id: string
   query: string
+  // Preview slice from useSiteSearch. Catalog hook fills this while typing.
   results: SearchResults
   loading: boolean
   hasActiveSearch: boolean
+  // Closes mobile header search chrome after a click.
   onNavigate?: () => void
+  // Clears the header search field after a result or view-all click.
   onSelect?: () => void
 }
 

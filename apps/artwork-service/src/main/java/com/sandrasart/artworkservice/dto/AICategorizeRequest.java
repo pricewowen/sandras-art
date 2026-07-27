@@ -2,10 +2,18 @@ package com.sandrasart.artworkservice.dto;
 
 import jakarta.validation.constraints.NotBlank;
 
+// Body for POST /admin/ai/categorize. Admin form fields become the OpenRouter user prompt.
+// Title is required. Medium and dimensions fill in as "unknown" when blank.
 public class AICategorizeRequest {
+
+    // Artwork title already typed in the admin create or edit form.
     @NotBlank
     private String title;
+
+    // Optional medium label passed into the prompt for a better draft.
     private String medium;
+
+    // Optional dimensions string. Often the display string from the form.
     private String dimensions;
 
     public String getTitle() { return title; }

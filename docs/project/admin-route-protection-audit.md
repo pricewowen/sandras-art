@@ -12,19 +12,21 @@ Verified JWT is required on all admin endpoints across artwork, commission, and 
 |---|---|---|---|
 | /artworks | GET | Public | No (intentional) |
 | /artworks/{id} | GET | Public | No (intentional) |
-| /artworks | POST | Admin | ✅ Yes |
-| /artworks/{id} | PUT | Admin | ✅ Yes |
-| /artworks/{id} | DELETE | Admin | ✅ Yes |
+| /artworks | POST | ADMIN / SUPER_ADMIN | ✅ Yes |
+| /artworks/{id} | PUT | ADMIN / SUPER_ADMIN | ✅ Yes |
+| /artworks/{id} | DELETE | ADMIN / SUPER_ADMIN | ✅ Yes |
 
 ## commission-service
 
 | Endpoint | Method | Access | JWT Required? |
 |---|---|---|---|
 | /commissions | POST | Public (guest submission) | No (intentional) |
-| /commissions | GET | Admin | ✅ Yes |
-| /commissions/{id} | GET | Admin | ✅ Yes |
-| /commissions/{id}/reply | POST | Admin | ✅ Yes |
-| /commissions/{id}/status | PATCH | Admin | ✅ Yes |
+| /commissions | GET | ADMIN / SUPER_ADMIN | ✅ Yes |
+| /commissions/{id} | GET | ADMIN / SUPER_ADMIN | ✅ Yes |
+| /commissions/{id}/offer | POST | ADMIN / SUPER_ADMIN | ✅ Yes |
+| /commissions/{id}/status | PATCH | ADMIN / SUPER_ADMIN | ✅ Yes |
+
+> No `POST /commissions/{id}/reply`. Admin reply text is sent only via offer or status (decline).
 
 ## auth-service
 

@@ -55,7 +55,7 @@ function EyeIcon({ open }: { open: boolean }) {
 
 /**
  * Password input with a click toggle for show/hide.
- * Starts hidden; aria-pressed reflects the current visibility state.
+ * Starts hidden. aria-pressed reflects the current visibility state.
  */
 export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
   ({ label, error, invalid = false, required, id, className = '', children, ...props }, ref) => {

@@ -1,10 +1,12 @@
 // Live Instagram Graph post mapped for the homepage thumbnail grid.
+// Built in fetchLiveInstagramPosts after auth-service returns the Graph token.
 export type InstagramPost = {
   id: string
   type: 'image' | 'carousel' | 'video'
   /** Cover thumbnail (first image, or video poster). */
   image: string
   alt: string
+  // Opens the Instagram post in a new tab from the homepage grid.
   permalink: string
   likeCount: number
   commentsCount: number

@@ -89,14 +89,14 @@ public class SecurityConfig {
                     auth.requestMatchers(HttpMethod.GET, "/commissions/guest/{token}").permitAll();
                     // Guest checkout hop via email access token (no JWT).
                     auth.requestMatchers(HttpMethod.POST, "/commissions/guest/{token}/checkout").permitAll();
-                    // Customer JWT history and detail.
+                    // /my roles: CUSTOMER, ADMIN, SUPER_ADMIN. Filters by JWT email ownership.
                     auth.requestMatchers(HttpMethod.GET, "/commissions/my")
-                            .hasRole("CUSTOMER");
+                            .hasAnyRole("CUSTOMER", "ADMIN", "SUPER_ADMIN");
                     auth.requestMatchers(HttpMethod.GET, "/commissions/my/{id}")
-                            .hasRole("CUSTOMER");
-                    // Customer JWT checkout hop for an owned commission.
+                            .hasAnyRole("CUSTOMER", "ADMIN", "SUPER_ADMIN");
+                    // Checkout hop for JWT owners. Same /my roles as history and detail.
                     auth.requestMatchers(HttpMethod.POST, "/commissions/{id}/checkout")
-                            .hasRole("CUSTOMER");
+                            .hasAnyRole("CUSTOMER", "ADMIN", "SUPER_ADMIN");
                     // Reference image upload. Auth is the X-Upload-Token header, not JWT.
                     auth.requestMatchers(HttpMethod.POST, "/commissions/{id}/images").permitAll();
                     // Stripe signs this route. JWT is not used for webhook trust.

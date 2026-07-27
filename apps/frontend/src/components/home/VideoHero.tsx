@@ -5,6 +5,7 @@ import VideoHeroPause from '@/components/home/VideoHeroPause'
 import ScrollReveal from '@/components/ui/ScrollReveal'
 
 // Full-width looping video hero for the home page.
+// VideoHeroMedia owns the shared video node. VideoHeroPause toggles playback on that same node.
 interface VideoHeroCta {
   href: string
   label: string

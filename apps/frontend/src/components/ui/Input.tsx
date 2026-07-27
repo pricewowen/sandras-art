@@ -3,8 +3,10 @@ import { InputHTMLAttributes, forwardRef } from 'react'
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string
+  // Inline error row under the control. Also sets aria-invalid.
   error?: string
   required?: boolean
+  // Helper copy under the label. Optional.
   hint?: string
   /** When true, always reserve one hint line so paired fields stay aligned. */
   reserveHint?: boolean

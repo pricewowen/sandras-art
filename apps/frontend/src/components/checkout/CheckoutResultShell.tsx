@@ -1,4 +1,5 @@
 // Shared layout for Stripe checkout success and cancel return pages.
+// ShopPurchaseForm redirects to Stripe. Stripe then returns here with success or cancel copy.
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
@@ -7,7 +8,9 @@ type CheckoutResultShellProps = {
   eyebrow: string
   title: string
   lede: string
+  // Optional extra body under the lede, such as a receipt tip.
   children?: ReactNode
+  // Primary CTA destination. Often /account/orders or the shop piece URL.
   primaryHref: string
   primaryLabel: string
   secondaryHref?: string
@@ -41,7 +44,7 @@ export default function CheckoutResultShell({
 
           {children ? <div className="checkout-result__body">{children}</div> : null}
 
-          {/* Primary link usually goes to orders or back to the piece. */}
+          {/* Primary link usually goes to orders or back to the piece. Secondary is optional. */}
           <div className="browse-empty__actions">
             <Link href={primaryHref} className="browse-empty__action">
               {primaryLabel}

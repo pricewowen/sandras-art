@@ -4,7 +4,8 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 // JPA entity for admin and super admin staff in auth_db.
-// Login checks this table first. Role becomes the JWT role claim.
+// Login checks this table first. Role becomes the JWT role claim (ADMIN or SUPER_ADMIN).
+// Desk CRUD under SUPER_ADMIN manages ADMIN rows only. SUPER_ADMIN is never created from the form.
 @Entity
 @Table(name = "admin")
 public class Admin {

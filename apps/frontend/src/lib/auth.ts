@@ -108,7 +108,7 @@ export function getJwtToken(): string | null {
     return null
   }
 
-  // Callers in api.ts attach this string as Authorization Bearer.
+  // Callers in api.ts attach this string as Authorization Bearer to gateway :8082.
   return token
 }
 

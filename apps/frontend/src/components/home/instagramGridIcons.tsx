@@ -78,6 +78,7 @@ export function InstagramCommentIcon() {
 
 // Renders the corner badge for carousel or video. Image posts return null.
 export function InstagramMediaTypeBadge({ type }: { type: InstagramPost['type'] }) {
+  // Plain IMAGE posts stay clean. Only CAROUSEL_ALBUM and VIDEO get a glyph.
   if (type === 'image') return null
   return (
     <span className="instafeed-card__badge" aria-hidden>

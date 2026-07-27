@@ -1,4 +1,5 @@
--- Customer-facing order number (SO + hex — Sandra Order). Internal id stays BIGSERIAL.
+-- V9: Customer-facing order number (SO + hex, Sandra Order).
+-- Internal BIGSERIAL id stays for joins. Public code is what account URLs show.
 
 ALTER TABLE shop_orders
     ADD COLUMN IF NOT EXISTS public_code VARCHAR(16);

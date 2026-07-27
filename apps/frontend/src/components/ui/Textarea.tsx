@@ -6,6 +6,7 @@ interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   error?: string
   required?: boolean
   hint?: string
+  // When true, shows currentLength and optional maxLength beside the label.
   showCount?: boolean
   maxLength?: number
 }

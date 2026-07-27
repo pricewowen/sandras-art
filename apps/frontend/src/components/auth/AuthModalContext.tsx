@@ -23,15 +23,21 @@ type SwitchModeOptions = {
 }
 
 type AuthModalContextValue = {
+  // True while AuthModal should stay mounted (including exit animation).
   isOpen: boolean
+  // Which form body to show. Does not itself call auth-service.
   mode: AuthModalMode
   /** Prefill for verify-pending (from a failed sign-in). */
   pendingEmail: string | null
+  // Open overlay on a mode. Optional email for verify-pending handoff.
   open: (mode: AuthModalMode, options?: SwitchModeOptions) => void
+  // Hide overlay. Child forms may already have written the JWT cookie.
   close: () => void
+  // Swap form body while staying open. Used for forgot and verify-pending hops.
   switchMode: (mode: AuthModalMode, options?: SwitchModeOptions) => void
 }
 
+// null outside AuthModalProvider so useAuthModal can throw a clear setup error.
 const AuthModalContext = createContext<AuthModalContextValue | null>(null)
 
 // Wraps the app so header buttons can call open('sign-in') from any route.

@@ -1,7 +1,7 @@
 'use client'
 
 // Read-only customer order detail. Fulfillment and status only, no admin edits.
-// Data hop: Bearer then getMyOrderById. Paid status already set by the Stripe webhook.
+// Data hop: Bearer then getMyOrderById then meta cards. Paid status already set by the Stripe webhook.
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
@@ -17,7 +17,8 @@ import StudioContactCard from '@/components/admin/StudioContactCard'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import { getMyOrderById } from '@/lib/api'
 import { meta, pieceTitle } from '@/lib/adminResourceMeta'
-import { clearJwtToken, getJwtToken } from '@/lib/auth'
+import { handleUnauthorizedError } from '@/lib/authApiError'
+import { getJwtToken } from '@/lib/auth'
 import { formatPrice } from '@/lib/formatPrice'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
 import { paymentActivityValue } from '@/lib/paymentStatus'
@@ -36,7 +37,7 @@ export default function CustomerOrderDetailPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  // Load via Bearer token then getMyOrderById. Unauthorized clears JWT.
+  // Load via Bearer token then getMyOrderById. Resource 401 keeps the session.
   const loadOrder = useCallback(async () => {
     const token = getJwtToken()
     if (!token || !id) return
@@ -48,12 +49,13 @@ export default function CustomerOrderDetailPage() {
       const response = await getMyOrderById(token, id)
       setOrder(response.data)
     } catch (err) {
-      const message = err instanceof Error ? err.message : ''
-      if (/^unauthorized$/i.test(message)) {
-        clearJwtToken()
-        router.replace('/sign-in')
+      // Resource 401 must not wipe the customer session (admin desk still clears).
+      if (handleUnauthorizedError(err, { clearSession: false })) {
+        setError('This order did not load. Try again.')
+        setOrder(null)
         return
       }
+      const message = err instanceof Error ? err.message : ''
       if (/not be found|not found/i.test(message)) {
         setError('Order not found.')
       } else {

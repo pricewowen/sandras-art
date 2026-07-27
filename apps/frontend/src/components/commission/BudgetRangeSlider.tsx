@@ -2,6 +2,7 @@
 
 // Dual-handle budget slider for the commission project step.
 // Parent keeps budgetMin and budgetMax as strings on CommissionFormData.
+// Those strings later go through validateCommissionForm then mapCommissionFormToApi into the API body.
 import { clamp } from '@/lib/clamp'
 import { formatPriceWhole } from '@/lib/formatPrice'
 import {
@@ -83,8 +84,10 @@ export default function BudgetRangeSlider({
         }
         role="group"
         aria-labelledby="budgetRange-label"
+        // Hint always. Error id only joins when validation failed.
         aria-describedby={[hintId, error ? errorId : null].filter(Boolean).join(' ')}
       >
+        {/* Track and filled range are decorative. The two inputs own the values. */}
         <div className="browse-price-slider__track" aria-hidden />
         <div className="browse-price-slider__range" aria-hidden />
         <label className="sr-only" htmlFor="budgetRange-min">

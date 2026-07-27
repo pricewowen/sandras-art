@@ -1,6 +1,8 @@
 'use client'
 
-// Edit form for customer accounts (ADMIN + SUPER_ADMIN).
+// Edit form for customer accounts (ADMIN and SUPER_ADMIN).
+// Data hop: form fields then validate then updateAdminCustomer in api.ts then gateway then auth-service then DB.
+// Email stays read-only here. Status Enabled or Disabled maps to the enabled flag on the user row.
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { FormEvent, useMemo, useState, type ChangeEvent } from 'react'
@@ -11,8 +13,10 @@ import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { updateAdminCustomer } from '@/lib/api'
 import { getJwtToken } from '@/lib/auth'
+import { handleUnauthorizedError } from '@/lib/authApiError'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
-import { validatePersonName } from '@/lib/validation/name'
+import { validatePersonName, normalizePersonName } from '@/lib/validation/name'
+import { formatPhoneNumber, isCompletePhoneNumber } from '@/lib/formatPhoneNumber'
 import type { AdminCustomer, UpdateAdminCustomerRequest } from '@/types'
 
 type CustomerFormValues = {
@@ -27,7 +31,9 @@ type CustomerFormValues = {
 type FieldErrors = Partial<Record<keyof CustomerFormValues, string>>
 
 type AdminCustomerFormProps = {
+  // Loaded customer row from the users detail page (gateway GET).
   customer: AdminCustomer
+  // After save success, Back to users uses this href.
   cancelHref?: string
 }
 
@@ -36,36 +42,44 @@ const STATUS_OPTIONS = [
   { value: 'false', label: 'Disabled' },
 ] as const
 
+// Seed editable fields from the loaded AdminCustomer DTO.
 function fromCustomer(customer: AdminCustomer): CustomerFormValues {
   return {
     firstName: customer.firstName ?? '',
     lastName: customer.lastName ?? '',
-    phone: customer.phone ?? '',
+    phone: customer.phone ? formatPhoneNumber(customer.phone) : '',
     addressLine1: customer.addressLine1 ?? '',
     addressLine2: customer.addressLine2 ?? '',
     enabled: customer.enabled,
   }
 }
 
+// Trim and normalize names before dirty check and before the PATCH payload.
 function normalize(values: CustomerFormValues): CustomerFormValues {
   return {
     ...values,
-    firstName: values.firstName.trim(),
-    lastName: values.lastName.trim(),
+    firstName: normalizePersonName(values.firstName),
+    lastName: normalizePersonName(values.lastName),
     phone: values.phone.trim(),
     addressLine1: values.addressLine1.trim(),
     addressLine2: values.addressLine2.trim(),
   }
 }
 
+// Client validation only. Gateway and auth-service re-check on save.
 function validate(values: CustomerFormValues): FieldErrors {
   const errors: FieldErrors = {}
   const firstName = validatePersonName(values.firstName, 'First name')
   if (firstName) errors.firstName = firstName
   const lastName = validatePersonName(values.lastName, 'Last name')
   if (lastName) errors.lastName = lastName
-  if (values.phone.trim().length > FieldLimits.phone) {
-    errors.phone = `Phone must be ${FieldLimits.phone} characters or fewer.`
+  // Phone is optional for customers, but a partial number is rejected.
+  if (values.phone.trim()) {
+    if (!isCompletePhoneNumber(values.phone)) {
+      errors.phone = 'Enter a 10-digit phone number.'
+    } else if (values.phone.trim().length > FieldLimits.phone) {
+      errors.phone = `Phone must be ${FieldLimits.phone} characters or fewer.`
+    }
   }
   if (values.addressLine1.trim().length > FieldLimits.addressLine) {
     errors.addressLine1 = `Address must be ${FieldLimits.addressLine} characters or fewer.`
@@ -81,6 +95,7 @@ export default function AdminCustomerForm({
   cancelHref = '/admin/users',
 }: AdminCustomerFormProps) {
   const router = useRouter()
+  // Baseline is the last loaded server snapshot used for dirty detection.
   const baseline = useMemo(() => fromCustomer(customer), [customer])
   const [form, setForm] = useState<CustomerFormValues>(baseline)
   const [errors, setErrors] = useState<FieldErrors>({})
@@ -88,6 +103,7 @@ export default function AdminCustomerForm({
   const [submitting, setSubmitting] = useState(false)
   const [saveSuccess, setSaveSuccess] = useState(false)
 
+  // Save stays disabled until a normalized field differs from baseline.
   const isDirty = useMemo(() => {
     const left = normalize(form)
     const right = normalize(baseline)
@@ -101,6 +117,7 @@ export default function AdminCustomerForm({
     )
   }, [baseline, form])
 
+  // Update one field and clear its field error plus any form-level banner.
   function setField<K extends keyof CustomerFormValues>(
     key: K,
     value: CustomerFormValues[K],
@@ -116,6 +133,7 @@ export default function AdminCustomerForm({
     if (saveSuccess) setSaveSuccess(false)
   }
 
+  // Validate then PATCH via updateAdminCustomer. JWT 401 clears session.
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
     const nextErrors = validate(form)
@@ -124,6 +142,7 @@ export default function AdminCustomerForm({
 
     const token = getJwtToken()
     if (!token) {
+      // Cookie missing mid edit. Send them back to sign in.
       router.replace('/sign-in')
       return
     }
@@ -132,6 +151,7 @@ export default function AdminCustomerForm({
     setFormError('')
     try {
       const values = normalize(form)
+      // Payload matches UpdateAdminCustomerRequest. Email is not editable here.
       const payload: UpdateAdminCustomerRequest = {
         firstName: values.firstName,
         lastName: values.lastName,
@@ -140,9 +160,19 @@ export default function AdminCustomerForm({
         addressLine2: values.addressLine2,
         enabled: values.enabled,
       }
+      // api.ts then gateway then auth-service updates the customer row in DB.
       await updateAdminCustomer(token, customer.id, payload)
       setSaveSuccess(true)
     } catch (err) {
+      // Expired or forbidden JWT clears session then goes to unauthorized.
+      if (
+        handleUnauthorizedError(err, {
+          clearSession: true,
+          onCleared: () => router.replace('/unauthorized'),
+        })
+      ) {
+        return
+      }
       setFormError(
         err instanceof Error ? err.message : 'Could not save this customer.',
       )
@@ -202,6 +232,7 @@ export default function AdminCustomerForm({
             </div>
 
             <div className="studio-form__grid studio-form__grid--2">
+              {/* Email is identity. Changes go through the customer email-change flow. */}
               <Input
                 label="Email"
                 name="email"
@@ -216,9 +247,9 @@ export default function AdminCustomerForm({
                 name="phone"
                 id="customer-phone"
                 value={form.phone}
-                maxLength={FieldLimits.phone}
+                maxLength={FieldLimits.phoneDisplay}
                 error={errors.phone}
-                onChange={(e) => setField('phone', e.target.value)}
+                onChange={(e) => setField('phone', formatPhoneNumber(e.target.value))}
               />
             </div>
 
@@ -241,6 +272,7 @@ export default function AdminCustomerForm({
               onChange={(e) => setField('addressLine2', e.target.value)}
             />
 
+            {/* Disabled accounts cannot sign in. Value becomes enabled on the user row. */}
             <Select
               label="Status"
               name="enabled"

@@ -27,6 +27,7 @@ export default function AuthModal() {
   const [closing, setClosing] = useState(false)
 
   // When open, show immediately. When closing, start the exit animation first.
+  // present keeps the overlay mounted so CSS exit animation can finish.
   useEffect(() => {
     if (isOpen) {
       setPresent(true)
@@ -42,6 +43,7 @@ export default function AuthModal() {
   }, [isOpen, present, mode])
 
   // Animate body swap when user switches between sign-in, sign-up, etc.
+  // Forms remount via key={mode} so field state does not leak across modes.
   useEffect(() => {
     if (!isOpen || !present || closing) return
 

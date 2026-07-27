@@ -11,6 +11,7 @@ function isProtectedMedia(target: EventTarget | null): boolean {
 /**
  * Soft media save guard mounted from the root layout.
  * Blocks drag and right-click save on images and videos. Links wrapping media still click through.
+ * Not a DRM wall. Determined users can still save through other browser tools.
  */
 export default function ProtectMedia() {
   // Document listeners soft-block save and drag on media without changing link navigation.

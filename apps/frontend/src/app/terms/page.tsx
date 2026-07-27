@@ -1,4 +1,5 @@
 // Terms of use route. Body copy is static JSX inside LegalPageShell.
+// No API fetch. Optional phone and address lines come from contact helpers.
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import LegalPageShell from '@/components/legal/LegalPageShell'

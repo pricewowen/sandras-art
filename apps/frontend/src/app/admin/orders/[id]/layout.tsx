@@ -10,13 +10,14 @@ type LayoutProps = {
 // SO hex ids become Order SO.... Numeric ids become Order #id.
 export async function generateMetadata({ params }: LayoutProps): Promise<Metadata> {
   const { id } = await params
+  // Public SO path or legacy numeric id both work as the browser tab title.
   const title = /^SO[0-9A-Fa-f]{11}$/i.test(id)
     ? `Order ${id.toUpperCase()}`
     : `Order #${id}`
   return { title }
 }
 
-// Pass-through layout. Detail UI lives in page.tsx.
+// Pass-through layout. Detail UI lives in page.tsx with claim and status PATCH hops.
 export default function AdminOrderDetailLayout({ children }: LayoutProps) {
   return children
 }

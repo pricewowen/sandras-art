@@ -17,7 +17,8 @@ import {
   updateAuthMe,
   type AuthMeProfile,
 } from '@/lib/api'
-import { clearJwtToken, getJwtToken, isAdminRole, type UserRole } from '@/lib/auth'
+import { getJwtToken, isAdminRole, type UserRole } from '@/lib/auth'
+import { handleUnauthorizedError } from '@/lib/authApiError'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import { isValidEmail } from '@/lib/validation/email'
 import { validatePersonName, normalizePersonName } from '@/lib/validation/name'
@@ -99,6 +100,7 @@ export default function AccountSettingsView({
   const admin = isAdminRole(role)
 
   // Load current profile from getAuthMe on mount.
+  // JWT 401 clears the session and sends the user to sign-in.
   useEffect(() => {
     const token = getJwtToken()
     if (!token) {
@@ -110,18 +112,23 @@ export default function AccountSettingsView({
     let cancelled = false
     void (async () => {
       try {
+        // api.ts then gateway then auth-service then DB for the signed-in profile.
         const res = await getAuthMe(token)
         if (cancelled) return
         applyProfile(res.data)
         setLoadError(null)
       } catch (error) {
         if (cancelled) return
-        const message = error instanceof Error ? error.message : 'Failed to load account'
-        if (/unauthorized/i.test(message)) {
-          clearJwtToken()
-          router.replace('/sign-in')
+        if (
+          handleUnauthorizedError(error, {
+            clearSession: true,
+            onCleared: () => router.replace('/sign-in'),
+          })
+        ) {
           return
         }
+        // Soft-fail load into the page banner. Do not throw into the layout.
+        const message = error instanceof Error ? error.message : 'Your account did not load. Try again.'
         setLoadError(message)
       } finally {
         if (!cancelled) setLoading(false)
@@ -184,6 +191,7 @@ export default function AccountSettingsView({
   }
 
   // Validate profile fields then PATCH via updateAuthMe.
+  // Data hop: validate then updateAuthMe in api.ts then gateway then auth-service then DB.
   async function onSaveProfile(event: FormEvent) {
     event.preventDefault()
     if (profileBusy) return
@@ -255,8 +263,19 @@ export default function AccountSettingsView({
       // Refresh header account label when first name changes.
       window.dispatchEvent(new Event('auth-change'))
     } catch (error) {
+      if (
+        handleUnauthorizedError(error, {
+          clearSession: true,
+          onCleared: () => router.replace('/sign-in'),
+        })
+      ) {
+        return
+      }
       setProfileErrors({
-        firstName: error instanceof Error ? error.message : 'Failed to update profile',
+        firstName:
+          error instanceof Error
+            ? error.message
+            : 'Your profile could not be updated. Try again.',
       })
     } finally {
       setProfileBusy(false)
@@ -264,6 +283,7 @@ export default function AccountSettingsView({
   }
 
   // Validate and POST new password via changeAuthPassword.
+  // Data hop: validate then changeAuthPassword in api.ts then gateway then auth-service then DB.
   async function onSavePassword(event: FormEvent) {
     event.preventDefault()
     if (!passwordDirty || passwordBusy) return
@@ -295,7 +315,18 @@ export default function AccountSettingsView({
       setPasswordChecked(false)
       setPasswordSuccess('Password updated')
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Failed to update password'
+      if (
+        handleUnauthorizedError(error, {
+          clearSession: true,
+          onCleared: () => router.replace('/sign-in'),
+        })
+      ) {
+        return
+      }
+      const message =
+        error instanceof Error
+          ? error.message
+          : 'Your password could not be updated. Try again.'
       const onCurrent =
         /current password|incorrect password|wrong password|invalid password/i.test(message)
       setPasswordErrors(
@@ -307,6 +338,7 @@ export default function AccountSettingsView({
   }
 
   // Validate and POST email change request via requestEmailChange.
+  // Data hop: validate then requestEmailChange in api.ts then gateway then auth-service then email confirmation.
   async function onRequestEmailChange(event: FormEvent) {
     event.preventDefault()
     if (!emailChangeDirty || emailChangeBusy) return
@@ -345,8 +377,18 @@ export default function AccountSettingsView({
       setNewEmail('')
       setEmailChangeSuccess(message)
     } catch (error) {
+      if (
+        handleUnauthorizedError(error, {
+          clearSession: true,
+          onCleared: () => router.replace('/sign-in'),
+        })
+      ) {
+        return
+      }
       const message =
-        error instanceof Error ? error.message : 'Could not start email change'
+        error instanceof Error
+          ? error.message
+          : 'Email change could not be started. Try again.'
       const onPassword = /password/i.test(message)
       setEmailChangeErrors(
         onPassword ? { emailChangePassword: message } : { newEmail: message },

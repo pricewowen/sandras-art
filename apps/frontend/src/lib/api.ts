@@ -4,19 +4,20 @@ import type {
   Commission,
   CommissionRequest,
   PagedResponse,
-  Artwork,
+  ApiArtwork,
   ArtworkListing,
   ShopOrder,
   ShopStatus,
 } from '@/types'
 import type { UserRole } from '@/lib/auth'
 import { getJwtToken } from '@/lib/auth'
+import { normalizePersonName } from '@/lib/validation/name'
 import { softFetch } from '@/lib/http/softFetch'
 import { invalidateArtworkCatalogs } from '@/lib/search/catalog'
 import type { Admin, CreateAdminRequest, UpdateAdminRequest, AdminCustomer, UpdateAdminCustomerRequest } from '@/types'
 
 // Login body from auth-service. The token is stored in the jwt cookie by the login page.
-export interface LoginResponse {
+interface LoginResponse {
   token: string
   expiresIn: string
   role?: UserRole
@@ -50,13 +51,13 @@ async function readJson<T>(res: Response): Promise<T | null> {
   }
 }
 
-/** 401 = clear session. 403 = stay signed in, wrong role or forbidden. */
+/** 401 throws Unauthorized. Callers decide whether to clear session. 403 means wrong role or forbidden. */
 function throwIfAuthFailed(res: Response): void {
   if (res.status === 401) throw new Error('Unauthorized')
   if (res.status === 403) throw new Error('You do not have permission to do that.')
 }
 
-/** softFetch maps hung requests to 408 — keep that distinct from auth/validation errors. */
+/** softFetch maps hung requests to 408. Keep that distinct from auth and validation errors. */
 function throwIfTimedOut(
   res: Response,
   json: { message?: string } | null | undefined,
@@ -66,6 +67,29 @@ function throwIfTimedOut(
   }
 }
 
+/** 408 first, then other !ok becomes fallback (or API message when present). */
+function throwIfHttpFailed(
+  res: Response,
+  json: { message?: string } | null | undefined,
+  fallback: string,
+): void {
+  throwIfTimedOut(res, json)
+  if (!res.ok) {
+    throw new Error(json?.message?.trim() || fallback)
+  }
+}
+
+/** Soft-fail lists keep empty data. 408 gets timeout copy instead of Service unavailable. */
+function softFailUnavailableMessage(
+  res: Response,
+  json?: { message?: string } | null,
+): string {
+  if (res.status === 408) {
+    return json?.message?.trim() || 'Request timed out. Try again.'
+  }
+  return 'Service unavailable'
+}
+
 // Returns null when artwork-service is down so pages show retry UI instead of an error page.
 export async function getArtworks(
   category?: string,
@@ -73,7 +97,7 @@ export async function getArtworks(
   size: number = 9,
   listing?: ArtworkListing,
   shopStatus?: ShopStatus
-): Promise<ApiResponse<PagedResponse<Artwork>> | null> {
+): Promise<ApiResponse<PagedResponse<ApiArtwork>> | null> {
   const params = new URLSearchParams()
 
   // UI filter chips use display labels. Gateway expects slug query params.
@@ -105,15 +129,15 @@ export async function getArtworks(
   // Soft-fail: null means unavailable or a bad payload, never throw on reads.
   if (!res.ok) return null
 
-  // ApiResponse wraps the paged DTO from types/index.ts. Pages map rows to UI Artwork separately.
-  const json = await readJson<ApiResponse<PagedResponse<Artwork>>>(res)
+  // ApiResponse wraps the paged DTO from types/index.ts. Pages map rows to UiArtwork separately.
+  const json = await readJson<ApiResponse<PagedResponse<ApiArtwork>>>(res)
   if (!json?.data?.items) return null
   return json
 }
 
 // Missing and offline both return null. Callers decide between not-found and retry copy.
-export async function getArtworkById(id: string): Promise<Artwork | null> {
-  // Detail hop returns one API Artwork DTO. Detail pages map it before render.
+export async function getArtworkById(id: string): Promise<ApiArtwork | null> {
+  // Detail hop returns one API ApiArtwork DTO. Detail pages map it before render.
   const res = await apiFetch(`${BASE}/artworks/${encodeURIComponent(id)}`, {
     cache: 'no-store',
     credentials: 'omit',
@@ -122,7 +146,7 @@ export async function getArtworkById(id: string): Promise<Artwork | null> {
 
   if (!res.ok) return null
 
-  const json = await readJson<ApiResponse<Artwork>>(res)
+  const json = await readJson<ApiResponse<ApiArtwork>>(res)
   return json?.data ?? null
 }
 
@@ -136,9 +160,10 @@ function asFormErrorMessage(message: string): string {
 
 // Prefer the API message when present so the form can show a concrete reason.
 async function artworkMutationError(res: Response, fallback: string): Promise<Error> {
-  // 401 means expired or missing jwt. 403 means wrong role.
+  // 401 means expired or missing jwt. 403 means wrong role. 408 is a softFetch hang.
   if (res.status === 401) return new Error('Unauthorized')
   if (res.status === 403) return new Error('You do not have permission to do that.')
+  if (res.status === 408) return new Error('Request timed out. Try again.')
   try {
     const json = (await res.json()) as { message?: string }
     if (json.message?.trim()) return new Error(asFormErrorMessage(json.message))
@@ -152,7 +177,7 @@ async function artworkMutationError(res: Response, fallback: string): Promise<Er
 export async function createArtwork(
   token: string,
   formData: FormData
-): Promise<ApiResponse<Artwork>> {
+): Promise<ApiResponse<ApiArtwork>> {
   // token comes from getJwtToken(). Gateway checks role before artwork-service accepts the upload.
   const res = await apiFetch(`${BASE}/artworks`, {
     method: 'POST',
@@ -161,9 +186,10 @@ export async function createArtwork(
     credentials: 'omit',
     mode: 'cors',
   })
+  throwIfAuthFailed(res)
   if (!res.ok) throw await artworkMutationError(res, 'Artwork could not be created. Try again.')
   invalidateArtworkCatalogs()
-  const json = await readJson<ApiResponse<Artwork>>(res)
+  const json = await readJson<ApiResponse<ApiArtwork>>(res)
   if (!json) throw new Error('Artwork could not be created. Try again.')
   return json
 }
@@ -173,8 +199,8 @@ export async function updateArtwork(
   token: string,
   id: string | number,
   formData: FormData
-): Promise<ApiResponse<Artwork>> {
-  // PUT returns the updated API Artwork DTO. Admin forms map it back to UI state if needed.
+): Promise<ApiResponse<ApiArtwork>> {
+  // PUT returns the updated API ApiArtwork DTO. Admin forms map it back to UI state if needed.
   const res = await apiFetch(`${BASE}/artworks/${encodeURIComponent(String(id))}`, {
     method: 'PUT',
     headers: { Authorization: `Bearer ${token}` },
@@ -182,9 +208,10 @@ export async function updateArtwork(
     credentials: 'omit',
     mode: 'cors',
   })
+  throwIfAuthFailed(res)
   if (!res.ok) throw await artworkMutationError(res, 'Artwork could not be updated. Try again.')
   invalidateArtworkCatalogs()
-  const json = await readJson<ApiResponse<Artwork>>(res)
+  const json = await readJson<ApiResponse<ApiArtwork>>(res)
   if (!json) throw new Error('Artwork could not be updated. Try again.')
   return json
 }
@@ -201,13 +228,14 @@ export async function deleteArtwork(
     credentials: 'omit',
     mode: 'cors',
   })
-  if (!res.ok) throw await artworkMutationError(res, 'Failed to delete artwork.')
+  throwIfAuthFailed(res)
+  if (!res.ok) throw await artworkMutationError(res, 'Artwork could not be deleted. Try again.')
   // Drop in-memory catalogs so shop and portfolio refetch without the deleted row.
   invalidateArtworkCatalogs()
 }
 
 // Returned after gateway creates a Stripe session or stub payment for a shop piece.
-export type ArtworkCheckoutResult = {
+type ArtworkCheckoutResult = {
   success: boolean
   // Browser redirects here when Stripe is configured on the gateway.
   checkoutUrl?: string | null
@@ -215,7 +243,7 @@ export type ArtworkCheckoutResult = {
 }
 
 // Buyer fields from the shop checkout form before they go to the gateway JSON body.
-export type ArtworkCheckoutBuyer = {
+type ArtworkCheckoutBuyer = {
   customerEmail: string
   firstName: string
   lastName: string
@@ -223,7 +251,7 @@ export type ArtworkCheckoutBuyer = {
 }
 
 // Pickup or dropoff choice from the same form. Dropoff needs address lines.
-export type ArtworkCheckoutFulfillment = {
+type ArtworkCheckoutFulfillment = {
   fulfillmentMethod: 'pickup' | 'dropoff'
   addressLine1?: string
   addressLine2?: string
@@ -239,8 +267,8 @@ export async function checkoutArtwork(
   // Trimmed strings become the JSON body the controller expects.
   const body: Record<string, string> = {
     customerEmail: buyer.customerEmail.trim(),
-    firstName: buyer.firstName.trim(),
-    lastName: buyer.lastName.trim(),
+    firstName: normalizePersonName(buyer.firstName),
+    lastName: normalizePersonName(buyer.lastName),
   }
   if (buyer.phone?.trim()) body.phone = buyer.phone.trim()
   if (fulfillment?.fulfillmentMethod) {
@@ -258,6 +286,7 @@ export async function checkoutArtwork(
   if (token) headers.Authorization = `Bearer ${token}`
 
   // POST goes to gateway :8082, then artwork-service starts Stripe checkout.
+  // On success the browser assigns checkoutUrl. Paid webhook later creates the shop order.
   const res = await apiFetch(
     `${BASE}/artworks/${encodeURIComponent(String(artworkId))}/checkout`,
     {
@@ -269,6 +298,9 @@ export async function checkoutArtwork(
     },
   )
   const json = await readJson<ApiResponse<ArtworkCheckoutResult>>(res)
+  throwIfTimedOut(res, json)
+  // Signed-in buyers map 401 to the shared Unauthorized signal for session clear.
+  if (token && res.status === 401) throw new Error('Unauthorized')
   if (!res.ok) {
     // Prefer the gateway message, then map common status codes to shop-friendly copy.
     throw new Error(
@@ -304,17 +336,22 @@ export async function submitCommission(
     credentials: 'omit',
     mode: 'cors',
   })
-  if (!res.ok) {
-    const json = await readJson<ApiResponse<Commission>>(res)
+  const json = await readJson<ApiResponse<Commission>>(res)
+  if (res.status === 403) {
+    throwIfTimedOut(res, json)
     throw new Error(
       json?.message?.trim() ||
-        (res.status === 403
-          ? 'Staff accounts cannot submit commission requests. Use a customer account.'
-          : 'Your commission request could not be sent. Try again.'),
+        'Staff accounts cannot submit commission requests. Use a customer account.',
     )
   }
-  const json = await readJson<ApiResponse<Commission>>(res)
-  if (!json) throw new Error('Your commission request could not be sent. Try again.')
+  throwIfHttpFailed(
+    res,
+    json,
+    'Your commission request could not be sent. Try again.',
+  )
+  if (!json) {
+    throw new Error('Your commission request could not be sent. Try again.')
+  }
   return json
 }
 
@@ -340,11 +377,12 @@ export async function uploadCommissionImages(
       mode: 'cors',
     },
   )
-  if (!res.ok) {
-    const json = await readJson<ApiResponse<{ id: number }>>(res)
-    throw new Error(json?.message?.trim() || 'Your reference images could not be uploaded. Try again.')
-  }
   const json = await readJson<ApiResponse<{ id: number }>>(res)
+  throwIfHttpFailed(
+    res,
+    json,
+    'Your reference images could not be uploaded. Try again.',
+  )
   if (!json) throw new Error('Your reference images could not be uploaded. Try again.')
   return json
 }
@@ -373,7 +411,7 @@ export async function login(
 }
 
 // Signup form fields before they go to auth-service via the gateway.
-export type RegisterCustomerPayload = {
+type RegisterCustomerPayload = {
   firstName: string
   lastName: string
   email: string
@@ -381,7 +419,7 @@ export type RegisterCustomerPayload = {
 }
 
 // Narrow create response. Full JWT comes later after email verification.
-export type RegisterCustomerResponse = {
+type RegisterCustomerResponse = {
   email: string
   firstName: string
 }
@@ -395,8 +433,8 @@ export async function registerCustomer(
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      firstName: payload.firstName.trim(),
-      lastName: payload.lastName.trim(),
+      firstName: normalizePersonName(payload.firstName),
+      lastName: normalizePersonName(payload.lastName),
       // Lowercase keeps email uniqueness consistent with auth-service.
       email: payload.email.trim().toLowerCase(),
       password: payload.password,
@@ -490,8 +528,8 @@ export async function getAuthMe(token: string): Promise<ApiResponse<AuthMeProfil
     mode: 'cors',
   })
   throwIfAuthFailed(res)
-  if (!res.ok) throw new Error('Your account could not be loaded. Try again.')
   const json = await readJson<ApiResponse<AuthMeProfile>>(res)
+  throwIfHttpFailed(res, json, 'Your account could not be loaded. Try again.')
   if (!json?.data) throw new Error('Your account could not be loaded. Try again.')
   return json
 }
@@ -583,7 +621,7 @@ export async function requestEmailChange(
 }
 
 // Fresh session after email confirm or signup verify. Callers write token into the jwt cookie.
-export type ConfirmEmailChangeResult = {
+type ConfirmEmailChangeResult = {
   token: string
   role: UserRole
   email: string
@@ -673,10 +711,10 @@ export async function getMyCommissions(
     mode: 'cors',
   })
   throwIfAuthFailed(res)
-  if (!res.ok) {
-    return { success: false, data: [], message: 'Service unavailable' }
-  }
   const json = await readJson<ApiResponse<Commission[]>>(res)
+  if (!res.ok) {
+    return { success: false, data: [], message: softFailUnavailableMessage(res, json) }
+  }
   if (!json) {
     return { success: false, data: [], message: 'Service unavailable' }
   }
@@ -693,10 +731,10 @@ export async function getMyOrders(token: string): Promise<ApiResponse<ShopOrder[
     mode: 'cors',
   })
   throwIfAuthFailed(res)
-  if (!res.ok) {
-    return { success: false, data: [], message: 'Service unavailable' }
-  }
   const json = await readJson<ApiResponse<ShopOrder[]>>(res)
+  if (!res.ok) {
+    return { success: false, data: [], message: softFailUnavailableMessage(res, json) }
+  }
   if (!json) {
     return { success: false, data: [], message: 'Service unavailable' }
   }
@@ -709,16 +747,17 @@ export async function getMyOrderById(
   id: string | number,
 ): Promise<ApiResponse<ShopOrder>> {
   // Account UI then Bearer then gateway then order-service ownership check.
-  const res = await apiFetch(`${BASE}/orders/my/${id}`, {
+  const res = await apiFetch(`${BASE}/orders/my/${encodeURIComponent(String(id))}`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
     credentials: 'omit',
     mode: 'cors',
   })
   throwIfAuthFailed(res)
-  if (res.status === 404) throw new Error('That page or item could not be found. Check the link and try again.')
-  if (!res.ok) throw new Error('Your order could not be loaded. Try again.')
   const json = await readJson<ApiResponse<ShopOrder>>(res)
+  throwIfTimedOut(res, json)
+  if (res.status === 404) throw new Error('That page or item could not be found. Check the link and try again.')
+  throwIfHttpFailed(res, json, 'Your order could not be loaded. Try again.')
   if (!json?.data) throw new Error('Your order could not be loaded. Try again.')
   return json
 }
@@ -729,16 +768,17 @@ export async function getMyCommissionById(
   id: string | number,
 ): Promise<ApiResponse<Commission>> {
   // Account UI then Bearer then gateway then commission-service ownership check.
-  const res = await apiFetch(`${BASE}/commissions/my/${id}`, {
+  const res = await apiFetch(`${BASE}/commissions/my/${encodeURIComponent(String(id))}`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
     credentials: 'omit',
     mode: 'cors',
   })
   throwIfAuthFailed(res)
-  if (res.status === 404) throw new Error('That page or item could not be found. Check the link and try again.')
-  if (!res.ok) throw new Error('Your commission request could not be loaded. Try again.')
   const json = await readJson<ApiResponse<Commission>>(res)
+  throwIfTimedOut(res, json)
+  if (res.status === 404) throw new Error('That page or item could not be found. Check the link and try again.')
+  throwIfHttpFailed(res, json, 'Your commission request could not be loaded. Try again.')
   if (!json?.data) throw new Error('Your commission request could not be loaded. Try again.')
   return json
 }
@@ -767,14 +807,16 @@ export async function getCommissions(
     })
     throwIfAuthFailed(res)
     // Soft empty list when commission-service is down so the dashboard can still load other stats.
+    const json = await readJson<ApiResponse<PagedResponse<Commission>>>(res)
     if (!res.ok) {
       return {
         success: false,
         data: all,
-        message: all.length > 0 ? 'Some commission requests could not be loaded. Try again.' : 'Service unavailable',
+        message: all.length > 0
+          ? 'Some commission requests could not be loaded. Try again.'
+          : softFailUnavailableMessage(res, json),
       }
     }
-    const json = await readJson<ApiResponse<PagedResponse<Commission>>>(res)
     if (!json?.data) {
       return {
         success: false,
@@ -798,17 +840,18 @@ export async function getCommissionById(
   token: string,
   id: string | number
 ): Promise<ApiResponse<Commission>> {
-  const res = await apiFetch(`${BASE}/commissions/${id}`, {
+  const res = await apiFetch(`${BASE}/commissions/${encodeURIComponent(String(id))}`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
     credentials: 'omit',
     mode: 'cors',
   })
   throwIfAuthFailed(res)
-  if (res.status === 404) throw new Error('That page or item could not be found. Check the link and try again.')
-  if (!res.ok) throw new Error('Your commission request could not be loaded. Try again.')
   const json = await readJson<ApiResponse<Commission>>(res)
-  if (!json?.data) throw new Error('Your commission request could not be loaded. Try again.')
+  throwIfTimedOut(res, json)
+  if (res.status === 404) throw new Error('That page or item could not be found. Check the link and try again.')
+  throwIfHttpFailed(res, json, 'This request did not load. Try again.')
+  if (!json?.data) throw new Error('This request did not load. Try again.')
   return json
 }
 
@@ -820,7 +863,7 @@ export async function updateCommissionStatus(
   message: string,
   admin: { firstName: string; lastName: string },
 ): Promise<ApiResponse<Commission>> {
-  const res = await apiFetch(`${BASE}/commissions/${id}/status`, {
+  const res = await apiFetch(`${BASE}/commissions/${encodeURIComponent(String(id))}/status`, {
     method: 'PATCH',
     headers: {
       Authorization: `Bearer ${token}`,
@@ -838,12 +881,10 @@ export async function updateCommissionStatus(
     mode: 'cors',
   })
   throwIfAuthFailed(res)
-  if (res.status === 404) throw new Error('That page or item could not be found. Check the link and try again.')
-  if (!res.ok) {
-    const json = await readJson<ApiResponse<Commission>>(res)
-    throw new Error(json?.message?.trim() || 'Commission status could not be updated. Try again.')
-  }
   const json = await readJson<ApiResponse<Commission>>(res)
+  throwIfTimedOut(res, json)
+  if (res.status === 404) throw new Error('That page or item could not be found. Check the link and try again.')
+  throwIfHttpFailed(res, json, 'Commission status could not be updated. Try again.')
   if (!json?.data) throw new Error('Commission status could not be updated. Try again.')
   return json
 }
@@ -857,7 +898,7 @@ export async function sendCommissionOffer(
   admin: { firstName: string; lastName: string },
 ): Promise<ApiResponse<Commission>> {
   // Offer form then gateway then commission-service stores amount and emails the customer.
-  const res = await apiFetch(`${BASE}/commissions/${id}/offer`, {
+  const res = await apiFetch(`${BASE}/commissions/${encodeURIComponent(String(id))}/offer`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,
@@ -874,12 +915,10 @@ export async function sendCommissionOffer(
     mode: 'cors',
   })
   throwIfAuthFailed(res)
-  if (res.status === 404) throw new Error('That page or item could not be found. Check the link and try again.')
-  if (!res.ok) {
-    const json = await readJson<ApiResponse<Commission>>(res)
-    throw new Error(json?.message?.trim() || 'Offer could not be sent. Try again.')
-  }
   const json = await readJson<ApiResponse<Commission>>(res)
+  throwIfTimedOut(res, json)
+  if (res.status === 404) throw new Error('That page or item could not be found. Check the link and try again.')
+  throwIfHttpFailed(res, json, 'Offer could not be sent. Try again.')
   if (!json?.data) throw new Error('Offer could not be sent. Try again.')
   return json
 }
@@ -889,7 +928,7 @@ export async function unassignCommission(
   token: string,
   id: string | number,
 ): Promise<ApiResponse<Commission>> {
-  const res = await apiFetch(`${BASE}/commissions/${id}/unassign`, {
+  const res = await apiFetch(`${BASE}/commissions/${encodeURIComponent(String(id))}/unassign`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
@@ -897,18 +936,16 @@ export async function unassignCommission(
     mode: 'cors',
   })
   throwIfAuthFailed(res)
-  if (res.status === 404) throw new Error('That page or item could not be found. Check the link and try again.')
-  if (!res.ok) {
-    const json = await readJson<ApiResponse<Commission>>(res)
-    throw new Error(json?.message?.trim() || 'Request could not be unassigned. Try again.')
-  }
   const json = await readJson<ApiResponse<Commission>>(res)
+  throwIfTimedOut(res, json)
+  if (res.status === 404) throw new Error('That page or item could not be found. Check the link and try again.')
+  throwIfHttpFailed(res, json, 'Request could not be unassigned. Try again.')
   if (!json?.data) throw new Error('Request could not be unassigned. Try again.')
   return json
 }
 
 // Stripe session result for a paid commission offer. Same shape as shop checkout.
-export type CommissionCheckoutResult = {
+type CommissionCheckoutResult = {
   success: boolean
   checkoutUrl?: string | null
   message?: string | null
@@ -920,7 +957,7 @@ export async function checkoutCommission(
   id: string | number,
 ): Promise<CommissionCheckoutResult> {
   // Account pay button then Bearer then gateway then commission-service then Stripe.
-  const res = await apiFetch(`${BASE}/commissions/${id}/checkout`, {
+  const res = await apiFetch(`${BASE}/commissions/${encodeURIComponent(String(id))}/checkout`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
@@ -929,14 +966,9 @@ export async function checkoutCommission(
   })
   throwIfAuthFailed(res)
   const json = await readJson<ApiResponse<CommissionCheckoutResult>>(res)
-  if (!res.ok) {
-    throw new Error(
-      json?.message?.trim() ||
-        (res.status === 404
-          ? 'That page or item could not be found. Check the link and try again.'
-          : 'Checkout could not start. Try again.'),
-    )
-  }
+  throwIfTimedOut(res, json)
+  if (res.status === 404) throw new Error('That page or item could not be found. Check the link and try again.')
+  throwIfHttpFailed(res, json, 'Checkout could not start. Try again.')
   if (!json?.data) {
     throw new Error(json?.message?.trim() || 'Checkout could not start. Try again.')
   }
@@ -956,11 +988,12 @@ export async function getGuestCommissionByToken(
       mode: 'cors',
     },
   )
+  const json = await readJson<ApiResponse<Commission>>(res)
+  throwIfTimedOut(res, json)
   if (res.status === 404) {
     throw new Error('That page or item could not be found. Check the link and try again.')
   }
-  if (!res.ok) throw new Error('This request did not load. Try again.')
-  const json = await readJson<ApiResponse<Commission>>(res)
+  throwIfHttpFailed(res, json, 'This request did not load. Try again.')
   if (!json?.data) throw new Error('This request did not load. Try again.')
   return json
 }
@@ -980,14 +1013,9 @@ export async function checkoutGuestCommission(
     },
   )
   const json = await readJson<ApiResponse<CommissionCheckoutResult>>(res)
-  if (!res.ok) {
-    throw new Error(
-      json?.message?.trim() ||
-        (res.status === 404
-          ? 'That page or item could not be found. Check the link and try again.'
-          : 'Checkout could not start. Try again.'),
-    )
-  }
+  throwIfTimedOut(res, json)
+  if (res.status === 404) throw new Error('That page or item could not be found. Check the link and try again.')
+  throwIfHttpFailed(res, json, 'Checkout could not start. Try again.')
   if (!json?.data) {
     throw new Error(json?.message?.trim() || 'Checkout could not start. Try again.')
   }
@@ -1007,11 +1035,12 @@ export async function getGuestOrderByToken(
       mode: 'cors',
     },
   )
+  const json = await readJson<ApiResponse<ShopOrder>>(res)
+  throwIfTimedOut(res, json)
   if (res.status === 404) {
     throw new Error('That page or item could not be found. Check the link and try again.')
   }
-  if (!res.ok) throw new Error('This order did not load. Try again.')
-  const json = await readJson<ApiResponse<ShopOrder>>(res)
+  throwIfHttpFailed(res, json, 'This order did not load. Try again.')
   if (!json?.data) throw new Error('This order did not load. Try again.')
   return json
 }
@@ -1028,10 +1057,10 @@ export async function getOrders(
     mode: 'cors',
   })
   throwIfAuthFailed(res)
-  if (!res.ok) {
-    return { success: false, data: [], message: 'Service unavailable' }
-  }
   const json = await readJson<ApiResponse<ShopOrder[]>>(res)
+  if (!res.ok) {
+    return { success: false, data: [], message: softFailUnavailableMessage(res, json) }
+  }
   if (!json) {
     return { success: false, data: [], message: 'Service unavailable' }
   }
@@ -1043,17 +1072,18 @@ export async function getOrderById(
   token: string,
   id: string | number
 ): Promise<ApiResponse<ShopOrder>> {
-  const res = await apiFetch(`${BASE}/orders/${id}`, {
+  const res = await apiFetch(`${BASE}/orders/${encodeURIComponent(String(id))}`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
     credentials: 'omit',
     mode: 'cors',
   })
   throwIfAuthFailed(res)
-  if (res.status === 404) throw new Error('That page or item could not be found. Check the link and try again.')
-  if (!res.ok) throw new Error('Your order could not be loaded. Try again.')
   const json = await readJson<ApiResponse<ShopOrder>>(res)
-  if (!json?.data) throw new Error('Your order could not be loaded. Try again.')
+  throwIfTimedOut(res, json)
+  if (res.status === 404) throw new Error('That page or item could not be found. Check the link and try again.')
+  throwIfHttpFailed(res, json, 'This order did not load. Try again.')
+  if (!json?.data) throw new Error('This order did not load. Try again.')
   return json
 }
 
@@ -1064,7 +1094,7 @@ export async function updateOrderStatus(
   status: string,
   admin: { firstName: string; lastName: string },
 ): Promise<ApiResponse<ShopOrder>> {
-  const res = await apiFetch(`${BASE}/orders/${id}/status`, {
+  const res = await apiFetch(`${BASE}/orders/${encodeURIComponent(String(id))}/status`, {
     method: 'PATCH',
     headers: {
       Authorization: `Bearer ${token}`,
@@ -1081,12 +1111,10 @@ export async function updateOrderStatus(
     mode: 'cors',
   })
   throwIfAuthFailed(res)
-  if (res.status === 404) throw new Error('That page or item could not be found. Check the link and try again.')
-  if (!res.ok) {
-    const json = await readJson<ApiResponse<ShopOrder>>(res)
-    throw new Error(json?.message?.trim() || 'Order status could not be updated. Try again.')
-  }
   const json = await readJson<ApiResponse<ShopOrder>>(res)
+  throwIfTimedOut(res, json)
+  if (res.status === 404) throw new Error('That page or item could not be found. Check the link and try again.')
+  throwIfHttpFailed(res, json, 'Order status could not be updated. Try again.')
   if (!json?.data) throw new Error('Order status could not be updated. Try again.')
   return json
 }
@@ -1096,7 +1124,7 @@ export async function unassignOrder(
   token: string,
   id: string | number,
 ): Promise<ApiResponse<ShopOrder>> {
-  const res = await apiFetch(`${BASE}/orders/${id}/unassign`, {
+  const res = await apiFetch(`${BASE}/orders/${encodeURIComponent(String(id))}/unassign`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
@@ -1104,44 +1132,47 @@ export async function unassignOrder(
     mode: 'cors',
   })
   throwIfAuthFailed(res)
-  if (res.status === 404) throw new Error('That page or item could not be found. Check the link and try again.')
-  if (!res.ok) {
-    const json = await readJson<ApiResponse<ShopOrder>>(res)
-    throw new Error(json?.message?.trim() || 'Order could not be unassigned. Try again.')
-  }
   const json = await readJson<ApiResponse<ShopOrder>>(res)
+  throwIfTimedOut(res, json)
+  if (res.status === 404) throw new Error('That page or item could not be found. Check the link and try again.')
+  throwIfHttpFailed(res, json, 'Order could not be unassigned. Try again.')
   if (!json?.data) throw new Error('Order could not be unassigned. Try again.')
   return json
 }
 
-// Admin desk only. Uses raw fetch because these paths are behind auth and errors should surface.
+// Admin desk only. SUPER_ADMIN Bearer then gateway then auth-service admin user list.
 export async function getAdminUsers(token: string): Promise<ApiResponse<Admin[]>> {
-  // SUPER_ADMIN Bearer then gateway then auth-service admin user list.
-  const res = await fetch(`${BASE}/admin/users`, {
+  const res = await apiFetch(`${BASE}/admin/users`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
     credentials: 'omit',
     mode: 'cors',
   })
   throwIfAuthFailed(res)
-  if (!res.ok) throw new Error('Admin users could not be loaded. Try again.')
-  return res.json()
+  const json = await readJson<ApiResponse<Admin[]>>(res)
+  throwIfHttpFailed(res, json, 'Admin users could not be loaded. Try again.')
+  if (!json) throw new Error('Admin users could not be loaded. Try again.')
+  return json
 }
 
+// SUPER_ADMIN detail by numeric id. Bearer then gateway then auth-service.
 export async function getAdminUser(
     token: string,
     id: number,
 ): Promise<ApiResponse<Admin>> {
-  const res = await fetch(`${BASE}/admin/users/${id}`, {
+  const res = await apiFetch(`${BASE}/admin/users/${encodeURIComponent(String(id))}`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
     credentials: 'omit',
     mode: 'cors',
   })
   throwIfAuthFailed(res)
-  if (res.status === 404) throw new Error('Not found')
-  if (!res.ok) throw new Error('Admin user could not be loaded. Try again.')
-  return res.json()
+  const json = await readJson<ApiResponse<Admin>>(res)
+  throwIfTimedOut(res, json)
+  if (res.status === 404) throw new Error('That page or item could not be found. Check the link and try again.')
+  throwIfHttpFailed(res, json, 'Admin user could not be loaded. Try again.')
+  if (!json?.data) throw new Error('Admin user could not be loaded. Try again.')
+  return json
 }
 
 // Create-admin form then gateway then auth-service inserts a staff row in DB.
@@ -1149,7 +1180,7 @@ export async function createAdminUser(
     token: string,
     data: CreateAdminRequest
 ): Promise<ApiResponse<Admin>> {
-  const res = await fetch(`${BASE}/admin/users`, {
+  const res = await apiFetch(`${BASE}/admin/users`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -1160,12 +1191,13 @@ export async function createAdminUser(
     mode: 'cors',
   })
   throwIfAuthFailed(res)
-  if (!res.ok) {
+  const json = await readJson<ApiResponse<Admin>>(res)
+  throwIfTimedOut(res, json)
+  if (!res.ok || !json?.data) {
     // Prefer gateway validation text when the body is JSON.
-    const errBody: ApiResponse<null> = await res.json().catch(() => null as never)
-    throw new Error(errBody?.message || 'The admin user could not be created. Try again.')
+    throw new Error(json?.message || 'The admin user could not be created. Try again.')
   }
-  return res.json()
+  return json
 }
 
 // Enable, disable, profile, or reset password for an existing staff account.
@@ -1174,7 +1206,7 @@ export async function updateAdminUser(
     id: number,
     data: UpdateAdminRequest
 ): Promise<ApiResponse<Admin>> {
-  const res = await fetch(`${BASE}/admin/users/${id}`, {
+  const res = await apiFetch(`${BASE}/admin/users/${encodeURIComponent(String(id))}`, {
     method: 'PATCH',
     headers: {
       'Content-Type': 'application/json',
@@ -1185,46 +1217,56 @@ export async function updateAdminUser(
     mode: 'cors',
   })
   throwIfAuthFailed(res)
-  if (!res.ok) throw new Error('This admin user could not be updated. Try again.')
-  return res.json()
+  const json = await readJson<ApiResponse<Admin>>(res)
+  throwIfHttpFailed(res, json, 'This admin user could not be updated. Try again.')
+  if (!json?.data) throw new Error('This admin user could not be updated. Try again.')
+  return json
 }
 
+// Admin users desk. SUPER_ADMIN Bearer then gateway then auth-service customer list.
 export async function getAdminCustomers(
     token: string,
 ): Promise<ApiResponse<AdminCustomer[]>> {
-  const res = await fetch(`${BASE}/admin/customers`, {
+  const res = await apiFetch(`${BASE}/admin/customers`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
     credentials: 'omit',
     mode: 'cors',
   })
   throwIfAuthFailed(res)
-  if (!res.ok) throw new Error('Customers could not be loaded. Try again.')
-  return res.json()
+  const json = await readJson<ApiResponse<AdminCustomer[]>>(res)
+  throwIfHttpFailed(res, json, 'Customers could not be loaded. Try again.')
+  if (!json) throw new Error('Customers could not be loaded. Try again.')
+  return json
 }
 
+// Admin customer detail by numeric id from the users desk.
 export async function getAdminCustomer(
     token: string,
     id: number,
 ): Promise<ApiResponse<AdminCustomer>> {
-  const res = await fetch(`${BASE}/admin/customers/${id}`, {
+  const res = await apiFetch(`${BASE}/admin/customers/${encodeURIComponent(String(id))}`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
     credentials: 'omit',
     mode: 'cors',
   })
   throwIfAuthFailed(res)
-  if (res.status === 404) throw new Error('Not found')
-  if (!res.ok) throw new Error('Customer could not be loaded. Try again.')
-  return res.json()
+  const json = await readJson<ApiResponse<AdminCustomer>>(res)
+  throwIfTimedOut(res, json)
+  if (res.status === 404) throw new Error('That page or item could not be found. Check the link and try again.')
+  throwIfHttpFailed(res, json, 'Customer could not be loaded. Try again.')
+  if (!json?.data) throw new Error('Customer could not be loaded. Try again.')
+  return json
 }
 
+// Customer edit form then PATCH then gateway then auth-service then DB.
 export async function updateAdminCustomer(
     token: string,
     id: number,
     data: UpdateAdminCustomerRequest,
 ): Promise<ApiResponse<AdminCustomer>> {
-  const res = await fetch(`${BASE}/admin/customers/${id}`, {
+  const res = await apiFetch(`${BASE}/admin/customers/${encodeURIComponent(String(id))}`, {
     method: 'PATCH',
     headers: {
       'Content-Type': 'application/json',
@@ -1235,26 +1277,29 @@ export async function updateAdminCustomer(
     mode: 'cors',
   })
   throwIfAuthFailed(res)
-  if (!res.ok) {
-    const errBody: ApiResponse<null> = await res.json().catch(() => null as never)
-    throw new Error(errBody?.message || 'Customer could not be updated. Try again.')
+  const json = await readJson<ApiResponse<AdminCustomer>>(res)
+  throwIfTimedOut(res, json)
+  if (!res.ok || !json?.data) {
+    throw new Error(json?.message || 'Customer could not be updated. Try again.')
   }
-  return res.json()
+  return json
 }
 
-export type AICategorizeResult = {
+// Draft AI categorize payload. Admin must review before saving artwork fields.
+type AICategorizeResult = {
   category: string | null
   tags: string[]
   draft: boolean
 }
 
-export type AIDescribeResult = {
+// Draft AI description payload. Same review-before-save rule as categorize.
+type AIDescribeResult = {
   description: string | null
   tags: string[]
   draft: boolean
 }
 
-// AI draft suggestion — never auto-applied, admin reviews before saving.
+// Artwork form then Bearer then gateway then AI draft category. Never auto-saved.
 export async function aiCategorizeArtwork(
     token: string,
     data: { title: string; medium?: string; dimensions?: string },
@@ -1267,13 +1312,13 @@ export async function aiCategorizeArtwork(
     mode: 'cors',
   })
   throwIfAuthFailed(res)
-  if (!res.ok) throw new Error('AI suggestion could not be generated. Try again.')
   const json = await readJson<ApiResponse<AICategorizeResult>>(res)
+  throwIfHttpFailed(res, json, 'AI suggestion could not be generated. Try again.')
   if (!json) throw new Error('AI suggestion could not be generated. Try again.')
   return json
 }
 
-// AI draft description — never auto-applied, admin reviews before saving.
+// Artwork form then Bearer then gateway then AI draft description. Never auto-saved.
 export async function aiDescribeArtwork(
     token: string,
     data: { title: string; medium?: string; dimensions?: string; category?: string },
@@ -1286,66 +1331,75 @@ export async function aiDescribeArtwork(
     mode: 'cors',
   })
   throwIfAuthFailed(res)
-  if (!res.ok) throw new Error('AI suggestion could not be generated. Try again.')
   const json = await readJson<ApiResponse<AIDescribeResult>>(res)
+  throwIfHttpFailed(res, json, 'AI suggestion could not be generated. Try again.')
   if (!json) throw new Error('AI suggestion could not be generated. Try again.')
   return json
 }
 
-export type AICommissionCheckResult = {
+// Draft commission review fields. Admin still writes the real reply.
+type AICommissionCheckResult = {
   flaggedFields: string[]
   suggestedQuestions: string[]
   draft: boolean
 }
 
-export type AICommissionSummaryResult = {
+// Short draft summary for the desk. Not stored on the commission row.
+type AICommissionSummaryResult = {
   summary: string | null
   draft: boolean
 }
 
-// AI draft review — never auto-applied, admin reviews before replying.
+// publicPath is the SO or SR style segment from the desk URL.
 export async function aiCommissionCheck(
     token: string,
     publicPath: string,
 ): Promise<ApiResponse<AICommissionCheckResult>> {
-  const res = await apiFetch(`${BASE}/admin/ai/commission-check/${publicPath}`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}` },
-    credentials: 'omit',
-    mode: 'cors',
-  })
+  const res = await apiFetch(
+    `${BASE}/admin/ai/commission-check/${encodeURIComponent(publicPath)}`,
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      credentials: 'omit',
+      mode: 'cors',
+    },
+  )
   throwIfAuthFailed(res)
-  if (!res.ok) throw new Error('AI check could not be generated. Try again.')
   const json = await readJson<ApiResponse<AICommissionCheckResult>>(res)
+  throwIfHttpFailed(res, json, 'AI check could not be generated. Try again.')
   if (!json) throw new Error('AI check could not be generated. Try again.')
   return json
 }
 
-// AI draft summary — never auto-applied, for admin's quick reference only.
+// GET draft summary for the same publicPath. Advisory only for the admin.
 export async function aiCommissionSummary(
     token: string,
     publicPath: string,
 ): Promise<ApiResponse<AICommissionSummaryResult>> {
-  const res = await apiFetch(`${BASE}/admin/ai/commission-summary/${publicPath}`, {
-    method: 'GET',
-    headers: { Authorization: `Bearer ${token}` },
-    credentials: 'omit',
-    mode: 'cors',
-  })
+  const res = await apiFetch(
+    `${BASE}/admin/ai/commission-summary/${encodeURIComponent(publicPath)}`,
+    {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${token}` },
+      credentials: 'omit',
+      mode: 'cors',
+    },
+  )
   throwIfAuthFailed(res)
-  if (!res.ok) throw new Error('AI summary could not be generated. Try again.')
   const json = await readJson<ApiResponse<AICommissionSummaryResult>>(res)
+  throwIfHttpFailed(res, json, 'AI summary could not be generated. Try again.')
   if (!json) throw new Error('AI summary could not be generated. Try again.')
   return json
 }
 
-export type AIModerateResult = {
+// Soft content check result. Does not block send by itself.
+type AIModerateResult = {
   flagged: boolean
   reason: string
   confidence: string
 }
 
-// Soft content check before sending a commission reply — advisory only.
+// Reply composer text then Bearer then gateway then advisory moderation only.
 export async function aiModerate(
     token: string,
     text: string,
@@ -1358,12 +1412,13 @@ export async function aiModerate(
     mode: 'cors',
   })
   throwIfAuthFailed(res)
-  if (!res.ok) throw new Error('AI moderation could not run. Try again.')
   const json = await readJson<ApiResponse<AIModerateResult>>(res)
+  throwIfHttpFailed(res, json, 'AI moderation could not run. Try again.')
   if (!json) throw new Error('AI moderation could not run. Try again.')
   return json
 }
 
+// Studio settings AI panel. Key is masked. Full secret stays in vault via auth-service.
 export type AdminAiSettings = {
   configured: boolean
   maskedKey: string | null
@@ -1372,6 +1427,7 @@ export type AdminAiSettings = {
   enabled: boolean
 }
 
+// Studio settings Instagram panel. Token is masked. Homepage feed reads it server-side.
 export type AdminInstagramSettings = {
   configured: boolean
   maskedToken: string | null
@@ -1380,6 +1436,7 @@ export type AdminInstagramSettings = {
   refreshRecommended: boolean
 }
 
+// Studio settings read. Bearer then gateway then auth-service vault status.
 export async function getAdminAiSettings(
   token: string,
 ): Promise<ApiResponse<AdminAiSettings>> {
@@ -1390,12 +1447,13 @@ export async function getAdminAiSettings(
     mode: 'cors',
   })
   throwIfAuthFailed(res)
-  if (!res.ok) throw new Error('AI settings could not be loaded.')
   const json = await readJson<ApiResponse<AdminAiSettings>>(res)
-  if (!json) throw new Error('AI settings could not be loaded.')
+  throwIfHttpFailed(res, json, 'AI settings did not load. Try again.')
+  if (!json) throw new Error('AI settings did not load. Try again.')
   return json
 }
 
+// Studio settings form then PATCH then gateway then auth-service stores key and enabled flag.
 export async function updateAdminAiSettings(
   token: string,
   body: { apiKey?: string; enabled?: boolean },
@@ -1408,15 +1466,16 @@ export async function updateAdminAiSettings(
     mode: 'cors',
   })
   throwIfAuthFailed(res)
-  if (!res.ok) {
-    const err = await readJson<ApiResponse<unknown>>(res)
-    throw new Error(err?.message || 'AI settings could not be saved.')
-  }
   const json = await readJson<ApiResponse<AdminAiSettings>>(res)
+  throwIfTimedOut(res, json)
+  if (!res.ok) {
+    throw new Error(json?.message || 'AI settings could not be saved.')
+  }
   if (!json) throw new Error('AI settings could not be saved.')
   return json
 }
 
+// Studio settings Instagram read. Masked token only. Full token stays in vault.
 export async function getAdminInstagramSettings(
     token: string,
 ): Promise<ApiResponse<AdminInstagramSettings>> {
@@ -1427,12 +1486,13 @@ export async function getAdminInstagramSettings(
     mode: 'cors',
   })
   throwIfAuthFailed(res)
-  if (!res.ok) throw new Error('Instagram settings could not be loaded.')
   const json = await readJson<ApiResponse<AdminInstagramSettings>>(res)
-  if (!json) throw new Error('Instagram settings could not be loaded.')
+  throwIfHttpFailed(res, json, 'Instagram settings did not load. Try again.')
+  if (!json) throw new Error('Instagram settings did not load. Try again.')
   return json
 }
 
+// Paste token form then PATCH then gateway then auth-service vault. Homepage uses it next.
 export async function updateAdminInstagramSettings(
     token: string,
     accessToken: string,
@@ -1445,15 +1505,16 @@ export async function updateAdminInstagramSettings(
     mode: 'cors',
   })
   throwIfAuthFailed(res)
-  if (!res.ok) {
-    const err = await readJson<ApiResponse<unknown>>(res)
-    throw new Error(err?.message || 'Instagram token could not be saved.')
-  }
   const json = await readJson<ApiResponse<AdminInstagramSettings>>(res)
+  throwIfTimedOut(res, json)
+  if (!res.ok) {
+    throw new Error(json?.message || 'Instagram token could not be saved.')
+  }
   if (!json) throw new Error('Instagram token could not be saved.')
   return json
 }
 
+// Extend button then POST then gateway then auth-service asks Instagram to refresh expiry.
 export async function extendAdminInstagramToken(
     token: string,
 ): Promise<ApiResponse<AdminInstagramSettings>> {
@@ -1464,11 +1525,11 @@ export async function extendAdminInstagramToken(
     mode: 'cors',
   })
   throwIfAuthFailed(res)
-  if (!res.ok) {
-    const err = await readJson<ApiResponse<unknown>>(res)
-    throw new Error(err?.message || 'Instagram token could not be extended.')
-  }
   const json = await readJson<ApiResponse<AdminInstagramSettings>>(res)
+  throwIfTimedOut(res, json)
+  if (!res.ok) {
+    throw new Error(json?.message || 'Instagram token could not be extended.')
+  }
   if (!json) throw new Error('Instagram token could not be extended.')
   return json
 }

@@ -9,6 +9,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant
   /** compact = forms/UI (default). lg = homepage and page-bottom marketing CTAs only. */
   size?: ButtonSize
+  // When set, the control becomes a Next Link with the same pill classes.
   href?: string
 }
 

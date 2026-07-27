@@ -92,19 +92,19 @@ public class SecurityConfig {
                                 "/api-docs/**"
                         ).permitAll();
                     }
-                    // Public catalog list and detail reads.
+                    // Public catalog list and detail reads (portfolio and shop GETs).
                     auth.requestMatchers(HttpMethod.GET, "/artworks", "/artworks/**").permitAll();
-                    // Guest and customer checkout start. Staff are blocked later in the controller.
+                    // Guest and customer checkout start. Staff JWTs are blocked later in the controller.
                     auth.requestMatchers(HttpMethod.POST, "/artworks/*/checkout").permitAll();
                     // Stripe signs this route. JWT is not used for webhook trust.
                     auth.requestMatchers(HttpMethod.POST, "/payments/webhook").permitAll();
-                    // Admin create upload.
+                    // Admin create upload. JWT role gate: ADMIN or SUPER_ADMIN.
                     auth.requestMatchers(HttpMethod.POST, "/artworks").hasAnyRole("ADMIN", "SUPER_ADMIN");
-                    // Admin metadata and gallery update.
+                    // Admin metadata and gallery update. Same JWT role gate.
                     auth.requestMatchers(HttpMethod.PUT, "/artworks/**").hasAnyRole("ADMIN", "SUPER_ADMIN");
-                    // Admin soft delete.
+                    // Admin soft delete. Same JWT role gate.
                     auth.requestMatchers(HttpMethod.DELETE, "/artworks/**").hasAnyRole("ADMIN", "SUPER_ADMIN");
-                    // Admin AI assistance.
+                    // Admin AI assistance drafts. Same JWT role gate.
                     auth.requestMatchers("/admin/ai/**").hasAnyRole("ADMIN", "SUPER_ADMIN");
                     // Anything else still needs a valid authenticated principal.
                     auth.anyRequest().authenticated();

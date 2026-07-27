@@ -1,6 +1,8 @@
 'use client'
 
 // Sidebar filters for the Users desk (account kind, status, verified, search, sort).
+// Parent list owns filter state and in-memory matching. This sidebar only commits drafts via onChange.
+// showStaffKinds false hides Admin and Super admin chips when the viewer is a regular admin.
 import {
   USER_KIND_FILTER_OPTIONS,
   USER_SORT_OPTIONS,
@@ -18,10 +20,13 @@ import { Input } from '@/components/ui/Input'
 
 type AdminUsersFiltersSidebarProps = {
   filters: UserDeskFilters
+  // Count of rows after the parent applies filters in memory.
   resultCount: number
   // When false, hide staff kind chips (regular admins see customers only).
   showStaffKinds: boolean
+  // Reserved for a future mobile sheet preview. Desktop commits immediately.
   previewCount?: (draft: UserDeskFilters) => number
+  // Parent Users desk page owns filter state and re-filters the loaded list.
   onChange: (next: UserDeskFilters) => void
   onClear: () => void
 }
@@ -33,10 +38,12 @@ export default function AdminUsersFiltersSidebar({
   onChange,
   onClear,
 }: AdminUsersFiltersSidebarProps) {
+  // Regular admins only see customer kind. Super admin sees all kind chips.
   const kindOptions = showStaffKinds
     ? USER_KIND_FILTER_OPTIONS
     : USER_KIND_FILTER_OPTIONS.filter((o) => o.value === 'customer')
 
+  // Active count excludes empty defaults so the header can show how many constraints apply.
   const activeCount = countActiveUserDeskFilters(filters)
 
   return (
@@ -50,6 +57,7 @@ export default function AdminUsersFiltersSidebar({
           </p>
         </div>
 
+        {/* Free-text query matches name, email, or phone in the parent filter helper. */}
         <div className="browse-sidebar__section">
           <Input
             label="User Search"
@@ -81,6 +89,7 @@ export default function AdminUsersFiltersSidebar({
           </select>
         </div>
 
+        {/* Account type chips. Toggle helpers keep multi-select arrays consistent. */}
         <section className="browse-sidebar__section" aria-labelledby="users-filter-kind">
           <h3 id="users-filter-kind" className="browse-sidebar__heading">
             Account type
@@ -103,6 +112,7 @@ export default function AdminUsersFiltersSidebar({
           </ul>
         </section>
 
+        {/* Enabled vs disabled maps to the user.enabled flag from auth-service. */}
         <section className="browse-sidebar__section" aria-labelledby="users-filter-status">
           <h3 id="users-filter-status" className="browse-sidebar__heading">
             Status
@@ -123,6 +133,7 @@ export default function AdminUsersFiltersSidebar({
           </ul>
         </section>
 
+        {/* Verified filter applies to customers only in the parent match helper. */}
         <section className="browse-sidebar__section" aria-labelledby="users-filter-verified">
           <h3 id="users-filter-verified" className="browse-sidebar__heading">
             Customer email

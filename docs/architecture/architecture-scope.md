@@ -44,10 +44,10 @@ There is no separate user-service. Admin and customer credentials live in Postgr
 | Order service | Implemented — `order_db`; admin + customer order APIs; JWT + live enabled check |
 | Cart / payment microservice | **Not built** — Stripe adapters live in artwork-service and commission-service |
 | File storage microservice | **Not built** — blob handled by artwork-service / commission reference uploads |
-| Notification microservice | **Not built** — email adapters live in auth-service and commission-service (Gmail default) |
+| Notification microservice | **Not built** — email adapters live in auth-service, commission-service, and order-service (Gmail; each honors `EMAIL_ENABLED`) |
 | Admin AI (`/admin/ai/**`) | Implemented — OpenRouter via `libs/common-ai`; keys in Azure Key Vault (Studio settings) |
 
-**JWT:** `auth-service` issues tokens; gateway and admin routes validate via `libs/common-security`. See [mvp-api-contract.md](../api/mvp-api-contract.md#authentication).
+**JWT:** `auth-service` issues tokens; the gateway **routes only**. Downstream services validate JWTs via `libs/common-security`. See [mvp-api-contract.md](../api/mvp-api-contract.md#authentication).
 
 **Payments (S4):** No shopping-cart database. Shop checkout → artwork-service + Stripe; commission acceptance (full offer) → commission-service + Stripe. Stub when `STRIPE_SECRET_KEY` unset. See [adr-payment.md](adr-payment.md).
 

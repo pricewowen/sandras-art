@@ -83,7 +83,7 @@ See [docs/architecture/sandra-art-c4-microservices-v3.svg](docs/architecture/san
 ### Prerequisites
 
 - Java 21
-- Node.js 18+
+- Node.js 22 LTS
 - Docker Desktop
 - Maven (via `mvnw`)
 
@@ -175,10 +175,10 @@ On Windows, use `mvnw.cmd` if you start a service from a terminal instead of Int
 | Public API (frontend + Postman) | http://localhost:8082/api/v1 |
 | Gateway health (direct) | http://localhost:8082/actuator/health |
 | API health via gateway | http://localhost:8082/api/v1/health |
-| Artwork Swagger (direct) | http://localhost:8080/api/v1/swagger-ui.html |
-| Commission Swagger (direct) | http://localhost:8081/api/v1/swagger-ui.html |
-| Auth Swagger (direct) | http://localhost:8083/api/v1/swagger-ui.html |
-| Order Swagger (direct) | http://localhost:8084/api/v1/swagger-ui.html |
+| Artwork Swagger (direct) | http://localhost:8080/api/v1/swagger-ui.html — requires `APP_SWAGGER_ENABLED=true` |
+| Commission Swagger (direct) | http://localhost:8081/api/v1/swagger-ui.html — requires `APP_SWAGGER_ENABLED=true` |
+| Auth Swagger (direct) | http://localhost:8083/api/v1/swagger-ui.html — requires `APP_SWAGGER_ENABLED=true` |
+| Order Swagger (direct) | http://localhost:8084/api/v1/swagger-ui.html — requires `APP_SWAGGER_ENABLED=true` |
 
 ### Run a single service
 
@@ -216,9 +216,17 @@ See also [database/README.md](database/README.md) for database details.
 |---|---|---|
 | ADMIN | admin@sandrasart.ca | SandrasArt1! |
 | SUPER_ADMIN | dev@sandrasart.ca | Admin123! |
-| CUSTOMER (demo history) | ava.reed@example.com | Customer1! |
+| ADMIN | maya.chen@sandrasart.ca | Admin123! |
+| ADMIN | noah.patel@sandrasart.ca | Admin123! |
+| ADMIN | elise.morgan@sandrasart.ca | Admin123! |
+| CUSTOMER | ava.reed@example.com | Customer1! |
+| CUSTOMER | marcus.cole@example.com | Customer1! |
+| CUSTOMER | nora.kim@example.com | Customer1! |
+| CUSTOMER | ethan.cole@example.com | Customer1! |
+| CUSTOMER | sofia.reyes@example.com | Customer1! |
+| CUSTOMER | daniel.hart@example.com | Customer1! |
 
-The demo customer has matching profile data across auth, three shop orders (Delivered / Shipped / Processing), and two commissions (In Progress / Awaiting Payment or similar). Use her for `/account/orders` and `/account/commissions` demos.
+> Super admin display name is **Jordan Hale** (login email remains `dev@sandrasart.ca`). Staff phones use the site mask `(XXX) XXX-XXXX`. Demo customers have matching auth + order + commission history; advanced rows are claimed by real staff.
 
 ---
 
@@ -239,7 +247,7 @@ See [docs/postman/Sandras-Art-MVP.postman_collection.json](docs/postman/Sandras-
 | POST | `/auth/forgot-password` | Public | Send password reset email |
 | GET | `/artworks` | Public | List artworks |
 | POST | `/commissions` | Public | Submit commission request |
-| GET | `/commissions/my` | CUSTOMER JWT | Customer commission history |
+| GET | `/commissions/my` | CUSTOMER / ADMIN / SUPER_ADMIN JWT | Commission history for authenticated email |
 | GET | `/admin/users` | SUPER_ADMIN | List admin accounts |
 
 ---

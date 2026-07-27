@@ -1,6 +1,7 @@
 type PlaybackListener = (paused: boolean) => void
 
 // Module singleton so VideoHeroMedia and VideoHeroPause share one video element.
+// Survives Next client navigations until the delayed detach timer removes it.
 let heroVideoEl: HTMLVideoElement | null = null
 // True after the first frame reveal so remounts skip the fade-in.
 let heroVideoRevealed = false
@@ -8,6 +9,7 @@ let heroVideoRevealed = false
 let heroVideoRevealPending = false
 // Delayed remove timer so quick navigations can reclaim the same node.
 let heroVideoDetachTimer: ReturnType<typeof setTimeout> | null = null
+// Pause button subscribers. Notified on native play and pause events.
 const playbackListeners = new Set<PlaybackListener>()
 
 // Notify all pause button subscribers when playback changes.

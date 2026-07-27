@@ -1,5 +1,6 @@
 # Azure CDN and Image Optimization Plan
 
+> **Not wired.** `AZURE_CDN_ENDPOINT` is not read by any service today. Catalog and reference images use direct Azure Blob URLs. This document is a future plan only — do not treat CDN as live env.
 
 ## Overview
 

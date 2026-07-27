@@ -3,23 +3,26 @@ package com.sandrasart.authservice.entity;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
-// Generic key/value row for admin-rotatable settings in auth_db
+// Generic key/value row for non-secret Studio toggles in auth_db.
+// Secrets (OpenRouter, Instagram) live in Key Vault. This table holds flags like AI assistance enabled.
 @Entity
 @Table(name = "app_settings")
 public class AppSetting {
 
+    // Surrogate primary key for the settings row.
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Unique lookup key, e.g. "openrouter_api_key"
+    // Unique lookup key, for example ai_assistance_enabled.
     @Column(name = "setting_key", nullable = false, unique = true, length = 100)
     private String settingKey;
 
-    // Nullable — null means fall back to the matching env var at the app layer
+    // Stored as text. Null or blank means AppSettingService falls back to the env or property default.
     @Column(name = "setting_value", columnDefinition = "TEXT")
     private String settingValue;
 
+    // Bumped whenever Studio settings save this row.
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt = LocalDateTime.now();
 

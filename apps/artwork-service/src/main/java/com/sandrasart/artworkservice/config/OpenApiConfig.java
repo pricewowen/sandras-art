@@ -10,7 +10,7 @@ import org.springframework.context.annotation.Configuration;
 import java.util.List;
 
 // Swagger and OpenAPI metadata for the artwork-service REST surface.
-// Serves /swagger-ui and /v3/api-docs when springdoc is on the classpath.
+// Paths come from application.properties: /swagger-ui.html and /api-docs when enabled.
 @Configuration
 public class OpenApiConfig {
 
@@ -26,7 +26,7 @@ public class OpenApiConfig {
                 .contact(new Contact()
                     .name("JASON Capstone Team")
                     .email("admin@sandrasart.ca")))
-            // Local gateway base path. Controllers sit under /api/v1 via the reverse proxy.
+            // Matches server.port plus server.servlet.context-path on this service.
             .servers(List.of(
                 new Server()
                     .url("http://localhost:8080/api/v1")

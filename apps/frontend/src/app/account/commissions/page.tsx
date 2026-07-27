@@ -1,7 +1,8 @@
 'use client'
 
 // Signed-in customer commission list. Same filters and pagination as the admin desk.
-// Data hop: AdminDeskListPage then Bearer then getMyCommissions.
+// Data hop: AdminDeskListPage then Bearer then getMyCommissions then client filter/sort then rows.
+// Nested under account/layout.tsx so missing JWT already redirected to /sign-in.
 import Link from 'next/link'
 import { useCallback } from 'react'
 
@@ -32,7 +33,9 @@ export default function CustomerCommissionsPage() {
   // Token comes from AdminDeskListPage after the account layout JWT gate.
   const load = useCallback(async (token: string) => {
     const response = await getMyCommissions(token)
-    if (response.success === false) return []
+    if (response.success === false) {
+      throw new Error(response.message || 'Your requests did not load. Try again.')
+    }
     return response.data ?? []
   }, [])
 
@@ -57,6 +60,7 @@ export default function CustomerCommissionsPage() {
           emptyMessage="No commission requests yet."
           noMatchMessage="No requests match these filters."
           loadErrorMessage="Your requests did not load. Try again."
+          clearSessionOnUnauthorized={false}
           load={load}
           emptyFilters={emptyCommissionDeskFilters}
           filtersActive={commissionDeskFiltersActive}

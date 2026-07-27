@@ -1,4 +1,4 @@
-import type { Artwork } from '@/types/artwork'
+import type { UiArtwork } from '@/types/artwork'
 import type { ArtworkListing } from '@/types'
 import {
   BROWSE_PRICE_CEILING,
@@ -13,11 +13,12 @@ import { toDateKey } from '@/lib/formatCreatedDate'
 import { artworkSearchHaystack } from '@/lib/search/artworkSearchText'
 
 // Client-side catalog filtering against BrowseFilters from the URL.
+// Expects UiArtwork rows already mapped from API DTOs via mapArtworksToUi.
 function normalize(value: string) {
   return value.trim().toLowerCase()
 }
 
-function inferShape(artwork: Artwork): 'rectangle' | 'circle' | null {
+function inferShape(artwork: UiArtwork): 'rectangle' | 'circle' | null {
   // Prefer structured shape then infer from diameter or legacy dimensions text.
   if (artwork.shape === 'circle' || artwork.shape === 'rectangle') return artwork.shape
   if (artwork.diameter) return 'circle'
@@ -29,7 +30,7 @@ function inferShape(artwork: Artwork): 'rectangle' | 'circle' | null {
 }
 
 /** Parse numeric sides from structured fields or legacy dimension strings, as inches. */
-function dimensionSidesInches(artwork: Artwork): number[] | null {
+function dimensionSidesInches(artwork: UiArtwork): number[] | null {
   // Detect units even when glued to numbers ("8ft", "30cm"). `\bft\b` fails on those.
   const unitFactor = (unit?: string | null) => {
     const lower = (unit ?? '').toLowerCase()
@@ -98,25 +99,27 @@ function createdTime(isoDate: string): number {
 }
 
 /** Piece fits within the typed size (rotation allowed for rectangles). */
-function matchesDimensionFilter(artwork: Artwork, filters: BrowseFilters): boolean {
+function matchesDimensionFilter(artwork: UiArtwork, filters: BrowseFilters): boolean {
   if (!hasDimensionFilter(filters)) return true
 
   // Shape gate first then size. Rectangles may rotate so sides are sorted before compare.
   const pieceShape = inferShape(artwork)
   if (filters.dimShape) {
+    // shape=rectangle|circle means only that geometry stays in the grid.
     if (pieceShape && pieceShape !== filters.dimShape) return false
     if (!pieceShape && filters.dimShape === 'circle') {
-      // Legacy string without clear shape: require diameter-like text
+      // Legacy string without clear shape requires diameter-like text.
       if (!/[ø⌀]|diameter/i.test(artwork.dimensions ?? '')) return false
     }
     if (!pieceShape && filters.dimShape === 'rectangle') {
+      // Legacy string without clear shape requires a width x height pattern.
       if (!/[x×]/i.test(artwork.dimensions ?? '')) return false
     }
   }
 
   const sides = dimensionSidesInches(artwork)
   if (!sides || sides.length === 0) {
-    // Shape-only filter with no measurable size still matches if shape matched above
+    // Shape-only filter with no measurable size still matches if shape matched above.
     return filters.dimWidth == null && filters.dimHeight == null && filters.dimDiameter == null
   }
 
@@ -151,14 +154,16 @@ function matchesDimensionFilter(artwork: Artwork, filters: BrowseFilters): boole
 }
 
 function artworkMatchesBrowseFilters(
-  artwork: Artwork,
+  artwork: UiArtwork,
   filters: BrowseFilters,
   mode: ArtworkListing,
 ): boolean {
-  // Listing type is hard. Shop filters price/status. Portfolio filters created date range.
+  // Listing type is hard. Shop pieces never appear on portfolio and the reverse.
+  // Shop then filters price and status. Portfolio then filters created date range.
   if (artwork.listingType !== mode) return false
 
   if (filters.categories.length > 0) {
+    // category= means exact match against the UiArtwork category label from mapArtworkToUi.
     const category = normalize(artwork.category)
     if (!filters.categories.some((value) => category === value)) {
       return false
@@ -167,20 +172,23 @@ function artworkMatchesBrowseFilters(
 
   if (filters.mediums.length > 0) {
     const medium = normalize(artwork.medium)
-    // Medium filter is substring match so walnut matches walnut and epoxy blends.
+    // medium= is substring match so walnut matches walnut and epoxy blends.
     if (!filters.mediums.some((value) => medium.includes(value))) return false
   }
 
+  // Size filters mean the piece must fit within the typed max (rotation allowed).
   if (!matchesDimensionFilter(artwork, filters)) return false
 
   if (mode === 'shop') {
+    // minPrice and maxPrice are inclusive CAD bounds on the shop grid only.
     if (filters.minPrice != null && artwork.price < filters.minPrice) return false
     if (filters.maxPrice != null && artwork.price > filters.maxPrice) return false
+    // status=available|sold narrows only when exactly one status is selected.
     if (hasStatusFilter(filters) && artwork.status !== filters.statuses[0]) return false
   }
 
   if (mode === 'portfolio' && (filters.dateFrom || filters.dateTo)) {
-    // listedAt on UI artwork comes from API dateCreated via mapArtworkToUi.
+    // from= and to= compare against listedAt, which came from API dateCreated via mapArtworkToUi.
     const key = toDateKey(artwork.listedAt)
     if (!key) return false
     if (filters.dateFrom && key < filters.dateFrom) return false
@@ -198,10 +206,10 @@ function artworkMatchesBrowseFilters(
 
 // Full catalog plus BrowseFilters become a matched list. Filtering stays in the browser so URL edits feel instant.
 export function filterArtworks(
-  catalog: Artwork[],
+  catalog: UiArtwork[],
   filters: BrowseFilters,
   mode: ArtworkListing,
-): Artwork[] {
+): UiArtwork[] {
   const matched = catalog.filter((artwork) =>
     artworkMatchesBrowseFilters(artwork, filters, mode),
   )
@@ -223,7 +231,7 @@ export function filterArtworks(
 }
 
 // Scan listedAt values so portfolio date inputs can clamp to real catalog bounds.
-export function collectCreatedDateBounds(catalog: Artwork[]): {
+export function collectCreatedDateBounds(catalog: UiArtwork[]): {
   min?: string
   max?: string
 } {
@@ -241,7 +249,7 @@ export function collectCreatedDateBounds(catalog: Artwork[]): {
 }
 
 /** Shop price slider bounds from real catalog prices (stepped). */
-export function collectPriceBounds(catalog: Artwork[]): { min: number; max: number } {
+export function collectPriceBounds(catalog: UiArtwork[]): { min: number; max: number } {
   let min = Number.POSITIVE_INFINITY
   let max = Number.NEGATIVE_INFINITY
 
@@ -273,7 +281,7 @@ export type BrowseFacetKey = 'category' | 'medium' | 'status' | 'shape'
  * while keeping filters from other groups.
  */
 export function countBrowseFacet(
-  catalog: Artwork[],
+  catalog: UiArtwork[],
   filters: BrowseFilters,
   mode: ArtworkListing,
   facet: BrowseFacetKey,
@@ -293,7 +301,7 @@ export function countBrowseFacet(
   } else if (facet === 'medium') {
     next.mediums = [value]
   } else if (facet === 'status') {
-    next.statuses = [value as Artwork['status']]
+    next.statuses = [value as UiArtwork['status']]
   } else if (facet === 'shape') {
     // Shape chip preview clears typed size so counts reflect shape alone.
     next.dimShape = value as NonNullable<BrowseFilters['dimShape']>

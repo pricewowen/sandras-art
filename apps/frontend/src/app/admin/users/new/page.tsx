@@ -1,5 +1,7 @@
 'use client'
 
+// Create staff account page. SUPER_ADMIN gate then AdminStaffForm create mode.
+// Data hop: AdminUsersStaffGate then form submit then auth-service create admin with JWT.
 import Link from 'next/link'
 
 import AdminStaffForm from '@/components/admin/AdminStaffForm'
@@ -7,6 +9,7 @@ import AdminUsersStaffGate from '@/app/admin/users/AdminUsersStaffGate'
 
 export default function NewAdminUserPage() {
   return (
+    // SUPER_ADMIN-only. Regular ADMIN JWT is redirected before the form mounts.
     <AdminUsersStaffGate>
       <div className="artwork-editor-page">
         <header className="page-intro">
@@ -17,6 +20,7 @@ export default function NewAdminUserPage() {
           </p>
         </header>
 
+        {/* Create mode posts a new ADMIN user through the gateway with SUPER_ADMIN JWT. */}
         <AdminStaffForm mode="create" cancelHref="/admin/users" />
 
         <Link href="/admin/users" className="admin-resource__back">

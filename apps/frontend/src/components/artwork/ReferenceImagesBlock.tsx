@@ -1,6 +1,7 @@
 'use client'
 
 // Clickable reference image grid with shop-style hover and shared ImageLightbox.
+// Used on admin and account commission or order detail views for uploaded reference URLs.
 import ImageLightbox from '@/components/artwork/ImageLightbox'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import { useMemo, useState } from 'react'
@@ -8,10 +9,12 @@ import { useMemo, useState } from 'react'
 // One commission or order reference slot. null means an empty placeholder tile.
 type ReferenceImageSlot = {
   filename: string
+  // Blob or CDN URL when the upload succeeded. Missing url keeps an empty tile.
   url?: string
 } | null
 
 type ReferenceImagesBlockProps = {
+  // Fixed-length slot array from the parent so empty tiles keep grid alignment.
   slots: ReferenceImageSlot[]
   /** Lightbox title, e.g. request number or "References". */
   previewTitle: string
@@ -35,8 +38,10 @@ export default function ReferenceImagesBlock({
   )
 
   const hasAnySlot = slots.some(Boolean)
+  // Customer pages omit the block entirely when no references were uploaded.
   if (hideWhenEmpty && !hasAnySlot) return null
 
+  // Map the clicked tile URL to the filtered previewImages index, then open fullscreen.
   function openAtUrl(url: string) {
     const index = previewImages.findIndex((image) => image.url === url)
     if (index < 0) return
@@ -83,7 +88,7 @@ export default function ReferenceImagesBlock({
         })}
       </ul>
 
-      {/* Shared fullscreen viewer. Images are URL strings only. */}
+      {/* Shared fullscreen viewer. Images are URL strings only. No artwork-service hop. */}
       <ImageLightbox
         open={lightboxOpen}
         onClose={() => setLightboxOpen(false)}

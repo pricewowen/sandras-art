@@ -19,11 +19,12 @@ public class NoOpBlobStorageService implements BlobStorageService {
     private static final Logger log = LoggerFactory.getLogger(NoOpBlobStorageService.class);
 
     // Fails fast so DB never stores a made-up blob URL without real storage.
+    // Admin create or update cannot complete the watermark then blob then DB image hop.
     @Override
     public String upload(String blobName, InputStream data, long length, String contentType) {
-    throw new IllegalStateException(
-        "Azure Blob is not configured; refusing to invent a storage URL for " + blobName);
-  }
+        throw new IllegalStateException(
+                "Azure Blob is not configured; refusing to invent a storage URL for " + blobName);
+    }
 
     // Safe no-op when Azure was never configured for this environment.
     @Override

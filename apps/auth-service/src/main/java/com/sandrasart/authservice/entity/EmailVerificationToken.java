@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 
 // One-time signup verification link for a new customer account.
 // Issued at register or resend, emailed as a link, then consumed by verify-email.
+// Success flips customer.emailVerified and can return a CUSTOMER JWT for immediate sign-in.
 @Entity
 @Table(name = "email_verification_tokens")
 public class EmailVerificationToken {

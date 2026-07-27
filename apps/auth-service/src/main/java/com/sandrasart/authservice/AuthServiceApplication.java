@@ -5,7 +5,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.scheduling.annotation.EnableAsync;
 
 // Spring Boot entry point for the auth-service microservice on port 8083.
-// Owns login, register, JWT issue, email verify, password reset, and admin user CRUD.
+// Owns login, register, JWT issue, email verify, password reset, admin CRUD, and Studio secrets.
+// @EnableAsync turns on EmailNotificationService background sends via AsyncConfig.
 @SpringBootApplication
 @EnableAsync
 public class AuthServiceApplication {

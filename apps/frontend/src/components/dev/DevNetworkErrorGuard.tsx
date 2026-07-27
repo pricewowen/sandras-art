@@ -1,6 +1,7 @@
 'use client'
 
 // Dev-only guard that suppresses expected offline network errors from the Next overlay.
+// Soft-fail fetches in softFetch still reject. This only keeps the red overlay from firing on those.
 import { isNetworkFailureMessage } from '@/lib/http/softFetch'
 import { useEffect } from 'react'
 
@@ -12,6 +13,7 @@ export default function DevNetworkErrorGuard() {
   useEffect(() => {
     function onUnhandledRejection(event: PromiseRejectionEvent) {
       if (!isNetworkFailureMessage(event.reason)) return
+      // Stop the rejection from bubbling into Next's error overlay.
       event.preventDefault()
       event.stopImmediatePropagation()
     }

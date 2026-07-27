@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 type FormSuccessCardProps = {
   title: string
+  // Rich body copy. Prefer children when the message needs more than one paragraph.
   children?: ReactNode
   /** Optional extra line under the main copy. */
   detail?: string
@@ -12,6 +13,7 @@ type FormSuccessCardProps = {
  * Used on account, catalog, commission, and shop checkout notices.
  */
 export default function FormSuccessCard({ title, children, detail }: FormSuccessCardProps) {
+  // role=status announces the confirmation without interrupting the current focus hard.
   return (
     <div className="form-success-card" role="status" aria-live="polite">
       <div className="form-success-card__icon" aria-hidden>

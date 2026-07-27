@@ -1,7 +1,8 @@
 'use client'
 
 // Filter sidebar for shop and portfolio catalog pages.
-// Receives mapped Artwork[] from the parent gallery hook.
+// Receives mapped UiArtwork[] from the parent gallery hook (getArtworks then mapArtworksToUi).
+// mode picks shop vs portfolio facets. Draft or URL filters go to filterArtworks next.
 import { clampToStep } from '@/lib/clamp'
 import {
   BROWSE_CATEGORY_OPTIONS,
@@ -34,7 +35,7 @@ import { formatPriceWhole } from '@/lib/formatPrice'
 import { Input } from '@/components/ui/Input'
 import { searchQueryTokens } from '@/lib/search/artworkSearchText'
 import type { ArtworkDimUnit, ArtworkListing } from '@/types'
-import type { Artwork, ArtworkStatus } from '@/types/artwork'
+import type { UiArtwork, ArtworkStatus } from '@/types/artwork'
 import {
   useEffect,
   useId,
@@ -47,16 +48,23 @@ import {
 } from 'react'
 
 interface BrowseFiltersSidebarProps {
+  // 'shop' shows price and availability. 'portfolio' shows date made instead.
   mode: ArtworkListing
+  // Committed filters mirrored from the catalog URL query string.
   filters: BrowseFilters
   // Full mapped catalog used for facet counts and price bounds.
-  catalog: Artwork[]
+  catalog: UiArtwork[]
+  // Match count after filters apply. Shown in the sidebar header.
   resultCount: number
   /** Live match count for draft filters inside the mobile sheet. */
   previewCount?: (draft: BrowseFilters) => number
+  // Portfolio date inputs clamp to these bounds from the mapped catalog.
   dateBounds?: { min?: string; max?: string }
+  // Shop price slider floor and ceiling from mapped prices.
   priceBounds: { min: number; max: number }
+  // Writes filters into the URL (desktop) or after Show pieces (mobile).
   onChange: (next: BrowseFilters) => void
+  // Desktop clear. Parent resets URL filters to empty defaults.
   onClear: () => void
 }
 
@@ -160,8 +168,10 @@ export default function BrowseFiltersSidebar({
 
   const isShop = mode === 'shop'
   // Price and availability filters only apply to shop listings.
+  // Portfolio skips those sections and shows date made instead.
   const priceFloor = priceBounds.min
   const priceCeiling = priceBounds.max
+  // Sort option lists differ. Shop can sort by price. Portfolio cannot.
   const sortOptions = catalogSortOptionsForMode(mode)
   const active = filtersHaveActive(filters, mode)
   const sheetActive = filtersHaveActive(draft, mode)

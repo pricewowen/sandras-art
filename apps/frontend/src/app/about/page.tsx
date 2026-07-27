@@ -1,4 +1,5 @@
 // About page with alternating bands, studio process steps, and JSON-LD schema.
+// Static marketing content only. No artwork-service or auth fetch on this route.
 import type { Metadata } from 'next'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import Link from 'next/link'

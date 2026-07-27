@@ -28,14 +28,20 @@ import type { ShopOrder } from '@/types'
 
 export default function AdminOrdersPage() {
   // Tokened list response becomes the desk's source rows.
+  // Soft-fail throw: success false becomes an Error so AdminDeskListPage shows loadErrorMessage.
   const load = useCallback(async (token: string) => {
+    // getOrders sends the admin JWT through the gateway to order-service.
     const response = await getOrders(token)
-    // Soft fail when order service is down. Empty desk without error overlay.
-    if (response.success === false) return []
+    if (response.success === false) {
+      // Soft-fail throw. Shared list page catches this and shows the load error banner.
+      throw new Error(response.message || 'Shop orders did not load. Try again.')
+    }
+    // Successful body becomes the in-memory filter source for the sidebar.
     return response.data ?? []
   }, [])
 
   // Price bounds come from the list so the sidebar slider matches real totals.
+  // Filters match in memory then sort. No second gateway round trip.
   const filterAndSort = useCallback((items: ShopOrder[], filters: OrderDeskFilters) => {
     const priceBounds = collectOrderPriceBounds(items)
     const matched = items.filter((item) =>

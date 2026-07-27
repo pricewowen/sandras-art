@@ -1,9 +1,11 @@
 // Customer-facing order / request numbers (SO… / SR…).
+// publicCode comes from order-service or commission-service. Numeric id is the fallback.
 
 import type { Commission, ShopOrder } from '@/types'
 
 // URL segment prefers publicCode, then falls back to the numeric id.
 export function orderPublicPath(order: Pick<ShopOrder, 'id' | 'publicCode'>): string {
+  // Account and guest deep links use this segment after /orders/.
   return order.publicCode?.trim() || String(order.id)
 }
 
@@ -18,6 +20,7 @@ export function orderNumberLabel(order: Pick<ShopOrder, 'id' | 'publicCode'>): s
 export function requestPublicPath(
   commission: Pick<Commission, 'id' | 'publicCode'>,
 ): string {
+  // Account and guest deep links use this segment after /commissions/.
   return commission.publicCode?.trim() || String(commission.id)
 }
 

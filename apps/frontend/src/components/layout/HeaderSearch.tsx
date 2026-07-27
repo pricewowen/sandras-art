@@ -15,7 +15,9 @@ import { Placeholders } from '@/lib/copy/placeholders'
 export default function HeaderSearch({
   id = 'header-search',
   className = '',
+  // Closes mobile search chrome after a result click or Enter handoff.
   onNavigate,
+  // True when the mobile header expands the search bar from the icon.
   autoFocus = false,
 }: {
   id?: string

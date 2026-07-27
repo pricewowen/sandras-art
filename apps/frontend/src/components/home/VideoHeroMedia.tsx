@@ -108,6 +108,7 @@ export default function VideoHeroMedia({ src }: VideoHeroMediaProps) {
     const host = hostRef.current
     if (!host) return
 
+    // Empty src skips video creation and shows the missing-media placeholder.
     if (!src.trim()) {
       setFailed(true)
       return
@@ -125,6 +126,7 @@ export default function VideoHeroMedia({ src }: VideoHeroMediaProps) {
     const video = getOrCreateHeroVideoElement()
     applyVideoAttributes(video, src)
     video.style.cssText = ''
+    // Wire play and pause events so VideoHeroPause stays in sync.
     registerHeroVideo(video)
 
     if (video.parentElement !== host) {
@@ -147,6 +149,7 @@ export default function VideoHeroMedia({ src }: VideoHeroMediaProps) {
         document.body.appendChild(video)
       }
 
+      // After 500ms away from home, destroy the node and reset reveal flags.
       setHeroVideoDetachTimer(
         setTimeout(() => {
           video.remove()

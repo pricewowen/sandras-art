@@ -62,19 +62,19 @@ Token expiry: 24 hours. Secrets stored in Azure Key Vault.
 
 ## Email Notifications
 
-Gmail SMTP (`noreply.sandrasart@gmail.com`) configured in auth-service and commission-service.
+Gmail SMTP (`noreply.sandrasart@gmail.com`) configured in auth-service, commission-service, and order-service.
 
 | Event | Recipient | Template |
 |---|---|---|
 | Customer registration | Customer | Welcome email with site URL |
 | Commission submitted | Sandra (admin) | New commission details |
-| Admin reply sent | Customer | Reply content with reference # |
+| Admin offer / decline sent | Customer | Offer or decline message with reference # |
 | Commission offer sent | Customer | Offer amount + link to pay / accept |
 | Commission paid / started | Customer | Payment received; work in progress |
 | Commission Closed | Customer | Decline notification |
 | Forgot password | Customer | Reset link (expires 1 hour) |
 
-Default: Gmail SMTP (`GMAIL_USERNAME` / `GMAIL_APP_PASSWORD`). Auth can disable sends with `EMAIL_ENABLED=false`.
+Default: Gmail SMTP (`GMAIL_USERNAME` / `GMAIL_APP_PASSWORD`) on auth, commission, and order. Each can disable sends with `EMAIL_ENABLED=false`.
 
 ---
 
@@ -193,16 +193,16 @@ API key is rotated from **Desk → Studio settings** (`GET/PATCH /admin/settings
 
 | Method | Endpoint | Access | Description | Status |
 |---|---|---|---|---|
-| GET | `/admin/settings/ai` | ADMIN | Masked OpenRouter key status (`configured`, `maskedKey`, `source`, `enabled`) | ✅ |
-| PATCH | `/admin/settings/ai` | ADMIN | Rotate OpenRouter key and/or set desk AI `enabled` toggle | ✅ |
-| GET | `/admin/settings/instagram` | ADMIN | Masked Instagram token status + expiry / refresh hint | ✅ |
-| PATCH | `/admin/settings/instagram` | ADMIN | Rotate Instagram Graph token in Key Vault | ✅ |
-| POST | `/admin/settings/instagram/extend` | ADMIN | Meta `refresh_access_token` then save token + expiry to Key Vault | ✅ |
-| POST | `/admin/ai/categorize` | ADMIN | Suggest artwork category (`wall-art` \| `table`) and style tags | ✅ |
-| POST | `/admin/ai/describe` | ADMIN | Generate draft artwork description and tags | ✅ |
-| POST | `/admin/ai/commission-check/:publicPath` | ADMIN | Detect missing commission details | ✅ |
-| GET | `/admin/ai/commission-summary/:publicPath` | ADMIN | Summarize commission request | ✅ |
-| POST | `/admin/ai/moderate` | ADMIN | Soft-check reply text (advisory, not blocking) | ✅ |
+| GET | `/admin/settings/ai` | ADMIN / SUPER_ADMIN | Masked OpenRouter key status (`configured`, `maskedKey`, `source`, `enabled`) | ✅ |
+| PATCH | `/admin/settings/ai` | ADMIN / SUPER_ADMIN | Rotate OpenRouter key and/or set desk AI `enabled` toggle | ✅ |
+| GET | `/admin/settings/instagram` | ADMIN / SUPER_ADMIN | Masked Instagram token status + expiry / refresh hint | ✅ |
+| PATCH | `/admin/settings/instagram` | ADMIN / SUPER_ADMIN | Rotate Instagram Graph token in Key Vault | ✅ |
+| POST | `/admin/settings/instagram/extend` | ADMIN / SUPER_ADMIN | Meta `refresh_access_token` then save token + expiry to Key Vault | ✅ |
+| POST | `/admin/ai/categorize` | ADMIN / SUPER_ADMIN | Suggest artwork category (`wall-art` \| `table`) and style tags | ✅ |
+| POST | `/admin/ai/describe` | ADMIN / SUPER_ADMIN | Generate draft artwork description and tags | ✅ |
+| POST | `/admin/ai/commission-check/:publicPath` | ADMIN / SUPER_ADMIN | Detect missing commission details | ✅ |
+| GET | `/admin/ai/commission-summary/:publicPath` | ADMIN / SUPER_ADMIN | Summarize commission request | ✅ |
+| POST | `/admin/ai/moderate` | ADMIN / SUPER_ADMIN | Soft-check reply text (advisory, not blocking) | ✅ |
 
 > Gated by Studio settings `enabled` (boot default `AI_ADMIN_ASSISTANCE_ENABLED`). Internal fetch: `GET /auth/internal/ai-settings` → `{ apiKey, enabled }` with `X-Internal-Secret` (gateway returns 404 for `/internal/**`).
 
@@ -214,9 +214,9 @@ API key is rotated from **Desk → Studio settings** (`GET/PATCH /admin/settings
 |---|---|---|---|---|
 | GET | `/artworks` | Public | Get artwork list with category filter and pagination | ✅ |
 | GET | `/artworks/:id` | Public | Get single artwork with images | ✅ |
-| POST | `/artworks` | ADMIN JWT | Create new artwork + upload images to Azure Blob | ✅ |
-| PUT | `/artworks/:id` | ADMIN JWT | Update artwork metadata; optional new image | ✅ |
-| DELETE | `/artworks/:id` | ADMIN JWT | Delete artwork, its DB rows, and Blob images | ✅ |
+| POST | `/artworks` | ADMIN / SUPER_ADMIN JWT | Create new artwork + upload images to Azure Blob | ✅ |
+| PUT | `/artworks/:id` | ADMIN / SUPER_ADMIN JWT | Update artwork metadata; optional new image | ✅ |
+| DELETE | `/artworks/:id` | ADMIN / SUPER_ADMIN JWT | Delete artwork, its DB rows, and Blob images | ✅ |
 | POST | `/artworks/:id/checkout` | Public | Initiate Stripe checkout for shop purchase | ✅ — `StripePaymentAdapter` when `stripe.secret-key` set; `LoggingPaymentAdapter` stub otherwise |
 
 **GET `/artworks` — Query Parameters**
@@ -237,23 +237,22 @@ API key is rotated from **Desk → Studio settings** (`GET/PATCH /admin/settings
 | Method | Endpoint | Access | Description | Status |
 |---|---|---|---|---|
 | POST | `/commissions` | Public | Submit a commission request — sends email to Sandra | ✅ |
-| GET | `/commissions` | ADMIN JWT | Get all commission requests with pagination and status filter | ✅ |
-| GET | `/commissions/my` | CUSTOMER JWT | Get all commissions submitted by the authenticated customer | ✅ |
-| GET | `/commissions/my/:id` | CUSTOMER JWT | Get one commission owned by the authenticated customer email (404 otherwise) | ✅ |
-| GET | `/orders/my` | CUSTOMER JWT | Get shop orders matching the authenticated customer email | ✅ |
-| GET | `/orders/my/:id` | CUSTOMER JWT | Get one shop order owned by the authenticated customer email (404 otherwise) | ✅ |
-| GET | `/commissions/:id` | ADMIN JWT | Get single commission detail | ✅ |
-| POST | `/commissions/:id/reply` | ADMIN JWT | Persist admin reply while status is `New`; notify customer via email | ✅ |
-| POST | `/commissions/:id/offer` | ADMIN JWT | Exact CAD offer + message → `Awaiting Payment`; emails customer with pay link | ✅ |
-| PATCH | `/commissions/:id/status` | ADMIN JWT | Reject → `Closed` + message; sends status email (`Accept` removed — use offer) | ✅ |
-| POST | `/commissions/:id/checkout` | CUSTOMER JWT (owner) | Pay full `offer_amount`; Stripe Checkout when key set; stub marks paid → `In Progress` | ✅ |
+| GET | `/commissions` | ADMIN / SUPER_ADMIN JWT | Get all commission requests with pagination and status filter | ✅ |
+| GET | `/commissions/my` | CUSTOMER / ADMIN / SUPER_ADMIN JWT | Get commissions owned by the authenticated email | ✅ |
+| GET | `/commissions/my/:id` | CUSTOMER / ADMIN / SUPER_ADMIN JWT | Get one commission owned by the authenticated email (404 otherwise) | ✅ |
+| GET | `/orders/my` | CUSTOMER / ADMIN / SUPER_ADMIN JWT | Get shop orders matching the authenticated customer email | ✅ |
+| GET | `/orders/my/:id` | CUSTOMER / ADMIN / SUPER_ADMIN JWT | Get one shop order owned by the authenticated customer email (404 otherwise) | ✅ |
+| GET | `/commissions/:id` | ADMIN / SUPER_ADMIN JWT | Get single commission detail | ✅ |
+| POST | `/commissions/:id/offer` | ADMIN / SUPER_ADMIN JWT | Exact CAD offer + message → `Awaiting Payment`; emails customer with pay link | ✅ |
+| PATCH | `/commissions/:id/status` | ADMIN / SUPER_ADMIN JWT | Reject → `Closed` + message; sends status email (`Accept` removed — use offer) | ✅ |
+| POST | `/commissions/:id/checkout` | CUSTOMER / ADMIN / SUPER_ADMIN JWT (owner email) | Pay full `offer_amount`; Stripe Checkout when key set; stub marks paid → `In Progress` | ✅ |
 | POST | `/commissions/payments/webhook` | Public (Stripe signature) | `checkout.session.completed` → `paid_at` + `In Progress` (idempotent) | ✅ |
 
 **Commission statuses:** `New`, `Awaiting Payment`, `In Progress`, `Closed`. Legacy `Accepted` migrated to `In Progress` (Flyway V21).
 
-**Workflow:** Admin **Send offer** (exact CAD) → customer pays full offer → `In Progress`. Decline closes the request.
+**Workflow:** Admin **Send offer** (exact CAD) → customer pays full offer → `In Progress`. Decline closes the request. There is no separate `POST /commissions/:id/reply` — admin message text is set via offer or status (decline) only.
 
-**POST `/commissions` notes:** `phone` is optional; `province` is required on the API.
+**POST `/commissions` notes:** `phone` is optional. No `city` / `province` / postal fields — fulfillment uses `fulfillmentMethod` plus optional `addressLine1` / `addressLine2` when dropoff.
 
 **GET `/commissions` — Query Parameters**
 
@@ -264,12 +263,12 @@ API key is rotated from **Desk → Studio settings** (`GET/PATCH /admin/settings
 | `size` | Items per page (default 20) |
 
 **GET `/commissions/my` — Notes**
-- Requires CUSTOMER JWT
-- Returns commissions matched by the authenticated customer's email
+- Requires `hasAnyRole(CUSTOMER, ADMIN, SUPER_ADMIN)` (matched by authenticated email)
+- Returns commissions matched by the authenticated email
 - Sorted newest first
 
 **GET `/commissions/my/:id` and `GET /orders/my/:id` — Notes**
-- Requires CUSTOMER JWT
+- Requires `hasAnyRole(CUSTOMER, ADMIN, SUPER_ADMIN)`
 - Ownership by authenticated email; otherwise **404** (not 403)
 - Security matchers use `/my/{id}` so CUSTOMER is not blocked by admin `/commissions/{id}` / `/orders/{id}` rules
 
@@ -383,8 +382,8 @@ API key is rotated from **Desk → Studio settings** (`GET/PATCH /admin/settings
 | `last_name` | VARCHAR(100) | Not null |
 | `email` | VARCHAR(254) | Not null |
 | `phone` | VARCHAR(20) | Optional (nullable) |
-| `city` | VARCHAR(100) | Not null |
-| `province` | VARCHAR(100) | Required on API (`@NotBlank`); column added V9 (nullable in DB, backfilled) |
+| `fulfillment_method` | VARCHAR(20) | `pickup` or `dropoff` |
+| `address_line1` / `address_line2` | VARCHAR(200) | Optional; required in service when dropoff |
 | `piece_type` | VARCHAR(100) | Not null |
 | `dimensions` | VARCHAR(100) | Optional |
 | `color_preferences` | TEXT | Optional |

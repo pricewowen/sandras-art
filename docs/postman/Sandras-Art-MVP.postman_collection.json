@@ -1343,7 +1343,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"firstName\": \"Test\",\n  \"lastName\": \"User\",\n  \"email\": \"test@example.com\",\n  \"phone\": \"403-555-1234\",\n  \"city\": \"Calgary\",\n  \"pieceType\": \"Wall Art\",\n  \"dimensions\": \"24x36\",\n  \"colorPreferences\": \"Warm tones\",\n  \"stylePreferences\": \"Modern\",\n  \"timeline\": \"3 months\",\n  \"budgetRange\": \"$2000-$3000\",\n  \"description\": \"A wood mosaic wall panel for my living room.\"\n}",
+                  "raw": "{\n  \"firstName\": \"Test\",\n  \"lastName\": \"User\",\n  \"email\": \"test@example.com\",\n  \"phone\": \"403-555-1234\",\n  \"pieceType\": \"Wall Art\",\n  \"dimensions\": \"24x36\",\n  \"colorPreferences\": \"Warm tones\",\n  \"stylePreferences\": \"Modern\",\n  \"timeline\": \"3 months\",\n  \"budgetRange\": \"$2000-$3000\",\n  \"description\": \"A wood mosaic wall panel for my living room.\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1552,66 +1552,6 @@
                     "v1",
                     "commissions",
                     "1"
-                  ]
-                }
-              },
-              "response": []
-            },
-            {
-              "name": "POST reply — 200 (logs stub email)",
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "exec": [
-                      "pm.test('Status 200', () => pm.response.to.have.status(200));",
-                      "const res = pm.response.json();",
-                      "pm.test('Success true', () => pm.expect(res.success).to.be.true);",
-                      "pm.test('adminReply saved', () => pm.expect(res.data.adminReply).to.be.a('string'));",
-                      "pm.test('Status still In review', () => pm.expect(res.data.status).to.equal('In review'));"
-                    ],
-                    "type": "text/javascript",
-                    "packages": {},
-                    "requests": {}
-                  }
-                }
-              ],
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{token}}",
-                    "type": "text"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json",
-                    "type": "text"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"message\": \"Thank you for your interest! I would love to create a custom wood mosaic wall panel for you. Let's discuss the details further.\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "http://localhost:8082/api/v1/commissions/35/reply",
-                  "protocol": "http",
-                  "host": [
-                    "localhost"
-                  ],
-                  "port": "8082",
-                  "path": [
-                    "api",
-                    "v1",
-                    "commissions",
-                    "35",
-                    "reply"
                   ]
                 }
               },

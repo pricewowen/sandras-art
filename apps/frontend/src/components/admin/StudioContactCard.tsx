@@ -2,6 +2,7 @@
 
 // Customer-facing studio contact when a request or order is claimed by an admin.
 // Reads assignedAdmin fields only. No gateway call from this card.
+// Claim/assignment is set when an admin updates the row. Unassign clears these fields again.
 import {
   AdminMetaList,
   AdminResourceCard,
@@ -29,6 +30,7 @@ export default function StudioContactCard({ row }: StudioContactCardProps) {
     { label: 'Name', value: name || 'Studio' },
     {
       label: 'Email',
+      // Placeholder when claim has a name but no email on the row.
       value: email ? <a href={`mailto:${email}`}>{email}</a> : '—',
     },
   ]

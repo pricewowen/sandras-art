@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Size;
 
 // Request body for POST /auth/verify-email.
 // On success the customer becomes emailVerified, then a CUSTOMER JWT is returned.
+// Idempotent when the link was already used and the account is already verified.
 public class VerifyEmailRequest {
 
     // UUID from the signup verification email link. Marks EmailVerificationToken used.

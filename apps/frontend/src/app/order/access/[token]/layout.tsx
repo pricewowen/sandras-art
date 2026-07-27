@@ -1,6 +1,9 @@
 import type { Metadata } from 'next'
 
-// Document title for guest shop order status links from email.
+/**
+ * Layout for guest shop order status links from email.
+ * Sets the document title only. Token load and cards live in page.tsx.
+ */
 export const metadata: Metadata = {
   title: 'Order',
 }
@@ -11,5 +14,6 @@ export default function GuestOrderAccessLayout({
 }: {
   children: React.ReactNode
 }) {
+  // No JWT gate here. The opaque path token is the only access control.
   return children
 }

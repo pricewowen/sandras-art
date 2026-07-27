@@ -89,6 +89,7 @@ export default function SignInForm({
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
+    // Client validation first. Invalid fields never call auth-service.
     const validationErrors = validateSignInForm(form)
     if (hasSignInErrors(validationErrors)) {
       setErrors(validationErrors)
@@ -105,7 +106,9 @@ export default function SignInForm({
       const response = await login(form.email, form.password)
       // Write JWT to cookie (session or persistent per rememberMe).
       setJwtToken(response.data.token, rememberMe)
+      // Prefer role from the response body, then fall back to decoding the JWT payload.
       const role = response.data.role ?? getUserRole(response.data.token)
+      // Modal closes here. Standalone pages may omit onSuccess.
       onSuccess?.()
       // Customers go to account. Admins go to the dashboard. See lib/auth.
       router.push(getPostLoginPath(role))

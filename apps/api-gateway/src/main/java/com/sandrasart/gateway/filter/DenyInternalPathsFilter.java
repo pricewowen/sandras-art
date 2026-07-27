@@ -10,7 +10,8 @@ import reactor.core.publisher.Mono;
 
 // Blocks public gateway access to service-to-service internal paths.
 // Artwork and peer services call those hosts directly, for example auth on :8083 or order on :8084.
-// Registered as a bean so Spring Cloud Gateway runs it on every request.
+// Examples blocked here: account-status, ai-settings, and order internal peer endpoints.
+// Registered as a bean so Spring Cloud Gateway runs it on every request before routing.
 @Component
 public class DenyInternalPathsFilter implements GlobalFilter, Ordered {
 
@@ -25,6 +26,7 @@ public class DenyInternalPathsFilter implements GlobalFilter, Ordered {
         }
         // Exact match for order-service internal peer endpoint.
         // Prefix match for auth-service internal peer endpoints under /api/v1/auth/internal/.
+        // Those auth paths include account-status and ai-settings used by other microservices.
         if ("/api/v1/orders/internal".equals(path)
                 || path.startsWith("/api/v1/auth/internal/")) {
             // 404 hides that the internal route exists behind the public gateway.
@@ -33,6 +35,7 @@ public class DenyInternalPathsFilter implements GlobalFilter, Ordered {
             return exchange.getResponse().setComplete();
         }
         // Non-internal path. Continue to route matching and proxy.
+        // Downstream JwtAuthFilter still validates Bearer tokens. Gateway does not.
         return chain.filter(exchange);
     }
 

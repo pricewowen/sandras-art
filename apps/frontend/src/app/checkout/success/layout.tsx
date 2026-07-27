@@ -1,6 +1,9 @@
 import type { Metadata } from 'next'
 
-// Document title after Stripe redirects back from a completed Checkout session.
+/**
+ * Layout for Stripe success return at /checkout/success.
+ * Sets the document title only. Confirming copy and order link live in page.tsx.
+ */
 export const metadata: Metadata = {
   title: 'Payment successful',
 }
@@ -11,5 +14,6 @@ export default function CheckoutSuccessLayout({
 }: {
   children: React.ReactNode
 }) {
+  // Public route. No auth gate. Paid status is set by the Stripe webhook, not this layout.
   return children
 }

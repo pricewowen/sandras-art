@@ -1,5 +1,6 @@
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 
+// Shared pickup / drop-off validation for commission and checkout before API normalize.
 // How the finished piece reaches the customer within Calgary.
 export type FulfillmentMethod = 'pickup' | 'dropoff'
 
@@ -40,6 +41,7 @@ function isFulfillmentMethod(value: string): value is FulfillmentMethod {
 }
 
 // Validate method choice and conditional address fields for drop-off.
+// Call before normalizeFulfillmentForApi so invalid addresses never reach commission-service.
 export function validateFulfillmentForm(data: FulfillmentFormData): FulfillmentFormErrors {
   const errors: FulfillmentFormErrors = {}
 

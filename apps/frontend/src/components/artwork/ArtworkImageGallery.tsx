@@ -1,7 +1,7 @@
 'use client'
 
 // Detail page image gallery with inline stage and shared fullscreen ImageLightbox.
-// images come from mapped Artwork.images (sorted URLs from the API DTO).
+// images come from mapped UiArtwork.images (sorted URLs from artwork-service via the mapper).
 import ImageLightbox from '@/components/artwork/ImageLightbox'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import { MISSING_MEDIA_SRC } from '@/lib/media/placeholders'

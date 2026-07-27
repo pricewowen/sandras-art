@@ -7,6 +7,7 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestTemplate;
@@ -21,18 +22,24 @@ import java.util.Map;
 public class OrderCreateClient {
 
     private static final Logger log = LoggerFactory.getLogger(OrderCreateClient.class);
+    private static final int CONNECT_TIMEOUT_MS = 10_000;
+    private static final int READ_TIMEOUT_MS = 30_000;
 
     // Base URL such as http://localhost:8084 or the Docker service name.
     private final String orderServiceBaseUrl;
     // Shared secret header so order-service trusts this internal call.
     private final String internalSharedSecret;
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate restTemplate;
 
     public OrderCreateClient(
             @Value("${order.service.url:http://localhost:8084}") String orderServiceBaseUrl,
             @Value("${app.internal.shared-secret:}") String internalSharedSecret) {
         this.orderServiceBaseUrl = trimTrailingSlash(orderServiceBaseUrl);
         this.internalSharedSecret = internalSharedSecret;
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(CONNECT_TIMEOUT_MS);
+        factory.setReadTimeout(READ_TIMEOUT_MS);
+        this.restTemplate = new RestTemplate(factory);
     }
 
     // Called after artwork shopStatus is set to sold in the webhook handler.

@@ -1,6 +1,7 @@
 /**
  * Example-only placeholders (labels stay visible).
  * Do not use "Optional", field names, or instructions as placeholders.
+ * Values never go to the API. Forms replace them with real user input before submit.
  */
 export const Placeholders = {
   // Contact and account profile fields.

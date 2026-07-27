@@ -26,13 +26,14 @@ import {
 } from '@/lib/api'
 import { meta } from '@/lib/adminResourceMeta'
 import { isAssigned, isAssignedToEmail } from '@/lib/assignedAdmin'
+import { handleUnauthorizedError, isNotFoundError } from '@/lib/authApiError'
 import {
-  clearJwtToken,
   getJwtEmail,
   getJwtToken,
   getUserRole,
   isSuperAdminRole,
 } from '@/lib/auth'
+import { formatPhoneNumber } from '@/lib/formatPhoneNumber'
 import { formatPrice } from '@/lib/formatPrice'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
 import { orderStatusLabel } from '@/lib/orderStatus'
@@ -88,21 +89,29 @@ export default function AdminOrderDetailPage() {
 
     try {
       // Parallel load: order by id plus auth me for admin name on later PATCH.
+      // getOrderById accepts public SO path or numeric id from the route segment.
       const [orderResponse, meResponse] = await Promise.all([
         getOrderById(token, id),
         getAuthMe(token),
       ])
       setOrder(orderResponse.data)
+      // Seed the fulfillment select from the gateway status field.
       setNextStatus(orderResponse.data.status)
+      // Profile name is required on every status PATCH that claims or updates.
       setAdminFirstName(meResponse.data.firstName?.trim() ?? '')
       setAdminLastName(meResponse.data.lastName?.trim() ?? '')
     } catch (err) {
-      if (err instanceof Error && err.message === 'Unauthorized') {
-        clearJwtToken()
-        router.replace('/sign-in')
+      // Expired JWT clears the session then goes to sign in.
+      if (
+        handleUnauthorizedError(err, {
+          clearSession: true,
+          onCleared: () => router.replace('/sign-in'),
+        })
+      ) {
         return
       }
-      if (err instanceof Error && err.message === 'Not found') {
+      // Detail 404 via isNotFoundError. Missing order becomes the empty resource view.
+      if (isNotFoundError(err)) {
         setError('Order not found.')
       } else {
         setError('This order did not load. Try again.')
@@ -119,9 +128,11 @@ export default function AdminOrderDetailPage() {
 
   // Status PATCH refreshes local order state from gateway response body.
   // First successful update also claims the order for the viewer when unassigned.
+  // Claim hop: updateOrderStatus then order-service assigns viewer email on first write.
   async function applyStatus(status: string) {
     const token = getJwtToken()
     if (!token || !order) return
+    // Profile name from getAuthMe is required on every status PATCH.
     if (!adminFirstName || !adminLastName) {
       setActionError('Your profile name is required before updating. Check Account settings.')
       return
@@ -130,17 +141,22 @@ export default function AdminOrderDetailPage() {
     setStatusBusy(true)
     setActionError('')
     try {
+      // Public SO path goes through gateway. Customer is emailed after a successful status change.
       const response = await updateOrderStatus(token, orderPublicPath(order), status, {
         firstName: adminFirstName,
         lastName: adminLastName,
       })
+      // Response body becomes the new local order, including any new assignee claim.
       setOrder(response.data)
       setNextStatus(response.data.status)
       setConfirmStatus(null)
     } catch (err) {
-      if (err instanceof Error && err.message === 'Unauthorized') {
-        clearJwtToken()
-        router.replace('/sign-in')
+      if (
+        handleUnauthorizedError(err, {
+          clearSession: true,
+          onCleared: () => router.replace('/sign-in'),
+        })
+      ) {
         return
       }
       setActionError(
@@ -153,6 +169,7 @@ export default function AdminOrderDetailPage() {
   }
 
   // Unassign clears the claim so another admin can update fulfillment.
+  // SUPER_ADMIN can unassign any claim. Assignee can release their own.
   async function onUnassign() {
     const token = getJwtToken()
     if (!token || !order) return
@@ -162,9 +179,12 @@ export default function AdminOrderDetailPage() {
       const response = await unassignOrder(token, orderPublicPath(order))
       setOrder(response.data)
     } catch (err) {
-      if (err instanceof Error && err.message === 'Unauthorized') {
-        clearJwtToken()
-        router.replace('/sign-in')
+      if (
+        handleUnauthorizedError(err, {
+          clearSession: true,
+          onCleared: () => router.replace('/sign-in'),
+        })
+      ) {
         return
       }
       setActionError(
@@ -205,6 +225,7 @@ export default function AdminOrderDetailPage() {
   const assigned = isAssigned(order)
   // Locked when another admin holds the claim. Viewer cannot change status.
   const lockedOut = assigned && !isAssignedToEmail(order, viewerEmail)
+  // Unassign for the assignee, or for SUPER_ADMIN on any claimed order.
   const canUnassign =
     assigned && (isAssignedToEmail(order, viewerEmail) || canSuperUnassign)
 
@@ -237,7 +258,10 @@ export default function AdminOrderDetailPage() {
     [
       { label: 'Name', value: name },
       { label: 'Email', value: order.email },
-      meta('Phone', order.phone),
+      meta(
+        'Phone',
+        order.phone?.trim() ? formatPhoneNumber(order.phone) : null,
+      ),
     ] as (AdminMetaItem | null)[]
   ).filter((item): item is AdminMetaItem => item != null)
 

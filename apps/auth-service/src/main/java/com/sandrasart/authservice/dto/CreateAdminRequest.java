@@ -1,5 +1,6 @@
 package com.sandrasart.authservice.dto;
 
+import com.sandrasart.common.PersonNames;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -7,18 +8,19 @@ import jakarta.validation.constraints.Size;
 
 // Request body for POST /admin/users. SUPER_ADMIN only.
 // AdminService creates the staff row with a BCrypt password. No signup verification email for admins.
+// Role field in the body is ignored. Desk always creates ADMIN staff only.
 public class CreateAdminRequest {
 
     // Staff given name. Trimmed then stored on the admin row.
     @NotBlank
     @Size(max = 100)
-    @Pattern(regexp = RegisterRequest.NAME_PATTERN, message = "First name can only include letters, spaces, hyphens, and apostrophes")
+    @Pattern(regexp = PersonNames.NAME_PATTERN, message = "First name can only include letters, spaces, hyphens, and apostrophes")
     private String firstName;
 
     // Staff family name. Trimmed then stored on the admin row.
     @NotBlank
     @Size(max = 100)
-    @Pattern(regexp = RegisterRequest.NAME_PATTERN, message = "Last name can only include letters, spaces, hyphens, and apostrophes")
+    @Pattern(regexp = PersonNames.NAME_PATTERN, message = "Last name can only include letters, spaces, hyphens, and apostrophes")
     private String lastName;
 
     // Must not already exist on an admin or customer row. Becomes JWT subject on login.
@@ -48,8 +50,8 @@ public class CreateAdminRequest {
     public String getPhone() { return phone; }
     public String getRole() { return role; }
 
-    public void setFirstName(String firstName) { this.firstName = firstName; }
-    public void setLastName(String lastName) { this.lastName = lastName; }
+    public void setFirstName(String firstName) { this.firstName = PersonNames.normalize(firstName); }
+    public void setLastName(String lastName) { this.lastName = PersonNames.normalize(lastName); }
     public void setEmail(String email) { this.email = email; }
     public void setPassword(String password) { this.password = password; }
     public void setPhone(String phone) { this.phone = phone; }

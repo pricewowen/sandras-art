@@ -2,7 +2,11 @@
 
 import { useRequireCustomer } from '@/hooks/useRequireCustomer'
 
-// Shared gate for /account/* routes. Children mount only after a customer JWT passes.
+/**
+ * Shared gate for every /account/* route.
+ * useRequireCustomer checks the JWT cookie then redirects to /sign-in when missing or not a customer.
+ * Children mount only after status becomes authenticated, so list and detail pages can call APIs safely.
+ */
 export default function AccountLayout({ children }: { children: React.ReactNode }) {
   // Require a customer JWT before any account page mounts its API calls.
   const status = useRequireCustomer()
@@ -16,5 +20,6 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
     )
   }
 
+  // Authenticated customer. Nested pages own their own Bearer fetches.
   return children
 }

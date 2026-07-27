@@ -5,11 +5,13 @@ import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-// JPA entity for a shop piece purchase (not a commission request)
+// JPA entity for a shop piece purchase (not a commission request).
+// Rows are created by artwork-service via POST /orders/internal after Stripe payment.
 @Entity
 @Table(name = "shop_orders")
 public class ShopOrder {
 
+    // Internal primary key. Prefer publicCode in customer-facing URLs.
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Size;
 
 // Request body for PATCH /auth/me/password.
 // Caller must prove currentPassword, then newPassword is BCrypt-hashed onto admin or customer.
+// Existing JWTs stay valid until expiry. Only the stored hash changes.
 public class ChangePasswordRequest {
 
     // Must match the current BCrypt hash before the new password is saved.

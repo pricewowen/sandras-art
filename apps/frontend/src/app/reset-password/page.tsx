@@ -147,6 +147,7 @@ function ResetPasswordForm() {
 
 // Page shell with Suspense boundary for search params.
 export default function ResetPasswordPage() {
+  // Light auth band matches sign-in and other standalone auth cards.
   const { className: bandClass } = homeSectionAttrs('light')
   return (
     <section className={`${bandClass} auth-page`}>

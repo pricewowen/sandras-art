@@ -21,16 +21,20 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.ArrayList;
 import java.util.List;
 
-// AI draft-assistance for admin — categorize and describe artworks.
-// Every response is a draft for Sandra to review; nothing is auto-applied.
+// AI draft assistance for admin. Categorize and describe artworks before save.
+// SecurityConfig requires JWT ADMIN or SUPER_ADMIN on /admin/ai/**.
+// Every response is a draft for Sandra to review. Nothing is auto-applied to the catalog.
 @RestController
 @RequestMapping("/admin/ai")
 public class AIAssistanceController {
 
     private static final Logger log = LoggerFactory.getLogger(AIAssistanceController.class);
 
+    // Calls OpenRouter with the model from application.properties.
     private final OpenRouterClient openRouterClient;
+    // Reads the admin AI enabled flag from auth-service settings.
     private final AISettingsClient aiSettingsClient;
+    // Parses the JSON draft returned by the model.
     private final ObjectMapper objectMapper;
 
     public AIAssistanceController(
@@ -42,26 +46,33 @@ public class AIAssistanceController {
         this.objectMapper = objectMapper;
     }
 
+    // Admin hop. Title, medium, and dimensions in, draft category and tags out.
+    // Soft-fails to an empty draft when AI is off or the model call fails.
     @PostMapping("/categorize")
     public ApiResponse<AICategorizeResponse> categorize(@Valid @RequestBody AICategorizeRequest req) {
+        // Feature flag hop to auth-service. Disabled means no OpenRouter call.
         if (!aiSettingsClient.isEnabled()) {
             return ApiResponse.ok(new AICategorizeResponse(null, List.of()), "AI assistance is disabled.");
         }
 
+        // Prompt constrains category to wall-art or table so shop filters stay consistent.
         String systemPrompt = "You are an assistant helping categorize handcrafted wood mosaic "
                 + "artwork for an online store. Given a title, medium, and dimensions, respond with "
                 + "a JSON object with exactly two fields: \"category\" (one of: wall-art, table only — "
                 + "never sculpture or other) and \"tags\" (an array of up to 5 short style tags). "
                 + "Respond with JSON only, no other text.";
 
+        // User prompt is built from the admin form fields already filled in.
         String userPrompt = String.format(
                 "Title: %s%nMedium: %s%nDimensions: %s",
                 req.getTitle(),
                 req.getMedium() == null ? "unknown" : req.getMedium(),
                 req.getDimensions() == null ? "unknown" : req.getDimensions());
 
+        // Outbound hop to OpenRouter. Key comes from auth-service via AISettingsClient wiring.
         OpenRouterResult result = openRouterClient.complete(systemPrompt, userPrompt);
         if (!result.isOk()) {
+            // Soft-fail. Admin form stays usable without a hard 500.
             log.warn("[AI CATEGORIZE] status={} detail={}", result.status(), result.detail());
             return ApiResponse.ok(new AICategorizeResponse(null, List.of()),
                     "AI suggestion unavailable right now — try again later.");
@@ -70,6 +81,7 @@ public class AIAssistanceController {
         try {
             JsonNode node = objectMapper.readTree(result.content());
             String category = node.has("category") ? node.get("category").asText() : null;
+            // Drop anything outside the allowed shop category set.
             if (category != null
                     && !category.equals("wall-art")
                     && !category.equals("table")) {
@@ -79,15 +91,19 @@ public class AIAssistanceController {
             if (node.has("tags") && node.get("tags").isArray()) {
                 node.get("tags").forEach(t -> tags.add(t.asText()));
             }
+            // Draft only. Admin must copy values into the create form manually.
             return ApiResponse.ok(new AICategorizeResponse(category, tags),
                     "Draft suggestion — review before applying.");
         } catch (Exception e) {
+            // Bad model JSON becomes an empty draft, not a thrown error.
             log.warn("[AI CATEGORIZE] Failed to parse OpenRouter response: {}", e.getMessage());
             return ApiResponse.ok(new AICategorizeResponse(null, List.of()),
                     "AI suggestion unavailable right now — try again later.");
         }
     }
 
+    // Admin hop. Title and product fields in, draft description and tags out.
+    // Soft-fails the same way as categorize when AI is off or the model fails.
     @PostMapping("/describe")
     public ApiResponse<AIDescribeResponse> describe(@Valid @RequestBody AIDescribeRequest req) {
         if (!aiSettingsClient.isEnabled()) {
@@ -121,6 +137,7 @@ public class AIAssistanceController {
             if (node.has("tags") && node.get("tags").isArray()) {
                 node.get("tags").forEach(t -> tags.add(t.asText()));
             }
+            // Draft only. Admin edits before saving the artwork row.
             return ApiResponse.ok(new AIDescribeResponse(description, tags),
                     "Draft description — review and edit before saving.");
         } catch (Exception e) {

@@ -12,7 +12,8 @@ import {
 } from '@/components/admin/AdminStatusBadge'
 import { AdminStatusPip } from '@/components/admin/AdminStatusPip'
 import { getArtworks, getCommissions, getOrders } from '@/lib/api'
-import { clearJwtToken, getJwtToken } from '@/lib/auth'
+import { handleUnauthorizedError } from '@/lib/authApiError'
+import { getJwtToken } from '@/lib/auth'
 import { isActiveCommissionStatus, commissionStatusKind, commissionStatusLabel } from '@/lib/commissionStatus'
 import { formatBudgetRangeLabel, formatPrice } from '@/lib/formatPrice'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
@@ -227,11 +228,11 @@ export default function AdminDashboardPage() {
       ] as PromiseSettledResult<unknown>[]) {
         if (
           result.status === 'rejected' &&
-          result.reason instanceof Error &&
-          result.reason.message === 'Unauthorized'
+          handleUnauthorizedError(result.reason, {
+            clearSession: true,
+            onCleared: () => router.replace('/sign-in'),
+          })
         ) {
-          clearJwtToken()
-          router.replace('/sign-in')
           return
         }
       }
@@ -263,9 +264,12 @@ export default function AdminDashboardPage() {
         )
       }
     } catch (err) {
-      if (err instanceof Error && err.message === 'Unauthorized') {
-        clearJwtToken()
-        router.replace('/sign-in')
+      if (
+        handleUnauthorizedError(err, {
+          clearSession: true,
+          onCleared: () => router.replace('/sign-in'),
+        })
+      ) {
         return
       }
       setError("Dashboard did not load. Try again.")
@@ -300,7 +304,7 @@ export default function AdminDashboardPage() {
     [commissions],
   )
 
-  // Offer sent or paid work underway — everything past first reply.
+  // Offer sent or paid work underway. Everything past first reply.
   const followUpCommissionCount = useMemo(
     () =>
       commissions.filter((item) => {

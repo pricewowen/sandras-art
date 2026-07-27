@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 
 // Maps validation and service errors to ApiResponse JSON for all auth-service controllers.
 // Keeps error shape aligned with success responses (success, data, message).
+// @Valid DTO failures become 400. ResponseStatusException keeps its status (404, 409, and so on).
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 

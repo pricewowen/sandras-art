@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Size;
 
 // Request body for POST /auth/login.
 // AuthController normalizes email, then checks admin then customer, then issues a JWT.
+// Disabled accounts and unverified customers never receive a token.
 public class LoginRequest {
 
     // Admin or customer email. Normalized lowercase in the controller before DB lookup.

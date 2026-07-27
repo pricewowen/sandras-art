@@ -1,6 +1,6 @@
--- V23: Round table seed pieces use circle shape + diameter (not width x height).
--- Titles may be quoted ("Name") from V17 — match on unquoted name.
--- Display uses chr(216) for diameter symbol (Ø) so encoding stays portable.
+-- V23: Round table seed pieces use circle shape plus diameter (not width x height).
+-- Titles may be quoted ("Name") from V17. Match on the unquoted name.
+-- Display uses chr(216) for the diameter symbol so encoding stays portable.
 
 UPDATE artworks AS a
 SET

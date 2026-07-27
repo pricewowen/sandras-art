@@ -1,4 +1,5 @@
 // Shared helpers for staff claim snapshots on orders and commission requests.
+// Claim fields come from order-service or commission-service after an admin takes ownership.
 
 // Claim fields stamped when an admin takes ownership of a desk row.
 export type AssignedAdminFields = {
@@ -12,6 +13,7 @@ export type AssignedAdminFields = {
 export function assignedAdminName(row: AssignedAdminFields): string {
   const name = `${row.assignedAdminFirstName ?? ''} ${row.assignedAdminLastName ?? ''}`.trim()
   if (name) return name
+  // Email is the durable claim key when names were never stored.
   return (row.assignedAdminEmail ?? '').trim()
 }
 
@@ -22,6 +24,7 @@ export function isAssigned(row: AssignedAdminFields): boolean {
 
 // Case-insensitive compare of the claim email to the signed-in admin.
 export function isAssignedToEmail(row: AssignedAdminFields, email: string | null): boolean {
+  // Missing either side means the row is not owned by this admin.
   if (!email || !row.assignedAdminEmail) return false
   return row.assignedAdminEmail.trim().toLowerCase() === email.trim().toLowerCase()
 }

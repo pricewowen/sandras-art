@@ -1,7 +1,7 @@
--- V23: Short accept/decline seed replies + payment fields for In Progress seeds.
+-- V23: Short accept/decline seed replies plus payment fields for In Progress seeds.
 -- Further correspondence is over email from hello@sandraarmstrong.com (not noreply).
 
--- Demo customer Ava: hallway panel (was Accepted → In Progress)
+-- Demo customer Ava: hallway panel (was Accepted, then In Progress via V21).
 UPDATE commission_requests
 SET
     admin_reply = 'Happy to take this on for $2,450 CAD. Pay through your account to start. I''ll follow up from hello@sandraarmstrong.com.',
@@ -13,7 +13,7 @@ WHERE lower(email) = lower('ava.reed@example.com')
   AND piece_type = 'Wall Art'
   AND status = 'In Progress';
 
--- Demo customer Ava: dining table (In Progress)
+-- Demo customer Ava: dining table (In Progress).
 UPDATE commission_requests
 SET
     admin_reply = 'I can take this on for $5,200 CAD. Pay through your account to start. I''ll follow up from hello@sandraarmstrong.com.',

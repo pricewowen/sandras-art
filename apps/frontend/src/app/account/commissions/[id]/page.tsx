@@ -1,6 +1,7 @@
 'use client'
 
 // Customer commission detail. Pay full offer when status is Awaiting Payment.
+// Data hop on load: Bearer then getMyCommissionById then parse brief then cards.
 // Data hop on pay: ConfirmDialog then checkoutCommission then Stripe then webhook marks paid.
 import { useCallback, useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
@@ -22,7 +23,8 @@ import {
   getMyCommissionById,
 } from '@/lib/api'
 import { field, meta } from '@/lib/adminResourceMeta'
-import { clearJwtToken, getJwtToken } from '@/lib/auth'
+import { handleUnauthorizedError } from '@/lib/authApiError'
+import { getJwtToken } from '@/lib/auth'
 import { parseReferenceFilenames } from '@/lib/commissionReferenceFiles'
 import { commissionStatusKind } from '@/lib/commissionStatus'
 import { contactInfo } from '@/lib/data/contact'
@@ -49,7 +51,7 @@ export default function CustomerCommissionDetailPage() {
   const [paying, setPaying] = useState(false)
   const [confirmPay, setConfirmPay] = useState(false)
 
-  // Load via Bearer token then getMyCommissionById. Unauthorized clears JWT.
+  // Load via Bearer token then getMyCommissionById. Resource 401 keeps the session.
   const loadCommission = useCallback(async () => {
     const token = getJwtToken()
     if (!token || !id) return
@@ -61,12 +63,12 @@ export default function CustomerCommissionDetailPage() {
       const response = await getMyCommissionById(token, id)
       setCommission(response.data)
     } catch (err) {
-      const message = err instanceof Error ? err.message : ''
-      if (/^unauthorized$/i.test(message)) {
-        clearJwtToken()
-        router.replace('/sign-in')
+      if (handleUnauthorizedError(err, { clearSession: false })) {
+        setError('This request did not load. Try again.')
+        setCommission(null)
         return
       }
+      const message = err instanceof Error ? err.message : ''
       if (/not be found|not found/i.test(message)) {
         setError('Request not found.')
       } else {
@@ -107,12 +109,11 @@ export default function CustomerCommissionDetailPage() {
       // Stub path: paid immediately with no Stripe redirect.
       await loadCommission()
     } catch (err) {
-      const message = err instanceof Error ? err.message : ''
-      if (/^unauthorized$/i.test(message)) {
-        clearJwtToken()
-        router.replace('/sign-in')
+      if (handleUnauthorizedError(err, { clearSession: false })) {
+        setPayError('Payment could not start. Try again.')
         return
       }
+      const message = err instanceof Error ? err.message : ''
       setPayError(message || 'Payment could not start. Try again.')
     } finally {
       setPaying(false)

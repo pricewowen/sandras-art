@@ -1,7 +1,8 @@
 'use client'
 
 // Reference photo picker for the commission brief step.
-// Data hop: File[] stay local then uploadCommissionImages after submitCommission returns id and token.
+// Data hop: File[] stay in parent state. After submitCommission returns id and uploadToken,
+// uploadCommissionImages POSTs multipart through the gateway to commission-service.
 import ArtworkMediaField, {
   type ArtworkMediaSlot,
 } from '@/components/admin/ArtworkMediaField'
@@ -14,6 +15,7 @@ type CommissionAttachmentFieldProps = {
   onFilesChange: (files: File[]) => void
   error?: string
   disabled?: boolean
+  // Defaults to commissionFieldMaxLength.attachments from validation.
   maxFiles?: number
   inputId?: string
 }
@@ -31,6 +33,7 @@ export default function CommissionAttachmentField({
   const slots: ArtworkMediaSlot[] = useMemo(
     () =>
       files.map((file, index) => ({
+        // Key mixes name, size, and lastModified so replace and remove stay stable.
         key: `ref-${file.name}-${file.size}-${file.lastModified}-${index}`,
         kind: 'file' as const,
         file,
@@ -40,6 +43,7 @@ export default function CommissionAttachmentField({
 
   return (
     <ArtworkMediaField
+      // references variant skips admin reorder and watermark rules.
       variant="references"
       slots={slots}
       onSlotsChange={(next) => {

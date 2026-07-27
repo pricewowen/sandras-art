@@ -1,14 +1,15 @@
 'use client'
 
+// Horizontal carousel of mapped UiArtwork cards for home and detail pages.
+// Cards already carry listingType. detailPath overrides the href base when set.
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import ArtworkCard from '@/components/artwork/ArtworkCard'
 import ScrollReveal from '@/components/ui/ScrollReveal'
-import type { Artwork } from '@/types/artwork'
+import type { UiArtwork } from '@/types/artwork'
 
-// Horizontal carousel of mapped Artwork cards for home and detail pages.
 interface ArtworkStripProps {
-  // Already mapped UI Artwork[] from getArtworks then mapArtworksToUi, or related fetch.
-  artworks: Artwork[]
+  // Already mapped UI UiArtwork[] from getArtworks then mapArtworksToUi, or related fetch.
+  artworks: UiArtwork[]
   title: string
   // Base path for ArtworkCard links, usually /shop or /portfolio.
   detailPath?: string
@@ -360,7 +361,7 @@ export default function ArtworkStrip({
             className="artwork-strip__scroller"
             aria-label={`${title} artworks`}
           >
-            {/* Each card gets one mapped Artwork. detailPath picks shop or portfolio href. */}
+            {/* Each card gets one mapped UiArtwork. detailPath picks shop or portfolio href. */}
             {loopedItems.map(({ artwork, key }) => (
               <li key={key} className="artwork-strip__item">
                 <ArtworkCard artwork={artwork} detailPath={detailPath} />

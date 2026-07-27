@@ -14,6 +14,7 @@ function isAdminRole(role: UserRole | null): boolean {
 /**
  * Edge gate for /account and /admin only.
  * Reads the jwt cookie role claim, then redirects before the page renders.
+ * Does not call the gateway. API role checks still happen on each Bearer request.
  */
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl

@@ -43,6 +43,7 @@ export default function VerifyPendingForm({
     try {
       // api.ts POST /auth/resend-verification. Still no JWT until /verify-email completes.
       const result = await resendSignupVerification(trimmedEmail)
+      // Success string from api.ts becomes the status paragraph under the lede.
       setMessage(result)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not resend verification email.')
@@ -51,6 +52,7 @@ export default function VerifyPendingForm({
     }
   }
 
+  // h2 inside AuthModal so the page keeps a single h1. h1 on standalone routes.
   const TitleTag = embedded ? 'h2' : 'h1'
 
   return (

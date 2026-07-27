@@ -4,7 +4,9 @@ import Link from 'next/link'
 type LegalPageShellProps = {
   title: string
   lede: string
+  // Shown under the lede as "Effective {date}".
   effectiveDate: string
+  // Long policy body from the privacy or terms page.
   children: React.ReactNode
 }
 
@@ -35,6 +37,7 @@ export default function LegalPageShell({
           <div className="rte legal-page__rte">
             {children}
 
+            {/* Footer escape hatch back to the marketing home page. */}
             <p className="rte__footer legal-page__back">
               <Link href="/">Back to home</Link>
             </p>

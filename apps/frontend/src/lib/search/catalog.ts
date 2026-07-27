@@ -1,13 +1,14 @@
 import { getArtworks } from '@/lib/api'
 import { mapArtworksToUi } from '@/lib/mappers/artwork'
-import type { Artwork } from '@/types/artwork'
+import type { UiArtwork } from '@/types/artwork'
 
 // Module-level catalog cache shared by browse grids and header search.
+// Each API page becomes UiArtwork via mapArtworksToUi before caching.
 const API_PAGE_SIZE = 20
 
 export type ListingCatalogLoad = {
   // UI artworks after mapArtworksToUi for one listing type.
-  items: Artwork[]
+  items: UiArtwork[]
   /** True when the gateway/artwork-service could not be reached for this listing. */
   unavailable: boolean
 }
@@ -17,7 +18,7 @@ export const ARTWORK_CATALOG_CHANGED_EVENT = 'artwork-catalog-changed'
 
 // Page through the API then map each page into UI artworks until every listing row is loaded.
 async function fetchAllByListing(listing: 'portfolio' | 'shop'): Promise<ListingCatalogLoad> {
-  const all: Artwork[] = []
+  const all: UiArtwork[] = []
   let page = 0
   let hasMore = true
 
@@ -46,7 +47,7 @@ const listingCatalogPromises: Partial<
   Record<'portfolio' | 'shop', Promise<ListingCatalogLoad>>
 > = {}
 // Merged portfolio plus shop list for site search only.
-let catalogPromise: Promise<Artwork[]> | null = null
+let catalogPromise: Promise<UiArtwork[]> | null = null
 
 function clearCatalogCaches() {
   // Drop listing and merged caches so the next load hits the API again.
@@ -91,14 +92,14 @@ export function loadListingCatalog(
       () => {
         // Unexpected throw also clears the slot and returns an empty soft-fail.
         delete listingCatalogPromises[listing]
-        return { items: [] as Artwork[], unavailable: true }
+        return { items: [] as UiArtwork[], unavailable: true }
       },
     )
   }
   return listingCatalogPromises[listing]!
 }
 
-async function buildSearchCatalog(): Promise<Artwork[]> {
+async function buildSearchCatalog(): Promise<UiArtwork[]> {
   // Load both listings in parallel for the header search universe.
   const [portfolio, shop] = await Promise.all([
     loadListingCatalog('portfolio'),
@@ -110,7 +111,7 @@ async function buildSearchCatalog(): Promise<Artwork[]> {
     throw new Error('Search catalog incomplete')
   }
 
-  const byId = new Map<string, Artwork>()
+  const byId = new Map<string, UiArtwork>()
   // Later duplicate ids from shop overwrite portfolio rows with the same id.
   for (const artwork of [...portfolio.items, ...shop.items]) {
     byId.set(artwork.id, artwork)
@@ -123,7 +124,7 @@ async function buildSearchCatalog(): Promise<Artwork[]> {
  * Never rejects. Incomplete or empty results are not cached so the next call retries
  * (covers service startup races and login/logout remounts).
  */
-export function loadSearchCatalog(options?: { force?: boolean }): Promise<Artwork[]> {
+export function loadSearchCatalog(options?: { force?: boolean }): Promise<UiArtwork[]> {
   if (options?.force) {
     // Force must clear listing caches too or rebuild reuses stale shop or portfolio promises.
     clearCatalogCaches()
@@ -141,7 +142,7 @@ export function loadSearchCatalog(options?: { force?: boolean }): Promise<Artwor
       .catch(() => {
         // Incomplete merge clears the cache and returns empty for the hook to retry.
         catalogPromise = null
-        return [] as Artwork[]
+        return [] as UiArtwork[]
       })
   }
 

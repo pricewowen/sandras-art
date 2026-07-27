@@ -7,33 +7,39 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 
 // Gmail SMTP notifications for commission events.
+// @Async keeps SMTP off the HTTP request thread so create/offer/reject do not hang.
 // Failures are logged only so request flows are not rolled back by email outages.
 @Component
 public class GmailNotificationAdapter implements NotificationPort {
 
     private static final Logger log = LoggerFactory.getLogger(GmailNotificationAdapter.class);
 
-    // Public studio inbox shown in customer footers for follow-up.
+    // Public studio inbox shown in customer footers (hardcoded, not from env).
     private static final String STUDIO_CONTACT_EMAIL = "hello@sandraarmstrong.com";
 
     private final JavaMailSender mailSender;
     // SMTP from address. Usually spring.mail.username.
     private final String fromEmail;
-    // Sandra inbox for new commission alerts.
+    // Sandra inbox for new commission alerts (APP_ADMIN_EMAIL).
     private final String adminEmail;
+    // Gmail EMAIL_ENABLED stub. When false, logs [EMAIL STUB] and skips SMTP (local and CI safe).
+    private final boolean emailEnabled;
     // Public site base for guest track links and contact page URLs.
     private final String frontendBaseUrl;
 
     public GmailNotificationAdapter(JavaMailSender mailSender,
                                     @Value("${spring.mail.username}") String fromEmail,
-                                    @Value("${app.admin.email:noreply.sandrasart@gmail.com}") String adminEmail,
+                                    @Value("${app.admin.email:hello@sandraarmstrong.com}") String adminEmail,
+                                    @Value("${app.email.enabled:true}") boolean emailEnabled,
                                     @Value("${app.frontend.base-url:http://localhost:3000}") String frontendBaseUrl) {
         this.mailSender = mailSender;
         this.fromEmail = fromEmail;
         this.adminEmail = adminEmail;
+        this.emailEnabled = emailEnabled;
         // Strip trailing slash so guest URLs concatenate cleanly.
         this.frontendBaseUrl = frontendBaseUrl.endsWith("/")
                 ? frontendBaseUrl.substring(0, frontendBaseUrl.length() - 1)
@@ -41,8 +47,13 @@ public class GmailNotificationAdapter implements NotificationPort {
     }
 
     // Email hop to Sandra when a new commission is submitted.
+    @Async
     @Override
     public void notifyAdminNewCommission(Commission commission) {
+        if (!emailEnabled) {
+            log.info("[EMAIL STUB] Admin new commission {} disabled", ref(commission));
+            return;
+        }
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
@@ -58,8 +69,13 @@ public class GmailNotificationAdapter implements NotificationPort {
     }
 
     // Email hop after public create. Guest track link, no account required.
+    @Async
     @Override
     public void notifyCustomerSubmitted(Commission commission) {
+        if (!emailEnabled) {
+            log.info("[EMAIL STUB] Submit confirmation for commission {} disabled", ref(commission));
+            return;
+        }
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
@@ -75,8 +91,13 @@ public class GmailNotificationAdapter implements NotificationPort {
     }
 
     // Email hop after admin declines. Status becomes Closed.
+    @Async
     @Override
     public void notifyCustomerStatusUpdate(Commission commission) {
+        if (!emailEnabled) {
+            log.info("[EMAIL STUB] Status update for commission {} disabled", ref(commission));
+            return;
+        }
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
@@ -92,8 +113,13 @@ public class GmailNotificationAdapter implements NotificationPort {
     }
 
     // Email hop after admin offer. Includes CAD amount and guest pay link.
+    @Async
     @Override
     public void notifyCustomerOffer(Commission commission) {
+        if (!emailEnabled) {
+            log.info("[EMAIL STUB] Offer for commission {} disabled", ref(commission));
+            return;
+        }
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
@@ -109,8 +135,13 @@ public class GmailNotificationAdapter implements NotificationPort {
     }
 
     // Email hop after payment. Confirms In Progress and points to studio contact.
+    @Async
     @Override
     public void notifyCustomerPaid(Commission commission) {
+        if (!emailEnabled) {
+            log.info("[EMAIL STUB] Paid confirmation for commission {} disabled", ref(commission));
+            return;
+        }
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
@@ -308,7 +339,7 @@ public class GmailNotificationAdapter implements NotificationPort {
     }
 
     // Prefer claimed admin email when present, else studio inbox.
-    private static String preferredContactEmail(Commission commission) {
+    private String preferredContactEmail(Commission commission) {
         String assigned = commission.getAssignedAdminEmail();
         if (assigned != null && !assigned.isBlank()) {
             return assigned.trim();

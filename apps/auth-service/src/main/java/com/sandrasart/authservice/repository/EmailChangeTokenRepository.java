@@ -10,6 +10,7 @@ import java.util.Optional;
 
 // Spring Data JPA access to the email_change_tokens table.
 // Request-email-change inserts a row, then confirm-email-change applies newEmail from the link.
+// Pending unused tokens for the same account are marked used when a newer request is made.
 public interface EmailChangeTokenRepository extends JpaRepository<EmailChangeToken, Long> {
 
     // POST /auth/confirm-email-change looks up the token from the new inbox link.

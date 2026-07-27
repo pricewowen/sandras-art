@@ -26,12 +26,13 @@ public class AdminController {
         this.adminService = adminService;
     }
 
-    // GET all admin rows including disabled accounts.
+    // GET manageable ADMIN staff including disabled accounts. SUPER_ADMIN rows are omitted.
     @GetMapping
     public ApiResponse<List<Admin>> listAll() {
         return ApiResponse.ok(adminService.listAll());
     }
 
+    // GET one staff row by path id. SUPER_ADMIN targets become 404 so they stay hidden.
     @GetMapping("/{id}")
     public ApiResponse<Admin> get(@PathVariable Long id) {
         return ApiResponse.ok(adminService.getById(id));

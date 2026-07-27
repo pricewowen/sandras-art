@@ -17,6 +17,11 @@ export const metadata: Metadata = {
   },
 }
 
+/**
+ * Public commission request page.
+ * Data hop: CommissionForm then validate then map then submitCommission then optional image upload.
+ * Guest submitters later track or pay via /request/access/[token] email links.
+ */
 export default function CommissionPage() {
   // Light band matches other public marketing and form pages.
   const { className: bandClass } = homeSectionAttrs('light')

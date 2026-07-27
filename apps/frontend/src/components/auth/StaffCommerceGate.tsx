@@ -54,6 +54,7 @@ export default function StaffCommerceGate({
   }, [refresh])
 
   // Brief placeholder until refresh finishes the first cookie read.
+  // Avoids flashing cart or checkout UI to an admin before the role gate runs.
   if (status === 'loading') {
     return (
       <div className="p-6" aria-live="polite">
@@ -62,14 +63,17 @@ export default function StaffCommerceGate({
     )
   }
 
-  // Staff see the shared empty state with a path back to the admin desk.
+  // Role gate blocked. ADMIN and SUPER_ADMIN never see customer purchase UI.
+  // Reuses ArtworkNotFound so staff get the same empty-state chrome as missing pieces.
   if (status === 'blocked') {
     return (
       <ArtworkNotFound
         title={title}
         message={STAFF_LEDE}
+        // Primary escape hatch back to the admin desk.
         backHref="/admin/dashboard"
         backLabel="Back to dashboard"
+        // Parent usually passes /shop or /commission as a safe secondary path.
         secondaryHref={secondaryHref}
         secondaryLabel={secondaryLabel}
       />
@@ -77,5 +81,6 @@ export default function StaffCommerceGate({
   }
 
   // Customer or guest. Parent commerce page content renders as usual.
+  // Checkout and cart forms then run their own validation then order-service hops.
   return children
 }

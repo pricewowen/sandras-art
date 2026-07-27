@@ -15,6 +15,7 @@ export function pageFromSearchParams(params: URLSearchParams): number {
   // Missing or invalid page= falls back to 1 so grids never start on NaN.
   const raw = Number(params.get('page'))
   if (!Number.isFinite(raw) || raw < 1) return 1
+  // Floor drops fractional junk from hand-edited URLs.
   return Math.floor(raw)
 }
 
@@ -27,6 +28,7 @@ export function hrefWithPage(
 ) {
   // Start from the same filter query the catalog already uses for shareable links.
   const filterQuery = browseQueryStringFromFilters(filters, mode)
+  // Rebuild params so page= can be added without losing category, medium, or price filters.
   const params = new URLSearchParams(
     filterQuery.startsWith('?') ? filterQuery.slice(1) : filterQuery,
   )
@@ -34,5 +36,6 @@ export function hrefWithPage(
   if (page > 1) params.set('page', String(page))
   const query = params.toString()
   // Pathname is /shop, /portfolio, or an admin listings path.
+  // Result goes to router.replace from useCatalogBrowse goToPage.
   return `${pathname}${query ? `?${query}` : ''}`
 }

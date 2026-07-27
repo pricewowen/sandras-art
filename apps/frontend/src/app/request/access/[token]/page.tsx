@@ -44,6 +44,7 @@ export default function GuestCommissionAccessPage() {
   const [confirmPay, setConfirmPay] = useState(false)
 
   // Load via access token then getGuestCommissionByToken. No Bearer JWT.
+  // Email links open this page so guests can track or pay without signing in.
   const loadCommission = useCallback(async () => {
     if (!accessToken) return
     setLoading(true)

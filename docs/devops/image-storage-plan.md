@@ -43,7 +43,7 @@ Stored in Azure Key Vault in production; root `.env` locally.
 
 | Variable | Description |
 |---|---|
-| `AZURE_STORAGE_CONNECTION_STRING` / account name + key | Auth to the storage account (**secret**) |
+| `AZURE_STORAGE_ACCOUNT_NAME` / `AZURE_STORAGE_ACCOUNT_KEY` | Auth to the storage account (**secret**). Services do not read a connection-string env var. |
 | `azure.storage.enabled` | `true` in Azure; `false` locally for no-op stub |
 
 Container names (`artworks`, `references`) and path prefixes (`listings/`, `pieces/`, `{commissionId}/`) are code constants — not env vars.

@@ -18,6 +18,7 @@ import java.util.Map;
 // Service-to-service account enabled lookup for JwtAuthFilter on other microservices.
 // Other services call this instead of reading auth_db directly.
 // PermitAll in SecurityConfig, then guarded by X-Internal-Secret header.
+// Response shape is { enabled: true|false }. Soft-disabled and unknown emails become false.
 @RestController
 @RequestMapping("/auth/internal")
 public class InternalAccountStatusController {

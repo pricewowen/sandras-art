@@ -1,10 +1,14 @@
 /**
  * Public studio contact used by the footer and contact page.
+ * Phone/address/hours are placeholders until Sandra confirms public studio details.
  */
 export const contactInfo = {
+  // mailto target for the contact page and footer.
   email: 'hello@sandraarmstrong.com',
-  phone: '+14035551234',
-  phoneDisplay: '(403) 555-1234',
+  // tel: href value. Keep digits-friendly for dialer links.
+  phone: '+15551234567',
+  // Human-readable phone shown next to the tel link.
+  phoneDisplay: '(555) 123-4567',
   instagramUrl: 'https://instagram.com/sandraarmstrong_art',
   instagramHandle: '@sandraarmstrong_art',
   location: '1428 9 Ave SE, Calgary, AB T2G 0T7',

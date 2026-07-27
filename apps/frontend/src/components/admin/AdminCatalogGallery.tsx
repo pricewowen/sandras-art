@@ -31,6 +31,7 @@ export default function AdminCatalogGallery({
   const nounSingular = isShop ? 'listing' : 'work'
 
   // Shared browse hook hits artwork API and syncs URL filters plus pagination.
+  // Soft-fail: catalog errors become error UI with retry. They do not throw into the page tree.
   const {
     filters,
     catalog,

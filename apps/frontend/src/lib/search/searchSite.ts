@@ -4,11 +4,12 @@ import {
   searchQueryTokens,
 } from '@/lib/search/artworkSearchText'
 import type { SearchResult, SearchResults } from '@/lib/search/types'
-import type { Artwork } from '@/types/artwork'
+import type { UiArtwork } from '@/types/artwork'
 import { formatPrice } from '@/lib/formatPrice'
 import { formatCreatedDate } from '@/lib/formatCreatedDate'
 
 // Client-side search over cached UI artworks plus static site pages.
+// Catalog input is already mapped UiArtwork from loadSearchCatalog, not raw API DTOs.
 const PREVIEW_LIMIT = 5
 
 function normalize(value: string) {
@@ -32,7 +33,7 @@ function scoreText(fields: string[], query: string): number {
   return fields.reduce((best, field) => Math.max(best, scoreField(field, query)), 0)
 }
 
-function artworkToResult(artwork: Artwork): SearchResult {
+function artworkToResult(artwork: UiArtwork): SearchResult {
   // UI artwork from the catalog cache becomes one typeahead row.
   const isShop = artwork.listingType === 'shop'
   const sold = isShop && artwork.status === 'Sold'
@@ -105,7 +106,7 @@ function scoreResult(result: SearchResult, query: string): number {
   return Math.max(titleScore, fieldScore, 40)
 }
 
-function buildCatalog(catalog: Artwork[]): SearchResult[] {
+function buildCatalog(catalog: UiArtwork[]): SearchResult[] {
   // Live UI artworks plus static entries become the searchable universe.
   const artworkResults = catalog.map(artworkToResult)
   const staticResults = staticSearchEntries.map(staticToResult)
@@ -125,7 +126,7 @@ function buildCatalog(catalog: Artwork[]): SearchResult[] {
 }
 
 // Score then sort the full catalog and keep only the top preview rows for the dropdown.
-export function searchSite(query: string, catalog: Artwork[]): SearchResults {
+export function searchSite(query: string, catalog: UiArtwork[]): SearchResults {
   const draft = query.trim()
   // Empty query clears the dropdown without scoring.
   if (!draft) {

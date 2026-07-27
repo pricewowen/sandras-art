@@ -1,5 +1,6 @@
 package com.sandrasart.orderservice.dto;
 
+import com.sandrasart.common.PersonNames;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Email;
@@ -10,27 +11,25 @@ import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 
-// Request body for POST /orders/internal
-// Sizes match shop_orders columns
-// Built by artwork-service after Stripe payment succeeds
+// Request body for POST /orders/internal from artwork-service after Stripe payment.
+// Field sizes match shop_orders columns. Validated here then again in OrderService for dropoff.
 public class OrderCreateRequest {
 
-    // Letters with optional spaces, hyphens, or apostrophes between parts
-    public static final String NAME_PATTERN = "^[\\p{L}]+(?:[ '\\-][\\p{L}]+)*$";
-    // Case-insensitive pickup or dropoff only
+    // Letters with optional spaces, hyphens, or apostrophes between parts.
+    // Case-insensitive pickup or dropoff only.
     public static final String FULFILLMENT_PATTERN = "^(?i)(pickup|dropoff)$";
 
     @NotBlank
     @Size(max = 100)
-    @Pattern(regexp = NAME_PATTERN, message = "First name can only include letters, spaces, hyphens, and apostrophes")
+    @Pattern(regexp = PersonNames.NAME_PATTERN, message = "First name can only include letters, spaces, hyphens, and apostrophes")
     private String firstName;
 
     @NotBlank
     @Size(max = 100)
-    @Pattern(regexp = NAME_PATTERN, message = "Last name can only include letters, spaces, hyphens, and apostrophes")
+    @Pattern(regexp = PersonNames.NAME_PATTERN, message = "Last name can only include letters, spaces, hyphens, and apostrophes")
     private String lastName;
 
-    // Required on internal webhook create from artwork-service
+    // Required on internal webhook create from artwork-service (no JWT subject).
     @NotBlank
     @Email
     @Size(max = 254)
@@ -39,12 +38,12 @@ public class OrderCreateRequest {
     @Size(max = 20)
     private String phone;
 
-    // Optional. When set, must be pickup or dropoff
+    // Optional. When set, must be pickup or dropoff.
     @Size(max = 20)
     @Pattern(regexp = "^$|" + FULFILLMENT_PATTERN, message = "Fulfillment must be pickup or dropoff")
     private String fulfillmentMethod;
 
-    // Required when fulfillmentMethod is dropoff, validated in OrderService
+    // Required when fulfillmentMethod is dropoff. Enforced again in OrderService.
     @Size(max = 200)
     private String addressLine1;
 
@@ -54,16 +53,16 @@ public class OrderCreateRequest {
     @Size(max = 500)
     private String fulfillmentNotes;
 
-    // Ties order to catalog item, drives webhook idempotency lookup
+    // Soft-ref to catalog item. Drives webhook idempotency lookup in OrderService.
     @NotNull
     private Long artworkId;
 
-    // Snapshot title at purchase time so inbox stays readable if catalog changes
+    // Snapshot title at purchase time so inbox stays readable if catalog changes.
     @NotBlank
     @Size(max = 150)
     private String artworkTitle;
 
-    // Paid amount from Stripe checkout, CAD dollars
+    // Paid amount from Stripe checkout, CAD dollars with cents.
     @NotNull
     @DecimalMin("0.01")
     @Digits(integer = 8, fraction = 2)
@@ -81,8 +80,9 @@ public class OrderCreateRequest {
     public String getArtworkTitle() { return artworkTitle; }
     public BigDecimal getTotalAmount() { return totalAmount; }
 
-    public void setFirstName(String firstName) { this.firstName = firstName; }
-    public void setLastName(String lastName) { this.lastName = lastName; }
+    // Collapses whitespace and trims before bean validation runs.
+    public void setFirstName(String firstName) { this.firstName = PersonNames.normalize(firstName); }
+    public void setLastName(String lastName) { this.lastName = PersonNames.normalize(lastName); }
     public void setEmail(String email) { this.email = email; }
     public void setPhone(String phone) { this.phone = phone; }
     public void setFulfillmentMethod(String fulfillmentMethod) { this.fulfillmentMethod = fulfillmentMethod; }

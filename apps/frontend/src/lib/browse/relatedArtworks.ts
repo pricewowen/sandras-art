@@ -1,9 +1,10 @@
 import { loadListingCatalog } from '@/lib/search/catalog'
-import type { Artwork } from '@/types/artwork'
+import type { UiArtwork } from '@/types/artwork'
 
 // Similar pieces on detail pages ranked from the live shop catalog cache.
+// Catalog items are UiArtwork rows from mapArtworksToUi after artwork-service pages load.
 /** Treat category + medium materials as matching tags. */
-function artworkTags(artwork: Artwork): Set<string> {
+function artworkTags(artwork: UiArtwork): Set<string> {
   const tags = new Set<string>()
   const category = artwork.category.trim().toLowerCase()
   if (category) tags.add(category)
@@ -19,7 +20,7 @@ function artworkTags(artwork: Artwork): Set<string> {
   return tags
 }
 
-function sharedTagCount(seed: Artwork, candidate: Artwork): number {
+function sharedTagCount(seed: UiArtwork, candidate: UiArtwork): number {
   const seedTags = artworkTags(seed)
   let shared = 0
   // Count overlapping category and medium tokens between two UI artworks.
@@ -29,7 +30,7 @@ function sharedTagCount(seed: Artwork, candidate: Artwork): number {
   return shared
 }
 
-function dimensionArea(artwork: Artwork): number | null {
+function dimensionArea(artwork: UiArtwork): number | null {
   const dims = artwork.dimensions ?? ''
   const nums =
     dims
@@ -56,7 +57,7 @@ function dimensionArea(artwork: Artwork): number | null {
 }
 
 /** Rank primarily by shared tags with price and size as light tie-breakers. */
-function similarityScore(seed: Artwork, candidate: Artwork): number {
+function similarityScore(seed: UiArtwork, candidate: UiArtwork): number {
   let score = sharedTagCount(seed, candidate) * 100
 
   if (seed.price > 0 && candidate.price > 0) {
@@ -80,7 +81,7 @@ function similarityScore(seed: Artwork, candidate: Artwork): number {
  * Available shop pieces only (for both shop and portfolio detail pages),
  * sorted by most matching tags.
  */
-export async function getSimilarArtworks(seed: Artwork, size = 10): Promise<Artwork[]> {
+export async function getSimilarArtworks(seed: UiArtwork, size = 10): Promise<UiArtwork[]> {
   try {
     // Force refresh because RSC may hold a stale shop catalog from a prior request.
     const { items: catalog } = await loadListingCatalog('shop', { force: true })

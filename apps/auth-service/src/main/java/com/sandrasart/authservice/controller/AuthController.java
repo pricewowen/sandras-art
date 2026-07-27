@@ -37,7 +37,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-// REST controller for authentication, login, register, JWT, email verify, password reset, profile
+// REST controller for authentication, login, register, JWT, email verify, password reset, profile.
+// Public routes are PermitAll in SecurityConfig. /auth/me and password change need a Bearer JWT.
+// Login checks admin first, then customer. Customers need emailVerified true before a JWT is issued.
 @RestController
 @RequestMapping("/auth")
 public class AuthController {

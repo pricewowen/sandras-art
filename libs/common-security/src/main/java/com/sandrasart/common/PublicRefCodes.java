@@ -9,6 +9,7 @@ import java.util.function.Predicate;
  */
 // Shared helpers so order and commission services mint the same public code shapes.
 // Clients show these codes. They are not database primary keys.
+// Order-service uses SO codes. Commission-service uses SR codes.
 public final class PublicRefCodes {
 
     // Orders use SO plus an 11-character hex body.
@@ -25,27 +26,32 @@ public final class PublicRefCodes {
 
     // Allocates a new SO code that the caller has not seen yet.
     // existsCheck usually queries the order store for collisions.
+    // Returned code goes onto the order row and into customer emails.
     public static String nextOrderCode(Predicate<String> existsCheck) {
         return nextCode(ORDER_PREFIX, existsCheck, "order number");
     }
 
     // Allocates a new SR code that the caller has not seen yet.
     // existsCheck usually queries the commission request store for collisions.
+    // Returned code goes onto the request row and into desk views.
     public static String nextRequestCode(Predicate<String> existsCheck) {
         return nextCode(REQUEST_PREFIX, existsCheck, "request number");
     }
 
     // True when the string looks like an SO public order code.
+    // Shape check only. Does not prove the order exists.
     public static boolean looksLikeOrderCode(String value) {
         return looksLikeCode(value, ORDER_PREFIX);
     }
 
     // True when the string looks like an SR public request code.
+    // Shape check only. Does not prove the request exists.
     public static boolean looksLikeRequestCode(String value) {
         return looksLikeCode(value, REQUEST_PREFIX);
     }
 
     // Trims and uppercases so lookups ignore case and spacing.
+    // Call this before comparing a user-typed code to a stored code.
     public static String normalize(String value) {
         return value == null ? null : value.trim().toUpperCase(Locale.ROOT);
     }
@@ -75,6 +81,7 @@ public final class PublicRefCodes {
     }
 
     // Takes the first BODY_LEN hex chars from a UUID and uppercases them.
+    // UUID dashes are stripped so the body is contiguous hex only.
     private static String randomBody() {
         return UUID.randomUUID().toString().replace("-", "")
                 .substring(0, BODY_LEN)

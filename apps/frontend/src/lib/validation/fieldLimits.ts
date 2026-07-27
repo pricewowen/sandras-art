@@ -1,6 +1,7 @@
 /**
  * Field limits matching DB columns / API `@Size` across services.
  * Keep UI maxLength and client validation in sync with these constants.
+ * Client validators use these caps as the gate before mapper and API calls.
  */
 export const FieldLimits = {
   /** Person given / family name. FE = API = DB. */

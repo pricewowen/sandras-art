@@ -1,6 +1,8 @@
 'use client'
 
-// Users desk: customers for all admins; staff rows for SUPER_ADMIN only.
+// Users desk list. Customers for all admins. Staff rows for SUPER_ADMIN only.
+// Data hop: JWT then getAdminCustomers (and getAdminUsers when SUPER) then desk filters.
+// Soft-fail: staff list catch still returns customers so a SUPER-only failure does not blank the desk.
 import Link from 'next/link'
 import { useCallback } from 'react'
 
@@ -22,6 +24,7 @@ import { getUserRole, isSuperAdminRole } from '@/lib/auth'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
 import type { Admin, AdminCustomer } from '@/types'
 
+// Map auth-service admin DTO into the shared desk row shape.
 function adminToDeskUser(admin: Admin): DeskUser {
   return {
     kind: 'admin',
@@ -36,6 +39,7 @@ function adminToDeskUser(admin: Admin): DeskUser {
   }
 }
 
+// Map auth-service customer DTO into the shared desk row shape.
 function customerToDeskUser(customer: AdminCustomer): DeskUser {
   return {
     kind: 'customer',
@@ -52,34 +56,42 @@ function customerToDeskUser(customer: AdminCustomer): DeskUser {
   }
 }
 
+// Kind badge tells the row apart before the enabled status pip.
 function UserKindBadge({ user }: { user: DeskUser }) {
   const label = user.kind === 'customer' ? 'Customer' : 'Admin'
   return <span className="admin-role-badge">{label}</span>
 }
 
 export default function AdminUsersPage() {
+  // SUPER_ADMIN JWT unlocks staff rows, Add admin, and staff kind filters.
   const canManageStaff = isSuperAdminRole(getUserRole())
 
+  // Tokened load builds the combined desk list. Customers always. Staff when SUPER.
   const load = useCallback(
     async (token: string) => {
+      // Customer list goes through gateway to auth-service with the admin JWT.
       const customersRes = await getAdminCustomers(token)
       const customers = (customersRes.data ?? []).map(customerToDeskUser)
+      // Regular ADMIN stops here. Staff endpoints are SUPER_ADMIN-only.
       if (!canManageStaff) return customers
       try {
+        // Staff list also goes through gateway. Requires SUPER_ADMIN JWT.
         const adminsRes = await getAdminUsers(token)
         // Backend omits SUPER_ADMIN rows. Keep a client filter as a safety net.
         const admins = (adminsRes.data ?? [])
           .filter((admin) => admin.role !== 'SUPER_ADMIN')
           .map(adminToDeskUser)
+        // Staff rows then customer rows become one desk list for filters.
         return [...admins, ...customers]
       } catch {
-        // Staff list is SUPER_ADMIN-only; still show customers if that call fails.
+        // Soft-fail: staff list is SUPER_ADMIN-only. Still show customers if that call fails.
         return customers
       }
     },
     [canManageStaff],
   )
 
+  // Sidebar filters match in memory then sort before the shared page renders rows.
   const filterAndSort = useCallback((items: DeskUser[], filters: UserDeskFilters) => {
     const matched = items.filter((item) => matchesUserDeskFilters(item, filters))
     return sortDeskUsers(matched, filters.sort)
@@ -97,6 +109,7 @@ export default function AdminUsersPage() {
       noMatchMessage="No accounts match these filters."
       loadErrorMessage="Users did not load. Try again."
       headerActions={
+        // Add admin only for SUPER_ADMIN. Route is also wrapped by AdminUsersStaffGate.
         canManageStaff ? (
           <Button href="/admin/users/new" variant="primary" size="compact">
             Add admin
@@ -113,6 +126,7 @@ export default function AdminUsersPage() {
         <AdminUsersFiltersSidebar
           filters={filters}
           resultCount={resultCount}
+          // Staff kind chips only when SUPER_ADMIN can see admin rows.
           showStaffKinds={canManageStaff}
           previewCount={(draft) => filterAndSort(items, draft).length}
           onChange={onChange}
@@ -121,10 +135,12 @@ export default function AdminUsersPage() {
       )}
       renderRow={(user) => {
         const name = `${user.firstName} ${user.lastName}`.trim() || user.email
+        // Customer and admin edit routes are separate. Staff edit is SUPER_ADMIN-gated.
         const href =
           user.kind === 'customer'
             ? `/admin/users/customer/${user.id}`
             : `/admin/users/admin/${user.id}`
+        // Email, phone, verified flag, and created day join the secondary line.
         const detail = [
           user.email,
           user.phone?.trim(),

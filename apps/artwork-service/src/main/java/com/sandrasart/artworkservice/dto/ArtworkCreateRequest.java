@@ -55,11 +55,11 @@ public class ArtworkCreateRequest {
     @Size(max = 20)
     private String status;
 
-    // portfolio or shop. Controls blob folder and shop-only fields.
+    // portfolio or shop. Controls blob folder (pieces vs listings) and shop-only fields.
     @Size(max = 20)
     private String listingType;
 
-    // Shop-only lifecycle flag such as draft or published.
+    // Shop lifecycle flag such as available or sold. Meaningful mainly when listingType is shop.
     @Size(max = 20)
     private String shopStatus;
 

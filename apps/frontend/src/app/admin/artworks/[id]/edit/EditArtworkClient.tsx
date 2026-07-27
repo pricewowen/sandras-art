@@ -8,12 +8,12 @@ import ArtworkForm from '@/components/admin/ArtworkForm'
 import { adminCatalogPath } from '@/lib/adminCatalogPath'
 import { getArtworkById } from '@/lib/api'
 import { mapArtworkToFormValues } from '@/lib/mappers/artworkForm'
-import type { Artwork, ArtworkListing } from '@/types'
+import type { ApiArtwork, ArtworkListing } from '@/types'
 import { useParams, useSearchParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
 // Resolve shop vs portfolio context for labels, cancel link, and form defaults.
-function resolveListing(raw: string | null, artwork?: Artwork | null): ArtworkListing {
+function resolveListing(raw: string | null, artwork?: ApiArtwork | null): ArtworkListing {
   // Prefer artwork listingType so query param cannot flip shop and portfolio on save.
   if (artwork?.listingType === 'shop' || artwork?.listingType === 'portfolio') {
     return artwork.listingType
@@ -38,8 +38,8 @@ export default function EditArtworkClient() {
   const searchParams = useSearchParams()
   const id = params.id
 
-  // undefined = loading, null = not found or fetch error, Artwork = ready.
-  const [artwork, setArtwork] = useState<Artwork | null | undefined>(undefined)
+  // undefined = loading, null = not found or fetch error, ApiArtwork = ready.
+  const [artwork, setArtwork] = useState<ApiArtwork | null | undefined>(undefined)
   const [loadError, setLoadError] = useState<string | undefined>()
 
   // Fetch artwork whenever the route id changes.
@@ -49,11 +49,13 @@ export default function EditArtworkClient() {
     setLoadError(undefined)
 
     // Route id loads artwork from gateway then maps into form values below.
+    // Public getArtworkById does not need an admin JWT. Save still does via ArtworkForm.
     getArtworkById(id)
       .then((data) => {
         if (!cancelled) setArtwork(data)
       })
       .catch(() => {
+        // Soft empty state. Missing or failed load keeps the form unmounted.
         if (!cancelled) {
           setArtwork(null)
           setLoadError('This artwork did not load. Try again.')

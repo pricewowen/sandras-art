@@ -7,13 +7,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
 
-// Health check endpoint for the order service
-// SecurityConfig permits /health without JWT for load balancer probes
+// Liveness probe for order-service.
+// SecurityConfig permits /health without JWT for load balancer and smoke checks.
 @RestController
 @RequestMapping("/health")
 public class HealthController {
 
-    // Returns UP with service name for probes and smoke checks
+    // Tiny UP payload. No database, blob, Stripe, or email hop.
     @GetMapping
     public ApiResponse<Map<String, String>> health() {
         return ApiResponse.ok(Map.of("service", "order-service", "status", "UP"));

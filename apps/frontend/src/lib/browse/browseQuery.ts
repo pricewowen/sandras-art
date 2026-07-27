@@ -4,6 +4,8 @@
  *   /shop?shape=circle&d=48&unit=in
  *   /portfolio?from=2023-01-01&to=2024-12-31&sort=oldest&category=wall-art
  *   /admin/listings?status=available  (admin listings availability filter)
+ *
+ * Query params become BrowseFilters, then matchArtwork filters the UiArtwork catalog in the browser.
  */
 
 import type { ArtworkDimUnit, ArtworkListing, ArtworkShape } from '@/types'

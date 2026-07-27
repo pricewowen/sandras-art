@@ -1,6 +1,7 @@
 const STORAGE_KEY = 'sandra-catalog-scroll'
 
 // Session storage scroll restore when returning from artwork detail via browser Back.
+// Works with rememberCatalogScroll on card click from shop or portfolio grids.
 type SavedScroll = {
   // pathname plus search string identifies one filtered catalog view.
   href: string

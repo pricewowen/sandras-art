@@ -107,6 +107,7 @@ export default function HomePage() {
       {/* fetchLiveInstagramPosts on the server with soft fail error notice. */}
       <InstagramFeed band="light" />
 
+      {/* Static explore links only. No artwork-service fetch on this band. */}
       <CategoryCollections band="dark" />
     </div>
   )

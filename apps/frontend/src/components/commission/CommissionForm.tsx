@@ -1,7 +1,9 @@
 'use client'
 
-// Multi-step commission wizard. Validates locally then calls submitCommission and uploadCommissionImages.
-// Data hop: validate then mapCommissionFormToApi then submitCommission then uploadCommissionImages then optional updateAuthMe.
+// Multi-step commission wizard for guests and signed-in customers.
+// Data hop: form fields then validateCommissionStep or validateCommissionForm then mapCommissionFormToApi.
+// Then submitCommission hits the gateway, which routes to commission-service.
+// Then uploadCommissionImages uses the create response uploadToken. Then optional updateAuthMe.
 import BudgetRangeSlider from '@/components/commission/BudgetRangeSlider'
 import CommissionAttachmentField from '@/components/commission/CommissionAttachmentField'
 import SignedInContactSummary from '@/components/account/SignedInContactSummary'
@@ -603,13 +605,16 @@ export default function CommissionForm() {
 
   // Prefill contact fields from the signed-in customer profile when present.
   useEffect(() => {
+    // JWT from local storage. No token means guest form stays blank.
     const token = getJwtToken()
     if (!token) return
 
     let cancelled = false
     void (async () => {
       try {
+        // getAuthMe goes through the gateway to auth-service.
         const res = await getAuthMe(token)
+        // Staff should not submit commissions. Skip prefill for admin JWTs.
         if (cancelled || isAdminRole(res.data.role)) return
         const profile = res.data
         const values = profileValuesFromAuthMe(profile)
@@ -617,6 +622,7 @@ export default function CommissionForm() {
         setSavedContact(values)
         setForm((previous) => ({
           ...previous,
+          // Keep any typing the user already started. Only fill empty fields.
           firstName: previous.firstName || values.firstName,
           lastName: previous.lastName || values.lastName,
           email: previous.email || values.email,
@@ -816,7 +822,7 @@ export default function CommissionForm() {
     void handleFinalSubmit()
   }
 
-  // Full validate, submitCommission, uploadCommissionImages, then optional profile sync.
+  // Full validate, then gateway POST via submitCommission, then photo upload, then optional profile sync.
   async function handleFinalSubmit() {
     if (!(await validateCurrentStep())) return
 
@@ -826,6 +832,7 @@ export default function CommissionForm() {
       ...withProfileAddressForDropoff(form, savedContact),
     }
 
+    // Final pass covers every step field, not only the brief step the user is on.
     const validationErrors = validateCommissionForm(resolvedForm)
     const attachmentsValidationError = await validateCommissionAttachments(attachments)
     if (attachmentsValidationError) {
@@ -851,19 +858,20 @@ export default function CommissionForm() {
     setSubmitError(null)
 
     try {
-      // POST commission JSON first. Photos upload in a separate request.
+      // mapCommissionFormToApi becomes the JSON body. submitCommission POSTs through the gateway to commission-service.
       const response = await submitCommission(mapCommissionFormToApi(resolvedForm, attachments))
       let photosFailed = false
       if (attachments.length > 0 && response.data?.id != null) {
         try {
+          // One-time uploadToken from the create response. Not the JWT cookie.
           const uploadToken = response.data.uploadToken
           if (!uploadToken) {
             throw new Error('Missing upload token')
           }
-          // uploadCommissionImages uses the token from submitCommission.
+          // Second hop. Multipart images go to commission-service references storage.
           await uploadCommissionImages(response.data.id, attachments, uploadToken)
         } catch {
-          // Request already saved. Do not re-submit the form body on retry.
+          // Request already saved in commission-service. Do not re-submit the form body on retry.
           photosFailed = true
         }
       }
@@ -874,6 +882,7 @@ export default function CommissionForm() {
         const payload = buildMissingProfileUpdate(profilePresence, form)
         if (token && payload) {
           try {
+            // updateAuthMe goes through the gateway to auth-service. Soft-fail if it errors.
             await updateAuthMe(token, payload)
           } catch {
             // Commission already saved. Profile sync is best-effort.
@@ -887,8 +896,16 @@ export default function CommissionForm() {
           'Your request was received, but your photos did not upload. Email reference photos separately if needed.',
         )
       }
-    } catch {
-      setSubmitError('Your request did not send. Try again in a moment.')
+    } catch (err) {
+      const message = err instanceof Error ? err.message : ''
+      if (/timed out/i.test(message)) {
+        // Timeout soft copy. The create may already exist in commission-service.
+        setSubmitError(
+          'Request timed out. Check Requests or your email before trying again in case it already saved.',
+        )
+      } else {
+        setSubmitError(message.trim() || 'Your request did not send. Try again in a moment.')
+      }
     } finally {
       setLoading(false)
     }

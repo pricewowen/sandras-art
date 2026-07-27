@@ -1,4 +1,5 @@
 // UI commission form maps to API CommissionRequest and back again for admin display.
+// Call mapCommissionFormToApi only after validateCommissionForm passes.
 import type { CommissionRequest } from '@/types'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import {
@@ -55,7 +56,10 @@ function formatBudgetRangeForApi(form: CommissionFormData): string {
   return clamp(formatCommissionBudgetRange(min, max), FieldLimits.budgetRange)
 }
 
-// Main submit mapper. Form state plus selected files become a CommissionRequest.
+/**
+ * Main submit mapper after validateCommissionForm passes.
+ * Form state plus selected files become a CommissionRequest for commission-service.
+ */
 export function mapCommissionFormToApi(
   form: CommissionFormData,
   attachments: File[] = [],

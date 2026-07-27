@@ -10,13 +10,14 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.stream.Collectors;
 
-// Catches validation and business rule failures and returns ApiResponse shape
+// Catches validation and business rule failures and returns the shared ApiResponse shape.
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    // Bean validation failures from @Valid request bodies become 400 field messages
+    // Bean validation failures from @Valid request bodies become 400 field messages.
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiResponse<Void>> handleValidationErrors(MethodArgumentNotValidException ex) {
+        // Joins field errors with a separator for a single message string to the UI.
         String message = ex.getBindingResult().getFieldErrors().stream()
                 .map(error -> error.getField() + ": " + error.getDefaultMessage())
                 .collect(Collectors.joining("; "));
@@ -25,7 +26,7 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error(message.isEmpty() ? "Validation failed" : message));
     }
 
-    // Service-thrown HTTP errors keep their status and reason text
+    // Service-thrown HTTP errors keep their status and reason text (404, 403, 400).
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<ApiResponse<Void>> handleResponseStatus(ResponseStatusException ex) {
         String reason = ex.getReason();
@@ -33,7 +34,7 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error(reason != null ? reason : "Request failed"));
     }
 
-    // Unexpected failures become a generic 500 without leaking internals
+    // Unexpected failures become a generic 500 without leaking stack traces to clients.
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleGeneric(Exception ex) {
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)

@@ -67,11 +67,13 @@ function readImageSize(
 }
 
 // Validate a batch of new files plus any images already on the record.
+// Runs inside artwork and commission validators before multipart upload to the API.
 export async function validateImageFiles(
   files: File[],
   existingCount = 0,
   options?: { maxFiles?: number },
 ): Promise<string | undefined> {
+  // existingCount plus new files must stay under the attachment cap.
   const maxFiles = options?.maxFiles ?? imageUploadLimits.maxFiles
   if (existingCount + files.length > maxFiles) {
     return `You can upload up to ${maxFiles} images.`

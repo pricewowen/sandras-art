@@ -26,14 +26,20 @@ import type { Commission } from '@/types'
 
 export default function AdminCommissionsPage() {
   // Tokened list response becomes the desk's source rows.
+  // Soft-fail throw: success false becomes an Error so AdminDeskListPage shows loadErrorMessage.
   const load = useCallback(async (token: string) => {
+    // getCommissions sends the admin JWT through the gateway to commission-service.
     const response = await getCommissions(token)
-    // Soft fail when commission service is down. Empty desk without error overlay.
-    if (response.success === false) return []
+    if (response.success === false) {
+      // Soft-fail throw. Shared list page catches this and shows the load error banner.
+      throw new Error(response.message || 'Commission requests did not load. Try again.')
+    }
+    // Successful body becomes the in-memory filter source for the sidebar.
     return response.data ?? []
   }, [])
 
   // Sidebar filters match in memory then sort before the shared page slices.
+  // No second gateway round trip after the initial JWT list load.
   const filterAndSort = useCallback(
     (items: Commission[], filters: CommissionDeskFilters) => {
       const matched = items.filter((item) =>

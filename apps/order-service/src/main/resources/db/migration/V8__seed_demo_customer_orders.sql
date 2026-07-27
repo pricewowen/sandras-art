@@ -1,6 +1,7 @@
 -- V8: Shop orders for demo customer ava.reed@example.com (auth-service seed).
--- Timeline: delivered piece first, then a shipped order, then a processing order.
+-- Timeline uses pre-V13 labels (Delivered, Shipped, Processing) then remaps in V13.
 -- Titles and prices match current artwork catalog shop pieces.
+-- Delete-then-insert keeps the demo set idempotent on re-seeded local DBs.
 
 DELETE FROM shop_orders
 WHERE lower(email) = lower('ava.reed@example.com');

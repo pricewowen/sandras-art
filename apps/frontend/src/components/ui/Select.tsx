@@ -8,7 +8,9 @@ interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   hint?: string
   /** When true (default), always reserve one hint line so paired fields stay aligned. */
   reserveHint?: boolean
+  // value and label pairs rendered as native option elements.
   options: { value: string; label: string }[]
+  // Empty-value first option. Shown until the user picks a real value.
   placeholder?: string
 }
 

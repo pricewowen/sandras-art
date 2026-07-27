@@ -14,7 +14,9 @@ import com.sandrasart.artworkservice.storage.ArtworkBlobPaths;
 import com.sandrasart.artworkservice.storage.ArtworkImageConstraints;
 import com.sandrasart.artworkservice.storage.BlobStorageService;
 import com.sandrasart.artworkservice.storage.ImageWatermarkService;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
@@ -44,13 +46,15 @@ public class ArtworkService {
     }
 
     // Read path. DB artwork rows plus joined image URL rows per item.
+    // listing chooses portfolio vs shop. shopStatus is mainly for shop browse (available, sold).
     public PagedResponse<Artwork> getAll(String category, String listing, String shopStatus,
                                          int page, int size) {
         PageRequest pageRequest = PageRequest.of(page, size);
+        // queryPage picks the repository method that matches the filter combo.
         Page<Artwork> result = queryPage(category, listing, shopStatus, pageRequest);
 
         List<Artwork> artworks = result.getContent();
-        // Hydrate gallery from artwork_images table (URLs point at Azure blobs).
+        // Hydrate gallery from artwork_images table. URLs point at Azure blobs.
         artworks.forEach(a -> a.setImages(
                 artworkImageRepository.findByArtworkIdOrderBySortOrderAscIdAsc(a.getId())));
 
@@ -59,6 +63,8 @@ public class ArtworkService {
 
     // Picks the repository query from whichever filters the client sent.
     // Soft-deleted rows stay out of every branch via DeletedAtIsNull methods.
+    // Shop pages usually send listing=shop plus shopStatus=available.
+    // Portfolio pages usually send listing=portfolio and leave shopStatus blank.
     private Page<Artwork> queryPage(String category, String listing, String shopStatus,
                                     PageRequest pageRequest) {
         boolean hasCategory = category != null && !category.isBlank();
@@ -71,6 +77,7 @@ public class ArtworkService {
                     listing, category, shopStatus, pageRequest);
         }
         if (hasListing && hasShopStatus) {
+            // Typical shop browse: listing=shop and shopStatus=available.
             return artworkRepository.findByListingTypeAndShopStatusAndDeletedAtIsNull(
                     listing, shopStatus, pageRequest);
         }
@@ -79,6 +86,7 @@ public class ArtworkService {
                     listing, category, pageRequest);
         }
         if (hasListing) {
+            // listing alone covers portfolio showcase or full shop list without status filter.
             return artworkRepository.findByListingTypeAndDeletedAtIsNull(listing, pageRequest);
         }
         if (hasShopStatus && hasCategory) {
@@ -96,14 +104,17 @@ public class ArtworkService {
     }
 
     // Single artwork read with gallery URLs loaded from DB.
+    // Checkout and detail pages use this before Stripe session create or sold redirects.
     public Optional<Artwork> getById(Long id) {
         return artworkRepository.findByIdAndDeletedAtIsNull(id).map(a -> {
+            // Gallery URLs ride with the entity so checkout and shop UI can show the piece.
             a.setImages(artworkImageRepository.findByArtworkIdOrderBySortOrderAscIdAsc(a.getId()));
             return a;
         });
     }
 
     // Create hop step 1: save artwork metadata row, then upload each multipart file.
+    // Cap is max 5 images. Each file runs validate, watermark, blob upload, then DB image row.
     @Transactional
     public Artwork create(ArtworkCreateRequest request) {
         Artwork artwork = new Artwork();
@@ -114,6 +125,15 @@ public class ArtworkService {
         List<ArtworkImage> savedImages = new ArrayList<>();
         int sortOrder = 0;
         if (request.getImages() != null) {
+            int nonEmpty = 0;
+            for (MultipartFile file : request.getImages()) {
+                if (file != null && !file.isEmpty()) nonEmpty++;
+            }
+            if (nonEmpty > ArtworkImageConstraints.MAX_FILES) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "You can upload up to " + ArtworkImageConstraints.MAX_FILES + " images.");
+            }
             for (MultipartFile file : request.getImages()) {
                 if (file == null || file.isEmpty()) continue;
                 // Each file runs validate, watermark, blob upload, DB image row.
@@ -215,6 +235,11 @@ public class ArtworkService {
             for (MultipartFile file : request.getImages()) {
                 if (file != null && !file.isEmpty()) newFiles.add(file);
             }
+        }
+        if (keepUrls.size() + newFiles.size() > ArtworkImageConstraints.MAX_FILES) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "You can upload up to " + ArtworkImageConstraints.MAX_FILES + " images.");
         }
 
         // imageSequence tokens are "existing" or "new" and control final gallery order.

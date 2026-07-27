@@ -2,8 +2,11 @@ import Link from 'next/link'
 
 // Props for the shared artwork not-found empty state.
 interface ArtworkNotFoundProps {
+  // Page headline, e.g. Piece not found or staff commerce block title.
   title: string
+  // Supporting copy explaining why the page is empty.
   message: string
+  // Primary escape hatch, usually /shop, /portfolio, or /admin/dashboard.
   backHref: string
   backLabel: string
   /** Defaults to Contact Sandra when omitted. */
@@ -12,7 +15,7 @@ interface ArtworkNotFoundProps {
 }
 
 // Reusable empty state when an artwork fetch fails or the id is missing.
-// Used on shop purchase and browse detail flows with caller-specific copy.
+// Used on shop purchase, browse detail, and StaffCommerceGate with caller-specific copy.
 export default function ArtworkNotFound({
   title,
   message,
@@ -30,7 +33,7 @@ export default function ArtworkNotFound({
           <h1 className="page-intro__title font-display">{title}</h1>
           <p className="page-intro__lede">{message}</p>
           <div className="browse-empty__actions">
-            {/* Primary escape hatch back to shop or portfolio list. */}
+            {/* Primary escape hatch back to shop, portfolio, or admin desk. */}
             <Link href={backHref} className="browse-empty__action">
               {backLabel}
             </Link>

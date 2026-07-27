@@ -12,11 +12,13 @@ import { useRouter } from 'next/navigation'
 
 /** Dedicated auth pages: card only, no dimmed overlay. */
 // Unlike the modal, successful sign-in here uses router.push instead of close().
+// mode comes from the route page (/sign-in, /sign-up, /forgot-password, /verify-pending).
 export default function AuthStandalonePage({
   mode,
   pendingEmail = '',
 }: {
   mode: AuthModalMode
+  // Prefill for verify-pending from ?email= on the standalone route.
   pendingEmail?: string
 }) {
   const router = useRouter()
@@ -27,11 +29,13 @@ export default function AuthStandalonePage({
     <section className={`${bandClass} auth-page`}>
       <div className="container-page auth-page__inner">
         {mode === 'sign-in' ? (
+          // Form then validateSignInForm then login (api.ts) then JWT cookie then role redirect.
           <SignInForm
             // Route changes replace modal switchMode for forgot / sign-up / verify-pending.
             onSwitchToSignUp={() => router.push('/sign-up')}
             onSwitchToForgotPassword={() => router.push('/forgot-password')}
             onSwitchToVerifyPending={(email) =>
+              // Unverified sign-in error goes to this route with the typed email.
               router.push(`/verify-pending?email=${encodeURIComponent(email)}`)
             }
           />

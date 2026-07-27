@@ -20,14 +20,14 @@ public interface ArtworkRepository extends JpaRepository<Artwork, Long> {
     // Paginated browse filtered by category tag.
     Page<Artwork> findByCategoryAndDeletedAtIsNull(String category, Pageable pageable);
 
-    // Paginated browse filtered by listing type (portfolio or shop).
+    // Paginated browse filtered by listing type. Clients send portfolio or shop.
     Page<Artwork> findByListingTypeAndDeletedAtIsNull(String listingType, Pageable pageable);
 
     // Paginated browse filtered by listing type and category together.
     Page<Artwork> findByListingTypeAndCategoryAndDeletedAtIsNull(
             String listingType, String category, Pageable pageable);
 
-    // Paginated shop browse filtered by listing type and shop status.
+    // Typical shop page query. listingType=shop plus shopStatus=available.
     Page<Artwork> findByListingTypeAndShopStatusAndDeletedAtIsNull(
             String listingType, String shopStatus, Pageable pageable);
 

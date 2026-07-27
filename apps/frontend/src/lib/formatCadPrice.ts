@@ -1,5 +1,6 @@
 /**
  * CAD price input mask. Display always starts with CA$, stored value is amount only.
+ * Amount digits go to artwork create or update FormData after the admin form validates.
  */
 
 // Fixed prefix shown in price inputs. Amount digits sit after this string.

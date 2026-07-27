@@ -14,13 +14,9 @@ Rule: **UI `maxLength` = API `@Size` = DB column** for shared editable fields.
 | password (plaintext, new) | 8–72 + upper + digit + symbol | `@Size` + `@Pattern` | n/a | Composition on **new** passwords only; login accepts existing |
 | password_hash | n/a | n/a | `VARCHAR(255)` | Stores bcrypt digest — **cannot** enforce composition in DB |
 
-## Canadian address
+## Address / location
 
-| Field | FE | API | DB | Notes |
-|-------|----|-----|-----|-------|
-| city | 100 | `@Size(100)` | `VARCHAR(100)` | Same on commission + order |
-| province | 2 (ISO code) | `@Size(2)` + CA allowlist | `VARCHAR(2)` | e.g. `AB`; seed `Alberta` → `AB` (commission V15) |
-| postalCode | 7 (`A1A 1A1`) | optional `@Size(7)` + CA pattern; service normalizes | `shop_orders.postal_code VARCHAR(7)` | Order V6; optional until shipping UI requires it |
+No province, city, or postal fields on current FE forms or request DTOs. Fulfillment uses `fulfillmentMethod` + optional `addressLine1` / `addressLine2` (commission) or shop checkout buyer fields. Legacy `city` / `province` / `postal_code` columns were dropped (auth V18, commission V25, order V14).
 
 ## Long text & money
 
@@ -46,19 +42,21 @@ Rule: **UI `maxLength` = API `@Size` = DB column** for shared editable fields.
 
 Commission: structured columns added in V15. Artwork dim parts capped 40→10 in V21.
 
-## File uploads (commission references = artwork catalog)
+## File uploads (commission references vs artwork catalog)
 
-| Rule | Value |
-|------|--------|
-| MIME | PNG / JPEG only |
-| Max size | 10 MB |
-| Max files | 5 |
-| Pixels | min **800×600**, max **1920×1080** (either orientation) |
+| Rule | Commission | Artwork |
+|------|------------|---------|
+| MIME | PNG / JPEG only | PNG / JPEG only |
+| Max size | 10 MB | 10 MB |
+| Max files | **3** (FE `commissionFieldMaxLength.attachments` + BE `ReferenceImageConstraints.MAX_FILES`) | **5** (FE `FieldLimits.attachments`; no BE count cap — see `validation-matrix.md`) |
+| Pixels | min **800×600**, max **1920×1080** (either orientation) | min **800×600**, max **1920×1080** (either orientation) |
+
+Intentional split: commission reference photos are capped lower than the full artwork gallery. See [`validation-matrix.md`](../project/validation-matrix.md) for details.
 
 ## Migrations
 
-- `commission-service` **V15** — names 100, text 2000, province codes, dims, description CHECK
-- `order-service` **V6** — names 100, `postal_code`
+- `commission-service` **V15** — names 100, text 2000, dims, description CHECK (province column later dropped in V25)
+- `order-service` **V6** — names 100 (postal column later dropped in V14)
 - `artwork-service` **V21** — description 2000, dim parts 10
 - `auth-service` — no name migration (already 100)
 
@@ -67,3 +65,4 @@ Commission: structured columns added in V15. Artwork dim parts capped 40→10 in
 - Customer has no phone column; admin/commission/order do
 - Order vs commission status enums differ by domain
 - `password_hash` length is independent of password input max
+- See [`validation-matrix.md`](../project/validation-matrix.md) for dropped location columns

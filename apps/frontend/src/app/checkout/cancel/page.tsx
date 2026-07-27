@@ -2,17 +2,19 @@
 
 // Stripe cancel return URL. No charge when the customer leaves hosted checkout.
 // Data hop: Stripe cancel_url then this page. Order or commission is not marked paid.
+// This page does not call the API. It only shows cancel copy and return links.
 import CheckoutResultShell from '@/components/checkout/CheckoutResultShell'
 import { useSearchParams } from 'next/navigation'
 import { Suspense } from 'react'
 
 function CheckoutCancelContent() {
   const params = useSearchParams()
-  // Optional artwork id from query string for return link to the piece.
+  // Optional artwork id from purchase cancel_url query string.
   const id = params.get('id')?.trim() || ''
   // Encode so the shop detail route receives a safe path segment.
   const pieceHref = id ? `/shop/${encodeURIComponent(id)}` : '/shop'
 
+  // Primary returns to the piece when id is present. Otherwise falls back to the shop catalog.
   return (
     <CheckoutResultShell
       eyebrow="Checkout"

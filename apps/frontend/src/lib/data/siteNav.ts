@@ -40,6 +40,7 @@ export type AccountMenuLink = {
 
 /** Customer Account menu. My activity plus settings, not primary nav. */
 export const customerAccountMenuLinks: readonly AccountMenuLink[] = [
+  // Soft-fail commission and order lists load under these account routes.
   { href: '/account/commissions', label: 'Requests' },
   { href: '/account/orders', label: 'Orders' },
   { href: '/account', label: 'Account settings', exact: true },
@@ -47,6 +48,7 @@ export const customerAccountMenuLinks: readonly AccountMenuLink[] = [
 
 /** Admin Account menu on the desk. */
 export const adminAccountMenuLinks: readonly AccountMenuLink[] = [
+  // Users desk needs SUPER_ADMIN for staff CRUD. Studio settings holds AI and Instagram.
   { href: '/admin/users', label: 'Users' },
   { href: '/admin/settings', label: 'Studio settings', exact: true },
   { href: '/admin/account', label: 'Account settings', exact: true },
@@ -60,6 +62,7 @@ export type AdminHeaderNavLink = HeaderNavLink
  */
 export const adminHeaderNavLinks: readonly AdminHeaderNavLink[] = [
   { href: '/admin/dashboard', label: 'Dashboard' },
+  // Listings is shop catalog. Works is portfolio catalog.
   { href: '/admin/listings', label: 'Listings' },
   { href: '/admin/works', label: 'Works' },
   { href: '/admin/commissions', label: 'Requests' },

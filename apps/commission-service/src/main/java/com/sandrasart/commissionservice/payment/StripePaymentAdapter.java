@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.util.StringUtils;
@@ -18,6 +19,8 @@ public class StripePaymentAdapter implements PaymentPort {
 
     private static final Logger log = LoggerFactory.getLogger(StripePaymentAdapter.class);
     private static final String STRIPE_CHECKOUT_URL = "https://api.stripe.com/v1/checkout/sessions";
+    private static final int CONNECT_TIMEOUT_MS = 10_000;
+    private static final int READ_TIMEOUT_MS = 30_000;
 
     private final String stripeSecretKey;
     private final String successUrl;
@@ -28,7 +31,10 @@ public class StripePaymentAdapter implements PaymentPort {
         this.stripeSecretKey = stripeSecretKey;
         this.successUrl = successUrl;
         this.cancelUrl = cancelUrl;
-        this.restTemplate = new RestTemplate();
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(CONNECT_TIMEOUT_MS);
+        factory.setReadTimeout(READ_TIMEOUT_MS);
+        this.restTemplate = new RestTemplate(factory);
     }
 
     // Checkout hop. Builds Stripe session, stores metadata for webhook, returns hosted URL.

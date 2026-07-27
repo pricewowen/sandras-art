@@ -1,7 +1,7 @@
 -- V27: CAD budget labels (CA$) and .99-style offer amounts for seeded data.
--- Idempotent: rewrites parseable budget ranges; only lowers whole-dollar offers.
+-- Idempotent. Rewrites parseable budget ranges. Only lowers whole-dollar offers.
 
--- Rewrite budget_range to "CA$800 - CA$1,200" from any $ / CA$ seed form.
+-- Rewrite budget_range to "CA$800 - CA$1,200" from any $ or CA$ seed form.
 UPDATE commission_requests
 SET budget_range =
     'CA$' || to_char(
@@ -18,14 +18,15 @@ WHERE budget_range IS NOT NULL
   AND regexp_replace(split_part(budget_range, ' - ', 1), '[^0-9]', '', 'g') ~ '^[0-9]+$'
   AND regexp_replace(split_part(budget_range, ' - ', 2), '[^0-9]', '', 'g') ~ '^[0-9]+$';
 
--- Whole-dollar offers become .99 (e.g. 2450.00 → 2449.99). Skip already-fractional rows.
+-- Whole-dollar offers become .99 (example 2450.00 becomes 2449.99). Skip already-fractional rows.
 UPDATE commission_requests
 SET offer_amount = offer_amount - 0.01
 WHERE offer_amount IS NOT NULL
   AND offer_amount >= 0.01
   AND offer_amount = trunc(offer_amount);
 
--- Seed reply copy: bare $ → CA$, drop redundant " CAD" after amounts.
+-- Seed reply copy: bare $ becomes CA$. Drop redundant " CAD" after amounts.
+-- Temp __CAD__ marker avoids double-prefixing amounts that already say CA$.
 UPDATE commission_requests
 SET admin_reply = replace(replace(admin_reply, 'CA$', '__CAD__'), '$', 'CA$')
 WHERE admin_reply IS NOT NULL

@@ -7,6 +7,7 @@ import ScrollReveal from '@/components/ui/ScrollReveal'
 
 // Static links to portfolio, shop, and commission entry points.
 // Images are studio photos under public/images/explore, not API artworks.
+// href values are public routes. No gateway or catalog fetch happens here.
 const collections = [
   {
     title: 'Portfolio',

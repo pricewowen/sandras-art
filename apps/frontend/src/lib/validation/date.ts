@@ -16,6 +16,7 @@ function isValidIsoDate(value: string): boolean {
 }
 
 // Returns a user-facing error string or undefined when the value is valid.
+// Used by artwork listedAt and commission timelineDate before submit to the API.
 export function validateIsoDate(
   value: string,
   label = 'Date',

@@ -1,5 +1,7 @@
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
 
+// paidAt comes from order-service or commission-service after Stripe or stub payment.
+
 /** True when payment has been recorded on the order or commission. */
 function isPaid(paidAt?: string | null): boolean {
   // Any non-blank paidAt timestamp counts as paid.
@@ -8,6 +10,7 @@ function isPaid(paidAt?: string | null): boolean {
 
 /** Short list label: Paid or Unpaid. */
 export function paymentStatusLabel(paidAt?: string | null): 'Paid' | 'Unpaid' {
+  // Desk chips and account lists use this short label.
   return isPaid(paidAt) ? 'Paid' : 'Unpaid'
 }
 

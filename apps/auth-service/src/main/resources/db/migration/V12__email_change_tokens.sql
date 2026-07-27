@@ -1,5 +1,5 @@
--- V12: Tokens for customer email-change confirmation (verify new inbox).
-
+-- V12: Tokens for customer email-change confirmation (verify the new inbox).
+-- Link in the confirm email points here before auth-service swaps customer.email.
 CREATE TABLE IF NOT EXISTS email_change_tokens (
     id          BIGSERIAL PRIMARY KEY,
     customer_id BIGINT NOT NULL REFERENCES customer(id) ON DELETE CASCADE,

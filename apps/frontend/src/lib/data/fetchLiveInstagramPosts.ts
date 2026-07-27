@@ -36,7 +36,7 @@ function asCount(value: unknown): number {
  * Homepage shows cover thumbnails only (no carousel children or video playback).
  */
 export async function fetchLiveInstagramPosts(limit = 4): Promise<LiveInstagramResult> {
-  // Token from auth Key Vault only (Desk → Studio settings). No env fallback.
+  // Token from auth Key Vault only (Desk Studio settings). Soft-fail when missing.
   const token = await resolveInstagramAccessToken()
   // Without a token the homepage shows the missing-token notice instead of a grid.
   if (!token?.trim()) {

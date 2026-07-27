@@ -35,6 +35,7 @@ export default function GuestOrderAccessPage() {
   const [error, setError] = useState('')
 
   // Load via access token then getGuestOrderByToken. No Bearer JWT.
+  // Email links open this page so guests can track fulfillment without signing in.
   const loadOrder = useCallback(async () => {
     if (!accessToken) return
     setLoading(true)

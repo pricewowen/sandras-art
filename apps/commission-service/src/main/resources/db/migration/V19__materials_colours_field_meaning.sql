@@ -1,5 +1,5 @@
 -- V19: color_preferences means materials and colours only (not must-haves vs avoid).
--- Keeps existing values; documents the single intended meaning for admin and customer UI.
+-- Keeps existing values. Documents the single intended meaning for admin and customer UI.
 
 COMMENT ON COLUMN commission_requests.color_preferences IS
   'Materials and colours the customer prefers (woods, epoxy, finishes). Single preference field, not must-haves and avoid.';

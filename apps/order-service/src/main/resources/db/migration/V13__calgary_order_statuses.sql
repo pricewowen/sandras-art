@@ -1,7 +1,8 @@
--- Calgary-native order statuses (pickup / drop-off wording).
--- Drop the old check first so remapped values (Preparing, Ready, …) are allowed.
+-- V13: Calgary-native order statuses (pickup / drop-off wording).
+-- Drop the old check first so remapped values (Preparing, Ready, Completed) are allowed.
 ALTER TABLE shop_orders DROP CONSTRAINT IF EXISTS shop_orders_status_check;
 
+-- Map legacy and intermediate labels onto the current admin lifecycle.
 UPDATE shop_orders SET status = 'Pending' WHERE LOWER(TRIM(status)) IN ('new', 'pending');
 UPDATE shop_orders SET status = 'Preparing' WHERE LOWER(TRIM(status)) = 'processing';
 UPDATE shop_orders SET status = 'Ready' WHERE LOWER(TRIM(status)) = 'shipped';

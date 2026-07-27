@@ -1,6 +1,7 @@
 /**
  * Nested overlay scroll lock. Acquire and release so closing one overlay
  * (menu, auth, gallery, filter sheet) does not unlock while another is open.
+ * Client-only. No API hop. Keeps the page behind modals from scrolling.
  */
 // How many open overlays currently hold the body scroll lock.
 let lockCount = 0

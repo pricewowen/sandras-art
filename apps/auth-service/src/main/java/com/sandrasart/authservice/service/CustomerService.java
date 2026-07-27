@@ -11,27 +11,35 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 // Admin customer management. List, view, soft-disable, and light profile edits.
-// Called from AdminCustomerController (ADMIN or SUPER_ADMIN).
+// Called from AdminCustomerController under ADMIN or SUPER_ADMIN JWT role checks.
+// Soft-disabled customers fail login and live enabled checks even when a JWT is still unexpired.
 @Service
 public class CustomerService {
 
+    // Customer table in auth_db. Same rows used by register, login, and account-status.
     private final CustomerRepository customerRepository;
 
+    // Wires customer persistence for desk management routes.
     public CustomerService(CustomerRepository customerRepository) {
         this.customerRepository = customerRepository;
     }
 
+    // GET /admin/customers. Includes disabled accounts so staff can re-enable them.
     public List<Customer> listAll() {
         return customerRepository.findAll();
     }
 
+    // Load one customer by id. Missing id becomes 404 for the admin UI.
     public Customer getById(Long id) {
         return customerRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Customer not found"));
     }
 
+    // PATCH profile fields and optional enabled flag from UpdateCustomerAdminRequest.
+    // Null fields mean leave the stored value unchanged. Enabled false blocks login next.
     public Customer update(Long id, UpdateCustomerAdminRequest req) {
         Customer customer = getById(id);
+        // Soft disable or re-enable. Live JwtAuthFilter and internal account-status honor this.
         if (req.getEnabled() != null) {
             customer.setEnabled(req.getEnabled());
         }
@@ -54,7 +62,8 @@ public class CustomerService {
         return customerRepository.save(customer);
     }
 
-    // Soft delete sets enabled false. Customer cannot login after.
+    // Soft delete sets enabled false. Row stays for audit and foreign-key history.
+    // Customer cannot login after. Existing JWTs fail the next live enabled check.
     public void delete(Long id) {
         Customer customer = getById(id);
         customer.setEnabled(false);

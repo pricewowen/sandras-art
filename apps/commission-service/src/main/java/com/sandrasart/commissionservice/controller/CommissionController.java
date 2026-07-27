@@ -77,14 +77,15 @@ public class CommissionController {
         return ApiResponse.ok(commissionService.getAll(status, page, size));
     }
 
-    // Customer JWT history list for the authenticated email.
+    // /my roles: CUSTOMER, ADMIN, and SUPER_ADMIN. Filters by JWT email, not by role.
+    // Staff can open their own customer-owned rows when they also commissioned as themselves.
     @GetMapping("/my")
     public ApiResponse<List<Commission>> getMyCommissions(Authentication authentication) {
         String email = authentication.getName();
         return ApiResponse.ok(commissionService.getMyCommissions(email));
     }
 
-    // Customer JWT detail. Missing or wrong owner becomes 404.
+    // Same /my roles as the list. Missing or wrong owner becomes 404 (no leak).
     @GetMapping("/my/{id}")
     public ApiResponse<Commission> getMyCommissionById(
             @PathVariable String id,
@@ -93,7 +94,8 @@ public class CommissionController {
         return ApiResponse.ok(commissionService.getMyCommissionByKey(email, id));
     }
 
-    // Customer checkout hop. Pays the full offer amount to start the commission.
+    // Checkout hop for JWT owners. Pays the full offer, then Stripe returns checkoutUrl.
+    // Same roles as /my. Guest pay uses /guest/{token}/checkout instead.
     @PostMapping("/{id}/checkout")
     public ApiResponse<CheckoutResult> checkout(
             @PathVariable String id,
@@ -104,13 +106,13 @@ public class CommissionController {
                 "Checkout ready.");
     }
 
-    // Guest track page via email access token (no JWT).
+    // Guest track page via email access token (no JWT). Token is minted on create and offer.
     @GetMapping("/guest/{token}")
     public ApiResponse<Commission> getByAccessToken(@PathVariable String token) {
         return ApiResponse.ok(commissionService.getByAccessToken(token));
     }
 
-    // Guest checkout hop via email access token (no JWT).
+    // Guest checkout hop via email access token (no JWT). Same Stripe path as JWT checkout.
     @PostMapping("/guest/{token}/checkout")
     public ApiResponse<CheckoutResult> checkoutByAccessToken(@PathVariable String token) {
         return ApiResponse.ok(

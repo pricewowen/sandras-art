@@ -1,6 +1,8 @@
 import type { AdminMetaItem } from '@/components/admin/AdminResourceDetail'
 import type { ShopOrder } from '@/types'
 
+// Build AdminMetaItem rows for desk detail panels from order and commission fields.
+
 /** Meta row only when the value is non-empty after trim. */
 export function meta(
   label: string,
@@ -10,6 +12,7 @@ export function meta(
   const trimmed = value?.trim()
   // Blank values are omitted so detail panels stay tight.
   if (!trimmed) return null
+  // pre keeps whitespace and line breaks for notes-style fields.
   return { label, value: trimmed, pre: Boolean(options?.pre) }
 }
 
@@ -32,6 +35,7 @@ export function field(
 /** Display title for a shop order piece, stripping wrapping quotes. */
 export function pieceTitle(order: ShopOrder): string {
   // Artwork titles are stored with surrounding quotes in the DB.
+  // Snapshot on the order row may still include those quotes from artwork-service.
   const title = order.artworkTitle?.trim().replace(/^"|"$/g, '')
   return title || 'Shop piece'
 }

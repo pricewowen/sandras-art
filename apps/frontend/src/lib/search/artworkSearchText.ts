@@ -1,6 +1,6 @@
 import { formatCreatedDate, toDateKey } from '@/lib/formatCreatedDate'
 import { formatPrice } from '@/lib/formatPrice'
-import type { Artwork } from '@/types/artwork'
+import type { UiArtwork } from '@/types/artwork'
 
 /** Date strings users might type into free-text search (year, month names, ISO, etc.). */
 function dateSearchTokens(isoDate: string): string[] {
@@ -45,7 +45,7 @@ function dateSearchTokens(isoDate: string): string[] {
 }
 
 /** Individual searchable fragments for one artwork (shared by header + browse). */
-function artworkSearchParts(artwork: Artwork): string[] {
+function artworkSearchParts(artwork: UiArtwork): string[] {
   // Sold shop pieces add an explicit sold token for free-text queries.
   const sold = artwork.listingType === 'shop' && artwork.status === 'Sold'
   // Shop prices contribute both raw number and formatted currency strings.
@@ -55,6 +55,7 @@ function artworkSearchParts(artwork: Artwork): string[] {
       : []
 
   // Title, category, size, status, and dates all feed header search and browse ?q=.
+  // Fields come from UiArtwork after mapArtworkToUi, not raw API DTOs.
   return [
     artwork.title,
     artwork.category,
@@ -77,7 +78,7 @@ function artworkSearchParts(artwork: Artwork): string[] {
 }
 
 /** Lowercase haystack used for contains / token matching. */
-export function artworkSearchHaystack(artwork: Artwork): string {
+export function artworkSearchHaystack(artwork: UiArtwork): string {
   // One lowercase string goes to searchSite scoring and browse filter AND checks.
   return artworkSearchParts(artwork).join(' ').toLowerCase()
 }

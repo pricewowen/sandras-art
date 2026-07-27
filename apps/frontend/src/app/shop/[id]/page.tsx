@@ -12,12 +12,17 @@ export async function generateMetadata({
   params,
 }: ShopDetailPageProps): Promise<Metadata> {
   const { id } = await params
+  // Soft-fail metadata helper fetches getArtworkById then falls back to a generic title.
   return generateArtworkDetailMetadata(id, 'Shop piece')
 }
 
-// Shop detail uses shared loader. getArtworkById calls mapArtworkToUi, then BrowseDetailView renders the result.
+/**
+ * Shop detail route.
+ * Data hop: ArtworkListingDetailPage then getArtworkById then mapArtworkToUi then BrowseDetailView.
+ * listing="shop" drives price display, purchase CTA, and shop-specific copy.
+ * Purchase CTA goes to /shop/[id]/purchase when the piece is Available.
+ */
 export default async function ShopDetailPage({ params }: ShopDetailPageProps) {
   const { id } = await params
-  // listing="shop" drives price display, purchase CTA, and shop-specific copy.
   return <ArtworkListingDetailPage id={id} listing="shop" />
 }

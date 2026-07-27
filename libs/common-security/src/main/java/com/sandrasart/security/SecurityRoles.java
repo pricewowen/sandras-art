@@ -9,7 +9,7 @@ import org.springframework.security.core.GrantedAuthority;
  */
 // Helpers that read Spring SecurityContext after JwtAuthFilter has run.
 // Controllers call these instead of repeating ROLE_ string checks.
-// Data hop: JWT role claim becomes ROLE_ prefixed authority, then these methods inspect it.
+// JWT role claim becomes a ROLE_ prefixed authority, then these methods inspect it.
 public final class SecurityRoles {
 
     // Utility class only. No instances.

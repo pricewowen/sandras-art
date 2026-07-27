@@ -75,6 +75,7 @@ export default function SignUpForm({
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setFormError('')
+    // First submit attempt unlocks red failure icons on PasswordRequirements.
     setPasswordChecked(true)
 
     const validationErrors = validateSignUpForm(form)
@@ -100,6 +101,7 @@ export default function SignUpForm({
         password: form.password,
       })
       // User must open /verify-email?token=… to get JWT and redirect.
+      // Prefer the normalized email returned by auth-service when present.
       setRegisteredEmail(
         response.data?.email ?? form.email.trim().toLowerCase(),
       )

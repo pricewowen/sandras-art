@@ -1,5 +1,6 @@
 package com.sandrasart.artworkservice.dto;
 
+import com.sandrasart.common.PersonNames;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -11,8 +12,6 @@ public class CheckoutRequest {
 
     // Allowed fulfillment values. Case insensitive pickup or dropoff.
     public static final String FULFILLMENT_PATTERN = "^(?i)(pickup|dropoff)$";
-    // Letters plus optional space, hyphen, or apostrophe inside the name.
-    public static final String NAME_PATTERN = "^[\\p{L}]+(?:[ '\\-][\\p{L}]+)*$";
 
     // Receipt and Stripe customer email. Also stamped onto the shop order later.
     @NotBlank
@@ -20,16 +19,17 @@ public class CheckoutRequest {
     @Size(max = 254)
     private String customerEmail;
 
-    // Buyer first name. Passed through checkout metadata into order creation.
+    // Buyer first name. Letters plus optional space, hyphen, or apostrophe.
+    // Passed through Stripe metadata, then into order-service create.
     @NotBlank
     @Size(max = 100)
-    @Pattern(regexp = NAME_PATTERN, message = "First name can only include letters, spaces, hyphens, and apostrophes")
+    @Pattern(regexp = PersonNames.NAME_PATTERN, message = "First name can only include letters, spaces, hyphens, and apostrophes")
     private String firstName;
 
     // Buyer last name. Passed through checkout metadata into order creation.
     @NotBlank
     @Size(max = 100)
-    @Pattern(regexp = NAME_PATTERN, message = "Last name can only include letters, spaces, hyphens, and apostrophes")
+    @Pattern(regexp = PersonNames.NAME_PATTERN, message = "Last name can only include letters, spaces, hyphens, and apostrophes")
     private String lastName;
 
     // Optional contact phone for fulfillment follow-up.
@@ -58,10 +58,10 @@ public class CheckoutRequest {
     public void setCustomerEmail(String customerEmail) { this.customerEmail = customerEmail; }
 
     public String getFirstName() { return firstName; }
-    public void setFirstName(String firstName) { this.firstName = firstName; }
+    public void setFirstName(String firstName) { this.firstName = PersonNames.normalize(firstName); }
 
     public String getLastName() { return lastName; }
-    public void setLastName(String lastName) { this.lastName = lastName; }
+    public void setLastName(String lastName) { this.lastName = PersonNames.normalize(lastName); }
 
     public String getPhone() { return phone; }
     public void setPhone(String phone) { this.phone = phone; }

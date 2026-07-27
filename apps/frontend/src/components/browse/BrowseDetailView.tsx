@@ -6,13 +6,14 @@ import { Button } from '@/components/ui/Button'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import { formatCreatedDate } from '@/lib/formatCreatedDate'
 import { formatPrice } from '@/lib/formatPrice'
-import type { Artwork } from '@/types/artwork'
+import type { UiArtwork } from '@/types/artwork'
 
-// Detail layout for one mapped Artwork from mapArtworkToUi.
+// Detail layout for one mapped UiArtwork from mapArtworkToUi.
+// listingType drives shop purchase UI vs portfolio commission-only UI.
 interface BrowseDetailViewProps {
-  artwork: Artwork
+  artwork: UiArtwork
   // Similar mapped pieces for the related strip below the fold.
-  relatedArtworks?: Artwork[]
+  relatedArtworks?: UiArtwork[]
 }
 
 export default function BrowseDetailView({
@@ -21,7 +22,9 @@ export default function BrowseDetailView({
 }: BrowseDetailViewProps) {
   const imageAlt = `${artwork.title}, ${artwork.medium}`
   const hasDescription = Boolean(artwork.description?.trim())
+  // Shop listings show price and Purchase. Portfolio listings swap title and medium.
   const isShopListing = artwork.listingType === 'shop'
+  // Sold shop pieces hide purchase and show commission CTA instead.
   const isSold = isShopListing && artwork.status === 'Sold'
   // UI artwork fields to display labels. Shop shows price and purchase. Portfolio swaps title and medium.
   const createdLabel = formatCreatedDate(artwork.listedAt) ?? null
@@ -46,6 +49,7 @@ export default function BrowseDetailView({
             <div
               className={`browse-detail__gallery${isSold ? ' browse-detail__gallery--sold' : ''}`}
             >
+              {/* Mapped images array from artwork-service via mapArtworkToUi. */}
               <ArtworkImageGallery
                 images={artwork.images}
                 alt={imageAlt}
@@ -61,7 +65,7 @@ export default function BrowseDetailView({
               </h1>
 
               {isShopListing && !isSold ? (
-                // Mapped price from API cents or dollars field.
+                // Mapped price from API. Purchase stays hidden for sold or portfolio.
                 <div className="browse-detail__price-block">
                   <p className="browse-detail__price font-display">{formatPrice(artwork.price)}</p>
                 </div>
@@ -73,6 +77,7 @@ export default function BrowseDetailView({
                   <span>{availabilityValue}</span>
                 </p>
                 {isShopListing ? (
+                  // Shop shows formal title under medium. Portfolio shows medium under title.
                   <p className="browse-detail__meta-row">
                     <span className="browse-detail__meta-label">Title</span>
                     <span>{artwork.title}</span>
@@ -104,7 +109,7 @@ export default function BrowseDetailView({
               ) : null}
 
               {isShopListing && !isSold ? (
-                // Purchase flow only for available shop listings with a price.
+                // Purchase CTA then /shop/[id]/purchase then checkoutArtwork (order-service).
                 <BrowseDetailShopCheckout artwork={artwork} />
               ) : (
                 <div className="browse-detail__checkout">
@@ -122,7 +127,8 @@ export default function BrowseDetailView({
       </section>
 
       {hasRelated ? (
-        // Related strip uses the same mapped Artwork shape as the gallery cards.
+        // Related strip uses the same mapped UiArtwork shape as the gallery cards.
+        // detailPath="/shop" so related cards always open shop detail routes.
         <section className={`${homeSectionAttrs('dark').className} browse-detail-related`}>
           <div className="container-page">
             <ArtworkStrip

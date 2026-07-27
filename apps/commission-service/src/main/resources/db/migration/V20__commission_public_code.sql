@@ -1,4 +1,5 @@
--- Customer-facing request number (SR + hex — Sandra Request). Internal id stays BIGSERIAL.
+-- V20: Customer-facing request number (SR + hex, Sandra Request).
+-- Internal BIGSERIAL id stays for joins. Public code is what account URLs show.
 
 ALTER TABLE commission_requests
     ADD COLUMN IF NOT EXISTS public_code VARCHAR(16);

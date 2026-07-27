@@ -1,7 +1,9 @@
 'use client'
 
-// Shop purchase form.
-// Data hop: local validate then ConfirmDialog then checkoutArtwork then Stripe checkoutUrl.
+// Shop purchase form for a single artwork listing.
+// Data hop: contact and fulfillment fields then local validate then ConfirmDialog.
+// Then checkoutArtwork POSTs through the gateway to artwork-service, which starts Stripe.
+// Success returns checkoutUrl. The browser then goes to Stripe hosted checkout.
 import SignedInContactSummary from '@/components/account/SignedInContactSummary'
 import FulfillmentFields from '@/components/fulfillment/FulfillmentFields'
 import { Button } from '@/components/ui/Button'
@@ -224,14 +226,16 @@ export default function ShopPurchaseForm({
     setConfirmPay(true)
   }
 
+  // Runs after ConfirmDialog. Buyer body then fulfillment then gateway then artwork-service then Stripe.
   async function startCheckout() {
     if (busy) return
     setBusy(true)
     setSubmitError(null)
     try {
       const fulfillmentForSubmit = withProfileAddressForDropoff(fulfillment, profileValues)
+      // Normalize strips empty optional lines before they become the checkout JSON body.
       const fulfillmentPayload = normalizeFulfillmentForApi(fulfillmentForSubmit)
-      // checkoutArtwork creates a Stripe session and returns checkoutUrl.
+      // checkoutArtwork POSTs to gateway :8082, then artwork-service creates the Stripe session.
       const result = await checkoutArtwork(
         artworkId,
         {
@@ -247,15 +251,18 @@ export default function ShopPurchaseForm({
         throw new Error(result.message?.trim() || 'Checkout could not start.')
       }
 
+      // Profile sync is best-effort and must not block the Stripe redirect.
       await syncMissingProfile()
 
-      // Full page redirect hands off payment to Stripe hosted checkout.
+      // Full page assign hands payment off to Stripe. Success and cancel return to CheckoutResultShell pages.
+      // Sold status and order create happen later in artwork-service webhook, not in this form.
       const checkoutUrl = result.checkoutUrl?.trim()
       if (checkoutUrl) {
         window.location.assign(checkoutUrl)
         return
       }
 
+      // Soft notice when Stripe is not configured. No charge was started.
       setNotice(
         result.message?.trim() ||
           'Online checkout is not configured yet. No charge was started.',

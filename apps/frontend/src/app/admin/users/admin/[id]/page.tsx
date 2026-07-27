@@ -1,16 +1,20 @@
 'use client'
 
+// Edit staff account. SUPER_ADMIN gate then getAdminUser then AdminStaffForm edit mode.
+// Data hop: AdminUsersStaffGate then JWT getAdminUser then form save through auth-service.
 import Link from 'next/link'
-import { useParams } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
 import AdminUsersStaffGate from '@/app/admin/users/AdminUsersStaffGate'
 import AdminStaffForm from '@/components/admin/AdminStaffForm'
 import { getAdminUser } from '@/lib/api'
 import { getJwtToken } from '@/lib/auth'
+import { handleUnauthorizedError } from '@/lib/authApiError'
 import type { Admin } from '@/types'
 
 export default function EditAdminUserPage() {
+  // SUPER_ADMIN-only shell. Regular ADMIN never mounts EditAdminUserBody.
   return (
     <AdminUsersStaffGate>
       <EditAdminUserBody />
@@ -20,7 +24,10 @@ export default function EditAdminUserPage() {
 
 function EditAdminUserBody() {
   const params = useParams<{ id: string }>()
+  const router = useRouter()
+  // Route id becomes the auth-service admin id for the detail GET.
   const id = Number(params.id)
+  // undefined = loading. null = missing or failed. Admin = ready for the form.
   const [admin, setAdmin] = useState<Admin | null | undefined>(undefined)
   const [loadError, setLoadError] = useState('')
 
@@ -30,28 +37,41 @@ function EditAdminUserBody() {
     setLoadError('')
 
     const token = getJwtToken()
+    // Missing token or bad id cannot call the gateway. Show the empty state.
     if (!token || !Number.isFinite(id)) {
       setAdmin(null)
       setLoadError('This admin did not load. Try again.')
       return
     }
 
+    // Detail GET requires SUPER_ADMIN JWT through gateway to auth-service.
     getAdminUser(token, id)
       .then((res) => {
         if (!cancelled) setAdmin(res.data)
       })
-      .catch(() => {
-        if (!cancelled) {
-          setAdmin(null)
-          setLoadError('This admin did not load. Try again.')
+      .catch((err) => {
+        if (cancelled) return
+        // Expired or forbidden JWT clears the session then goes to unauthorized.
+        if (
+          handleUnauthorizedError(err, {
+            clearSession: true,
+            onCleared: () => router.replace('/unauthorized'),
+          })
+        ) {
+          return
         }
+        // Soft empty state for other failures. Form stays unmounted.
+        setAdmin(null)
+        setLoadError('This admin did not load. Try again.')
       })
 
+    // Ignore stale responses when the route id changes before fetch completes.
     return () => {
       cancelled = true
     }
-  }, [id])
+  }, [id, router])
 
+  // Loading placeholder while the staff GET is in flight.
   if (admin === undefined) {
     return (
       <div className="artwork-editor-page">
@@ -67,6 +87,7 @@ function EditAdminUserBody() {
     )
   }
 
+  // Missing staff row or load failure. No form mount.
   if (!admin) {
     return (
       <div className="artwork-editor-page">
@@ -92,6 +113,7 @@ function EditAdminUserBody() {
         <p className="page-intro__lede">Update details for {name}.</p>
       </header>
 
+      {/* Edit mode PATCH goes through gateway with SUPER_ADMIN JWT. */}
       <AdminStaffForm
         key={admin.id}
         mode="edit"

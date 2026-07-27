@@ -2,6 +2,7 @@
 
 // Create artwork page. Wires empty form values into multipart ArtworkForm.
 // Data hop: listing query then emptyArtworkForm then createArtwork on submit.
+// Root /admin layout already gated the admin JWT before this client mounts.
 import Link from 'next/link'
 import ArtworkForm from '@/components/admin/ArtworkForm'
 import { adminCatalogPath } from '@/lib/adminCatalogPath'
@@ -26,6 +27,7 @@ export default function NewArtworkPage() {
   const searchParams = useSearchParams()
   // listing query picks empty form defaults and cancel path after create.
   const listing = resolveListing(searchParams.get('listing'))
+  // Cancel and back links return to the matching shop or portfolio catalog desk.
   const cancelHref = adminCatalogPath(listing)
 
   return (
@@ -40,6 +42,7 @@ export default function NewArtworkPage() {
         </p>
       </header>
 
+      {/* Create mode posts multipart fields through gateway to artwork-service. */}
       <ArtworkForm
         mode="create"
         listing={listing}

@@ -5,12 +5,14 @@ const QUOTE_CHARS = /["\u201C\u201D]/g
 
 /** Strip surrounding/interior quote characters for caret math and validation. */
 export function stripArtworkTitleQuotes(title: string): string {
+  // Result is the editable inner name before wrapArtworkTitleQuotes puts quotes back.
   return title.replace(QUOTE_CHARS, '')
 }
 
 /** Always return `"inner"` (phone-mask style). */
 export function wrapArtworkTitleQuotes(inner: string): string {
   // Strip first so wrapping never nests extra quote characters.
+  // Wrapped value goes into the admin artwork form and later to artwork-service.
   return `"${stripArtworkTitleQuotes(inner)}"`
 }
 

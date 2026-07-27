@@ -32,7 +32,7 @@
 | `APP_JWT_EXPIRATION_MS` | — | Optional; defaults to `86400000` (24h) via `app.jwt.expiration-ms` |
 | `INTERNAL_SERVICE_SECRET` | `internal-service-secret` | Shared with artwork/order/commission/frontend for internal peer calls |
 | `AZURE_KEY_VAULT_URI` | — | Key Vault URL for OpenRouter + Instagram (`openrouter-api-key`, `instagram-access-token`); Managed Identity get/set |
-| `APP_SWAGGER_ENABLED` | — | Set `false` in Azure to disable Springdoc UI and `/api-docs` |
+| `APP_SWAGGER_ENABLED` | — | Default **off**; set `true` only if you need Springdoc UI / `/api-docs` (leave unset/`false` in Azure) |
 | `GMAIL_USERNAME` | `gmail-username` | `noreply.sandrasart@gmail.com` |
 | `GMAIL_APP_PASSWORD` | `gmail-app-password` | 16-char Gmail App Password |
 | `EMAIL_ENABLED` | — | `true` in prod (maps to `app.email.enabled`) |
@@ -50,12 +50,10 @@
 | `JWT_SECRET` | `jwt-secret` | Same secret as auth-service |
 | `INTERNAL_SERVICE_SECRET` | `internal-service-secret` | Artwork → order `POST /orders/internal`; JWT live enabled checks |
 | `AUTH_ACCOUNT_STATUS_URL` | — | Auth internal account-status URL (service hostname, not gateway) |
-| `APP_SWAGGER_ENABLED` | — | Set `false` in Azure |
+| `APP_SWAGGER_ENABLED` | — | Default **off**; leave unset/`false` in Azure |
 | `AZURE_STORAGE_ACCOUNT_NAME` | `blob-account-name` | `sandraartdevstorage` |
 | `AZURE_STORAGE_ACCOUNT_KEY` | `blob-account-key` | From Azure Portal → Access keys |
-| `AZURE_STORAGE_CONNECTION_STRING` | `blob-connection-string` | From Azure Portal → Access keys |
 | `AZURE_STORAGE_ENABLED` | — | `true` in prod |
-| `AZURE_CDN_ENDPOINT` | `cdn-endpoint` | CDN URL for image delivery |
 | `STRIPE_SECRET_KEY` | `stripe-secret-key` | When set, enables Stripe Checkout; omit/blank for stub |
 | `STRIPE_SUCCESS_URL` | — | e.g. `https://<frontend>/checkout/success` |
 | `STRIPE_CANCEL_URL` | — | e.g. `https://<frontend>/checkout/cancel` |
@@ -74,10 +72,12 @@
 | `JWT_SECRET` | `jwt-secret` | Same secret as auth-service |
 | `INTERNAL_SERVICE_SECRET` | `internal-service-secret` | Same as auth; JWT live enabled checks |
 | `AUTH_ACCOUNT_STATUS_URL` | — | Auth internal account-status URL (service hostname, not gateway) |
-| `APP_SWAGGER_ENABLED` | — | Set `false` in Azure |
+| `APP_SWAGGER_ENABLED` | — | Default **off**; leave unset/`false` in Azure |
 | `GMAIL_USERNAME` | `gmail-username` | `noreply.sandrasart@gmail.com` |
 | `GMAIL_APP_PASSWORD` | `gmail-app-password` | 16-char Gmail App Password |
 | `APP_ADMIN_EMAIL` | `admin-notification-email` | Sandra's email for new commission alerts |
+| `EMAIL_ENABLED` | — | `true` in prod (maps to `app.email.enabled`) |
+| `FRONTEND_BASE_URL` | — | Public site URL (guest track/pay links in emails) |
 
 ---
 
@@ -91,7 +91,11 @@
 | `JWT_SECRET` | `jwt-secret` | Same secret as auth-service |
 | `INTERNAL_SERVICE_SECRET` | `internal-service-secret` | Validates artwork `POST /orders/internal` |
 | `AUTH_ACCOUNT_STATUS_URL` | — | Auth internal account-status URL (service hostname, not gateway) |
-| `APP_SWAGGER_ENABLED` | — | Set `false` in Azure |
+| `APP_SWAGGER_ENABLED` | — | Default **off**; leave unset/`false` in Azure |
+| `GMAIL_USERNAME` | `gmail-username` | `noreply.sandrasart@gmail.com` |
+| `GMAIL_APP_PASSWORD` | `gmail-app-password` | 16-char Gmail App Password |
+| `EMAIL_ENABLED` | — | `true` in prod (maps to `app.email.enabled`) |
+| `FRONTEND_BASE_URL` | — | Public site URL (guest track links in order confirmation/status emails) |
 
 ---
 
@@ -100,6 +104,7 @@
 | Variable | Notes |
 |---|---|
 | `NEXT_PUBLIC_API_URL` | **Build-time only** (Next.js inlines it during `npm run build`). Not read from Azure App Settings at runtime. Set in GitHub Actions: dev gateway for `sandras-art-dev-frontend`, staging gateway for `sandras-art-staging-frontend` (`vars.STAGING_GATEWAY_API_URL` optional override). |
+| `NEXT_PUBLIC_SITE_URL` | **Build-time only** — absolute site URL for SEO (`sitemap.xml`, `robots.txt`). Distinct from backend `FRONTEND_BASE_URL` (email links). No shared `SITE_URL` var. |
 | `AUTH_SERVICE_URL` | Runtime — auth App Service URL for homepage Instagram token lookup |
 | `INTERNAL_SERVICE_SECRET` | Runtime — same as auth; required for `GET /auth/internal/instagram-settings` |
 
@@ -125,8 +130,8 @@ The following secrets are shared across multiple services — store once in Key 
 |---|---|
 | `jwt-secret` | auth-service, artwork-service, commission-service, order-service |
 | `internal-service-secret` | auth-service, artwork-service, commission-service, order-service, frontend (Instagram token) |
-| `gmail-username` | auth-service, commission-service |
-| `gmail-app-password` | auth-service, commission-service |
+| `gmail-username` | auth-service, commission-service, order-service |
+| `gmail-app-password` | auth-service, commission-service, order-service |
 
 ---
 

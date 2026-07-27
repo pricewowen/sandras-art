@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 
 // JPA entity for registered customer accounts in auth_db.
 // Used by register, login, profile, password reset, and email verify hops.
+// Password hash is JsonIgnore. enabled and emailVerified gate login and JWT issue.
 @Entity
 @Table(name = "customer")
 public class Customer {

@@ -11,6 +11,8 @@ import java.util.Set;
 // ArtworkService calls validateUploadBasics, then ImageWatermarkService.process.
 public final class ArtworkImageConstraints {
 
+    // Max gallery images per artwork (matches frontend FieldLimits.attachments).
+    public static final int MAX_FILES = 5;
     // Max pixel box. Portrait or landscape orientation both allowed.
     public static final int MAX_WIDTH = 1920;
     public static final int MAX_HEIGHT = 1080;

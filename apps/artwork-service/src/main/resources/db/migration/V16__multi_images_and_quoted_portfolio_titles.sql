@@ -1,14 +1,14 @@
--- V16: Multi-image galleries (2–4 per catalog piece) + quote portfolio titles as "Name".
+-- V16: Multi-image galleries (2 to 4 per catalog piece) plus quote portfolio titles as "Name".
 -- Reuses the shared watermarked seed blobs from V15 (listings/0 + pieces/0).
 
--- Portfolio and works titles wrapped as "Existing Name" (strip any prior outer quotes first)
+-- Portfolio titles wrapped as "Existing Name" (strip any prior outer quotes first).
 UPDATE artworks
 SET title = '"' || trim(both '"' from trim(title)) || '"'
 WHERE listing_type = 'portfolio'
   AND deleted_at IS NULL
   AND coalesce(trim(title), '') <> '';
 
--- Clear existing catalog images before multi-image rebuild
+-- Clear existing catalog images before multi-image rebuild.
 DELETE FROM artwork_images ai
 USING artworks a
 WHERE ai.artwork_id = a.id

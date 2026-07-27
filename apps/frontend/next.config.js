@@ -1,10 +1,17 @@
+// Storage account name drives the allowed image remote pattern. Falls back to
+// the dev account so local builds without the env var still work.
+const AZURE_STORAGE_ACCOUNT_NAME =
+  process.env.AZURE_STORAGE_ACCOUNT_NAME
+  ?? process.env.NEXT_PUBLIC_AZURE_STORAGE_ACCOUNT_NAME
+  ?? 'sandraartdevstorage'
+
 const nextConfig = {
   output: 'standalone',
   images: {
     remotePatterns: [
       {
         protocol: 'https',
-        hostname: 'sandraartdevstorage.blob.core.windows.net',
+        hostname: `${AZURE_STORAGE_ACCOUNT_NAME}.blob.core.windows.net`,
         pathname: '/artworks/**',
       },
       {

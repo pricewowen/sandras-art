@@ -9,7 +9,8 @@ import { useRouter } from 'next/navigation'
 import CatalogPagination from '@/components/browse/CatalogPagination'
 import { formatResultsQuerySuffix } from '@/components/browse/BrowseResultsQuery'
 import { CATALOG_PAGE_SIZE } from '@/lib/browse/catalogPagination'
-import { clearJwtToken, getJwtToken } from '@/lib/auth'
+import { handleUnauthorizedError } from '@/lib/authApiError'
+import { getJwtToken } from '@/lib/auth'
 import { collectDeskDateBounds } from '@/lib/adminDeskFilters'
 import { scheduleScrollResultsUnderHeader } from '@/lib/scrollResultsUnderHeader'
 
@@ -42,6 +43,11 @@ type AdminDeskListPageProps<T extends { dateCreated?: string }, F> = {
   filterAndSort: (items: T[], filters: F) => T[]
   renderFilters: (props: AdminDeskFiltersRenderProps<F> & { items: T[] }) => ReactNode
   renderRow: (item: T) => ReactNode
+  /**
+   * Admin desk defaults true (401 clears JWT).
+   * Account customer lists pass false so a resource 401 does not sign the user out.
+   */
+  clearSessionOnUnauthorized?: boolean
 }
 
 export default function AdminDeskListPage<T extends { dateCreated?: string }, F>({
@@ -60,6 +66,7 @@ export default function AdminDeskListPage<T extends { dateCreated?: string }, F>
   filterAndSort,
   renderFilters,
   renderRow,
+  clearSessionOnUnauthorized = true,
 }: AdminDeskListPageProps<T, F>) {
   const router = useRouter()
   // Full gateway list stays in memory. Filters and pagination slice locally.
@@ -75,6 +82,7 @@ export default function AdminDeskListPage<T extends { dateCreated?: string }, F>
   const shouldScrollRef = useRef(false)
 
   // Cookie JWT unlocks the page load callback which fills the in-memory desk list.
+  // Soft-fail: load errors become error UI plus empty list. They do not throw into the page tree.
   const loadItems = useCallback(async () => {
     const token = getJwtToken()
     if (!token) return
@@ -83,13 +91,22 @@ export default function AdminDeskListPage<T extends { dateCreated?: string }, F>
     setError('')
 
     try {
+      // Page supplies getCommissions, getOrders, or getUsers. Gateway then service then DB.
       const next = await load(token)
       setItems(next)
     } catch (err) {
-      // Auth failure clears session cookie and sends admin back to sign in.
-      if (err instanceof Error && err.message === 'Unauthorized') {
-        clearJwtToken()
-        router.replace('/sign-in')
+      // Admin desk clears JWT on 401. Account customer lists can keep the session.
+      if (
+        handleUnauthorizedError(err, {
+          clearSession: clearSessionOnUnauthorized,
+          onCleared: () => router.replace('/sign-in'),
+        })
+      ) {
+        if (!clearSessionOnUnauthorized) {
+          // Soft-fail resource 401 into the list error without signing the user out.
+          setError(loadErrorMessage)
+          setItems([])
+        }
         return
       }
       setError(loadErrorMessage)
@@ -97,7 +114,7 @@ export default function AdminDeskListPage<T extends { dateCreated?: string }, F>
     } finally {
       setLoading(false)
     }
-  }, [load, loadErrorMessage, router])
+  }, [clearSessionOnUnauthorized, load, loadErrorMessage, router])
 
   useEffect(() => {
     void loadItems()

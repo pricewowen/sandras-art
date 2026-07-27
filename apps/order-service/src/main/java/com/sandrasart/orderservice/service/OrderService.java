@@ -61,12 +61,13 @@ public class OrderService {
         order.setPhone(req.getPhone());
         // Pickup clears address. Dropoff requires line 1.
         applyFulfillment(order, req);
+        // Artwork fields come from Stripe webhook metadata originally set at checkout.
         order.setArtworkId(req.getArtworkId());
         order.setArtworkTitle(req.getArtworkTitle());
         order.setTotalAmount(req.getTotalAmount());
         // Every new order starts in Pending until admin moves it forward.
         order.setStatus("Pending");
-        // Orders are created after payment (Stripe webhook).
+        // Orders are created after payment. Artwork-service Stripe webhook is the caller.
         order.setPaidAt(LocalDateTime.now());
         // Mints guest track token used in the confirmation email link.
         mintAccessToken(order);
@@ -143,10 +144,12 @@ public class OrderService {
         }
         String trimmed = key.trim();
         if (PublicRefCodes.looksLikeOrderCode(trimmed)) {
+            // Prefer SO… public code path used by account and admin UI URLs.
             return shopOrderRepository.findByPublicCodeIgnoreCase(PublicRefCodes.normalize(trimmed))
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
         }
         try {
+            // Legacy numeric id for older bookmarks and seeds.
             return getById(Long.parseLong(trimmed));
         } catch (NumberFormatException ex) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found");

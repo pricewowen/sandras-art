@@ -12,6 +12,6 @@ function homeBandClass(band: HomeBand) {
 
 export function homeSectionAttrs(band: HomeBand) {
   // Spread onto section elements for consistent home band styling.
-  // Also reused by shop, portfolio, and detail pages for the same chrome.
+  // Also reused by shop, portfolio, detail, and checkout result pages for the same chrome.
   return { className: homeBandClass(band) }
 }

@@ -12,6 +12,7 @@ import java.util.Optional;
 // Auth-service local enabled check against admin and customer tables in auth_db.
 // Used by JwtAuthFilter after JWT signature validation, and by InternalAccountStatusController.
 // Soft-disabled accounts (enabled false) fail even when the JWT is still unexpired.
+// Peer microservices call /auth/internal/account-status instead of importing this class.
 public class DatabaseAccountStatusChecker implements AccountStatusChecker {
 
     // Staff rows checked first. Same email cannot exist in both tables.

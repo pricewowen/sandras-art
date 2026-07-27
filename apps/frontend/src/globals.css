@@ -57,7 +57,7 @@
   --color-disabled-bg: rgba(0, 0, 0, 0.08);
   --color-disabled-text: rgba(0, 0, 0, 0.4);
 
-  /* Underlined links + a11y focus stay blue; errors stay red */
+  /* Underlined links + a11y focus stay blue. Errors stay red. */
   --color-focus-ring: #2563eb;
   --color-link: #2563eb;
   --color-link-hover: #1d4ed8;
@@ -98,13 +98,13 @@
 
   /*
    * Do not set --font-display / --font-ui here.
-   * next/font sets them on <html>; overriding with 'Lora' / 'Source Sans 3'
+   * next/font sets them on <html>. Overriding with 'Lora' / 'Source Sans 3'
    * leaves the preloaded woff2 unused (Chrome preload warnings on every page).
    */
 
   /*
    * Color rules: warm tokens + light/dark pairs (not white/black-only).
-   * No mixing functions; no opacity-muted text — explicit muted/disabled tokens.
+   * No mixing functions. No opacity-muted text. Use explicit muted or disabled tokens.
    * See .cursor/rules/frontend-typography.mdc and docs/design/ui-ux-practices.md.
    * Hierarchy via size/weight/spacing or explicit muted tokens (light + dark).
    */
@@ -276,7 +276,7 @@
   }
 
   /*
-   * Tailwind preflight sets img { max-width: 100%; height: auto }.
+   * Tailwind preflight sets img max-width 100% and height auto.
    * That conflicts with next/image fill (width+height 100%) and triggers
    * "width or height modified, but not the other" on every catalog image.
    */
@@ -680,7 +680,7 @@
     }
   }
 
-  /* 3. Making — static three-step grid */
+  /* 3. Making. Static three-step grid. */
   .about-making__steps {
     display: grid;
     gap: clamp(36px, 5vw, 40px);
@@ -812,7 +812,7 @@
     color: var(--color-text-muted);
   }
 
-  /* 5. Invite — copy first on mobile (DOM order). Desktop stays copy | media. */
+  /* 5. Invite. Copy first on mobile (DOM order). Desktop stays copy | media. */
   .about-invite__grid,
   .contact-invite__grid {
     display: grid;
@@ -865,7 +865,7 @@
     }
   }
 
-  /* —— Contact page (unique layout; shared type/invite rules live with About) —— */
+  /* Contact page (unique layout. Shared type and invite rules live with About). */
 
   .contact-meet__grid {
     display: grid;
@@ -1083,7 +1083,7 @@
       transform 0.15s ease;
   }
 
-  /* Default UI / forms — compact pills (also default when only .btn-pill is used) */
+  /* Default UI / forms. Compact pills (also default when only .btn-pill is used). */
   .btn-pill,
   .btn-pill--compact {
     min-height: 40px;
@@ -1218,7 +1218,7 @@
     transform: translateX(3px);
   }
 
-  /* Touch devices: CTA / card tap is enough; hide hover-only explore chrome. */
+  /* Touch devices: CTA / card tap is enough. Hide hover-only explore chrome. */
   @media (hover: none) {
     .media-hover__explore {
       display: none;
@@ -1599,7 +1599,7 @@
     scroll-snap-type: x proximity;
     scroll-behavior: smooth;
     -webkit-overflow-scrolling: touch;
-    /* Hide native scrollbar; peek + arrows signal swipe. */
+    /* Hide native scrollbar. Peek and arrows signal swipe. */
     scrollbar-width: none;
     -ms-overflow-style: none;
   }
@@ -1667,7 +1667,7 @@
       -webkit-line-clamp: 2;
     }
 
-    /* Name is full-width; hide the middot that would lead the next line. */
+    /* Name is full-width. Hide the middot that would lead the next line. */
     .artwork-strip .artwork-listing-meta__summary .artwork-listing-meta__name + .artwork-listing-meta__divider {
       display: none;
     }
@@ -1708,7 +1708,7 @@
       color: var(--color-text-muted);
     }
 
-    /* Name / materials sit on their own line; hide leading middots on the next. */
+    /* Name / materials sit on their own line. Hide leading middots on the next. */
     .browse-grid-wrap .artwork-listing-meta__summary .artwork-listing-meta__name + .artwork-listing-meta__divider,
     .browse-grid-wrap .artwork-listing-meta__specs .artwork-listing-meta__spec--truncate + .artwork-listing-meta__divider {
       display: none;
@@ -1992,7 +1992,7 @@
     color: var(--color-link-hover);
   }
 
-  /* Instagram CTA — ochre fill, dark icon/text (pinned, not theme-swapped) */
+  /* Instagram CTA. Ochre fill, dark icon/text (pinned, not theme-swapped). */
   .instafeed-follow-btn {
     gap: 10px;
     min-height: 56px;
@@ -2043,7 +2043,7 @@
     background-color: var(--color-black);
   }
 
-  /* Instagram Explore-style type cue — flat white, no shadow. */
+  /* Instagram Explore-style type cue. Flat white, no shadow. */
   .instafeed-card__badge {
     position: absolute;
     top: 12px;
@@ -2286,7 +2286,7 @@
     width: 100%;
     min-height: 44px;
     padding: 6px 40px 6px 10px;
-    /* Always light on the dark header; keep native controls light too. */
+    /* Always light on the dark header. Keep native controls light too. */
     color-scheme: light;
     color: var(--color-black);
     background: var(--color-white);
@@ -2321,7 +2321,7 @@
     border-radius: 0;
   }
 
-  /* Hide native search clear — custom .header-search__clear is used instead. */
+  /* Hide native search clear. Custom .header-search__clear is used instead. */
   .header-search__input::-webkit-search-cancel-button,
   .header-search__input::-webkit-search-decoration,
   .header-search__input::-webkit-search-results-button,
@@ -3662,7 +3662,7 @@
     overflow: visible;
     border: none;
     border-radius: var(--radius-md);
-    /* Dialog already plays the open motion; avoid stacking a second card entrance. */
+    /* Dialog already plays the open motion. Avoid stacking a second card entrance. */
     animation: none;
   }
 
@@ -3702,7 +3702,7 @@
     }
   }
 
-  /* Confirm dialog — shares overlay/backdrop with auth modal */
+  /* Confirm dialog. Shares overlay/backdrop with auth modal. */
   .studio-confirm__dialog {
     position: relative;
     z-index: 1;
@@ -3961,7 +3961,7 @@
     color: var(--color-link-hover);
   }
 
-  /* Alias kept for existing call sites — same look as .sign-in-link. */
+  /* Alias kept for existing call sites. Same look as .sign-in-link. */
   .sign-in-link--emphasis {
     font-size: var(--font-size-sm);
     font-weight: 600;
@@ -4003,7 +4003,7 @@
     animation: form-feedback-in 0.25s ease-out;
   }
 
-  /* —— Studio form shell —— */
+  /* Studio form shell. */
 
   .studio-form-shell {
     padding: clamp(20px, 3vw, 28px);
@@ -4218,7 +4218,7 @@
   }
 
   /*
-   * Conditional reveal — adapted from GOV.UK / Agriculture Design System:
+   * Conditional reveal. Adapted from GOV.UK / Agriculture Design System:
    * related fields sit under the trigger with a soft left border and indent.
    * No titles, cards, or overlapping rails into the parent control.
    */
@@ -4299,7 +4299,7 @@
     }
   }
 
-  /* Danger zone — copy + action on one row */
+  /* Danger zone. Copy and action on one row. */
   .studio-danger-zone {
     display: flex;
     flex-wrap: wrap;
@@ -5345,7 +5345,7 @@
     padding: 8px 0 4px;
   }
 
-  /* —— Page intros —— */
+  /* Page intros. */
 
   .page-intro {
     max-width: none;
@@ -5374,7 +5374,7 @@
     color: var(--color-text-muted);
   }
 
-  /* Account settings — profile full-width, email + password side-by-side */
+  /* Account settings. Profile full-width, email and password side-by-side. */
   .account-settings-page {
     display: flex;
     flex-direction: column;
@@ -5547,7 +5547,7 @@
       gap: 28px;
     }
 
-    /* Match main-column card rhythm — content height, shared gap, no empty stretch. */
+    /* Match main-column card rhythm. Content height, shared gap, no empty stretch. */
     .admin-dash__side {
       align-self: start;
     }
@@ -5627,12 +5627,12 @@
   }
 
   /*
-   * Admin type roles — match homepage / contact purpose:
-   * page title → .page-intro__title (2xl)
-   * section title → feature-row / strip (lg → xl)
-   * lede / focus → page-intro__lede / feature body (md)
-   * list primary → contact channel title (~md)
-   * UI meta / labels / default buttons → sm
+   * Admin type roles match homepage / contact purpose.
+   * Page title goes to .page-intro__title (2xl).
+   * Section title goes to feature-row / strip (lg then xl).
+   * Lede / focus goes to page-intro__lede / feature body (md).
+   * List primary goes to contact channel title (~md).
+   * UI meta / labels / default buttons go to sm.
    */
   .admin-dash-card__title {
     margin: 0 0 20px;
@@ -6045,7 +6045,7 @@
       background-color 0.15s ease;
   }
 
-  /* Requests / orders — same card, no thumbnail column */
+  /* Requests / orders. Same card, no thumbnail column. */
   .admin-desk-row--plain {
     grid-template-columns: minmax(0, 1fr) auto;
   }
@@ -6072,7 +6072,7 @@
       display: contents;
     }
 
-    /* title | price/aside | badge+arrow — shared for requests & orders */
+    /* title | price/aside | badge+arrow. Shared for requests and orders. */
     .admin-desk-row--plain {
       grid-template-columns: minmax(0, 1fr) 7.5rem auto;
     }
@@ -6145,7 +6145,7 @@
   }
 
   @media (min-width: 769px) {
-    /* Shop/portfolio grid cells only — not plain request/order rows */
+    /* Shop/portfolio grid cells only. Not plain request/order rows. */
     .admin-desk-row:not(.admin-desk-row--plain) .admin-desk-row__price,
     .admin-desk-row:not(.admin-desk-row--plain)
       .admin-desk-row__meta
@@ -6764,7 +6764,7 @@
   }
 
   /*
-   * Mobile with actions: summary → aside context → controls.
+   * Mobile with actions: summary, then aside context, then controls.
    * Desktop keeps left column (main + actions) | sticky aside.
    */
   @media (max-width: 1099px) {
@@ -6786,7 +6786,7 @@
     }
   }
 
-  /* Side-by-side Project | Customer only on wide desktops — never on mobile/tablet. */
+  /* Side-by-side Project | Customer only on wide desktops. Never on mobile/tablet. */
   @media (min-width: 1100px) {
     .admin-resource__grid {
       grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
@@ -7048,7 +7048,7 @@
     }
   }
 
-  /* Gallery — left thumb rail + stage (boxed like admin media) */
+  /* Gallery. Left thumb rail and stage (boxed like admin media). */
   .browse-gallery {
     display: flex;
     flex-direction: column;
@@ -7151,7 +7151,7 @@
       gap: 12px;
     }
 
-    /* Fixed square slots — do not stretch to fill stage height. */
+    /* Fixed square slots. Do not stretch to fill stage height. */
     .browse-gallery__thumbs > li {
       flex: 0 0 auto;
       width: 100%;
@@ -7184,7 +7184,7 @@
     min-width: 0;
   }
 
-  /* Fixed frame: fills the gallery column — size does not follow each photo */
+  /* Fixed frame: fills the gallery column. Size does not follow each photo. */
   .browse-gallery__stage {
     position: relative;
     display: block;
@@ -7302,7 +7302,7 @@
     pointer-events: auto;
   }
 
-  /* Reserved top chrome — never overlaps the zoom well. */
+  /* Reserved top chrome. Never overlaps the zoom well. */
   .browse-gallery-modal__toolbar {
     position: relative;
     z-index: 2;
@@ -7392,7 +7392,7 @@
     cursor: default;
   }
 
-  /* Hard clip layer — zoomed pixels cannot escape this box. */
+  /* Hard clip layer. Zoomed pixels cannot escape this box. */
   .browse-gallery-modal__zoom-well {
     position: absolute;
     inset: 0;
@@ -7461,7 +7461,7 @@
     }
   }
 
-  /* Reserved bottom chrome — never overlaps the zoom well. */
+  /* Reserved bottom chrome. Never overlaps the zoom well. */
   .browse-gallery-modal__footer {
     position: relative;
     z-index: 2;
@@ -7658,7 +7658,7 @@
     }
   }
 
-  /* Positioning only — color/shape match home ArtworkStrip ochre circles */
+  /* Positioning only. Color and shape match home ArtworkStrip ochre circles. */
   .browse-gallery__nav {
     position: absolute;
     top: 50%;

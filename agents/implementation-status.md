@@ -45,22 +45,21 @@ Use this before saying a feature "works end-to-end."
 | `POST/PUT/DELETE /artworks` | Implemented (multipart + Blob upload) |
 | `POST /commissions` | Implemented |
 | `POST /commissions/:id/images` | Implemented (multipart reference upload) |
-| `GET /commissions` | Implemented (JWT, paginated) |
-| `GET /commissions/:id` | Implemented (JWT) |
-| `POST /commissions/:id/reply` | Implemented (JWT) |
-| `PATCH /commissions/:id/status` | Implemented (JWT) — Reject → `Closed` only |
-| `POST /commissions/:id/offer` | Implemented (ADMIN JWT) — exact CAD offer → `Awaiting Payment` |
-| `POST /commissions/:id/checkout` | Implemented (CUSTOMER JWT) — full offer payment |
+| `GET /commissions` | Implemented (ADMIN / SUPER_ADMIN JWT, paginated) |
+| `GET /commissions/:id` | Implemented (ADMIN / SUPER_ADMIN JWT) |
+| `PATCH /commissions/:id/status` | Implemented (ADMIN / SUPER_ADMIN JWT) — Reject → `Closed` only |
+| `POST /commissions/:id/offer` | Implemented (ADMIN / SUPER_ADMIN JWT) — exact CAD offer → `Awaiting Payment` (admin message via offer/status only; no `/reply` route) |
+| `POST /commissions/:id/checkout` | Implemented (`CUSTOMER` / `ADMIN` / `SUPER_ADMIN` JWT, owner email) — full offer payment |
 | `POST /commissions/payments/webhook` | Implemented (Stripe signature) — marks paid → `In Progress` |
 | `POST /auth/login` | Implemented |
 | `POST /auth/register` | Implemented (customers only) |
 | `POST /auth/forgot-password` | Implemented |
 | `POST /auth/reset-password` | Implemented |
-| `GET /commissions/my`, `GET /commissions/my/:id` | Implemented (CUSTOMER JWT) |
-| `GET /orders/my`, `GET /orders/my/:id` | Implemented (CUSTOMER JWT) |
+| `GET /commissions/my`, `GET /commissions/my/:id` | Implemented (`CUSTOMER` / `ADMIN` / `SUPER_ADMIN` JWT) |
+| `GET /orders/my`, `GET /orders/my/:id` | Implemented (`CUSTOMER` / `ADMIN` / `SUPER_ADMIN` JWT) |
 | `GET /auth/internal/account-status` | Implemented (service-to-service; gateway denied) |
 | `POST /orders/internal` | Implemented (artwork → order; gateway denied) |
-| Commission / auth email | **Gmail SMTP** (`GMAIL_*`); auth can disable with `EMAIL_ENABLED=false` |
+| Auth / commission / order email | **Gmail SMTP** (`GMAIL_*`); each service honors `EMAIL_ENABLED=false` |
 | Orders API (`order-service`) | Implemented (CRUD/status); shop orders via Stripe webhook when checkout live |
 | Stripe shop + commission checkout | **Live when `STRIPE_SECRET_KEY` set** — adapters in artwork-service and commission-service; `LoggingPaymentAdapter` stub otherwise (stub marks commission paid immediately). |
 | Admin AI (`/admin/ai/**`) | **Implemented** — OpenRouter via `libs/common-ai`; key + Instagram token from Key Vault (Studio settings); desk AI enable flag in auth `app_settings` |

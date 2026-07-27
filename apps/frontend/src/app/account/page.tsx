@@ -2,7 +2,11 @@ import type { Metadata } from 'next'
 
 import AccountSettingsView from '@/components/account/AccountSettingsView'
 
-// Customer account settings page. Profile loads and saves via AccountSettingsView APIs.
+/**
+ * Customer account settings at /account.
+ * Data hop: AccountSettingsView then Bearer then profile GET/PATCH APIs in api.ts.
+ * Nested under account/layout.tsx so unauthenticated visitors redirect to /sign-in.
+ */
 export const metadata: Metadata = {
   title: 'Account settings',
   description: 'Manage your profile, email, password, orders, and commission requests.',

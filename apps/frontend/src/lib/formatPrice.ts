@@ -1,4 +1,5 @@
 // CAD shop / order price labels. Always show cents (e.g. CA$999.99).
+// price is the numeric CAD amount from artwork-service or order-service.
 export function formatPrice(price: number): string {
   // en-CA grouping with two fraction digits, then the CA$ prefix.
   const amount = new Intl.NumberFormat('en-CA', {
@@ -19,7 +20,7 @@ export function formatPriceWhole(price: number): string {
 
 /**
  * Display helper for stored budget_range strings.
- * Older seeds used bare `$800 - $1,200`; normalize to CA$ without doubling.
+ * Older seeds used bare `$800 - $1,200`. Normalize to CA$ without doubling.
  */
 export function formatBudgetRangeLabel(value: string | null | undefined): string {
   const raw = value?.trim() ?? ''

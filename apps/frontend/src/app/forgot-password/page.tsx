@@ -1,15 +1,18 @@
 import type { Metadata } from 'next'
 import AuthStandalonePage from '@/components/auth/AuthStandalonePage'
 
-// Forgot-password metadata. Email form calls requestPasswordReset in api.ts.
-// Form then validation then api.ts then auth-service email. Reset continues on /reset-password.
+/**
+ * Dedicated /forgot-password route.
+ * Form then validation then requestPasswordReset (api.ts) then auth-service email.
+ * Reset continues on /reset-password when the inbox link is opened.
+ */
 export const metadata: Metadata = {
   title: 'Forgot password',
   description: 'Enter your email to receive a password reset link.',
   robots: { index: false, follow: false },
 }
 
-// Dedicated /forgot-password route. Reset token flow continues on /reset-password.
+// AuthStandalonePage mounts the forgot-password form. No JWT is stored here.
 export default function ForgotPasswordPage() {
   return <AuthStandalonePage mode="forgot-password" />
 }

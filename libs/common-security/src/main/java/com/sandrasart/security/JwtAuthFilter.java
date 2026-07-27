@@ -13,19 +13,17 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.util.List;
 
-// Servlet filter registered on each protected microservice.
+// Servlet filter registered on each protected microservice (artwork, commission, auth, order).
 // Runs once per HTTP request before controller code.
-// Data hop overview:
-//   1 auth-service login returns a JWT to the client.
-//   2 client sends Authorization Bearer token on each API call.
-//   3 this filter validates the token and fills SecurityContext.
-//   4 optional AccountStatusChecker re-checks enabled in auth_db.
-//   5 Spring Security @PreAuthorize and role checks read from SecurityContext.
+// Gateway on :8082 does not run this filter. It only routes. JWT validation happens here.
+// Login on auth-service mints a JWT. The client then sends Authorization Bearer on each API call.
+// This filter validates the token, then AccountStatusChecker re-checks enabled in auth_db.
+// Spring Security @PreAuthorize and role checks then read from SecurityContext.
 public class JwtAuthFilter extends OncePerRequestFilter {
 
-    // Shared validator that checks signature expiry and issued enabled claim.
+    // Shared validator that checks signature, expiry, and issued enabled claim.
     private final JwtValidator jwtValidator;
-    // Live enabled check against auth-service (or local DB on auth-service).
+    // Live enabled check against auth-service (or local DB on auth-service itself).
     private final AccountStatusChecker accountStatusChecker;
 
     // Convenience ctor. Fail-closed when no live checker is supplied.
@@ -42,7 +40,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 : new DenyAllAccountStatusChecker();
     }
 
-    // Reads Bearer header, validates JWT, and sets the authenticated user on the request.
+    // Reads Bearer header, validates JWT, then sets the authenticated user on the request.
     @Override
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
@@ -61,6 +59,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 // Subject is usually the user email from login.
                 String subject = jwtValidator.extractSubject(token);
                 // Live check so disabled accounts lose access before JWT expiry.
+                // HttpAccountStatusChecker or CachingAccountStatusChecker usually backs this call.
                 if (subject != null
                         && !subject.isBlank()
                         && accountStatusChecker.isAccountEnabled(subject)) {
@@ -81,7 +80,8 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                     SecurityContextHolder.getContext().setAuthentication(auth);
                 }
             }
-            // Invalid, expired, or disabled account leaves SecurityContext empty, then 401.
+            // Invalid, expired, or disabled account leaves SecurityContext empty.
+            // Security config then returns 401 for endpoints that require authentication.
         }
 
         // Always continue the chain. Security config decides anonymous vs authenticated.

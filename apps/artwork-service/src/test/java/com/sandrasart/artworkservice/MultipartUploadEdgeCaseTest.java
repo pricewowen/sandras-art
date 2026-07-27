@@ -137,26 +137,28 @@ class MultipartUploadEdgeCaseTest {
     }
 
     @Test
-    void createArtwork_rejectsImageTooLarge() throws Exception {
-        byte[] hugeImage = generatePngImage(2200, 1600); // exceeds 1920x1080 max
-
-        mockMvc.perform(multipart("/artworks")
-                        .file(validImageField("huge.png", hugeImage, "image/png"))
-                        .header("Authorization", "Bearer " + generateTestAdminToken())
-                        .param("title", "Test Too Large")
-                        .param("type", "Painting")
-                        .param("shape", "rectangle")
-                        .param("width", "20")
-                        .param("height", "20")
-                        .param("dimUnit", "in")
-                        .param("style", "Test")
-                        .param("status", "Available")
-                        .param("medium", "Oil")
-                        .param("description", "Edge case test")
-                        .param("price", "100"))
+    void createArtwork_rejectsTooManyImages() throws Exception {
+        byte[] okImage = generatePngImage(800, 600);
+        var request = multipart("/artworks")
+                .header("Authorization", "Bearer " + generateTestAdminToken())
+                .param("title", "Test Too Many")
+                .param("type", "Painting")
+                .param("shape", "rectangle")
+                .param("width", "20")
+                .param("height", "20")
+                .param("dimUnit", "in")
+                .param("style", "Test")
+                .param("status", "Available")
+                .param("medium", "Oil")
+                .param("description", "Edge case test")
+                .param("price", "100");
+        for (int i = 0; i < 6; i++) {
+            request = request.file(validImageField("img" + i + ".png", okImage, "image/png"));
+        }
+        mockMvc.perform(request)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.message").value(
-                        org.hamcrest.Matchers.containsString("fit within")));
+                        org.hamcrest.Matchers.containsString("up to 5")));
     }
 }

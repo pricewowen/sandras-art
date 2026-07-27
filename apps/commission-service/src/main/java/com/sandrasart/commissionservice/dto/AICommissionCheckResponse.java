@@ -2,10 +2,14 @@ package com.sandrasart.commissionservice.dto;
 
 import java.util.List;
 
-// Draft flags for admin review — never auto-sent to the customer.
+// Draft flags for admin review. Never auto-sent to the customer.
 public class AICommissionCheckResponse {
+
+    // Always true so the frontend can label this as AI draft, not studio truth.
     private final boolean draft = true;
+    // Short field names the model thinks are missing or vague.
     private final List<String> flaggedFields;
+    // Follow-up questions the admin may copy into an offer or decline reply.
     private final List<String> suggestedQuestions;
 
     public AICommissionCheckResponse(List<String> flaggedFields, List<String> suggestedQuestions) {

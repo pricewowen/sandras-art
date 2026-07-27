@@ -23,8 +23,12 @@ const sourceSans = Source_Sans_3({
   display: 'swap',
 })
 
+// Public site origin for absolute metadata URLs (og:image, canonical links).
+// Matches the fallback used by sitemap.ts, robots.ts, and AboutPersonSchema.
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://sandraarmstrong.com'
+
 export const metadata: Metadata = {
-  metadataBase: new URL('http://localhost:3000'),
+  metadataBase: new URL(siteUrl),
   title: {
     default: 'Home | Sandra Armstrong',
     template: '%s | Sandra Armstrong',
@@ -53,6 +57,7 @@ export const metadata: Metadata = {
 /**
  * Root chrome for the whole App Router tree.
  * Theme script, auth modal, header, main landmark, and footer wrap every page.
+ * Nested layouts only add route-group gates or titles. They do not replace this shell.
  */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -66,6 +71,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         className={`${sourceSans.className} flex min-h-screen flex-col`}
         suppressHydrationWarning
       >
+        {/* AuthModalRoot owns modal sign-in and shared auth UI state for the tree. */}
         <AuthModalRoot>
           <DevNetworkErrorGuard />
           <ProtectMedia />

@@ -40,6 +40,7 @@ function shouldSkipOptimizer(src: ImageProps['src']): boolean {
  */
 export default function ImageWithFallback({
   src,
+  // Defaults to the shared studio missing-media asset.
   fallbackSrc = MISSING_MEDIA_SRC,
   alt,
   onError,

@@ -1,7 +1,8 @@
 'use client'
 
 // Signed-in customer shop order list. Same filters and pagination as the admin desk.
-// Data hop: AdminDeskListPage then Bearer then getMyOrders.
+// Data hop: AdminDeskListPage then Bearer then getMyOrders then client filter/sort then rows.
+// Nested under account/layout.tsx so missing JWT already redirected to /sign-in.
 import Link from 'next/link'
 import { useCallback } from 'react'
 
@@ -34,7 +35,9 @@ export default function CustomerOrdersPage() {
   // Token comes from AdminDeskListPage after the account layout JWT gate.
   const load = useCallback(async (token: string) => {
     const response = await getMyOrders(token)
-    if (response.success === false) return []
+    if (response.success === false) {
+      throw new Error(response.message || 'Your orders did not load. Try again.')
+    }
     return response.data ?? []
   }, [])
 
@@ -57,6 +60,7 @@ export default function CustomerOrdersPage() {
           emptyMessage="No orders yet."
           noMatchMessage="No orders match these filters."
           loadErrorMessage="Your orders did not load. Try again."
+          clearSessionOnUnauthorized={false}
           load={load}
           emptyFilters={emptyOrderDeskFilters}
           filtersActive={orderDeskFiltersActive}

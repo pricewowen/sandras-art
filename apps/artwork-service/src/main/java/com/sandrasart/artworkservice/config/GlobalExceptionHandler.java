@@ -19,6 +19,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiResponse<Void>> handleValidationErrors(MethodArgumentNotValidException ex) {
         // Join field errors into one message string the UI can show.
+        // Separator is a semicolon between field messages (response text, not a code statement).
         String message = ex.getBindingResult().getFieldErrors().stream()
                 .map(error -> error.getField() + ": " + error.getDefaultMessage())
                 .collect(Collectors.joining("; "));
@@ -27,7 +28,8 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error(message.isEmpty() ? "Validation failed" : message));
     }
 
-    // Multipart uploads larger than the configured max become a clear 400 for admins.
+    // Multipart uploads larger than spring.servlet.multipart.max-file-size become a clear 400.
+    // Per-file max is 10MB. Gallery max of 5 files is enforced in ArtworkService, not here.
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ApiResponse<Void>> handleMaxUploadSize(MaxUploadSizeExceededException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)

@@ -1,10 +1,11 @@
 /**
- * Soft HTTP for gateway calls.
+ * Soft HTTP for gateway calls from api.ts.
  *
  * Next.js instruments `window.fetch` and will open the runtime error overlay on
  * connection-refused TypeErrors even when callers wrap fetch in try/catch.
  * Browser requests therefore use XHR so a down gateway never surfaces that overlay.
  * Server and RSC still use fetch with a swallowed catch that becomes a synthetic 503.
+ * Never throws. Callers in api.ts decide soft-fail empty lists versus throw on mutations.
  */
 
 /** Default wait when callers do not pass AbortSignal (keeps sign-up from spinning forever). */
@@ -24,7 +25,7 @@ function timeoutResponse(): Response {
   })
 }
 
-// Resolve timeout ms. Custom AbortSignal still aborts via the listener; XHR uses this default.
+// Resolve timeout ms. Custom AbortSignal still aborts via the listener. XHR uses this default.
 function resolveTimeoutMs(init?: RequestInit): number {
   if (init?.signal?.aborted) return 0
   return DEFAULT_TIMEOUT_MS
@@ -141,7 +142,7 @@ async function fetchRequest(input: string, init?: RequestInit): Promise<Response
     // Server components and RSC have no window.fetch overlay problem.
     return await fetch(input, { ...init, signal })
   } catch (error) {
-    // AbortError from AbortSignal.timeout becomes 408; other failures stay soft 503.
+    // AbortError from AbortSignal.timeout becomes 408. Other failures stay soft 503.
     if (
       error instanceof Error
       && (error.name === 'AbortError' || error.name === 'TimeoutError')

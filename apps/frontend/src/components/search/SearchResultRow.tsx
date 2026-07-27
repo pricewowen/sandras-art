@@ -9,10 +9,12 @@ interface SearchResultRowProps {
 /**
  * One preview row of title, specs, and summary meta.
  * Artwork hits show medium and size. Static pages show type plus optional subtitle.
+ * Sold shop pieces show Sold instead of the price label.
  */
 export default function SearchResultRow({ result, query }: SearchResultRowProps) {
   // Medium or dimensions mark an artwork row so shop price and page subtitle layouts diverge.
   const isArtwork = Boolean(result.medium || result.dimensions)
+  // Shop type plus artwork specs unlock price and sold badge rendering.
   const isShopArtwork = isArtwork && result.type === 'Shop'
 
   if (isArtwork) {

@@ -1,7 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 
+// Storage account name drives the blob host allowlist. Falls back to the dev
+// account so local setups without the env var still work.
+const AZURE_STORAGE_ACCOUNT_NAME =
+  process.env.AZURE_STORAGE_ACCOUNT_NAME
+  ?? process.env.NEXT_PUBLIC_AZURE_STORAGE_ACCOUNT_NAME
+  ?? 'sandraartdevstorage'
+
 // Only our Azure blob host may be fetched. Blocks open redirects and arbitrary upstream hops.
-const ALLOWED_HOSTS = new Set(['sandraartdevstorage.blob.core.windows.net'])
+const ALLOWED_HOSTS = new Set([`${AZURE_STORAGE_ACCOUNT_NAME}.blob.core.windows.net`])
 
 // Returns a parsed URL when the query param is a safe artwork blob path.
 function isAllowedImageUrl(raw: string): URL | null {
@@ -57,6 +64,7 @@ function safeBaseName(raw: string | null): string {
  * Same-origin download proxy so the browser can save Azure Blob images
  * without CORS (blob storage does not expose Access-Control-Allow-Origin).
  * Streams the original bytes. No format conversion.
+ * Data hop: UI download button then this route then Azure blob then attachment response.
  */
 export async function GET(request: NextRequest) {
   // UI download buttons pass the blob URL and an optional display title.

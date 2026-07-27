@@ -15,14 +15,16 @@ import java.util.regex.Pattern;
  */
 // Live hop from other microservices into auth-service after JWT validation.
 // Why: disabling a user in auth_db should reject outstanding tokens before expiry.
-// Data hop: JwtAuthFilter subject email goes to this HTTP call, then enabled JSON comes back.
+// JwtAuthFilter subject email goes to this HTTP call, then enabled JSON comes back.
+// Call path is peer-to-peer, not through the public gateway on :8082.
+// DenyInternalPathsFilter blocks the same /api/v1/auth/internal/ paths from browsers.
 public final class HttpAccountStatusChecker implements AccountStatusChecker {
 
     // Lightweight parse of the enabled field without a full JSON library.
     private static final Pattern ENABLED_PATTERN =
             Pattern.compile("\"enabled\"\\s*:\\s*(true|false)", Pattern.CASE_INSENSITIVE);
 
-    // Base URL for the internal account-status endpoint.
+    // Base URL for the internal account-status endpoint on auth-service.
     private final String statusUrl;
     // Shared secret header auth-service expects for internal calls.
     private final String internalSecret;
@@ -52,6 +54,7 @@ public final class HttpAccountStatusChecker implements AccountStatusChecker {
                     + "email="
                     + URLEncoder.encode(email.trim(), StandardCharsets.UTF_8);
             // Internal GET with the shared secret header.
+            // Auth-service rejects calls that lack a matching X-Internal-Secret.
             HttpRequest request = HttpRequest.newBuilder(URI.create(url))
                     .timeout(Duration.ofSeconds(2))
                     .header("X-Internal-Secret", internalSecret)

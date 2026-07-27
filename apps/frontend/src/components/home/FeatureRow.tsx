@@ -9,12 +9,15 @@ import ScrollReveal from '@/components/ui/ScrollReveal'
 interface FeatureRowProps {
   subheading: string
   title: string
+  // Home hero-style rows can use h1. Nested sections stay h2.
   titleAs?: 'h1' | 'h2'
   image: string
   imageAlt: string
   // Optional link wrapping the image so the whole tile navigates.
   imageHref?: string
+  // Shown inside MediaHoverExplore when the image is linked.
   hoverLabel?: string
+  // Primary CTA destination under the copy column.
   href: string
   ctaLabel: string
   imagePosition?: 'left' | 'right'

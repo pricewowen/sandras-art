@@ -1,5 +1,6 @@
 // Server shell for shop listings and portfolio works admin catalog pages.
 // Suspense wraps client gallery while URL browse params hydrate.
+// listing becomes the artwork API listingType filter inside AdminCatalogGallery.
 import { Suspense } from 'react'
 import AdminCatalogGallery from '@/components/admin/AdminCatalogGallery'
 import BrowseGalleryFallback from '@/components/browse/BrowseGalleryFallback'
@@ -32,6 +33,7 @@ export default function AdminCatalogPage({
       </header>
 
       <Suspense fallback={<BrowseGalleryFallback />}>
+        {/* Client gallery loads catalog via gateway with admin JWT context. */}
         <AdminCatalogGallery
           listing={listing}
           addLabel={addLabel}

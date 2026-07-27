@@ -6,6 +6,7 @@ import {
   validateNewPassword,
 } from '@/lib/validation/password'
 
+// Sign-up validation gate before the auth-service register request.
 // All fields collected on the public sign-up form.
 export interface SignUpFormData {
   firstName: string
@@ -63,6 +64,7 @@ function validateSignUpField(
 }
 
 // Run every field and collect the first error per key.
+// isSignUpFormValid is the full gate before the auth-service register request.
 export function validateSignUpForm(data: SignUpFormData): SignUpFormErrors {
   const errors: SignUpFormErrors = {}
 

@@ -1,6 +1,7 @@
 import { passwordRequirements } from '@/lib/validation/password'
 
 // Icon for one password rule row (met, failed, or neutral).
+// Visual only. The parent form still runs passwordMeetsRequirements before api.ts.
 function RequirementIcon({ met, showFailure }: { met: boolean; showFailure: boolean }) {
   // Rule passed. Show checkmark circle.
   if (met) {

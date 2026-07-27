@@ -33,8 +33,8 @@ import {
 } from '@/lib/api'
 import { field } from '@/lib/adminResourceMeta'
 import { isAssigned, isAssignedToEmail } from '@/lib/assignedAdmin'
+import { handleUnauthorizedError, isNotFoundError } from '@/lib/authApiError'
 import {
-  clearJwtToken,
   getJwtEmail,
   getJwtToken,
   getUserRole,
@@ -42,9 +42,10 @@ import {
 } from '@/lib/auth'
 import { parseReferenceFilenames } from '@/lib/commissionReferenceFiles'
 import { commissionStatusKind } from '@/lib/commissionStatus'
+import { formatPhoneNumber } from '@/lib/formatPhoneNumber'
 import { formatBudgetRangeLabel, formatPrice } from '@/lib/formatPrice'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
-import { useAdminAiEnabled } from '@/lib/hooks/useAdminAiEnabled'
+import { useAdminAiEnabled } from '@/hooks/useAdminAiEnabled'
 import { parseCommissionDescription } from '@/lib/mappers/commission'
 import { paymentActivityValue } from '@/lib/paymentStatus'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
@@ -139,12 +140,17 @@ export default function AdminCommissionDetailPage() {
       setAdminFirstName(meResponse.data.firstName?.trim() ?? '')
       setAdminLastName(meResponse.data.lastName?.trim() ?? '')
     } catch (err) {
-      if (err instanceof Error && err.message === 'Unauthorized') {
-        clearJwtToken()
-        router.replace('/sign-in')
+      // Expired JWT clears the session then goes to sign in.
+      if (
+        handleUnauthorizedError(err, {
+          clearSession: true,
+          onCleared: () => router.replace('/sign-in'),
+        })
+      ) {
         return
       }
-      if (err instanceof Error && err.message === 'Not found') {
+      // Detail 404 via isNotFoundError. Missing request becomes the empty resource view.
+      if (isNotFoundError(err)) {
         setError('Request not found.')
       } else {
         setError('This request did not load. Try again.')
@@ -208,10 +214,12 @@ export default function AdminCommissionDetailPage() {
   }
 
   // Confirm then offer or decline. Gateway emails the customer on success.
+  // Claim hop: first successful offer or reject assigns the viewer when unassigned.
   async function onConfirmDecision() {
     if (!confirmAction || !commission) return
     const token = getJwtToken()
     if (!token) return
+    // Profile name from getAuthMe is required on every offer or decline PATCH.
     if (!adminFirstName || !adminLastName) {
       setActionError('Your profile name is required before updating. Check Account settings.')
       setConfirmAction(null)
@@ -224,6 +232,7 @@ export default function AdminCommissionDetailPage() {
     setActionError('')
     setFieldErrors({})
     try {
+      // Public SR path goes through gateway to commission-service.
       const path = requestPublicPath(commission)
       if (confirmAction === 'Offer') {
         const amount = parsedOfferAmount()
@@ -233,6 +242,7 @@ export default function AdminCommissionDetailPage() {
           return
         }
         // sendCommissionOffer stores CAD amount and reply, then emails the customer.
+        // Status becomes awaiting payment. Response body refreshes local commission state.
         const response = await sendCommissionOffer(token, path, amount, message, admin)
         setCommission(response.data)
         setReply(response.data.adminReply?.trim() ?? message)
@@ -241,6 +251,7 @@ export default function AdminCommissionDetailPage() {
         }
       } else {
         // Reject closes the request with message only. No CAD offer is sent.
+        // Status hop: updateCommissionStatus Reject then request is closed.
         const response = await updateCommissionStatus(
           token,
           path,
@@ -253,9 +264,12 @@ export default function AdminCommissionDetailPage() {
       }
       setConfirmAction(null)
     } catch (err) {
-      if (err instanceof Error && err.message === 'Unauthorized') {
-        clearJwtToken()
-        router.replace('/sign-in')
+      if (
+        handleUnauthorizedError(err, {
+          clearSession: true,
+          onCleared: () => router.replace('/sign-in'),
+        })
+      ) {
         return
       }
       setActionError(
@@ -270,6 +284,7 @@ export default function AdminCommissionDetailPage() {
   }
 
   // Unassign clears the claim so another admin can update from the shared inbox.
+  // SUPER_ADMIN can unassign any claim. Assignee can release their own.
   async function onUnassign() {
     const token = getJwtToken()
     if (!token || !commission) return
@@ -279,9 +294,12 @@ export default function AdminCommissionDetailPage() {
       const response = await unassignCommission(token, requestPublicPath(commission))
       setCommission(response.data)
     } catch (err) {
-      if (err instanceof Error && err.message === 'Unauthorized') {
-        clearJwtToken()
-        router.replace('/sign-in')
+      if (
+        handleUnauthorizedError(err, {
+          clearSession: true,
+          onCleared: () => router.replace('/sign-in'),
+        })
+      ) {
         return
       }
       setActionError(
@@ -318,6 +336,14 @@ export default function AdminCommissionDetailPage() {
         setAiError('AI returned no suggestions for this request.')
       }
     } catch (err) {
+      if (
+        handleUnauthorizedError(err, {
+          clearSession: true,
+          onCleared: () => router.replace('/sign-in'),
+        })
+      ) {
+        return
+      }
       setAiError(err instanceof Error ? err.message : 'AI assist failed. Try again.')
     } finally {
       setAiBusy(false)
@@ -353,6 +379,7 @@ export default function AdminCommissionDetailPage() {
   const assigned = isAssigned(commission)
   // Locked when another admin holds the claim. Viewer cannot offer or decline.
   const lockedOut = assigned && !isAssignedToEmail(commission, viewerEmail)
+  // Unassign for the assignee, or for SUPER_ADMIN on any claimed request.
   const canUnassign =
     assigned && (isAssignedToEmail(commission, viewerEmail) || canSuperUnassign)
   const decisionLocked = settled || lockedOut
@@ -380,7 +407,10 @@ export default function AdminCommissionDetailPage() {
     field('First name', commission.firstName),
     field('Last name', commission.lastName),
     field('Email', commission.email),
-    field('Phone', commission.phone),
+    field(
+      'Phone',
+      commission.phone?.trim() ? formatPhoneNumber(commission.phone) : null,
+    ),
     field(
       'Fulfillment',
       commission.fulfillmentMethod === 'pickup'

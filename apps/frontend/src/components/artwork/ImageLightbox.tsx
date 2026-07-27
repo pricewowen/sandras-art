@@ -1,6 +1,7 @@
 'use client'
 
 // Fullscreen image preview shared by shop gallery and admin/account reference thumbs.
+// Parent owns images and activeIndex. This shell only zooms, swipes, and downloads.
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import { acquireBodyScrollLock } from '@/lib/bodyScrollLock'
 import { clamp } from '@/lib/clamp'

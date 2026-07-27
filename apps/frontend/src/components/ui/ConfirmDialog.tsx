@@ -2,7 +2,7 @@
 
 // Modal confirm dialog with backdrop dismiss, Escape, and body scroll lock.
 // Portaled to document.body so fixed overlay is never clipped by ancestor transforms
-// (e.g. ScrollReveal), and always covers header + footer.
+// such as ScrollReveal, and always covers header plus footer.
 import { Button } from '@/components/ui/Button'
 import { acquireBodyScrollLock } from '@/lib/bodyScrollLock'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'

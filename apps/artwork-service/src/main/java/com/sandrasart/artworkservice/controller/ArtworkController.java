@@ -35,7 +35,9 @@ public class ArtworkController {
     }
 
     // Public catalog read. No blob or payment hops.
-    // Optional filters narrow listing type, category, and shop availability before paging.
+    // listing=portfolio returns showcase pieces. listing=shop returns purchasable listings.
+    // shopStatus further narrows shop rows (example: available) and is ignored when blank.
+    // category is an optional browse tag. Soft-deleted rows stay out of every result.
     @GetMapping
     public ApiResponse<PagedResponse<Artwork>> getAll(
             @RequestParam(required = false) String category,
@@ -43,6 +45,7 @@ public class ArtworkController {
             @RequestParam(required = false) String shopStatus,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "12") int size) {
+        // Goes to ArtworkService.getAll, then ArtworkRepository filter methods, then image hydrate.
         return ApiResponse.ok(artworkService.getAll(category, listing, shopStatus, page, size));
     }
 
@@ -137,9 +140,11 @@ public class ArtworkController {
     }
 
     // Admin only. Multipart upload enters ArtworkService create pipeline.
+    // JWT role gate is ADMIN or SUPER_ADMIN in SecurityConfig.
     @PostMapping(consumes = "multipart/form-data")
     public ResponseEntity<ApiResponse<Artwork>> create(@Valid @ModelAttribute ArtworkCreateRequest request) {
-        // Inside the service, validate the file, apply watermark, upload to Azure blob, then save the image URL to DB.
+        // Validate file, apply watermark, upload to Azure blob, then save the image URL to DB.
+        // Max 5 images per artwork. Soft-delete is separate on DELETE.
         Artwork created = artworkService.create(request);
         return ResponseEntity.ok(ApiResponse.ok(created));
     }

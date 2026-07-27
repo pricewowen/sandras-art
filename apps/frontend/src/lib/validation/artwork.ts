@@ -1,4 +1,5 @@
 // Admin artwork create/edit form validation and default values.
+// Runs as a gate before buildArtworkFormData and the artwork-service create/update call.
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import { stripArtworkTitleQuotes, wrapArtworkTitleQuotes } from '@/lib/formatArtworkTitle'
 import { todayDateInputValue } from '@/lib/formatCreatedDate'
@@ -188,6 +189,7 @@ function validateArtworkField(
 }
 
 // Validate all scalar fields plus new and existing image attachments.
+// Callers block submit when hasArtworkErrors is true so bad data never reaches the mapper or API.
 export async function validateArtworkForm(
   data: ArtworkFormValues,
   images: File[],
@@ -212,11 +214,13 @@ export async function validateArtworkForm(
     'status',
   ]
 
+  // Each field error becomes a key in the map shown under the matching input.
   for (const field of fields) {
     const fieldError = validateArtworkField(field, data[field], data)
     if (fieldError) errors[field] = fieldError
   }
 
+  // Image pixel and type checks run last. Failures land under the images key.
   const imageError = await validateImageFiles(images, existingImageCount)
   if (imageError) errors.images = imageError
 

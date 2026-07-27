@@ -1,7 +1,7 @@
 /**
  * UI-facing artwork model (string id, display category/status, resolved image URLs).
  * Shared unions live in @/types. Import or re-export from there. Do not redeclare.
- * Map from API with mapArtworkToUi in lib/mappers/artwork.ts.
+ * Map from API with mapArtworkToUi in lib/mappers/artwork.ts after getArtworks or getArtworkById.
  */
 import type {
   ArtworkDimUnit,
@@ -10,13 +10,13 @@ import type {
 } from '@/types'
 
 // Display labels for filters and cards. API DTO uses slug values like wall-art instead.
-export type ArtworkCategory = 'Wall Art' | 'Tables'
+export type ArtworkCategory = 'Wall Art' | 'Tables' | 'Other'
 
 // Shop badge copy. API shopStatus uses lowercase available and sold.
 export type ArtworkStatus = 'Available' | 'Sold'
 
-// Card and detail view model after the mapper runs. Not the raw gateway DTO.
-export interface Artwork {
+/** UI catalog model after mapArtworkToUi (string id, display labels, resolved URLs). */
+export interface UiArtwork {
   // String id for React keys and routes. API returns a numeric id before mapping.
   id: string
   title: string

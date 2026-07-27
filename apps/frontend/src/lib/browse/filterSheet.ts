@@ -1,6 +1,7 @@
 import { clamp } from '@/lib/clamp'
 
 /** Shared mobile filter sheet constants and pure drag helpers. */
+// These helpers only move the sheet UI. Filter meaning lives in browseQuery and matchArtwork.
 
 // Match the CSS breakpoint where the filter UI switches to a bottom sheet.
 export const MOBILE_QUERY = '(max-width: 899px)'
@@ -10,6 +11,7 @@ export const SHEET_PEEK_HEIGHT = 76
 export type FilterSheetDrag = {
   // Pointer id so move and up handlers ignore other fingers.
   pointerId: number
+  // Client Y when the pointer went down on the handle.
   startY: number
   // Sheet translateY when the drag began.
   startOffset: number
@@ -25,6 +27,7 @@ export function measureSheetMax(
 ): number {
   // Prefer the live handle height. Fall back to SHEET_PEEK_HEIGHT before layout.
   const peek = handle?.offsetHeight ?? peekHeight
+  // Full sheet height minus peek equals how far it can slide down when collapsed.
   return Math.max(0, dialog.offsetHeight - peek)
 }
 

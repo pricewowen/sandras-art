@@ -139,10 +139,18 @@ URL: http://localhost:3000/sign-in
 | Role | Email | Password |
 |---|---|---|
 | ADMIN | admin@sandrasart.ca | SandrasArt1! |
-| SUPER_ADMIN | dev@sandrasart.ca | Admin123! |
-| CUSTOMER (orders + commissions) | ava.reed@example.com | Customer1! |
+| SUPER_ADMIN (Jordan Hale) | dev@sandrasart.ca | Admin123! |
+| ADMIN | maya.chen@sandrasart.ca | Admin123! |
+| ADMIN | noah.patel@sandrasart.ca | Admin123! |
+| ADMIN | elise.morgan@sandrasart.ca | Admin123! |
+| CUSTOMER | ava.reed@example.com | Customer1! |
+| CUSTOMER | marcus.cole@example.com | Customer1! |
+| CUSTOMER | nora.kim@example.com | Customer1! |
+| CUSTOMER | ethan.cole@example.com | Customer1! |
+| CUSTOMER | sofia.reyes@example.com | Customer1! |
+| CUSTOMER | daniel.hart@example.com | Customer1! |
 
-Demo customer story (Flyway seeds): Calgary profile; accepted hallway wall-art commission; delivered Aspen Hearth; shipped Birch Horizon (pickup); processing Maple Current (dropoff); in-progress round dining table with a studio reply. Those three shop pieces are marked `sold` in artwork-service so catalog stock matches her orders.
+Demo customers have matching profile data across auth, shop orders, and commissions. Phones use `(XXX) XXX-XXXX`. Advanced commissions/orders are claimed by real staff.
 
 > Prefer `/sign-in` over `/admin/login`.
 
@@ -150,7 +158,7 @@ Demo customer story (Flyway seeds): Calgary profile; accepted hallway wall-art c
 
 Set `INTERNAL_SERVICE_SECRET` in the repo-root `.env` (see `.env.example`). Artwork uses it for `POST /orders/internal`, and order/commission/artwork use it for live JWT enabled checks against auth-service.
 
-Set `APP_SWAGGER_ENABLED=false` in Azure (or local) to turn off Springdoc UI and `/api-docs` on all services.
+Swagger/OpenAPI is **off by default**. Set `APP_SWAGGER_ENABLED=true` in root `.env` to enable Springdoc UI and `/api-docs` on all services (leave unset/`false` in Azure).
 
 The API gateway returns **404** for `/api/v1/orders/internal` and `/api/v1/auth/internal/**`. Those paths are service-to-service only on `:8084` / `:8083`.
 

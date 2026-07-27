@@ -1,6 +1,7 @@
 'use client'
 
 // Tracks whether the user has typed or changed a field so submit/continue stays grayed out initially.
+// Does not validate. Validation gates still run on Next or submit before any API call.
 import { useCallback, useEffect, useState } from 'react'
 
 // Optional resetKey resets started when the parent form identity or step changes.

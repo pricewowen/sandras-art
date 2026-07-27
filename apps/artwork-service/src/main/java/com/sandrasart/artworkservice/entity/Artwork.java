@@ -63,10 +63,12 @@ public class Artwork {
     private String medium;
 
     // portfolio or shop. Defaults to portfolio when not explicitly set.
+    // listing query param on GET /artworks filters on this column.
     @Column(name = "listing_type", nullable = false, length = 20)
     private String listingType = "portfolio";
 
-    // Shop-only lifecycle flag such as draft or published.
+    // Shop lifecycle flag such as available or sold. Used with listing=shop browse filters.
+    // Checkout and Stripe webhook flip this to sold after payment.
     @Column(name = "shop_status", length = 20)
     private String shopStatus;
 

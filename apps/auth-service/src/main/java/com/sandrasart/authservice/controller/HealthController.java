@@ -8,6 +8,7 @@ import java.util.Map;
 
 // Simple liveness endpoint for probes and gateway checks.
 // PermitAll in SecurityConfig so no JWT is required.
+// Does not check the database. Use deeper readiness elsewhere if needed.
 @RestController
 public class HealthController {
 

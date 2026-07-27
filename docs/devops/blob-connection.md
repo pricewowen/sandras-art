@@ -34,8 +34,8 @@ Containers `artworks` and `references` are hardcoded in the service (not env).
 1. Go to portal.azure.com
 2. Navigate to sandraartdevstorage storage account
 3. Under Security + networking → Access keys
-4. Copy key1 or the Connection string
-5. Paste into your local `.env` file
+4. Copy **key1** (account key) — paste into `AZURE_STORAGE_ACCOUNT_KEY` in your local `.env`
+5. Account name goes in `AZURE_STORAGE_ACCOUNT_NAME` (services do not use a connection-string env var)
 
 ### Related Documents
 

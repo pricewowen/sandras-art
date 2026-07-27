@@ -1,7 +1,9 @@
--- V21: Offer amount + payment fields. Accepted becomes In Progress after backfill.
+-- V21: Offer amount plus payment fields for Stripe checkout on commissions.
+-- Accepted becomes In Progress after backfill so paid work stays in the desk queue.
 
 ALTER TABLE commission_requests DROP CONSTRAINT IF EXISTS chk_commission_status;
 
+-- Accepted becomes In Progress (offer or payment path replaces the old Accepted label).
 UPDATE commission_requests
 SET status = 'In Progress'
 WHERE status = 'Accepted';

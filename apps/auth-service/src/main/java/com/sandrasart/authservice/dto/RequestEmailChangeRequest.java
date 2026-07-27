@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Size;
 
 // Request body for POST /auth/me/email-change. JWT required.
 // Controller verifies currentPassword, then stores EmailChangeToken and emails the new inbox.
+// Old email stays active until confirm-email-change succeeds.
 public class RequestEmailChangeRequest {
 
     // Proves the caller knows the current password before a change token is issued.

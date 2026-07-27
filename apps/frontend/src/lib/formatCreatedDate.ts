@@ -1,4 +1,5 @@
 /** YYYY-MM-DD for date inputs and default listed-at values. */
+// Used when admin artwork forms need a default listed date before save.
 export function todayDateInputValue(): string {
   // UTC ISO date portion matches HTML date input value shape.
   return new Date().toISOString().slice(0, 10)

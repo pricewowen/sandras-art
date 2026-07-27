@@ -1,7 +1,8 @@
 'use client'
 
 // Admin aside card for claim status and unassign action.
-// Data hop: ConfirmDialog then parent onUnassign then unassignCommission or unassignOrder.
+// Claim happens when an admin updates the commission or order. This card only shows and clears assignment.
+// Data hop: ConfirmDialog then parent onUnassign then unassignCommission or unassignOrder in api.ts then gateway then service then DB.
 import {
   AdminMetaList,
   AdminResourceCard,
@@ -24,7 +25,7 @@ type AdminAssignmentCardProps = {
   viewerEmail: string | null
   // True when viewer owns the claim or is super admin.
   canUnassign: boolean
-  /** Shown in the unassign confirm copy (e.g. order or request number). */
+  // Shown in the unassign confirm copy (e.g. order or request number).
   resourceLabel: string
   // Disables the button while the parent PATCH is in flight.
   busy?: boolean
@@ -75,7 +76,7 @@ export default function AdminAssignmentCard({
         }
         footer={
           canUnassign ? (
-            // Opens confirm before parent onUnassign runs the gateway call.
+            // Opens confirm before parent onUnassign runs the gateway unassign call.
             <Button
               type="button"
               variant="secondary"

@@ -7,37 +7,50 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 
-// Gmail SMTP notifications for shop order events
+// Gmail SMTP notifications for shop order events.
+// @Async keeps SMTP off the HTTP request thread so create/status-update do not hang.
+// Failures are logged only so request flows are not rolled back by email outages.
 @Component
 public class GmailNotificationAdapter implements NotificationPort {
 
     private static final Logger log = LoggerFactory.getLogger(GmailNotificationAdapter.class);
-    // Public studio inbox shown in email footers
+
+    // Public studio inbox shown in email footers. Hardcoded, not from env.
     private static final String STUDIO_CONTACT_EMAIL = "hello@sandraarmstrong.com";
 
     private final JavaMailSender mailSender;
-    // SMTP from address. Usually spring.mail.username
+    // SMTP from address. Usually spring.mail.username from GMAIL_USERNAME.
     private final String fromEmail;
-    // Public site base for guest track and contact links
+    // Public site base for guest track and contact links.
     private final String frontendBaseUrl;
+    // Wired from app.email.enabled (EMAIL_ENABLED). When false, logs stub instead of SMTP.
+    private final boolean emailEnabled;
 
     public GmailNotificationAdapter(
             JavaMailSender mailSender,
             @Value("${spring.mail.username}") String fromEmail,
-            @Value("${app.frontend.base-url:http://localhost:3000}") String frontendBaseUrl) {
+            @Value("${app.frontend.base-url:http://localhost:3000}") String frontendBaseUrl,
+            @Value("${app.email.enabled:true}") boolean emailEnabled) {
         this.mailSender = mailSender;
         this.fromEmail = fromEmail;
         // Strip trailing slash so path joins stay clean
         this.frontendBaseUrl = frontendBaseUrl.endsWith("/")
                 ? frontendBaseUrl.substring(0, frontendBaseUrl.length() - 1)
                 : frontendBaseUrl;
+        this.emailEnabled = emailEnabled;
     }
 
     // Email hop after internal webhook create. Confirmation with guest track URL
+    @Async
     @Override
     public void notifyCustomerOrderCreated(ShopOrder order) {
+        if (!emailEnabled) {
+            log.info("[EMAIL STUB] Order confirmation for {} disabled", ref(order));
+            return;
+        }
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
@@ -54,8 +67,13 @@ public class GmailNotificationAdapter implements NotificationPort {
     }
 
     // Email hop after admin status change. Includes studio contact when assigned
+    @Async
     @Override
     public void notifyCustomerOrderStatusUpdate(ShopOrder order) {
+        if (!emailEnabled) {
+            log.info("[EMAIL STUB] Order status update for {} disabled", ref(order));
+            return;
+        }
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");

@@ -4,24 +4,26 @@ import { getArtworks } from '@/lib/api'
 import { mapArtworksToUi } from '@/lib/mappers/artwork'
 import Link from 'next/link'
 
+// Cap home strip length. Extra shop pieces stay on /shop.
 const LIMIT = 10
 // Same title for loaded, empty, and offline states so stock is never promised.
 const SECTION_TITLE = 'Studio originals'
 
 // Home page strip of available shop pieces.
-// Data hop: getArtworks then mapArtworksToUi then ArtworkStrip.
+// Data hop: getArtworks (listing=shop, status=available) then mapArtworksToUi then ArtworkStrip.
 export default async function AvailableNowSection({ band }: { band: HomeBand }) {
   let artworks: ReturnType<typeof mapArtworksToUi> = []
   let error: string | null = null
 
-  // First shop page of available pieces maps into the home strip or empty or error copy.
+  // listing 'shop' and status 'available' keep portfolio and sold pieces out of this strip.
   try {
+    // Category All, page 0, LIMIT. Goes to artwork-service via api.ts.
     const res = await getArtworks('All', 0, LIMIT, 'shop', 'available')
     if (!res) {
-      // API returned null without throwing.
+      // Soft null from api.ts without throwing.
       error = "We couldn't load the shop. Try again in a moment."
     } else {
-      // Map API DTOs to UI Artwork objects for ArtworkStrip cards.
+      // Map API DTOs to UiArtwork objects for ArtworkStrip cards.
       artworks = mapArtworksToUi(res.data.items)
     }
   } catch {
@@ -67,7 +69,7 @@ export default async function AvailableNowSection({ band }: { band: HomeBand }) 
             </div>
           </div>
         ) : (
-          // Mapped artworks feed the horizontal ArtworkStrip carousel.
+          // Mapped shop artworks feed the carousel. detailPath forces /shop/[id] links.
           <ArtworkStrip artworks={artworks} title={SECTION_TITLE} detailPath="/shop" />
         )}
       </div>

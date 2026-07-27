@@ -1,14 +1,15 @@
 // Catalog grid card for shop and portfolio browse pages.
-// Receives one mapped Artwork from mapArtworkToUi or mapArtworksToUi.
+// Receives one mapped UiArtwork from mapArtworkToUi or mapArtworksToUi.
+// listingType picks /shop vs /portfolio href and which meta block (price vs date) renders.
 import Link from 'next/link'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import MediaHoverExplore from '@/components/ui/MediaHoverExplore'
 import { formatCreatedDate } from '@/lib/formatCreatedDate'
 import { formatPrice } from '@/lib/formatPrice'
-import type { Artwork } from '@/types/artwork'
+import type { UiArtwork } from '@/types/artwork'
 
 interface ArtworkCardProps {
-  artwork: Artwork
+  artwork: UiArtwork
   // Override when the card sits in a strip that always links to shop or portfolio.
   detailPath?: string
   /** Called just before navigation so catalog pages can restore scroll on Back. */
@@ -18,17 +19,21 @@ interface ArtworkCardProps {
 export default function ArtworkCard({ artwork, detailPath, onNavigate }: ArtworkCardProps) {
   // listingType picks shop vs portfolio href and which meta block (price vs date) renders.
   const isShopListing = artwork.listingType === 'shop'
+  // Parent detailPath wins (home strip always /shop). Else follow mapped listingType.
   const resolvedDetailPath = detailPath ?? (isShopListing ? '/shop' : '/portfolio')
+  // Detail page then loads getArtworkById for this id.
   const href = `${resolvedDetailPath}/${artwork.id}`
   const hoverLabel = isShopListing ? 'View Listing' : 'View Work'
   // Mapper sets image to the primary sorted image URL or a placeholder.
   const imageSrc = artwork.image
+  // Sold overlay only for shop listings. Portfolio has no sold state in the card.
   const isSold = isShopListing && artwork.status === 'Sold'
 
   return (
     <Link
       href={href}
       className={`grid-product block${isSold ? ' grid-product--sold' : ''}`}
+      // Catalog pages stash scroll before the detail route mounts.
       onClick={() => onNavigate?.()}
     >
       <div className="grid-product__content">

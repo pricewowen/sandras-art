@@ -1,5 +1,5 @@
 -- V6: Create customer table for public registration and CUSTOMER role JWT.
-
+-- Separate from admin so shoppers and staff never share one login row.
 CREATE TABLE IF NOT EXISTS customer (
     id                  BIGSERIAL PRIMARY KEY,
     first_name          VARCHAR(100) NOT NULL,

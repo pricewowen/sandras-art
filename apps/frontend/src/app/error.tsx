@@ -1,6 +1,7 @@
 'use client'
 
 // Global error boundary for uncaught segment failures outside nested error.tsx files.
+// No data fetch here. Only recovery actions: reset, home, or contact.
 import Link from 'next/link'
 import { useEffect } from 'react'
 

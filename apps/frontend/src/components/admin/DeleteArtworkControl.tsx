@@ -5,6 +5,7 @@
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import { deleteArtwork } from '@/lib/api'
 import { getJwtToken } from '@/lib/auth'
+import { handleUnauthorizedError } from '@/lib/authApiError'
 import { useRouter } from 'next/navigation'
 import { useCallback, useState, type ReactNode } from 'react'
 
@@ -56,20 +57,27 @@ export default function DeleteArtworkControl({
     setDeleting(true)
     setError(undefined)
     try {
-      // JWT delete then navigate back to the catalog list for this listing.
+      // api.ts then gateway then artwork-service then DB and blob delete.
       await deleteArtwork(token, artworkId)
       setOpen(false)
       // Refresh server components so the list drops the removed row.
       router.push(redirectHref)
       router.refresh()
     } catch (err) {
+      // JWT 401 clears session then goes to unauthorized. Other errors stay in the dialog.
+      if (
+        handleUnauthorizedError(err, {
+          clearSession: true,
+          onCleared: () => router.replace('/unauthorized'),
+        })
+      ) {
+        return
+      }
       const raw =
         err instanceof Error && err.message
           ? err.message.trim()
           : `Could not delete this ${noun}. Try again.`
-      const message =
-        raw === 'Unauthorized' ? 'Please sign in again to delete.' : raw
-      setError(/[.!?)]$/.test(message) ? message : `${message}.`)
+      setError(/[.!?)]$/.test(raw) ? raw : `${raw}.`)
     } finally {
       setDeleting(false)
     }

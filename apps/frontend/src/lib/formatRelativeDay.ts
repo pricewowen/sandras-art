@@ -1,8 +1,9 @@
 /**
  * Relative day label used on the admin dashboard and desk lists
- * (Today, Yesterday, N days ago, …).
+ * (Today, Yesterday, N days ago, and so on).
  */
 // Calendar-day distance from today drives Today / Yesterday / N days ago copy.
+// value is usually dateCreated or paidAt from order-service or commission-service.
 export function formatRelativeDay(value?: string | null): string {
   if (!value) return 'Date unknown'
   // Date-only strings get noon so timezone shifts do not flip the calendar day.

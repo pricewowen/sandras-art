@@ -1,6 +1,9 @@
 import type { Metadata } from 'next'
 
-// Document title when the customer leaves Stripe Checkout without paying.
+/**
+ * Layout for Stripe cancel return at /checkout/cancel.
+ * Sets the document title only. Result UI and query-string artwork id live in page.tsx.
+ */
 export const metadata: Metadata = {
   title: 'Checkout cancelled',
 }
@@ -11,5 +14,6 @@ export default function CheckoutCancelLayout({
 }: {
   children: React.ReactNode
 }) {
+  // Public route. No auth gate. Stripe sends the browser here when checkout is abandoned.
   return children
 }

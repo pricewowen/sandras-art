@@ -109,6 +109,7 @@ function ConfirmEmailChangeForm() {
 
 // Page shell with Suspense for useSearchParams.
 export default function ConfirmEmailChangePage() {
+  // Light auth band matches sign-in and other standalone auth cards.
   const { className: bandClass } = homeSectionAttrs('light')
   return (
     <section className={`${bandClass} auth-page`}>

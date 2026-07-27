@@ -34,6 +34,7 @@ export default function ForgotPasswordForm({
   const { started, markStarted } = useFormStarted()
 
   // Form then local email checks then requestPasswordReset (api.ts). No cookie written here.
+  // auth-service always returns a generic success so email existence stays private.
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     const trimmed = email.trim()
@@ -55,6 +56,7 @@ export default function ForgotPasswordForm({
       // api.ts POST /auth/forgot-password goes to auth-service.
       // Response is always generic so callers cannot probe which emails exist.
       await requestPasswordReset(trimmed)
+      // Swap the form for confirmation copy. Reset completes on /reset-password?token=.
       setSent(true)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not send reset email.')
@@ -63,6 +65,7 @@ export default function ForgotPasswordForm({
     }
   }
 
+  // h2 inside AuthModal so the page keeps a single h1. h1 on standalone routes.
   const TitleTag = embedded ? 'h2' : 'h1'
 
   return (

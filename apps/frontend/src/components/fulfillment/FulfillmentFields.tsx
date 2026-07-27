@@ -1,7 +1,7 @@
 'use client'
 
 // Pickup or drop-off fields shared by commission and shop purchase forms.
-// Values travel with submitCommission or checkoutArtwork as fulfillment payload.
+// Values travel with submitCommission or checkoutArtwork as fulfillment payload through the gateway.
 import { type ChangeEvent } from 'react'
 
 import FormStepReveal from '@/components/ui/FormStepReveal'
@@ -60,6 +60,7 @@ export default function FulfillmentFields({
           placeholder={Placeholders.selectFulfillment}
           options={fulfillmentMethodOptions}
           hint={
+            // Signed-in drop-off with a saved address explains why the street inputs are hidden.
             dropoffOpen && hideAddressFields
               ? PROFILE_ADDRESS_IN_USE_HINT
               : 'Calgary only. No shipping.'

@@ -1,16 +1,18 @@
 /**
  * Boundary mapper from artwork-service API model to the UI catalog model.
+ * API DTO (ApiArtwork) becomes UiArtwork for browse grids, search, and detail.
  * Import API types from @/types and UI types from @/types/artwork. Do not mix them.
  */
-import type { Artwork as ApiArtwork, ArtworkImage as ApiArtworkImage } from '@/types'
-import type { Artwork as UiArtwork, ArtworkCategory, ArtworkStatus } from '@/types/artwork'
+import type { ApiArtwork, ArtworkImage as ApiArtworkImage } from '@/types'
+import type { UiArtwork, ArtworkCategory, ArtworkStatus } from '@/types/artwork'
 import { MISSING_MEDIA_SRC } from '@/lib/media/placeholders'
 
-// API snake-ish category strings become UI display labels for cards and filters.
+// API slug categories become UI display labels for cards and browse filter chips.
 function mapCategory(category: ApiArtwork['category']): ArtworkCategory {
   if (category === 'table') return 'Tables'
-  // Anything that is not table, including wall-art, becomes Wall Art in the UI.
-  return 'Wall Art'
+  if (category === 'wall-art') return 'Wall Art'
+  // Unknown / non-catalog slugs (e.g. commissions) must not silently become Wall Art.
+  return 'Other'
 }
 
 // Catalog filters use a YYYY-MM-DD date string taken from dateCreated.
@@ -28,6 +30,7 @@ function mapStatus(api: ApiArtwork): ArtworkStatus {
   return 'Available'
 }
 
+// API imageUrl strings become browser-usable paths for cards and galleries.
 function resolveImageUrl(url: string | undefined | null): string | null {
   if (!url) return null
   const trimmed = url.trim()
@@ -52,7 +55,7 @@ export function sortArtworkImages(images: ApiArtworkImage[]): ApiArtworkImage[] 
   })
 }
 
-// API numeric id and raw images become string id plus resolved URL list for the UI.
+// One API artwork DTO becomes one UiArtwork for catalog caches and browse matching.
 export function mapArtworkToUi(api: ApiArtwork): UiArtwork {
   // Sorted image URLs feed the cover image and the detail gallery.
   const imageUrls =
@@ -65,9 +68,11 @@ export function mapArtworkToUi(api: ApiArtwork): UiArtwork {
     // String id matches Next route params and client catalog keys.
     id: String(api.id),
     title: api.title,
+    // Mapped label must match BROWSE_CATEGORY_OPTIONS values in browseQuery.
     category: mapCategory(api.category),
     // Free-text dimensions stay for search and legacy display when columns are empty.
     dimensions: api.dimensions ?? '',
+    // Structured size fields go to browse size filters and related-artwork scoring.
     shape: api.shape === 'circle' || api.shape === 'rectangle' ? api.shape : null,
     width: api.width ?? null,
     height: api.height ?? null,
@@ -75,6 +80,7 @@ export function mapArtworkToUi(api: ApiArtwork): UiArtwork {
     dimUnit:
       api.dimUnit === 'cm' || api.dimUnit === 'ft' || api.dimUnit === 'in' ? api.dimUnit : null,
     medium: api.medium,
+    // Shop price stays numeric for price filters and CadPrice display later.
     price: api.price,
     status: mapStatus(api),
     // First sorted URL is the card cover. Placeholder fills gaps with no media.

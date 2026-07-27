@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getHeroVideoElement, subscribeHeroVideoPlayback } from '@/components/home/videoHeroState'
 
-// Play and pause toggle for the shared hero video element.
+// Play and pause toggle for the shared hero video element from videoHeroState.
 function PauseIcon() {
   return (
     <svg

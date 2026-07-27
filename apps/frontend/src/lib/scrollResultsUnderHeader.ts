@@ -1,4 +1,5 @@
 /** Smooth-scroll an element so it sits just under the sticky site header. */
+// Runs after pagination or filter changes so new cards are not hidden under the header.
 function scrollResultsUnderHeader(el: HTMLElement) {
   // Measure the sticky header when present so results are not hidden under it.
   const header = document.querySelector('.site-header')

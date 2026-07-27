@@ -1,6 +1,7 @@
 'use client'
 
 // Responsive site header with nav, search, account menu, and mobile drawer.
+// JWT role from useAuth plus the current pathname decide public vs admin nav destinations.
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
@@ -51,7 +52,9 @@ function isAccountMenuPath(pathname: string, links: readonly AccountMenuLink[]) 
 /** Admin desk nav on /admin paths. Everyone else gets public discovery links. */
 function useHeaderNavLinks(): readonly HeaderNavLink[] {
   const pathname = usePathname()
+  // role comes from the JWT decoded in useAuth after sign-in.
   const { authenticated, role } = useAuth()
+  // Staff on an /admin route get desk links. Elsewhere they still see public browse links.
   if (authenticated && isAdminRole(role) && isAdminAppPath(pathname)) {
     return adminHeaderNavLinks
   }
@@ -62,6 +65,7 @@ function useHeaderNavLinks(): readonly HeaderNavLink[] {
 function useAccountMenuLinks(): readonly AccountMenuLink[] {
   const pathname = usePathname()
   const { authenticated, role } = useAuth()
+  // Signed-out visitors have no account menu. Sign in opens the auth modal instead.
   if (!authenticated || !role) return []
   if (isAdminRole(role)) {
     // Desk and public site get opposite escape hatches in the Account menu.
@@ -71,12 +75,13 @@ function useAccountMenuLinks(): readonly AccountMenuLink[] {
         ...adminAccountMenuLinks,
       ]
     }
+    // From the public site, staff can jump back to ADMIN_POST_LOGIN_PATH (dashboard).
     return [
       { href: ADMIN_POST_LOGIN_PATH, label: 'Back to dashboard' },
       ...adminAccountMenuLinks,
     ]
   }
-  // Customers only see orders, commissions, and settings style links.
+  // Customers get orders, commissions, and settings under /account from siteNav.
   return customerAccountMenuLinks
 }
 

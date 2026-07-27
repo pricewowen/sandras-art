@@ -12,12 +12,16 @@ export async function generateMetadata({
   params,
 }: PortfolioDetailPageProps): Promise<Metadata> {
   const { id } = await params
+  // Soft-fail metadata helper fetches getArtworkById then falls back to a generic title.
   return generateArtworkDetailMetadata(id, 'Portfolio piece')
 }
 
-// Portfolio detail uses shared loader. getArtworkById calls mapArtworkToUi, then BrowseDetailView renders the result.
+/**
+ * Portfolio detail route.
+ * Data hop: ArtworkListingDetailPage then getArtworkById then mapArtworkToUi then BrowseDetailView.
+ * listing="portfolio" drives copy, CTAs, and availability rules in the shared component.
+ */
 export default async function PortfolioDetailPage({ params }: PortfolioDetailPageProps) {
   const { id } = await params
-  // listing="portfolio" drives copy, CTAs, and availability rules in the shared component.
   return <ArtworkListingDetailPage id={id} listing="portfolio" />
 }

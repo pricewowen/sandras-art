@@ -19,13 +19,14 @@ import { Textarea } from '@/components/ui/Textarea'
 import { createArtwork, updateArtwork, aiCategorizeArtwork, aiDescribeArtwork } from '@/lib/api'
 import { Placeholders } from '@/lib/copy/placeholders'
 import { getJwtToken } from '@/lib/auth'
+import { handleUnauthorizedError } from '@/lib/authApiError'
 import {
   buildArtworkFormData,
   mapArtworkToFormValues,
   resolveExistingImageUrls,
 } from '@/lib/mappers/artworkForm'
 import { wrapArtworkTitleQuotes } from '@/lib/formatArtworkTitle'
-import { useAdminAiEnabled } from '@/lib/hooks/useAdminAiEnabled'
+import { useAdminAiEnabled } from '@/hooks/useAdminAiEnabled'
 import {
   type ArtworkFormErrors,
   type ArtworkFormValues,
@@ -37,7 +38,7 @@ import {
   hasArtworkErrors,
   validateArtworkForm,
 } from '@/lib/validation/artwork'
-import type { Artwork, ArtworkListing } from '@/types'
+import type { ApiArtwork, ArtworkListing } from '@/types'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { FormEvent, type ChangeEvent, useMemo, useState } from 'react'
@@ -50,7 +51,7 @@ type ArtworkFormProps = {
   listing: ArtworkListing
   initialValues: ArtworkFormValues
   // Edit mode needs the full record for existing image URLs.
-  initialArtwork?: Artwork | null
+  initialArtwork?: ApiArtwork | null
   artworkId?: string
   // Catalog list path after successful save or delete.
   cancelHref: string
@@ -131,6 +132,7 @@ export default function ArtworkForm({
   const [form, setForm] = useState<ArtworkFormValues>(initialValues)
   const [aiBusy, setAiBusy] = useState(false)
   const [aiError, setAiError] = useState<string | undefined>()
+  // AI drafts stay in preview only until Apply. They never auto-save to the gateway.
   const [aiPreview, setAiPreview] = useState<{
     category: 'wall-art' | 'table' | null
     style: string | null
@@ -228,6 +230,7 @@ export default function ArtworkForm({
     setSaveSuccess(false)
   }
 
+  // AI suggest drafts category, style, and description. Results stay in aiPreview until Apply.
   const handleAiSuggest = async () => {
     if (!form.title.trim()) {
       setAiError('Add a title first so AI has something to work with.')
@@ -249,6 +252,7 @@ export default function ArtworkForm({
             : `${form.width} x ${form.height} ${form.dimUnit}`
 
     try {
+      // First hop: categorize via api.ts then gateway then AI helper.
       const catRes = await aiCategorizeArtwork(token, {
         title: form.title,
         medium: form.medium,
@@ -258,6 +262,7 @@ export default function ArtworkForm({
       const category =
         rawCategory === 'wall-art' || rawCategory === 'table' ? rawCategory : null
 
+      // Second hop: describe using the suggested category when present.
       const descRes = await aiDescribeArtwork(token, {
         title: form.title,
         medium: form.medium,
@@ -274,14 +279,25 @@ export default function ArtworkForm({
         return
       }
 
+      // Preview only. Form fields and gateway save wait for Apply then Save changes.
       setAiPreview({ category, style, description })
     } catch (err) {
+      // Soft-fail AI into aiError. Do not clear the rest of the form.
+      if (
+        handleUnauthorizedError(err, {
+          clearSession: true,
+          onCleared: () => router.replace('/unauthorized'),
+        })
+      ) {
+        return
+      }
       setAiError(err instanceof Error ? err.message : 'AI suggestion failed. Try again.')
     } finally {
       setAiBusy(false)
     }
   }
 
+  // Apply copies preview into local form state only. Save still requires the submit button.
   function applyAiPreview() {
     if (!aiPreview) return
     setForm((prev) => ({
@@ -295,6 +311,7 @@ export default function ArtworkForm({
     setSaveSuccess(false)
   }
 
+  // Dismiss drops the draft without touching form fields or the gateway.
   function dismissAiPreview() {
     setAiPreview(null)
   }
@@ -351,6 +368,7 @@ export default function ArtworkForm({
       const imageSequence = slots.map((slot) =>
         slot.kind === 'existing' ? ('existing' as const) : ('new' as const),
       )
+      // Mapper builds FormData then createArtwork or updateArtwork hits api.ts then gateway then artwork-service then DB and blob.
       const formData = buildArtworkFormData(values, uploadFiles, {
         replaceImages: effectiveMode === 'edit' && galleryDirty,
         keepImageUrls,
@@ -363,6 +381,7 @@ export default function ArtworkForm({
 
       const artwork = saved.data
       if (artwork) {
+        // Remap gateway response into form state so dirty checks match the saved row.
         const nextValues = mapArtworkToFormValues(artwork, listing)
         const nextUrls = resolveExistingImageUrls(artwork)
         setForm(nextValues)
@@ -390,13 +409,21 @@ export default function ArtworkForm({
       setConfirmSold(false)
       router.refresh()
     } catch (err) {
+      // JWT 401 clears session then unauthorized. Other errors soft-fail into formError.
+      if (
+        handleUnauthorizedError(err, {
+          clearSession: true,
+          onCleared: () => router.replace('/unauthorized'),
+        })
+      ) {
+        setConfirmSold(false)
+        return
+      }
       const raw =
         err instanceof Error && err.message
           ? err.message.trim()
           : 'Could not save your artwork. Try again.'
-      const message =
-        raw === 'Unauthorized' ? 'Please sign in again to save.' : raw
-      setFormError(/[.!?)]$/.test(message) ? message : `${message}.`)
+      setFormError(/[.!?)]$/.test(raw) ? raw : `${raw}.`)
       setConfirmSold(false)
     } finally {
       setSubmitting(false)
@@ -641,6 +668,7 @@ export default function ArtworkForm({
             />
 
             {!aiSettingsLoading && aiEnabled ? (
+              // AI assist drafts never auto-save. Apply copies into the form. Save still posts multipart.
               <div className="studio-form__group ai-assist">
                 <Button
                   type="button"

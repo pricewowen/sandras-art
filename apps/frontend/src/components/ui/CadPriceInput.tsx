@@ -30,6 +30,7 @@ type CadPriceInputProps = Omit<
 /**
  * Controlled CAD amount field.
  * Parent keeps the bare amount string. This component owns the CA$ display mask.
+ * Used on admin listing and quote forms, not on the public shop purchase form.
  */
 export default function CadPriceInput({
   value,

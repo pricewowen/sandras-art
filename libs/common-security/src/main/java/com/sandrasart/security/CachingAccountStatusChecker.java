@@ -8,7 +8,8 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 // Decorator used by JwtAuthFilter on busy services.
 // Why: every API call would otherwise hit auth-service for enabled status.
-// Data hop: filter asks cache first, then goes to the delegate on miss or expiry.
+// Filter asks this cache first, then goes to the delegate on miss or expiry.
+// Typical delegate is HttpAccountStatusChecker calling auth-service on :8083.
 public final class CachingAccountStatusChecker implements AccountStatusChecker {
 
     // Real checker, usually HttpAccountStatusChecker.
@@ -35,13 +36,14 @@ public final class CachingAccountStatusChecker implements AccountStatusChecker {
         String key = email.trim().toLowerCase();
         long now = System.currentTimeMillis();
         CacheEntry cached = cache.get(key);
-        // Hit within TTL skips the remote hop.
+        // Hit within TTL skips the remote hop to auth-service.
         if (cached != null && cached.expiresAtMs > now) {
             return cached.enabled;
         }
         // Miss or stale entry goes to the live checker.
         boolean enabled = delegate.isAccountEnabled(email);
         // Store the answer until ttlMs from now.
+        // A freshly disabled account may still pass until this entry expires.
         cache.put(key, new CacheEntry(enabled, now + ttlMs));
         return enabled;
     }

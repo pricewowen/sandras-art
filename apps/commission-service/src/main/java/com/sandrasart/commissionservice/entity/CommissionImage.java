@@ -28,6 +28,7 @@ public class CommissionImage {
     @Column(name = "sort_order", nullable = false)
     private Integer sortOrder = 0;
 
+    // Upload timestamp for admin review. Not edited after insert.
     @Column(name = "date_created", updatable = false)
     private LocalDateTime dateCreated = LocalDateTime.now();
 

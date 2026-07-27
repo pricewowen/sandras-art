@@ -108,10 +108,12 @@ public class AdminService {
         adminRepository.save(admin);
     }
 
+    // True when the row is SUPER_ADMIN. Those accounts are never desk-managed here.
     private static boolean isSuperAdmin(Admin admin) {
         return admin.getRole() != null && SUPER_ROLE.equalsIgnoreCase(admin.getRole().trim());
     }
 
+    // Hides SUPER_ADMIN from get, update, and delete. Same 404 as a missing id.
     private static void rejectIfSuperAdmin(Admin admin) {
         if (isSuperAdmin(admin)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Admin not found");

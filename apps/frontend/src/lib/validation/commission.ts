@@ -22,6 +22,7 @@ import {
   validateFulfillmentForm,
 } from '@/lib/validation/fulfillment'
 
+// Commission wizard validation gate before mapCommissionFormToApi and commission-service create.
 // Full wizard state including contact, project specs, and creative brief fields.
 export interface CommissionFormData extends FulfillmentFormData {
   firstName: string
@@ -44,7 +45,7 @@ export interface CommissionFormData extends FulfillmentFormData {
   inspiration: string
   constraints: string
   description: string
-  /** Client-only. Required before submit; not sent to the API. */
+  /** Client-only. Required before submit, and not sent to the API. */
   acceptedTerms: boolean
 }
 
@@ -303,6 +304,7 @@ function validateCommissionField(
 }
 
 // Validate only the fields belonging to one wizard step before advancing.
+// Passing this gate unlocks the next step. It does not call the API yet.
 export function validateCommissionStep(
   stepIndex: number,
   data: CommissionFormData,
@@ -324,7 +326,7 @@ export function validateCommissionStep(
   return errors
 }
 
-// Full-form validation used on final submit.
+// Full-form validation used on final submit before mapCommissionFormToApi.
 export function validateCommissionForm(data: CommissionFormData): CommissionFormErrors {
   const errors: CommissionFormErrors = {}
 
@@ -335,6 +337,7 @@ export function validateCommissionForm(data: CommissionFormData): CommissionForm
     }
   }
 
+  // Fulfillment rules run again so drop-off address cannot slip past on submit.
   Object.assign(errors, validateFulfillmentForm(data))
 
   return errors

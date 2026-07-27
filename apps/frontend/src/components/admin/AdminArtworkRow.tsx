@@ -2,17 +2,18 @@
 
 // One artwork row in the admin shop or portfolio catalog list.
 // Shop rows show CAD price and Listed or Sold pip. Portfolio rows show relative listed day.
+// Click goes to the multipart edit form. listing query keeps shop vs portfolio context.
 import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
 import AdminRowOpenArrow from '@/components/admin/AdminRowOpenArrow'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import { formatPrice } from '@/lib/formatPrice'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
-import type { Artwork } from '@/types/artwork'
+import type { UiArtwork } from '@/types/artwork'
 import type { ArtworkListing } from '@/types'
 import Link from 'next/link'
 
 type AdminArtworkRowProps = {
-  artwork: Artwork
+  artwork: UiArtwork
   listing: ArtworkListing
 }
 

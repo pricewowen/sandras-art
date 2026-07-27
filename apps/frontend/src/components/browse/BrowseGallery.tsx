@@ -1,7 +1,8 @@
 'use client'
 
 // Main shop and portfolio grid.
-// Data hop: useCatalogBrowse then getArtworks then mapArtworksToUi then filter then page.
+// Data hop: useCatalogBrowse then getArtworks (api.ts, artwork-service) then mapArtworksToUi then filter then page.
+// mode becomes the listing query param so shop and portfolio load different catalog sets.
 import ArtworkCard from '@/components/artwork/ArtworkCard'
 import BrowseFiltersSidebar from '@/components/browse/BrowseFiltersSidebar'
 import BrowseGalleryFallback from '@/components/browse/BrowseGalleryFallback'
@@ -20,11 +21,13 @@ import Link from 'next/link'
 import { useCallback } from 'react'
 
 type BrowseGalleryProps = {
+  // 'shop' or 'portfolio'. Passed into getArtworks as listing and into client-side filters.
   mode: ArtworkListing
 }
 
 export default function BrowseGallery({ mode }: BrowseGalleryProps) {
-  // Hook loads API catalog, maps to UI Artwork[], filters, paginates, and handles errors.
+  // Hook loads API catalog, maps to UiArtwork[], filters, paginates, and handles errors.
+  // URL search params become BrowseFilters, then filterArtworks runs on the mapped list.
   const {
     filters,
     catalog,
@@ -52,12 +55,14 @@ export default function BrowseGallery({ mode }: BrowseGalleryProps) {
   })
 
   // Mobile filter sheet preview count before filters are committed to the URL.
+  // Draft filters stay local until Show pieces writes them into the query string.
   const previewCount = useCallback(
     (draft: typeof filters) => filterArtworks(catalog, draft, mode).length,
     [catalog, mode],
   )
 
   // Remember scroll position when navigating to a detail page.
+  // Back from /shop/[id] or /portfolio/[id] can then restore this catalog spot.
   const onCardNavigate = useCallback(() => {
     rememberCatalogScroll(pathname, searchKey)
   }, [pathname, searchKey])
@@ -68,6 +73,7 @@ export default function BrowseGallery({ mode }: BrowseGalleryProps) {
     filtered.length === 0
       ? '0 pieces'
       : `Showing ${pageStart + 1} to ${Math.min(pageStart + pageSize, filtered.length)} of ${filtered.length}`
+  // Appends active search tokens so the toolbar mirrors the query filter.
   const rangeWithQuery = `${rangeLabel}${formatResultsQuerySuffix(filters.queries)}`
 
   return (
@@ -93,6 +99,7 @@ export default function BrowseGallery({ mode }: BrowseGalleryProps) {
       }
       sidebar={
         // Filter sidebar receives the full mapped catalog for facet counts.
+        // Shop mode shows price and availability. Portfolio mode shows date made instead.
         <BrowseFiltersSidebar
           mode={mode}
           filters={filters}
@@ -111,6 +118,7 @@ export default function BrowseGallery({ mode }: BrowseGalleryProps) {
           {loading ? 'Loading pieces…' : rangeWithQuery}
         </p>
         {hasActiveFilters ? (
+          // Clears URL filters. Catalog refetch is not needed because filtering is client-side.
           <button type="button" className="browse-results__clear" onClick={clearFilters}>
             Clear all
           </button>
@@ -141,7 +149,7 @@ export default function BrowseGallery({ mode }: BrowseGalleryProps) {
       ) : (
         <div className="browse-grid-wrap">
           <ul className="product-grid">
-            {/* Each card receives one mapped Artwork from visibleArtworks. */}
+            {/* Each card receives one mapped UiArtwork. listingType picks shop vs portfolio meta. */}
             {visibleArtworks.map((artwork) => (
               <li key={artwork.id}>
                 <ArtworkCard artwork={artwork} onNavigate={onCardNavigate} />
@@ -149,6 +157,7 @@ export default function BrowseGallery({ mode }: BrowseGalleryProps) {
             ))}
           </ul>
 
+          {/* Page index goes back into URL params via goToPage in useCatalogBrowse. */}
           <CatalogPagination page={page} totalPages={totalPages} onPageChange={goToPage} />
         </div>
       )}

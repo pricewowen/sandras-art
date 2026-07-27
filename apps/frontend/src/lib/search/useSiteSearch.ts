@@ -1,10 +1,11 @@
 'use client'
 
 // React hook: loads merged catalog cache and runs client-side header search.
+// Catalog rows are UiArtwork from loadSearchCatalog after mapArtworksToUi.
 import { ARTWORK_CATALOG_CHANGED_EVENT, loadSearchCatalog } from '@/lib/search/catalog'
 import { searchSite } from '@/lib/search/searchSite'
 import type { SearchResults } from '@/lib/search/types'
-import type { Artwork } from '@/types/artwork'
+import type { UiArtwork } from '@/types/artwork'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 const emptyResults: SearchResults = { preview: [], totalCount: 0 }
@@ -14,7 +15,7 @@ const MAX_EMPTY_RETRIES = 4
 
 export function useSiteSearch(query: string) {
   // Cached UI artworks for in-memory searchSite scoring.
-  const [catalog, setCatalog] = useState<Artwork[]>([])
+  const [catalog, setCatalog] = useState<UiArtwork[]>([])
   const [loading, setLoading] = useState(true)
   // Ref lets focus handler see latest length without re-subscribing listeners.
   const catalogRef = useRef(catalog)

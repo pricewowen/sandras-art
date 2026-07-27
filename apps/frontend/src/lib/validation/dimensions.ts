@@ -1,6 +1,7 @@
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import type { ArtworkDimUnit, ArtworkShape } from '@/types'
 
+// Dimension helpers shared by artwork and commission forms before API submit.
 // Select options shown in dimension pickers across forms.
 export const shapeOptions: { value: ArtworkShape; label: string }[] = [
   { value: 'rectangle', label: 'Rectangle' },
@@ -25,7 +26,7 @@ export function isValidDimUnit(value: string): value is ArtworkDimUnit {
   return value === 'in' || value === 'cm' || value === 'ft'
 }
 
-// Build a human-readable size string for detail views and summaries.
+// Build a human-readable size string for detail views and commission API dimensions.
 /** Shared display string for commission + artwork. */
 export function formatDimensionsDisplay(
   shape: string | null | undefined,
@@ -52,6 +53,7 @@ export function formatDimensionsDisplay(
 }
 
 // Validate one width, height, or diameter field with optional required flag.
+// Shape decides which parts are required before the form mapper builds the API payload.
 export function validateDimPart(
   value: string,
   label: string,

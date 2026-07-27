@@ -30,6 +30,7 @@ public class Commission {
     @Column(nullable = false, length = 254)
     private String email;
 
+    // Optional phone from the public create form.
     @Column(length = 20)
     private String phone;
 
@@ -110,9 +111,11 @@ public class Commission {
     @Column(name = "stripe_checkout_session_id", length = 255)
     private String stripeCheckoutSessionId;
 
+    // Set on create. Used for the 15 minute reference upload window.
     @Column(name = "date_created", updatable = false)
     private LocalDateTime dateCreated = LocalDateTime.now();
 
+    // Bumped on offer, decline, claim clear, and paid.
     @Column(name = "date_updated")
     private LocalDateTime dateUpdated = LocalDateTime.now();
 

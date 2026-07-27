@@ -5,7 +5,7 @@ import { todayDateInputValue } from '@/lib/formatCreatedDate'
 import { wrapArtworkTitleQuotes } from '@/lib/formatArtworkTitle'
 import { sortArtworkImages } from '@/lib/mappers/artwork'
 import type {
-  Artwork,
+  ApiArtwork,
   ArtworkDimUnit,
   ArtworkListing,
   ArtworkShape,
@@ -58,7 +58,7 @@ function parseDimensions(dimensions?: string | null): {
   }
 }
 
-function mapCategoryToType(category: Artwork['category']): ArtworkCategoryValue | '' {
+function mapCategoryToType(category: ApiArtwork['category']): ArtworkCategoryValue | '' {
   // wall-art and table API values map to form select options.
   if (category === 'table') return 'table'
   if (category === 'wall-art') return 'wall-art'
@@ -84,9 +84,9 @@ function resolveShape(value?: string | null): ArtworkShape | '' {
   return ''
 }
 
-/** Map an API artwork into edit-form field defaults. */
+/** Map an API artwork into edit-form field defaults (API DTO then form values). */
 export function mapArtworkToFormValues(
-  artwork: Artwork,
+  artwork: ApiArtwork,
   listingOverride?: ArtworkListing,
 ): ArtworkFormValues {
   // Admin can force listing type. Otherwise use API listingType or portfolio default.
@@ -151,7 +151,10 @@ export function mapArtworkToFormValues(
   }
 }
 
-/** Build multipart FormData for POST/PUT. Field names match ArtworkCreateRequest. */
+/**
+ * Build multipart FormData for POST/PUT after validateArtworkForm passes.
+ * Field names match ArtworkCreateRequest on artwork-service.
+ */
 export function buildArtworkFormData(
   values: ArtworkFormValues,
   images: File[],
@@ -161,7 +164,7 @@ export function buildArtworkFormData(
     replaceImages?: boolean
   },
 ): FormData {
-  // Multipart body goes to the frontend API route then gateway then artwork-service.
+  // Validated form values become multipart fields for the API route then gateway then artwork-service.
   const formData = new FormData()
 
   // Scalar fields mirror API request property names for create and update.
@@ -220,7 +223,7 @@ export function buildArtworkFormData(
   return formData
 }
 
-export function resolveExistingImageUrls(artwork: Artwork | null | undefined): string[] {
+export function resolveExistingImageUrls(artwork: ApiArtwork | null | undefined): string[] {
   // Same sort order as catalog cards for the admin image reorder UI.
   if (!artwork?.images?.length) return []
   return sortArtworkImages(artwork.images)
