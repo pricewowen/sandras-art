@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import VideoHero from '@/components/home/VideoHero'
 import FeatureRow from '@/components/home/FeatureRow'
@@ -6,19 +7,13 @@ import AvailableNowSection, {
 } from '@/components/home/AvailableNowSection'
 import CategoryCollections from '@/components/home/CategoryCollections'
 import InstagramFeed from '@/components/home/InstagramFeed'
-import type { Metadata } from 'next'
+import { DEFAULT_DESCRIPTION, publicPageMetadata } from '@/lib/seo/siteMetadata'
 
-export const metadata: Metadata = {
-    title: 'Home',
-    description:
-        'Handmade wood mosaic wall panels, tabletops, and custom installs by Sandra Armstrong in Calgary, Alberta. Shop available work or request a commission.',
-    openGraph: {
-        title: 'Sandra Armstrong',
-        description:
-            'Handmade wood mosaic wall panels, tabletops, and custom installs by Sandra Armstrong in Calgary, Alberta.',
-        images: [{ url: '/images/brand/logo-v2.png', alt: 'Sandra Armstrong' }],
-    },
-}
+export const metadata: Metadata = publicPageMetadata({
+  title: 'Home',
+  description: DEFAULT_DESCRIPTION,
+  path: '/',
+})
 
 // Marketing home at /. Composes hero, promos, shop strip, Instagram, and explore links.
 export default function HomePage() {

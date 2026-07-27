@@ -1,18 +1,19 @@
 import type { Metadata } from 'next'
 
 import AccountSettingsView from '@/components/account/AccountSettingsView'
+import { publicPageMetadata } from '@/lib/seo/siteMetadata'
 
 /**
  * Customer account settings at /account.
  * Data hop: AccountSettingsView then Bearer then profile GET/PATCH APIs in api.ts.
  * Nested under account/layout.tsx so unauthenticated visitors redirect to /sign-in.
  */
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
   title: 'Account settings',
   description: 'Manage your profile, email, password, orders, and commission requests.',
-  // Account pages stay out of search indexes.
-  robots: { index: false, follow: false },
-}
+  path: '/account',
+  noIndex: true,
+})
 
 export default function AccountPage() {
   // Default withPageFrame wraps the forms in the light home band and container.

@@ -5,6 +5,18 @@ A full-stack web application for Sandra Armstrong, a Calgary-based wood mosaic a
 **Live (Dev):** [sandras-art-dev-frontend-f6cydma5gagubgbf.canadacentral-01.azurewebsites.net](https://sandras-art-dev-frontend-f6cydma5gagubgbf.canadacentral-01.azurewebsites.net)  
 **API Gateway (Dev):** [sandras-art-dev-gateway-d7aqgrg2f2awhwfn.canadacentral-01.azurewebsites.net/api/v1](https://sandras-art-dev-gateway-d7aqgrg2f2awhwfn.canadacentral-01.azurewebsites.net/api/v1)
 
+### Environments (Azure App Services)
+
+| Env | Frontend | Gateway | Other services |
+|---|---|---|---|
+| Dev | `sandras-art-dev-frontend` | `sandras-art-dev-gateway` | `sandras-art-dev-{artwork,commission,auth,order}` |
+| Staging | `sandras-art-staging-frontend` | `sandras-art-staging-gateway` | `sandras-art-staging-*` |
+| Prod | `sandras-art-prod-frontend` | `sandras-art-prod-gateway` | `sandras-art-prod-*` |
+
+Public API base is always the **gateway** `…/api/v1` for that environment. Prod frontend builds bake `NEXT_PUBLIC_API_URL` from GitHub Actions var `PROD_GATEWAY_API_URL` (see [prod deploy handoff](docs/devops/prod-deploy-handoff.md)).
+
+**Ops docs:** [production env vars](docs/devops/production-env-vars.md) · [prod deploy handoff](docs/devops/prod-deploy-handoff.md) · [image delivery (Blob only)](docs/devops/image-delivery.md) · [docs index](docs/docs-index.md)
+
 ---
 
 ## Team JASON
@@ -31,7 +43,8 @@ A full-stack web application for Sandra Armstrong, a Calgary-based wood mosaic a
 | Email | Gmail SMTP via `noreply.sandrasart@gmail.com` |
 | Payment | Stripe Checkout when `STRIPE_SECRET_KEY` is set; otherwise logging stub |
 | Build | Maven wrapper (mvnw), npm |
-# Repository Structure
+
+## Repository Structure
 
 ```text
 sandras-art/
@@ -238,7 +251,7 @@ Local Flyway seeds create these logins. **Passwords are not documented in markdo
 
 All endpoints are accessed via the API gateway (`http://localhost:8082/api/v1`).
 
-See [docs/api/mvp-api-contract.md](docs/api/mvp-api-contract.md) for the full API contract (v1.9.0).
+See [docs/api/mvp-api-contract.md](docs/api/mvp-api-contract.md) for the full API contract (v2.0.0).
 
 See [docs/postman/Sandras-Art-MVP.postman_collection.json](docs/postman/Sandras-Art-MVP.postman_collection.json) for the Postman collection.
 
@@ -277,12 +290,15 @@ Each service owns its own Flyway migrations:
 
 | Document | Description |
 |---|---|
-| [docs/api/mvp-api-contract.md](docs/api/mvp-api-contract.md) | Full API contract v1.9.0 |
+| [docs/api/mvp-api-contract.md](docs/api/mvp-api-contract.md) | Full API contract v2.0.0 |
 | [docs/architecture/adr-auth.md](docs/architecture/adr-auth.md) | ADR-001: JWT authentication |
 | [docs/architecture/adr-payment.md](docs/architecture/adr-payment.md) | ADR-002: Stripe payment integration |
 | [docs/architecture/sandra-art-c4-microservices-v3.svg](docs/architecture/sandra-art-c4-microservices-v3.svg) | C4 microservices diagram |
 | [docs/database/mvp-database-schema-v0.1.md](docs/database/mvp-database-schema-v0.1.md) | Database schema |
-| [docs/postman/Sandras-Art-MVP.postman_collection.json](docs/postman/Sandras-Art-MVP.postman_collection.json) | Postman collection |
+| [docs/postman/Sandras-Art-MVP.postman_collection.json](docs/postman/Sandras-Art-MVP.postman_collection.json) | Postman collection (`{{baseUrl}}`) |
+| [docs/devops/production-env-vars.md](docs/devops/production-env-vars.md) | Production env vars and Key Vault secret names |
+| [docs/devops/prod-deploy-handoff.md](docs/devops/prod-deploy-handoff.md) | Prod deploy checklist for cloud devops |
+| [docs/docs-index.md](docs/docs-index.md) | Full documentation index |
 
 ---
 

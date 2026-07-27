@@ -1,18 +1,14 @@
 import type { Metadata } from 'next'
 import CatalogBrowsePage from '@/components/browse/CatalogBrowsePage'
+import { publicPageMetadata } from '@/lib/seo/siteMetadata'
 
 // SEO for the public shop catalog. Detail and purchase routes own their own titles.
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
   title: 'Shop',
   description:
     'Browse original wood mosaic wall panels and furniture pieces available to buy from Sandra Armstrong in Calgary.',
-  openGraph: {
-    title: 'Shop | Sandra Armstrong',
-    description:
-      'Original wood mosaics available to buy. Calgary pickup or drop-off only.',
-    images: [{ url: '/images/brand/logo-v2.png', alt: 'Sandra Armstrong' }],
-  },
-}
+  path: '/shop',
+})
 
 /**
  * Shop catalog route.

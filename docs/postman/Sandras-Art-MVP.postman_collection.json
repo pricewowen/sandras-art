@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "3dd5a8a4-0d73-4214-955d-ceb40b1a2b06",
     "name": "Sandra Armstrong — MVP",
-    "description": "API collection for Sandra Armstrong capstone project. Stack: Spring Boot 3.5 · Java 21 · PostgreSQL · Azure Blob · JWT. See docs/api/mvp-api-contract.md for full spec.",
+    "description": "Sandra Armstrong MVP API via the API gateway only. Default {{baseUrl}} is http://localhost:8082/api/v1. Swap {{baseUrl}} for Azure Dev / Staging / Prod gateway …/api/v1 as needed. Payments use Stripe Checkout (not Helcim). Reviews API is not part of MVP. See docs/api/mvp-api-contract.md (v2.0.0).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "_exporter_id": "48821047",
     "_collection_link": "https://go.postman.co/collection/48821047-3dd5a8a4-0d73-4214-955d-ceb40b1a2b06?source=collection_link"
@@ -26,15 +26,11 @@
                   }
                 ],
                 "url": {
-                  "raw": "http://localhost:8082/api/v1/admin/users",
-                  "protocol": "http",
+                  "raw": "{{baseUrl}}/admin/users",
                   "host": [
-                    "localhost"
+                    "{{baseUrl}}"
                   ],
-                  "port": "8082",
                   "path": [
-                    "api",
-                    "v1",
                     "admin",
                     "users"
                   ]
@@ -68,15 +64,11 @@
                   }
                 },
                 "url": {
-                  "raw": "http://localhost:8082/api/v1/admin/users",
-                  "protocol": "http",
+                  "raw": "{{baseUrl}}/admin/users",
                   "host": [
-                    "localhost"
+                    "{{baseUrl}}"
                   ],
-                  "port": "8082",
                   "path": [
-                    "api",
-                    "v1",
                     "admin",
                     "users"
                   ]
@@ -110,15 +102,11 @@
                   }
                 },
                 "url": {
-                  "raw": "http://localhost:8082/api/v1/admin/users/3",
-                  "protocol": "http",
+                  "raw": "{{baseUrl}}/admin/users/3",
                   "host": [
-                    "localhost"
+                    "{{baseUrl}}"
                   ],
-                  "port": "8082",
                   "path": [
-                    "api",
-                    "v1",
                     "admin",
                     "users",
                     "3"
@@ -153,15 +141,11 @@
                   }
                 },
                 "url": {
-                  "raw": "http://localhost:8082/api/v1/admin/users/3",
-                  "protocol": "http",
+                  "raw": "{{baseUrl}}/admin/users/3",
                   "host": [
-                    "localhost"
+                    "{{baseUrl}}"
                   ],
-                  "port": "8082",
                   "path": [
-                    "api",
-                    "v1",
                     "admin",
                     "users",
                     "3"
@@ -200,15 +184,11 @@
                   }
                 },
                 "url": {
-                  "raw": "http://localhost:8082/api/v1/auth/login",
-                  "protocol": "http",
+                  "raw": "{{baseUrl}}/auth/login",
                   "host": [
-                    "localhost"
+                    "{{baseUrl}}"
                   ],
-                  "port": "8082",
                   "path": [
-                    "api",
-                    "v1",
                     "auth",
                     "login"
                   ]
@@ -240,15 +220,11 @@
                   }
                 ],
                 "url": {
-                  "raw": "http://localhost:8082/api/v1/admin/users/{{adminId}}",
-                  "protocol": "http",
+                  "raw": "{{baseUrl}}/admin/users/{{adminId}}",
                   "host": [
-                    "localhost"
+                    "{{baseUrl}}"
                   ],
-                  "port": "8082",
                   "path": [
-                    "api",
-                    "v1",
                     "admin",
                     "users",
                     "{{adminId}}"
@@ -284,15 +260,11 @@
                   }
                 ],
                 "url": {
-                  "raw": "http://localhost:8082/api/v1/admin/customers",
-                  "protocol": "http",
+                  "raw": "{{baseUrl}}/admin/customers",
                   "host": [
-                    "localhost"
+                    "{{baseUrl}}"
                   ],
-                  "port": "8082",
                   "path": [
-                    "api",
-                    "v1",
                     "admin",
                     "customers"
                   ]
@@ -324,15 +296,11 @@
                   }
                 ],
                 "url": {
-                  "raw": "http://localhost:8082/api/v1/admin/customers/{{customerId}}",
-                  "protocol": "http",
+                  "raw": "{{baseUrl}}/admin/customers/{{customerId}}",
                   "host": [
-                    "localhost"
+                    "{{baseUrl}}"
                   ],
-                  "port": "8082",
                   "path": [
-                    "api",
-                    "v1",
                     "admin",
                     "customers",
                     "{{customerId}}"
@@ -361,15 +329,11 @@
                   }
                 },
                 "url": {
-                  "raw": "http://localhost:8082/api/v1/auth/register",
-                  "protocol": "http",
+                  "raw": "{{baseUrl}}/auth/register",
                   "host": [
-                    "localhost"
+                    "{{baseUrl}}"
                   ],
-                  "port": "8082",
                   "path": [
-                    "api",
-                    "v1",
                     "auth",
                     "register"
                   ]
@@ -406,15 +370,11 @@
                   }
                 },
                 "url": {
-                  "raw": "http://localhost:8082/api/v1/auth/login",
-                  "protocol": "http",
+                  "raw": "{{baseUrl}}/auth/login",
                   "host": [
-                    "localhost"
+                    "{{baseUrl}}"
                   ],
-                  "port": "8082",
                   "path": [
-                    "api",
-                    "v1",
                     "auth",
                     "login"
                   ]
@@ -442,15 +402,11 @@
                   }
                 },
                 "url": {
-                  "raw": "http://localhost:8082/api/v1/auth/register",
-                  "protocol": "http",
+                  "raw": "{{baseUrl}}/auth/register",
                   "host": [
-                    "localhost"
+                    "{{baseUrl}}"
                   ],
-                  "port": "8082",
                   "path": [
-                    "api",
-                    "v1",
                     "auth",
                     "register"
                   ]
@@ -473,15 +429,11 @@
                   }
                 },
                 "url": {
-                  "raw": "http://localhost:8082/api/v1/auth/forgot-password",
-                  "protocol": "http",
+                  "raw": "{{baseUrl}}/auth/forgot-password",
                   "host": [
-                    "localhost"
+                    "{{baseUrl}}"
                   ],
-                  "port": "8082",
                   "path": [
-                    "api",
-                    "v1",
                     "auth",
                     "forgot-password"
                   ]
@@ -504,15 +456,11 @@
                   }
                 },
                 "url": {
-                  "raw": "http://localhost:8082/api/v1/auth/reset-password",
-                  "protocol": "http",
+                  "raw": "{{baseUrl}}/auth/reset-password",
                   "host": [
-                    "localhost"
+                    "{{baseUrl}}"
                   ],
-                  "port": "8082",
                   "path": [
-                    "api",
-                    "v1",
                     "auth",
                     "reset-password"
                   ]
@@ -565,15 +513,11 @@
               }
             },
             "url": {
-              "raw": "http://localhost:8082/api/v1/auth/login",
-              "protocol": "http",
+              "raw": "{{baseUrl}}/auth/login",
               "host": [
-                "localhost"
+                "{{baseUrl}}"
               ],
-              "port": "8082",
               "path": [
-                "api",
-                "v1",
                 "auth",
                 "login"
               ]
@@ -624,15 +568,11 @@
               }
             },
             "url": {
-              "raw": "http://localhost:8082/api/v1/auth/login",
-              "protocol": "http",
+              "raw": "{{baseUrl}}/auth/login",
               "host": [
-                "localhost"
+                "{{baseUrl}}"
               ],
-              "port": "8082",
               "path": [
-                "api",
-                "v1",
                 "auth",
                 "login"
               ]
@@ -679,15 +619,11 @@
               }
             },
             "url": {
-              "raw": "http://localhost:8082/api/v1/auth/login",
-              "protocol": "http",
+              "raw": "{{baseUrl}}/auth/login",
               "host": [
-                "localhost"
+                "{{baseUrl}}"
               ],
-              "port": "8082",
               "path": [
-                "api",
-                "v1",
                 "auth",
                 "login"
               ]
@@ -737,15 +673,11 @@
                 "method": "GET",
                 "header": [],
                 "url": {
-                  "raw": "http://localhost:8082/api/v1/artworks?page=0&size=12",
-                  "protocol": "http",
+                  "raw": "{{baseUrl}}/artworks?page=0&size=12",
                   "host": [
-                    "localhost"
+                    "{{baseUrl}}"
                   ],
-                  "port": "8082",
                   "path": [
-                    "api",
-                    "v1",
                     "artworks"
                   ],
                   "query": [
@@ -785,15 +717,11 @@
                 "method": "GET",
                 "header": [],
                 "url": {
-                  "raw": "http://localhost:8082/api/v1/artworks?category=wall-art&page=0&size=12",
-                  "protocol": "http",
+                  "raw": "{{baseUrl}}/artworks?category=wall-art&page=0&size=12",
                   "host": [
-                    "localhost"
+                    "{{baseUrl}}"
                   ],
-                  "port": "8082",
                   "path": [
-                    "api",
-                    "v1",
                     "artworks"
                   ],
                   "query": [
@@ -838,15 +766,11 @@
                 "method": "GET",
                 "header": [],
                 "url": {
-                  "raw": "http://localhost:8082/api/v1/artworks/1",
-                  "protocol": "http",
+                  "raw": "{{baseUrl}}/artworks/1",
                   "host": [
-                    "localhost"
+                    "{{baseUrl}}"
                   ],
-                  "port": "8082",
                   "path": [
-                    "api",
-                    "v1",
                     "artworks",
                     "1"
                   ]
@@ -874,15 +798,11 @@
                 "method": "GET",
                 "header": [],
                 "url": {
-                  "raw": "http://localhost:8082/api/v1/artworks/9999",
-                  "protocol": "http",
+                  "raw": "{{baseUrl}}/artworks/9999",
                   "host": [
-                    "localhost"
+                    "{{baseUrl}}"
                   ],
-                  "port": "8082",
                   "path": [
-                    "api",
-                    "v1",
                     "artworks",
                     "9999"
                   ]
@@ -973,15 +893,11 @@
                   ]
                 },
                 "url": {
-                  "raw": "http://localhost:8082/api/v1/artworks",
-                  "protocol": "http",
+                  "raw": "{{baseUrl}}/artworks",
                   "host": [
-                    "localhost"
+                    "{{baseUrl}}"
                   ],
-                  "port": "8082",
                   "path": [
-                    "api",
-                    "v1",
                     "artworks"
                   ]
                 }
@@ -1065,15 +981,11 @@
                   ]
                 },
                 "url": {
-                  "raw": "http://localhost:8082/api/v1/artworks/{{artworkId}}",
-                  "protocol": "http",
+                  "raw": "{{baseUrl}}/artworks/{{artworkId}}",
                   "host": [
-                    "localhost"
+                    "{{baseUrl}}"
                   ],
-                  "port": "8082",
                   "path": [
-                    "api",
-                    "v1",
                     "artworks",
                     "{{artworkId}}"
                   ]
@@ -1097,15 +1009,11 @@
                   "formdata": []
                 },
                 "url": {
-                  "raw": "http://localhost:8082/api/v1/artworks/{{artworkId}}",
-                  "protocol": "http",
+                  "raw": "{{baseUrl}}/artworks/{{artworkId}}",
                   "host": [
-                    "localhost"
+                    "{{baseUrl}}"
                   ],
-                  "port": "8082",
                   "path": [
-                    "api",
-                    "v1",
                     "artworks",
                     "{{artworkId}}"
                   ]
@@ -1172,15 +1080,11 @@
                   ]
                 },
                 "url": {
-                  "raw": "http://localhost:8082/api/v1/artworks/60",
-                  "protocol": "http",
+                  "raw": "{{baseUrl}}/artworks/60",
                   "host": [
-                    "localhost"
+                    "{{baseUrl}}"
                   ],
-                  "port": "8082",
                   "path": [
-                    "api",
-                    "v1",
                     "artworks",
                     "60"
                   ]
@@ -1208,15 +1112,11 @@
                   }
                 },
                 "url": {
-                  "raw": "http://localhost:8082/api/v1/artworks/60/checkout",
-                  "protocol": "http",
+                  "raw": "{{baseUrl}}/artworks/60/checkout",
                   "host": [
-                    "localhost"
+                    "{{baseUrl}}"
                   ],
-                  "port": "8082",
                   "path": [
-                    "api",
-                    "v1",
                     "artworks",
                     "60",
                     "checkout"
@@ -1231,15 +1131,11 @@
                 "method": "POST",
                 "header": [],
                 "url": {
-                  "raw": "http://localhost:8082/api/v1/artworks/999/checkout",
-                  "protocol": "http",
+                  "raw": "{{baseUrl}}/artworks/999/checkout",
                   "host": [
-                    "localhost"
+                    "{{baseUrl}}"
                   ],
-                  "port": "8082",
                   "path": [
-                    "api",
-                    "v1",
                     "artworks",
                     "999",
                     "checkout"
@@ -1254,15 +1150,11 @@
                 "method": "POST",
                 "header": [],
                 "url": {
-                  "raw": "http://localhost:8082/api/v1/artworks/60/checkout",
-                  "protocol": "http",
+                  "raw": "{{baseUrl}}/artworks/60/checkout",
                   "host": [
-                    "localhost"
+                    "{{baseUrl}}"
                   ],
-                  "port": "8082",
                   "path": [
-                    "api",
-                    "v1",
                     "artworks",
                     "60",
                     "checkout"
@@ -1272,7 +1164,7 @@
               "response": []
             },
             {
-              "name": "POST checkout(webhook)",
+              "name": "POST /artworks/:id/checkout (alt body)",
               "request": {
                 "method": "POST",
                 "header": [],
@@ -1286,15 +1178,11 @@
                   }
                 },
                 "url": {
-                  "raw": "http://localhost:8082/api/v1/artworks/60/checkout",
-                  "protocol": "http",
+                  "raw": "{{baseUrl}}/artworks/60/checkout",
                   "host": [
-                    "localhost"
+                    "{{baseUrl}}"
                   ],
-                  "port": "8082",
                   "path": [
-                    "api",
-                    "v1",
                     "artworks",
                     "60",
                     "checkout"
@@ -1351,15 +1239,11 @@
                   }
                 },
                 "url": {
-                  "raw": "http://localhost:8082/api/v1/commissions",
-                  "protocol": "http",
+                  "raw": "{{baseUrl}}/commissions",
                   "host": [
-                    "localhost"
+                    "{{baseUrl}}"
                   ],
-                  "port": "8082",
                   "path": [
-                    "api",
-                    "v1",
                     "commissions"
                   ]
                 }
@@ -1382,15 +1266,11 @@
                 "method": "GET",
                 "header": [],
                 "url": {
-                  "raw": "http://localhost:8082/api/v1/commissions/my",
-                  "protocol": "http",
+                  "raw": "{{baseUrl}}/commissions/my",
                   "host": [
-                    "localhost"
+                    "{{baseUrl}}"
                   ],
-                  "port": "8082",
                   "path": [
-                    "api",
-                    "v1",
                     "commissions",
                     "my"
                   ]
@@ -1415,15 +1295,11 @@
                   }
                 ],
                 "url": {
-                  "raw": "http://localhost:8082/api/v1/commissions?page=0&size=20",
-                  "protocol": "http",
+                  "raw": "{{baseUrl}}/commissions?page=0&size=20",
                   "host": [
-                    "localhost"
+                    "{{baseUrl}}"
                   ],
-                  "port": "8082",
                   "path": [
-                    "api",
-                    "v1",
                     "commissions"
                   ],
                   "query": [
@@ -1452,15 +1328,11 @@
                   }
                 ],
                 "url": {
-                  "raw": "http://localhost:8082/api/v1/commissions?status=New&page=0&size=10",
-                  "protocol": "http",
+                  "raw": "{{baseUrl}}/commissions?status=New&page=0&size=10",
                   "host": [
-                    "localhost"
+                    "{{baseUrl}}"
                   ],
-                  "port": "8082",
                   "path": [
-                    "api",
-                    "v1",
                     "commissions"
                   ],
                   "query": [
@@ -1513,7 +1385,7 @@
           ]
         },
         {
-          "name": "Admin — Detail & Review",
+          "name": "Admin — Detail and status",
           "item": [
             {
               "name": "GET commission by ID — 200 (New → In review)",
@@ -1541,15 +1413,11 @@
                   }
                 ],
                 "url": {
-                  "raw": "http://localhost:8082/api/v1/commissions/1",
-                  "protocol": "http",
+                  "raw": "{{baseUrl}}/commissions/1",
                   "host": [
-                    "localhost"
+                    "{{baseUrl}}"
                   ],
-                  "port": "8082",
                   "path": [
-                    "api",
-                    "v1",
                     "commissions",
                     "1"
                   ]
@@ -1597,15 +1465,11 @@
                   }
                 },
                 "url": {
-                  "raw": "http://localhost:8082/api/v1/commissions/1/status",
-                  "protocol": "http",
+                  "raw": "{{baseUrl}}/commissions/1/status",
                   "host": [
-                    "localhost"
+                    "{{baseUrl}}"
                   ],
-                  "port": "8082",
                   "path": [
-                    "api",
-                    "v1",
                     "commissions",
                     "1",
                     "status"
@@ -1654,18 +1518,122 @@
                   }
                 },
                 "url": {
-                  "raw": "http://localhost:8082/api/v1/commissions/1/status",
-                  "protocol": "http",
+                  "raw": "{{baseUrl}}/commissions/1/status",
                   "host": [
-                    "localhost"
+                    "{{baseUrl}}"
                   ],
-                  "port": "8082",
                   "path": [
-                    "api",
-                    "v1",
                     "commissions",
                     "1",
                     "status"
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Checkout and offer",
+          "item": [
+            {
+              "name": "POST /commissions/:id/offer",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/commissions/{{commissionId}}/offer",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "commissions",
+                    "{{commissionId}}",
+                    "offer"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"offerAmount\": 500,\n  \"message\": \"Offer ready when you are.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "POST /commissions/:id/checkout",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/commissions/{{commissionId}}/checkout",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "commissions",
+                    "{{commissionId}}",
+                    "checkout"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "GET /commissions/my/:id",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{customerToken}}",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/commissions/my/{{commissionId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "commissions",
+                    "my",
+                    "{{commissionId}}"
                   ]
                 }
               },
@@ -1702,15 +1670,11 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:8082/api/v1/health",
-              "protocol": "http",
+              "raw": "{{baseUrl}}/health",
               "host": [
-                "localhost"
+                "{{baseUrl}}"
               ],
-              "port": "8082",
               "path": [
-                "api",
-                "v1",
                 "health"
               ]
             }
@@ -1723,18 +1687,398 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://localhost:8082/api/v1/health",
-              "protocol": "http",
+              "raw": "{{baseUrl}}/health",
               "host": [
-                "localhost"
+                "{{baseUrl}}"
               ],
-              "port": "8082",
               "path": [
-                "api",
-                "v1",
                 "health"
               ]
             }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Order Service",
+      "item": [
+        {
+          "name": "GET /orders/my",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/my",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "my"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /orders/my/:id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/my/{{orderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "my",
+                "{{orderId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /orders (admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /orders/:id (admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{orderId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH /orders/:id/status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{orderId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Preparing\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /orders/:id/unassign",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}/unassign",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{orderId}}",
+                "unassign"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Stripe webhooks",
+      "item": [
+        {
+          "name": "POST /payments/webhook (shop)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Stripe-Signature",
+                "value": "{{stripeSignature}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/payments/webhook",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "webhook"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"evt_placeholder\",\n  \"type\": \"checkout.session.completed\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Requires a real Stripe-Signature. Use Stripe CLI forward for local tests."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /commissions/payments/webhook",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Stripe-Signature",
+                "value": "{{stripeSignature}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/commissions/payments/webhook",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "commissions",
+                "payments",
+                "webhook"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"evt_placeholder\",\n  \"type\": \"checkout.session.completed\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Requires a real Stripe-Signature. Use Stripe CLI forward for local tests."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Studio settings (admin)",
+      "item": [
+        {
+          "name": "GET /admin/settings/ai",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/settings/ai",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "settings",
+                "ai"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH /admin/settings/ai",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/settings/ai",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "settings",
+                "ai"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enabled\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Optional openRouterKey rotates Key Vault openrouter-api-key."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /admin/settings/instagram",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/settings/instagram",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "settings",
+                "instagram"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH /admin/settings/instagram",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/settings/instagram",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "settings",
+                "instagram"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accessToken\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Rotates Key Vault instagram-access-token when accessToken is set."
           },
           "response": []
         }
@@ -1744,7 +2088,8 @@
   "variable": [
     {
       "key": "baseUrl",
-      "value": "http://localhost:8082/api/v1"
+      "value": "http://localhost:8082/api/v1",
+      "description": "Gateway API root. Local default. Point at Azure Dev / Staging / Prod …/api/v1 when needed."
     },
     {
       "key": "token",
@@ -1775,6 +2120,15 @@
     {
       "key": "customerToken",
       "value": ""
+    },
+    {
+      "key": "orderId",
+      "value": "1"
+    },
+    {
+      "key": "stripeSignature",
+      "value": "",
+      "description": "From Stripe CLI or Dashboard webhook test. Not a JWT."
     }
   ]
 }

@@ -65,23 +65,19 @@ Public browser traffic should hit the **gateway** only for APIs (`…/api/v1/…
 
 ## 3. Critical gaps to fix in CD (do these first)
 
-### 3.1 Prod frontend still builds against the wrong API URL
+### 3.1 Prod frontend API URL (build-time)
 
 `NEXT_PUBLIC_API_URL` is **build-time only**. Next inlines it during `npm run build`. Azure App Settings cannot fix a wrong build after the fact.
 
-Today the workflow:
+The workflow now:
 
-1. Builds once with the **dev** gateway URL  
-2. Builds again with the **staging** gateway URL  
-3. On `main`, deploys that **staging** build to **`sandras-art-prod-frontend`**
+1. Builds with the **dev** gateway URL (deployed on `develop`)
+2. Builds with the **staging** gateway URL (deployed on `develop`)
+3. On `main`, builds again with **`vars.PROD_GATEWAY_API_URL`** then deploys that artifact to **`sandras-art-prod-frontend`**
 
-There is **no** prod gateway build step.
+**Cloud must set** GitHub Actions repository variable **`PROD_GATEWAY_API_URL`** to `https://<prod-gateway-host>/api/v1` before merging to `main`. Optionally set **`PROD_SITE_URL`** for sitemap/robots. The prod build step fails fast if `PROD_GATEWAY_API_URL` is empty.
 
-**Fix:** Before deploying to prod, run a separate `npm run build` with  
-`NEXT_PUBLIC_API_URL=https://<prod-gateway-host>/api/v1`  
-(and set `NEXT_PUBLIC_SITE_URL` to the public prod site if you care about sitemap or robots). Deploy **that** artifact to `sandras-art-prod-frontend`.
-
-Until this is fixed, prod UI can call staging (or an old) API even when backend App Settings look correct.
+Reminder: artwork and commission CD still need a **`libs/common-payment`** install step (separate from PROJ-257).
 
 ### 3.2 Install `libs/common-payment` in artwork and commission jobs
 
@@ -237,15 +233,16 @@ Prod should use strong DB passwords and real Azure Postgres connection strings. 
 ## 10. Suggested work order
 
 1. Grant the **whole team Azure access** to `sandras-art-prod-rg` (and staging if missing). See the Azure access section at the top.  
-2. Fix **azure-deploy.yml**: prod frontend build URL, then `common-payment` install for artwork and commission.  
-3. Set or audit **prod App Settings** against [production-env-vars.md](production-env-vars.md). Kill stubs and localhost URLs.  
-4. Set **CORS** so the prod frontend origin is allowed.  
-5. Wire **Key Vault** identity and RBAC for auth-service. Prove Studio settings load and save.  
-6. Configure **Stripe** live or test keys, success or cancel URLs, and both webhook endpoints with matching secrets.  
-7. Confirm **order-service** URL and shared internal secret from artwork.  
-8. Run the **4242** shop order test and confirm the order in the customer account.  
-9. Smoke admin desk (requests, orders, listings, users) and customer account after deploy.  
-10. Document the real prod and staging hostnames next to the App Service names if they are still missing from [environment-urls.md](environment-urls.md).
+2. Set GitHub Actions **`PROD_GATEWAY_API_URL`** (required) and optionally **`PROD_SITE_URL`** before the next `main` frontend deploy.  
+3. Fix **`common-payment`** install for artwork and commission in `azure-deploy.yml` (still open).  
+4. Set or audit **prod App Settings** against [production-env-vars.md](production-env-vars.md). Kill stubs and localhost URLs.  
+5. Set **CORS** so the prod frontend origin is allowed.  
+6. Wire **Key Vault** identity and RBAC for auth-service. Prove Studio settings load and save.  
+7. Configure **Stripe** live or test keys, success or cancel URLs, and both webhook endpoints with matching secrets.  
+8. Confirm **order-service** URL and shared internal secret from artwork.  
+9. Run the **4242** shop order test and confirm the order in the customer account.  
+10. Smoke admin desk (requests, orders, listings, users) and customer account after deploy.  
+11. Document the real prod and staging hostnames next to the App Service names if they are still missing from [environment-urls.md](environment-urls.md).
 
 ---
 

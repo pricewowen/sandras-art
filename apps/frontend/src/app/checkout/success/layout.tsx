@@ -1,12 +1,16 @@
 import type { Metadata } from 'next'
+import { publicPageMetadata } from '@/lib/seo/siteMetadata'
 
 /**
  * Layout for Stripe success return at /checkout/success.
- * Sets the document title only. Confirming copy and order link live in page.tsx.
+ * Confirming copy and order link live in page.tsx.
  */
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
   title: 'Payment successful',
-}
+  description: 'Your payment was received. You can view order details in your account.',
+  path: '/checkout/success',
+  noIndex: true,
+})
 
 // Passthrough layout. Success page owns the confirming copy and order link.
 export default function CheckoutSuccessLayout({

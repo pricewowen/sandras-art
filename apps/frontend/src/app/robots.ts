@@ -1,7 +1,5 @@
 import { MetadataRoute } from 'next'
-
-// Matches the fallback used by sitemap.ts, layout.tsx metadataBase, and AboutPersonSchema.
-const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://sandraarmstrong.com'
+import { SITE_URL } from '@/lib/seo/siteMetadata'
 
 /**
  * robots.txt for crawlers.
@@ -11,12 +9,9 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: '*',
-      // Marketing pages, shop, portfolio, and legal routes may be crawled.
       allow: '/',
-      // Account JWT areas, admin CMS, and Next API routes stay private.
       disallow: ['/admin/', '/account/', '/api/'],
     },
-    // Absolute sitemap URL so crawlers resolve it against the public origin.
-    sitemap: `${baseUrl}/sitemap.xml`,
+    sitemap: `${SITE_URL}/sitemap.xml`,
   }
 }

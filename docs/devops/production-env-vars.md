@@ -112,22 +112,67 @@
 
 | Variable | Notes |
 |---|---|
-| `NEXT_PUBLIC_API_URL` | **Build-time only** (Next.js inlines it during `npm run build`). Not read from Azure App Settings at runtime. Set in GitHub Actions: dev gateway for `sandras-art-dev-frontend`, staging gateway for `sandras-art-staging-frontend` (`vars.STAGING_GATEWAY_API_URL` optional override). |
-| `NEXT_PUBLIC_SITE_URL` | **Build-time only** — absolute site URL for SEO (`sitemap.xml`, `robots.txt`). Distinct from backend `FRONTEND_BASE_URL` (email links). No shared `SITE_URL` var. |
+| `NEXT_PUBLIC_API_URL` | **Build-time only** (Next.js inlines it during `npm run build`). Not read from Azure App Settings at runtime. Set in GitHub Actions: hard-coded Azure Dev gateway for `sandras-art-dev-frontend`, `vars.STAGING_GATEWAY_API_URL` for staging, **`vars.PROD_GATEWAY_API_URL`** (required) for `sandras-art-prod-frontend` on `main`. |
+| `NEXT_PUBLIC_SITE_URL` | **Build-time only** — absolute site URL for SEO (`sitemap.xml`, `robots.txt`). Distinct from backend `FRONTEND_BASE_URL` (email links). Optional on prod via **`vars.PROD_SITE_URL`**. |
 | `AUTH_SERVICE_URL` | Runtime — auth App Service URL for homepage Instagram token lookup |
 | `INTERNAL_SERVICE_SECRET` | Runtime — same as auth; required for `GET /auth/internal/instagram-settings` |
+
+### GitHub Actions variables (frontend CD)
+
+| Variable | Used when | Purpose |
+|---|---|---|
+| `STAGING_GATEWAY_API_URL` | Optional on `develop` | Override staging `NEXT_PUBLIC_API_URL` (fallback hostname in workflow) |
+| `PROD_GATEWAY_API_URL` | **Required** on `main` | Prod gateway `…/api/v1` baked into the prod frontend build |
+| `PROD_SITE_URL` | Optional on `main` | Public prod site origin for sitemap/robots |
+
+Do not rely on Azure App Settings for `NEXT_PUBLIC_*`. Changing them after deploy has no effect until the next Actions build.
 
 ---
 
 ## Azure Key Vault Setup
 
-1. Create Key Vault in `sandras-art-dev-rg` resource group
-2. Add secrets using the names in the tables above
-3. Enable managed identity on each App Service
-4. Grant each App Service `Key Vault Secrets User` role
-5. Reference secrets in App Service Configuration using `@Microsoft.KeyVault(SecretUri=...)`
+Two patterns are used. Do not confuse them.
 
-See PROJ-258 for implementation details.
+### A. Studio secrets (written by auth-service at runtime)
+
+Desk **Studio settings** rotates these via auth-service `KeyVaultSecretStore` when `AZURE_KEY_VAULT_URI` is set:
+
+| Secret name | Purpose |
+|---|---|
+| `openrouter-api-key` | OpenRouter key for desk AI assist |
+| `instagram-access-token` | Instagram Graph token for the homepage feed |
+
+Auth App Service needs Managed Identity with **get and set** on those secrets (Secrets User alone is not enough to save from Studio).
+
+Locally, leave `AZURE_KEY_VAULT_URI` blank to skip vault (Studio soft-fails). Optional local vault access uses `az login` + RBAC. Do not put OpenRouter or Instagram tokens in root `.env` for Azure.
+
+### B. App Setting Key Vault references (JWT, DB, Blob, Gmail, Stripe, upstreams)
+
+Store secret **names** (not values) in Key Vault. Reference them from each App Service Configuration with `@Microsoft.KeyVault(SecretUri=...)`.
+
+Typical names (see tables above for the full map):
+
+| Secret | Used by |
+|---|---|
+| `jwt-secret` | auth, artwork, commission, order |
+| `internal-service-secret` | auth, artwork, commission, order, frontend |
+| `*-db-url` / `*-db-username` / `*-db-password` | Per service (`artwork_db`, `commission_db`, `auth_db`, `order_db`) |
+| `blob-account-name` / `blob-account-key` | artwork, commission |
+| `gmail-username` / `gmail-app-password` | auth, commission, order (Gmail SMTP, not SendGrid) |
+| `stripe-secret-key` / `stripe-webhook-secret` | artwork, commission |
+| Gateway upstream URL secrets | api-gateway |
+
+Steps:
+
+1. Create or reuse Key Vault in the target resource group  
+2. Add secrets using the names in the tables above  
+3. Enable managed identity on each App Service (six deployables: frontend, gateway, artwork, commission, auth, order)  
+4. Grant read (and write for auth Studio) as required  
+5. Wire App Setting references for non-Studio secrets  
+
+Local development still uses repo-root `.env` / `apps/frontend/.env.local` only. It does not require Key Vault.
+
+See PROJ-258 and [prod-deploy-handoff.md](prod-deploy-handoff.md).
 
 ---
 
@@ -138,10 +183,10 @@ The following secrets are shared across multiple services — store once in Key 
 | Secret | Used by |
 |---|---|
 | `jwt-secret` | auth-service, artwork-service, commission-service, order-service |
-| `internal-service-secret` | auth-service, artwork-service, commission-service, order-service, frontend (Instagram token) |
+| `internal-service-secret` | auth-service, artwork-service, commission-service, order-service, frontend (Instagram token hop) |
 | `gmail-username` | auth-service, commission-service, order-service |
 | `gmail-app-password` | auth-service, commission-service, order-service |
 
 ---
 
-*Document version: 1.2 · Last updated: 2026-07-24*
+*Document version: 1.3 · Last updated: 2026-07-27*

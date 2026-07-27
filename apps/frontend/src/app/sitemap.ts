@@ -1,7 +1,5 @@
 import { MetadataRoute } from 'next'
-
-// Matches the fallback used by robots.ts, layout.tsx metadataBase, and AboutPersonSchema.
-const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://sandraarmstrong.com'
+import { SITE_URL } from '@/lib/seo/siteMetadata'
 
 /**
  * Static public sitemap.
@@ -9,30 +7,27 @@ const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://sandraarmstrong.com
  * Auth, account, checkout, and guest access routes stay out of this list.
  */
 export default function sitemap(): MetadataRoute.Sitemap {
+  const baseUrl = SITE_URL
   return [
     {
-      // Marketing home at /.
       url: `${baseUrl}/`,
       lastModified: new Date(),
       changeFrequency: 'weekly',
       priority: 1,
     },
     {
-      // Portfolio catalog. Detail pages are not listed here.
       url: `${baseUrl}/portfolio`,
       lastModified: new Date(),
       changeFrequency: 'weekly',
       priority: 0.9,
     },
     {
-      // Shop catalog. Purchase and detail URLs are not listed here.
       url: `${baseUrl}/shop`,
       lastModified: new Date(),
       changeFrequency: 'weekly',
       priority: 0.9,
     },
     {
-      // Public commission request form.
       url: `${baseUrl}/commission`,
       lastModified: new Date(),
       changeFrequency: 'monthly',
@@ -49,6 +44,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: new Date(),
       changeFrequency: 'monthly',
       priority: 0.6,
+    },
+    {
+      url: `${baseUrl}/privacy`,
+      lastModified: new Date(),
+      changeFrequency: 'yearly',
+      priority: 0.3,
+    },
+    {
+      url: `${baseUrl}/terms`,
+      lastModified: new Date(),
+      changeFrequency: 'yearly',
+      priority: 0.3,
     },
   ]
 }

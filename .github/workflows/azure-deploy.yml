@@ -61,6 +61,28 @@ jobs:
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_STAGING_FRONTEND }}
           package: apps/frontend/.next/standalone
 
+      # NEXT_PUBLIC_* is build-time only. Prod must rebuild against the prod gateway
+      # (do not reuse the staging artifact). Set repo Actions vars PROD_GATEWAY_API_URL
+      # and optionally PROD_SITE_URL before merging to main.
+      - name: Build frontend (prod gateway)
+        if: github.ref == 'refs/heads/main'
+        working-directory: apps/frontend
+        env:
+          NEXT_PUBLIC_API_URL: ${{ vars.PROD_GATEWAY_API_URL }}
+          NEXT_PUBLIC_SITE_URL: ${{ vars.PROD_SITE_URL }}
+        run: |
+          if [ -z "$NEXT_PUBLIC_API_URL" ]; then
+            echo "PROD_GATEWAY_API_URL Actions variable is required for main deploys"
+            exit 1
+          fi
+          npm run build
+
+      - name: Copy static files to standalone (prod)
+        if: github.ref == 'refs/heads/main'
+        run: |
+          cp -r apps/frontend/.next/static apps/frontend/.next/standalone/.next/static
+          cp -r apps/frontend/public apps/frontend/.next/standalone/public
+
       - name: Deploy to Azure Prod
         if: github.ref == 'refs/heads/main'
         uses: azure/webapps-deploy@v2

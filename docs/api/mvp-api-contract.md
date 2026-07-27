@@ -3,18 +3,16 @@
 **Project:** Capstone Project - Sandra Armstrong (PROJ-3)  
 **Epic:** Discovery, Architecture & API Planning  
 **Author:** Shiyun Li  
-**Version:** 1.11.0  
-**Stack:** Spring Boot 3.5 · Java 21 · PostgreSQL · Flyway · Azure Blob Storage · Gmail SMTP  
-**Last updated:** 2026-07-23  
+**Version:** 2.0.0  
+**Stack:** Spring Boot 3.5 · Java 21 · PostgreSQL · Flyway · Azure Blob Storage · Gmail SMTP · Stripe  
+**Last updated:** 2026-07-27  
 **Postman Collection:** [`docs/postman/Sandras-Art-MVP.postman_collection.json`](../postman/Sandras-Art-MVP.postman_collection.json)
 
 ---
 
-> **Document status:** Aligned with Sprint-4 code (2026-07-24), database-per-service architecture, and API gateway entry (`:8082`).
+> **Document status:** Handover contract aligned with current code. Gateway-only public API. Database-per-service (**4 DBs**: artwork, commission, auth, order). Payments are **Stripe Checkout** (not Helcim). Public reviews are **not** in MVP.
 >
-> | Pending / planned item | Owner | Notes |
-> |---|---|---|
-> | *(none for AI)* | — | Admin AI + Studio settings (OpenRouter / Instagram) are implemented. |
+> Postman uses collection variable `{{baseUrl}}` (default local gateway). Point it at Azure Dev / Staging / Prod gateway `…/api/v1` when testing those environments.
 
 ---
 
@@ -26,12 +24,15 @@ All browser and client traffic goes through the **API gateway**. Internal servic
 |---|---|
 | Local Dev | `http://localhost:8082/api/v1` |
 | Azure Dev (Canada Central) | `https://sandras-art-dev-gateway-d7aqgrg2f2awhwfn.canadacentral-01.azurewebsites.net/api/v1` |
+| Azure Staging | App Service `sandras-art-staging-gateway` — `…/api/v1` (set Postman `{{baseUrl}}` / Actions `STAGING_GATEWAY_API_URL`) |
+| Azure Prod | App Service `sandras-art-prod-gateway` — `…/api/v1` (set Postman `{{baseUrl}}` / Actions `PROD_GATEWAY_API_URL`) |
 
 ### Gateway routing (local)
 
 | Path prefix | Internal service | Port |
 |---|---|---|
 | `/api/v1/artworks/**` | artwork-service | 8080 |
+| `/api/v1/payments/**` | artwork-service (Stripe shop webhook) | 8080 |
 | `/api/v1/commissions/**` | commission-service | 8081 |
 | `/api/v1/auth/**` | auth-service | 8083 |
 | `/api/v1/admin/**` | auth-service | 8083 |
@@ -218,6 +219,7 @@ API key is rotated from **Desk → Studio settings** (`GET/PATCH /admin/settings
 | PUT | `/artworks/:id` | ADMIN / SUPER_ADMIN JWT | Update artwork metadata; optional new image | ✅ |
 | DELETE | `/artworks/:id` | ADMIN / SUPER_ADMIN JWT | Delete artwork, its DB rows, and Blob images | ✅ |
 | POST | `/artworks/:id/checkout` | Public | Initiate Stripe checkout for shop purchase | ✅ — `StripePaymentAdapter` when `stripe.secret-key` set; `LoggingPaymentAdapter` stub otherwise |
+| POST | `/payments/webhook` | Public (Stripe signature) | Shop `checkout.session.completed` → create order via order-service internal + mark sold | ✅ |
 
 **GET `/artworks` — Query Parameters**
 
@@ -428,4 +430,4 @@ See `docs/architecture/adr-payment.md` for full decision record.
 
 ---
 
-*Document version: 1.11.0 · Last updated: 2026-07-23 · Author: Shiyun Li*
+*Document version: 2.0.0 · Last updated: 2026-07-27*

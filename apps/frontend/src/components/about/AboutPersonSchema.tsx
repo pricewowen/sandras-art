@@ -1,7 +1,5 @@
 import { contactInfo } from '@/lib/data/contact'
-
-// Public site origin for absolute schema URLs. Falls back to the production host.
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://sandraarmstrong.com'
+import { SITE_URL } from '@/lib/seo/siteMetadata'
 
 // contactInfo plus site URL become JSON-LD for the about page head.
 // Crawlers read this script. No api.ts or auth hop here.
@@ -13,7 +11,7 @@ const personSchema = {
   description:
     'Calgary wood mosaic artist. Tree-ring wall panels, furniture inlays, and custom installs built by hand from salvaged hardwood.',
   // Absolute about URL so search engines can resolve the Person page.
-  url: `${siteUrl}/about`,
+  url: `${SITE_URL}/about`,
   // Public contact email from lib/data/contact.
   email: contactInfo.email,
   address: {
