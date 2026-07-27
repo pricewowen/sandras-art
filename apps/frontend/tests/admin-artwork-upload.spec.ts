@@ -56,7 +56,7 @@ test.describe('Admin artwork upload flow', () => {
 
         // File upload. Input has no stable id (generated via useId()), so target
         // it by its label text instead, which ArtworkMediaField always renders.
-        await page.getByLabel('Images').setInputFiles(TEST_IMAGE_PATH);
+        await page.locator('input.artwork-media__input').setInputFiles(TEST_IMAGE_PATH);
 
         // Give the async image-dimension validation (readImagePixelSize) a moment
         // to resolve before submitting, since validateArtworkForm awaits it.
