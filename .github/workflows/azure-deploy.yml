@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - develop
+      - main
 
 jobs:
   deploy-frontend:
@@ -34,6 +35,7 @@ jobs:
           cp -r apps/frontend/public apps/frontend/.next/standalone/public
 
       - name: Deploy to Azure Dev
+        if: github.ref == 'refs/heads/develop'
         uses: azure/webapps-deploy@v2
         with:
           app-name: sandras-art-dev-frontend
@@ -52,12 +54,21 @@ jobs:
           cp -r apps/frontend/public apps/frontend/.next/standalone/public
 
       - name: Deploy to Azure Staging
+        if: github.ref == 'refs/heads/develop'
         uses: azure/webapps-deploy@v2
         with:
           app-name: sandras-art-staging-frontend
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_STAGING_FRONTEND }}
           package: apps/frontend/.next/standalone
-          
+
+      - name: Deploy to Azure Prod
+        if: github.ref == 'refs/heads/main'
+        uses: azure/webapps-deploy@v2
+        with:
+          app-name: sandras-art-prod-frontend
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_PROD_FRONTEND }}
+          package: apps/frontend/.next/standalone
+
   deploy-artwork:
     name: Deploy Artwork Service
     runs-on: ubuntu-latest
@@ -90,6 +101,7 @@ jobs:
         run: ./mvnw package -DskipTests
 
       - name: Deploy to Azure Dev
+        if: github.ref == 'refs/heads/develop'
         uses: azure/webapps-deploy@v2
         with:
           app-name: sandras-art-dev-artwork
@@ -97,10 +109,19 @@ jobs:
           package: apps/artwork-service/target/*.jar
 
       - name: Deploy to Azure Staging
+        if: github.ref == 'refs/heads/develop'
         uses: azure/webapps-deploy@v2
         with:
           app-name: sandras-art-staging-artwork
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_STAGING_ARTWORK }}
+          package: apps/artwork-service/target/*.jar
+
+      - name: Deploy to Azure Prod
+        if: github.ref == 'refs/heads/main'
+        uses: azure/webapps-deploy@v2
+        with:
+          app-name: sandras-art-prod-artwork
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_PROD_ARTWORK }}
           package: apps/artwork-service/target/*.jar
 
   deploy-commission:
@@ -135,6 +156,7 @@ jobs:
         run: ./mvnw package -DskipTests
 
       - name: Deploy to Azure Dev
+        if: github.ref == 'refs/heads/develop'
         uses: azure/webapps-deploy@v2
         with:
           app-name: sandras-art-dev-commission
@@ -142,10 +164,19 @@ jobs:
           package: apps/commission-service/target/*.jar
 
       - name: Deploy to Azure Staging
+        if: github.ref == 'refs/heads/develop'
         uses: azure/webapps-deploy@v2
         with:
           app-name: sandras-art-staging-commission
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_STAGING_COMMISSION }}
+          package: apps/commission-service/target/*.jar
+
+      - name: Deploy to Azure Prod
+        if: github.ref == 'refs/heads/main'
+        uses: azure/webapps-deploy@v2
+        with:
+          app-name: sandras-art-prod-commission
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_PROD_COMMISSION }}
           package: apps/commission-service/target/*.jar
 
   deploy-auth:
@@ -170,6 +201,7 @@ jobs:
         run: ./mvnw package -DskipTests
 
       - name: Deploy to Azure Dev
+        if: github.ref == 'refs/heads/develop'
         uses: azure/webapps-deploy@v2
         with:
           app-name: sandras-art-dev-auth
@@ -177,10 +209,19 @@ jobs:
           package: apps/auth-service/target/*.jar
 
       - name: Deploy to Azure Staging
+        if: github.ref == 'refs/heads/develop'
         uses: azure/webapps-deploy@v2
         with:
           app-name: sandras-art-staging-auth
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_STAGING_AUTH }}
+          package: apps/auth-service/target/*.jar
+
+      - name: Deploy to Azure Prod
+        if: github.ref == 'refs/heads/main'
+        uses: azure/webapps-deploy@v2
+        with:
+          app-name: sandras-art-prod-auth
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_PROD_AUTH }}
           package: apps/auth-service/target/*.jar
 
   deploy-gateway:
@@ -205,6 +246,7 @@ jobs:
         run: ./mvnw package -DskipTests
 
       - name: Deploy to Azure Dev
+        if: github.ref == 'refs/heads/develop'
         uses: azure/webapps-deploy@v2
         with:
           app-name: sandras-art-dev-gateway
@@ -212,10 +254,19 @@ jobs:
           package: apps/api-gateway/target/*.jar
 
       - name: Deploy to Azure Staging
+        if: github.ref == 'refs/heads/develop'
         uses: azure/webapps-deploy@v2
         with:
           app-name: sandras-art-staging-gateway
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_STAGING_GATEWAY }}
+          package: apps/api-gateway/target/*.jar
+
+      - name: Deploy to Azure Prod
+        if: github.ref == 'refs/heads/main'
+        uses: azure/webapps-deploy@v2
+        with:
+          app-name: sandras-art-prod-gateway
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_PROD_GATEWAY }}
           package: apps/api-gateway/target/*.jar
 
   deploy-order:
@@ -245,6 +296,7 @@ jobs:
         run: ./mvnw package -DskipTests
 
       - name: Deploy to Azure Dev
+        if: github.ref == 'refs/heads/develop'
         uses: azure/webapps-deploy@v2
         with:
           app-name: sandras-art-dev-order
@@ -252,8 +304,17 @@ jobs:
           package: apps/order-service/target/*.jar
 
       - name: Deploy to Azure Staging
+        if: github.ref == 'refs/heads/develop'
         uses: azure/webapps-deploy@v2
         with:
           app-name: sandras-art-staging-order
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_STAGING_ORDER }}
+          package: apps/order-service/target/*.jar
+
+      - name: Deploy to Azure Prod
+        if: github.ref == 'refs/heads/main'
+        uses: azure/webapps-deploy@v2
+        with:
+          app-name: sandras-art-prod-order
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_PROD_ORDER }}
           package: apps/order-service/target/*.jar
