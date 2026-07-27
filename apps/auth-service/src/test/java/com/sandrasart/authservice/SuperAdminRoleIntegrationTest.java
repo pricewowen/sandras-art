@@ -13,6 +13,9 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.sandrasart.authservice.repository.AdminRepository;
+import com.sandrasart.authservice.repository.CustomerRepository;
+
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -41,6 +44,12 @@ class SuperAdminRoleIntegrationTest {
 
     @MockitoBean
     private AdminService adminService;
+
+    @MockitoBean
+    private AdminRepository adminRepository;
+
+    @MockitoBean
+    private CustomerRepository customerRepository;;
 
     @Test
     void superAdminCanListUsers() throws Exception {

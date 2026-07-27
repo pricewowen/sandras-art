@@ -139,8 +139,11 @@ class MultipartUploadEdgeCaseTest {
     @Test
     void createArtwork_rejectsTooManyImages() throws Exception {
         byte[] okImage = generatePngImage(800, 600);
-        var request = multipart("/artworks")
-                .header("Authorization", "Bearer " + generateTestAdminToken())
+        var request = multipart("/artworks");
+        for (int i = 0; i < 6; i++) {
+            request = request.file(validImageField("img" + i + ".png", okImage, "image/png"));
+        }
+        request.header("Authorization", "Bearer " + generateTestAdminToken())
                 .param("title", "Test Too Many")
                 .param("type", "Painting")
                 .param("shape", "rectangle")
