@@ -121,7 +121,7 @@ jobs:
 
       - name: Build JAR
         working-directory: apps/artwork-service
-        run: ./mvnw package -DskipTests
+        run: ./mvnw package -Dmaven.test.skip=true
 
       - name: Deploy to Azure Dev
         if: github.ref == 'refs/heads/develop'
@@ -181,7 +181,7 @@ jobs:
 
       - name: Build JAR
         working-directory: apps/commission-service
-        run: ./mvnw package -DskipTests
+        run: ./mvnw package -Dmaven.test.skip=true
 
       - name: Deploy to Azure Dev
         if: github.ref == 'refs/heads/develop'
@@ -226,7 +226,7 @@ jobs:
 
       - name: Build JAR
         working-directory: apps/auth-service
-        run: ./mvnw package -DskipTests
+        run: ./mvnw package -Dmaven.test.skip=true
 
       - name: Deploy to Azure Dev
         if: github.ref == 'refs/heads/develop'
@@ -271,7 +271,7 @@ jobs:
 
       - name: Build JAR
         working-directory: apps/api-gateway
-        run: ./mvnw package -DskipTests
+        run: ./mvnw package -Dmaven.test.skip=true
 
       - name: Deploy to Azure Dev
         if: github.ref == 'refs/heads/develop'
@@ -321,7 +321,7 @@ jobs:
 
       - name: Build JAR
         working-directory: apps/order-service
-        run: ./mvnw package -DskipTests
+        run: ./mvnw package -Dmaven.test.skip=true
 
       - name: Deploy to Azure Dev
         if: github.ref == 'refs/heads/develop'
