@@ -1,25 +1,26 @@
 'use client'
 
-// Root admin layout. JWT admin gate then shared AdminShell wrapper.
-// Data hop: cookie JWT through useRequireAdmin then AdminShell then nested desk pages.
-// Every /admin/* route inherits this gate. Staff-only pages add SUPER_ADMIN gates on top.
+// Root admin layout. Middleware already enforced ADMIN/SUPER_ADMIN on /admin/*.
+// AdminShell wraps desk nav. Session refresh on logout uses auth-change → soft navigation.
+import { useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+
 import AdminShell from '@/components/admin/AdminShell'
-import { useRequireAdmin } from '@/hooks/useRequireAdmin'
+import { getJwtToken, isAdminRole, getUserRole } from '@/lib/auth'
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  // Cookie JWT must be ADMIN or SUPER_ADMIN before AdminShell mounts page content.
-  const status = useRequireAdmin()
+  const router = useRouter()
 
-  // Hook redirects to sign in when the token is missing or the role is not admin.
-  // Children stay unmounted until status becomes authenticated.
-  if (status !== 'authenticated') {
-    return (
-      <div className="p-6" aria-live="polite">
-        Loading...
-      </div>
-    )
-  }
+  useEffect(() => {
+    const refresh = () => {
+      const token = getJwtToken()
+      if (!token || !isAdminRole(getUserRole(token))) {
+        router.replace('/sign-in')
+      }
+    }
+    window.addEventListener('auth-change', refresh)
+    return () => window.removeEventListener('auth-change', refresh)
+  }, [router])
 
-  // Authenticated admin JWT. AdminShell wraps desk nav around nested page children.
   return <AdminShell>{children}</AdminShell>
 }

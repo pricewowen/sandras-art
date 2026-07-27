@@ -1,25 +1,27 @@
 'use client'
 
-import { useRequireCustomer } from '@/hooks/useRequireCustomer'
+import { useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+
+import { getJwtToken, getUserRole } from '@/lib/auth'
 
 /**
- * Shared gate for every /account/* route.
- * useRequireCustomer checks the JWT cookie then redirects to /sign-in when missing or not a customer.
- * Children mount only after status becomes authenticated, so list and detail pages can call APIs safely.
+ * Shared shell for /account/*. Middleware already requires CUSTOMER.
+ * Listens for logout (auth-change) so the session drops without a full reload.
  */
 export default function AccountLayout({ children }: { children: React.ReactNode }) {
-  // Require a customer JWT before any account page mounts its API calls.
-  const status = useRequireCustomer()
+  const router = useRouter()
 
-  // Hook may redirect to sign-in. Show a quiet loading shell until authenticated.
-  if (status !== 'authenticated') {
-    return (
-      <div className="p-6" aria-live="polite">
-        Loading...
-      </div>
-    )
-  }
+  useEffect(() => {
+    const refresh = () => {
+      const token = getJwtToken()
+      if (!token || getUserRole(token) !== 'CUSTOMER') {
+        router.replace('/sign-in')
+      }
+    }
+    window.addEventListener('auth-change', refresh)
+    return () => window.removeEventListener('auth-change', refresh)
+  }, [router])
 
-  // Authenticated customer. Nested pages own their own Bearer fetches.
   return children
 }

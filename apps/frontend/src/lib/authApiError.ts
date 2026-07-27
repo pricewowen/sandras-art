@@ -1,8 +1,10 @@
 import { clearJwtToken } from '@/lib/auth'
 
+/** Shared empty-state copy when a detail GET returns 404. */
+export const NOT_FOUND_MESSAGE = 'Not found.'
+
 /** True when api.ts throwIfAuthFailed mapped a 401 to Unauthorized. Not exported: internal helper only. */
 function isUnauthorizedError(err: unknown): boolean {
-  // Exact Unauthorized message from api.ts, case-insensitive.
   return err instanceof Error && /^unauthorized$/i.test(err.message)
 }
 
@@ -10,11 +12,10 @@ function isUnauthorizedError(err: unknown): boolean {
 export function isNotFoundError(err: unknown): boolean {
   if (!(err instanceof Error)) return false
   const message = err.message.trim()
-  // Short Not found from older callers.
   if (/^not found$/i.test(message)) return true
-  // Current api.ts 404 copy includes could not be found.
   return /could not be found/i.test(message)
 }
+
 
 /**
  * Handle Unauthorized from API calls.

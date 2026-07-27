@@ -1,15 +1,17 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
-import { getRoleFromToken, type UserRole } from '@/lib/authEdge'
+import {
+  getRoleFromToken,
+  isAdminRole,
+  isSuperAdminRole,
+} from '@/lib/authEdge'
 
-// Same cookie name the browser and auth helpers use for the gateway JWT.
+// Sole route gate for /account and /admin. Client layouts no longer duplicate role redirects.
 const JWT_COOKIE = 'jwt'
 
-// ADMIN and SUPER_ADMIN both unlock the desk. CUSTOMER does not.
-function isAdminRole(role: UserRole | null): boolean {
-  return role === 'ADMIN' || role === 'SUPER_ADMIN'
-}
+/** Staff home after login / account bounce — keep in sync with auth.ADMIN_POST_LOGIN_PATH. */
+const ADMIN_HOME = '/admin/dashboard'
 
 /**
  * Edge gate for /account and /admin only.
@@ -19,28 +21,27 @@ function isAdminRole(role: UserRole | null): boolean {
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
   const token = request.cookies.get(JWT_COOKIE)?.value
-  // Edge-safe decode. Signature is still enforced later by the gateway.
   const role = getRoleFromToken(token)
 
   const isAccount = pathname === '/account' || pathname.startsWith('/account/')
   const isAdmin = pathname === '/admin' || pathname.startsWith('/admin/')
+  const isSuperAdminOnly =
+    pathname === '/admin/users/new'
+    || pathname.startsWith('/admin/users/admin/')
 
   if (isAccount) {
-    // Signed out visitors go to sign-in. Query string is cleared on the redirect.
     if (!role) {
       const url = request.nextUrl.clone()
       url.pathname = '/sign-in'
       url.search = ''
       return NextResponse.redirect(url)
     }
-    // Staff land on the commissions desk instead of the customer account area.
     if (isAdminRole(role)) {
       const url = request.nextUrl.clone()
-      url.pathname = '/admin/commissions'
+      url.pathname = ADMIN_HOME
       url.search = ''
       return NextResponse.redirect(url)
     }
-    // Any non-customer role is treated as unauthorized for /account.
     if (role !== 'CUSTOMER') {
       const url = request.nextUrl.clone()
       url.pathname = '/sign-in'
@@ -50,27 +51,29 @@ export function middleware(request: NextRequest) {
   }
 
   if (isAdmin) {
-    // Signed out visitors go to sign-in before any desk UI loads.
     if (!role) {
       const url = request.nextUrl.clone()
       url.pathname = '/sign-in'
       url.search = ''
       return NextResponse.redirect(url)
     }
-    // Customers (and unknown roles) bounce to the customer account home.
     if (!isAdminRole(role)) {
       const url = request.nextUrl.clone()
       url.pathname = '/account'
       url.search = ''
       return NextResponse.redirect(url)
     }
+    if (isSuperAdminOnly && !isSuperAdminRole(role)) {
+      const url = request.nextUrl.clone()
+      url.pathname = ADMIN_HOME
+      url.search = ''
+      return NextResponse.redirect(url)
+    }
   }
 
-  // Matched path is allowed for this role. Continue to the route handler.
   return NextResponse.next()
 }
 
-// Only account and admin trees run through this gate. Public pages skip it.
 export const config = {
   matcher: ['/account/:path*', '/admin/:path*'],
 }

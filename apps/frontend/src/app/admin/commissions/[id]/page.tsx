@@ -31,15 +31,10 @@ import {
   unassignCommission,
   updateCommissionStatus,
 } from '@/lib/api'
+import { adminNameFromAuthMe, getAdminClaimState, handleAdminUnauthorized } from '@/lib/adminClaim'
 import { field } from '@/lib/adminResourceMeta'
-import { isAssigned, isAssignedToEmail } from '@/lib/assignedAdmin'
-import { handleUnauthorizedError, isNotFoundError } from '@/lib/authApiError'
-import {
-  getJwtEmail,
-  getJwtToken,
-  getUserRole,
-  isSuperAdminRole,
-} from '@/lib/auth'
+import { isNotFoundError } from '@/lib/authApiError'
+import { getJwtToken } from '@/lib/auth'
 import { parseReferenceFilenames } from '@/lib/commissionReferenceFiles'
 import { commissionStatusKind } from '@/lib/commissionStatus'
 import { formatPhoneNumber } from '@/lib/formatPhoneNumber'
@@ -101,10 +96,6 @@ export default function AdminCommissionDetailPage() {
   const acceptOpen = decision === 'accept'
   const declineOpen = decision === 'decline'
 
-  // Viewer claim checks use JWT email. Super admin can unassign any claim.
-  const viewerEmail = getJwtEmail()
-  const canSuperUnassign = isSuperAdminRole(getUserRole())
-
   function clearFieldError(key: keyof DecisionFieldErrors) {
     setFieldErrors((previous) => {
       if (!previous[key]) return previous
@@ -115,7 +106,7 @@ export default function AdminCommissionDetailPage() {
   }
 
   // Detail fetch seeds reply and CAD offer amount from saved record.
-  const loadCommission = useCallback(async () => {
+  const loadCommission = useCallback(async (signal?: { cancelled: boolean }) => {
     const token = getJwtToken()
     if (!token || !id) return
 
@@ -123,33 +114,27 @@ export default function AdminCommissionDetailPage() {
     setError('')
 
     try {
-      // Parallel load: commission by id plus auth me for admin name on later PATCH.
       const [response, meResponse] = await Promise.all([
         getCommissionById(token, id),
         getAuthMe(token),
       ])
+      if (signal?.cancelled) return
       setCommission(response.data)
       setReply(response.data.adminReply?.trim() ?? '')
       const amount = response.data.offerAmount
-      // CAD offer amount becomes a plain number string for CadPriceInput.
       setOfferAmount(
         amount != null && Number.isFinite(Number(amount))
           ? String(amount)
           : '',
       )
-      setAdminFirstName(meResponse.data.firstName?.trim() ?? '')
-      setAdminLastName(meResponse.data.lastName?.trim() ?? '')
+      const adminName = adminNameFromAuthMe(meResponse.data)
+      setAdminFirstName(adminName.firstName)
+      setAdminLastName(adminName.lastName)
     } catch (err) {
-      // Expired JWT clears the session then goes to sign in.
-      if (
-        handleUnauthorizedError(err, {
-          clearSession: true,
-          onCleared: () => router.replace('/sign-in'),
-        })
-      ) {
+      if (signal?.cancelled) return
+      if (handleAdminUnauthorized(err, router)) {
         return
       }
-      // Detail 404 via isNotFoundError. Missing request becomes the empty resource view.
       if (isNotFoundError(err)) {
         setError('Request not found.')
       } else {
@@ -157,12 +142,16 @@ export default function AdminCommissionDetailPage() {
       }
       setCommission(null)
     } finally {
-      setLoading(false)
+      if (!signal?.cancelled) setLoading(false)
     }
   }, [id, router])
 
   useEffect(() => {
-    void loadCommission()
+    const signal = { cancelled: false }
+    void loadCommission(signal)
+    return () => {
+      signal.cancelled = true
+    }
   }, [loadCommission])
 
   // Parse CadPriceInput text into a positive CAD amount for sendCommissionOffer.
@@ -264,12 +253,7 @@ export default function AdminCommissionDetailPage() {
       }
       setConfirmAction(null)
     } catch (err) {
-      if (
-        handleUnauthorizedError(err, {
-          clearSession: true,
-          onCleared: () => router.replace('/sign-in'),
-        })
-      ) {
+      if (handleAdminUnauthorized(err, router)) {
         return
       }
       setActionError(
@@ -294,12 +278,7 @@ export default function AdminCommissionDetailPage() {
       const response = await unassignCommission(token, requestPublicPath(commission))
       setCommission(response.data)
     } catch (err) {
-      if (
-        handleUnauthorizedError(err, {
-          clearSession: true,
-          onCleared: () => router.replace('/sign-in'),
-        })
-      ) {
+      if (handleAdminUnauthorized(err, router)) {
         return
       }
       setActionError(
@@ -336,12 +315,7 @@ export default function AdminCommissionDetailPage() {
         setAiError('AI returned no suggestions for this request.')
       }
     } catch (err) {
-      if (
-        handleUnauthorizedError(err, {
-          clearSession: true,
-          onCleared: () => router.replace('/sign-in'),
-        })
-      ) {
+      if (handleAdminUnauthorized(err, router)) {
         return
       }
       setAiError(err instanceof Error ? err.message : 'AI assist failed. Try again.')
@@ -376,12 +350,8 @@ export default function AdminCommissionDetailPage() {
   // Offer/decline while New or Awaiting Payment. Locked after pay or close.
   const canDecide = kind === 'new' || kind === 'awaiting-payment'
   const settled = !canDecide
-  const assigned = isAssigned(commission)
-  // Locked when another admin holds the claim. Viewer cannot offer or decline.
-  const lockedOut = assigned && !isAssignedToEmail(commission, viewerEmail)
-  // Unassign for the assignee, or for SUPER_ADMIN on any claimed request.
-  const canUnassign =
-    assigned && (isAssignedToEmail(commission, viewerEmail) || canSuperUnassign)
+  // Viewer claim state: lockedOut blocks decisions, canUnassign gates the assignment card.
+  const { viewerEmail, lockedOut, canUnassign } = getAdminClaimState(commission)
   const decisionLocked = settled || lockedOut
   // Description blob plus uploaded images fill reference slots for display.
   const parsed = parseCommissionDescription(commission.description)

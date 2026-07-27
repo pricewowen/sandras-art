@@ -33,6 +33,7 @@ import { countBrowseFacet } from '@/lib/browse/matchArtwork'
 import { acquireBodyScrollLock } from '@/lib/bodyScrollLock'
 import { formatPriceWhole } from '@/lib/formatPrice'
 import { Input } from '@/components/ui/Input'
+import FilterSidebarShell from '@/components/filters/FilterSidebarShell'
 import { searchQueryTokens } from '@/lib/search/artworkSearchText'
 import type { ArtworkDimUnit, ArtworkListing } from '@/types'
 import type { UiArtwork, ArtworkStatus } from '@/types/artwork'
@@ -986,88 +987,32 @@ export default function BrowseFiltersSidebar({
     </div>
   )
 
+  const handleCount = expanded ? sheetCount : resultCount
+
   return (
-    <aside
-      className="browse-sidebar"
-      aria-label={`${isShop ? 'Shop' : 'Portfolio'} filters`}
-    >
-      {/* Desktop keeps the panel in the layout column. Mobile uses the bottom sheet below. */}
-      {!isMobile ? <div className="browse-sidebar__body browse-sidebar__body--desktop">{panel}</div> : null}
-
-      {isMobile ? (
-        <div
-          className={`browse-filter-sheet${expanded ? ' browse-filter-sheet--expanded' : ''}${
-            isDragging ? ' browse-filter-sheet--dragging' : ''
-          }`}
-          id="browse-filter-sheet"
-        >
-          <button
-            type="button"
-            className="browse-filter-sheet__backdrop"
-            aria-label="Close filters"
-            tabIndex={expanded ? 0 : -1}
-            onClick={() => collapseSheet(false)}
-          />
-          <div
-            ref={dialogRef}
-            className="browse-filter-sheet__dialog"
-            role="dialog"
-            aria-modal={expanded}
-            aria-labelledby={titleId}
-            style={{ transform: `translate3d(-50%, ${sheetOffset}px, 0)` }}
-          >
-            <button
-              type="button"
-              ref={handleRef}
-              className="browse-filter-sheet__handle"
-              aria-expanded={expanded}
-              aria-controls="browse-filter-sheet-body"
-              aria-label={expanded ? 'Filters, collapse' : 'Filters, expand'}
-              onPointerDown={onHandlePointerDown}
-              onPointerMove={onHandlePointerMove}
-              onPointerUp={onHandlePointerUp}
-              onPointerCancel={onHandlePointerUp}
-            >
-              <span className="browse-filter-sheet__grab" aria-hidden />
-              <span className="browse-filter-sheet__handle-row">
-                <span className="browse-filter-sheet__handle-leading">
-                  <span className="browse-filter-sheet__handle-label">Filters</span>
-                  {activeChipCount > 0 ? (
-                    <span className="browse-filter-sheet__handle-count">{activeChipCount}</span>
-                  ) : null}
-                </span>
-                <span className="browse-filter-sheet__handle-trailing">
-                  <span className="browse-filter-sheet__handle-pieces">
-                    {expanded ? sheetCount : resultCount}{' '}
-                    {(expanded ? sheetCount : resultCount) === 1 ? 'piece' : 'pieces'}
-                  </span>
-                </span>
-              </span>
-            </button>
-
-            <div className="browse-filter-sheet__body" id="browse-filter-sheet-body">
-              <div className="browse-filter-sheet__scroll">{panel}</div>
-              <div className="browse-filter-sheet__footer">
-                <button
-                  type="button"
-                  className="browse-sidebar__clear browse-filter-sheet__clear-link"
-                  onClick={clearSheet}
-                  disabled={!sheetActive && !active}
-                >
-                  Clear all
-                </button>
-                <button
-                  type="button"
-                  className="btn-pill btn-pill--primary browse-filter-sheet__apply"
-                  onClick={() => collapseSheet(true)}
-                >
-                  Show {sheetCount} {sheetCount === 1 ? 'piece' : 'pieces'}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      ) : null}
-    </aside>
+    <FilterSidebarShell
+      ariaLabel={`${isShop ? 'Shop' : 'Portfolio'} filters`}
+      isMobile={isMobile}
+      panel={panel}
+      sheetId="browse-filter-sheet"
+      dialogTitleId={titleId}
+      bodyId="browse-filter-sheet-body"
+      expanded={expanded}
+      isDragging={isDragging}
+      sheetOffset={sheetOffset}
+      dialogRef={dialogRef}
+      handleRef={handleRef}
+      onHandlePointerDown={onHandlePointerDown}
+      onHandlePointerMove={onHandlePointerMove}
+      onHandlePointerUp={onHandlePointerUp}
+      onBackdropClick={() => collapseSheet(false)}
+      activeChipCount={activeChipCount}
+      handleCountLabel={`${handleCount} ${handleCount === 1 ? 'piece' : 'pieces'}`}
+      clearLabel="Clear all"
+      onClear={clearSheet}
+      clearDisabled={!sheetActive && !active}
+      applyLabel={`Show ${sheetCount} ${sheetCount === 1 ? 'piece' : 'pieces'}`}
+      onApply={() => collapseSheet(true)}
+    />
   )
 }

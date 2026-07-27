@@ -23,7 +23,7 @@ import {
   type ProfileContactPresence,
 } from '@/lib/account/profileContact'
 import { getJwtEmail, getJwtToken, isAdminRole } from '@/lib/auth'
-import { formatPhoneNumber, hasPhoneNumber } from '@/lib/formatPhoneNumber'
+import { formatPhoneNumber, hasPhoneNumber, isCompletePhoneNumber } from '@/lib/formatPhoneNumber'
 import { formatPrice } from '@/lib/formatPrice'
 import { Placeholders } from '@/lib/copy/placeholders'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
@@ -62,11 +62,13 @@ export default function ShopPurchaseForm({
   const [phone, setPhone] = useState('')
   const [firstNameLocked, setFirstNameLocked] = useState(false)
   const [lastNameLocked, setLastNameLocked] = useState(false)
+  const [phoneLocked, setPhoneLocked] = useState(false)
   // Pickup or drop-off fields sent with checkoutArtwork as fulfillment payload.
   const [fulfillment, setFulfillment] = useState<FulfillmentFormData>(emptyFulfillmentForm)
   const [emailError, setEmailError] = useState<string | undefined>()
   const [firstNameError, setFirstNameError] = useState<string | undefined>()
   const [lastNameError, setLastNameError] = useState<string | undefined>()
+  const [phoneError, setPhoneError] = useState<string | undefined>()
   const [fulfillmentErrors, setFulfillmentErrors] = useState<FulfillmentFormErrors>({})
   // True while checkoutArtwork is in flight or redirecting to Stripe.
   const [busy, setBusy] = useState(false)
@@ -121,6 +123,7 @@ export default function ShopPurchaseForm({
         }
         if (values.phone) {
           setPhone(values.phone)
+          setPhoneLocked(true)
         }
         setFulfillment((previous) => ({
           ...previous,
@@ -142,6 +145,7 @@ export default function ShopPurchaseForm({
   const showEmailField = !emailLocked
   const showFirstNameField = !firstNameLocked
   const showLastNameField = !lastNameLocked
+  const showPhoneField = !phoneLocked
   const showSyncHint = Boolean(
     profilePresence &&
       (hasMissingContactInputs(profilePresence) || !profilePresence.addressLine1),
@@ -205,6 +209,13 @@ export default function ShopPurchaseForm({
 
     const nextFirstNameError = validatePersonName(firstName, 'First name')
     const nextLastNameError = validatePersonName(lastName, 'Last name')
+    const nextPhoneError = (() => {
+      if (!hasPhoneNumber(phone)) return undefined
+      if (!isCompletePhoneNumber(phone)) {
+        return 'Enter a complete phone number.'
+      }
+      return undefined
+    })()
 
     // Merge saved profile address for drop-off when the UI hid those fields.
     const fulfillmentForSubmit = withProfileAddressForDropoff(fulfillment, profileValues)
@@ -212,12 +223,14 @@ export default function ShopPurchaseForm({
     setEmailError(nextEmailError)
     setFirstNameError(nextFirstNameError)
     setLastNameError(nextLastNameError)
+    setPhoneError(nextPhoneError)
     setFulfillmentErrors(nextFulfillmentErrors)
 
     if (
       nextEmailError ||
       nextFirstNameError ||
       nextLastNameError ||
+      nextPhoneError ||
       hasFulfillmentErrors(nextFulfillmentErrors)
     ) {
       return
@@ -373,6 +386,25 @@ export default function ShopPurchaseForm({
               placeholder={Placeholders.email}
               maxLength={FieldLimits.email}
               hint="Used for your receipt and order updates."
+            />
+          ) : null}
+
+          {showPhoneField ? (
+            <Input
+              id="purchase-phone"
+              name="phone"
+              type="tel"
+              label="Phone"
+              value={phone}
+              onChange={(event) => {
+                setPhone(formatPhoneNumber(event.target.value))
+                setPhoneError(undefined)
+                setSubmitError(null)
+              }}
+              error={phoneError}
+              autoComplete="tel"
+              placeholder={Placeholders.phone}
+              hint="Optional. Enter a complete number if provided."
             />
           ) : null}
 

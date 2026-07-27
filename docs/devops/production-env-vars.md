@@ -53,12 +53,15 @@
 | `APP_SWAGGER_ENABLED` | — | Default **off**; leave unset/`false` in Azure |
 | `AZURE_STORAGE_ACCOUNT_NAME` | `blob-account-name` | `sandraartdevstorage` |
 | `AZURE_STORAGE_ACCOUNT_KEY` | `blob-account-key` | From Azure Portal → Access keys |
-| `AZURE_STORAGE_ENABLED` | — | `true` in prod |
-| `STRIPE_SECRET_KEY` | `stripe-secret-key` | When set, enables Stripe Checkout; omit/blank for stub |
+| `AZURE_STORAGE_ENABLED` | — | **`true` in prod** (required for image uploads) |
+| `STRIPE_SECRET_KEY` | `stripe-secret-key` | **Required in prod** — enables Stripe Checkout |
+| `APP_PAYMENTS_ALLOW_STUB` | — | **Must be unset/`false` in prod.** Local-only: allows `LoggingPaymentAdapter` when Stripe key is blank |
 | `STRIPE_SUCCESS_URL` | — | e.g. `https://<frontend>/checkout/success` |
 | `STRIPE_CANCEL_URL` | — | e.g. `https://<frontend>/checkout/cancel` |
 | `STRIPE_WEBHOOK_SECRET` | `stripe-webhook-secret` | Stripe webhook signing secret |
 | `ORDER_SERVICE_URL` | `order-service-url` | Direct order-service URL (not gateway), e.g. `https://…order…` |
+
+> Do **not** set `AZURE_CDN_ENDPOINT`. Images are direct Blob URLs only — see [image-delivery.md](image-delivery.md).
 
 ---
 
@@ -76,7 +79,13 @@
 | `GMAIL_USERNAME` | `gmail-username` | `noreply.sandrasart@gmail.com` |
 | `GMAIL_APP_PASSWORD` | `gmail-app-password` | 16-char Gmail App Password |
 | `APP_ADMIN_EMAIL` | `admin-notification-email` | Sandra's email for new commission alerts |
-| `EMAIL_ENABLED` | — | `true` in prod (maps to `app.email.enabled`) |
+| `EMAIL_ENABLED` | — | **`true` in prod** (maps to `app.email.enabled`). Never `false` in Azure |
+| `AZURE_STORAGE_ENABLED` | — | **`true` in prod** for reference photo uploads |
+| `AZURE_STORAGE_ACCOUNT_NAME` | `blob-account-name` | Same storage account as artwork-service |
+| `AZURE_STORAGE_ACCOUNT_KEY` | `blob-account-key` | Same key as artwork-service |
+| `STRIPE_SECRET_KEY` | `stripe-secret-key` | **Required in prod** for commission checkout |
+| `APP_PAYMENTS_ALLOW_STUB` | — | **Must be unset/`false` in prod** |
+| `STRIPE_SUCCESS_URL` / `STRIPE_CANCEL_URL` / `STRIPE_WEBHOOK_SECRET` | — | Same pattern as artwork-service |
 | `FRONTEND_BASE_URL` | — | Public site URL (guest track/pay links in emails) |
 
 ---

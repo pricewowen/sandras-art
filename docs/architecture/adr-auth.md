@@ -119,7 +119,7 @@ The original ADR chose JWT for a single-admin MVP. The same JWT approach now cov
 | Email normalization | `normalizeEmail` (trim + lowercase) on register, login, forgot-password |
 | Sign-up terms | Frontend `acceptedTerms` only — not in `RegisterRequest` |
 | Super admin | `/admin/users` and `/admin/customers` CRUD/soft-delete — implemented |
-| Soft-disable enforcement | Soft-deleted / disabled accounts: `JwtAuthFilter` re-checks `enabled` via auth DB (auth-service) or `GET /auth/internal/account-status` (other services, ~30s cache) |
+| Soft-disable enforcement | Soft-deleted / disabled accounts: `JwtAuthFilter` re-checks `enabled` via auth DB (auth-service) or `GET /auth/internal/account-status` (other services). Peer services cache account-status for ~30s, so a just-disabled account may still pass JWT checks briefly until the cache expires. |
 | Gateway | `DenyInternalPathsFilter` blocks public `/api/v1/auth/internal/**` and `/api/v1/orders/internal` |
 | Frontend | `src/middleware.ts` redirects unauthenticated `/account` and `/admin` (cookie + role) |
 | Flyway | Auth migrations through current seed scripts (`auth_db`: `admin`, `customer`, `password_reset_tokens`) |

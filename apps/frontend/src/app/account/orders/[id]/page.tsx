@@ -2,28 +2,15 @@
 
 // Read-only customer order detail. Fulfillment and status only, no admin edits.
 // Data hop: Bearer then getMyOrderById then meta cards. Paid status already set by the Stripe webhook.
-import { useCallback, useEffect, useState } from 'react'
-import Link from 'next/link'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 
-import AdminResourceDetail, {
-  AdminMetaList,
-  AdminResourceCard,
-  AdminResourceEmpty,
-  type AdminMetaItem,
-} from '@/components/admin/AdminResourceDetail'
-import { CustomerOrderStatusBadge } from '@/components/admin/AdminStatusBadge'
-import StudioContactCard from '@/components/admin/StudioContactCard'
+import { AdminResourceEmpty } from '@/components/admin/AdminResourceDetail'
 import { homeSectionAttrs } from '@/components/home/homeBand'
+import OrderDetailView from '@/components/orders/OrderDetailView'
 import { getMyOrderById } from '@/lib/api'
-import { meta, pieceTitle } from '@/lib/adminResourceMeta'
-import { handleUnauthorizedError } from '@/lib/authApiError'
+import { handleUnauthorizedError, isNotFoundError } from '@/lib/authApiError'
 import { getJwtToken } from '@/lib/auth'
-import { formatPrice } from '@/lib/formatPrice'
-import { formatRelativeDay } from '@/lib/formatRelativeDay'
-import { paymentActivityValue } from '@/lib/paymentStatus'
-import { orderNumberLabel } from '@/lib/publicRef'
-import { fulfillmentMethodLabel } from '@/lib/validation/fulfillment'
 import type { ShopOrder } from '@/types'
 
 export default function CustomerOrderDetailPage() {
@@ -37,6 +24,9 @@ export default function CustomerOrderDetailPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
+  // Guards state updates from a stale load after the route id changes or unmount.
+  const cancelledRef = useRef(false)
+
   // Load via Bearer token then getMyOrderById. Resource 401 keeps the session.
   const loadOrder = useCallback(async () => {
     const token = getJwtToken()
@@ -47,28 +37,29 @@ export default function CustomerOrderDetailPage() {
 
     try {
       const response = await getMyOrderById(token, id)
+      if (cancelledRef.current) return
       setOrder(response.data)
     } catch (err) {
+      if (cancelledRef.current) return
       // Resource 401 must not wipe the customer session (admin desk still clears).
       if (handleUnauthorizedError(err, { clearSession: false })) {
         setError('This order did not load. Try again.')
         setOrder(null)
         return
       }
-      const message = err instanceof Error ? err.message : ''
-      if (/not be found|not found/i.test(message)) {
-        setError('Order not found.')
-      } else {
-        setError('This order did not load. Try again.')
-      }
+      setError(isNotFoundError(err) ? 'Order not found.' : 'This order did not load. Try again.')
       setOrder(null)
     } finally {
-      setLoading(false)
+      if (!cancelledRef.current) setLoading(false)
     }
   }, [id, router])
 
   useEffect(() => {
+    cancelledRef.current = false
     void loadOrder()
+    return () => {
+      cancelledRef.current = true
+    }
   }, [loadOrder])
 
   if (loading) {
@@ -97,65 +88,14 @@ export default function CustomerOrderDetailPage() {
     )
   }
 
-  const title = orderNumberLabel(order)
-  const piece = pieceTitle(order)
-  // Piece links to shop detail when artworkId is present. meta() drops empty rows.
-  const orderItems = (
-    [
-      {
-        label: 'Piece',
-        value: order.artworkId ? (
-          <Link href={`/shop/${order.artworkId}`}>{piece}</Link>
-        ) : (
-          piece
-        ),
-      },
-      { label: 'Total', value: formatPrice(Number(order.totalAmount)) },
-      meta('Fulfillment', fulfillmentMethodLabel(order.fulfillmentMethod)),
-      meta('Address line 1', order.addressLine1),
-      meta('Address line 2', order.addressLine2),
-      meta('Notes', order.fulfillmentNotes),
-    ] as (AdminMetaItem | null)[]
-  ).filter((item): item is AdminMetaItem => item != null)
-
-  // Dates and payment activity from the order row after checkout and webhook.
-  const activityItems = (
-    [
-      order.dateCreated
-        ? { label: 'Placed', value: formatRelativeDay(order.dateCreated) }
-        : null,
-      order.dateUpdated
-        ? { label: 'Updated', value: formatRelativeDay(order.dateUpdated) }
-        : null,
-      { label: 'Payment', value: paymentActivityValue(order.paidAt) },
-    ] as (AdminMetaItem | null)[]
-  ).filter((item): item is AdminMetaItem => item != null)
-
   return (
-    <section className={bandClass}>
-      <div className="container-page">
-        <AdminResourceDetail
-          subheading="Account"
-          title={title}
-          lede="Purchase details and fulfillment status."
-          badge={<CustomerOrderStatusBadge status={order.status} large />}
-          backHref="/account/orders"
-          backLabel="Back to orders"
-          main={
-            <AdminResourceCard title="Order">
-              <AdminMetaList items={orderItems} />
-            </AdminResourceCard>
-          }
-          aside={
-            <>
-              <StudioContactCard row={order} />
-              <AdminResourceCard title="Activity">
-                <AdminMetaList items={activityItems} />
-              </AdminResourceCard>
-            </>
-          }
-        />
-      </div>
-    </section>
+    <OrderDetailView
+      variant="account"
+      order={order}
+      subheading="Account"
+      lede="Purchase details and fulfillment status."
+      backHref="/account/orders"
+      backLabel="Back to orders"
+    />
   )
 }

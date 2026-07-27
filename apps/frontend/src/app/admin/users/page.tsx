@@ -109,7 +109,7 @@ export default function AdminUsersPage() {
       noMatchMessage="No accounts match these filters."
       loadErrorMessage="Users did not load. Try again."
       headerActions={
-        // Add admin only for SUPER_ADMIN. Route is also wrapped by AdminUsersStaffGate.
+        // Add admin only for SUPER_ADMIN. Middleware also gates /admin/users/new.
         canManageStaff ? (
           <Button href="/admin/users/new" variant="primary" size="compact">
             Add admin

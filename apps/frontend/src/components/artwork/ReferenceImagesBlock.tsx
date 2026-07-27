@@ -9,7 +9,7 @@ import { useMemo, useState } from 'react'
 // One commission or order reference slot. null means an empty placeholder tile.
 type ReferenceImageSlot = {
   filename: string
-  // Blob or CDN URL when the upload succeeded. Missing url keeps an empty tile.
+  // Blob URL when the upload succeeded. Missing url keeps an empty tile.
   url?: string
 } | null
 

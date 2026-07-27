@@ -64,7 +64,7 @@ All resources follow `<project>-<environment>-<resource>` for clarity in the Azu
 
 ### Storage
 
-- Azure Blob Storage — `artworks` container; URLs stored in `artwork_images`; served via CDN
+- Azure Blob Storage — `artworks` container; URLs stored in `artwork_images`; served as **direct Blob URLs** (no CDN — see [image-delivery.md](image-delivery.md))
 
 ### Security
 

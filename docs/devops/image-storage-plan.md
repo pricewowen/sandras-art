@@ -2,7 +2,7 @@
 
 ## Overview
 
-Portfolio images are stored and served using **Azure Blob Storage inside artwork-service** (not a separate file-storage microservice). URLs are saved in `artwork_images.image_url` and served to the frontend via CDN or blob URL.
+Portfolio images are stored and served using **Azure Blob Storage inside artwork-service** (not a separate file-storage microservice). URLs are saved in `artwork_images.image_url` and served to the frontend as **direct Blob URLs**. Do not add CDN.
 
 ## Related Documents
 

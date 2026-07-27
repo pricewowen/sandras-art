@@ -35,11 +35,11 @@ All environment variables are defined in `.env.example` at the repo root. Copy t
 
 | Variable | Local Value | Description |
 |---|---|---|
-| `AZURE_STORAGE_ENABLED` | `true` / `false` | Enable real Azure uploads (`false` uses no-op stub) |
+| `AZURE_STORAGE_ENABLED` | `true` / `false` | Enable real Azure uploads (`false` uses no-op that refuses uploads) |
 | `AZURE_STORAGE_ACCOUNT_NAME` | `sandraartdevstorage` | Azure storage account name |
 | `AZURE_STORAGE_ACCOUNT_KEY` | *(from Azure Portal)* | Storage account access key (**secret**) |
 
-Services build the Blob client from **account name + account key**. There is no `AZURE_STORAGE_CONNECTION_STRING`, `AZURE_STORAGE_CONTAINER_NAME`, or live `AZURE_CDN_ENDPOINT` env var — container names are fixed in code as `artworks` (catalog) and `references` (commission photos). Image URLs are direct Blob URLs today; see [cdn-image-optimization.md](cdn-image-optimization.md) (future only).
+Services build the Blob client from **account name + account key**. There is no `AZURE_STORAGE_CONNECTION_STRING`, `AZURE_STORAGE_CONTAINER_NAME`, or CDN env var — container names are fixed in code as `artworks` (catalog) and `references` (commission photos). **Do not add Azure CDN.** See [image-delivery.md](image-delivery.md).
 
 > Get Azure keys from: `portal.azure.com → sandraartdevstorage → Security + networking → Access keys`
 

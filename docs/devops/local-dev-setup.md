@@ -224,11 +224,26 @@ docker exec -it sandra_art_db_postgres psql -U sandra_admin -d postgres -c "CREA
 
 ---
 
+## Local vs Azure production
+
+| Concern | Local (`.env`) | Azure production (App Settings / Key Vault) |
+|---------|----------------|---------------------------------------------|
+| Stripe | Optional. Omit `STRIPE_SECRET_KEY` and set `APP_PAYMENTS_ALLOW_STUB=true` for stub checkout | **Must** set `STRIPE_SECRET_KEY` + webhook secret. Leave `APP_PAYMENTS_ALLOW_STUB` unset/`false` |
+| Email | May set `EMAIL_ENABLED=false` (logs `[EMAIL STUB]`, no SMTP) | **Must** keep `EMAIL_ENABLED=true` with real Gmail credentials |
+| Blob | May set `AZURE_STORAGE_ENABLED=false` (uploads refuse; no fake URLs) | **Must** enable Blob with account name + key. **Do not add CDN** — direct Blob URLs only |
+| Secrets | Long local `JWT_SECRET` / `INTERNAL_SERVICE_SECRET` OK for Docker | Strong unique secrets from Key Vault only |
+
+There is **no** in-app prod/dev toggle. Environment is chosen by which `.env` or Azure App Settings you load. See [production-env-vars.md](production-env-vars.md) and [app-settings.md](app-settings.md).
+
+---
+
 ## Related Documents
 
 - [environment-urls.md](environment-urls.md)
 - [dev-env-vars.md](dev-env-vars.md)
 - [app-settings.md](app-settings.md)
+- [production-env-vars.md](production-env-vars.md)
+- [image-delivery.md](image-delivery.md)
 - [stripe-local-checkout.md](stripe-local-checkout.md) — shop Purchase → Stripe test checklist
 
 ---

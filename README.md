@@ -27,7 +27,7 @@ A full-stack web application for Sandra Armstrong, a Calgary-based wood mosaic a
 | Backend | Java 21, Spring Boot 3.5.5 |
 | Security | JWT (jjwt 0.12.5), BCrypt, common-security library |
 | Database | PostgreSQL (database-per-service), Flyway migrations |
-| Cloud | Azure App Service, Azure Blob Storage, Azure CDN |
+| Cloud | Azure App Service, Azure Blob Storage |
 | Email | Gmail SMTP via `noreply.sandrasart@gmail.com` |
 | Payment | Stripe Checkout when `STRIPE_SECRET_KEY` is set; otherwise logging stub |
 | Build | Maven wrapper (mvnw), npm |

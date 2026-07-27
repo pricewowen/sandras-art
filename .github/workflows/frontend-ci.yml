@@ -27,7 +27,15 @@ jobs:
       - name: Install dependencies
         working-directory: apps/frontend
         run: npm install
- 
+
+      - name: Typecheck
+        working-directory: apps/frontend
+        run: npm run typecheck
+
+      - name: Knip unused-export check
+        working-directory: apps/frontend
+        run: npm run knip
+
       - name: Build frontend
         working-directory: apps/frontend
         env:

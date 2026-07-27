@@ -2,32 +2,17 @@
 
 // Guest commission track/pay page. Opened from email access-token links (no JWT).
 // Data hop on pay: ConfirmDialog then checkoutGuestCommission then Stripe then webhook.
-import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 
-import AdminResourceDetail, {
-  AdminMetaList,
-  AdminResourceCard,
-  AdminResourceEmpty,
-  type AdminMetaItem,
-} from '@/components/admin/AdminResourceDetail'
-import { CustomerCommissionStatusBadge } from '@/components/admin/AdminStatusBadge'
-import StudioContactCard from '@/components/admin/StudioContactCard'
+import { AdminResourceEmpty } from '@/components/admin/AdminResourceDetail'
+import CommissionRequestDetailView from '@/components/commission/CommissionRequestDetailView'
 import { homeSectionAttrs } from '@/components/home/homeBand'
-import { Button } from '@/components/ui/Button'
-import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import {
   checkoutGuestCommission,
   getGuestCommissionByToken,
 } from '@/lib/api'
-import { field } from '@/lib/adminResourceMeta'
-import { commissionStatusKind } from '@/lib/commissionStatus'
-import { contactInfo } from '@/lib/data/contact'
-import { formatBudgetRangeLabel, formatPrice } from '@/lib/formatPrice'
-import { formatRelativeDay } from '@/lib/formatRelativeDay'
-import { paymentActivityValue } from '@/lib/paymentStatus'
-import { requestNumberLabel } from '@/lib/publicRef'
+import { isNotFoundError } from '@/lib/authApiError'
 import type { Commission } from '@/types'
 
 export default function GuestCommissionAccessPage() {
@@ -45,28 +30,33 @@ export default function GuestCommissionAccessPage() {
 
   // Load via access token then getGuestCommissionByToken. No Bearer JWT.
   // Email links open this page so guests can track or pay without signing in.
-  const loadCommission = useCallback(async () => {
+  const loadCommission = useCallback(async (signal?: { cancelled: boolean }) => {
     if (!accessToken) return
     setLoading(true)
     setError('')
     try {
       const response = await getGuestCommissionByToken(accessToken)
+      if (signal?.cancelled) return
       setCommission(response.data)
     } catch (err) {
-      const message = err instanceof Error ? err.message : ''
-      if (/not be found|not found/i.test(message)) {
-        setError('Request not found or this link has expired.')
-      } else {
-        setError('This request did not load. Try again.')
-      }
+      if (signal?.cancelled) return
+      setError(
+        isNotFoundError(err)
+          ? 'Request not found or this link has expired.'
+          : 'This request did not load. Try again.',
+      )
       setCommission(null)
     } finally {
-      setLoading(false)
+      if (!signal?.cancelled) setLoading(false)
     }
   }, [accessToken])
 
   useEffect(() => {
-    void loadCommission()
+    const signal = { cancelled: false }
+    void loadCommission(signal)
+    return () => {
+      signal.cancelled = true
+    }
   }, [loadCommission])
 
   // Pay and accept. Token goes to checkoutGuestCommission, then Stripe when configured.
@@ -121,138 +111,20 @@ export default function GuestCommissionAccessPage() {
     )
   }
 
-  const title = requestNumberLabel(commission)
-  // Kind drives offer card title, pay button visibility, and in-progress copy.
-  const kind = commissionStatusKind(commission.status)
-  const offerReady = kind === 'awaiting-payment'
-  const inProgress = kind === 'in-progress'
-  const offerAmount =
-    commission.offerAmount != null && Number.isFinite(Number(commission.offerAmount))
-      ? Number(commission.offerAmount)
-      : null
-  const studioReply = commission.adminReply?.trim()
-
-  // Guest view shows a shorter project summary than the signed-in detail page.
-  const activityItems: AdminMetaItem[] = [
-    field('Submitted', formatRelativeDay(commission.dateCreated)),
-    field('Updated', formatRelativeDay(commission.dateUpdated)),
-    ...(offerAmount != null
-      ? [field('Offer amount', formatPrice(offerAmount))]
-      : []),
-    field('Payment', paymentActivityValue(commission.paidAt)),
-  ]
-
-  const projectItems: AdminMetaItem[] = [
-    field('Piece type', commission.pieceType),
-    field('Dimensions', commission.dimensions),
-    field('Timeline', commission.timeline),
-    field('Budget range', formatBudgetRangeLabel(commission.budgetRange)),
-  ]
-
-  // Pay button only when awaiting payment and a finite offer amount exists.
-  const offerFooter =
-    offerReady && offerAmount != null ? (
-      <div className="admin-resource__actions">
-        <Button
-          type="button"
-          variant="primary"
-          className="studio-form__submit"
-          disabled={paying}
-          onClick={() => setConfirmPay(true)}
-        >
-          {paying ? 'Starting payment…' : `Pay and accept · ${formatPrice(offerAmount)}`}
-        </Button>
-      </div>
-    ) : undefined
-
   return (
-    <section className={bandClass}>
-      <div className="container-page">
-        <AdminResourceDetail
-          subheading="Request"
-          title={title}
-          lede="Track your commission from this email link. No account required."
-          badge={<CustomerCommissionStatusBadge status={commission.status} large />}
-          error={payError}
-          backHref="/commission"
-          backLabel="Commission form"
-          main={
-            <>
-              <AdminResourceCard title="Project">
-                <AdminMetaList items={projectItems} />
-              </AdminResourceCard>
-
-              <AdminResourceCard
-                title={
-                  offerReady
-                    ? 'Offer ready'
-                    : inProgress
-                      ? 'Commission started'
-                      : 'Studio reply'
-                }
-                description={
-                  offerReady
-                    ? 'Pay the offer amount to accept and start. Follow-up details come by email from the studio contact address.'
-                    : inProgress
-                      ? `Payment received. Next steps continue by email from ${contactInfo.email}.`
-                      : `Initial studio reply appears here when ready. Follow-up is by email from ${contactInfo.email}.`
-                }
-                footer={offerFooter}
-              >
-                {offerAmount != null ? (
-                  <p className="admin-resource__brief">
-                    {inProgress ? 'Paid' : 'Offer'}: {formatPrice(offerAmount)}
-                  </p>
-                ) : null}
-                {studioReply ? (
-                  <p className="admin-resource__brief">{studioReply}</p>
-                ) : (
-                  <p className="admin-resource__muted">No studio reply yet.</p>
-                )}
-              </AdminResourceCard>
-
-              <p className="admin-resource__muted">
-                Optional:{' '}
-                <Link href="/sign-up" className="admin-resource__back">
-                  create an account
-                </Link>{' '}
-                with this email to see all requests in one place.
-              </p>
-            </>
-          }
-          aside={
-            <>
-              <StudioContactCard row={commission} />
-              <AdminResourceCard title="Activity">
-                <AdminMetaList items={activityItems} />
-              </AdminResourceCard>
-            </>
-          }
-        />
-      </div>
-
-      {/* Confirm then checkoutGuestCommission then Stripe. Close blocked while paying. */}
-      {offerAmount != null ? (
-        <ConfirmDialog
-          open={confirmPay}
-          title="Pay and accept this offer?"
-          confirmLabel={`Pay ${formatPrice(offerAmount)}`}
-          cancelLabel="Keep reviewing"
-          busy={paying}
-          onCancel={() => {
-            if (!paying) setConfirmPay(false)
-          }}
-          onConfirm={() => {
-            void onPayAndAccept()
-          }}
-        >
-          <p>
-            Continue to Stripe to pay {formatPrice(offerAmount)} for{' '}
-            {requestNumberLabel(commission)}. This accepts the studio offer and starts
-            your commission.
-          </p>
-        </ConfirmDialog>
-      ) : null}
-    </section>
+    <CommissionRequestDetailView
+      variant="guest"
+      commission={commission}
+      subheading="Request"
+      lede="Track your commission from this email link. No account required."
+      backHref="/commission"
+      backLabel="Commission form"
+      payError={payError}
+      paying={paying}
+      confirmPay={confirmPay}
+      onRequestPay={() => setConfirmPay(true)}
+      onConfirmPay={() => void onPayAndAccept()}
+      onCancelConfirm={() => setConfirmPay(false)}
+    />
   )
 }

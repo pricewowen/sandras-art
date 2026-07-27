@@ -43,7 +43,7 @@ export default async function ArtworkListingDetailPage({
   }
 
   if (!apiArtwork) {
-    // Soft null from api.ts for missing or archived id. Not a thrown error.
+    // Explicit 404 / missing payload from getArtworkById.
     return (
       <ArtworkNotFound
         title="Piece not found"

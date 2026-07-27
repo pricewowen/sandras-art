@@ -239,7 +239,7 @@ export default function AdminDeskListPage<T extends { dateCreated?: string }, F>
               ) : null}
             </div>
 
-            {items.length === 0 && !error ? (
+            {error ? null : items.length === 0 ? (
               <p className="admin-empty">{emptyMessage}</p>
             ) : filtered.length === 0 ? (
               <div className="browse-empty">

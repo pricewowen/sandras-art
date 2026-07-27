@@ -106,20 +106,14 @@ Typical workflow:
 
 ---
 
-## Admin Replies
+## Admin messages (offer / decline)
 
-Admins reply to customers using:
+There is **no** `POST /commissions/{id}/reply`. Admin message text is set only via:
 
-```
-POST /commissions/{id}/reply
-```
+- `POST /commissions/{id}/offer` (accept with CAD amount + message)
+- `PATCH /commissions/{id}/status` with Reject (decline message)
 
-When a reply is submitted, the following fields are updated:
-
-- `admin_reply`
-- `date_updated`
-
-Reply is only allowed while status is **New**. Sending an offer (or decline) is the path that changes status.
+Those updates set `admin_reply` and `date_updated`.
 
 ---
 

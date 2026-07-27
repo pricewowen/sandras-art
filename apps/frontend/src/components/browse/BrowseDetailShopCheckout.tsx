@@ -61,7 +61,6 @@ export default function BrowseDetailShopCheckout({ artwork }: BrowseDetailShopCh
       {/* Sticky bar reuses goToPurchase so mobile users keep a purchase CTA while scrolling. */}
       <BrowseDetailStickyBar
         artwork={artwork}
-        busy={false}
         onPurchase={canPurchase ? goToPurchase : undefined}
       />
     </>

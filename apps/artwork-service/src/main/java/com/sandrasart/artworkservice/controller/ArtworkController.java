@@ -61,7 +61,7 @@ public class ArtworkController {
 
     // Public checkout hop. Validates artwork then hands off to Stripe via PaymentPort.
     // Guests and customers may buy. Staff JWTs are rejected (dual-account pattern).
-    // After Stripe payment, StripeWebhookController marks sold then calls order-service.
+    // After Stripe payment, StripeWebhookController creates the order then marks sold.
     @PostMapping("/{id}/checkout")
     public ResponseEntity<ApiResponse<CheckoutResult>> checkout(
             @PathVariable Long id,
@@ -124,7 +124,7 @@ public class ArtworkController {
                     paymentRequest.setFulfillmentNotes(req.getFulfillmentNotes());
 
                     // Checkout hop. StripePaymentAdapter creates session and returns hosted URL.
-                    // LoggingPaymentAdapter stub returns success with no URL when Stripe is unset.
+                    // LoggingPaymentAdapter is only wired when APP_PAYMENTS_ALLOW_STUB=true.
                     CheckoutResult result = paymentPort.initiateCheckout(paymentRequest);
 
                     if (!result.isSuccess()) {

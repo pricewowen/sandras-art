@@ -196,7 +196,7 @@ Goal: Complete admin panel, RFP public-site requirements, SEO, branding, social 
 | Instagram feed on home page | PROJ-301 | Jasmeen | Social Media Integration (#8) |
 | Stripe payment checkout | PROJ-325 | Shiyun | Online payments — **done** (`StripePaymentAdapter` when key set; logging stub otherwise) |
 | Pay online UI on artwork detail | PROJ-295 | Owen | Stripe checkout UI wired; live charges need merchant key |
-| Production Azure + Blob/CDN + CI/CD | PROJ-349 | Nikitha | App live on Azure (Canada Central; includes order-service) |
+| Production Azure + Blob + CI/CD | PROJ-349 | Nikitha | App live on Azure (Canada Central; includes order-service). Images via Blob only — no CDN. |
 | Production PostgreSQL | PROJ-331 | Jasmeen | DB migrated to production (**4 DBs**) |
 | **Customer register + login** | PROJ-364–366 | Shiyun / Owen | **Done** — register/login wired; sign-up Terms+Privacy checkbox; forgot/reset password end-to-end (`/forgot-password` → email → `/reset-password`) |
 | Admin AI assist | PROJ-394–399 | Anagha / Owen | **Done** — `/admin/ai/**` + Studio settings (OpenRouter / Instagram / desk AI toggle) |

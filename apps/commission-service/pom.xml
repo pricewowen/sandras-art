@@ -25,6 +25,11 @@
     </dependency>
     <dependency>
       <groupId>com.sandrasart</groupId>
+      <artifactId>common-payment</artifactId>
+      <version>0.0.1-SNAPSHOT</version>
+    </dependency>
+    <dependency>
+      <groupId>com.sandrasart</groupId>
       <artifactId>common-ai</artifactId>
       <version>0.0.1-SNAPSHOT</version>
     </dependency>

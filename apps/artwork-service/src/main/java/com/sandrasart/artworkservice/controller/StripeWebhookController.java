@@ -23,7 +23,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
-// Stripe webhook entry. Paid checkout marks artwork sold then calls order-service.
+// Stripe webhook entry. Paid checkout creates the order first, then marks artwork sold.
 // SecurityConfig leaves POST /payments/webhook open. Trust comes from Stripe-Signature.
 @RestController
 @RequestMapping("/payments")
@@ -125,28 +125,15 @@ public class StripeWebhookController {
                 }
 
                 Artwork artwork = artworkOpt.get();
-                // Mark sold in artwork DB so catalog hides the listing from other buyers.
                 boolean alreadySold = "sold".equalsIgnoreCase(artwork.getShopStatus())
                         || "Sold".equalsIgnoreCase(artwork.getStatus());
-                if (!alreadySold) {
-                    artwork.setShopStatus("sold");
-                    artwork.setStatus("Sold");
-                    artwork.setDateUpdated(LocalDateTime.now());
-                    artworkRepository.save(artwork);
-                    log.info("[STRIPE WEBHOOK] Artwork #{} marked as sold", artworkId);
-                } else {
-                    // Stripe may retry the same event. Local sold write stays idempotent.
-                    log.info("[STRIPE WEBHOOK] Artwork #{} already sold (idempotent)", artworkId);
-                }
 
                 // Pull buyer and fulfillment fields echoed from checkout metadata.
                 String email = text(metadata, "customerEmail");
                 if (email == null) {
-                    // Stripe may put email on the session itself when customer_email was set.
                     email = text(data, "customer_email");
                 }
                 if (email == null) {
-                    // Nested customer_details.email is another Stripe session shape.
                     email = text(data, "customer_details", "email");
                 }
 
@@ -155,17 +142,15 @@ public class StripeWebhookController {
                 String phone = text(metadata, "phone");
                 String artworkTitle = text(metadata, "artworkTitle");
                 if (artworkTitle == null) {
-                    // Fall back to the DB title when metadata omitted the product name.
                     artworkTitle = artwork.getTitle();
                 }
                 BigDecimal totalAmount = parseAmount(text(metadata, "totalAmount"));
                 if (totalAmount == null) {
-                    // Fall back to the artwork price row when metadata amount is missing.
                     totalAmount = artwork.getPrice();
                 }
 
-                // Final hop: create shop order row in order-service via internal API.
-                // OrderCreateClient POSTs to /api/v1/orders/internal with X-Internal-Secret.
+                // Create the order first so a failed order hop never leaves a sold listing
+                // without a matching order row. Stripe retries on non-2xx.
                 orderCreateClient.createShopOrder(
                         artworkId,
                         artworkTitle,
@@ -180,8 +165,19 @@ public class StripeWebhookController {
                         text(metadata, "fulfillmentNotes")
                 );
 
+                // Mark sold only after order create succeeds (idempotent if already sold).
+                if (!alreadySold) {
+                    artwork.setShopStatus("sold");
+                    artwork.setStatus("Sold");
+                    artwork.setDateUpdated(LocalDateTime.now());
+                    artworkRepository.save(artwork);
+                    log.info("[STRIPE WEBHOOK] Artwork #{} marked as sold after order create", artworkId);
+                } else {
+                    log.info("[STRIPE WEBHOOK] Artwork #{} already sold (idempotent)", artworkId);
+                }
+
             } catch (Exception e) {
-                // Non-2xx tells Stripe to retry. Local sold write may already have committed.
+                // Non-2xx tells Stripe to retry. Sold write only happens after order create.
                 log.error("[STRIPE WEBHOOK] Failed to process checkout.session.completed: {}",
                         e.getMessage());
                 return ResponseEntity.internalServerError().body("Processing failed");

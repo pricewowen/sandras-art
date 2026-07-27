@@ -6,8 +6,8 @@ How to run and test. Team-facing duplicate: [`README.md`](../README.md).
 
 - Docker Desktop (running)
 - Java **21** (IntelliJ Project SDK)
-- Node **20** LTS (`apps/frontend`)
-- Root `.env` from `.env.example`
+- Node **22** LTS (`apps/frontend`)
+- Root `.env` from `.env.example` (include `APP_PAYMENTS_ALLOW_STUB=true` when Stripe key is blank)
 - `apps/frontend/.env.local` from `.env.example`
 
 ## Start Postgres (terminal — required first)

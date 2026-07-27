@@ -2,13 +2,16 @@
 // The token is read here and sent as Bearer on gateway calls from api.ts.
 import {
   getRoleFromToken,
+  isAdminRole,
   isJwtExpired,
+  isSuperAdminRole,
   parseJwtPayload,
   type UserRole,
 } from '@/lib/authEdge'
 
 // Re-export so UI modules can import role types from one auth helper.
 export type { UserRole }
+export { isAdminRole, isSuperAdminRole }
 
 // Cookie name shared with middleware and setJwtToken writes.
 const JWT_COOKIE = 'jwt'
@@ -61,15 +64,8 @@ export function getJwtEmail(token?: string | null): string | null {
   return null
 }
 
-// ADMIN and SUPER_ADMIN both unlock staff routes.
-export function isAdminRole(role: UserRole | null): boolean {
-  return role === 'ADMIN' || role === 'SUPER_ADMIN'
-}
-
-// SUPER_ADMIN alone can manage other admin users.
-export function isSuperAdminRole(role: UserRole | null): boolean {
-  return role === 'SUPER_ADMIN'
-}
+// ADMIN and SUPER_ADMIN both unlock staff routes — see authEdge.isAdminRole.
+// SUPER_ADMIN alone can manage other admin users — see authEdge.isSuperAdminRole.
 
 // Login success then role claim then this path for the next navigation.
 export function getPostLoginPath(role: UserRole | null): string {

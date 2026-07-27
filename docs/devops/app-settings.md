@@ -32,8 +32,10 @@ This document lists all environment variables configured in each Azure App Servi
 | `AZURE_STORAGE_ENABLED` | `true` to use real Blob uploads |
 | `AZURE_STORAGE_ACCOUNT_NAME` | Azure Blob Storage account name |
 | `AZURE_STORAGE_ACCOUNT_KEY` | Blob Storage access key |
+| `STRIPE_SECRET_KEY` | Required for live checkout |
+| `APP_PAYMENTS_ALLOW_STUB` | Leave unset/`false` in Azure. Local-only stub opt-in |
 
-> Blob container name `artworks` is a **code constant** — not an App Setting. There is no `AZURE_STORAGE_CONTAINER_NAME`, `AZURE_STORAGE_CONNECTION_STRING`, or live `AZURE_CDN_ENDPOINT` App Setting; services build the client from account name + key. Images use direct Blob URLs (CDN not wired — see [cdn-image-optimization.md](cdn-image-optimization.md)).
+> Blob container name `artworks` is a **code constant** — not an App Setting. There is no `AZURE_STORAGE_CONTAINER_NAME`, `AZURE_STORAGE_CONNECTION_STRING`, or CDN App Setting. Images use **direct Blob URLs only** — do not add Azure CDN. See [image-delivery.md](image-delivery.md).
 
 ---
 
@@ -48,11 +50,14 @@ This document lists all environment variables configured in each Azure App Servi
 | `AZURE_STORAGE_ENABLED` | `true` to use real Blob uploads (reference photos) |
 | `AZURE_STORAGE_ACCOUNT_NAME` | Azure Blob Storage account name |
 | `AZURE_STORAGE_ACCOUNT_KEY` | Blob Storage access key |
+| `STRIPE_SECRET_KEY` | Required for live commission checkout |
+| `APP_PAYMENTS_ALLOW_STUB` | Leave unset/`false` in Azure |
 | `GMAIL_USERNAME` / `GMAIL_APP_PASSWORD` | Gmail SMTP |
+| `EMAIL_ENABLED` | `true` in Azure (never stub mail in prod) |
 | `APP_ADMIN_EMAIL` | Studio inbox for new commission alerts |
 | `FRONTEND_BASE_URL` | Public site URL for email links |
 
-> Blob container name `references` is a **code constant** — not an App Setting.
+> Blob container name `references` is a **code constant** — not an App Setting. Do not add CDN.
 
 ---
 

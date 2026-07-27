@@ -8,6 +8,7 @@ const AZURE_STORAGE_ACCOUNT_NAME =
   ?? 'sandraartdevstorage'
 
 // Only our Azure blob host may be fetched. Blocks open redirects and arbitrary upstream hops.
+// Do not add a CDN host — this project serves images from Blob only.
 const ALLOWED_HOSTS = new Set([`${AZURE_STORAGE_ACCOUNT_NAME}.blob.core.windows.net`])
 
 // Returns a parsed URL when the query param is a safe artwork blob path.

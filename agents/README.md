@@ -15,6 +15,14 @@ Sandra Armstrong is a capstone e-commerce/portfolio site for the independent woo
 | 5 | [conventions.md](conventions.md) | Before commits or PRs |
 | 6 | [local-development.md](local-development.md) | Before running or testing locally |
 
+## Cleanup playbooks (agent process)
+
+| File | When to use |
+|------|-------------|
+| [cleanup-comment-pass.md](cleanup-comment-pass.md) | Stale / missing in-code comments after a big push |
+| [cleanup-dead-code-pass.md](cleanup-dead-code-pass.md) | Proven-unused cleanup (Knip + review) |
+| [cleanup-bug-pass-followups.md](cleanup-bug-pass-followups.md) | Deferred backlog from cleanup/bug passes |
+
 ## Human docs (source of truth)
 
 | Topic | Path |

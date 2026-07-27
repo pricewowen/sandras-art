@@ -49,6 +49,7 @@ import {
 import { clampToStep } from '@/lib/clamp'
 import { formatPriceWhole } from '@/lib/formatPrice'
 import { Input } from '@/components/ui/Input'
+import FilterSidebarShell from '@/components/filters/FilterSidebarShell'
 import type { CommissionStatusKind } from '@/lib/commissionStatus'
 import type { OrderStatusKind } from '@/lib/orderStatus'
 
@@ -712,90 +713,29 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
   )
 
   return (
-    <aside
-      className="browse-sidebar"
-      aria-label={isOrders ? 'Order filters' : 'Request filters'}
-    >
-      {!isMobile ? (
-        <div className="browse-sidebar__body browse-sidebar__body--desktop">{panel}</div>
-      ) : null}
-
-      {isMobile ? (
-        <div
-          className={`browse-filter-sheet${expanded ? ' browse-filter-sheet--expanded' : ''}${
-            isDragging ? ' browse-filter-sheet--dragging' : ''
-          }`}
-          id={`${idPrefix}-filter-sheet`}
-        >
-          <button
-            type="button"
-            className="browse-filter-sheet__backdrop"
-            aria-label="Close filters"
-            tabIndex={expanded ? 0 : -1}
-            onClick={() => collapseSheet(false)}
-          />
-          <div
-            ref={dialogRef}
-            className="browse-filter-sheet__dialog"
-            role="dialog"
-            aria-modal={expanded}
-            aria-labelledby={titleId}
-            style={{ transform: `translate3d(-50%, ${sheetOffset}px, 0)` }}
-          >
-            <button
-              type="button"
-              ref={handleRef}
-              className="browse-filter-sheet__handle"
-              aria-expanded={expanded}
-              aria-controls={`${idPrefix}-filter-sheet-body`}
-              aria-label={expanded ? 'Filters, collapse' : 'Filters, expand'}
-              onPointerDown={onHandlePointerDown}
-              onPointerMove={onHandlePointerMove}
-              onPointerUp={onHandlePointerUp}
-              onPointerCancel={onHandlePointerUp}
-            >
-              <span className="browse-filter-sheet__grab" aria-hidden />
-              <span className="browse-filter-sheet__handle-row">
-                <span className="browse-filter-sheet__handle-leading">
-                  <span className="browse-filter-sheet__handle-label">Filters</span>
-                  {activeChipCount > 0 ? (
-                    <span className="browse-filter-sheet__handle-count">{activeChipCount}</span>
-                  ) : null}
-                </span>
-                <span className="browse-filter-sheet__handle-trailing">
-                  <span className="browse-filter-sheet__handle-pieces">
-                    {expanded ? sheetCount : props.resultCount} {handleNoun}
-                  </span>
-                </span>
-              </span>
-            </button>
-
-            <div
-              className="browse-filter-sheet__body"
-              id={`${idPrefix}-filter-sheet-body`}
-            >
-              <div className="browse-filter-sheet__scroll">{panel}</div>
-              <div className="browse-filter-sheet__footer">
-                <button
-                  type="button"
-                  className="browse-sidebar__clear browse-filter-sheet__clear-link"
-                  onClick={clearSheet}
-                  disabled={!sheetActive && !active}
-                >
-                  Clear all
-                </button>
-                <button
-                  type="button"
-                  className="btn-pill btn-pill--primary browse-filter-sheet__apply"
-                  onClick={() => collapseSheet(true)}
-                >
-                  Show {sheetCount} {sheetCount === 1 ? nounSingular : nounPlural}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      ) : null}
-    </aside>
+    <FilterSidebarShell
+      ariaLabel={isOrders ? 'Order filters' : 'Request filters'}
+      isMobile={isMobile}
+      panel={panel}
+      sheetId={`${idPrefix}-filter-sheet`}
+      dialogTitleId={titleId}
+      bodyId={`${idPrefix}-filter-sheet-body`}
+      expanded={expanded}
+      isDragging={isDragging}
+      sheetOffset={sheetOffset}
+      dialogRef={dialogRef}
+      handleRef={handleRef}
+      onHandlePointerDown={onHandlePointerDown}
+      onHandlePointerMove={onHandlePointerMove}
+      onHandlePointerUp={onHandlePointerUp}
+      onBackdropClick={() => collapseSheet(false)}
+      activeChipCount={activeChipCount}
+      handleCountLabel={`${expanded ? sheetCount : props.resultCount} ${handleNoun}`}
+      clearLabel="Clear all"
+      onClear={clearSheet}
+      clearDisabled={!sheetActive && !active}
+      applyLabel={`Show ${sheetCount} ${sheetCount === 1 ? nounSingular : nounPlural}`}
+      onApply={() => collapseSheet(true)}
+    />
   )
 }

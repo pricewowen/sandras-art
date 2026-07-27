@@ -24,15 +24,10 @@ import {
   unassignOrder,
   updateOrderStatus,
 } from '@/lib/api'
+import { adminNameFromAuthMe, getAdminClaimState, handleAdminUnauthorized } from '@/lib/adminClaim'
 import { meta } from '@/lib/adminResourceMeta'
-import { isAssigned, isAssignedToEmail } from '@/lib/assignedAdmin'
-import { handleUnauthorizedError, isNotFoundError } from '@/lib/authApiError'
-import {
-  getJwtEmail,
-  getJwtToken,
-  getUserRole,
-  isSuperAdminRole,
-} from '@/lib/auth'
+import { isNotFoundError } from '@/lib/authApiError'
+import { getJwtToken } from '@/lib/auth'
 import { formatPhoneNumber } from '@/lib/formatPhoneNumber'
 import { formatPrice } from '@/lib/formatPrice'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
@@ -76,11 +71,8 @@ export default function AdminOrderDetailPage() {
   const [adminFirstName, setAdminFirstName] = useState('')
   const [adminLastName, setAdminLastName] = useState('')
 
-  const viewerEmail = getJwtEmail()
-  const canSuperUnassign = isSuperAdminRole(getUserRole())
-
   // Detail fetch also seeds fulfillment status select from gateway record.
-  const loadOrder = useCallback(async () => {
+  const loadOrder = useCallback(async (signal?: { cancelled: boolean }) => {
     const token = getJwtToken()
     if (!token || !id) return
 
@@ -88,29 +80,21 @@ export default function AdminOrderDetailPage() {
     setError('')
 
     try {
-      // Parallel load: order by id plus auth me for admin name on later PATCH.
-      // getOrderById accepts public SO path or numeric id from the route segment.
       const [orderResponse, meResponse] = await Promise.all([
         getOrderById(token, id),
         getAuthMe(token),
       ])
+      if (signal?.cancelled) return
       setOrder(orderResponse.data)
-      // Seed the fulfillment select from the gateway status field.
       setNextStatus(orderResponse.data.status)
-      // Profile name is required on every status PATCH that claims or updates.
-      setAdminFirstName(meResponse.data.firstName?.trim() ?? '')
-      setAdminLastName(meResponse.data.lastName?.trim() ?? '')
+      const adminName = adminNameFromAuthMe(meResponse.data)
+      setAdminFirstName(adminName.firstName)
+      setAdminLastName(adminName.lastName)
     } catch (err) {
-      // Expired JWT clears the session then goes to sign in.
-      if (
-        handleUnauthorizedError(err, {
-          clearSession: true,
-          onCleared: () => router.replace('/sign-in'),
-        })
-      ) {
+      if (signal?.cancelled) return
+      if (handleAdminUnauthorized(err, router)) {
         return
       }
-      // Detail 404 via isNotFoundError. Missing order becomes the empty resource view.
       if (isNotFoundError(err)) {
         setError('Order not found.')
       } else {
@@ -118,12 +102,16 @@ export default function AdminOrderDetailPage() {
       }
       setOrder(null)
     } finally {
-      setLoading(false)
+      if (!signal?.cancelled) setLoading(false)
     }
   }, [id, router])
 
   useEffect(() => {
-    void loadOrder()
+    const signal = { cancelled: false }
+    void loadOrder(signal)
+    return () => {
+      signal.cancelled = true
+    }
   }, [loadOrder])
 
   // Status PATCH refreshes local order state from gateway response body.
@@ -151,12 +139,7 @@ export default function AdminOrderDetailPage() {
       setNextStatus(response.data.status)
       setConfirmStatus(null)
     } catch (err) {
-      if (
-        handleUnauthorizedError(err, {
-          clearSession: true,
-          onCleared: () => router.replace('/sign-in'),
-        })
-      ) {
+      if (handleAdminUnauthorized(err, router)) {
         return
       }
       setActionError(
@@ -179,12 +162,7 @@ export default function AdminOrderDetailPage() {
       const response = await unassignOrder(token, orderPublicPath(order))
       setOrder(response.data)
     } catch (err) {
-      if (
-        handleUnauthorizedError(err, {
-          clearSession: true,
-          onCleared: () => router.replace('/sign-in'),
-        })
-      ) {
+      if (handleAdminUnauthorized(err, router)) {
         return
       }
       setActionError(
@@ -222,12 +200,8 @@ export default function AdminOrderDetailPage() {
   }
 
   const name = `${order.firstName} ${order.lastName}`.trim()
-  const assigned = isAssigned(order)
-  // Locked when another admin holds the claim. Viewer cannot change status.
-  const lockedOut = assigned && !isAssignedToEmail(order, viewerEmail)
-  // Unassign for the assignee, or for SUPER_ADMIN on any claimed order.
-  const canUnassign =
-    assigned && (isAssignedToEmail(order, viewerEmail) || canSuperUnassign)
+  // Viewer claim state: lockedOut blocks status updates, canUnassign gates the assignment card.
+  const { viewerEmail, lockedOut, canUnassign } = getAdminClaimState(order)
 
   // Line items and fulfillment details for the main order card.
   const orderItems = (

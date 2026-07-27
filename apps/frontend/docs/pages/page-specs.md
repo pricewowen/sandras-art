@@ -290,7 +290,7 @@ Public pages keep the customer header even when an admin is signed in.
 
 | Item | Status |
 |------|--------|
-| Shop checkout | Live when `STRIPE_SECRET_KEY` is set; `LoggingPaymentAdapter` stub otherwise |
+| Shop checkout | Live when `STRIPE_SECRET_KEY` is set; local stub only when `APP_PAYMENTS_ALLOW_STUB=true` |
 | Commission offer → pay → start | Live — admin Send offer; customer pays full offer (`checkoutCommission`); stub marks paid when no Stripe key |)
 | Lightbox / image zoom on detail | Later |
 | Commissions portfolio filter | Later |
