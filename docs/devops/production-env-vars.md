@@ -1,7 +1,7 @@
 # Production Environment Variables Reference
 
 **Project:** Sandra Armstrong  
-**Last updated:** 2026-07-19  
+**Last updated:** 2026-07-23  
 **Author:** Shiyun Li  
 
 > ⚠️ Never commit secret values to git. All secrets go in Azure Key Vault in production.
@@ -30,6 +30,9 @@
 | `SPRING_DATASOURCE_PASSWORD` | `auth-db-password` | PostgreSQL password |
 | `JWT_SECRET` | `jwt-secret` | Min 256-bit random string (maps to `app.jwt.secret`) |
 | `APP_JWT_EXPIRATION_MS` | — | Optional; defaults to `86400000` (24h) via `app.jwt.expiration-ms` |
+| `INTERNAL_SERVICE_SECRET` | `internal-service-secret` | Shared with artwork/order/commission/frontend for internal peer calls |
+| `AZURE_KEY_VAULT_URI` | — | Key Vault URL for OpenRouter + Instagram (`openrouter-api-key`, `instagram-access-token`); Managed Identity get/set |
+| `APP_SWAGGER_ENABLED` | — | Set `false` in Azure to disable Springdoc UI and `/api-docs` |
 | `GMAIL_USERNAME` | `gmail-username` | `noreply.sandrasart@gmail.com` |
 | `GMAIL_APP_PASSWORD` | `gmail-app-password` | 16-char Gmail App Password |
 | `EMAIL_ENABLED` | — | `true` in prod (maps to `app.email.enabled`) |
@@ -45,6 +48,9 @@
 | `SPRING_DATASOURCE_USERNAME` | `artwork-db-username` | PostgreSQL username |
 | `SPRING_DATASOURCE_PASSWORD` | `artwork-db-password` | PostgreSQL password |
 | `JWT_SECRET` | `jwt-secret` | Same secret as auth-service |
+| `INTERNAL_SERVICE_SECRET` | `internal-service-secret` | Artwork → order `POST /orders/internal`; JWT live enabled checks |
+| `AUTH_ACCOUNT_STATUS_URL` | — | Auth internal account-status URL (service hostname, not gateway) |
+| `APP_SWAGGER_ENABLED` | — | Set `false` in Azure |
 | `AZURE_STORAGE_ACCOUNT_NAME` | `blob-account-name` | `sandraartdevstorage` |
 | `AZURE_STORAGE_ACCOUNT_KEY` | `blob-account-key` | From Azure Portal → Access keys |
 | `AZURE_STORAGE_CONNECTION_STRING` | `blob-connection-string` | From Azure Portal → Access keys |
@@ -53,6 +59,8 @@
 | `STRIPE_SECRET_KEY` | `stripe-secret-key` | When set, enables Stripe Checkout; omit/blank for stub |
 | `STRIPE_SUCCESS_URL` | — | e.g. `https://<frontend>/checkout/success` |
 | `STRIPE_CANCEL_URL` | — | e.g. `https://<frontend>/checkout/cancel` |
+| `STRIPE_WEBHOOK_SECRET` | `stripe-webhook-secret` | Stripe webhook signing secret |
+| `ORDER_SERVICE_URL` | `order-service-url` | Direct order-service URL (not gateway), e.g. `https://…order…` |
 
 ---
 
@@ -64,6 +72,9 @@
 | `SPRING_DATASOURCE_USERNAME` | `commission-db-username` | PostgreSQL username |
 | `SPRING_DATASOURCE_PASSWORD` | `commission-db-password` | PostgreSQL password |
 | `JWT_SECRET` | `jwt-secret` | Same secret as auth-service |
+| `INTERNAL_SERVICE_SECRET` | `internal-service-secret` | Same as auth; JWT live enabled checks |
+| `AUTH_ACCOUNT_STATUS_URL` | — | Auth internal account-status URL (service hostname, not gateway) |
+| `APP_SWAGGER_ENABLED` | — | Set `false` in Azure |
 | `GMAIL_USERNAME` | `gmail-username` | `noreply.sandrasart@gmail.com` |
 | `GMAIL_APP_PASSWORD` | `gmail-app-password` | 16-char Gmail App Password |
 | `APP_ADMIN_EMAIL` | `admin-notification-email` | Sandra's email for new commission alerts |
@@ -78,6 +89,9 @@
 | `SPRING_DATASOURCE_USERNAME` | `order-db-username` | PostgreSQL username |
 | `SPRING_DATASOURCE_PASSWORD` | `order-db-password` | PostgreSQL password |
 | `JWT_SECRET` | `jwt-secret` | Same secret as auth-service |
+| `INTERNAL_SERVICE_SECRET` | `internal-service-secret` | Validates artwork `POST /orders/internal` |
+| `AUTH_ACCOUNT_STATUS_URL` | — | Auth internal account-status URL (service hostname, not gateway) |
+| `APP_SWAGGER_ENABLED` | — | Set `false` in Azure |
 
 ---
 
@@ -86,6 +100,8 @@
 | Variable | Notes |
 |---|---|
 | `NEXT_PUBLIC_API_URL` | **Build-time only** (Next.js inlines it during `npm run build`). Not read from Azure App Settings at runtime. Set in GitHub Actions: dev gateway for `sandras-art-dev-frontend`, staging gateway for `sandras-art-staging-frontend` (`vars.STAGING_GATEWAY_API_URL` optional override). |
+| `AUTH_SERVICE_URL` | Runtime — auth App Service URL for homepage Instagram token lookup |
+| `INTERNAL_SERVICE_SECRET` | Runtime — same as auth; required for `GET /auth/internal/instagram-settings` |
 
 ---
 
@@ -108,9 +124,10 @@ The following secrets are shared across multiple services — store once in Key 
 | Secret | Used by |
 |---|---|
 | `jwt-secret` | auth-service, artwork-service, commission-service, order-service |
+| `internal-service-secret` | auth-service, artwork-service, commission-service, order-service, frontend (Instagram token) |
 | `gmail-username` | auth-service, commission-service |
 | `gmail-app-password` | auth-service, commission-service |
 
 ---
 
-*Document version: 1.0 · Last updated: 2026-07-19 · Author: Shiyun Li*
+*Document version: 1.2 · Last updated: 2026-07-24*

@@ -6,16 +6,23 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
+import java.util.Optional;
 
-// JPA repository for Commission entities with pagination and status filter support
+// JPA access for commission_requests rows.
 public interface CommissionRepository extends JpaRepository<Commission, Long> {
 
-    // Returns a paginated list of commissions filtered by status
+    // Admin list filter by workflow status (New, Awaiting Payment, In Progress, Closed).
     Page<Commission> findByStatus(String status, Pageable pageable);
 
-    // Returns all commissions with pagination (no status filter)
-    Page<Commission> findAll(Pageable pageable);
-
-    // Returns all commissions submitted by a specific email — for customer history
+    // Customer /my history lookup by normalized email, newest first.
     List<Commission> findByEmailIgnoreCaseOrderByDateCreatedDesc(String email);
+
+    // Customer and admin lookup by Sandra request number (SR…).
+    Optional<Commission> findByPublicCodeIgnoreCase(String publicCode);
+
+    // Used when minting a new public code so collisions are rejected.
+    boolean existsByPublicCodeIgnoreCase(String publicCode);
+
+    // Guest email-link lookup. High-entropy token, not publicCode.
+    Optional<Commission> findByAccessToken(String accessToken);
 }

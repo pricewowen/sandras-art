@@ -5,6 +5,10 @@ export const metadata: Metadata = {
   title: 'Page not found',
 }
 
+/**
+ * App Router 404 page.
+ * Offers recovery links back to home, shop, and contact.
+ */
 export default function NotFound() {
   return (
     <section className="section-gap">
@@ -15,6 +19,7 @@ export default function NotFound() {
           <p className="page-intro__lede">
             The link may be outdated or the page may have moved. Try one of these links.
           </p>
+          {/* Recovery links reuse browse-empty action styling */}
           <div className="browse-empty__actions">
             <Link href="/" className="browse-empty__action">
               Back to home

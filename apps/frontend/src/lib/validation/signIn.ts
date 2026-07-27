@@ -1,18 +1,22 @@
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import { isValidEmail } from '@/lib/validation/email'
 
+// Shape of the sign-in form controlled by the auth modal and sign-in page.
 export interface SignInFormData {
   email: string
   password: string
 }
 
+// Partial map of field keys to error strings shown under inputs.
 export type SignInFormErrors = Partial<Record<keyof SignInFormData, string>>
 
+// Validate one field at a time for blur handlers and final submit.
 function validateSignInField(
   field: keyof SignInFormData,
   value: string,
 ): string | undefined {
   if (field === 'email') {
+    // Required, length-capped, then shape-checked against the shared email helper.
     if (!value.trim()) return 'Email is required.'
     if (value.trim().length > FieldLimits.email) {
       return `Email must be ${FieldLimits.email} characters or fewer.`
@@ -21,6 +25,7 @@ function validateSignInField(
     return undefined
   }
 
+  // Password only checks length bounds. Composition rules apply on sign-up.
   if (!value) return 'Password is required.'
   if (value.length < FieldLimits.passwordMin) {
     return `Password must be at least ${FieldLimits.passwordMin} characters.`
@@ -31,8 +36,8 @@ function validateSignInField(
   return undefined
 }
 
+// Builds the field error map the form uses to block login submit.
 export function validateSignInForm(data: SignInFormData): SignInFormErrors {
-  // Builds the field error map the form uses to block login submit.
   const errors: SignInFormErrors = {}
 
   const emailError = validateSignInField('email', data.email)
@@ -44,10 +49,12 @@ export function validateSignInForm(data: SignInFormData): SignInFormErrors {
   return errors
 }
 
+// Quick helper for disabling submit while any error remains.
 export function hasSignInErrors(errors: SignInFormErrors): boolean {
   return Object.keys(errors).length > 0
 }
 
+// maxLength values wired to inputs so typing stops at API limits.
 export const signInFieldMaxLength = {
   email: FieldLimits.email,
   password: FieldLimits.passwordMax,

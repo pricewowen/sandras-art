@@ -3,19 +3,18 @@
 **Project:** Capstone Project - Sandra Armstrong (PROJ-3)  
 **Epic:** Discovery, Architecture & API Planning  
 **Author:** Shiyun Li  
-**Version:** 1.10.0  
+**Version:** 1.11.0  
 **Stack:** Spring Boot 3.5 · Java 21 · PostgreSQL · Flyway · Azure Blob Storage · Gmail SMTP  
-**Last updated:** 2026-07-20  
+**Last updated:** 2026-07-23  
 **Postman Collection:** [`docs/postman/Sandras-Art-MVP.postman_collection.json`](../postman/Sandras-Art-MVP.postman_collection.json)
 
 ---
 
-> **Document status:** Aligned with mid-Sprint-4 code (2026-07-20), database-per-service architecture, and API gateway entry (`:8082`).
+> **Document status:** Aligned with Sprint-4 code (2026-07-24), database-per-service architecture, and API gateway entry (`:8082`).
 >
 > | Pending / planned item | Owner | Notes |
 > |---|---|---|
-> | Stripe live checkout | Shiyun | `LoggingPaymentAdapter` stub only — no `StripePaymentAdapter` class yet. Endpoints `POST /artworks/:id/checkout`, `POST /commissions/:id/payment` remain planned (PROJ-261). |
-> | Admin AI assistance | Anagha | `POST /admin/ai/**` **documented as planned — not implemented** (PROJ-266). |
+> | *(none for AI)* | — | Admin AI + Studio settings (OpenRouter / Instagram) are implemented. |
 
 ---
 
@@ -50,11 +49,12 @@ Authorization: Bearer <JWT_TOKEN>
 ```
 
 - **Issuance:** `auth-service` signs tokens via `libs/common-security` on `POST /auth/login` or `POST /auth/register`.
-- **Validation:** API gateway rejects invalid or missing tokens on protected routes; `artwork-service` and `commission-service` also validate via the shared library on admin endpoints.
+- **Validation:** Each service validates JWTs via `JwtAuthFilter` / `libs/common-security`. The gateway routes only; it does not issue or validate JWTs. Soft-disabled accounts are rejected via a live `enabled` check (auth DB on auth-service; `GET /auth/internal/account-status` on other services).
 - **Roles:** `ADMIN`, `SUPER_ADMIN`, `CUSTOMER` — included as `role` claim in JWT payload and returned in the login response body.
 - **Email normalization:** `normalizeEmail` (trim + lowercase) applied on register, login, and forgot-password.
 - **Sign-up terms:** Frontend requires an `acceptedTerms` checkbox (Terms + Privacy). It is **UI-only** — not part of `RegisterRequest` and not sent to the API.
 - **Role enforcement:** artwork-service and commission-service write routes require `ADMIN` or `SUPER_ADMIN` role (PROJ-227/229 ✅).
+- **Internal paths (not public):** Gateway returns **404** for `/api/v1/auth/internal/**` and `/api/v1/orders/internal`. Call those only service-to-service with `X-Internal-Secret`.
 
 Token expiry: 24 hours. Secrets stored in Azure Key Vault.
 
@@ -69,7 +69,8 @@ Gmail SMTP (`noreply.sandrasart@gmail.com`) configured in auth-service and commi
 | Customer registration | Customer | Welcome email with site URL |
 | Commission submitted | Sandra (admin) | New commission details |
 | Admin reply sent | Customer | Reply content with reference # |
-| Commission Accepted | Customer | Acceptance notification |
+| Commission offer sent | Customer | Offer amount + link to pay / accept |
+| Commission paid / started | Customer | Payment received; work in progress |
 | Commission Closed | Customer | Decline notification |
 | Forgot password | Customer | Reset link (expires 1 hour) |
 
@@ -185,19 +186,25 @@ All endpoints require `SUPER_ADMIN` JWT.
 
 ---
 
-### 3. Admin — AI Assistance (planned — not implemented)
+### 3. Admin — AI Assistance + Studio settings
 
-> **Not implemented** as of 2026-07-20. The endpoints below are a planning placeholder only; there is no `/admin/ai/**` controller or feature flag in the codebase yet.
+OpenRouter-backed drafts for admin review only; customers never see AI output.
+API key is rotated from **Desk → Studio settings** (`GET/PATCH /admin/settings/ai`). Stored in **Azure Key Vault** (`openrouter-api-key`). Instagram Graph token uses the same vault (`instagram-access-token`). Shared HTTP clients live in `libs/common-ai`.
 
 | Method | Endpoint | Access | Description | Status |
 |---|---|---|---|---|
-| POST | `/admin/ai/categorize` | ADMIN | Suggest artwork category and style tags | Planned — not built |
-| POST | `/admin/ai/describe` | ADMIN | Generate draft artwork description and tags | Planned — not built |
-| POST | `/admin/ai/commission-check/:id` | ADMIN | Detect missing commission details | Planned — not built |
-| GET | `/admin/ai/commission-summary/:id` | ADMIN | Summarize commission request | Planned — not built |
-| POST | `/admin/ai/moderate` | ADMIN | Check content for offensive or spam content | Planned — not built |
+| GET | `/admin/settings/ai` | ADMIN | Masked OpenRouter key status (`configured`, `maskedKey`, `source`, `enabled`) | ✅ |
+| PATCH | `/admin/settings/ai` | ADMIN | Rotate OpenRouter key and/or set desk AI `enabled` toggle | ✅ |
+| GET | `/admin/settings/instagram` | ADMIN | Masked Instagram token status + expiry / refresh hint | ✅ |
+| PATCH | `/admin/settings/instagram` | ADMIN | Rotate Instagram Graph token in Key Vault | ✅ |
+| POST | `/admin/settings/instagram/extend` | ADMIN | Meta `refresh_access_token` then save token + expiry to Key Vault | ✅ |
+| POST | `/admin/ai/categorize` | ADMIN | Suggest artwork category (`wall-art` \| `table`) and style tags | ✅ |
+| POST | `/admin/ai/describe` | ADMIN | Generate draft artwork description and tags | ✅ |
+| POST | `/admin/ai/commission-check/:publicPath` | ADMIN | Detect missing commission details | ✅ |
+| GET | `/admin/ai/commission-summary/:publicPath` | ADMIN | Summarize commission request | ✅ |
+| POST | `/admin/ai/moderate` | ADMIN | Soft-check reply text (advisory, not blocking) | ✅ |
 
-> Intended: OpenRouter-backed drafts for admin review only; customers never see AI output.
+> Gated by Studio settings `enabled` (boot default `AI_ADMIN_ASSISTANCE_ENABLED`). Internal fetch: `GET /auth/internal/ai-settings` → `{ apiKey, enabled }` with `X-Internal-Secret` (gateway returns 404 for `/internal/**`).
 
 ---
 
@@ -210,7 +217,7 @@ All endpoints require `SUPER_ADMIN` JWT.
 | POST | `/artworks` | ADMIN JWT | Create new artwork + upload images to Azure Blob | ✅ |
 | PUT | `/artworks/:id` | ADMIN JWT | Update artwork metadata; optional new image | ✅ |
 | DELETE | `/artworks/:id` | ADMIN JWT | Delete artwork, its DB rows, and Blob images | ✅ |
-| POST | `/artworks/:id/checkout` | Public | Initiate Stripe checkout for shop purchase | Planned — stub only (`LoggingPaymentAdapter`) |
+| POST | `/artworks/:id/checkout` | Public | Initiate Stripe checkout for shop purchase | ✅ — `StripePaymentAdapter` when `stripe.secret-key` set; `LoggingPaymentAdapter` stub otherwise |
 
 **GET `/artworks` — Query Parameters**
 
@@ -232,13 +239,19 @@ All endpoints require `SUPER_ADMIN` JWT.
 | POST | `/commissions` | Public | Submit a commission request — sends email to Sandra | ✅ |
 | GET | `/commissions` | ADMIN JWT | Get all commission requests with pagination and status filter | ✅ |
 | GET | `/commissions/my` | CUSTOMER JWT | Get all commissions submitted by the authenticated customer | ✅ |
+| GET | `/commissions/my/:id` | CUSTOMER JWT | Get one commission owned by the authenticated customer email (404 otherwise) | ✅ |
 | GET | `/orders/my` | CUSTOMER JWT | Get shop orders matching the authenticated customer email | ✅ |
-| GET | `/commissions/:id` | ADMIN JWT | Get single commission detail; transitions `New` → `In Progress` on first open | ✅ |
-| POST | `/commissions/:id/reply` | ADMIN JWT | Persist admin reply and notify customer via email | ✅ |
-| PATCH | `/commissions/:id/status` | ADMIN JWT | Accept → `Accepted` or Reject → `Closed`; sends status email to customer | ✅ |
-| POST | `/commissions/:id/payment` | Public | Initiate Stripe deposit after admin accepts | Planned — stub only (`LoggingPaymentAdapter`) |
+| GET | `/orders/my/:id` | CUSTOMER JWT | Get one shop order owned by the authenticated customer email (404 otherwise) | ✅ |
+| GET | `/commissions/:id` | ADMIN JWT | Get single commission detail | ✅ |
+| POST | `/commissions/:id/reply` | ADMIN JWT | Persist admin reply while status is `New`; notify customer via email | ✅ |
+| POST | `/commissions/:id/offer` | ADMIN JWT | Exact CAD offer + message → `Awaiting Payment`; emails customer with pay link | ✅ |
+| PATCH | `/commissions/:id/status` | ADMIN JWT | Reject → `Closed` + message; sends status email (`Accept` removed — use offer) | ✅ |
+| POST | `/commissions/:id/checkout` | CUSTOMER JWT (owner) | Pay full `offer_amount`; Stripe Checkout when key set; stub marks paid → `In Progress` | ✅ |
+| POST | `/commissions/payments/webhook` | Public (Stripe signature) | `checkout.session.completed` → `paid_at` + `In Progress` (idempotent) | ✅ |
 
-**Commission statuses:** `New`, `In Progress`, `Accepted`, `Closed` (not “In review” / pending).
+**Commission statuses:** `New`, `Awaiting Payment`, `In Progress`, `Closed`. Legacy `Accepted` migrated to `In Progress` (Flyway V21).
+
+**Workflow:** Admin **Send offer** (exact CAD) → customer pays full offer → `In Progress`. Decline closes the request.
 
 **POST `/commissions` notes:** `phone` is optional; `province` is required on the API.
 
@@ -246,7 +259,7 @@ All endpoints require `SUPER_ADMIN` JWT.
 
 | Param | Description |
 |---|---|
-| `status` | Filter by status: `New`, `In Progress`, `Accepted`, `Closed` |
+| `status` | Filter by status: `New`, `Awaiting Payment`, `In Progress`, `Closed` |
 | `page` | Page number (default 0) |
 | `size` | Items per page (default 20) |
 
@@ -254,6 +267,11 @@ All endpoints require `SUPER_ADMIN` JWT.
 - Requires CUSTOMER JWT
 - Returns commissions matched by the authenticated customer's email
 - Sorted newest first
+
+**GET `/commissions/my/:id` and `GET /orders/my/:id` — Notes**
+- Requires CUSTOMER JWT
+- Ownership by authenticated email; otherwise **404** (not 403)
+- Security matchers use `/my/{id}` so CUSTOMER is not blocked by admin `/commissions/{id}` / `/orders/{id}` rules
 
 ---
 
@@ -278,7 +296,7 @@ All endpoints require `SUPER_ADMIN` JWT.
 | Secrets management | Azure Key Vault |
 | Region | Canada Central (PIPEDA compliant) |
 | Email | Gmail SMTP (`GMAIL_USERNAME` / `GMAIL_APP_PASSWORD`) |
-| Payment | Stripe selected — `LoggingPaymentAdapter` stub only; no live charges yet |
+| Payment | Stripe — shop and commission acceptance checkout live when `STRIPE_SECRET_KEY` set; logging stub otherwise (commission stub marks paid immediately). |
 
 ---
 
@@ -374,8 +392,12 @@ All endpoints require `SUPER_ADMIN` JWT.
 | `timeline` | VARCHAR(100) | Not null |
 | `budget_range` | VARCHAR(50) | Optional |
 | `description` | TEXT | Not null |
-| `status` | VARCHAR(20) | Default `New` — `New`, `In Progress`, `Accepted`, `Closed` |
+| `status` | VARCHAR(20) | Default `New` — `New`, `Awaiting Payment`, `In Progress`, `Closed` |
 | `admin_reply` | TEXT | Optional |
+| `offer_amount` | DECIMAL(10,2) | Optional — exact CAD offer (V21) |
+| `offer_sent_at` | TIMESTAMP | Optional |
+| `paid_at` | TIMESTAMP | Optional |
+| `stripe_checkout_session_id` | VARCHAR(255) | Optional |
 | `date_created` | TIMESTAMP | Not null |
 | `date_updated` | TIMESTAMP | Not null |
 
@@ -383,7 +405,7 @@ Also: `commission_images` (Flyway V12) for reference image URLs.
 
 ### `order_db` (order-service)
 
-Shop order persistence (Flyway V1–V5). Public Stripe checkout is not live; admin order list/status uses this DB.
+Shop order persistence (Flyway V1–V5). Orders created via Stripe webhook after shop checkout; admin and customer order lists use this DB.
 
 ---
 
@@ -401,10 +423,10 @@ See `docs/architecture/adr-auth.md` for full decision record.
 
 **Confirmed by Owen · 2026-07-14**
 
-Stripe selected as payment provider. Canadian company, PIPEDA-compliant, native fee pass-through support. Adapter pattern: `LoggingPaymentAdapter` is the **only** implementation today (stub). There is **no** `StripePaymentAdapter` class yet — live Stripe wiring waits on merchant account setup.
+Stripe selected as payment provider. Canadian company, PIPEDA-compliant, native fee pass-through support. Adapter pattern in each service’s `PaymentConfig`: non-blank `stripe.secret-key` → `StripePaymentAdapter` (shop + commission checkout + webhooks); otherwise `LoggingPaymentAdapter` stub. Commission acceptance payment is the full offer amount (not a partial deposit %).
 
 See `docs/architecture/adr-payment.md` for full decision record.
 
 ---
 
-*Document version: 1.10.0 · Last updated: 2026-07-20 · Author: Shiyun Li*
+*Document version: 1.11.0 · Last updated: 2026-07-23 · Author: Shiyun Li*

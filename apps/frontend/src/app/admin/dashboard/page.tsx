@@ -1,5 +1,7 @@
 'use client'
 
+// Desk home. Parallel gateway loads for catalog counts, commissions, and orders.
+// Data hop: JWT then getArtworks counts plus getCommissions and getOrders then metrics.
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -11,15 +13,22 @@ import {
 import { AdminStatusPip } from '@/components/admin/AdminStatusPip'
 import { getArtworks, getCommissions, getOrders } from '@/lib/api'
 import { clearJwtToken, getJwtToken } from '@/lib/auth'
-import { isActiveCommissionStatus, commissionStatusLabel } from '@/lib/commissionStatus'
-import { formatPrice } from '@/lib/formatPrice'
+import { isActiveCommissionStatus, commissionStatusKind, commissionStatusLabel } from '@/lib/commissionStatus'
+import { formatBudgetRangeLabel, formatPrice } from '@/lib/formatPrice'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
 import { isOpenOrderStatus, orderStatusLabel } from '@/lib/orderStatus'
+import {
+  orderNumberLabel,
+  orderPublicPath,
+  requestNumberLabel,
+  requestPublicPath,
+} from '@/lib/publicRef'
 import { fulfillmentMethodLabel } from '@/lib/validation/fulfillment'
 import type { Commission, ShopOrder } from '@/types'
 
 const LIST_LIMIT = 3
 
+// Newest first sort for recent request and order preview rows.
 function sortByNewest(a: { dateCreated?: string }, b: { dateCreated?: string }): number {
   const aTime = a.dateCreated ? new Date(a.dateCreated).getTime() : 0
   const bTime = b.dateCreated ? new Date(b.dateCreated).getTime() : 0
@@ -29,9 +38,10 @@ function sortByNewest(a: { dateCreated?: string }, b: { dateCreated?: string }):
 function CommissionRow({ commission }: { commission: Commission }) {
   const status = commission.status?.trim() || 'New'
   const piece = commission.pieceType?.trim() || 'Commission inquiry'
+  // Fulfillment, budget, and timeline come from commission gateway record.
   const details = [
     fulfillmentMethodLabel(commission.fulfillmentMethod),
-    commission.budgetRange,
+    formatBudgetRangeLabel(commission.budgetRange),
     commission.timeline,
   ]
     .map((value) => value?.trim())
@@ -41,12 +51,12 @@ function CommissionRow({ commission }: { commission: Commission }) {
   return (
     <li>
       <Link
-        href={`/admin/commissions/${commission.id}`}
+        href={`/admin/commissions/${requestPublicPath(commission)}`}
         className="admin-dash-request"
-        aria-label={`View request #${commission.id} from ${name}, ${commissionStatusLabel(status)}`}
+        aria-label={`View ${requestNumberLabel(commission)} from ${name}, ${commissionStatusLabel(status)}`}
       >
         <div className="admin-dash-request__content">
-          <p className="admin-dash-request__name">Request #{commission.id}</p>
+          <p className="admin-dash-request__name">{requestNumberLabel(commission)}</p>
           <p className="admin-dash-request__meta">
             <span className="admin-dash-request__piece">{name}</span>
             <span className="admin-dash-request__detail">
@@ -79,6 +89,7 @@ function CommissionRow({ commission }: { commission: Commission }) {
 function OrderRow({ order }: { order: ShopOrder }) {
   const status = order.status?.trim() || 'Pending'
   const piece = order.artworkTitle?.trim() || 'Shop piece'
+  // Fulfillment method and CAD total from order gateway record.
   const details = [
     fulfillmentMethodLabel(order.fulfillmentMethod),
     formatPrice(Number(order.totalAmount)),
@@ -90,12 +101,12 @@ function OrderRow({ order }: { order: ShopOrder }) {
   return (
     <li>
       <Link
-        href={`/admin/orders/${order.id}`}
+        href={`/admin/orders/${orderPublicPath(order)}`}
         className="admin-dash-request"
-        aria-label={`View order #${order.id} from ${name}, ${orderStatusLabel(status)}`}
+        aria-label={`View ${orderNumberLabel(order)} from ${name}, ${orderStatusLabel(status)}`}
       >
         <div className="admin-dash-request__content">
-          <p className="admin-dash-request__name">Order #{order.id}</p>
+          <p className="admin-dash-request__name">{orderNumberLabel(order)}</p>
           <p className="admin-dash-request__meta">
             <span className="admin-dash-request__piece">{name}</span>
             <span className="admin-dash-request__detail">
@@ -157,6 +168,7 @@ function ListSectionFoot({
   href: string
   noun: string
 }) {
+  // Footer under recent lists links to full commission or order desk.
   const rangeLabel =
     total === 0 ? `No ${noun} yet` : `Showing ${shown} of ${total}`
 
@@ -178,15 +190,18 @@ function ListSectionFoot({
 
 export default function AdminDashboardPage() {
   const router = useRouter()
+  // Catalog totals from public artwork list endpoints (page size 1 is enough).
   const [shopCount, setShopCount] = useState(0)
   const [portfolioCount, setPortfolioCount] = useState(0)
+  // Full desk arrays drive recent previews, open counts, and checklist flags.
   const [commissions, setCommissions] = useState<Commission[]>([])
   const [orders, setOrders] = useState<ShopOrder[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // Bumping retryCount re-runs loadDashboard after a partial failure.
   const [retryCount, setRetryCount] = useState(0)
 
-  // Four parallel loads fill counts and the recent request/order previews.
+  // Four parallel loads fill counts and the recent request and order previews.
   const loadDashboard = useCallback(async () => {
     const token = getJwtToken()
     if (!token) return
@@ -197,13 +212,15 @@ export default function AdminDashboardPage() {
     try {
       const [shopResult, portfolioResult, commissionsResult, ordersResult] =
         await Promise.allSettled([
+          // Public artwork list endpoints only need totalItems for counts.
           getArtworks('All', 0, 1, 'shop'),
           getArtworks('All', 0, 1, 'portfolio'),
+          // Commission and order lists require admin JWT through gateway.
           getCommissions(token),
           getOrders(token),
         ])
 
-      // Only commissions/orders require auth. Reject them and the session is cleared.
+      // Only commissions and orders require auth. Reject them and session is cleared.
       for (const result of [
         commissionsResult,
         ordersResult,
@@ -265,7 +282,7 @@ export default function AdminDashboardPage() {
     void loadDashboard()
   }, [loadDashboard, retryCount])
 
-  // Metrics and the checklist derive from the full commission and order arrays.
+  // Metrics and checklist derive from full commission and order arrays in memory.
   const pendingCount = useMemo(
     () => commissions.filter((item) => isActiveCommissionStatus(item.status)).length,
     [commissions],
@@ -276,22 +293,68 @@ export default function AdminDashboardPage() {
     [orders],
   )
 
+  // New inquiries that still need an offer or decline.
+  const needsReplyCount = useMemo(
+    () =>
+      commissions.filter((item) => commissionStatusKind(item.status) === 'new').length,
+    [commissions],
+  )
+
+  // Offer sent or paid work underway — everything past first reply.
+  const followUpCommissionCount = useMemo(
+    () =>
+      commissions.filter((item) => {
+        const kind = commissionStatusKind(item.status)
+        return kind === 'awaiting-payment' || kind === 'in-progress'
+      }).length,
+    [commissions],
+  )
+
+  const awaitingPaymentCount = useMemo(
+    () =>
+      commissions.filter(
+        (item) => commissionStatusKind(item.status) === 'awaiting-payment',
+      ).length,
+    [commissions],
+  )
+
+  const inProgressCount = useMemo(
+    () =>
+      commissions.filter(
+        (item) => commissionStatusKind(item.status) === 'in-progress',
+      ).length,
+    [commissions],
+  )
+
+  // Newest three requests for the Recent requests card.
   const recentRequests = useMemo(() => {
     return [...commissions].sort(sortByNewest).slice(0, LIST_LIMIT)
   }, [commissions])
 
+  // Newest three orders for the Recent orders card.
   const recentOrders = useMemo(() => {
     return [...orders].sort(sortByNewest).slice(0, LIST_LIMIT)
   }, [orders])
 
+  // Focus line calls out how many commission requests still need a reply.
   const focusLine = useMemo(() => {
-    if (pendingCount === 0) return 'No commission requests need review.'
-    if (pendingCount === 1) return '1 commission request needs a response.'
-    return `${pendingCount} commission requests need a response.`
-  }, [pendingCount])
+    if (needsReplyCount === 0) return 'No requests need review.'
+    if (needsReplyCount === 1) return '1 request needs a reply.'
+    return `${needsReplyCount} requests need a reply.`
+  }, [needsReplyCount])
 
-  // Checklist done flags come from open counts plus whether shop listings exist.
+  // Checklist partitions desk work: new replies, shop fulfillment, then live commissions.
   const nextSteps = useMemo(() => {
+    const followDetailParts: string[] = []
+    if (awaitingPaymentCount > 0) {
+      followDetailParts.push(
+        `${awaitingPaymentCount} awaiting payment`,
+      )
+    }
+    if (inProgressCount > 0) {
+      followDetailParts.push(`${inProgressCount} in progress`)
+    }
+
     const steps: {
       id: string
       label: string
@@ -301,46 +364,50 @@ export default function AdminDashboardPage() {
     }[] = [
       {
         id: 'commission-requests',
-        label: 'Review commission requests',
+        label: 'Review requests',
         detail:
-          pendingCount > 0
-            ? `${pendingCount} ${pendingCount === 1 ? 'request needs' : 'requests need'} a response`
-            : 'Requests are clear',
+          needsReplyCount > 0
+            ? `${needsReplyCount} need a reply`
+            : 'Caught up',
         href: '/admin/commissions',
-        done: pendingCount === 0,
+        done: needsReplyCount === 0,
       },
       {
         id: 'open-orders',
-        label: 'Finish open orders',
+        label: 'Fulfill orders',
         detail:
           openOrderCount > 0
-            ? `${openOrderCount} shop ${openOrderCount === 1 ? 'order needs' : 'orders need'} fulfillment`
-            : 'Orders are clear',
+            ? `${openOrderCount} open`
+            : 'Caught up',
         href: '/admin/orders',
         done: openOrderCount === 0,
       },
       {
-        id: 'shop-listings',
-        label: 'Update listings',
+        id: 'follow-commissions',
+        label: 'Follow commissions',
         detail:
-          shopCount > 0
-            ? 'Check pricing, availability, and sold status'
-            : 'Add your first listing',
-        href: shopCount > 0 ? '/admin/listings' : '/admin/artworks/new?listing=shop',
-        done: shopCount > 0,
+          followDetailParts.length > 0
+            ? followDetailParts.join(' · ')
+            : 'None open',
+        href: '/admin/commissions',
+        done: followUpCommissionCount === 0,
       },
     ]
     return steps
-  }, [pendingCount, openOrderCount, shopCount])
+  }, [
+    needsReplyCount,
+    openOrderCount,
+    awaitingPaymentCount,
+    inProgressCount,
+    followUpCommissionCount,
+  ])
 
   return (
     <div className="admin-dash">
       <header className="page-intro admin-dash__intro">
         <p className="subheading">Studio desk</p>
         <h1 className="page-intro__title font-display">Dashboard</h1>
-        <p className="page-intro__lede">
-          Review requests. Fulfill orders. Update listings.
-        </p>
+        <p className="page-intro__lede">Requests, orders, and listings.</p>
       </header>
 
       {error ? (
@@ -379,9 +446,6 @@ export default function AdminDashboardPage() {
             <div className="admin-dash-card__header">
               <div>
                 <h2 className="admin-dash-card__title font-display">Recent requests</h2>
-                <p className="admin-dash-card__lede">
-                  Latest commission requests.
-                </p>
               </div>
             </div>
 
@@ -389,7 +453,7 @@ export default function AdminDashboardPage() {
               <CommissionRowsSkeleton />
             ) : recentRequests.length === 0 ? (
               <div className="admin-dash-empty">
-                <p className="admin-dash-request__name">No commission requests yet.</p>
+                <p className="admin-dash-request__name">No requests yet.</p>
               </div>
             ) : (
               <ul className="admin-dash-requests">
@@ -412,9 +476,6 @@ export default function AdminDashboardPage() {
             <div className="admin-dash-card__header">
               <div>
                 <h2 className="admin-dash-card__title font-display">Recent orders</h2>
-                <p className="admin-dash-card__lede">
-                  Latest shop orders.
-                </p>
               </div>
             </div>
 
@@ -445,7 +506,6 @@ export default function AdminDashboardPage() {
         <aside className="admin-dash__side">
           <section className="admin-dash-card">
             <h2 className="admin-dash-card__title font-display">At a glance</h2>
-            <p className="admin-dash-card__lede">Catalog, requests, and orders.</p>
             {loading ? (
               <div className="admin-dash-metrics">
                 {[1, 2, 3, 4].map((key) => (
@@ -479,9 +539,6 @@ export default function AdminDashboardPage() {
 
           <section className="admin-dash-card">
             <h2 className="admin-dash-card__title font-display">Next steps</h2>
-            <p className="admin-dash-card__lede">
-              Requests, orders, and listings.
-            </p>
             {loading ? (
               <ul className="admin-dash-checklist">
                 {[1, 2, 3].map((key) => (
@@ -528,14 +585,12 @@ export default function AdminDashboardPage() {
 }
 
 function AdminQuickSiteLinks() {
+  // Shortcuts to public site pages for spot checking customer view.
   return (
     <section className="admin-dash-card">
       <div className="admin-dash-card__header">
         <div>
-          <h2 className="admin-dash-card__title font-display">Customer view</h2>
-          <p className="admin-dash-card__lede">
-            View the public site.
-          </p>
+          <h2 className="admin-dash-card__title font-display">Site</h2>
         </div>
       </div>
       <div className="admin-dash-actions admin-dash-actions--grid">

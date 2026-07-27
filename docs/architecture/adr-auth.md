@@ -89,7 +89,7 @@ Microsoft Entra ID remains a valid upgrade path if the project scales to multipl
 
 **Negative / risks**
 
-- Active token revocation requires additional implementation (blacklist or short expiry)
+- Soft-disable is enforced on each request (live `enabled` check); full logout/blacklist of unexpired tokens is still optional
 - Team is responsible for secure secret management (`JWT_SECRET` in environment variables)
 - No MFA out of the box — acceptable for MVP, revisit if required post-launch
 
@@ -106,7 +106,7 @@ Microsoft Entra ID remains a valid upgrade path if the project scales to multipl
 
 ---
 
-## Implementation status (2026-07-20)
+## Implementation status (2026-07-23)
 
 The original ADR chose JWT for a single-admin MVP. The same JWT approach now covers the expanded auth surface without changing the decision:
 
@@ -115,11 +115,14 @@ The original ADR chose JWT for a single-admin MVP. The same JWT approach now cov
 | Roles | JWT + login response include `role`: `ADMIN`, `SUPER_ADMIN`, `CUSTOMER` |
 | Register | `POST /auth/register` — customer self-registration (409 on duplicate email) |
 | Login | Shared `POST /auth/login` for admin and customer |
-| Password reset | `POST /auth/forgot-password`, `POST /auth/reset-password` (token ~1 hour; Flyway V9) |
+| Password reset | `POST /auth/forgot-password`, `POST /auth/reset-password` (token ~1 hour; Flyway V9+) |
 | Email normalization | `normalizeEmail` (trim + lowercase) on register, login, forgot-password |
 | Sign-up terms | Frontend `acceptedTerms` only — not in `RegisterRequest` |
 | Super admin | `/admin/users` and `/admin/customers` CRUD/soft-delete — implemented |
-| Flyway | Auth migrations **V1–V9** (`auth_db`: `admin`, `customer`, `password_reset_tokens`) |
+| Soft-disable enforcement | Soft-deleted / disabled accounts: `JwtAuthFilter` re-checks `enabled` via auth DB (auth-service) or `GET /auth/internal/account-status` (other services, ~30s cache) |
+| Gateway | `DenyInternalPathsFilter` blocks public `/api/v1/auth/internal/**` and `/api/v1/orders/internal` |
+| Frontend | `src/middleware.ts` redirects unauthenticated `/account` and `/admin` (cookie + role) |
+| Flyway | Auth migrations through current seed scripts (`auth_db`: `admin`, `customer`, `password_reset_tokens`) |
 | Default admin password | `SandrasArt1!` (`admin@sandrasart.ca`) |
 
 ---
@@ -133,4 +136,4 @@ The original ADR chose JWT for a single-admin MVP. The same JWT approach now cov
 
 ---
 
-*ADR-001 · Last updated: 2026-07-20 · Author: Shiyun Li*
+*ADR-001 · Last updated: 2026-07-23 · Author: Shiyun Li*

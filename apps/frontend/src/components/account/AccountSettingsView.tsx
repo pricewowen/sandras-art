@@ -1,8 +1,12 @@
 'use client'
 
-import { FormEvent, useEffect, useMemo, useState } from 'react'
+// Account settings UI. Loads profile via getAuthMe and saves via updateAuthMe and related auth APIs.
+// Data hop: getAuthMe on mount. Saves go to updateAuthMe, changeAuthPassword, or requestEmailChange.
+import { FormEvent, useEffect, useState } from 'react'
+import { useFormStarted } from '@/hooks/useFormStarted'
 
 import { Button } from '@/components/ui/Button'
+import FormSuccessCard from '@/components/ui/FormSuccessCard'
 import { Input } from '@/components/ui/Input'
 import { PasswordInput } from '@/components/ui/PasswordInput'
 import { homeSectionAttrs } from '@/components/home/homeBand'
@@ -18,7 +22,6 @@ import { FieldLimits } from '@/lib/validation/fieldLimits'
 import { isValidEmail } from '@/lib/validation/email'
 import { validatePersonName, normalizePersonName } from '@/lib/validation/name'
 import {
-  isValidNewPassword,
   passwordMeetsRequirements,
   validateNewPassword,
 } from '@/lib/validation/password'
@@ -49,21 +52,17 @@ export default function AccountSettingsView({
   const { className: bandClass } = homeSectionAttrs('light')
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
+  // Role decides admin vs customer field set after getAuthMe returns.
   const [role, setRole] = useState<UserRole | null>(null)
+  // Email is read-only here. Changes go through requestEmailChange.
   const [email, setEmail] = useState('')
 
+  // Profile form state mirrored from getAuthMe on mount.
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [phone, setPhone] = useState('')
   const [addressLine1, setAddressLine1] = useState('')
   const [addressLine2, setAddressLine2] = useState('')
-  const [profileBaseline, setProfileBaseline] = useState({
-    firstName: '',
-    lastName: '',
-    phone: '',
-    addressLine1: '',
-    addressLine2: '',
-  })
 
   const [profileBusy, setProfileBusy] = useState(false)
   const [profileErrors, setProfileErrors] = useState<{
@@ -75,6 +74,7 @@ export default function AccountSettingsView({
   }>({})
   const [profileSuccess, setProfileSuccess] = useState<string | null>(null)
 
+  // Password card state. Cleared after changeAuthPassword succeeds.
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [passwordBusy, setPasswordBusy] = useState(false)
@@ -83,8 +83,10 @@ export default function AccountSettingsView({
     newPassword?: string
   }>({})
   const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null)
+  // Flips true on submit so PasswordRequirements can show failures.
   const [passwordChecked, setPasswordChecked] = useState(false)
 
+  // Email change card. Confirmation link is emailed to the new address.
   const [emailChangePassword, setEmailChangePassword] = useState('')
   const [newEmail, setNewEmail] = useState('')
   const [emailChangeBusy, setEmailChangeBusy] = useState(false)
@@ -96,6 +98,7 @@ export default function AccountSettingsView({
 
   const admin = isAdminRole(role)
 
+  // Load current profile from getAuthMe on mount.
   useEffect(() => {
     const token = getJwtToken()
     if (!token) {
@@ -130,40 +133,21 @@ export default function AccountSettingsView({
     }
   }, [router])
 
+  // Copy API profile into form state after load or save.
   function applyProfile(profile: AuthMeProfile) {
     setRole(profile.role)
     setEmail(profile.email ?? '')
-    const nextFirst = profile.firstName ?? ''
-    const nextLast = profile.lastName ?? ''
-    const nextPhone = profile.phone ? formatPhoneNumber(profile.phone) : ''
-    const nextAddress1 = profile.addressLine1 ?? ''
-    const nextAddress2 = profile.addressLine2 ?? ''
-    setFirstName(nextFirst)
-    setLastName(nextLast)
-    setPhone(nextPhone)
-    setAddressLine1(nextAddress1)
-    setAddressLine2(nextAddress2)
-    setProfileBaseline({
-      firstName: nextFirst,
-      lastName: nextLast,
-      phone: nextPhone,
-      addressLine1: nextAddress1,
-      addressLine2: nextAddress2,
-    })
+    setFirstName(profile.firstName ?? '')
+    setLastName(profile.lastName ?? '')
+    setPhone(profile.phone ? formatPhoneNumber(profile.phone) : '')
+    setAddressLine1(profile.addressLine1 ?? '')
+    setAddressLine2(profile.addressLine2 ?? '')
   }
-
-  const profileDirty = useMemo(() => {
-    return (
-      firstName !== profileBaseline.firstName ||
-      lastName !== profileBaseline.lastName ||
-      phone !== profileBaseline.phone ||
-      addressLine1 !== profileBaseline.addressLine1 ||
-      addressLine2 !== profileBaseline.addressLine2
-    )
-  }, [firstName, lastName, phone, addressLine1, addressLine2, profileBaseline])
 
   const emailChangeDirty = Boolean(emailChangePassword.trim() || newEmail.trim())
   const passwordDirty = Boolean(currentPassword.trim() || newPassword.trim())
+  // Profile save stays disabled until the user edits a profile field.
+  const { started: profileStarted, markStarted: markProfileStarted } = useFormStarted()
 
   type ProfileErrorKey =
     | 'firstName'
@@ -199,9 +183,10 @@ export default function AccountSettingsView({
     })
   }
 
+  // Validate profile fields then PATCH via updateAuthMe.
   async function onSaveProfile(event: FormEvent) {
     event.preventDefault()
-    if (!profileDirty || profileBusy) return
+    if (profileBusy) return
     const token = getJwtToken()
     if (!token) {
       setProfileErrors({ firstName: 'Your session ended. Sign in again.' })
@@ -221,6 +206,7 @@ export default function AccountSettingsView({
 
       let phoneValue = ''
       if (admin) {
+        // Admin profile requires a complete phone. Customers may leave it blank.
         if (!phone.trim()) nextErrors.phone = 'Phone is required'
         else if (!isCompletePhoneNumber(phone)) {
           nextErrors.phone = 'Enter a 10-digit phone number.'
@@ -236,6 +222,7 @@ export default function AccountSettingsView({
       }
 
       if (!admin) {
+        // Customer address lines are optional but length-capped.
         if (addressLine1.trim().length > FieldLimits.addressLine) {
           nextErrors.addressLine1 = `Address must be ${FieldLimits.addressLine} characters or fewer.`
         }
@@ -251,6 +238,7 @@ export default function AccountSettingsView({
 
       const trimmedFirst = normalizePersonName(firstName)
       const trimmedLast = normalizePersonName(lastName)
+      // Admin payload omits address. Customer payload includes both address lines.
       const payload = admin
         ? { firstName: trimmedFirst, lastName: trimmedLast, phone: phoneValue }
         : {
@@ -264,6 +252,8 @@ export default function AccountSettingsView({
       const res = await updateAuthMe(token, payload)
       applyProfile(res.data)
       setProfileSuccess(res.message?.trim() || 'Profile updated')
+      // Refresh header account label when first name changes.
+      window.dispatchEvent(new Event('auth-change'))
     } catch (error) {
       setProfileErrors({
         firstName: error instanceof Error ? error.message : 'Failed to update profile',
@@ -273,6 +263,7 @@ export default function AccountSettingsView({
     }
   }
 
+  // Validate and POST new password via changeAuthPassword.
   async function onSavePassword(event: FormEvent) {
     event.preventDefault()
     if (!passwordDirty || passwordBusy) return
@@ -293,7 +284,7 @@ export default function AccountSettingsView({
       const pwdErr = validateNewPassword(newPassword)
       if (pwdErr) nextErrors.newPassword = pwdErr
 
-      if (Object.keys(nextErrors).length > 0 || !isValidNewPassword(newPassword)) {
+      if (Object.keys(nextErrors).length > 0 || !passwordMeetsRequirements(newPassword)) {
         setPasswordErrors(nextErrors)
         return
       }
@@ -315,6 +306,7 @@ export default function AccountSettingsView({
     }
   }
 
+  // Validate and POST email change request via requestEmailChange.
   async function onRequestEmailChange(event: FormEvent) {
     event.preventDefault()
     if (!emailChangeDirty || emailChangeBusy) return
@@ -364,6 +356,7 @@ export default function AccountSettingsView({
     }
   }
 
+  // Admin layout omits address fields. Customer layout includes them.
   const body = (
     <div className="account-settings-page">
       <header className="page-intro">
@@ -392,7 +385,14 @@ export default function AccountSettingsView({
           className={`account-settings-grid${admin ? ' account-settings-grid--admin' : ' account-settings-grid--customer'}`}
         >
           <div className="studio-form-shell account-settings-card account-settings-card--profile">
-            <form className="studio-form" onSubmit={onSaveProfile} noValidate aria-busy={profileBusy}>
+            {/* Profile card. Saves name, phone, and address via updateAuthMe. */}
+            <form
+              className="studio-form"
+              onSubmit={onSaveProfile}
+              onInput={markProfileStarted}
+              noValidate
+              aria-busy={profileBusy}
+            >
               <div className="account-settings-card__body">
                 <header className="studio-form__header">
                   <p className="subheading">Details</p>
@@ -405,12 +405,6 @@ export default function AccountSettingsView({
                       : 'Update your name, phone, and address.'}
                   </p>
                 </header>
-
-                {profileSuccess ? (
-                  <p className="account-settings__success" role="status">
-                    {profileSuccess}
-                  </p>
-                ) : null}
 
                 <fieldset className="studio-form__fields" disabled={profileBusy}>
                   <div className="studio-form__grid studio-form__grid--2">
@@ -509,17 +503,22 @@ export default function AccountSettingsView({
                   <Button
                     type="submit"
                     variant="primary"
-                    disabled={profileBusy || !profileDirty}
+                    disabled={profileBusy || !profileStarted}
                     className="studio-form__submit"
                   >
                     {profileBusy ? 'Saving…' : 'Save profile'}
                   </Button>
                 </div>
+
+                {profileSuccess ? (
+                  <FormSuccessCard title={profileSuccess} />
+                ) : null}
               </div>
             </form>
           </div>
 
           <div className="studio-form-shell account-settings-card account-settings-card--email">
+            {/* Email card. Sends confirmation link via requestEmailChange. */}
             <form
               className="studio-form"
               onSubmit={onRequestEmailChange}
@@ -534,12 +533,6 @@ export default function AccountSettingsView({
                     Confirm with your password. We&apos;ll email a link to the new address.
                   </p>
                 </header>
-
-                {emailChangeSuccess ? (
-                  <p className="account-settings__success" role="status">
-                    {emailChangeSuccess}
-                  </p>
-                ) : null}
 
                 <fieldset className="studio-form__fields" disabled={emailChangeBusy}>
                   <PasswordInput
@@ -583,11 +576,16 @@ export default function AccountSettingsView({
                     {emailChangeBusy ? 'Sending…' : 'Send confirmation'}
                   </Button>
                 </div>
+
+                {emailChangeSuccess ? (
+                  <FormSuccessCard title="Confirmation sent" detail={emailChangeSuccess} />
+                ) : null}
               </div>
             </form>
           </div>
 
           <div className="studio-form-shell account-settings-card account-settings-card--password">
+            {/* Password card. Updates credentials via changeAuthPassword. */}
             <form
               className="studio-form"
               onSubmit={onSavePassword}
@@ -602,12 +600,6 @@ export default function AccountSettingsView({
                     Confirm with your current password, then choose a new one.
                   </p>
                 </header>
-
-                {passwordSuccess ? (
-                  <p className="account-settings__success" role="status">
-                    {passwordSuccess}
-                  </p>
-                ) : null}
 
                 <fieldset className="studio-form__fields" disabled={passwordBusy}>
                   <PasswordInput
@@ -659,6 +651,10 @@ export default function AccountSettingsView({
                     {passwordBusy ? 'Updating…' : 'Update password'}
                   </Button>
                 </div>
+
+                {passwordSuccess ? (
+                  <FormSuccessCard title={passwordSuccess} />
+                ) : null}
               </div>
             </form>
           </div>
@@ -667,6 +663,7 @@ export default function AccountSettingsView({
     </div>
   )
 
+  // Customer pages wrap in home band. Admin embeds without outer frame.
   if (!withPageFrame) return body
 
   return (

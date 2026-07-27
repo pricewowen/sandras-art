@@ -1,5 +1,5 @@
--- V1: Shop order schema (order_db only)
--- Captures purchases of catalog pieces — not commission requests.
+-- V1: Initial shop order schema (order_db only).
+-- Captures purchases of catalog pieces. Not commission requests.
 
 CREATE TABLE IF NOT EXISTS shop_orders (
     id                  BIGSERIAL PRIMARY KEY,
@@ -18,5 +18,7 @@ CREATE TABLE IF NOT EXISTS shop_orders (
     date_updated        TIMESTAMP     NOT NULL DEFAULT now()
 );
 
+-- Filter orders by workflow status
 CREATE INDEX IF NOT EXISTS idx_shop_orders_status ON shop_orders (status);
+-- Recent orders first in admin list
 CREATE INDEX IF NOT EXISTS idx_shop_orders_date_created ON shop_orders (date_created DESC);

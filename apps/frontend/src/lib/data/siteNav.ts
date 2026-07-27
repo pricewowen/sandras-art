@@ -1,3 +1,4 @@
+// Primary public routes used in footer explore links.
 const mainNavLinks = [
   { href: '/', label: 'Home' },
   { href: '/commission', label: 'Commission' },
@@ -7,6 +8,7 @@ const mainNavLinks = [
   { href: '/contact', label: 'Contact' },
 ] as const
 
+// One primary header link, optionally with a divider or exact active match.
 export type HeaderNavLink = {
   href: string
   label: string
@@ -18,7 +20,7 @@ export type HeaderNavLink = {
 
 /**
  * Guest + customer primary header (discovery only).
- * Logo = Home. Keep ≤5–7 items; utilities live in Account (industry pattern).
+ * Logo = Home. Keep about 5 to 7 items. Utilities live in Account (industry pattern).
  */
 export const headerNavLinks: readonly HeaderNavLink[] = [
   { href: '/commission', label: 'Commission' },
@@ -28,6 +30,7 @@ export const headerNavLinks: readonly HeaderNavLink[] = [
   { href: '/contact', label: 'Contact' },
 ]
 
+// One item in the Account dropdown for customers or admins.
 export type AccountMenuLink = {
   href: string
   label: string
@@ -35,7 +38,7 @@ export type AccountMenuLink = {
   exact?: boolean
 }
 
-/** Customer Account menu — my activity + settings (not primary nav). */
+/** Customer Account menu. My activity plus settings, not primary nav. */
 export const customerAccountMenuLinks: readonly AccountMenuLink[] = [
   { href: '/account/commissions', label: 'Requests' },
   { href: '/account/orders', label: 'Orders' },
@@ -44,18 +47,15 @@ export const customerAccountMenuLinks: readonly AccountMenuLink[] = [
 
 /** Admin Account menu on the desk. */
 export const adminAccountMenuLinks: readonly AccountMenuLink[] = [
-  { href: '/admin/account', label: 'Account settings', exact: true },
-]
-
-/** SUPER_ADMIN-only Account menu addition (keeps primary nav lean). */
-export const superAdminAccountMenuLinks: readonly AccountMenuLink[] = [
   { href: '/admin/users', label: 'Users' },
+  { href: '/admin/settings', label: 'Studio settings', exact: true },
+  { href: '/admin/account', label: 'Account settings', exact: true },
 ]
 
 export type AdminHeaderNavLink = HeaderNavLink
 
 /**
- * Admin desk primary — hub + day-to-day CMS (5 items, no utility clutter).
+ * Admin desk primary. Hub plus day-to-day CMS (5 items, no utility clutter).
  * Public pages still use headerNavLinks when an admin is browsing the site.
  */
 export const adminHeaderNavLinks: readonly AdminHeaderNavLink[] = [
@@ -72,6 +72,7 @@ export const footerExploreLinks = [
   { href: '/sign-in', label: 'Sign in' },
 ] as const
 
+// Legal links shown in the site footer.
 export const footerLegalLinks = [
   { href: '/privacy', label: 'Privacy Policy' },
   { href: '/terms', label: 'Terms of Use' },

@@ -1,125 +1,152 @@
-import type { InstagramPost, InstagramImageSlide } from './instagramPosts'
+import type { InstagramPost } from './instagramPosts'
+import { resolveInstagramAccessToken } from './resolveInstagramAccessToken'
 
+// Raw media types returned by the Instagram Graph API.
 type IgMediaType = 'IMAGE' | 'VIDEO' | 'CAROUSEL_ALBUM'
 
+// One Graph media row before it becomes an InstagramPost for the grid.
 interface IgMediaItem {
-    id: string
-    caption?: string
-    media_type: IgMediaType
-    media_url?: string
-    thumbnail_url?: string
-    permalink: string
-    timestamp: string
-}
-
-interface IgChildItem {
-    id: string
-    media_type: 'IMAGE' | 'VIDEO'
-    media_url: string
+  id: string
+  caption?: string
+  media_type: IgMediaType
+  media_url?: string
+  thumbnail_url?: string
+  permalink: string
+  timestamp: string
+  like_count?: number
+  comments_count?: number
 }
 
 const GRAPH_BASE = 'https://graph.instagram.com'
 
-// Converts an ISO timestamp into a short relative label, matching the style
-// already used in the curated instagramPosts.ts data ("2 days ago", etc.).
-function toTimeAgo(isoTimestamp: string): string {
-    const then = new Date(isoTimestamp).getTime()
-    const now = Date.now()
-    const diffMs = now - then
-    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24))
+// Discriminated result so the homepage can show posts or a friendly error state.
+export type LiveInstagramResult =
+  | { ok: true; posts: InstagramPost[]; mediaCount: number }
+  | { ok: false; reason: 'missing_token' | 'unavailable' }
 
-    if (diffDays <= 0) return 'Today'
-    if (diffDays === 1) return '1 day ago'
-    if (diffDays < 7) return `${diffDays} days ago`
-
-    const diffWeeks = Math.floor(diffDays / 7)
-    if (diffWeeks === 1) return '1 week ago'
-    if (diffWeeks < 5) return `${diffWeeks} weeks ago`
-
-    const diffMonths = Math.floor(diffDays / 30)
-    if (diffMonths <= 1) return '1 month ago'
-    return `${diffMonths} months ago`
-}
-
-async function fetchCarouselChildren(mediaId: string, token: string): Promise<InstagramImageSlide[]> {
-    const url = `${GRAPH_BASE}/${mediaId}/children?fields=id,media_type,media_url&access_token=${token}`
-    const res = await fetch(url, { cache: 'no-store' })
-    if (!res.ok) return []
-
-    const json = (await res.json()) as { data?: IgChildItem[] }
-    const items = json.data ?? []
-
-    return items
-        .filter((child) => child.media_type === 'IMAGE')
-        .map((child) => ({ src: child.media_url, alt: 'Studio Instagram post' }))
+// Coerce Graph count fields into a non-negative integer.
+function asCount(value: unknown): number {
+  const n = typeof value === 'number' ? value : Number(value)
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0
 }
 
 /**
- * Fetches live posts from the Instagram Graph API and converts them into the
- * same InstagramPost shape used by the curated fallback data, so InstagramFeed
- * doesn't need to know the difference.
- *
- * Returns null on any failure (missing token, network error, expired token,
- * etc.) — callers should fall back to the static instagramPosts.ts data.
+ * Fetches the latest posts from Instagram Graph API.
+ * Missing token, network failure, or empty feed returns ok false so the caller can show an error notice.
+ * Homepage shows cover thumbnails only (no carousel children or video playback).
  */
-export async function fetchLiveInstagramPosts(limit = 8): Promise<InstagramPost[] | null> {
-    const token = process.env.INSTAGRAM_ACCESS_TOKEN
-    if (!token) return null
+export async function fetchLiveInstagramPosts(limit = 4): Promise<LiveInstagramResult> {
+  // Token from auth Key Vault only (Desk → Studio settings). No env fallback.
+  const token = await resolveInstagramAccessToken()
+  // Without a token the homepage shows the missing-token notice instead of a grid.
+  if (!token?.trim()) {
+    return { ok: false, reason: 'missing_token' }
+  }
 
-    try {
-        const fields = 'id,caption,media_type,media_url,thumbnail_url,permalink,timestamp'
-        const url = `${GRAPH_BASE}/me/media?fields=${fields}&limit=${limit}&access_token=${token}`
-        const res = await fetch(url, { cache: 'no-store' })
-        if (!res.ok) return null
+  try {
+    // Account total + latest media (with engagement) in parallel.
+    const fields =
+      'id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,like_count,comments_count'
+    const [userRes, mediaRes] = await Promise.all([
+      fetch(`${GRAPH_BASE}/me?fields=media_count&access_token=${token}`, {
+        cache: 'no-store',
+      }),
+      fetch(
+        `${GRAPH_BASE}/me/media?fields=${fields}&limit=${limit}&access_token=${token}`,
+        { cache: 'no-store' },
+      ),
+    ])
 
-        const json = (await res.json()) as { data?: IgMediaItem[] }
-        const items = json.data ?? []
-        if (items.length === 0) return null
-
-        const posts: InstagramPost[] = []
-
-        for (const item of items) {
-            const timeAgo = toTimeAgo(item.timestamp)
-            const alt = item.caption?.slice(0, 120) || 'Studio Instagram post'
-
-            if (item.media_type === 'VIDEO') {
-                if (!item.media_url) continue
-                posts.push({
-                    id: item.id,
-                    type: 'video',
-                    video: item.media_url,
-                    poster: item.thumbnail_url || item.media_url,
-                    alt,
-                    timeAgo,
-                })
-                continue
-            }
-
-            if (item.media_type === 'CAROUSEL_ALBUM') {
-                const slides = await fetchCarouselChildren(item.id, token)
-                if (slides.length === 0) continue
-                posts.push({
-                    id: item.id,
-                    type: 'carousel',
-                    slides,
-                    timeAgo,
-                })
-                continue
-            }
-
-            // IMAGE
-            if (!item.media_url) continue
-            posts.push({
-                id: item.id,
-                type: 'image',
-                image: item.media_url,
-                alt,
-                timeAgo,
-            })
-        }
-
-        return posts.length > 0 ? posts : null
-    } catch {
-        return null
+    const mediaJson = (await mediaRes.json()) as {
+      data?: IgMediaItem[]
+      error?: { message?: string; type?: string; code?: number }
     }
+
+    // Non-OK Graph responses become unavailable so the UI can show a soft error.
+    if (!mediaRes.ok) {
+      console.warn(
+        '[instagram] Graph /me/media failed',
+        mediaRes.status,
+        mediaJson.error?.message ?? mediaJson,
+      )
+      return { ok: false, reason: 'unavailable' }
+    }
+
+    let mediaCount = 0
+    // media_count is best-effort. A failed /me call still lets posts render.
+    if (userRes.ok) {
+      const userJson = (await userRes.json()) as { media_count?: number }
+      mediaCount = asCount(userJson.media_count)
+    }
+
+    const items = mediaJson.data ?? []
+    if (items.length === 0) return { ok: false, reason: 'unavailable' }
+
+    const posts: InstagramPost[] = []
+
+    for (const item of items) {
+      // Skip rows without a permalink the grid can link to.
+      if (!item.permalink?.trim()) continue
+
+      const alt = item.caption?.slice(0, 120) || 'Studio Instagram post'
+      const permalink = item.permalink.trim()
+      const likeCount = asCount(item.like_count)
+      const commentsCount = asCount(item.comments_count)
+
+      if (item.media_type === 'VIDEO') {
+        // Prefer the video poster, then fall back to media_url when needed.
+        const image = item.thumbnail_url || item.media_url
+        if (!image) continue
+        posts.push({
+          id: item.id,
+          type: 'video',
+          image,
+          alt,
+          permalink,
+          likeCount,
+          commentsCount,
+        })
+        continue
+      }
+
+      if (item.media_type === 'CAROUSEL_ALBUM') {
+        // Cover only. Child slides are not fetched for the homepage grid.
+        if (!item.media_url) continue
+        posts.push({
+          id: item.id,
+          type: 'carousel',
+          image: item.media_url,
+          alt,
+          permalink,
+          likeCount,
+          commentsCount,
+        })
+        continue
+      }
+
+      // IMAGE and any other type with a media_url become a simple image tile.
+      if (!item.media_url) continue
+      posts.push({
+        id: item.id,
+        type: 'image',
+        image: item.media_url,
+        alt,
+        permalink,
+        likeCount,
+        commentsCount,
+      })
+    }
+
+    if (posts.length === 0) return { ok: false, reason: 'unavailable' }
+    // Prefer Graph media_count. Fall back to at least what we returned.
+    return {
+      ok: true,
+      posts,
+      mediaCount: Math.max(mediaCount, posts.length),
+    }
+  } catch (err) {
+    // Network or JSON failures become unavailable so the homepage stays soft.
+    console.warn('[instagram] fetch failed', err)
+    return { ok: false, reason: 'unavailable' }
+  }
 }

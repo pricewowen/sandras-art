@@ -3,6 +3,7 @@
  * Do not use "Optional", field names, or instructions as placeholders.
  */
 export const Placeholders = {
+  // Contact and account profile fields.
   firstName: 'Jordan',
   lastName: 'Lee',
   email: 'you@example.com',
@@ -11,24 +12,30 @@ export const Placeholders = {
   addressLine2: 'Unit 4',
   fulfillmentNotes: 'Buzzer code or preferred time',
 
+  // Commission wizard text areas and dimension hints.
   pieceTypeOther: 'Bench, shelf, or custom furniture',
   inspiration: 'Warm wood tones for a calm living room',
-  constraints: 'Prefer light maple. Avoid bold epoxy.',
+  constraints: 'Light maple with a soft clear epoxy river',
   commissionDescription: 'Living room wall piece with a quiet, natural feel',
 
+  // Dimension example values shown in width, height, and diameter inputs.
   width: '24',
   height: '36',
   diameter: '48',
 
+  // Admin artwork editor fields.
   medium: 'Wood mosaic',
   price: '1200.00',
   style: 'Abstract',
   artworkDescription: 'Maple, walnut, and clear epoxy finish',
 
-  adminReply: 'Thanks for your request. Here is what I propose next.',
+  // Admin offer / reply composer on commission detail.
+  adminReply: 'Happy to take this on for CA$2,449.99. Pay through your account to start.',
 
+  // Site search input in the header.
   search: 'Search shop, portfolio, and pages',
 
+  // Generic select placeholders when no value is chosen yet.
   selectType: 'Select a type',
   selectEnvironment: 'Select an environment',
   selectMounting: 'Select a preference',
@@ -37,5 +44,4 @@ export const Placeholders = {
   selectFulfillment: 'Select pickup or drop-off',
   selectCategory: 'Select a category',
   selectStatus: 'Select a status',
-  selectRole: 'Select a role',
 } as const

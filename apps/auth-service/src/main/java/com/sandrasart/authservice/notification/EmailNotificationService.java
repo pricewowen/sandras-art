@@ -5,22 +5,29 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import jakarta.mail.internet.MimeMessage;
 
-// Service for sending transactional emails via Gmail SMTP
+// Sends transactional auth emails via Gmail SMTP.
+// Called from AuthController for signup verify, welcome, password reset, and email change.
+// @Async keeps SMTP off the HTTP request thread so register does not hang.
 @Service
 public class EmailNotificationService {
 
     private static final Logger log = LoggerFactory.getLogger(EmailNotificationService.class);
 
+    // Spring JavaMailSender from application properties (Gmail host and credentials).
     private final JavaMailSender mailSender;
+    // From address, usually spring.mail.username.
     private final String fromEmail;
+    // When false, logs stub instead of sending real mail (local and CI safe).
     private final boolean emailEnabled;
+    // Frontend origin for verify, reset, and confirm links in HTML bodies.
     private final String frontendBaseUrl;
 
-    // Injects mail sender, from address, enabled flag, and frontend base URL for reset links
+    // Strips trailing slash from frontend base URL so link paths join cleanly.
     public EmailNotificationService(JavaMailSender mailSender,
                                     @Value("${spring.mail.username}") String fromEmail,
                                     @Value("${app.email.enabled:true}") boolean emailEnabled,
@@ -33,13 +40,15 @@ public class EmailNotificationService {
                 : frontendBaseUrl;
     }
 
-    // Sends a welcome email to a newly registered customer
+    // Sent after first successful signup email verify
+    @Async
     public void sendWelcomeEmail(String toEmail, String firstName) {
         if (!emailEnabled) {
             log.info("[EMAIL STUB] Welcome email to {} disabled", toEmail);
             return;
         }
         try {
+            // HTML MIME message with studio branding
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
             helper.setFrom(fromEmail, "Sandra Armstrong");
@@ -53,75 +62,9 @@ public class EmailNotificationService {
         }
     }
 
-    // Sends a commission received confirmation email to the customer
-    public void sendCommissionReceivedEmail(String toEmail, String firstName, String pieceType, String commissionId) {
-        if (!emailEnabled) {
-            log.info("[EMAIL STUB] Commission received email to {} disabled", toEmail);
-            return;
-        }
-        try {
-            MimeMessage message = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-            helper.setFrom(fromEmail, "Sandra Armstrong");
-            helper.setTo(toEmail);
-            helper.setSubject("We received your commission request");
-            helper.setText(buildCommissionReceivedHtml(firstName, pieceType, commissionId), true);
-            mailSender.send(message);
-            log.info("[EMAIL] Commission received email sent to {}", toEmail);
-        } catch (Exception e) {
-            log.error("[EMAIL] Failed to send commission received email to {}: {}", toEmail, e.getMessage());
-        }
-    }
-
-    // Sends a notification email when admin replies to a commission
-    public void sendCommissionReplyEmail(String toEmail, String firstName, String adminReply, String commissionId) {
-        if (!emailEnabled) {
-            log.info("[EMAIL STUB] Commission reply email to {} disabled", toEmail);
-            return;
-        }
-        try {
-            MimeMessage message = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-            helper.setFrom(fromEmail, "Sandra Armstrong");
-            helper.setTo(toEmail);
-            helper.setSubject("Update on your commission request");
-            helper.setText(buildCommissionReplyHtml(firstName, adminReply, commissionId), true);
-            mailSender.send(message);
-            log.info("[EMAIL] Commission reply email sent to {}", toEmail);
-        } catch (Exception e) {
-            log.error("[EMAIL] Failed to send commission reply email to {}: {}", toEmail, e.getMessage());
-        }
-    }
-
-    // Sends a commission status update email (Accepted or Expired)
-    public void sendCommissionStatusEmail(String toEmail, String firstName, String status, String commissionId) {
-        if (!emailEnabled) {
-            log.info("[EMAIL STUB] Commission status email to {} disabled", toEmail);
-            return;
-        }
-        try {
-            MimeMessage message = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-            helper.setFrom(fromEmail, "Sandra Armstrong");
-            helper.setTo(toEmail);
-            helper.setSubject(getStatusSubject(status));
-            helper.setText(buildCommissionStatusHtml(firstName, status, commissionId), true);
-            mailSender.send(message);
-            log.info("[EMAIL] Commission status ({}) email sent to {}", status, toEmail);
-        } catch (Exception e) {
-            log.error("[EMAIL] Failed to send commission status email to {}: {}", toEmail, e.getMessage());
-        }
-    }
-
-    /** Signup verification link. Must succeed before first login. */
-    public void sendSignupVerificationEmail(String toEmail, String firstName, String verifyToken) {
-        sendSignupVerificationEmail(toEmail, firstName, verifyToken, false);
-    }
-
-    /**
-     * @param resent when true, subject/body differ so Gmail does not hide the message as
-     *               "trimmed content" in the same thread as the original signup email.
-     */
+    // Signup verification link, customer must click before first login
+    // resent true uses different subject so Gmail does not hide message in same thread
+    @Async
     public void sendSignupVerificationEmail(
             String toEmail, String firstName, String verifyToken, boolean resent) {
         if (!emailEnabled) {
@@ -144,7 +87,8 @@ public class EmailNotificationService {
         }
     }
 
-    // Sends a password reset email with a reset token link
+    // Forgot-password email with link to /reset-password?token=
+    @Async
     public void sendPasswordResetEmail(String toEmail, String firstName, String resetToken) {
         if (!emailEnabled) {
             log.info("[EMAIL STUB] Password reset email to {} disabled", toEmail);
@@ -164,7 +108,8 @@ public class EmailNotificationService {
         }
     }
 
-    /** Confirm link to the proposed new email address. */
+    // Confirm link mailed to proposed new email address
+    @Async
     public void sendEmailChangeConfirmEmail(String toEmail, String firstName, String confirmToken) {
         if (!emailEnabled) {
             log.info("[EMAIL STUB] Email-change confirm to {} disabled", toEmail);
@@ -184,7 +129,8 @@ public class EmailNotificationService {
         }
     }
 
-    /** Security notice to the previous email after a successful change. */
+    // Security notice to old inbox after email change succeeds
+    @Async
     public void sendEmailChangeNotifyOldEmail(String toEmail, String firstName, String newEmail) {
         if (!emailEnabled) {
             log.info("[EMAIL STUB] Email-change notify to {} disabled", toEmail);
@@ -202,15 +148,6 @@ public class EmailNotificationService {
         } catch (Exception e) {
             log.error("[EMAIL] Failed to send email-change notify to {}: {}", toEmail, e.getMessage());
         }
-    }
-
-    // Returns subject line based on commission status
-    private String getStatusSubject(String status) {
-        return switch (status) {
-            case "Accepted" -> "Commission update: Accepted";
-            case "Expired" -> "Commission update: Expired";
-            default -> "Commission update: " + status;
-        };
     }
 
     // Builds HTML body for welcome email
@@ -235,6 +172,7 @@ public class EmailNotificationService {
                 """.formatted(fmt(firstName), frontendBaseUrl, frontendBaseUrl);
     }
 
+    // Builds HTML for verify-email link with one hour expiry note
     private String buildSignupVerificationHtml(String firstName, String verifyToken, boolean resent) {
         String intro = resent
                 ? "Here is a new link to verify your email and finish activating your account."
@@ -262,68 +200,7 @@ public class EmailNotificationService {
                 """.formatted(heading, fmt(firstName), intro, frontendBaseUrl, verifyToken, frontendBaseUrl);
     }
 
-    // Builds HTML body for commission received email
-    private String buildCommissionReceivedHtml(String firstName, String pieceType, String commissionId) {
-        return """
-                <html>
-                <body style="font-family: Georgia, serif; color: #2c2c2c; max-width: 600px; margin: auto; padding: 32px;">
-                  <h2 style="color: #6b4c2a;">We received your commission request</h2>
-                  <p>Hi %s,</p>
-                  <p>We received your brief for a <strong>%s</strong>. I will review it within a few business days.</p>
-                  <p><strong>Reference:</strong> #%s</p>
-                  <p style="color: #888; font-size: 14px;">This message is automated. Replies are not monitored. For help, visit the <a href="%s/contact" style="color: #6b4c2a;">Contact page</a>.</p>
-                  <br>
-                  <p>Thanks,<br>
-                  Sandra</p>
-                </body>
-                </html>
-                """.formatted(fmt(firstName), fmt(pieceType), fmt(commissionId), frontendBaseUrl);
-    }
-
-    // Builds HTML body for commission reply email
-    private String buildCommissionReplyHtml(String firstName, String adminReply, String commissionId) {
-        return """
-                <html>
-                <body style="font-family: Georgia, serif; color: #2c2c2c; max-width: 600px; margin: auto; padding: 32px;">
-                  <h2 style="color: #6b4c2a;">Update on your commission request</h2>
-                  <p>Hi %s,</p>
-                  <p><strong>Reference:</strong> #%s</p>
-                  <div style="background: #f9f5f0; padding: 16px; border-left: 4px solid #6b4c2a; margin: 16px 0;">
-                    <p>%s</p>
-                  </div>
-                  <p style="color: #888; font-size: 14px;">This message is automated. Replies are not monitored. For help, visit the <a href="%s/contact" style="color: #6b4c2a;">Contact page</a> and include your reference number.</p>
-                  <br>
-                  <p>Thanks,<br>
-                  Sandra</p>
-                </body>
-                </html>
-                """.formatted(fmt(firstName), fmt(commissionId), fmt(adminReply), frontendBaseUrl);
-    }
-
-    // Builds HTML body for commission status update email
-    private String buildCommissionStatusHtml(String firstName, String status, String commissionId) {
-        String message = switch (status) {
-            case "Accepted" -> "Your commission request has been accepted. I will share next steps and payment details.";
-            case "Expired", "Closed" -> "Your commission request cannot be taken on at this time. You may submit a new request later.";
-            default -> "There has been an update to your commission request.";
-        };
-        return """
-                <html>
-                <body style="font-family: Georgia, serif; color: #2c2c2c; max-width: 600px; margin: auto; padding: 32px;">
-                  <h2 style="color: #6b4c2a;">Commission update: %s</h2>
-                  <p>Hi %s,</p>
-                  <p><strong>Reference:</strong> #%s</p>
-                  <p>%s</p>
-                  <p style="color: #888; font-size: 14px;">This message is automated. Replies are not monitored. For help, visit the <a href="%s/contact" style="color: #6b4c2a;">Contact page</a>.</p>
-                  <br>
-                  <p>Thanks,<br>
-                  Sandra</p>
-                </body>
-                </html>
-                """.formatted(fmt(status), fmt(firstName), fmt(commissionId), message, frontendBaseUrl);
-    }
-
-    // Builds HTML body for password reset email
+    // Builds HTML for reset-password link with one hour expiry note
     private String buildPasswordResetHtml(String firstName, String resetToken) {
         return """
                 <html>
@@ -347,6 +224,7 @@ public class EmailNotificationService {
                 """.formatted(fmt(firstName), frontendBaseUrl, resetToken, frontendBaseUrl);
     }
 
+    // Builds HTML for confirm-email-change link to new inbox
     private String buildEmailChangeConfirmHtml(String firstName, String confirmToken) {
         return """
                 <html>
@@ -370,6 +248,7 @@ public class EmailNotificationService {
                 """.formatted(fmt(firstName), frontendBaseUrl, confirmToken, frontendBaseUrl);
     }
 
+    // Builds HTML warning that account email was changed
     private String buildEmailChangeNotifyHtml(String firstName, String newEmail) {
         return """
                 <html>
@@ -387,7 +266,7 @@ public class EmailNotificationService {
                 """.formatted(fmt(firstName), fmt(newEmail), frontendBaseUrl, frontendBaseUrl);
     }
 
-    /** Escape %% for String.formatted so user text with % does not throw. */
+    // Escapes percent signs so user names with % do not break String.formatted
     private static String fmt(String value) {
         if (value == null) return "";
         return value.replace("%", "%%");

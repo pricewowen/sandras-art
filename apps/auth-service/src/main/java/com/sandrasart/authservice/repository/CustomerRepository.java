@@ -5,12 +5,13 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;
 
-// JPA repository for Customer entities in auth_db
+// Spring Data JPA access to the customer table in auth_db.
+// Used by AuthController, CustomerService, and DatabaseAccountStatusChecker.
 public interface CustomerRepository extends JpaRepository<Customer, Long> {
 
-    // Finds a customer by email for login lookup
+    // Login, JWT /auth/me lookup, forgot-password, and resend-verification by email.
     Optional<Customer> findByEmail(String email);
 
-    // Checks if an email is already registered
+    // Register and email-change uniqueness check against existing customers.
     boolean existsByEmail(String email);
 }

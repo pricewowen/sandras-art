@@ -5,6 +5,8 @@ import type { HomeBand } from '@/components/home/homeBand'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import ScrollReveal from '@/components/ui/ScrollReveal'
 
+// Static links to portfolio, shop, and commission entry points.
+// Images are studio photos under public/images/explore, not API artworks.
 const collections = [
   {
     title: 'Portfolio',
@@ -47,12 +49,15 @@ export default function CategoryCollections({ band }: { band: HomeBand }) {
             </p>
           </div>
         </ScrollReveal>
+        {/* Three static entry tiles. href values match the public catalog and commission routes. */}
         <ul className="collection-grid">
           {collections.map((item, index) => (
             <li key={item.title}>
+              {/* Stagger each tile so the three columns reveal in sequence. */}
               <ScrollReveal variant="fade-up" delay={index * 120}>
                 <Link href={item.href} className="collection-item">
                   <div className="collection-item__image media-hover">
+                    {/* Public explore images, not API artwork URLs. */}
                     <ImageWithFallback
                       src={item.image}
                       alt={item.alt}

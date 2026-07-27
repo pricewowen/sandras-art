@@ -1,4 +1,5 @@
 export default function HomeLayout({ children }: { children: React.ReactNode }) {
-  // VideoHeroMedia sets video.preload = 'auto' — avoid <link as="video"> (unsupported in Chrome).
+  // Pass-through route group layout for the marketing home.
+  // VideoHeroMedia sets video.preload to auto. Avoid link as video which Chrome does not support.
   return children
 }

@@ -3,26 +3,29 @@ package com.sandrasart.authservice.dto;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-/**
- * PATCH /auth/me — profile fields only (never email).
- * Customers may optionally set phone and address lines; admins use phone only.
- */
+// Request body for PATCH /auth/me. Profile fields only, never email.
+// Email changes use the separate email-change flow so the new inbox must confirm.
 public class UpdateProfileRequest {
 
+    // Optional partial update. Null means leave the stored first name unchanged.
     @Size(max = 100)
     @Pattern(regexp = RegisterRequest.NAME_PATTERN, message = "First name can only include letters, spaces, hyphens, and apostrophes")
     private String firstName;
 
+    // Optional partial update. Null means leave the stored last name unchanged.
     @Size(max = 100)
     @Pattern(regexp = RegisterRequest.NAME_PATTERN, message = "Last name can only include letters, spaces, hyphens, and apostrophes")
     private String lastName;
 
+    // Contact phone. Required non-empty when an admin updates their own profile.
     @Size(max = 20)
     private String phone;
 
+    // Customer only. Optional address line for commission and shop drop-off prefill.
     @Size(max = 200)
     private String addressLine1;
 
+    // Customer only. Optional second address line for drop-off prefill.
     @Size(max = 200)
     private String addressLine2;
 

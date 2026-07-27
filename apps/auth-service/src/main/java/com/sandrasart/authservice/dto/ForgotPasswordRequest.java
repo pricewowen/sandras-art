@@ -4,9 +4,11 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-// DTO for customer forgot password request — accepts email only
+// Request body for POST /auth/forgot-password.
+// When a customer matches, controller creates a PasswordResetToken then emails the reset link.
 public class ForgotPasswordRequest {
 
+    // Customer email. Response is always 200 so callers cannot tell if the account exists.
     @Email
     @NotBlank
     @Size(max = 254)

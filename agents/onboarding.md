@@ -10,7 +10,7 @@ A custom website for Sandra to:
 - Capture commission inquiries (lead form, not live checkout)
 - Let customers register/sign in; let Sandra manage artwork, commissions, orders, and users in an **admin panel**
 
-**Not live yet:** Stripe card checkout (backend has `LoggingPaymentAdapter` stub only; Purchase button inert), live Instagram API, admin AI assist (planned, not built), forgot-password UI (API exists).
+**Needs secrets to go live:** Stripe (`STRIPE_SECRET_KEY`), Instagram feed, and admin AI assist. Configure Instagram + OpenRouter from Desk → **Studio settings** (Key Vault) — not env token fallbacks for those two.
 
 ## Repo layout
 
@@ -24,6 +24,7 @@ sandras-art/
 │   ├── auth-service/       JWT login/register (:8083)
 │   └── order-service/      Orders CRUD/status (:8084)
 ├── libs/common-security/   Shared JWT validate/sign helpers
+├── libs/common-ai/         Shared OpenRouter client + AI settings fetch
 ├── database/init/          Local Postgres bootstrap only
 ├── docs/                   Team documentation (human + contract)
 ├── agents/                 This folder — AI onboarding
@@ -49,12 +50,13 @@ Do not email the client unless the user is Owen or explicitly authorized.
 
 Course / critique rules (keep these when editing UI):
 
-- Prefer **`px`** for font sizes, spacing, and radii. Do **not** introduce new `rem`/`em` sizes. `apps/frontend/src/globals.css` is maintained in **px**.
+- Font sizes, spacing, and radii use **`px` only**. Do **not** use `rem`/`em` for `font-size`. `apps/frontend/src/globals.css` is maintained in **px**.
+- Every `font-size` must be a **whole even number of px** (divisible by **2**): `12px` OK, `13px` bad, `12.5px` bad.
 - **Maximum two font faces** across the entire site:
   - **Lora** (`--font-display` / `font-display`) — headings and display titles
   - **Source Sans 3** (`--font-ui` / body default) — body, nav, buttons, labels, meta
   - Do **not** import another Google font, add a third `next/font`, or hardcode other families (Inter, Roboto, Arial, etc.). System fallbacks only (`Georgia`, `system-ui`, generic `serif`/`sans-serif`).
-- Use at most **5 font sizes**, each divisible by **8**:
+- Prefer the shared **5 type tokens** (also even px):
 
 | Token | Size | Use |
 |-------|------|-----|
@@ -64,10 +66,18 @@ Course / critique rules (keep these when editing UI):
 | `--font-size-xl` | **40px** | Desktop section headings |
 | `--font-size-2xl` | **48px** | Hero titles |
 
-- Fonts: **Lora** (display) + **Source Sans 3** (UI) only — hard maximum of two faces.
-- Colors: reuse existing CSS variables (`--color-bg`, `--color-text`, `--color-surface`, `--color-surface-alt`, `--home-band-*`). Do not add near-duplicate greys.
+- Extra sizes (e.g. `12px`, `14px`, `18px`) are allowed only if they stay **even whole px**.
+- **Do not change `font-size` mid-line** inside one text element (no nested span/em with a different size on the same line). Use weight, letter-spacing, or case instead.
+- **`clamp()` OK for layout** (padding, gaps, gutters). **Not for `font-size`** — use even px tokens (or media-query token swaps).
+- Prefer font weights **400 / 600 / 700**.
+- **Warm brand tokens** (umber / ochre / cream) — **not** a white/black-only theme. Reuse CSS variables; do not invent near-duplicate greys or hardcode hex in components.
+- **Brand text color** (umber/ochre/`--color-accent-label`) only for **buttons** and **section eyebrows/subtitles** (`.subheading`, e.g. “Get in touch”, “Step 1 of 3”). Not for body, nav, meta, prices, badges, or icons.
+- **Dark mode required:** every explicit light-mode color must have a readable dark counterpart (`prefers-color-scheme: dark` / `[data-theme='dark']`).
+- **No `color-mix(...)`.** No muted text via alpha/`opacity` on `--color-text`. All colors are explicit hex/rgb/rgba in tokens (then `var(--token)`). Hierarchy via size/weight/spacing or dedicated light+dark muted tokens. Disabled uses explicit disabled tokens, not opacity.
+- Spacing on the **2 / 4 / 8** scale (even px). Shared radius and card elevation/border language site-wide.
+- **Touch targets ~44×44px** on buttons/nav/filters. **Visible focus** (never bare `outline: none`). Respect **`prefers-reduced-motion`**. `button` vs `Link`; no nested interactive elements.
 
-Defined in `apps/frontend/src/globals.css` `:root`.
+Defined in `apps/frontend/src/globals.css` `:root`. Cursor rule: `.cursor/rules/frontend-typography.mdc`.
 
 ## Common mistakes (avoid these)
 
@@ -75,20 +85,19 @@ Defined in `apps/frontend/src/globals.css` `:root`.
 2. **Calling backend services directly from the browser** — always gateway `:8082`.
 3. **Adding Postgres to IntelliJ run configs** — team runs `docker compose up -d postgres` in terminal first.
 4. **Using Java 25** — project targets **Java 21**.
-5. **Assuming artwork CRUD is missing** — POST/PUT/DELETE exist on backend; admin add/edit UI is wired; delete UI is not yet.
-6. **Assuming Stripe payments are live** — `LoggingPaymentAdapter` stub only; Purchase button is inert until Stripe is wired.
-7. **Treating Contact details as final** — `Contact.ts` / contact page values are still placeholders until the client confirms.
+5. **Assuming artwork CRUD is missing** — POST/PUT/DELETE exist on backend; admin add/edit/delete UI is wired (delete on the edit form).
+6. **Assuming Stripe always charges for real** — UI and adapters are wired; live charges need `STRIPE_SECRET_KEY`. Without it, `LoggingPaymentAdapter` stubs (no real card charge).
+7. **Treating Contact details as final** — `contact.ts` / contact page values are still placeholders until the client confirms.
 8. **Hardcoding absolute paths** (`C:\Users\...`) — use repo-relative paths only.
 9. **Committing `.env`** — secrets stay local; use `.env.example` as template.
 10. **Large unrelated refactors** — capstone deadline; minimal focused diffs.
-11. **Adding rem font sizes, a 6th type size, or a third font family** — use the 5-size `px` scale and only Lora + Source Sans 3.
+11. **Adding rem/`clamp` font sizes, odd/fractional px sizes, mid-line font-size changes, a third font family, raw hex in components, `color-mix`, opacity-muted text, brand-colored body/nav/meta text, or a white/black-only theme** — use even whole `px`, one size per text line, Lora + Source Sans 3 only, warm token + light/dark pairs, brand text only on buttons/eyebrows, and shared spacing/radius/focus rules.
 
 ## Suggested first tasks (typical priorities)
 
-1. Admin artwork delete UI (API already supports delete)
-2. Wire forgot-password UI to auth-service endpoints (API exists)
-3. Live Stripe checkout when merchant account + adapter are ready (stub in place)
-4. Sign-in/sign-up are at `/sign-in` and `/sign-up`; `/admin/*` routes are layout-protected
+1. Sprint 5 handover: admin guide, payments/Stripe notes, Instagram + Studio settings walkthrough
+2. Load client content when Sandra/Erin send copy and photos (`contact.ts`, About/Home, CMS images)
+3. Confirm production secrets (Stripe, OpenRouter, Instagram) via Studio settings / Key Vault / env
 
 See [implementation-status.md](implementation-status.md) for current truth.
 

@@ -2,8 +2,8 @@
 
 **Project:** Sandra Armstrong  
 **Author:** Jasmeen Garcha  
-**Version:** 0.3  
-**Last updated:** 2026-07-20
+**Version:** 0.4  
+**Last updated:** 2026-07-23
 
 Sandra Armstrong is an online platform where customers browse artwork and request custom commissions. The administrator manages artworks and commission requests.
 
@@ -20,14 +20,12 @@ Sandra Armstrong is an online platform where customers browse artwork and reques
 
 **DDL source of truth:** each service's `src/main/resources/db/migration/`. See [database/README.md](../../database/README.md).
 
-| Service | Scripts (as of 2026-07-20) |
+| Service | Scripts (as of 2026-07-23) |
 |---------|----------------------------|
-| artwork-service | V1–V19 in `apps/artwork-service/src/main/resources/db/migration/` |
-| commission-service | V1–V13 in `apps/commission-service/src/main/resources/db/migration/` |
-| auth-service | V1–V9 in `apps/auth-service/src/main/resources/db/migration/` |
-| order-service | V1–V5 in `apps/order-service/src/main/resources/db/migration/` |
-
-> **Legacy tables** below (`users`, `commissions`, `commission_artwork`) were in the original single-DB design. They are **not** in current Flyway migrations. Guest commissions use `commission_requests` instead. `commission_images` **is** implemented (Flyway V12).
+| artwork-service | See `apps/artwork-service/src/main/resources/db/migration/` (includes demo seed) |
+| commission-service | See `apps/commission-service/src/main/resources/db/migration/` (includes demo seed) |
+| auth-service | See `apps/auth-service/src/main/resources/db/migration/` (includes demo seed) |
+| order-service | See `apps/order-service/src/main/resources/db/migration/` (includes demo seed) |
 
 ---
 
@@ -80,7 +78,7 @@ Default seed super admin password: `Admin123!` (email `dev@sandrasart.ca`).
 
 ## `customer` (`auth_db`)
 
-Optional customer accounts (register / login / password reset). Replaces the legacy `users` design.
+Optional customer accounts (register / login / password reset).
 
 | Column | Type | Constraints |
 |--------|------|-------------|
@@ -108,20 +106,6 @@ Optional customer accounts (register / login / password reset). Replaces the leg
 
 ---
 
-## `users` (legacy — not in current migrations)
-
-Superseded by `customer` in `auth_db`. Do not implement against this table.
-
-| Column | Type | Constraints |
-|--------|------|-------------|
-| `id` | BIGSERIAL | PK, NOT NULL |
-| `user_first_name` | VARCHAR(100) | NOT NULL |
-| `user_last_name` | VARCHAR(100) | NOT NULL |
-| `user_email` | VARCHAR(254) | NOT NULL, UNIQUE |
-| `user_password_hash` | VARCHAR(255) | NOT NULL |
-
----
-
 ## `artworks`
 
 | Column | Type | Constraints |
@@ -136,7 +120,7 @@ Superseded by `customer` in `auth_db`. Do not implement against this table.
 | `date_created` | TIMESTAMP | DEFAULT now(), NOT NULL |
 | `date_updated` | TIMESTAMP | DEFAULT now(), NOT NULL |
 
-Additional columns exist via later Flyway scripts (listing type, shop status, structured dimensions, soft delete, etc.). See artwork-service migrations V1–V19.
+Additional columns exist via later Flyway scripts (listing type, shop status, structured dimensions, soft delete, etc.). See artwork-service migrations.
 
 ---
 
@@ -171,16 +155,20 @@ Guest commission form submissions. Owned by commission-service.
 | `timeline` | VARCHAR(100) | NOT NULL |
 | `budget_range` | VARCHAR(50) | NULL |
 | `description` | TEXT | NOT NULL |
-| `status` | VARCHAR(20) | DEFAULT `'New'`, NOT NULL — `New`, `In Progress`, `Accepted`, `Closed` (Flyway V7) |
+| `status` | VARCHAR(20) | DEFAULT `'New'`, NOT NULL — `New`, `Awaiting Payment`, `In Progress`, `Closed` (Flyway V21; legacy `Accepted` → `In Progress`) |
 | `admin_reply` | TEXT | NULL |
+| `offer_amount` | DECIMAL(10,2) | NULL — exact CAD offer (V21) |
+| `offer_sent_at` | TIMESTAMP | NULL |
+| `paid_at` | TIMESTAMP | NULL |
+| `stripe_checkout_session_id` | VARCHAR(255) | NULL |
 | `date_created` | TIMESTAMP | NOT NULL |
 | `date_updated` | TIMESTAMP | NOT NULL |
 
-**Status values:** `New`, `In Progress`, `Accepted`, `Closed`. Do **not** use “In review”, “pending”, or “Expired”.
+**Status values:** `New`, `Awaiting Payment`, `In Progress`, `Closed`.
 
 ---
 
-## `commission_images` (implemented — Flyway V12)
+## `commission_images` (implemented)
 
 Customer-uploaded reference images (Azure `references` container URLs).
 
@@ -192,33 +180,6 @@ Customer-uploaded reference images (Azure `references` container URLs).
 | `original_filename` | VARCHAR(255) | NULL |
 | `sort_order` | INTEGER | NOT NULL, DEFAULT 0 |
 | `date_created` | TIMESTAMP | DEFAULT now(), NOT NULL |
-
----
-
-## `commissions` (legacy — not in current migrations)
-
-| Column | Type | Constraints |
-|--------|------|-------------|
-| `id` | BIGSERIAL | PK, NOT NULL |
-| `customer_id` | BIGINT | FK → `users(id)`, NOT NULL |
-| `description` | TEXT | NOT NULL |
-| `medium` | VARCHAR(100) | NOT NULL |
-| `dimensions` | VARCHAR(100) | NULL |
-| `budget_range` | VARCHAR(50) | NULL |
-| `timeline` | VARCHAR(100) | NULL |
-| `status` | VARCHAR(20) | DEFAULT `'pending'`, NOT NULL |
-| `date_created` | TIMESTAMP | DEFAULT now(), NOT NULL |
-| `date_updated` | TIMESTAMP | DEFAULT now(), NOT NULL |
-
-**Implementation note:** Public commission submissions store contact fields inline on `commission_requests` (guest submit; login optional). Status values are **New, In Progress, Accepted, Closed** (Flyway V7) with `admin_reply` for the admin review flow.
-
----
-
-## `customer_reviews` — CANCELLED for MVP
-
-**Status:** **Cancelled** — not in Flyway, not scheduled for MVP launch.
-
-Previously sketched as Sprint 5 / PROJ-367 for public About-page reviews. Do not implement `customer_reviews` or review APIs for MVP. Public customer reviews are out of scope.
 
 ---
 
@@ -236,7 +197,7 @@ Used by frontend commission form and `POST /commissions`. MVP stores flat fields
 | Province | `province` | **Yes** (API `@NotBlank`) |
 | Type of piece | `pieceType` | Yes |
 | Dimensions (inches) | `dimensions` | Optional |
-| Color preferences | `colorPreferences` | Optional |
+| Color / materials preferences | `colorPreferences` | Optional |
 | Style preferences | `stylePreferences` | Optional |
 | Timeline | `timeline` | Yes |
 | Budget range | `budgetRange` | Required |
@@ -256,7 +217,7 @@ Used by admin artwork create/update UI.
 | Type of piece | `category` | `category` | Wall Art, Tables, etc. |
 | Width + Height | `dimensions` | `dimensions` | e.g. `36" x 24"` |
 | Style | `style` | `style` | Optional |
-| Status | `status` / `shopStatus` | listing / shop columns | Artwork availability; commission workflow uses `New`, `In Progress`, `Accepted`, `Closed` |
+| Status | `status` / `shopStatus` | listing / shop columns | Artwork availability; commission workflow uses `New`, `Awaiting Payment`, `In Progress`, `Closed` |
 | Material | `medium` | `medium` | e.g. Maple |
 | Image upload | `imageUrl` | `image_url` on `artwork_images` | Blob URL after upload |
 

@@ -1,20 +1,21 @@
--- V2: Add status enum values, admin_reply field for commission review flow
+-- V2: Add status enum values and admin_reply field for commission review flow.
 
--- Drop old default and constraint if any, then update existing rows to 'New'
+-- Drop old default before renaming pending to New
 ALTER TABLE commission_requests
     ALTER COLUMN status DROP DEFAULT;
 
+-- Migrate legacy pending status to New
 UPDATE commission_requests
     SET status = 'New'
     WHERE status = 'pending' OR status IS NULL;
 
--- Set new default and add CHECK constraint for allowed status values
+-- Allowed status values: New, In review, Accepted, Expired
 ALTER TABLE commission_requests
     ALTER COLUMN status SET DEFAULT 'New',
     ADD CONSTRAINT chk_commission_status
         CHECK (status IN ('New', 'In review', 'Accepted', 'Expired'));
 
--- Add admin_reply column for storing admin response text
+-- Admin response text shown to customer on status change
 ALTER TABLE commission_requests
     ADD COLUMN IF NOT EXISTS admin_reply TEXT;
 

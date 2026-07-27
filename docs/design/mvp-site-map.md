@@ -38,7 +38,7 @@ Main gallery with categories:
 
 ### Shop
 
-Available pieces for purchase (Purchase / Stripe checkout stub on detail).
+Available pieces for purchase (Purchase → Stripe Checkout when secret key is set; logging stub otherwise).
 
 ### Commission Form
 
@@ -73,15 +73,15 @@ Footer links to both.
 
 - Sign in (`/sign-in` + auth modal) — shared JWT; admin → dashboard; customer → account/prior page
 - Sign up (`/sign-up` + auth modal) — **in MVP**; Terms + Privacy checkbox (`acceptedTerms`)
-- Forgot password — UI incomplete (API exists)
+- Forgot password — **done** (`/forgot-password` → email link → `/reset-password?token=…`; needs SMTP + `FRONTEND_BASE_URL`)
 
 ### Account
 
-Account settings (`/account`) — profile + password. Requests (`/account/commissions`) and Orders (`/account/orders`). `/account/settings` redirects to `/account`. Public reviews **cancelled**.
+Account settings (`/account`) — profile + password. Requests (`/account/commissions`, detail `/account/commissions/[id]`) and Orders (`/account/orders`, detail `/account/orders/[id]`). `/account/settings` redirects to `/account`. Route guards: `src/middleware.ts`.
 
 ### Admin
 
-CMS built: dashboard, account settings, listings, works, artworks new/edit, commission requests, orders, users (SUPER_ADMIN). Legacy `/admin/login` → `/sign-in`.
+CMS built: dashboard, listings, works, artworks new/edit/delete, commission requests (offer / decline + AI helpers), orders, users (SUPER_ADMIN), Studio settings (`/admin/settings`). `/admin/login` → `/sign-in`.
 
 ---
 
@@ -96,7 +96,7 @@ CMS built: dashboard, account settings, listings, works, artworks new/edit, comm
 
 **Signed-in customer:** same + Account menu → Requests · Orders · Account settings · Sign out  
 
-**Admin desk:** `Dashboard · Listings · Works · Requests · Orders` + Account menu → Account settings · Sign out  
+**Admin desk:** `Dashboard · Listings · Works · Requests · Orders` + Account menu → Studio settings · Account settings · Sign out  
 
 **SUPER_ADMIN:** same desk nav; Users lives in Account menu  
 
@@ -114,7 +114,7 @@ Home → Portfolio → Select category (Wall Art / Tables) → Artwork details
 
 ### Shop browsing
 
-Home → Shop → Piece detail → Purchase (stub)
+Home → Shop → Piece detail → Purchase (Stripe when configured)
 
 ### Commission request
 

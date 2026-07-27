@@ -1,3 +1,4 @@
+// Shared layout for Stripe checkout success and cancel return pages.
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
@@ -13,7 +14,10 @@ type CheckoutResultShellProps = {
   secondaryLabel?: string
 }
 
-/** Same left-aligned intro + text-link actions as the site not-found page. */
+/**
+ * Left-aligned intro plus text-link actions after a Stripe redirect.
+ * Success and cancel routes pass different copy and primary destinations.
+ */
 export default function CheckoutResultShell({
   eyebrow,
   title,
@@ -24,6 +28,7 @@ export default function CheckoutResultShell({
   secondaryHref,
   secondaryLabel,
 }: CheckoutResultShellProps) {
+  // Light home band keeps checkout result pages aligned with marketing chrome.
   const { className: bandClass } = homeSectionAttrs('light')
 
   return (
@@ -36,6 +41,7 @@ export default function CheckoutResultShell({
 
           {children ? <div className="checkout-result__body">{children}</div> : null}
 
+          {/* Primary link usually goes to orders or back to the piece. */}
           <div className="browse-empty__actions">
             <Link href={primaryHref} className="browse-empty__action">
               {primaryLabel}

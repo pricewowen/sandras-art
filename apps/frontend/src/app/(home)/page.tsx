@@ -9,9 +9,18 @@ import InstagramFeed from '@/components/home/InstagramFeed'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'Home',
+    title: 'Home',
+    description:
+        'Handmade wood mosaic wall panels, tabletops, and custom installs by Sandra Armstrong in Calgary, Alberta. Shop available work or request a commission.',
+    openGraph: {
+        title: 'Sandra Armstrong',
+        description:
+            'Handmade wood mosaic wall panels, tabletops, and custom installs by Sandra Armstrong in Calgary, Alberta.',
+        images: [{ url: '/images/brand/logo-v2.png', alt: 'Sandra Armstrong' }],
+    },
 }
 
+// Marketing home at /. Composes hero, promos, shop strip, Instagram, and explore links.
 export default function HomePage() {
   // Suspense streams the shop strip while the rest of the home page paints.
   return (
@@ -48,6 +57,7 @@ export default function HomePage() {
       </FeatureRow>
 
       <Suspense fallback={<AvailableNowSectionFallback band="dark" />}>
+        {/* getArtworks calls mapArtworksToUi, then ArtworkStrip renders with soft-fail empty states. */}
         <AvailableNowSection band="dark" />
       </Suspense>
 
@@ -94,6 +104,7 @@ export default function HomePage() {
         </p>
       </FeatureRow>
 
+      {/* fetchLiveInstagramPosts on the server with soft fail error notice. */}
       <InstagramFeed band="light" />
 
       <CategoryCollections band="dark" />

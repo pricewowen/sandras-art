@@ -15,15 +15,20 @@ import java.io.InputStream;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 
+// Azure blob hop after watermark. Active when azure.storage.enabled and account-key are set.
+// Upload returns a public URL stored on artwork_images. Delete parses that URL back to a blob.
 @Service
 @ConditionalOnExpression(
         "'${azure.storage.enabled:false}'.equals('true') && T(org.springframework.util.StringUtils).hasText('${azure.storage.account-key:}')"
 )
 public class AzureBlobStorageService implements BlobStorageService {
 
+    // Account-level client used when delete needs any container by name.
     private final BlobServiceClient serviceClient;
+    // Catalog images land in the artworks container.
     private final BlobContainerClient artworksContainer;
 
+    // Builds shared-key credentials, then the service client, then the artworks container handle.
     public AzureBlobStorageService(
             @Value("${azure.storage.account-name}") String accountName,
             @Value("${azure.storage.account-key}") String accountKey) {
@@ -36,17 +41,22 @@ public class AzureBlobStorageService implements BlobStorageService {
         this.artworksContainer = serviceClient.getBlobContainerClient(AzureBlobContainers.ARTWORKS);
     }
 
+    // Upload hop. Watermarked stream in, public blob URL out for artwork_images row.
     @Override
     public String upload(String blobName, InputStream data, long length, String contentType) {
         BlobClient blobClient = artworksContainer.getBlobClient(blobName);
+        // Overwrite true so retries after a partial failure can reuse the same key.
         blobClient.upload(data, length, true);
         if (StringUtils.hasText(contentType)) {
+            // Content type helps browsers render JPEG gallery images correctly.
             BlobHttpHeaders headers = new BlobHttpHeaders().setContentType(contentType);
             blobClient.setHttpHeaders(headers);
         }
+        // URL stored in DB and served to catalog clients.
         return blobClient.getBlobUrl();
     }
 
+    // Delete hop after DB commit when gallery rows or artwork are removed.
     @Override
     public void delete(String blobUrl) {
         ParsedBlob parsed = parseBlobUrl(blobUrl);
@@ -54,28 +64,23 @@ public class AzureBlobStorageService implements BlobStorageService {
         serviceClient.getBlobContainerClient(parsed.container()).getBlobClient(parsed.blobName()).deleteIfExists();
     }
 
-    /**
-     * Resolves container + blob path from a stored URL. Supports artworks and references;
-     * falls back to the artworks container for legacy URLs.
-     */
+    // Maps stored URL back to container and blob path for delete.
     static ParsedBlob parseBlobUrl(String blobUrl) {
         if (blobUrl == null || blobUrl.isBlank()) return null;
 
         String container = AzureBlobContainers.ARTWORKS;
         String raw;
         String artworksMarker = "/" + AzureBlobContainers.ARTWORKS + "/";
-        String referencesMarker = "/" + AzureBlobContainers.REFERENCES + "/";
         int artworksIdx = blobUrl.indexOf(artworksMarker);
-        int referencesIdx = blobUrl.indexOf(referencesMarker);
-        if (referencesIdx >= 0) {
-            container = AzureBlobContainers.REFERENCES;
-            raw = blobUrl.substring(referencesIdx + referencesMarker.length());
-        } else if (artworksIdx >= 0) {
+        if (artworksIdx >= 0) {
+            // Preferred form includes /artworks/ then the relative blob path.
             raw = blobUrl.substring(artworksIdx + artworksMarker.length());
         } else {
+            // Legacy URLs may only contain the blob file name.
             raw = blobUrl.substring(blobUrl.lastIndexOf('/') + 1);
         }
 
+        // Strip SAS or query string if present on an older stored URL.
         int query = raw.indexOf('?');
         if (query >= 0) raw = raw.substring(0, query);
         String blobName = URLDecoder.decode(raw, StandardCharsets.UTF_8);
@@ -83,5 +88,6 @@ public class AzureBlobStorageService implements BlobStorageService {
         return new ParsedBlob(container, blobName);
     }
 
+    // Parsed URL parts used when deleting blobs by stored public URL.
     record ParsedBlob(String container, String blobName) {}
 }

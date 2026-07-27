@@ -1,5 +1,7 @@
 'use client'
 
+// Sign-in form. Local state goes to validation, then login in api.ts, then auth-service.
+// On success the JWT is stored in the cookie, then the user is redirected by role.
 import { Button } from '@/components/ui/Button'
 import { Placeholders } from '@/lib/copy/placeholders'
 import { Input } from '@/components/ui/Input'
@@ -18,25 +20,30 @@ import {
   getUserRole,
   setJwtToken,
 } from '@/lib/auth'
+import { useFormStarted } from '@/hooks/useFormStarted'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { FormEvent, useEffect, useState } from 'react'
 
+// Empty email and password before the user types.
 const initialForm: SignInFormData = {
   email: '',
   password: '',
 }
 
 type SignInFormProps = {
+  // True inside AuthModal so the title uses h2 instead of h1.
   embedded?: boolean
   titleId?: string
+  // Called before redirect, used by the modal to close the overlay.
   onSuccess?: () => void
   onSwitchToSignUp?: () => void
   onSwitchToForgotPassword?: () => void
-  /** Unverified account — open the verify-pending card with this email. */
+  /** Unverified account. Open the verify-pending card with this email. */
   onSwitchToVerifyPending?: (email: string) => void
 }
 
+// Renders sign-in on a standalone page or inside the auth modal.
 export default function SignInForm({
   embedded = false,
   titleId,
@@ -46,19 +53,28 @@ export default function SignInForm({
   onSwitchToVerifyPending,
 }: SignInFormProps) {
   const router = useRouter()
+  // Controlled inputs for email and password.
   const [form, setForm] = useState<SignInFormData>(initialForm)
+  // Field-level validation errors shown under each input.
   const [errors, setErrors] = useState<SignInFormErrors>({})
+  // Passed to setJwtToken so the cookie lifetime matches user choice.
   const [rememberMe, setRememberMe] = useState(false)
+  // True while login() is in flight, disables the form.
   const [loading, setLoading] = useState(false)
+  // Submit stays disabled until the user has typed something.
+  const { started, markStarted } = useFormStarted()
 
+  // Skip the form when a JWT cookie is already present.
   useEffect(() => {
     const token = getJwtToken()
     if (token) {
       onSuccess?.()
+      // Role from cookie goes to getPostLoginPath for the redirect target.
       router.replace(getPostLoginPath(getUserRole(token)))
     }
   }, [router, onSuccess])
 
+  // Update one field and clear its error as the user edits.
   function updateField(key: keyof SignInFormData, value: string) {
     setForm((previous) => ({ ...previous, [key]: value }))
     setErrors((previous) => {
@@ -69,12 +85,14 @@ export default function SignInForm({
     })
   }
 
+  // Form then validateSignInForm then login (api.ts) then setJwtToken then role redirect.
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
     const validationErrors = validateSignInForm(form)
     if (hasSignInErrors(validationErrors)) {
       setErrors(validationErrors)
+      // Focus the first invalid field so the user can fix it without hunting.
       const firstErrorField = Object.keys(validationErrors)[0]
       if (firstErrorField) document.getElementById(`sign-in-${firstErrorField}`)?.focus()
       return
@@ -83,23 +101,29 @@ export default function SignInForm({
     setLoading(true)
 
     try {
+      // api.ts POST /auth/login goes to auth-service, returns { token, role } on success.
       const response = await login(form.email, form.password)
+      // Write JWT to cookie (session or persistent per rememberMe).
       setJwtToken(response.data.token, rememberMe)
       const role = response.data.role ?? getUserRole(response.data.token)
       onSuccess?.()
+      // Customers go to account. Admins go to the dashboard. See lib/auth.
       router.push(getPostLoginPath(role))
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Login failed'
+      // Unverified email. Switch to verify-pending instead of showing a JWT error.
       if (/verify your email/i.test(message) && onSwitchToVerifyPending) {
         onSwitchToVerifyPending(form.email.trim().toLowerCase())
         return
       }
+      // Generic copy avoids leaking whether the email exists.
       setErrors({ email: 'Invalid email or password.' })
     } finally {
       setLoading(false)
     }
   }
 
+  // h1 on standalone pages, h2 when embedded in the modal.
   const TitleTag = embedded ? 'h2' : 'h1'
 
   return (
@@ -114,7 +138,13 @@ export default function SignInForm({
         </p>
       </header>
 
-      <form onSubmit={handleSubmit} className="sign-in-form" noValidate aria-busy={loading}>
+      <form
+        onSubmit={handleSubmit}
+        onInput={markStarted}
+        className="sign-in-form"
+        noValidate
+        aria-busy={loading}
+      >
         <fieldset className="sign-in-form__fieldset" disabled={loading}>
           <div className="sign-in-form__fields">
             <Input
@@ -146,6 +176,7 @@ export default function SignInForm({
           </div>
 
           <div className="sign-in-form__actions">
+            {/* Remember me controls cookie lifetime. Forgot switches mode or route. */}
             <div className="sign-in-form__utilities">
               <label className="sign-in-remember field-control">
                 <input
@@ -172,19 +203,24 @@ export default function SignInForm({
               )}
             </div>
 
-            <Button type="submit" disabled={loading} className="sign-in-form__submit w-full">
+            <Button
+              type="submit"
+              disabled={loading || !started}
+              className="sign-in-form__submit w-full"
+            >
               {loading ? 'Signing in…' : 'Sign in'}
             </Button>
           </div>
         </fieldset>
       </form>
 
+      {/* Modal uses a button. Standalone pages omit this footer and use /sign-up instead. */}
       {onSwitchToSignUp ? (
         <p className="sign-in-card__footer">
           Don&apos;t have an account?{' '}
           <button
             type="button"
-            className="sign-in-link sign-in-link--emphasis field-control"
+            className="sign-in-link field-control"
             onClick={onSwitchToSignUp}
           >
             Sign up

@@ -4,8 +4,10 @@ import { AuthModalProvider } from '@/components/auth/AuthModalContext'
 import AuthModal from '@/components/auth/AuthModal'
 import type { ReactNode } from 'react'
 
+// Mounts AuthModalProvider and overlay sibling to {children} in root layout.
+// Any page can then call useAuthModal().open without changing the route.
 export default function AuthModalRoot({ children }: { children: ReactNode }) {
-  // Provider plus overlay so any page can open sign-in without a route change.
+  // Provider wraps the tree. AuthModal sits beside children so it overlays every page.
   return (
     <AuthModalProvider>
       {children}

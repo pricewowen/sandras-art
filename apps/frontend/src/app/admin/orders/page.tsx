@@ -1,5 +1,7 @@
 'use client'
 
+// Shop order list. JWT getOrders through gateway then in-memory filters.
+// Row hop: orderPublicPath link then order detail for fulfillment status PATCH.
 import Link from 'next/link'
 import { useCallback } from 'react'
 
@@ -16,8 +18,11 @@ import {
   type OrderDeskFilters,
 } from '@/lib/adminDeskFilters'
 import { getOrders } from '@/lib/api'
+import { assigneeListLabel } from '@/lib/assignedAdmin'
 import { formatPrice } from '@/lib/formatPrice'
 import { orderStatusLabel } from '@/lib/orderStatus'
+import { paymentStatusLabel } from '@/lib/paymentStatus'
+import { orderNumberLabel, orderPublicPath } from '@/lib/publicRef'
 import { fulfillmentMethodLabel } from '@/lib/validation/fulfillment'
 import type { ShopOrder } from '@/types'
 
@@ -25,7 +30,7 @@ export default function AdminOrdersPage() {
   // Tokened list response becomes the desk's source rows.
   const load = useCallback(async (token: string) => {
     const response = await getOrders(token)
-    // Soft-fail when order-service is down — empty desk, no thrown Error / overlay.
+    // Soft fail when order service is down. Empty desk without error overlay.
     if (response.success === false) return []
     return response.data ?? []
   }, [])
@@ -50,6 +55,7 @@ export default function AdminOrdersPage() {
       emptyFilters={emptyOrderDeskFilters}
       filtersActive={orderDeskFiltersActive}
       filterAndSort={filterAndSort}
+      getSearchQuery={(f) => f.query}
       renderFilters={({ filters, resultCount, dateBounds, onChange, onClear, items }) => {
         const priceBounds = collectOrderPriceBounds(items)
         return (
@@ -59,6 +65,7 @@ export default function AdminOrdersPage() {
             resultCount={resultCount}
             dateBounds={dateBounds}
             priceBounds={priceBounds}
+            previewCount={(draft) => filterAndSort(items, draft).length}
             onChange={onChange}
             onClear={onClear}
           />
@@ -66,27 +73,32 @@ export default function AdminOrdersPage() {
       }}
       renderRow={(order) => {
         const name = `${order.firstName} ${order.lastName}`.trim() || 'Customer'
+        // Name, piece, fulfillment, payment, and assignee join the secondary line.
         const secondary = [
           name,
           order.artworkTitle,
           fulfillmentMethodLabel(order.fulfillmentMethod),
+          paymentStatusLabel(order.paidAt),
+          assigneeListLabel(order),
         ]
           .map((value) => value?.trim())
           .filter((value): value is string => Boolean(value))
           .join(' · ')
+        // CAD order total shown in the aside price column.
         const price = formatPrice(Number(order.totalAmount))
 
+        // Row links to detail page for fulfillment status PATCH.
         return (
           <li key={order.id}>
             <Link
-              href={`/admin/orders/${order.id}`}
+              href={`/admin/orders/${orderPublicPath(order)}`}
               className="admin-desk-row admin-desk-row--plain"
-              aria-label={`View order #${order.id} from ${name}, ${orderStatusLabel(order.status)}`}
+              aria-label={`View ${orderNumberLabel(order)} from ${name}, ${orderStatusLabel(order.status)}, ${paymentStatusLabel(order.paidAt)}`}
             >
               <div className="admin-desk-row__meta">
                 <div className="admin-desk-row__primary">
                   <p className="admin-desk-row__title font-display">
-                    Order #{order.id}
+                    {orderNumberLabel(order)}
                   </p>
                   {secondary ? (
                     <p className="admin-desk-row__detail">{secondary}</p>

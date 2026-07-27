@@ -1,6 +1,6 @@
 # Sprint 3 - Kickoff, Meetings, Retro, and Risk Log
 
-> **Mid Sprint 4 note (2026-07-20):** `order-service` code and CD (`azure-deploy.yml`) exist; Azure Canada Central deploys include order-service. **Admin AI assist** remains open / not implemented. Historical Sprint 3 narrative below is unchanged.
+> **Status note (2026-07-24, Sprint 5):** `order-service` code and CD (`azure-deploy.yml`) exist; Azure Canada Central deploys include order-service. **Admin AI assist** and Studio settings shipped by end of Sprint 4. Historical Sprint 3 narrative below is unchanged.
 
 ## Description
 
@@ -87,8 +87,7 @@ This file tracks Sprint 3 project coordination work (PROJ-132, PROJ-133, PROJ-13
 
 #### Scope decisions for next sprints
 
-- Drop the **customer review system** entirely
-- Redirect **AI** work to **admin automation** (help Sandra with administration tasks), not public review moderation
+- Prioritize **admin AI assist** (help Sandra with administration tasks) if capacity allows
 
 ## Blockers (Documented for Mid-Sprint Checkpoint)
 
@@ -120,11 +119,11 @@ This file tracks Sprint 3 project coordination work (PROJ-132, PROJ-133, PROJ-13
 - Action taken: Accept **manual content updates** for MVP if the API stays blocked
 - Owner: Jasmeen (feed) · Owen (scope call)
 
-### Blocker 5 - Scope change: drop customer review system
+### Blocker 5 - Admin AI assist capacity
 
 - Date logged: 2026-07-09
-- Impact: Sprint 4/5 customer-review stories obsolete; AI plan must change
-- Action taken: Document decision; redirect AI to **admin automation**
+- Impact: Admin AI assist may slip if Sprint 4 capacity is tight
+- Action taken: Keep as stretch; confirm acceptance criteria before large build
 - Owner: Owen (PM) · Anagha (backend / admin AI)
 
 ## Next Sprint Handoff Rules
@@ -141,7 +140,7 @@ When listing next sprint tasks:
    - Handoff: Owen → Erin via email after recording
 2. **Deploy order-service and clarify dev vs prod App Services** — get order traffic on gateway and separate environments clearly  
    - Handoff: Nikitha after PR + smoke on gateway
-3. **Admin AI assist instead of customer reviews** — design/stub AI for administration automation (not public review moderation)  
+3. **Admin AI assist** — design/stub AI for administration automation if capacity allows  
    - Handoff: Anagha → Owen confirms acceptance criteria at next Teams sync
 4. **Instagram MVP path** — document manual update process if the API remains blocked  
    - Handoff: Jasmeen → Owen signs off MVP wording
@@ -186,13 +185,12 @@ When listing next sprint tasks:
 - Owner: Jasmeen · Owen
 - Related: `PROJ-301`
 
-### 6) Customer reviews cancelled — AI redirected to admin
+### 6) Admin AI assist capacity
 
-- Impact: Prior Sprint 4/5 review UI and API stories no longer apply; avoid building obsolete work
-- Mitigation: Update Jira/scope docs; build **admin AI assist** for administration tasks instead of public review moderation
+- Impact: Stretch work may not land before Jul 31
+- Mitigation: Keep optional; confirm acceptance criteria before large build
 - Owner: Owen (PM) · Anagha (backend)
-- Related: former review stories (e.g. `PROJ-369`, `PROJ-370`, `PROJ-373`)
-- Status: **Reviews cancelled (closed)**; **admin AI assist still open** — not implemented as of mid Sprint 4 (2026-07-20)
+- Status: **Closed (end Sprint 4 / 2026-07-24)** — `/admin/ai/**` + Studio settings (OpenRouter, Instagram, desk AI toggle) implemented
 
 ### 7) Team capacity — classes and work commitments
 
@@ -222,14 +220,14 @@ Canonical list for Erin/Sandra handoff: [`docs/client/open-questions.md`](../cli
 
 - 2026-06-26: Kickoff (PROJ-133) — Sprint 3 admin goal aligned in person
 - 2026-07-02: Async mid-sprint checkpoint (PROJ-134 / PROJ-135) — meeting scarcity, client silence, Azure gaps
-- 2026-07-09: Async risk log pass (PROJ-135) — Instagram API, reviews→admin AI decision
+- 2026-07-09: Async risk log pass (PROJ-135) — Instagram API, admin AI capacity
 - 2026-07-10: Sprint 3 retro (PROJ-136) — Sprint 4 actions recorded; Anagha owns technical review backend
 - 2026-07-20: Mid Sprint 4 note — order-service code/CD on Azure; admin AI still open
+- 2026-07-24: Sprint 5 — admin AI + Studio settings closed; product feature freeze for handover
 
 ## Sprint 2 risks closed or changed in Sprint 3
 
 | Sprint 2 risk | Sprint 3 disposition |
 |---------------|---------------------|
-| #10 Customer review system — Sprint 5 confirmed | **Changed** — customer reviews **dropped**; AI moved to admin automation (**still not built** mid-S4) |
 | #4 / Azure incomplete | **Partially closed mid-S4** — order-service code + CD exist; env separation may still need work |
 | #1 Client communication delay | **Still open** — mitigated with planned Erin video update |

@@ -5,16 +5,25 @@ import {
 import {
   commissionStatusLabel,
   commissionStatusPip,
+  customerCommissionStatusLabel,
 } from '@/lib/commissionStatus'
-import { orderStatusLabel, orderStatusPip } from '@/lib/orderStatus'
+import {
+  customerOrderStatusLabel,
+  orderStatusLabel,
+  orderStatusPip,
+} from '@/lib/orderStatus'
 
+// Shared label plus pip badge for desk rows and detail headers.
+// Admin variants use desk wording. Customer variants use account-facing labels.
 type AdminStatusBadgeProps = {
   label: string
+  // Pip kind maps gateway status strings to desk visual language.
   pip: AdminStatusPipKind
   large?: boolean
   className?: string
 }
 
+// Label plus geometric pip used on desk rows and detail headers.
 export function AdminStatusBadge({
   label,
   pip,
@@ -46,10 +55,31 @@ export function CommissionStatusBadge({
   large?: boolean
   className?: string
 }) {
-  // Status helpers turn the API string into desk label text and pip kind.
+  // commissionStatus helpers turn gateway status into label and pip kind.
   return (
     <AdminStatusBadge
       label={commissionStatusLabel(status)}
+      pip={commissionStatusPip(status)}
+      large={large}
+      className={className}
+    />
+  )
+}
+
+/** Account desk badge with customer-facing commission labels. */
+export function CustomerCommissionStatusBadge({
+  status,
+  large,
+  className,
+}: {
+  status?: string | null
+  large?: boolean
+  className?: string
+}) {
+  // Same pip mapping as admin. Label copy differs for the customer account UI.
+  return (
+    <AdminStatusBadge
+      label={customerCommissionStatusLabel(status)}
       pip={commissionStatusPip(status)}
       large={large}
       className={className}
@@ -66,10 +96,31 @@ export function OrderStatusBadge({
   large?: boolean
   className?: string
 }) {
-  // Same label and pip mapping path as commissions using order status helpers.
+  // orderStatus helpers mirror commission mapping for shop fulfillment states.
   return (
     <AdminStatusBadge
       label={orderStatusLabel(status)}
+      pip={orderStatusPip(status)}
+      large={large}
+      className={className}
+    />
+  )
+}
+
+/** Account desk badge with customer-facing order labels. */
+export function CustomerOrderStatusBadge({
+  status,
+  large,
+  className,
+}: {
+  status?: string | null
+  large?: boolean
+  className?: string
+}) {
+  // Same pip mapping as admin. Label copy differs for the customer account UI.
+  return (
+    <AdminStatusBadge
+      label={customerOrderStatusLabel(status)}
       pip={orderStatusPip(status)}
       large={large}
       className={className}

@@ -1,11 +1,15 @@
 const STORAGE_KEY = 'sandra-catalog-scroll'
 
+// Session storage scroll restore when returning from artwork detail via browser Back.
 type SavedScroll = {
+  // pathname plus search string identifies one filtered catalog view.
   href: string
+  // window.scrollY captured before navigating to detail.
   y: number
 }
 
 function listingHref(pathname: string, searchKey: string) {
+  // Build the same catalog identity string used when remembering and restoring.
   return `${pathname}${searchKey ? `?${searchKey}` : ''}`
 }
 
@@ -17,9 +21,10 @@ export function rememberCatalogScroll(pathname: string, searchKey: string) {
     y: window.scrollY,
   }
   try {
+    // Session storage keeps the value for this tab until restore or close.
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(payload))
   } catch {
-    // Private mode / quota — ignore.
+    // Private mode or quota errors are ignored.
   }
 }
 
@@ -41,11 +46,14 @@ export function restoreCatalogScroll(pathname: string, searchKey: string): boole
   try {
     const saved = JSON.parse(raw) as SavedScroll
     const current = listingHref(pathname, searchKey)
+    // Different filters or path means this saved scroll does not apply.
     if (saved.href !== current || !Number.isFinite(saved.y)) {
       return false
     }
+    // Clear before scrolling so a later remount does not jump again.
     sessionStorage.removeItem(STORAGE_KEY)
     const y = Math.max(0, saved.y)
+    // Double rAF waits for the grid to paint before scrolling.
     window.requestAnimationFrame(() => {
       window.requestAnimationFrame(() => {
         window.scrollTo({ top: y, left: 0, behavior: 'auto' })
@@ -54,6 +62,7 @@ export function restoreCatalogScroll(pathname: string, searchKey: string): boole
     return true
   } catch {
     try {
+      // Corrupt JSON still clears the key so the next visit starts clean.
       sessionStorage.removeItem(STORAGE_KEY)
     } catch {
       // ignore

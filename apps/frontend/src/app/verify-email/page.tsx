@@ -1,5 +1,7 @@
 'use client'
 
+// Verify-email page. Reads ?token= from the signup email link.
+// Token goes to verifySignupEmail (api.ts) then auth-service, then JWT cookie, then role redirect.
 import { Button } from '@/components/ui/Button'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import { verifySignupEmail } from '@/lib/api'
@@ -8,34 +10,43 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { FormEvent, Suspense, useRef, useState } from 'react'
 
+// Inner form. useSearchParams requires a Suspense boundary in the page shell below.
 function VerifyEmailForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
+  // Token from the verification email link query string.
   const token = searchParams.get('token')?.trim() ?? ''
 
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // True after JWT is stored, triggers success message then redirect.
   const [done, setDone] = useState(false)
+  // Prevents duplicate verifySignupEmail calls before loading state updates.
   const submittingRef = useRef(false)
 
+  // Button submit then api.ts verify then setJwtToken then getPostLoginPath redirect.
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     if (!token) {
       setError('This verification link is missing or invalid.')
       return
     }
-    // Guard before React re-renders; loading/disabled alone can miss a double-click.
+    // Guard before React re-renders because loading/disabled alone can miss a double-click.
     if (submittingRef.current || done) return
     submittingRef.current = true
 
     setLoading(true)
     setError(null)
     try {
+      // api.ts POST /auth/verify-email goes to auth-service, returns { token, role } on success.
       const result = await verifySignupEmail(token)
+      // Persist JWT (default session cookie) then redirect like sign-in.
       setJwtToken(result.token)
       setDone(true)
+      // Short delay so the success copy is readable before navigation.
       window.setTimeout(() => router.replace(getPostLoginPath(result.role)), 1500)
     } catch (err) {
+      // Allow another attempt if auth-service rejected the token.
       submittingRef.current = false
       setError(err instanceof Error ? err.message : 'Could not verify email.')
     } finally {
@@ -54,6 +65,7 @@ function VerifyEmailForm() {
       </header>
 
       {!token ? (
+        // Invalid link. User must request a new verification email from sign-in flow.
         <p className="sign-in-card__footer" role="alert">
           This verification link is missing or invalid.{' '}
           <Link href="/sign-in" className="sign-in-link sign-in-link--emphasis">
@@ -62,6 +74,7 @@ function VerifyEmailForm() {
           .
         </p>
       ) : done ? (
+        // JWT cookie is set. Brief message before getPostLoginPath redirect.
         <p className="sign-in-card__footer" role="status">
           Email verified. Signing you in…
         </p>
@@ -91,6 +104,7 @@ function VerifyEmailForm() {
   )
 }
 
+// Page shell with Suspense for useSearchParams.
 export default function VerifyEmailPage() {
   const { className: bandClass } = homeSectionAttrs('light')
   return (

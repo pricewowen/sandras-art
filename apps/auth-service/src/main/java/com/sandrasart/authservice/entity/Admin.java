@@ -3,47 +3,52 @@ package com.sandrasart.authservice.entity;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
-// JPA entity representing an admin or super admin user in auth_db
+// JPA entity for admin and super admin staff in auth_db.
+// Login checks this table first. Role becomes the JWT role claim.
 @Entity
 @Table(name = "admin")
 public class Admin {
 
+    // Surrogate primary key. Referenced by email-change token rows for staff.
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Given name (same profile model as customer)
+    // Given name. Same profile model shape as customer for shared /auth/me updates.
     @Column(name = "first_name", nullable = false, length = 100)
     private String firstName;
 
-    // Family name (same profile model as customer)
+    // Family name. Same profile model shape as customer.
     @Column(name = "last_name", nullable = false, length = 100)
     private String lastName;
 
-    // Unique email address used for login
+    // Unique login email. Normalized lowercase in the service layer before save and lookup.
     @Column(name = "admin_email", nullable = false, unique = true, length = 254)
     private String email;
 
-    // BCrypt hashed password
+    // BCrypt hash. Never returned in JSON responses. Compared on login and password change.
     @Column(name = "admin_password_hash", nullable = false, length = 255)
     @com.fasterxml.jackson.annotation.JsonIgnore
     private String passwordHash;
 
-    // Contact phone number
+    // Required contact phone for staff profile. Admins cannot clear this via PATCH /auth/me.
     @Column(name = "admin_phone", nullable = false, length = 20)
     private String phone;
 
-    // Role: ADMIN or SUPER_ADMIN
+    // ADMIN or SUPER_ADMIN. Copied into the JWT role claim at login for gateway and admin routes.
+    // Desk create always stores ADMIN. SUPER_ADMIN accounts are provisioned outside this form.
     @Column(nullable = false, length = 20)
     private String role = "ADMIN";
 
-    // Whether the account is active; false means disabled
+    // false means soft-deleted or disabled. Login blocked and JwtAuthFilter rejects the account.
     @Column(nullable = false)
     private boolean enabled = true;
 
+    // Set on insert. Not updated on later row changes.
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
+    // Bumped on profile, password, email change, or disable updates.
     @Column(name = "updated_at")
     private LocalDateTime updatedAt = LocalDateTime.now();
 

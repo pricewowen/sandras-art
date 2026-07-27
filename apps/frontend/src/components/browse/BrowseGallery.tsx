@@ -1,8 +1,11 @@
 'use client'
 
+// Main shop and portfolio grid.
+// Data hop: useCatalogBrowse then getArtworks then mapArtworksToUi then filter then page.
 import ArtworkCard from '@/components/artwork/ArtworkCard'
 import BrowseFiltersSidebar from '@/components/browse/BrowseFiltersSidebar'
 import BrowseGalleryFallback from '@/components/browse/BrowseGalleryFallback'
+import { formatResultsQuerySuffix } from '@/components/browse/BrowseResultsQuery'
 import CatalogBrowseShell from '@/components/browse/CatalogBrowseShell'
 import CatalogPagination from '@/components/browse/CatalogPagination'
 import { useCatalogBrowse } from '@/hooks/useCatalogBrowse'
@@ -21,6 +24,7 @@ type BrowseGalleryProps = {
 }
 
 export default function BrowseGallery({ mode }: BrowseGalleryProps) {
+  // Hook loads API catalog, maps to UI Artwork[], filters, paginates, and handles errors.
   const {
     filters,
     catalog,
@@ -43,30 +47,37 @@ export default function BrowseGallery({ mode }: BrowseGalleryProps) {
     searchKey,
   } = useCatalogBrowse({
     mode,
+    // Soft fail message when getArtworks throws or returns null.
     errorMessage: 'These pieces did not load. Try again in a moment.',
   })
 
+  // Mobile filter sheet preview count before filters are committed to the URL.
   const previewCount = useCallback(
     (draft: typeof filters) => filterArtworks(catalog, draft, mode).length,
     [catalog, mode],
   )
 
+  // Remember scroll position when navigating to a detail page.
   const onCardNavigate = useCallback(() => {
     rememberCatalogScroll(pathname, searchKey)
   }, [pathname, searchKey])
 
   const hasActiveFilters = filtersHaveActive(filters, mode)
+  // Range label uses the filtered list length after URL filters apply.
   const rangeLabel =
     filtered.length === 0
       ? '0 pieces'
       : `Showing ${pageStart + 1} to ${Math.min(pageStart + pageSize, filtered.length)} of ${filtered.length}`
+  const rangeWithQuery = `${rangeLabel}${formatResultsQuerySuffix(filters.queries)}`
 
   return (
     <CatalogBrowseShell
       loading={loading}
       error={error}
       resultsTopRef={resultsTopRef}
+      // Skeleton while getArtworks is in flight.
       loadingUI={<BrowseGalleryFallback />}
+      // Soft fail when the catalog fetch fails.
       errorUI={
         <div className="browse-empty" role="alert">
           <p className="browse-empty__lede">{error}</p>
@@ -81,6 +92,7 @@ export default function BrowseGallery({ mode }: BrowseGalleryProps) {
         </div>
       }
       sidebar={
+        // Filter sidebar receives the full mapped catalog for facet counts.
         <BrowseFiltersSidebar
           mode={mode}
           filters={filters}
@@ -94,15 +106,9 @@ export default function BrowseGallery({ mode }: BrowseGalleryProps) {
         />
       }
     >
-      {filters.queries.length > 0 ? (
-        <p className="browse-results__query">
-          Results for {filters.queries.map((query) => `"${query}"`).join(', ')}
-        </p>
-      ) : null}
-
       <div className="browse-results__toolbar">
         <p className="browse-results__range" aria-live="polite">
-          {loading ? 'Loading pieces…' : rangeLabel}
+          {loading ? 'Loading pieces…' : rangeWithQuery}
         </p>
         {hasActiveFilters ? (
           <button type="button" className="browse-results__clear" onClick={clearFilters}>
@@ -112,6 +118,7 @@ export default function BrowseGallery({ mode }: BrowseGalleryProps) {
       </div>
 
       {filtered.length === 0 ? (
+        // Empty state after a successful fetch with no matching mapped artworks.
         <div className="browse-empty">
           <p className="browse-empty__title">No matching pieces</p>
           <p className="browse-empty__lede">
@@ -134,6 +141,7 @@ export default function BrowseGallery({ mode }: BrowseGalleryProps) {
       ) : (
         <div className="browse-grid-wrap">
           <ul className="product-grid">
+            {/* Each card receives one mapped Artwork from visibleArtworks. */}
             {visibleArtworks.map((artwork) => (
               <li key={artwork.id}>
                 <ArtworkCard artwork={artwork} onNavigate={onCardNavigate} />

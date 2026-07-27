@@ -71,8 +71,18 @@ jobs:
           java-version: "21"
           distribution: "temurin"
 
+      - name: Make mvnw executable
+        run: |
+          chmod +x libs/common-security/mvnw
+          chmod +x libs/common-ai/mvnw
+          chmod +x apps/artwork-service/mvnw
+
       - name: Install common-security
         working-directory: libs/common-security
+        run: ./mvnw install -DskipTests
+
+      - name: Install common-ai
+        working-directory: libs/common-ai
         run: ./mvnw install -DskipTests
 
       - name: Build JAR
@@ -106,8 +116,18 @@ jobs:
           java-version: "21"
           distribution: "temurin"
 
+      - name: Make mvnw executable
+        run: |
+          chmod +x libs/common-security/mvnw
+          chmod +x libs/common-ai/mvnw
+          chmod +x apps/commission-service/mvnw
+
       - name: Install common-security
         working-directory: libs/common-security
+        run: ./mvnw install -DskipTests
+
+      - name: Install common-ai
+        working-directory: libs/common-ai
         run: ./mvnw install -DskipTests
 
       - name: Build JAR

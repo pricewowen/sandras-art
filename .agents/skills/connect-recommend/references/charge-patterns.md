@@ -87,7 +87,7 @@ const refund = await stripe.refunds.create({
 #### When to use
 
 - Direct-charge integrations where sellers own the customer relationship (legacy v1 Standard-style pattern)
-- SaaS platforms (Shopify model)
+- SaaS platforms that enable sellers to accept payments
 - When the connected account’s name should appear on bank statements
 - When sellers handle their own disputes
 
@@ -174,7 +174,7 @@ const refund = await stripe.refunds.create({
 #### When to use
 
 - **Marketplaces** where the platform owns the customer relationship
-- On-demand platforms (Uber, DoorDash model)
+- On-demand platforms
 - When you want the platform name on bank statements
 - Express dashboard accounts (common pairing)
 - When the platform handles disputes

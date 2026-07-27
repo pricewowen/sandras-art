@@ -12,19 +12,24 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Set;
 
-// Business logic for super admin user management — list, create, update, and soft delete admin accounts
+// Super admin user CRUD. Creates staff, toggles enabled, and BCrypt password reset.
+// Called from AdminController under SUPER_ADMIN JWT role checks.
+// SUPER_ADMIN rows are never listed or edited here. Only ADMIN staff and customers are managed.
 @Service
 public class AdminService {
 
-    private static final Set<String> ALLOWED_ROLES = Set.of("ADMIN", "SUPER_ADMIN");
+    // Create and store only regular ADMIN. SUPER_ADMIN accounts are not desk-managed.
+    private static final String MANAGEABLE_ROLE = "ADMIN";
+    private static final String SUPER_ROLE = "SUPER_ADMIN";
 
     private final AdminRepository adminRepository;
+    // Checked so one email cannot be both admin and customer across auth_db.
     private final CustomerRepository customerRepository;
+    // BCrypt hash on create and optional password reset from UpdateAdminRequest.
     private final PasswordEncoder passwordEncoder;
 
-    // Injects admin repository, customer repository, and password encoder
+    // Wires admin persistence, customer uniqueness check, and password encoder.
     public AdminService(
             AdminRepository adminRepository,
             CustomerRepository customerRepository,
@@ -34,40 +39,58 @@ public class AdminService {
         this.passwordEncoder = passwordEncoder;
     }
 
-    // Returns all admin accounts
+    // Desk staff list for GET /admin/users. SUPER_ADMIN rows are omitted.
     public List<Admin> listAll() {
-        return adminRepository.findAll();
+        return adminRepository.findAll().stream()
+                .filter(admin -> !isSuperAdmin(admin))
+                .toList();
     }
 
-    // Creates a new admin account; rejects duplicate email (admin or customer) and invalid roles
+    // Load one staff row. SUPER_ADMIN targets are hidden from desk management.
+    public Admin getById(Long id) {
+        Admin admin = adminRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Admin not found"));
+        rejectIfSuperAdmin(admin);
+        return admin;
+    }
+
+    // Creates ADMIN staff only. Role in the request is ignored so SUPER_ADMIN cannot be created here.
+    // Email is normalized, then uniqueness is checked in both tables, then row is saved.
     public Admin create(CreateAdminRequest req) {
         String email = normalizeEmail(req.getEmail());
         if (email == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter your email.");
         }
+        // Email must be free in both admin and customer tables.
         if (adminRepository.existsByEmail(email) || customerRepository.existsByEmail(email)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "An account already uses this email.");
-        }
-        String role = req.getRole() != null ? req.getRole().trim().toUpperCase() : "ADMIN";
-        if (!ALLOWED_ROLES.contains(role)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Role must be ADMIN or SUPER_ADMIN");
         }
         Admin admin = new Admin();
         admin.setFirstName(req.getFirstName().trim());
         admin.setLastName(req.getLastName().trim());
         admin.setEmail(email);
+        // Never store plain text password. Hash goes to password_hash column.
         admin.setPasswordHash(passwordEncoder.encode(req.getPassword()));
         admin.setPhone(req.getPhone().trim());
-        admin.setRole(role);
+        admin.setRole(MANAGEABLE_ROLE);
         return adminRepository.save(admin);
     }
 
-    // Updates an admin account — disables account or resets password
+    // PATCH admin profile, enabled flag, and/or optional password reset.
+    // SUPER_ADMIN targets cannot be changed from this desk.
     public Admin update(Long id, UpdateAdminRequest req) {
-        Admin admin = adminRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Admin not found"));
+        Admin admin = getById(id);
         if (req.getEnabled() != null) {
             admin.setEnabled(req.getEnabled());
+        }
+        if (req.getFirstName() != null && !req.getFirstName().isBlank()) {
+            admin.setFirstName(req.getFirstName().trim());
+        }
+        if (req.getLastName() != null && !req.getLastName().isBlank()) {
+            admin.setLastName(req.getLastName().trim());
+        }
+        if (req.getPhone() != null) {
+            admin.setPhone(req.getPhone().trim());
         }
         if (req.getPassword() != null && !req.getPassword().isBlank()) {
             admin.setPasswordHash(passwordEncoder.encode(req.getPassword()));
@@ -76,15 +99,26 @@ public class AdminService {
         return adminRepository.save(admin);
     }
 
-    // Soft deletes an admin account by setting enabled to false — returns 404 if not found
+    // Soft delete sets enabled false. Row stays for audit and foreign-key history.
+    // SUPER_ADMIN targets cannot be soft-deleted from this desk.
     public void delete(Long id) {
-        Admin admin = adminRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Admin not found"));
+        Admin admin = getById(id);
         admin.setEnabled(false);
         admin.setUpdatedAt(LocalDateTime.now());
         adminRepository.save(admin);
     }
 
+    private static boolean isSuperAdmin(Admin admin) {
+        return admin.getRole() != null && SUPER_ROLE.equalsIgnoreCase(admin.getRole().trim());
+    }
+
+    private static void rejectIfSuperAdmin(Admin admin) {
+        if (isSuperAdmin(admin)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Admin not found");
+        }
+    }
+
+    // Same normalization as AuthController login and register (trim, lowercase).
     private static String normalizeEmail(String email) {
         if (email == null) return null;
         String trimmed = email.trim().toLowerCase();

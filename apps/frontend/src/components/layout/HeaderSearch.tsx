@@ -1,5 +1,6 @@
 'use client'
 
+// Header combobox search with live preview dropdown and browse handoff.
 import SearchPreviewDropdown from '@/components/search/SearchPreviewDropdown'
 import { browseHrefFromQuery, listingModeFromPathname } from '@/lib/browse/browseQuery'
 import { useSiteSearch } from '@/lib/search/useSiteSearch'
@@ -7,6 +8,10 @@ import { usePathname, useRouter } from 'next/navigation'
 import { FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { Placeholders } from '@/lib/copy/placeholders'
 
+/**
+ * Site header search field.
+ * Live preview opens under the field. Enter hands the query to shop or portfolio browse.
+ */
 export default function HeaderSearch({
   id = 'header-search',
   className = '',
@@ -20,6 +25,7 @@ export default function HeaderSearch({
 }) {
   const router = useRouter()
   const pathname = usePathname()
+  // listboxId ties the combobox input to the preview dropdown.
   const listboxId = useId()
   const rootRef = useRef<HTMLFormElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -27,18 +33,22 @@ export default function HeaderSearch({
   const [open, setOpen] = useState(false)
   // Typed query feeds the shared catalog hook which fills the preview dropdown.
   const { results, loading } = useSiteSearch(query)
+  // Pathname decides whether Enter opens shop or portfolio browse with the same q.
   const browseMode = listingModeFromPathname(pathname)
 
   const trimmed = query.trim()
   const hasActiveSearch = trimmed.length > 0
+  // Dropdown stays mounted while open even before the first character is typed.
   const showDropdown = open
 
+  // autoFocus runs when mobile search expands from the header icon.
   useEffect(() => {
     if (!autoFocus) return
     inputRef.current?.focus()
     setOpen(true)
   }, [autoFocus])
 
+  // Click outside closes the preview listbox.
   useEffect(() => {
     function handlePointerDown(event: MouseEvent) {
       if (!rootRef.current?.contains(event.target as Node)) {
@@ -59,6 +69,7 @@ export default function HeaderSearch({
     }
     setQuery('')
     setOpen(false)
+    // onNavigate closes mobile search chrome after a handoff.
     onNavigate?.()
   }
 
@@ -73,6 +84,7 @@ export default function HeaderSearch({
     inputRef.current?.focus()
   }
 
+  // Result click clears the field so the preview does not linger on the next page.
   function handleSelect() {
     setQuery('')
     setOpen(false)
@@ -104,6 +116,7 @@ export default function HeaderSearch({
             }}
             onFocus={() => setOpen(true)}
             autoComplete="off"
+            // combobox wiring for the preview listbox below the field
             role="combobox"
             aria-expanded={showDropdown}
             aria-controls={showDropdown ? listboxId : undefined}

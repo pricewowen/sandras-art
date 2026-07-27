@@ -1,11 +1,14 @@
 'use client'
 
+// Multi-step commission wizard. Validates locally then calls submitCommission and uploadCommissionImages.
+// Data hop: validate then mapCommissionFormToApi then submitCommission then uploadCommissionImages then optional updateAuthMe.
 import BudgetRangeSlider from '@/components/commission/BudgetRangeSlider'
 import CommissionAttachmentField from '@/components/commission/CommissionAttachmentField'
 import SignedInContactSummary from '@/components/account/SignedInContactSummary'
 import FulfillmentFields from '@/components/fulfillment/FulfillmentFields'
 import { Button } from '@/components/ui/Button'
 import FormStepReveal from '@/components/ui/FormStepReveal'
+import FormSuccessCard from '@/components/ui/FormSuccessCard'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
@@ -28,6 +31,7 @@ import { formatPhoneNumber } from '@/lib/formatPhoneNumber'
 import { todayDateInputValue } from '@/lib/formatCreatedDate'
 import { mapCommissionFormToApi } from '@/lib/mappers/commission'
 import { Placeholders } from '@/lib/copy/placeholders'
+import { withProfileAddressForDropoff } from '@/lib/validation/fulfillment'
 import {
   type CommissionFormData,
   type CommissionFormErrors,
@@ -48,8 +52,11 @@ import {
   validateCommissionForm,
   validateCommissionStep,
 } from '@/lib/validation/commission'
+import Link from 'next/link'
+import { useFormStarted } from '@/hooks/useFormStarted'
 import { FormEvent, type ChangeEvent, type KeyboardEvent, useEffect, useId, useState } from 'react'
 
+// Default field values for a new guest request.
 const initialForm: CommissionFormData = {
   firstName: '',
   lastName: '',
@@ -72,10 +79,12 @@ const initialForm: CommissionFormData = {
   inspiration: '',
   constraints: '',
   description: '',
+  acceptedTerms: false,
 }
 
 type CommissionStepId = (typeof commissionSteps)[number]['id']
 
+// Props for one wizard step. Parent owns form state and API callbacks.
 type CommissionStepFieldsProps = {
   stepId: CommissionStepId
   form: CommissionFormData
@@ -87,10 +96,12 @@ type CommissionStepFieldsProps = {
   profilePresence: ProfileContactPresence | null
   savedContact: ProfileContactValues | null
   onFieldChange: (key: keyof CommissionFormData, value: string) => void
+  onAcceptedTermsChange: (checked: boolean) => void
   onBudgetChange: (budgetMin: string, budgetMax: string) => void
   onAttachmentsChange: (files: File[]) => void
 }
 
+// Renders contact, project, or brief fields based on stepId.
 function CommissionStepFields({
   stepId,
   form,
@@ -102,18 +113,22 @@ function CommissionStepFields({
   profilePresence,
   savedContact,
   onFieldChange,
+  onAcceptedTermsChange,
   onBudgetChange,
   onAttachmentsChange,
 }: CommissionStepFieldsProps) {
+  // Shared onChange helper for text inputs and selects.
   const change = (key: keyof CommissionFormData) =>
     (event: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
       onFieldChange(key, event.target.value)
 
+  // Conditional sections open when the user picks "other" or shape-specific options.
   const pieceTypeOpen = form.pieceType === 'other'
   const rectangleOpen = form.shape === 'rectangle'
   const circleOpen = form.shape === 'circle'
   const timelineOpen = form.timeline === 'specific-date'
 
+  // Signed-in customers skip fields already stored on their profile.
   const signedIn = profilePresence != null
   const showFirstName = !signedIn || !profilePresence.firstName
   const showLastName = !signedIn || !profilePresence.lastName
@@ -121,12 +136,14 @@ function CommissionStepFields({
   const showPhone = !signedIn || !profilePresence.phone
   const hideAddressFields = Boolean(signedIn && profilePresence.addressLine1)
   const showNameRow = showFirstName || showLastName
+  // Hint when submit will also save missing profile fields via updateAuthMe.
   const showSyncHint =
     signedIn &&
     (hasMissingContactInputs(profilePresence) || !profilePresence.addressLine1)
 
   return (
     <>
+      {/* Step 1: contact info and Calgary fulfillment method. */}
       {stepId === 'contact' ? (
         <>
           {savedContact ? (
@@ -236,6 +253,7 @@ function CommissionStepFields({
         </>
       ) : null}
 
+      {/* Step 2: piece type, size, timeline, and budget range. */}
       {stepId === 'project' ? (
         <>
           <div className="studio-form__group">
@@ -421,6 +439,7 @@ function CommissionStepFields({
         </>
       ) : null}
 
+      {/* Step 3: inspiration, reference photos, and project vision. */}
       {stepId === 'brief' ? (
         <>
           <Textarea
@@ -445,13 +464,13 @@ function CommissionStepFields({
           <Textarea
             id="constraints"
             name="constraints"
-            label="Must-haves and avoid"
+            label="Materials and colours"
             value={form.constraints}
             onChange={change('constraints')}
             error={errors.constraints}
             placeholder={Placeholders.constraints}
             maxLength={commissionFieldMaxLength.constraints}
-            hint="Optional. Materials, colours, or details to include or avoid."
+            hint="Optional. Woods, epoxy colours, or finishes you prefer."
           />
           <Textarea
             id="description"
@@ -466,16 +485,54 @@ function CommissionStepFields({
             maxLength={commissionFieldMaxLength.description}
             hint="Share the space, purpose, and feeling you want."
           />
+
+          <div className="sign-up-terms">
+            <label className="sign-in-remember field-control" htmlFor="acceptedTerms">
+              <input
+                id="acceptedTerms"
+                type="checkbox"
+                name="acceptedTerms"
+                checked={form.acceptedTerms}
+                onChange={(event) => onAcceptedTermsChange(event.target.checked)}
+                className="sign-in-remember__checkbox"
+                aria-invalid={errors.acceptedTerms ? true : undefined}
+                aria-describedby={
+                  errors.acceptedTerms ? 'commission-acceptedTerms-error' : undefined
+                }
+              />
+              <span>
+                I agree to the{' '}
+                <Link href="/terms" className="sign-in-link" target="_blank" rel="noopener noreferrer">
+                  Terms of Use
+                </Link>{' '}
+                and{' '}
+                <Link href="/privacy" className="sign-in-link" target="_blank" rel="noopener noreferrer">
+                  Privacy Policy
+                </Link>
+                .
+              </span>
+            </label>
+            {errors.acceptedTerms ? (
+              <p id="commission-acceptedTerms-error" className="form-field-error" role="alert">
+                <span className="form-field-error__icon" aria-hidden>
+                  !
+                </span>
+                {errors.acceptedTerms}
+              </p>
+            ) : null}
+          </div>
         </>
       ) : null}
     </>
   )
 }
 
+// Back and Continue or Submit buttons for the wizard footer.
 function CommissionFormActions({
   currentStep,
   isLastStep,
   loading,
+  canContinue,
   onBack,
   onContinue,
   onSubmit,
@@ -483,11 +540,13 @@ function CommissionFormActions({
   currentStep: number
   isLastStep: boolean
   loading?: boolean
+  canContinue: boolean
   onBack: () => void
   onContinue: () => void
   onSubmit: () => void
 }) {
   const showBack = currentStep > 0
+  // Last step label switches to Submit request while the API call runs.
   const primaryLabel = isLastStep
     ? loading
       ? 'Submitting…'
@@ -510,12 +569,12 @@ function CommissionFormActions({
           <span className="studio-form__actions-spacer" aria-hidden />
         )}
 
-        {/* Keep type="button" so Continue→Submit re-render cannot submit mid-click. */}
+        {/* Keep type="button" so a Continue-to-Submit re-render cannot submit mid-click. */}
         <Button
           type="button"
           className={isLastStep ? 'studio-form__submit' : 'studio-form__continue'}
           onClick={isLastStep ? onSubmit : onContinue}
-          disabled={loading}
+          disabled={loading || !canContinue}
         >
           {primaryLabel}
         </Button>
@@ -524,7 +583,7 @@ function CommissionFormActions({
 }
 
 export default function CommissionForm() {
-  // Wizard state: form fields + File attachments + step index drive validate → map → API.
+  // Wizard state. Form fields, File attachments, and step index drive validate, map, then API submit.
   const [form, setForm] = useState<CommissionFormData>(initialForm)
   const [attachments, setAttachments] = useState<File[]>([])
   const [attachmentError, setAttachmentError] = useState<string | undefined>()
@@ -539,6 +598,8 @@ export default function CommissionForm() {
   const [savedContact, setSavedContact] = useState<ProfileContactValues | null>(null)
   const attachmentsInputId = useId()
   const stepTitleId = 'commission-step-title'
+  // Continue/Submit stays grayed out until the user edits a field on the active step.
+  const { started, markStarted } = useFormStarted(currentStep)
 
   // Prefill contact fields from the signed-in customer profile when present.
   useEffect(() => {
@@ -575,9 +636,12 @@ export default function CommissionForm() {
 
   const activeStep = commissionSteps[currentStep]
   const isLastStep = currentStep === commissionSteps.length - 1
+  // Progress fill width for the stepper track under the step markers.
   const progressPercent = ((currentStep + 1) / commissionSteps.length) * 100
+  // Date input min so timelineDate cannot pick a day in the past.
   const minTimelineDate = todayDateInputValue()
 
+  // Move screen reader focus to the step heading after navigation.
   function focusStepTitle() {
     window.requestAnimationFrame(() => {
       document.getElementById(stepTitleId)?.focus()
@@ -585,6 +649,7 @@ export default function CommissionForm() {
   }
 
   function updateField<K extends keyof CommissionFormData>(key: K, value: string) {
+    markStarted()
     // Phone gets the display mask. Changing shape/timeline clears dependent size/date fields.
     const nextValue = key === 'phone' ? formatPhoneNumber(value) : value
     setForm((previous) => {
@@ -624,7 +689,19 @@ export default function CommissionForm() {
     })
   }
 
+  function updateAcceptedTerms(checked: boolean) {
+    markStarted()
+    setForm((previous) => ({ ...previous, acceptedTerms: checked }))
+    setSubmitError(null)
+    setErrors((previous) => {
+      const next = { ...previous }
+      delete next.acceptedTerms
+      return next
+    })
+  }
+
   function updateBudgetRange(budgetMin: string, budgetMax: string) {
+    markStarted()
     setForm((previous) => ({ ...previous, budgetMin, budgetMax }))
     setSubmitError(null)
     setErrors((previous) => {
@@ -635,12 +712,15 @@ export default function CommissionForm() {
     })
   }
 
+  // Reference photos stay in local state until after submitCommission succeeds.
   function handleAttachmentsChange(files: File[]) {
+    markStarted()
     setAttachments(files)
     setAttachmentError(undefined)
     setSubmitError(null)
   }
 
+  // Jump to the step that owns a field then focus its input.
   function focusField(key: keyof CommissionFormData) {
     const stepIndex = getStepIndexForField(key)
     if (stepIndex >= 0 && stepIndex !== currentStep) {
@@ -654,11 +734,14 @@ export default function CommissionForm() {
   function firstStepErrorField(
     stepErrors: CommissionFormErrors,
   ): keyof CommissionFormData | undefined {
+    // Walk the active step field order so focus lands on the first invalid input.
     return activeStep.fields.find((field) => Boolean(stepErrors[field]))
   }
 
+  // Validate only the active step before Continue or final submit.
   async function validateCurrentStep(): Promise<boolean> {
     const stepErrors = validateCommissionStep(currentStep, form)
+    // Attachment checks run only on the brief step where the file picker lives.
     const briefAttachmentError =
       activeStep.id === 'brief' ? await validateCommissionAttachments(attachments) : undefined
 
@@ -690,6 +773,7 @@ export default function CommissionForm() {
     return true
   }
 
+  // Clear step errors when the user moves backward.
   function handleBack() {
     setSubmitError(null)
     setErrors({})
@@ -702,6 +786,7 @@ export default function CommissionForm() {
     if (!(await validateCurrentStep())) return
     setErrors({})
     setAttachmentError(undefined)
+    // Advance one step. Cap at the last index so Continue cannot overrun.
     setCurrentStep((step) => Math.min(commissionSteps.length - 1, step + 1))
     focusStepTitle()
   }
@@ -721,6 +806,7 @@ export default function CommissionForm() {
     }
   }
 
+  // Form onSubmit backup. Primary path is the footer button click handlers.
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!isLastStep) {
@@ -730,10 +816,17 @@ export default function CommissionForm() {
     void handleFinalSubmit()
   }
 
+  // Full validate, submitCommission, uploadCommissionImages, then optional profile sync.
   async function handleFinalSubmit() {
     if (!(await validateCurrentStep())) return
 
-    const validationErrors = validateCommissionForm(form)
+    // Drop-off may reuse the saved account address without showing inputs.
+    const resolvedForm = {
+      ...form,
+      ...withProfileAddressForDropoff(form, savedContact),
+    }
+
+    const validationErrors = validateCommissionForm(resolvedForm)
     const attachmentsValidationError = await validateCommissionAttachments(attachments)
     if (attachmentsValidationError) {
       setAttachmentError(attachmentsValidationError)
@@ -758,7 +851,8 @@ export default function CommissionForm() {
     setSubmitError(null)
 
     try {
-      const response = await submitCommission(mapCommissionFormToApi(form, attachments))
+      // POST commission JSON first. Photos upload in a separate request.
+      const response = await submitCommission(mapCommissionFormToApi(resolvedForm, attachments))
       let photosFailed = false
       if (attachments.length > 0 && response.data?.id != null) {
         try {
@@ -766,13 +860,15 @@ export default function CommissionForm() {
           if (!uploadToken) {
             throw new Error('Missing upload token')
           }
+          // uploadCommissionImages uses the token from submitCommission.
           await uploadCommissionImages(response.data.id, attachments, uploadToken)
         } catch {
-          // Request already saved — do not re-submit the form body on retry.
+          // Request already saved. Do not re-submit the form body on retry.
           photosFailed = true
         }
       }
 
+      // Best-effort profile fill-in for signed-in customers with missing fields.
       if (profilePresence) {
         const token = getJwtToken()
         const payload = buildMissingProfileUpdate(profilePresence, form)
@@ -798,19 +894,16 @@ export default function CommissionForm() {
     }
   }
 
+  // Success screen replaces the wizard after submitCommission completes.
   if (success) {
     return (
-      <div className="commission-success" role="status" aria-live="polite">
-        <div className="commission-success__icon" aria-hidden>
-          ✓
-        </div>
-        <h2 className="commission-success__title font-display">Request received</h2>
-        <p className="commission-success__copy">
+      <FormSuccessCard title="Request received">
+        <p>
           Thank you for your brief. I will review your details and reply within a few business days.
           If you are signed in, track it under Requests.
         </p>
-        {submitError ? <p className="commission-success__copy">{submitError}</p> : null}
-      </div>
+        {submitError ? <p>{submitError}</p> : null}
+      </FormSuccessCard>
     )
   }
 
@@ -821,6 +914,7 @@ export default function CommissionForm() {
 
   return (
     <div className="studio-form-shell">
+      {/* Step markers and fill track. Labels come from commissionSteps. */}
       <nav className="commission-stepper" aria-label="Commission progress">
         <ol className="commission-stepper__list">
           {commissionSteps.map((step, index) => {
@@ -851,6 +945,7 @@ export default function CommissionForm() {
 
       <form
         onSubmit={handleSubmit}
+        onInput={markStarted}
         onKeyDown={handleFormKeyDown}
         noValidate
         className="studio-form"
@@ -890,6 +985,7 @@ export default function CommissionForm() {
             profilePresence={profilePresence}
             savedContact={savedContact}
             onFieldChange={updateField}
+            onAcceptedTermsChange={updateAcceptedTerms}
             onBudgetChange={updateBudgetRange}
             onAttachmentsChange={handleAttachmentsChange}
           />
@@ -898,6 +994,7 @@ export default function CommissionForm() {
           currentStep={currentStep}
           isLastStep={isLastStep}
           loading={loading}
+          canContinue={started}
           onBack={handleBack}
           onContinue={handleContinue}
           onSubmit={() => void handleFinalSubmit()}

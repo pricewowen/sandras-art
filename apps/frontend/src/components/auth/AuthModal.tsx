@@ -1,5 +1,7 @@
 'use client'
 
+// In-app auth overlay. Same forms as standalone pages. Closes after JWT is set on sign-in.
+// Child forms own form then validation then api.ts then auth-service. This shell only hosts them.
 import { useEffect, useId, useRef, useState, type AnimationEvent } from 'react'
 import SignInForm from '@/components/auth/SignInForm'
 import SignUpForm from '@/components/auth/SignUpForm'
@@ -8,16 +10,23 @@ import VerifyPendingForm from '@/components/auth/VerifyPendingForm'
 import { useAuthModal } from '@/components/auth/AuthModalContext'
 import { acquireBodyScrollLock } from '@/lib/bodyScrollLock'
 
+// Renders sign-in / sign-up / forgot / verify-pending without leaving the current page.
 export default function AuthModal() {
+  // Mode and pendingEmail come from AuthModalContext. No JWT storage here.
   const { isOpen, mode, pendingEmail, close, switchMode } = useAuthModal()
+  // Shared labelledby id for the dialog title inside each form.
   const titleId = useId()
   const dialogRef = useRef<HTMLDivElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
+  // Tracks prior mode so body can animate when the user switches forms.
   const previousModeRef = useRef(mode)
   const [isModeSwitch, setIsModeSwitch] = useState(false)
+  // Keep modal mounted while exit animation plays.
   const [present, setPresent] = useState(false)
+  // True while closing CSS animation runs, before present becomes false.
   const [closing, setClosing] = useState(false)
 
+  // When open, show immediately. When closing, start the exit animation first.
   useEffect(() => {
     if (isOpen) {
       setPresent(true)
@@ -32,6 +41,7 @@ export default function AuthModal() {
     }
   }, [isOpen, present, mode])
 
+  // Animate body swap when user switches between sign-in, sign-up, etc.
   useEffect(() => {
     if (!isOpen || !present || closing) return
 
@@ -41,11 +51,13 @@ export default function AuthModal() {
     }
   }, [isOpen, present, closing, mode])
 
+  // Prevent background scroll while modal is visible.
   useEffect(() => {
     if (!present) return
     return acquireBodyScrollLock()
   }, [present])
 
+  // Skip exit animation when user prefers reduced motion.
   useEffect(() => {
     if (!closing) return
 
@@ -56,6 +68,7 @@ export default function AuthModal() {
     setClosing(false)
   }, [closing])
 
+  // Trap focus inside dialog and close on Escape after open animation.
   useEffect(() => {
     if (!present || closing) return
 
@@ -94,17 +107,20 @@ export default function AuthModal() {
     }
   }, [present, closing, close])
 
+  // Remove from DOM once closing animation finishes.
   function finishClose() {
     setPresent(false)
     setClosing(false)
   }
 
+  // Only finish when the dialog itself ends its close animation, not child animations.
   function handleDialogAnimationEnd(event: AnimationEvent<HTMLDivElement>) {
     if (event.target !== event.currentTarget) return
     if (!closing) return
     finishClose()
   }
 
+  // Fully closed and unmounted after exit animation.
   if (!present) return null
 
   return (
@@ -112,6 +128,7 @@ export default function AuthModal() {
       className={`auth-modal${closing ? ' auth-modal--closing' : ''}`}
       role="presentation"
     >
+      {/* Click outside the dialog to close, ignored while closing animation runs. */}
       <button
         type="button"
         className="auth-modal__backdrop"
@@ -137,6 +154,7 @@ export default function AuthModal() {
         >
           <span aria-hidden="true">×</span>
         </button>
+        {/* key={mode} remounts the body so each form starts clean when switching. */}
         <div
           key={mode}
           className={`auth-modal__body${isModeSwitch ? ' auth-modal__body--switch' : ''}`}
@@ -145,6 +163,7 @@ export default function AuthModal() {
             <SignInForm
               embedded
               titleId={titleId}
+              // SignInForm sets JWT then router.push. close() dismisses overlay first.
               onSuccess={close}
               onSwitchToSignUp={() => switchMode('sign-up')}
               onSwitchToForgotPassword={() => switchMode('forgot-password')}
@@ -153,6 +172,7 @@ export default function AuthModal() {
               }
             />
           ) : mode === 'sign-up' ? (
+            // Register then check-email UI. No JWT until /verify-email.
             <SignUpForm
               embedded
               titleId={titleId}
@@ -160,12 +180,14 @@ export default function AuthModal() {
               onSwitchToSignIn={() => switchMode('sign-in')}
             />
           ) : mode === 'forgot-password' ? (
+            // Request reset link. Completion happens on /reset-password?token=.
             <ForgotPasswordForm
               embedded
               titleId={titleId}
               onSwitchToSignIn={() => switchMode('sign-in')}
             />
           ) : (
+            // verify-pending. Email stored in AuthModalContext from failed sign-in.
             <VerifyPendingForm
               embedded
               titleId={titleId}

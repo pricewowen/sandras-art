@@ -1,32 +1,43 @@
 package com.sandrasart.authservice.controller;
 
-import com.sandrasart.authservice.dto.ApiResponse;
+import com.sandrasart.authservice.dto.UpdateCustomerAdminRequest;
 import com.sandrasart.authservice.entity.Customer;
 import com.sandrasart.authservice.service.CustomerService;
+import com.sandrasart.common.ApiResponse;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-// REST controller for super admin customer management — SUPER_ADMIN role required
+// Customer directory for desk admins (ADMIN + SUPER_ADMIN). Soft-disable and profile edits.
 @RestController
 @RequestMapping("/admin/customers")
 public class AdminCustomerController {
 
     private final CustomerService customerService;
 
-    // Injects the customer service
     public AdminCustomerController(CustomerService customerService) {
         this.customerService = customerService;
     }
 
-    // Returns all customer accounts — SUPER_ADMIN only
     @GetMapping
     public ApiResponse<List<Customer>> listAll() {
         return ApiResponse.ok(customerService.listAll());
     }
 
-    // Permanently deletes a customer account — SUPER_ADMIN only
+    @GetMapping("/{id}")
+    public ApiResponse<Customer> get(@PathVariable Long id) {
+        return ApiResponse.ok(customerService.getById(id));
+    }
+
+    @PatchMapping("/{id}")
+    public ApiResponse<Customer> update(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateCustomerAdminRequest req) {
+        return ApiResponse.ok(customerService.update(id, req), "Customer account updated.");
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Long id) {
         customerService.delete(id);

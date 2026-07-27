@@ -1,3 +1,4 @@
+// Contact page with channels, studio visit details, FAQ, and closing CTAs.
 import type { Metadata } from 'next'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import Link from 'next/link'
@@ -14,9 +15,16 @@ import {
 export const metadata: Metadata = {
   title: 'Contact',
   description:
-    'Contact Sandra Armstrong in Calgary for commissions, shop questions, studio visits, and press inquiries. Reach out when you are ready to start.',
+      'Contact Sandra Armstrong in Calgary for commissions, shop questions, studio visits, and press inquiries. Reach out when you are ready to start.',
+  openGraph: {
+    title: 'Contact | Sandra Armstrong',
+    description:
+        'Get in touch with Sandra Armstrong for commissions, shop questions, and studio visits in Calgary.',
+    images: [{ url: '/images/brand/logo-v2.png', alt: 'Sandra Armstrong' }],
+  },
 }
 
+// Static FAQ copy for payment, timing, and Calgary fulfillment.
 const faqs = [
   {
     name: 'What payment methods do you accept?',
@@ -37,6 +45,7 @@ const faqs = [
 ]
 
 export default function ContactPage() {
+  // Light and dark band classes match the about and home section rhythm.
   const light = homeSectionAttrs('light').className
   const dark = homeSectionAttrs('dark').className
 
@@ -68,6 +77,7 @@ export default function ContactPage() {
       : []),
   ]
 
+  // Visit section bullets plus optional Google Maps embed when location is configured.
   const visitDetails = [
     ...(hasContactLocation()
       ? [{ name: 'Studio address', note: contactInfo.location! }]
@@ -84,12 +94,14 @@ export default function ContactPage() {
   ]
 
   const showMap = hasContactLocation()
+  // Google Maps embed uses the configured studio location as the query.
   const mapEmbedSrc = showMap
     ? `https://maps.google.com/maps?q=${encodeURIComponent(contactInfo.location!)}&z=15&output=embed`
     : null
 
   return (
     <div className="contact-page">
+      {/* Hero with direct contact channels */}
       <section className={`${light} contact-meet`} aria-labelledby="contact-meet-heading">
         <div className="container-page contact-meet__grid">
           <ScrollReveal variant="slide-left" className="contact-meet__media-reveal">
@@ -137,6 +149,7 @@ export default function ContactPage() {
         </div>
       </section>
 
+      {/* Studio visit details and optional map embed */}
       <section className={`${dark} contact-visit`} aria-labelledby="contact-visit-heading">
         <div
           className={`container-page contact-visit__grid${showMap ? '' : ' contact-visit__grid--copy-only'}`}
@@ -178,6 +191,7 @@ export default function ContactPage() {
         </div>
       </section>
 
+      {/* Static FAQ list before the closing CTA band */}
       <section className={`${light} contact-faq`} aria-labelledby="contact-faq-heading">
         <div className="container-page">
           <ScrollReveal variant="fade-up">

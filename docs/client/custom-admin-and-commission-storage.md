@@ -7,14 +7,14 @@ This note captures what we agreed with you, and how the site is set up to suppor
 
 ---
 
-## A custom website with an admin area (not Squarespace, Wix, or WordPress)
+## A custom website with an admin area
 
-You confirmed that a **website built for Sandra**, with its own **admin area** for uploading art, is the right fit — as long as uploading images is straightforward. We are not putting the site on Squarespace, Wix, or WordPress.
+You confirmed that a **website built for Sandra**, with its own **admin area** for uploading art, is the right fit — as long as uploading images is straightforward.
 
 ### What that means for Sandra
 
-| What she needs to do | On this site | On a typical “build-it-yourself” site (Squarespace, etc.) |
-|----------------------|--------------|----------------------------------------------------------|
+| What she needs to do | On this site | On a typical generic website builder |
+|----------------------|--------------|--------------------------------------|
 | Add or update art for sale or for the portfolio | Sign in and use the admin area | Often means editing pages by hand; harder to keep a clear inventory |
 | See and answer commission requests | Review new requests in the admin area; accept or decline; follow up with the client by email | Often just emails or a separate form tool |
 | Sign in | One sign-in page for the site | Their own account system |
@@ -44,7 +44,7 @@ We are **not** using a spreadsheet as the main place requests live. Spreadsheets
 
 ## Common questions
 
-**Will Sandra need to learn WordPress or Squarespace?**  
+**Will Sandra need to learn a separate website-builder product?**  
 No. She signs in and uses the admin area on this site.
 
 **Where do commission requests go?**  

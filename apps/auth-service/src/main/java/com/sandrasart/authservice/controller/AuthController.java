@@ -1,6 +1,6 @@
 package com.sandrasart.authservice.controller;
 
-import com.sandrasart.authservice.dto.ApiResponse;
+import com.sandrasart.common.ApiResponse;
 import com.sandrasart.authservice.dto.ChangePasswordRequest;
 import com.sandrasart.authservice.dto.ConfirmEmailChangeRequest;
 import com.sandrasart.authservice.dto.ForgotPasswordRequest;
@@ -37,21 +37,29 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-// REST controller for authentication — handles admin/customer login, registration, and password reset
+// REST controller for authentication, login, register, JWT, email verify, password reset, profile
 @RestController
 @RequestMapping("/auth")
 public class AuthController {
 
+    // Signs JWTs after successful login or email verify
     private final JwtTokenService jwtTokenService;
+    // BCrypt encoder for register, login match, and password changes
     private final PasswordEncoder passwordEncoder;
+    // Staff accounts checked first at login
     private final AdminRepository adminRepository;
+    // Customer accounts for register, login, and profile
     private final CustomerRepository customerRepository;
+    // Stores one-time forgot-password tokens
     private final PasswordResetTokenRepository passwordResetTokenRepository;
+    // Stores pending email change tokens for admin and customer
     private final EmailChangeTokenRepository emailChangeTokenRepository;
+    // Stores signup verification links for new customers
     private final EmailVerificationTokenRepository emailVerificationTokenRepository;
+    // Sends verification, reset, welcome, and email-change mail
     private final EmailNotificationService emailNotificationService;
 
-    // Injects all dependencies
+    // Wires auth dependencies from Spring
     public AuthController(JwtTokenService jwtTokenService,
                           PasswordEncoder passwordEncoder,
                           AdminRepository adminRepository,
@@ -75,27 +83,32 @@ public class AuthController {
     public ResponseEntity<ApiResponse<Map<String, Object>>> register(
             @Valid @RequestBody RegisterRequest req) {
 
+        // Lowercase and trim email before uniqueness check
         String email = normalizeEmail(req.getEmail());
         if (email == null) {
             return ResponseEntity.badRequest()
                     .body(ApiResponse.error("Enter your email."));
         }
 
-        // Public signup never creates admin accounts; block emails already used by staff.
+        // Public signup never creates admin accounts
+        // Block emails already used by staff or another customer
         if (adminRepository.existsByEmail(email) || customerRepository.existsByEmail(email)) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(ApiResponse.error("An account already uses this email."));
         }
 
+        // Build new customer row with BCrypt password hash
         Customer customer = new Customer();
         customer.setFirstName(req.getFirstName().trim());
         customer.setLastName(req.getLastName().trim());
         customer.setEmail(email);
         customer.setPasswordHash(passwordEncoder.encode(req.getPassword()));
         customer.setEnabled(true);
+        // Must verify email before first login
         customer.setEmailVerified(false);
         customerRepository.save(customer);
 
+        // Email verification link, not a JWT yet
         issueSignupVerification(customer, false);
 
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -116,18 +129,21 @@ public class AuthController {
                     .body(ApiResponse.error("Your email or password is incorrect. Try again."));
         }
 
-        // Check admin table first
+        // Check admin table first, same email cannot exist in both tables
         Optional<Admin> adminOpt = adminRepository.findByEmail(email);
         if (adminOpt.isPresent()) {
             Admin admin = adminOpt.get();
+            // Disabled staff cannot sign in
             if (!admin.isEnabled()) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                         .body(ApiResponse.error("Your account is disabled. Contact the studio for help."));
             }
+            // BCrypt compare plain password to stored hash
             if (!passwordEncoder.matches(req.getPassword(), admin.getPasswordHash())) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                         .body(ApiResponse.error("Your email or password is incorrect. Try again."));
             }
+            // JWT carries email subject and ADMIN or SUPER_ADMIN role claim
             String token = jwtTokenService.generateToken(admin.getEmail(), admin.getRole());
             return ResponseEntity.ok(ApiResponse.ok(
                     Map.of("token", token, "expiresIn", "24h", "role", admin.getRole()),
@@ -135,10 +151,11 @@ public class AuthController {
             ));
         }
 
-        // Check customer table
+        // Check customer table when no admin matched
         Optional<Customer> customerOpt = customerRepository.findByEmail(email);
         if (customerOpt.isPresent()) {
             Customer customer = customerOpt.get();
+            // Disabled customers cannot sign in
             if (!customer.isEnabled()) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                         .body(ApiResponse.error("Your account is disabled. Contact the studio for help."));
@@ -147,11 +164,13 @@ public class AuthController {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                         .body(ApiResponse.error("Your email or password is incorrect. Try again."));
             }
+            // Customers must confirm signup email before JWT is issued
             if (!customer.isEmailVerified()) {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN)
                         .body(ApiResponse.error(
                                 "Please verify your email before signing in. Check your inbox for the link."));
             }
+            // JWT role claim is always CUSTOMER for shoppers
             String token = jwtTokenService.generateToken(customer.getEmail(), "CUSTOMER");
             return ResponseEntity.ok(ApiResponse.ok(
                     Map.of("token", token, "expiresIn", "24h", "role", "CUSTOMER"),
@@ -163,7 +182,8 @@ public class AuthController {
                 .body(ApiResponse.error("Your email or password is incorrect. Try again."));
     }
 
-    // Generates a password reset token and sends reset email — always returns 200 to prevent email enumeration
+    // Creates password reset token and sends email
+    // Always returns 200 so callers cannot tell if the email exists
     @PostMapping("/forgot-password")
     public ResponseEntity<ApiResponse<Void>> forgotPassword(
             @Valid @RequestBody ForgotPasswordRequest req) {
@@ -173,11 +193,12 @@ public class AuthController {
             return ResponseEntity.ok(ApiResponse.ok(null, "If an account exists with this email, a reset link has been sent."));
         }
 
+        // Only customers use forgot-password, admins use super-admin reset
         Optional<Customer> customerOpt = customerRepository.findByEmail(email);
         if (customerOpt.isPresent()) {
             Customer customer = customerOpt.get();
 
-            // Generate unique reset token valid for 1 hour
+            // Random UUID token, one hour expiry, single use
             String token = UUID.randomUUID().toString();
             PasswordResetToken resetToken = new PasswordResetToken();
             resetToken.setCustomer(customer);
@@ -198,6 +219,7 @@ public class AuthController {
     public ResponseEntity<ApiResponse<Void>> resetPassword(
             @Valid @RequestBody ResetPasswordRequest req) {
 
+        // Look up token from emailed reset link
         Optional<PasswordResetToken> tokenOpt = passwordResetTokenRepository.findByToken(req.getToken());
 
         if (tokenOpt.isEmpty()) {
@@ -217,7 +239,8 @@ public class AuthController {
                     .body(ApiResponse.error("This password reset link has expired. Request a new one."));
         }
 
-        // Update customer password and mark token as used
+        // BCrypt hash new password and mark token used so link cannot replay.
+        // No new JWT here. Client signs in again with the new password.
         Customer customer = resetToken.getCustomer();
         customer.setPasswordHash(passwordEncoder.encode(req.getNewPassword()));
         customerRepository.save(customer);
@@ -228,9 +251,10 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.ok(null, "Your password has been reset."));
     }
 
-    // Returns the signed-in customer or admin profile (JWT required).
+    // Returns signed-in profile from JWT email claim
     @GetMapping("/me")
     public ResponseEntity<ApiResponse<Map<String, Object>>> me(Authentication authentication) {
+        // Email comes from JwtAuthFilter after token validation
         String email = authenticationEmail(authentication);
         if (email == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
@@ -267,7 +291,8 @@ public class AuthController {
                 .body(ApiResponse.error("You do not have permission to do that. Sign in and try again."));
     }
 
-    // Updates profile fields for the signed-in user. Email is never changed here.
+    // PATCH profile name, phone, address for JWT holder
+    // Email changes go through /me/email-change and confirm-email-change
     @PatchMapping("/me")
     public ResponseEntity<ApiResponse<Map<String, Object>>> updateMe(
             Authentication authentication,
@@ -366,7 +391,7 @@ public class AuthController {
                 .body(ApiResponse.error("You do not have permission to do that. Sign in and try again."));
     }
 
-    // Changes password for the signed-in customer or admin (requires current password).
+    // Changes password for signed-in user, requires current password and BCrypt re-hash
     @PatchMapping("/me/password")
     public ResponseEntity<ApiResponse<Void>> changePassword(
             Authentication authentication,
@@ -388,6 +413,7 @@ public class AuthController {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                         .body(ApiResponse.error("Your current password is incorrect. Try again."));
             }
+            // New hash stored. Existing JWTs stay valid until expiry.
             admin.setPasswordHash(passwordEncoder.encode(req.getNewPassword()));
             admin.setUpdatedAt(LocalDateTime.now());
             adminRepository.save(admin);
@@ -405,6 +431,7 @@ public class AuthController {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                         .body(ApiResponse.error("Your current password is incorrect. Try again."));
             }
+            // New hash stored. Existing JWTs stay valid until expiry.
             customer.setPasswordHash(passwordEncoder.encode(req.getNewPassword()));
             customer.setUpdatedAt(LocalDateTime.now());
             customerRepository.save(customer);
@@ -415,10 +442,8 @@ public class AuthController {
                 .body(ApiResponse.error("You do not have permission to do that. Sign in and try again."));
     }
 
-    /**
-     * Starts an email change for the signed-in customer or admin: password gate,
-     * then a confirmation link to the new inbox (1 hour, one-time).
-     */
+    // Starts email change for signed-in admin or customer
+    // Requires current password, sends confirm link to new inbox, one hour, one-time
     @PostMapping("/me/email-change")
     public ResponseEntity<ApiResponse<Void>> requestEmailChange(
             Authentication authentication,
@@ -449,6 +474,7 @@ public class AuthController {
         return requestCustomerEmailChange(customerOpt.get(), req.getCurrentPassword(), newEmail);
     }
 
+    // Admin email change flow after password gate
     private ResponseEntity<ApiResponse<Void>> requestAdminEmailChange(
             Admin admin, String currentPassword, String newEmail) {
         if (!admin.isEnabled()) {
@@ -468,8 +494,10 @@ public class AuthController {
                     .body(ApiResponse.error("An account already uses this email."));
         }
 
+        // Cancel older unused change tokens for this admin
         invalidatePendingEmailChangeTokens(emailChangeTokenRepository.findByAdminAndUsedFalse(admin));
 
+        // Save new token and mail confirm link to proposed address
         String token = UUID.randomUUID().toString();
         EmailChangeToken changeToken = new EmailChangeToken();
         changeToken.setAdmin(admin);
@@ -485,6 +513,7 @@ public class AuthController {
                 "Check your new inbox for a confirmation link."));
     }
 
+    // Customer email change flow after password gate
     private ResponseEntity<ApiResponse<Void>> requestCustomerEmailChange(
             Customer customer, String currentPassword, String newEmail) {
         if (!customer.isEnabled()) {
@@ -504,8 +533,10 @@ public class AuthController {
                     .body(ApiResponse.error("An account already uses this email."));
         }
 
+        // Cancel older unused change tokens for this customer
         invalidatePendingEmailChangeTokens(emailChangeTokenRepository.findByCustomerAndUsedFalse(customer));
 
+        // Save new token and mail confirm link to proposed address
         String token = UUID.randomUUID().toString();
         EmailChangeToken changeToken = new EmailChangeToken();
         changeToken.setCustomer(customer);
@@ -521,6 +552,7 @@ public class AuthController {
                 "Check your new inbox for a confirmation link."));
     }
 
+    // Marks pending email change tokens as used so only the latest link works
     private void invalidatePendingEmailChangeTokens(List<EmailChangeToken> pending) {
         for (EmailChangeToken old : pending) {
             old.setUsed(true);
@@ -530,11 +562,13 @@ public class AuthController {
         }
     }
 
+    // True when new email is taken by any admin or customer
     private boolean emailAlreadyRegistered(String newEmail) {
         return adminRepository.existsByEmail(newEmail) || customerRepository.existsByEmail(newEmail);
     }
 
-    /** Confirms email change from the link sent to the new address; returns a fresh JWT. */
+    // Confirms email change from link sent to new address
+    // Returns fresh JWT with updated email subject
     @PostMapping("/confirm-email-change")
     public ResponseEntity<ApiResponse<Map<String, Object>>> confirmEmailChange(
             @Valid @RequestBody ConfirmEmailChangeRequest req) {
@@ -561,6 +595,7 @@ public class AuthController {
                     .body(ApiResponse.error("This confirmation link is invalid. Request a new one."));
         }
 
+        // Token belongs to either admin or customer, never both
         Admin admin = changeToken.getAdmin();
         if (admin != null) {
             return confirmAdminEmailChange(changeToken, admin, newEmail);
@@ -575,6 +610,7 @@ public class AuthController {
         return confirmCustomerEmailChange(changeToken, customer, newEmail);
     }
 
+    // Applies admin email change and issues new JWT
     private ResponseEntity<ApiResponse<Map<String, Object>>> confirmAdminEmailChange(
             EmailChangeToken changeToken, Admin admin, String newEmail) {
         if (!admin.isEnabled()) {
@@ -595,9 +631,11 @@ public class AuthController {
         changeToken.setUsed(true);
         emailChangeTokenRepository.save(changeToken);
 
+        // Security notice to old inbox after successful change
         emailNotificationService.sendEmailChangeNotifyOldEmail(
                 oldEmail, admin.getFirstName(), newEmail);
 
+        // Fresh JWT so client can keep session with new email
         String role = admin.getRole();
         String jwt = jwtTokenService.generateToken(admin.getEmail(), role);
         Map<String, Object> data = new LinkedHashMap<>();
@@ -611,6 +649,7 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.ok(data, "Your email has been updated."));
     }
 
+    // Applies customer email change and issues new JWT
     private ResponseEntity<ApiResponse<Map<String, Object>>> confirmCustomerEmailChange(
             EmailChangeToken changeToken, Customer customer, String newEmail) {
         if (!customer.isEnabled()) {
@@ -646,7 +685,8 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.ok(data, "Your email has been updated."));
     }
 
-    /** Confirms signup email from the verification link; issues JWT so the first session can start. */
+    // Confirms signup email from verification link
+    // Issues JWT so first session can start without separate login
     @PostMapping("/verify-email")
     public ResponseEntity<ApiResponse<Map<String, Object>>> verifyEmail(
             @Valid @RequestBody VerifyEmailRequest req) {
@@ -669,8 +709,8 @@ public class AuthController {
                     .body(ApiResponse.error("Your account is disabled. Contact the studio for help."));
         }
 
-        // Idempotent: link already consumed but account is verified → treat as success
-        // (covers double-submit / refresh races where the first request already won).
+        // Idempotent when link already used but account is verified
+        // Covers double submit or refresh after first request succeeded
         if (verificationToken.isUsed()) {
             if (customer.isEmailVerified()) {
                 return ResponseEntity.ok(ApiResponse.ok(
@@ -686,6 +726,7 @@ public class AuthController {
                     .body(ApiResponse.error("This verification link has expired. Request a new one."));
         }
 
+        // Flip verified flag and burn this token
         boolean firstVerify = !customer.isEmailVerified();
         customer.setEmailVerified(true);
         customer.setUpdatedAt(LocalDateTime.now());
@@ -693,16 +734,20 @@ public class AuthController {
 
         verificationToken.setUsed(true);
         emailVerificationTokenRepository.save(verificationToken);
+        // Retire other unused links for this customer
         invalidateOtherUnusedVerificationTokens(customer, verificationToken.getId());
 
+        // Welcome mail only on first successful verify
         if (firstVerify) {
             emailNotificationService.sendWelcomeEmail(customer.getEmail(), customer.getFirstName());
         }
 
+        // Response includes JWT for immediate sign-in
         return ResponseEntity.ok(ApiResponse.ok(customerAuthPayload(customer), "Your email has been verified."));
     }
 
-    /** Resend signup verification — always 200 to avoid email enumeration. */
+    // Resend signup verification link
+    // Always 200 so callers cannot tell if the email exists or is unverified
     @PostMapping("/resend-verification")
     public ResponseEntity<ApiResponse<Void>> resendVerification(
             @Valid @RequestBody ResendVerificationRequest req) {
@@ -723,11 +768,9 @@ public class AuthController {
                 "If an unverified account exists with this email, a new link has been sent."));
     }
 
-    /**
-     * Issue a new signup verification link.
-     * Prior unused links stay valid until expiry or until one succeeds (avoids
-     * "already used" when the user opens an older inbox message after a resend).
-     */
+    // Creates signup verification token and sends email
+    // Older unused links stay valid until expiry or one succeeds
+    // Avoids already used when user opens older inbox message after resend
     private void issueSignupVerification(Customer customer, boolean resent) {
         String token = UUID.randomUUID().toString();
         EmailVerificationToken verificationToken = new EmailVerificationToken();
@@ -740,6 +783,7 @@ public class AuthController {
                 customer.getEmail(), customer.getFirstName(), token, resent);
     }
 
+    // Marks other unused verification tokens used after one link succeeds
     private void invalidateOtherUnusedVerificationTokens(Customer customer, Long keepId) {
         List<EmailVerificationToken> pending =
                 emailVerificationTokenRepository.findByCustomerAndUsedFalse(customer);
@@ -752,6 +796,7 @@ public class AuthController {
         }
     }
 
+    // JWT plus basic profile fields returned after verify-email
     private Map<String, Object> customerAuthPayload(Customer customer) {
         String jwt = jwtTokenService.generateToken(customer.getEmail(), "CUSTOMER");
         Map<String, Object> data = new LinkedHashMap<>();
@@ -764,17 +809,20 @@ public class AuthController {
         return data;
     }
 
+    // Reads email subject from Spring Security context set by JWT filter
     private static String authenticationEmail(Authentication authentication) {
         if (authentication == null || authentication.getName() == null) return null;
         return normalizeEmail(authentication.getName());
     }
 
+    // Shared email normalization for login, register, and lookups
     private static String normalizeEmail(String email) {
         if (email == null) return null;
         String trimmed = email.trim().toLowerCase();
         return trimmed.isEmpty() ? null : trimmed;
     }
 
+    // Safe customer fields for GET /auth/me response
     private static Map<String, Object> customerProfileMap(Customer customer) {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("role", "CUSTOMER");
@@ -787,6 +835,7 @@ public class AuthController {
         return data;
     }
 
+    // Treats empty optional profile strings as null in the database
     private static String blankToNull(String value) {
         if (value == null) return null;
         String trimmed = value.trim();

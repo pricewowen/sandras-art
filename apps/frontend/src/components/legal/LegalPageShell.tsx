@@ -1,3 +1,4 @@
+// Shared legal page chrome for privacy and terms routes.
 import Link from 'next/link'
 
 type LegalPageShellProps = {
@@ -7,7 +8,10 @@ type LegalPageShellProps = {
   children: React.ReactNode
 }
 
-/** Shared layout for Privacy Policy and Terms of Use. */
+/**
+ * Shared layout for Privacy Policy and Terms of Use pages.
+ * Children carry the long policy body. This shell only owns the intro chrome.
+ */
 export default function LegalPageShell({
   title,
   lede,
@@ -18,6 +22,7 @@ export default function LegalPageShell({
     <div className="legal-page">
       <section className="legal-page__section" aria-labelledby="legal-page-heading">
         <div className="container-page legal-page__inner">
+          {/* Page intro block shared by privacy and terms routes */}
           <header className="page-intro legal-page__header">
             <p className="subheading">Studio policies</p>
             <h1 id="legal-page-heading" className="page-intro__title font-display">

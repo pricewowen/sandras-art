@@ -1,4 +1,5 @@
 -- V12: Tokens for customer email-change confirmation (verify new inbox).
+
 CREATE TABLE IF NOT EXISTS email_change_tokens (
     id          BIGSERIAL PRIMARY KEY,
     customer_id BIGINT NOT NULL REFERENCES customer(id) ON DELETE CASCADE,

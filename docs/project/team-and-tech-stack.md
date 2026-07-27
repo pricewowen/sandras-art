@@ -42,7 +42,7 @@ Five chained sprints (Sprint 2 is **3 weeks**; Sprints 3–4 are **2 weeks** eac
 | Sprint 4 | July 10 – July 24, 2026 | RFP completion, production deploy, customer accounts |
 | Sprint 5 | July 24 – July 31, 2026 | Client handover, presentations, final submission |
 
-**Course submission deadline:** **July 31, 2026** *(Sprint 5 — technical review + final deliverables)*. Public customer reviews were **cancelled** (Sprint 3); Sprint 5 is handover, not a reviews build.
+**Course submission deadline:** **July 31, 2026** *(Sprint 5 — technical review + final deliverables)*.
 
 **Course presentations** *(not sprint scope extensions)*:
 
@@ -52,7 +52,7 @@ Five chained sprints (Sprint 2 is **3 weeks**; Sprints 3–4 are **2 weeks** eac
 | Technical review presentation | **TBD** *(confirm with instructor)* |
 | Final submission | **Jul 31, 2026** |
 
-Task tracking and sprint board: Jira (PROJ board). Detailed Jira specs live in the team `agent/` folder.
+Task tracking and sprint board: Jira (PROJ board). Detailed Jira specs live in the CAPSTONE sibling `agent/` folder *(outside this repo)*.
 
 ---
 
@@ -68,7 +68,7 @@ Task tracking and sprint board: Jira (PROJ board). Detailed Jira specs live in t
 | **Local dev** | Terminal: `docker compose up -d postgres`; IntelliJ `.run/` (**Start All Services**); root `pom.xml` Maven reactor; Project SDK Java 21 |
 | **Hosting** | Microsoft Azure Canada Central (App Services: frontend + gateway + artwork, commission, auth, order; Postgres flexible server; Blob in artwork-service) |
 | **Email** | Gmail SMTP (`GMAIL_USERNAME` / `GMAIL_APP_PASSWORD`) |
-| **Payments** | Stripe planned; `LoggingPaymentAdapter` stub only mid Sprint 4 |
+| **Payments** | Stripe (`StripePaymentAdapter` when secret key set; `LoggingPaymentAdapter` stub otherwise) |
 | **CI/CD** | GitHub Actions (`backend-ci.yml`, `frontend-ci.yml`, `azure-deploy.yml` on push to `develop`) |
 | **PM / docs** | Jira, shared Drive/Teams folders, Markdown in `docs/` |
 

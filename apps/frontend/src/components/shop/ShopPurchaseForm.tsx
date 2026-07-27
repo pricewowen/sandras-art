@@ -1,8 +1,12 @@
 'use client'
 
+// Shop purchase form.
+// Data hop: local validate then ConfirmDialog then checkoutArtwork then Stripe checkoutUrl.
 import SignedInContactSummary from '@/components/account/SignedInContactSummary'
 import FulfillmentFields from '@/components/fulfillment/FulfillmentFields'
 import { Button } from '@/components/ui/Button'
+import ConfirmDialog from '@/components/ui/ConfirmDialog'
+import FormSuccessCard from '@/components/ui/FormSuccessCard'
 import { Input } from '@/components/ui/Input'
 import {
   checkoutArtwork,
@@ -17,20 +21,24 @@ import {
   type ProfileContactPresence,
 } from '@/lib/account/profileContact'
 import { getJwtEmail, getJwtToken, isAdminRole } from '@/lib/auth'
+import { formatPhoneNumber, hasPhoneNumber } from '@/lib/formatPhoneNumber'
 import { formatPrice } from '@/lib/formatPrice'
 import { Placeholders } from '@/lib/copy/placeholders'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import { isValidEmail } from '@/lib/validation/email'
+import { normalizePersonName, validatePersonName } from '@/lib/validation/name'
 import {
   emptyFulfillmentForm,
   hasFulfillmentErrors,
   normalizeFulfillmentForApi,
   validateFulfillmentForm,
+  withProfileAddressForDropoff,
   type FulfillmentFormData,
   type FulfillmentFormErrors,
 } from '@/lib/validation/fulfillment'
 import { FormEvent, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useFormStarted } from '@/hooks/useFormStarted'
 
 type ShopPurchaseFormProps = {
   artworkId: string
@@ -44,14 +52,26 @@ export default function ShopPurchaseForm({
   artworkPrice,
 }: ShopPurchaseFormProps) {
   const router = useRouter()
+  // Contact fields. Locked when already stored on the signed-in profile.
   const [email, setEmail] = useState('')
   const [emailLocked, setEmailLocked] = useState(false)
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [firstNameLocked, setFirstNameLocked] = useState(false)
+  const [lastNameLocked, setLastNameLocked] = useState(false)
+  // Pickup or drop-off fields sent with checkoutArtwork as fulfillment payload.
   const [fulfillment, setFulfillment] = useState<FulfillmentFormData>(emptyFulfillmentForm)
   const [emailError, setEmailError] = useState<string | undefined>()
+  const [firstNameError, setFirstNameError] = useState<string | undefined>()
+  const [lastNameError, setLastNameError] = useState<string | undefined>()
   const [fulfillmentErrors, setFulfillmentErrors] = useState<FulfillmentFormErrors>({})
+  // True while checkoutArtwork is in flight or redirecting to Stripe.
   const [busy, setBusy] = useState(false)
+  const [confirmPay, setConfirmPay] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  // Presence flags from getAuthMe decide which contact inputs stay visible.
   const [profilePresence, setProfilePresence] = useState<ProfileContactPresence | null>(
     null,
   )
@@ -63,7 +83,9 @@ export default function ShopPurchaseForm({
     addressLine1: '',
     addressLine2: '',
   })
+  const { started, markStarted } = useFormStarted()
 
+  // Prefill from JWT email and getAuthMe when the customer is signed in.
   useEffect(() => {
     const token = getJwtToken()
     const jwtEmail = getJwtEmail(token)
@@ -77,6 +99,7 @@ export default function ShopPurchaseForm({
     void (async () => {
       try {
         const res = await getAuthMe(token)
+        // Staff accounts should not place orders, and profile prefill is customer-only.
         if (cancelled || isAdminRole(res.data.role)) return
         const profile = res.data
         const values = profileValuesFromAuthMe(profile)
@@ -85,6 +108,17 @@ export default function ShopPurchaseForm({
         if (values.email) {
           setEmail(values.email)
           setEmailLocked(true)
+        }
+        if (values.firstName) {
+          setFirstName(values.firstName)
+          setFirstNameLocked(true)
+        }
+        if (values.lastName) {
+          setLastName(values.lastName)
+          setLastNameLocked(true)
+        }
+        if (values.phone) {
+          setPhone(values.phone)
         }
         setFulfillment((previous) => ({
           ...previous,
@@ -101,8 +135,11 @@ export default function ShopPurchaseForm({
     }
   }, [])
 
+  // Drop-off can reuse the saved account address without showing inputs.
   const hideAddressFields = Boolean(profilePresence?.addressLine1)
   const showEmailField = !emailLocked
+  const showFirstNameField = !firstNameLocked
+  const showLastNameField = !lastNameLocked
   const showSyncHint = Boolean(
     profilePresence &&
       (hasMissingContactInputs(profilePresence) || !profilePresence.addressLine1),
@@ -114,6 +151,7 @@ export default function ShopPurchaseForm({
     setFulfillmentErrors((previous) => {
       const next = { ...previous }
       delete next[key]
+      // Changing method clears address and notes errors that may no longer apply.
       if (key === 'fulfillmentMethod') {
         delete next.addressLine1
         delete next.addressLine2
@@ -123,16 +161,17 @@ export default function ShopPurchaseForm({
     })
   }
 
+  // Best-effort updateAuthMe for any profile fields filled in during checkout.
   async function syncMissingProfile() {
     if (!profilePresence) return
     const token = getJwtToken()
     if (!token) return
 
     const payload = buildMissingProfileUpdate(profilePresence, {
-      firstName: profileValues.firstName,
-      lastName: profileValues.lastName,
-      email: email,
-      phone: profileValues.phone,
+      firstName,
+      lastName,
+      email,
+      phone,
       addressLine1: fulfillment.addressLine1,
       addressLine2: fulfillment.addressLine2,
     })
@@ -145,7 +184,8 @@ export default function ShopPurchaseForm({
     }
   }
 
-  async function onSubmit(event: FormEvent) {
+  // Validate locally then open confirm before Stripe checkout.
+  function onSubmit(event: FormEvent) {
     event.preventDefault()
     if (busy) return
 
@@ -161,18 +201,47 @@ export default function ShopPurchaseForm({
       return undefined
     })()
 
-    const nextFulfillmentErrors = validateFulfillmentForm(fulfillment)
+    const nextFirstNameError = validatePersonName(firstName, 'First name')
+    const nextLastNameError = validatePersonName(lastName, 'Last name')
+
+    // Merge saved profile address for drop-off when the UI hid those fields.
+    const fulfillmentForSubmit = withProfileAddressForDropoff(fulfillment, profileValues)
+    const nextFulfillmentErrors = validateFulfillmentForm(fulfillmentForSubmit)
     setEmailError(nextEmailError)
+    setFirstNameError(nextFirstNameError)
+    setLastNameError(nextLastNameError)
     setFulfillmentErrors(nextFulfillmentErrors)
 
-    if (nextEmailError || hasFulfillmentErrors(nextFulfillmentErrors)) {
+    if (
+      nextEmailError ||
+      nextFirstNameError ||
+      nextLastNameError ||
+      hasFulfillmentErrors(nextFulfillmentErrors)
+    ) {
       return
     }
 
+    setConfirmPay(true)
+  }
+
+  async function startCheckout() {
+    if (busy) return
     setBusy(true)
+    setSubmitError(null)
     try {
-      const fulfillmentPayload = normalizeFulfillmentForApi(fulfillment)
-      const result = await checkoutArtwork(artworkId, email.trim(), fulfillmentPayload)
+      const fulfillmentForSubmit = withProfileAddressForDropoff(fulfillment, profileValues)
+      const fulfillmentPayload = normalizeFulfillmentForApi(fulfillmentForSubmit)
+      // checkoutArtwork creates a Stripe session and returns checkoutUrl.
+      const result = await checkoutArtwork(
+        artworkId,
+        {
+          customerEmail: email.trim(),
+          firstName: normalizePersonName(firstName),
+          lastName: normalizePersonName(lastName),
+          phone: hasPhoneNumber(phone) ? formatPhoneNumber(phone) : undefined,
+        },
+        fulfillmentPayload,
+      )
 
       if (!result.success) {
         throw new Error(result.message?.trim() || 'Checkout could not start.')
@@ -180,6 +249,7 @@ export default function ShopPurchaseForm({
 
       await syncMissingProfile()
 
+      // Full page redirect hands off payment to Stripe hosted checkout.
       const checkoutUrl = result.checkoutUrl?.trim()
       if (checkoutUrl) {
         window.location.assign(checkoutUrl)
@@ -191,15 +261,23 @@ export default function ShopPurchaseForm({
           'Online checkout is not configured yet. No charge was started.',
       )
     } catch (error) {
+      // Stay on the form when checkoutArtwork fails before redirect.
       setSubmitError(error instanceof Error ? error.message : 'Checkout could not start.')
     } finally {
       setBusy(false)
+      setConfirmPay(false)
     }
   }
 
   return (
     <div className="studio-form-shell">
-      <form className="studio-form" onSubmit={onSubmit} noValidate aria-busy={busy}>
+      <form
+        className="studio-form"
+        onSubmit={onSubmit}
+        onInput={markStarted}
+        noValidate
+        aria-busy={busy}
+      >
         <header className="studio-form__header">
           <p className="subheading">Purchase</p>
           <h2 className="studio-form__title font-display">{artworkTitle}</h2>
@@ -219,12 +297,6 @@ export default function ShopPurchaseForm({
           </p>
         ) : null}
 
-        {notice && !submitError ? (
-          <p className="account-settings__success" role="status">
-            {notice}
-          </p>
-        ) : null}
-
         <fieldset className="studio-form__fields" disabled={busy || artworkPrice <= 0}>
           {profilePresence ? (
             <SignedInContactSummary
@@ -232,6 +304,48 @@ export default function ShopPurchaseForm({
               showSyncHint={showSyncHint}
             />
           ) : null}
+
+          {/* Name fields hidden when already stored on the signed-in profile. */}
+          {(showFirstNameField || showLastNameField) && (
+            <div className="studio-form__grid studio-form__grid--2">
+              {showFirstNameField ? (
+                <Input
+                  id="purchase-firstName"
+                  name="firstName"
+                  label="First name"
+                  required
+                  value={firstName}
+                  onChange={(event) => {
+                    setFirstName(event.target.value)
+                    setFirstNameError(undefined)
+                    setSubmitError(null)
+                  }}
+                  error={firstNameError}
+                  autoComplete="given-name"
+                  placeholder={Placeholders.firstName}
+                  maxLength={FieldLimits.name}
+                />
+              ) : null}
+              {showLastNameField ? (
+                <Input
+                  id="purchase-lastName"
+                  name="lastName"
+                  label="Last name"
+                  required
+                  value={lastName}
+                  onChange={(event) => {
+                    setLastName(event.target.value)
+                    setLastNameError(undefined)
+                    setSubmitError(null)
+                  }}
+                  error={lastNameError}
+                  autoComplete="family-name"
+                  placeholder={Placeholders.lastName}
+                  maxLength={FieldLimits.name}
+                />
+              ) : null}
+            </div>
+          )}
 
           {showEmailField ? (
             <Input
@@ -255,6 +369,7 @@ export default function ShopPurchaseForm({
             />
           ) : null}
 
+          {/* Pickup or drop-off. Sent with checkoutArtwork as fulfillment payload. */}
           <FulfillmentFields
             values={fulfillment}
             errors={fulfillmentErrors}
@@ -272,16 +387,40 @@ export default function ShopPurchaseForm({
           >
             Back to piece
           </Button>
+          {/* Submit only opens ConfirmDialog. startCheckout runs after confirm. */}
           <Button
             type="submit"
             variant="primary"
-            disabled={busy || artworkPrice <= 0}
+            disabled={busy || artworkPrice <= 0 || !started}
             className="studio-form__submit"
           >
             {busy ? 'Starting checkout…' : 'Continue to payment'}
           </Button>
         </div>
+
+        {notice && !submitError ? (
+          <FormSuccessCard title="Checkout note" detail={notice} />
+        ) : null}
       </form>
+
+      <ConfirmDialog
+        open={confirmPay}
+        title="Continue to payment?"
+        confirmLabel="Continue to payment"
+        cancelLabel="Keep editing"
+        busy={busy}
+        onCancel={() => {
+          if (!busy) setConfirmPay(false)
+        }}
+        onConfirm={() => {
+          void startCheckout()
+        }}
+      >
+        <p>
+          Continue to Stripe to pay {formatPrice(artworkPrice)} for {artworkTitle}. Your
+          order details are ready.
+        </p>
+      </ConfirmDialog>
     </div>
   )
 }

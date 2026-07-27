@@ -2,7 +2,7 @@
 
 What the Sandra Armstrong frontend covers for layout, pages, and user interaction.
 
-**Status:** mid-Sprint 4 (2026-07-20)
+**Status:** Sprint 5 (2026-07-24)
 
 ## Public site (MVP)
 
@@ -10,15 +10,15 @@ What the Sandra Armstrong frontend covers for layout, pages, and user interactio
 |------|--------|
 | Home | `/` |
 | Portfolio | `/portfolio`, `/portfolio/[id]` |
-| Shop | `/shop`, `/shop/[id]` (Purchase / Stripe stub) |
+| Shop | `/shop`, `/shop/[id]`, `/shop/[id]/purchase` (Stripe when configured) |
 | Commission | `/commission` (multi-step) |
 | About | `/about` |
 | Contact | `/contact` |
 | Legal | `/privacy`, `/terms` (Alberta PIPA; Sandra Armstrong) |
 | Sign in | `/sign-in` + auth modal (shared admin + customer) |
 | Sign up | `/sign-up` + auth modal (Terms + Privacy checkbox) — **in MVP** |
-| Customer account | `/account` (placeholder; history TBD) |
-| Admin CMS | `/admin/dashboard`, listings, works, artworks new/edit, commissions, orders, users |
+| Customer account | `/account`, `/account/commissions`, `/account/orders` |
+| Admin CMS | `/admin/dashboard`, listings, works, artworks new/edit/delete, commissions, orders, users, Studio settings |
 
 ## Shared layout
 
@@ -26,24 +26,25 @@ Every public page uses the same:
 
 - **Header** — logo (image), primary nav (**Commission · Shop · Portfolio · About · Contact**), utility **Sign in**
 - **Footer** — Explore links (primary + Sign in), **Privacy Policy** · **Terms of Use**, social link(s), minimal height
-- **Color system** — white `#FFFFFF` and black `#000000`; single theme (see `ui-ux-practices.md`)
-- **Typography** — serif for display headings and quotes; sans for nav, body, and forms
+- **Color system** — warm brand tokens (white/cream + umber/ochre) with light and dark pairs — **not** white/black-only; see `ui-ux-practices.md`
+- **Typography** — Lora for display headings; Source Sans 3 for nav, body, and forms; even whole `px` sizes only; no mid-line size changes
+- **Spacing / a11y** — 2/4/8 scale; ~44px touch targets; visible focus; `prefers-reduced-motion`
 
-## In scope (mid-Sprint 4)
+## In scope (built through Sprint 4)
 
-- Static **Instagram** section on Home — mock image grid with links to the profile (not a live API feed)
+- Live **Instagram** feed on Home — Graph API via Key Vault token (Desk → Studio settings); cards use post `permalink`; soft-fail error notice if missing/fail
 - Customer **sign-up** with required Terms + Privacy acceptance (`acceptedTerms`)
-- Admin portfolio/shop **CMS** (listings, works, artwork CRUD), dashboard, commission inbox, orders, SUPER_ADMIN users
-- Multi-step commission form with reference photo upload; client mapper packs extras into API fields
+- Admin portfolio/shop **CMS** (listings, works, artwork CRUD including delete), dashboard, commission inbox, orders, SUPER_ADMIN users, Studio settings
+- Admin **AI assist** — Suggest on artwork form; Summarize / Check message on commission detail; gated by desk AI toggle
+- Multi-step commission form with reference photo upload; required Terms + Privacy checkbox on submit; client mapper packs extras into API fields
+- Shop checkout and commission offer payment — Stripe when `STRIPE_SECRET_KEY` set; logging stub otherwise
 - Auth modal with mobile-friendly scroll
 
 ## Out of scope / deferred
 
-- Forgot password UI — incomplete (API exists)
-- Checkout / pay online — Stripe **stub** only
-- Instagram **live** API feed — later sprint
-- Account commission/order **history** — TBD
-- **Public reviews** — **cancelled**
+- Partial commission deposits / progress invoices (customer pays full offer to start)
+- Public customer reviews / testimonials
+- Homepage category cards driven by API (still static)
 
 ## Assets
 

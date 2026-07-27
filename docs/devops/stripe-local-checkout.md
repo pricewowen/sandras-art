@@ -13,6 +13,9 @@ In the repo root `.env` (copied from `.env.example`):
 ```bash
 # Leave unset for stub (no charge). Set a Stripe test secret to enable Checkout:
 STRIPE_SECRET_KEY=sk_test_...
+# Required for webhook signature verify + shop order create after pay:
+# STRIPE_WEBHOOK_SECRET=whsec_...
+# INTERNAL_SERVICE_SECRET=local-dev-shared-secret
 # Optional overrides (defaults already point at local frontend):
 # STRIPE_SUCCESS_URL=http://localhost:3000/checkout/success
 # STRIPE_CANCEL_URL=http://localhost:3000/checkout/cancel
@@ -24,8 +27,9 @@ In `apps/frontend/.env.local`:
 NEXT_PUBLIC_API_URL=http://localhost:8082/api/v1
 ```
 
-Restart **artwork-service** after changing `STRIPE_SECRET_KEY` (adapters are chosen at startup).
+Restart **artwork-service** and **order-service** after changing Stripe / internal secrets (adapters and shared secret are read at startup).
 
+Also run **order-service** (port 8084) so the webhook can create a `ShopOrder` via `POST /orders/internal`.
 ---
 
 ## 2 — Services to run
@@ -68,6 +72,22 @@ Order-service is not required for Checkout redirect alone (sold/order creation s
 - CORS / auth: checkout is public; email is optional from JWT if logged in
 
 ---
+
+---
+
+## 6 — Commission deposit checkout (Accept flow)
+
+Admin sends an offer on a commission request → customer gets an email with a payment link → customer pays the deposit via Stripe (or sees a stub notice locally).
+
+### Happy path
+
+1. Admin sends an offer: `POST /commissions/{id}/offer` with `amount`, `message`, `adminFirstName`, `adminLastName`.
+2. Status changes to **Awaiting Payment**, `offerAmount` and `offerSentAt` are set.
+3. Customer receives an email (via `GmailNotificationAdapter`) with a link: `{FRONTEND_BASE_URL}/request/access/{accessToken}?checkout=1`.
+4. Customer opens the link, sees the offer amount and a **"Pay and accept"** button.
+5. Clicking it opens a confirm dialog, then calls the checkout endpoint.
+6. With `STRIPE_SECRET_KEY` set: redirects to Stripe hosted Checkout, same pattern as shop purchases.
+7. Without `STRIPE_SECRET_KEY` (stub path): shows **"Online checkout is not configured"** on the page. commission-service logs:
 
 ## Related
 

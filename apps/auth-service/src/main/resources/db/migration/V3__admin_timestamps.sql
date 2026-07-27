@@ -1,4 +1,4 @@
--- V3: Add audit timestamps to admin table
+-- V3: Add audit timestamps to admin table.
 
 ALTER TABLE admin
     ADD COLUMN IF NOT EXISTS created_at TIMESTAMP DEFAULT NOW(),

@@ -1,13 +1,12 @@
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import { isValidEmail } from '@/lib/validation/email'
-import { validatePersonName, normalizePersonName } from '@/lib/validation/name'
+import { validatePersonName } from '@/lib/validation/name'
 import {
-  isValidNewPassword,
   passwordMeetsRequirements,
-  passwordRequirements,
   validateNewPassword,
 } from '@/lib/validation/password'
 
+// All fields collected on the public sign-up form.
 export interface SignUpFormData {
   firstName: string
   lastName: string
@@ -18,8 +17,7 @@ export interface SignUpFormData {
 
 export type SignUpFormErrors = Partial<Record<keyof SignUpFormData, string>>
 
-export { passwordMeetsRequirements, passwordRequirements }
-
+// Input max lengths aligned with auth-service column sizes.
 export const signUpFieldMaxLength = {
   firstName: FieldLimits.name,
   lastName: FieldLimits.name,
@@ -27,6 +25,7 @@ export const signUpFieldMaxLength = {
   password: FieldLimits.passwordMax,
 } as const
 
+// Single-field validator shared by blur handlers and full-form submit.
 function validateSignUpField(
   field: keyof SignUpFormData,
   value: string | boolean,
@@ -40,6 +39,7 @@ function validateSignUpField(
   }
 
   if (field === 'email') {
+    // Required, length-capped, then shape-checked against the shared email helper.
     if (typeof value !== 'string' || !value.trim()) return 'Email is required.'
     if (value.trim().length > FieldLimits.email) {
       return `Email must be ${FieldLimits.email} characters or fewer.`
@@ -49,11 +49,12 @@ function validateSignUpField(
   }
 
   if (field === 'password') {
-    // Empty/weak: checklist only — no "Password is required" prose.
+    // Empty or weak passwords rely on the checklist. No required prose here.
     return validateNewPassword(typeof value === 'string' ? value : '')
   }
 
   if (field === 'acceptedTerms') {
+    // Terms checkbox must be checked before the form can submit.
     if (value !== true) return 'Please agree to the Terms of Use and Privacy Policy.'
     return undefined
   }
@@ -61,6 +62,7 @@ function validateSignUpField(
   return undefined
 }
 
+// Run every field and collect the first error per key.
 export function validateSignUpForm(data: SignUpFormData): SignUpFormErrors {
   const errors: SignUpFormErrors = {}
 
@@ -74,13 +76,13 @@ export function validateSignUpForm(data: SignUpFormData): SignUpFormErrors {
   return errors
 }
 
+// True when the sign-up error map still has at least one message.
 function hasSignUpErrors(errors: SignUpFormErrors): boolean {
   return Object.keys(errors).length > 0
 }
 
+// Submit guard also requires full password composition, not just field errors.
 export function isSignUpFormValid(data: SignUpFormData): boolean {
-  if (!isValidNewPassword(data.password)) return false
+  if (!passwordMeetsRequirements(data.password)) return false
   return !hasSignUpErrors(validateSignUpForm(data))
 }
-
-export { normalizePersonName }

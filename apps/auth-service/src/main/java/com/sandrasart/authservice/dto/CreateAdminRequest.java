@@ -5,34 +5,40 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-// DTO for super admin creating a new admin account
+// Request body for POST /admin/users. SUPER_ADMIN only.
+// AdminService creates the staff row with a BCrypt password. No signup verification email for admins.
 public class CreateAdminRequest {
 
+    // Staff given name. Trimmed then stored on the admin row.
     @NotBlank
     @Size(max = 100)
     @Pattern(regexp = RegisterRequest.NAME_PATTERN, message = "First name can only include letters, spaces, hyphens, and apostrophes")
     private String firstName;
 
+    // Staff family name. Trimmed then stored on the admin row.
     @NotBlank
     @Size(max = 100)
     @Pattern(regexp = RegisterRequest.NAME_PATTERN, message = "Last name can only include letters, spaces, hyphens, and apostrophes")
     private String lastName;
 
+    // Must not already exist on an admin or customer row. Becomes JWT subject on login.
     @Email
     @NotBlank
     @Size(max = 254)
     private String email;
 
+    // Plain password. Stored as BCrypt hash in AdminService. Never returned in responses.
     @NotBlank
     @Size(min = 8, max = 72, message = RegisterRequest.PASSWORD_MESSAGE)
     @Pattern(regexp = RegisterRequest.PASSWORD_PATTERN, message = RegisterRequest.PASSWORD_MESSAGE)
     private String password;
 
+    // Required staff contact phone. Stored on the admin profile.
     @NotBlank
     @Size(max = 20)
     private String phone;
 
-    // Role defaults to ADMIN; SUPER_ADMIN can also be set
+    // Ignored by AdminService.create. Desk always creates ADMIN staff only.
     private String role = "ADMIN";
 
     public String getFirstName() { return firstName; }

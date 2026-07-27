@@ -5,22 +5,27 @@ import { mapArtworksToUi } from '@/lib/mappers/artwork'
 import Link from 'next/link'
 
 const LIMIT = 10
-/** Same title for loaded, empty, and offline states so stock is never promised. */
+// Same title for loaded, empty, and offline states so stock is never promised.
 const SECTION_TITLE = 'Studio originals'
 
+// Home page strip of available shop pieces.
+// Data hop: getArtworks then mapArtworksToUi then ArtworkStrip.
 export default async function AvailableNowSection({ band }: { band: HomeBand }) {
   let artworks: ReturnType<typeof mapArtworksToUi> = []
   let error: string | null = null
 
-  // First shop page of available pieces maps into the home strip or empty/error copy.
+  // First shop page of available pieces maps into the home strip or empty or error copy.
   try {
     const res = await getArtworks('All', 0, LIMIT, 'shop', 'available')
     if (!res) {
+      // API returned null without throwing.
       error = "We couldn't load the shop. Try again in a moment."
     } else {
+      // Map API DTOs to UI Artwork objects for ArtworkStrip cards.
       artworks = mapArtworksToUi(res.data.items)
     }
   } catch {
+    // Network or server error. Soft fail with retry links.
     error = "We couldn't load the shop. Try again in a moment."
   }
 
@@ -28,6 +33,7 @@ export default async function AvailableNowSection({ band }: { band: HomeBand }) 
     <section {...homeSectionAttrs(band)}>
       <div className="container-page">
         {error ? (
+          // Soft fail when getArtworks fails.
           <div className="artwork-strip">
             <h2 className="artwork-strip__title font-display">{SECTION_TITLE}</h2>
             <div className="artwork-strip__notice browse-empty" role="alert">
@@ -43,6 +49,7 @@ export default async function AvailableNowSection({ band }: { band: HomeBand }) 
             </div>
           </div>
         ) : artworks.length === 0 ? (
+          // Successful fetch but no available shop listings right now.
           <div className="artwork-strip">
             <h2 className="artwork-strip__title font-display">{SECTION_TITLE}</h2>
             <div className="artwork-strip__notice browse-empty">
@@ -60,6 +67,7 @@ export default async function AvailableNowSection({ band }: { band: HomeBand }) 
             </div>
           </div>
         ) : (
+          // Mapped artworks feed the horizontal ArtworkStrip carousel.
           <ArtworkStrip artworks={artworks} title={SECTION_TITLE} detailPath="/shop" />
         )}
       </div>
@@ -68,6 +76,7 @@ export default async function AvailableNowSection({ band }: { band: HomeBand }) 
 }
 
 export function AvailableNowSectionFallback({ band }: { band: HomeBand }) {
+  // Suspense skeleton while getArtworks runs on the server.
   return (
     <section {...homeSectionAttrs(band)}>
       <div className="container-page">

@@ -1,6 +1,8 @@
 'use client'
 
-import { clamp, clampToStep } from '@/lib/clamp'
+// Filter sidebar for shop and portfolio catalog pages.
+// Receives mapped Artwork[] from the parent gallery hook.
+import { clampToStep } from '@/lib/clamp'
 import {
   BROWSE_CATEGORY_OPTIONS,
   BROWSE_MEDIUM_OPTIONS,
@@ -17,9 +19,20 @@ import {
   type DimShapeFilter,
   type CatalogSort,
 } from '@/lib/browse/browseQuery'
+import {
+  MOBILE_QUERY,
+  SHEET_PEEK_HEIGHT,
+  measureSheetMax,
+  sheetDragMoved,
+  sheetDragOffset,
+  sheetShouldExpand,
+  type FilterSheetDrag,
+} from '@/lib/browse/filterSheet'
 import { countBrowseFacet } from '@/lib/browse/matchArtwork'
 import { acquireBodyScrollLock } from '@/lib/bodyScrollLock'
-import { formatPrice } from '@/lib/formatPrice'
+import { formatPriceWhole } from '@/lib/formatPrice'
+import { Input } from '@/components/ui/Input'
+import { searchQueryTokens } from '@/lib/search/artworkSearchText'
 import type { ArtworkDimUnit, ArtworkListing } from '@/types'
 import type { Artwork, ArtworkStatus } from '@/types/artwork'
 import {
@@ -36,6 +49,7 @@ import {
 interface BrowseFiltersSidebarProps {
   mode: ArtworkListing
   filters: BrowseFilters
+  // Full mapped catalog used for facet counts and price bounds.
   catalog: Artwork[]
   resultCount: number
   /** Live match count for draft filters inside the mobile sheet. */
@@ -46,21 +60,22 @@ interface BrowseFiltersSidebarProps {
   onClear: () => void
 }
 
-const MOBILE_QUERY = '(max-width: 899px)'
-const SHEET_PEEK_HEIGHT = 76
-
+// Add or remove a checkbox value from a multi-select filter list.
 function toggleValue<T extends string>(values: T[], value: T): T[] {
   return values.includes(value) ? values.filter((item) => item !== value) : [...values, value]
 }
 
+// Snap a price thumb to the catalog step and bounds.
 function clampPrice(value: number, floor: number, ceiling: number) {
   return clampToStep(value, floor, ceiling, BROWSE_PRICE_STEP)
 }
 
+// Show blank input when a dimension filter is cleared.
 function dimFieldValue(value: number | undefined) {
   return value != null ? String(value) : ''
 }
 
+// Deep copy array fields so draft edits do not mutate URL state.
 function cloneFilters(filters: BrowseFilters): BrowseFilters {
   return {
     ...filters,
@@ -71,6 +86,7 @@ function cloneFilters(filters: BrowseFilters): BrowseFilters {
   }
 }
 
+// Checkbox list with live match counts from the mapped catalog.
 function FacetOptionList<T extends string>({
   options,
   counts,
@@ -140,14 +156,10 @@ export default function BrowseFiltersSidebar({
   const dialogRef = useRef<HTMLDivElement>(null)
   const handleRef = useRef<HTMLButtonElement>(null)
   const maxOffsetRef = useRef(400)
-  const dragRef = useRef<{
-    pointerId: number
-    startY: number
-    startOffset: number
-    moved: boolean
-  } | null>(null)
+  const dragRef = useRef<FilterSheetDrag | null>(null)
 
   const isShop = mode === 'shop'
+  // Price and availability filters only apply to shop listings.
   const priceFloor = priceBounds.min
   const priceCeiling = priceBounds.max
   const sortOptions = catalogSortOptionsForMode(mode)
@@ -163,7 +175,9 @@ export default function BrowseFiltersSidebar({
     [filters, mode],
   )
 
+  // Mobile sheet edits draft filters until the user taps Show pieces.
   const facetFilters = expanded ? draft : filters
+  // Count how many mapped artworks match each facet option.
   const facetCounts = useMemo(() => {
     const categories: Record<string, number> = {}
     const mediums: Record<string, number> = {}
@@ -194,6 +208,7 @@ export default function BrowseFiltersSidebar({
     return { categories, mediums, statuses }
   }, [catalog, facetFilters, mode])
 
+  // Reset slider and dimension inputs when URL filters change.
   function syncLocalFields(next: BrowseFilters) {
     setRangeMin(next.minPrice ?? priceFloor)
     setRangeMax(next.maxPrice ?? priceCeiling)
@@ -202,11 +217,11 @@ export default function BrowseFiltersSidebar({
     setDiameterInput(dimFieldValue(next.dimDiameter))
   }
 
+  // How far the mobile sheet can slide before it is fully collapsed.
   function measureSheet() {
     const dialog = dialogRef.current
     if (!dialog) return maxOffsetRef.current
-    const peek = handleRef.current?.offsetHeight ?? SHEET_PEEK_HEIGHT
-    const nextMax = Math.max(0, dialog.offsetHeight - peek)
+    const nextMax = measureSheetMax(dialog, handleRef.current, SHEET_PEEK_HEIGHT)
     maxOffsetRef.current = nextMax
     return nextMax
   }
@@ -219,6 +234,7 @@ export default function BrowseFiltersSidebar({
     return () => media.removeEventListener('change', sync)
   }, [])
 
+  // Sync local inputs from committed URL filters when the sheet is closed.
   useEffect(() => {
     if (expanded) return
     workingRef.current = filters
@@ -231,6 +247,7 @@ export default function BrowseFiltersSidebar({
     setRangeMax((current) => clampPrice(current, priceFloor, priceCeiling))
   }, [priceFloor, priceCeiling])
 
+  // Drop price filters that span the full catalog range.
   useEffect(() => {
     if (!isShop || expanded) return
     const { minPrice, maxPrice } = filters
@@ -309,6 +326,7 @@ export default function BrowseFiltersSidebar({
     [rangeMax, priceFloor, priceCeiling],
   )
 
+  // Mobile sheet stores draft locally, desktop commits to URL immediately.
   function commitWorking(next: BrowseFilters) {
     if (expandedRef.current) {
       setDraft(next)
@@ -317,6 +335,7 @@ export default function BrowseFiltersSidebar({
     onChange(next)
   }
 
+  // Debounce price slider commits so URL updates do not fire on every pixel.
   function schedulePriceCommit(nextMin: number, nextMax: number) {
     if (expandedRef.current) {
       const atFloor = nextMin <= priceFloor
@@ -341,6 +360,7 @@ export default function BrowseFiltersSidebar({
     }, 180)
   }
 
+  // Debounce dimension text input commits.
   function scheduleDimCommit(options: {
     nextWidth?: string
     nextHeight?: string
@@ -371,6 +391,7 @@ export default function BrowseFiltersSidebar({
     }, 280)
   }
 
+  // Switch between circle diameter and rectangle width by height fields.
   function onShapeChange(value: string) {
     clearPendingCommits()
     const shape = (value || undefined) as DimShapeFilter | undefined
@@ -437,6 +458,7 @@ export default function BrowseFiltersSidebar({
     })
   }
 
+  // Shop availability is a single-select radio-style checkbox.
   function toggleStatus(value: ArtworkStatus) {
     const current = working.statuses[0]
     commitWorking({
@@ -445,6 +467,7 @@ export default function BrowseFiltersSidebar({
     })
   }
 
+  // Apply pending slider and dimension values before closing the mobile sheet.
   function flushDraftFromLocalFields(): BrowseFilters {
     if (commitTimer.current) {
       clearTimeout(commitTimer.current)
@@ -489,6 +512,7 @@ export default function BrowseFiltersSidebar({
     return next
   }
 
+  // Open mobile filter sheet with a copy of current URL filters.
   function expandSheet() {
     clearPendingCommits()
     const next = cloneFilters(filters)
@@ -499,6 +523,7 @@ export default function BrowseFiltersSidebar({
     setSheetOffset(0)
   }
 
+  // Close mobile sheet, optionally committing draft filters to the URL.
   function collapseSheet(apply: boolean) {
     if (apply) {
       onChange(flushDraftFromLocalFields())
@@ -528,6 +553,7 @@ export default function BrowseFiltersSidebar({
     }
   }
 
+  // Reset all filters from the mobile sheet and close it.
   function clearSheet() {
     clearPendingCommits()
     const cleared = emptyBrowseFilters()
@@ -539,6 +565,7 @@ export default function BrowseFiltersSidebar({
     setSheetOffset(measureSheet())
   }
 
+  // Reset all filters from the desktop sidebar.
   function clearDesktopFilters() {
     clearPendingCommits()
     const cleared = emptyBrowseFilters()
@@ -548,6 +575,7 @@ export default function BrowseFiltersSidebar({
     onClear()
   }
 
+  // Start drag on the mobile sheet grab handle.
   function onHandlePointerDown(event: ReactPointerEvent<HTMLButtonElement>) {
     if (event.button !== 0) return
     const max = measureSheet()
@@ -566,8 +594,8 @@ export default function BrowseFiltersSidebar({
     if (!drag || drag.pointerId !== event.pointerId) return
     const max = maxOffsetRef.current
     const dy = event.clientY - drag.startY
-    if (Math.abs(dy) > 4) drag.moved = true
-    setSheetOffset(clamp(drag.startOffset + dy, 0, max))
+    if (sheetDragMoved(dy)) drag.moved = true
+    setSheetOffset(sheetDragOffset(drag.startOffset, event.clientY, drag.startY, max))
   }
 
   function onHandlePointerUp(event: ReactPointerEvent<HTMLButtonElement>) {
@@ -575,7 +603,7 @@ export default function BrowseFiltersSidebar({
     if (!drag || drag.pointerId !== event.pointerId) return
     const max = maxOffsetRef.current
     const dy = event.clientY - drag.startY
-    const current = clamp(drag.startOffset + dy, 0, max)
+    const current = sheetDragOffset(drag.startOffset, event.clientY, drag.startY, max)
     const moved = drag.moved
     dragRef.current = null
     setIsDragging(false)
@@ -586,8 +614,7 @@ export default function BrowseFiltersSidebar({
       return
     }
 
-    const shouldExpand = current < max * 0.55 || dy < -48
-    if (shouldExpand) {
+    if (sheetShouldExpand(current, max, dy)) {
       if (!expanded) expandSheet()
       else setSheetOffset(0)
     } else if (expanded) {
@@ -597,6 +624,7 @@ export default function BrowseFiltersSidebar({
     }
   }
 
+  // Newest is the default so we omit it from the URL.
   function setSort(sort: CatalogSort) {
     commitWorking({
       ...working,
@@ -618,6 +646,23 @@ export default function BrowseFiltersSidebar({
         </p>
       </div>
 
+      <div className="browse-sidebar__section">
+        <Input
+          label={isShop ? 'Listing Search' : 'Portfolio Search'}
+          name="catalog-query"
+          id="catalog-query"
+          value={working.queries.join(' ')}
+          placeholder="Title, medium, or category"
+          onChange={(event) =>
+            commitWorking({
+              ...working,
+              queries: searchQueryTokens(event.target.value),
+            })
+          }
+        />
+      </div>
+
+      {/* Sort commits through commitWorking, which drafts on mobile and writes URL on desktop. */}
       <div className="browse-sidebar__sort">
         <label className="browse-sidebar__heading" htmlFor="catalog-sort">
           Sort
@@ -637,6 +682,7 @@ export default function BrowseFiltersSidebar({
       </div>
 
       {!isShop ? (
+        // Portfolio only. Shop listings sort and filter by price instead of date made.
         <section className="browse-sidebar__section" aria-labelledby="browse-filter-date">
           <h3 id="browse-filter-date" className="browse-sidebar__heading">
             Date made
@@ -671,6 +717,7 @@ export default function BrowseFiltersSidebar({
       ) : null}
 
       {isShop ? (
+        // Availability facet counts come from countBrowseFacet over the mapped catalog.
         <section className="browse-sidebar__section" aria-labelledby="browse-filter-status">
           <h3 id="browse-filter-status" className="browse-sidebar__heading">
             Availability
@@ -702,12 +749,13 @@ export default function BrowseFiltersSidebar({
       </section>
 
       {isShop ? (
+        // Dual range thumbs write minPrice and maxPrice, clearing both when they span full bounds.
         <section className="browse-sidebar__section" aria-labelledby="browse-filter-price">
           <h3 id="browse-filter-price" className="browse-sidebar__heading">
             Price
           </h3>
           <p className="browse-sidebar__price-current">
-            {formatPrice(rangeMin)} to {formatPrice(rangeMax)}
+            {formatPriceWhole(rangeMin)} to {formatPriceWhole(rangeMax)}
             {rangeMax >= priceCeiling ? '+' : ''}
           </p>
           <div
@@ -732,6 +780,7 @@ export default function BrowseFiltersSidebar({
               max={priceCeiling}
               step={BROWSE_PRICE_STEP}
               value={rangeMin}
+              aria-valuetext={formatPriceWhole(rangeMin)}
               onChange={(event) => onMinRangeChange(Number(event.target.value))}
             />
             <label className="sr-only" htmlFor="browse-price-max">
@@ -745,6 +794,7 @@ export default function BrowseFiltersSidebar({
               max={priceCeiling}
               step={BROWSE_PRICE_STEP}
               value={rangeMax}
+              aria-valuetext={formatPriceWhole(rangeMax)}
               onChange={(event) => onMaxRangeChange(Number(event.target.value))}
             />
           </div>
@@ -931,6 +981,7 @@ export default function BrowseFiltersSidebar({
       className="browse-sidebar"
       aria-label={`${isShop ? 'Shop' : 'Portfolio'} filters`}
     >
+      {/* Desktop keeps the panel in the layout column. Mobile uses the bottom sheet below. */}
       {!isMobile ? <div className="browse-sidebar__body browse-sidebar__body--desktop">{panel}</div> : null}
 
       {isMobile ? (

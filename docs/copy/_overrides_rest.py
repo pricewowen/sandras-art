@@ -10,15 +10,15 @@ OVERRIDES = {
     # -------------------------------------------------------------------------
     "CUST-COMM-005": "Name, email, and how to reach you.",
     "CUST-COMM-015": "Province or territory",
-    "CUST-COMM-030": "Must-haves and avoid",
+    "CUST-COMM-030": "Materials and colours",
     "CUST-COMM-032": "Commission progress",
     "CUST-COMM-034": "Optional. Use phone for updates if you prefer.",
     "CUST-COMM-041": "Optional. Your budget helps guide options in range.",
-    "CUST-COMM-043": "Optional. Materials, colours, or details to include or avoid.",
+    "CUST-COMM-043": "Optional. Woods, epoxy colours, or finishes you prefer.",
     "CUST-COMM-048": "Select a province or territory",
     "CUST-COMM-050": "For example, bench, shelf, or custom furniture",
     "CUST-COMM-058": "For example, warm wood tones and a calm feel for the living room",
-    "CUST-COMM-059": "Wood tones to keep or avoid, epoxy preferences, and natural cracks",
+    "CUST-COMM-059": "Light maple with a soft clear epoxy river",
     "CUST-COMM-060": "Describe the space, purpose, and feeling you want.",
     "CUST-COMM-214": "Table or tabletop",
     "CUST-COMM-067": (

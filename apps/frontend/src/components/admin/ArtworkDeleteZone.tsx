@@ -1,5 +1,7 @@
 'use client'
 
+// Danger zone section on the edit artwork page below the save form.
+// Wires DeleteArtworkControl so confirm then gateway DELETE share one UI block.
 import DeleteArtworkControl from '@/components/admin/DeleteArtworkControl'
 import { Button } from '@/components/ui/Button'
 import { wrapArtworkTitleQuotes } from '@/lib/formatArtworkTitle'
@@ -13,9 +15,7 @@ type ArtworkDeleteZoneProps = {
   disabled?: boolean
 }
 
-/**
- * Danger zone on the same surface as the form card with confirm before delete.
- */
+// Styled danger block with copy and a button wired to DeleteArtworkControl.
 export default function ArtworkDeleteZone({
   artworkId,
   title,
@@ -49,6 +49,7 @@ export default function ArtworkDeleteZone({
         redirectHref={redirectHref}
       >
         {({ openConfirm, deleting, disabled: busy }) => (
+          // Button opens confirm dialog before gateway DELETE runs.
           <Button
             type="button"
             variant="secondary"

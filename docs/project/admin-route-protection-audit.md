@@ -1,6 +1,6 @@
 # Admin Route Protection Audit
 
-**Date:** 2026-07-09 (updated 2026-07-16)  
+**Date:** 2026-07-09 (updated 2026-07-23)  
 **Author:** Anagha  
 **Related tickets:** PROJ-230, PROJ-231, PROJ-232, PROJ-227
 
@@ -34,13 +34,12 @@ Verified JWT is required on all admin endpoints across artwork, commission, and 
 
 ## api-gateway
 
-- No SecurityConfig or JWT check exists in api-gateway itself.
-- Gateway is a pure router (forwards requests based on path prefix only).
-- JWT enforcement happens entirely at each downstream service — a valid architecture pattern (auth at the service layer), not a bug.
+- Gateway does **not** validate JWTs; each downstream service enforces auth.
+- `DenyInternalPathsFilter` returns **404** for `/api/v1/orders/internal` and `/api/v1/auth/internal/**` so those stay service-to-service only.
 
 ## Result
 
-All admin-only endpoints across all 3 services correctly require a valid JWT. No unprotected admin routes found.
+All admin-only endpoints across services correctly require a valid JWT. Soft-disabled accounts are rejected on subsequent requests via live `enabled` checks.
 
 ## Gap — RESOLVED
 
@@ -53,3 +52,7 @@ Since then, this has been built by Sherry across two related tickets:
 ## 403-for-wrong-role
 
 Code-level check confirmed — `/admin/users/**` requires `hasRole("SUPER_ADMIN")` in `SecurityConfig.java`, with a dedicated 403 "Forbidden — insufficient role" handler. Not yet live-tested end-to-end with a real non-SUPER_ADMIN token; recommend a follow-up Postman test before marking this fully verified.
+
+## Frontend route guard (2026-07-23)
+
+`apps/frontend/src/middleware.ts` redirects unauthenticated users away from `/account` and `/admin` based on auth cookie + role (UX only — APIs still enforce JWT).

@@ -1,6 +1,8 @@
 import { passwordRequirements } from '@/lib/validation/password'
 
+// Icon for one password rule row (met, failed, or neutral).
 function RequirementIcon({ met, showFailure }: { met: boolean; showFailure: boolean }) {
+  // Rule passed. Show checkmark circle.
   if (met) {
     return (
       <span className="password-requirements__icon is-met" aria-hidden="true">
@@ -18,6 +20,7 @@ function RequirementIcon({ met, showFailure }: { met: boolean; showFailure: bool
     )
   }
 
+  // Parent asked to highlight failures after submit. Show the alert mark.
   if (showFailure) {
     return (
       <span className="password-requirements__icon is-failed" aria-hidden="true">
@@ -26,6 +29,7 @@ function RequirementIcon({ met, showFailure }: { met: boolean; showFailure: bool
     )
   }
 
+  // Neutral empty circle before the user submits or while still typing.
   return (
     <span className="password-requirements__icon" aria-hidden="true">
       <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -35,6 +39,8 @@ function RequirementIcon({ met, showFailure }: { met: boolean; showFailure: bool
   )
 }
 
+// Live checklist under sign-up and reset-password fields before api.ts is called.
+// Form password state goes to each requirement.test, then icons update. No auth-service hop here.
 export default function PasswordRequirements({
   password,
   showFailures = false,
@@ -46,7 +52,9 @@ export default function PasswordRequirements({
   return (
     <ul className="password-requirements" aria-label="Password requirements">
       {passwordRequirements.map((requirement) => {
+        // Each rule runs against form password state, not the server.
         const met = requirement.test(password)
+        // Failures only paint red when the parent sets showFailures after a submit attempt.
         const failed = showFailures && !met
         return (
           <li

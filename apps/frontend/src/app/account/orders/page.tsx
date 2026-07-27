@@ -1,109 +1,127 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+// Signed-in customer shop order list. Same filters and pagination as the admin desk.
+// Data hop: AdminDeskListPage then Bearer then getMyOrders.
+import Link from 'next/link'
+import { useCallback } from 'react'
 
-import { OrderStatusBadge } from '@/components/admin/AdminStatusBadge'
+import AdminDeskFiltersSidebar from '@/components/admin/AdminDeskFiltersSidebar'
+import AdminDeskListPage from '@/components/admin/AdminDeskListPage'
+import AdminRowOpenArrow from '@/components/admin/AdminRowOpenArrow'
+import { CustomerOrderStatusBadge } from '@/components/admin/AdminStatusBadge'
 import { homeSectionAttrs } from '@/components/home/homeBand'
+import {
+  collectOrderPriceBounds,
+  emptyOrderDeskFilters,
+  matchesOrderDeskFilters,
+  orderDeskFiltersActive,
+  sortDeskItems,
+  type OrderDeskFilters,
+} from '@/lib/adminDeskFilters'
 import { getMyOrders } from '@/lib/api'
-import { clearJwtToken, getJwtToken } from '@/lib/auth'
 import { formatPrice } from '@/lib/formatPrice'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
+import { customerOrderStatusLabel } from '@/lib/orderStatus'
+import { paymentStatusLabel } from '@/lib/paymentStatus'
+import { orderNumberLabel, orderPublicPath } from '@/lib/publicRef'
+import { fulfillmentMethodLabel } from '@/lib/validation/fulfillment'
 import type { ShopOrder } from '@/types'
-import { useRouter } from 'next/navigation'
 
 export default function CustomerOrdersPage() {
-  const router = useRouter()
+  // Same band + container frame as account settings and order detail.
   const { className: bandClass } = homeSectionAttrs('light')
-  const [items, setItems] = useState<ShopOrder[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    const token = getJwtToken()
-    if (!token) {
-      setError('You need to sign in again.')
-      setLoading(false)
-      return
-    }
+  // Token comes from AdminDeskListPage after the account layout JWT gate.
+  const load = useCallback(async (token: string) => {
+    const response = await getMyOrders(token)
+    if (response.success === false) return []
+    return response.data ?? []
+  }, [])
 
-    let cancelled = false
-    void (async () => {
-      try {
-        const response = await getMyOrders(token)
-        if (cancelled) return
-        if (response.success === false) {
-          setError(response.message?.trim() || 'Your orders did not load. Try again.')
-          setItems([])
-          return
-        }
-        setItems(response.data ?? [])
-        setError(null)
-      } catch (err) {
-        if (cancelled) return
-        const message = err instanceof Error ? err.message : 'Your orders did not load. Try again.'
-        if (/unauthorized/i.test(message)) {
-          clearJwtToken()
-          router.replace('/sign-in')
-          return
-        }
-        setError(message)
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    })()
-
-    return () => {
-      cancelled = true
-    }
-  }, [router])
+  // Client-side filter and sort. Price bounds come from the loaded order list.
+  const filterAndSort = useCallback((items: ShopOrder[], filters: OrderDeskFilters) => {
+    const priceBounds = collectOrderPriceBounds(items)
+    const matched = items.filter((item) =>
+      matchesOrderDeskFilters(item, filters, priceBounds),
+    )
+    return sortDeskItems(matched, filters.sort)
+  }, [])
 
   return (
     <section className={bandClass}>
-      <div className="container-page page-intro account-list">
-        <p className="subheading">Account</p>
-        <h1 className="page-intro__title font-display">Your orders</h1>
-        <p className="page-intro__lede">
-          Your shop purchases.
-        </p>
+      <div className="container-page">
+        <AdminDeskListPage
+          subheading="Account"
+          title="Your orders"
+          lede="Shop purchases and fulfillment status."
+          emptyMessage="No orders yet."
+          noMatchMessage="No orders match these filters."
+          loadErrorMessage="Your orders did not load. Try again."
+          load={load}
+          emptyFilters={emptyOrderDeskFilters}
+          filtersActive={orderDeskFiltersActive}
+          filterAndSort={filterAndSort}
+          getSearchQuery={(f) => f.query}
+          renderFilters={({ filters, resultCount, dateBounds, onChange, onClear, items }) => {
+            const priceBounds = collectOrderPriceBounds(items)
+            return (
+              <AdminDeskFiltersSidebar
+                mode="orders"
+                audience="customer"
+                filters={filters}
+                resultCount={resultCount}
+                dateBounds={dateBounds}
+                priceBounds={priceBounds}
+                previewCount={(draft) => filterAndSort(items, draft).length}
+                onChange={onChange}
+                onClear={onClear}
+              />
+            )
+          }}
+          renderRow={(order) => {
+            // Public path prefers SO ref when present for stable customer URLs.
+            const path = orderPublicPath(order)
+            const title = orderNumberLabel(order)
+            const price = formatPrice(Number(order.totalAmount))
+            // Strip wrapping quotes some titles still carry from older data.
+            const piece =
+              order.artworkTitle?.trim().replace(/^"|"$/g, '') || null
+            // Secondary line joins piece, price, fulfillment, payment, and relative day.
+            const secondary = [
+              piece,
+              price,
+              fulfillmentMethodLabel(order.fulfillmentMethod),
+              paymentStatusLabel(order.paidAt),
+              formatRelativeDay(order.dateCreated),
+            ]
+              .map((value) => value?.trim())
+              .filter((value): value is string => Boolean(value))
+              .join(' · ')
 
-        {loading ? (
-          <p className="account-list__hint" aria-live="polite">
-            Loading orders…
-          </p>
-        ) : null}
-
-        {error ? (
-          <p className="account-list__error" role="alert">
-            {error}
-          </p>
-        ) : null}
-
-        {!loading && !error && items.length === 0 ? (
-          <p className="account-list__empty">
-            No orders yet.
-          </p>
-        ) : null}
-
-        {!loading && !error && items.length > 0 ? (
-          <ul className="account-list__rows">
-            {items.map((order) => {
-              const price = formatPrice(Number(order.totalAmount))
-              return (
-                <li key={order.id} className="account-list__row">
-                  <div className="account-list__meta">
-                    <p className="account-list__title font-display">
-                      {order.artworkTitle?.trim() || `Order #${order.id}`}
-                    </p>
-                    <p className="account-list__detail">
-                      {[price, formatRelativeDay(order.dateCreated)].filter(Boolean).join(' · ')}
-                    </p>
+            return (
+              <li key={order.id}>
+                <Link
+                  href={`/account/orders/${path}`}
+                  className="admin-desk-row admin-desk-row--plain"
+                  aria-label={`View ${title}, ${customerOrderStatusLabel(order.status)}, ${paymentStatusLabel(order.paidAt)}`}
+                >
+                  <div className="admin-desk-row__meta">
+                    <div className="admin-desk-row__primary">
+                      <p className="admin-desk-row__title font-display">{title}</p>
+                      {secondary ? (
+                        <p className="admin-desk-row__detail">{secondary}</p>
+                      ) : null}
+                    </div>
                   </div>
-                  <OrderStatusBadge status={order.status} />
-                </li>
-              )
-            })}
-          </ul>
-        ) : null}
+                  <div className="admin-desk-row__actions">
+                    <CustomerOrderStatusBadge status={order.status} />
+                    <AdminRowOpenArrow />
+                  </div>
+                </Link>
+              </li>
+            )
+          }}
+        />
       </div>
     </section>
   )

@@ -3,9 +3,11 @@ package com.sandrasart.authservice.dto;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-/** Public confirmation of a pending email change via emailed token. */
+// Request body for POST /auth/confirm-email-change. Public route, no JWT required.
+// Loads EmailChangeToken, then updates admin or customer email, then may return a fresh JWT.
 public class ConfirmEmailChangeRequest {
 
+    // UUID from the confirm link sent to the new inbox. Marks the change token used.
     @NotBlank
     @Size(max = 255)
     private String token;

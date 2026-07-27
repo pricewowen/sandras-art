@@ -2,7 +2,7 @@
 
 **Project:** Sandra Armstrong  
 **Version:** 0.4  
-**Status:** mid-Sprint 4 (2026-07-20)
+**Status:** Sprint 4 (2026-07-23)
 
 Visual diagram: `mvp-site-map-diagram.svg` (may lag behind this table; prefer this doc + `siteNav.ts`).
 
@@ -16,7 +16,8 @@ Visual diagram: `mvp-site-map-diagram.svg` (may lag behind this table; prefer th
 | `/portfolio` | Portfolio gallery |
 | `/portfolio/[id]` | Artwork detail |
 | `/shop` | Shop gallery (available pieces) |
-| `/shop/[id]` | Shop detail (Purchase / Stripe stub) |
+| `/shop/[id]` | Shop detail |
+| `/shop/[id]/purchase` | Shop checkout form (`ShopPurchaseForm` + `checkoutArtwork`) |
 | `/commission` | Multi-step commission form |
 | `/about` | About |
 | `/contact` | Contact |
@@ -29,7 +30,7 @@ Visual diagram: `mvp-site-map-diagram.svg` (may lag behind this table; prefer th
 | `/account/orders` | Customer shop order history |
 | `/account/settings` | Redirects to `/account` |
 | `/admin` | Redirects toward admin dashboard |
-| `/admin/login` | Legacy redirect → `/sign-in` |
+| `/admin/login` | Redirect → `/sign-in` |
 | `/admin/dashboard` | Admin dashboard |
 | `/admin/account` | Admin account settings |
 | `/admin/listings` | Shop listings CMS |
@@ -40,19 +41,19 @@ Visual diagram: `mvp-site-map-diagram.svg` (may lag behind this table; prefer th
 | `/admin/commissions/[id]` | Commission detail |
 | `/admin/orders` | Shop orders |
 | `/admin/orders/[id]` | Order detail |
-| `/admin/users` | Users (SUPER_ADMIN) |
+| `/admin/users` | Users (customers for ADMIN+; staff for SUPER_ADMIN) |
 
 **Primary nav** (`siteNav.ts` `mainNavLinks`, left to right): Home · Commission · Shop · Portfolio · About · Contact  
 
 **Header nav:** `Commission · Shop · Portfolio · About · Contact` (logo = Home)  
 
-**Utility:** Sign in (auth modal). Customer Account menu → Requests · Orders · Account settings · Sign out. Admin desk on `/admin*`: `Dashboard · Listings · Works · Requests · Orders`; Account menu → Account settings · Sign out (+ Users for SUPER_ADMIN; Back to dashboard when on public pages).
+**Utility:** Sign in (auth modal). Customer Account menu → Requests · Orders · Account settings · Sign out. Admin desk on `/admin*`: `Dashboard · Listings · Works · Requests · Orders`; Account menu → Users · Studio settings · Account settings · Sign out (Back to dashboard when on public pages).
 
 **Footer Explore:** Home · Commission · Shop · Portfolio · About · Contact · Sign in  
 
 **Footer Legal:** Privacy Policy · Terms of Use  
 
-**Admin header:** Dashboard | Listings · Works | Requests · Orders (+ Users for SUPER_ADMIN)
+**Admin header:** Dashboard | Listings · Works | Requests · Orders (Users in Account menu for all admins)
 
 ---
 
@@ -66,7 +67,7 @@ On detail, user can go **Back to Portfolio** or tap **Request Similar Piece** �
 
 ### Browse shop
 
-Home → Shop → click piece → Shop detail → **Purchase** (Stripe stub; not live checkout)
+Home → Shop → click piece → Shop detail → **Purchase** → `/shop/[id]/purchase` → Stripe Checkout when `STRIPE_SECRET_KEY` set; logging stub message otherwise
 
 ### Request a commission
 
@@ -88,16 +89,16 @@ Home → Contact → tap email (`mailto:`), phone (`tel:`), or Instagram (new ta
 
 - **Sign in:** header / footer → auth modal or `/sign-in` → JWT. **Admin** → `/admin/dashboard`. **Customer** → prior page or `/account`.
 - **Sign up:** modal or `/sign-up` → name, email, password, **acceptedTerms** (Terms + Privacy) → customer account.
-- **Forgot password:** control visible; UI incomplete (API exists).
+- **Forgot password:** `/forgot-password` (or sign-in control) → email reset link → `/reset-password?token=…`.
 - Auth modal body scrolls on mobile / short viewports.
 
 ### Account
 
-`/account` placeholder. History TBD. Public reviews **cancelled**.
+`/account` — profile + password. `/account/commissions` (+ `[id]`) — commission request history/detail. `/account/orders` (+ `[id]`) — shop order history/detail. Guards: `src/middleware.ts`.
 
 ### Admin (CMS built)
 
-`/sign-in` → admin → dashboard, listings/works CMS, artwork new/edit, commission requests, orders, users (SUPER_ADMIN). All `/admin/*` admin-only. Public pages keep customer nav when an admin is signed in.
+`/sign-in` → admin → dashboard, listings/works CMS, artwork new/edit/delete, commission requests (offer / decline + AI helpers), orders, users (SUPER_ADMIN), Studio settings (`/admin/settings`). All `/admin/*` admin-only. Public pages keep customer nav when an admin is signed in.
 
 ---
 
@@ -128,7 +129,7 @@ Multi-step. Mapper packs extras into API-backed fields.
 | Timeline | Yes | |
 | Budget range | Yes | Dual-thumb slider → `$min - $max` |
 | Inspiration | No | → `stylePreferences` |
-| Constraints | No | → `colorPreferences` |
+| Constraints | No | → `colorPreferences` (UI: Materials and colours) |
 | Project description | Yes | Plus packed context |
 | Reference photos | No | Uploaded after create |
 

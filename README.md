@@ -43,7 +43,8 @@ sandras-art/
 │   ├── auth-service/          # JWT login/register, admin + customer auth (:8083)
 │   └── order-service/         # Shop orders API (:8084)
 ├── libs/
-│   └── common-security/       # Shared JWT validation library
+│   ├── common-security/       # Shared JWT validation library
+│   └── common-ai/             # Shared OpenRouter client + AI settings fetch
 ├── database/                  # Docker init scripts + per-service DB docs
 ├── docs/
 │   ├── api/                   # Contracts, Postman
@@ -98,10 +99,13 @@ Fill in the required values (see `.env.example` for descriptions). Key variables
 
 ```
 JWT_SECRET=<long-random-string>
+INTERNAL_SERVICE_SECRET=<shared-secret-for-internal-calls>
 GMAIL_APP_PASSWORD=<gmail-app-password>
 AZURE_STORAGE_ACCOUNT_KEY=<from-azure-portal>
+AZURE_KEY_VAULT_URI=<https://your-dev-vault.vault.azure.net/>
 ```
 
+For Studio AI/Instagram secrets: `az login`, grant Key Vault Secrets User/Officer, then paste keys in Desk → Studio settings (not into `.env`).
 ### 2. Start PostgreSQL
 
 ```bash
@@ -110,13 +114,18 @@ docker compose up -d
 
 This starts PostgreSQL on port 5433 and pgAdmin on port 5050.
 
-### 3. Install common-security
+### 3. Install shared libraries
 On Windows, use `mvnw.cmd` instead of `./mvnw`.
+
+```bash
+cd libs/common-security && ./mvnw install -DskipTests && cd ../..
+cd libs/common-ai && ./mvnw install -DskipTests && cd ../..
+```
 
 ### 4. Open the project in IntelliJ
 
 - **File → Open** → select the `sandras-art` folder (the one that contains `docker-compose.yml`).
-- **Maven:** import the **root** [`pom.xml`](pom.xml) (reactor) so all modules and `libs/common-security` resolve — not just individual `apps/*/pom.xml` files.
+- **Maven:** import the **root** [`pom.xml`](pom.xml) (reactor) so all modules and `libs/common-security` / `libs/common-ai` resolve — not just individual `apps/*/pom.xml` files.
 - Set **Project SDK** to **Java 21** under **File → Project Structure → Project** (not Java 25).
 
 ## Run configurations (`.run/` folder)
@@ -139,29 +148,16 @@ Each Spring Boot config runs **Build** before launch, then starts the service. N
 
 ## Daily workflow
 
-1. **Open Docker Desktop** and wait until it is ready.  
-2. In a terminal, **cd to the repo root** (`sandras-art/`) and start Postgres:
+1. **Open Docker Desktop** and wait until it is ready.
+2. In a terminal at the repo root (`sandras-art/`), start Postgres only:
 
 ```bash
-cd libs/common-security && ./mvnw install -DskipTests && cd ../..
+docker compose up -d postgres
 ```
 
-### 4. Start all services
+3. In IntelliJ, run **Start All Services** (or individual configs from [`.run/`](.run/)).
 
-```bash
-./start-dev.sh
-```
-
-Or start each service individually:
-
-```bash
-# In separate terminals:
-cd apps/api-gateway && ./mvnw spring-boot:run
-cd apps/auth-service && ./mvnw spring-boot:run
-cd apps/artwork-service && ./mvnw spring-boot:run
-cd apps/commission-service && ./mvnw spring-boot:run
-cd apps/frontend && npm run dev
-```
+On Windows, use `mvnw.cmd` if you start a service from a terminal instead of IntelliJ. First-time or after pulling lib changes, install shared libs once (see [Install shared libraries](#3-install-shared-libraries) above).
 
 ### What starts automatically
 
@@ -220,6 +216,9 @@ See also [database/README.md](database/README.md) for database details.
 |---|---|---|
 | ADMIN | admin@sandrasart.ca | SandrasArt1! |
 | SUPER_ADMIN | dev@sandrasart.ca | Admin123! |
+| CUSTOMER (demo history) | ava.reed@example.com | Customer1! |
+
+The demo customer has matching profile data across auth, three shop orders (Delivered / Shipped / Processing), and two commissions (In Progress / Awaiting Payment or similar). Use her for `/account/orders` and `/account/commissions` demos.
 
 ---
 

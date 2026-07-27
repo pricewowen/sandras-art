@@ -1,5 +1,7 @@
 'use client'
 
+// Verify-pending UI after sign-in fails because email is not verified yet.
+// Resend goes to resendSignupVerification in api.ts, then auth-service. No JWT until the email link is opened.
 import { Button } from '@/components/ui/Button'
 import { resendSignupVerification } from '@/lib/api'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
@@ -7,6 +9,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 
 type VerifyPendingFormProps = {
+  // Email from sign-in error handler or /verify-pending?email= query param.
   email: string
   embedded?: boolean
   titleId?: string
@@ -14,17 +17,21 @@ type VerifyPendingFormProps = {
 }
 
 /** Shown after sign-in fails because the account is not email-verified yet. */
+// Email comes from sign-in error handler or /verify-pending?email= query param.
 export default function VerifyPendingForm({
   email,
   embedded = false,
   titleId,
   onSwitchToSignIn,
 }: VerifyPendingFormProps) {
+  // Normalize and cap length before showing or sending to api.ts.
   const trimmedEmail = email.trim().toLowerCase().slice(0, FieldLimits.email)
   const [loading, setLoading] = useState(false)
+  // Success text returned by api.ts after a resend.
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
+  // Button click then resendSignupVerification (api.ts) then auth-service emails a fresh link.
   async function handleResend() {
     if (!trimmedEmail) {
       setError('Email is missing. Go back and sign in again.')
@@ -34,6 +41,7 @@ export default function VerifyPendingForm({
     setError(null)
     setMessage(null)
     try {
+      // api.ts POST /auth/resend-verification. Still no JWT until /verify-email completes.
       const result = await resendSignupVerification(trimmedEmail)
       setMessage(result)
     } catch (err) {
@@ -57,6 +65,7 @@ export default function VerifyPendingForm({
         </p>
       </header>
 
+      {/* Remind the user which inbox to check when email was handed off. */}
       <p className="sign-in-card__footer" role="status">
         {trimmedEmail ? (
           <>
@@ -93,6 +102,7 @@ export default function VerifyPendingForm({
         </div>
       </div>
 
+      {/* Modal uses a button. Standalone pages link to /sign-in. */}
       <p className="sign-in-card__footer">
         {onSwitchToSignIn ? (
           <button

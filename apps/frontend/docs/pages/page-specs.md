@@ -2,7 +2,7 @@
 
 Per-page layout, content sections, and how users interact. Aligns with `design/ui-ux-practices.md` (colors, typography, spacing, accessibility).
 
-**Status:** mid-Sprint 4 (2026-07-20)
+**Status:** Sprint 4 (2026-07-23)
 
 ---
 
@@ -15,7 +15,7 @@ Per-page layout, content sections, and how users interact. Aligns with `design/u
 | Mobile nav | Hamburger under 768px. Touch targets 44–48px. |
 | Auth modal | Sign in / Sign up overlay. Body scroll locks while open; dialog body scrolls on short viewports (`overflow-y: auto`). |
 | H1 | One main H1 per page. |
-| Colors | White background, black text. Header/footer black with white text. Home sections alternate white and `#EFEFEF` bands. Buttons use black/white — not blue. |
+| Colors | Warm brand tokens (cream/white surfaces, umber/ochre accents) with **light and dark pairs**. Header/footer use dark chrome tokens. Home sections may alternate surface tokens (e.g. cream bands). Primary buttons use warm accents — not blue. Colors only via CSS variables. |
 | Main content | Full-bleed section backgrounds; shared `--content-gutter` and max-width container align header, main, and footer content. |
 
 **Primary nav order** (from `siteNav.ts` `mainNavLinks`): Home · Commission · Shop · Portfolio · About · Contact. Header omits Home (logo links home).
@@ -24,7 +24,7 @@ Per-page layout, content sections, and how users interact. Aligns with `design/u
 
 ## Home (`/`)
 
-Layout follows the E J Wood Fine Art reference pattern (Impulse theme): full-width hero banners, centered rich-text strips, 50/50 feature rows, collection grids, about row, logo bar, commission hero, Instagram grid, and category collection cards. White/black tokens apply throughout.
+Layout follows the E J Wood Fine Art reference pattern (Impulse theme): full-width hero banners, centered rich-text strips, 50/50 feature rows, collection grids, about row, logo bar, commission hero, Instagram grid, and category collection cards. Warm light/dark tokens apply throughout.
 
 ### Sections (in order)
 
@@ -37,7 +37,7 @@ Layout follows the E J Wood Fine Art reference pattern (Impulse theme): full-wid
 7. **Second collection grid** — e.g. Wall Art category.
 8. **Commission hero (450px)** — centered overlay text + inverse button.
 9. **Feature row** — portfolio spotlight with shop CTA.
-10. **Studio + Instagram** (`#EFEFEF` band) — centered “Latest from the studio” heading, Instagram handle link, and static 8-tile image grid in one section (no live API).
+10. **Studio + Instagram** (alt surface band) — “Latest from the studio”, `N of {media_count} posts`, live Graph feed. Cards are thumbnails with Explore-style type badges and hover likes/comments; link to post `permalink`. Soft-fail error notice when token is missing or fetch fails.
 11. **Category collections** (white band) — 3 square collection cards with divider above.
 12. **Footer**
 
@@ -123,7 +123,7 @@ Layout follows the E J Wood Fine Art reference pattern (Impulse theme): full-wid
 
 ## Shop (`/shop`, `/shop/[id]`)
 
-Browse available pieces. Detail shows price and a **Purchase** CTA (Stripe checkout stub — not live payment).
+Browse available pieces. Detail shows price and a **Purchase** CTA → `/shop/[id]/purchase`. `ShopPurchaseForm` collects buyer + Calgary pickup/drop-off fulfillment, then calls `checkoutArtwork()` → `POST /artworks/:id/checkout`. Stripe Checkout when `STRIPE_SECRET_KEY` is set; logging stub message otherwise. After payment, the Stripe webhook marks the piece sold and creates a shop order.
 
 ---
 
@@ -133,9 +133,9 @@ Multi-step form. Client mapper packs extras into existing API fields (e.g. envir
 
 ### Steps
 
-1. **Contact** — first name, last name, email, optional phone, city, province
+1. **Contact** — first name, last name, email, optional phone, Calgary fulfillment (pickup or drop-off; address required for drop-off)
 2. **Project** — piece type, environment, shape/dimensions, mounting, timeline, budget
-3. **Creative brief** — inspiration, constraints, description, reference photos (upload)
+3. **Creative brief** — inspiration, constraints, description, reference photos (upload), required Terms + Privacy checkbox (`acceptedTerms`, client-only)
 
 ### User interaction
 
@@ -213,7 +213,7 @@ All imagery lives under `/images/about/` and is unique to this page (no shared p
 
 ## Privacy (`/privacy`) and Terms (`/terms`)
 
-Legal pages for **Sandra Armstrong** (Alberta **PIPA**). Linked from footer legal links and from the sign-up Terms + Privacy checkbox. Cross-link each other and Contact.
+Legal pages for **Sandra Armstrong** (Alberta **PIPA**). Linked from footer legal links and from the sign-up and commission Terms + Privacy checkboxes. Cross-link each other and Contact.
 
 ---
 
@@ -225,7 +225,7 @@ Shared auth for **admin** and **customer**. Also available via the **auth modal*
 
 1. Same header/footer as public pages (full page) or modal dialog
 2. Form — email, password, remember me, submit
-3. **Forgot your password?** control present; UI incomplete (API exists — not wired end-to-end)
+3. **Forgot your password?** → `/forgot-password` (or modal); email link opens `/reset-password?token=…`
 4. Link/switch to Sign up
 
 ### Sign up (in MVP)
@@ -246,15 +246,15 @@ Shared auth for **admin** and **customer**. Also available via the **auth modal*
 
 ---
 
-## Account (`/account`)
+## Account (`/account`, `/account/commissions`, `/account/orders`)
 
-Customer account **placeholder**. Commission / order history TBD. **Public reviews cancelled** — do not plan review UI here.
+Customer account: profile + password at `/account`. Commission request history at `/account/commissions` (`GET /commissions/my`) and detail at `/account/commissions/[id]`. Shop order history at `/account/orders` (`GET /orders/my`) and detail at `/account/orders/[id]`. Header Account menu links Requests and Orders. Route guards: `src/middleware.ts`.
 
 ---
 
 ## Admin (CMS built)
 
-JWT-protected. Admin header nav (`siteNav.ts`): **Dashboard** | **Listings** · **Works** | **Requests** · **Orders** (+ **Users** for SUPER_ADMIN).
+JWT-protected. Admin header nav (`siteNav.ts`): **Dashboard** | **Listings** · **Works** | **Requests** · **Orders**. Account menu includes **Users** for all admins (staff create/edit is SUPER_ADMIN only).
 
 | Route | Purpose |
 |-------|---------|
@@ -268,8 +268,8 @@ JWT-protected. Admin header nav (`siteNav.ts`): **Dashboard** | **Listings** · 
 | `/admin/commissions/[id]` | Commission detail |
 | `/admin/orders` | Shop orders |
 | `/admin/orders/[id]` | Order detail |
-| `/admin/users` | User management (SUPER_ADMIN) |
-| `/admin/login` | Legacy redirect → `/sign-in` |
+| `/admin/users` | User management (customers for all admins; staff for SUPER_ADMIN) |
+| `/admin/login` | Redirect → `/sign-in` |
 
 Public pages keep the customer header even when an admin is signed in.
 
@@ -286,14 +286,11 @@ Public pages keep the customer header even when an admin is signed in.
 
 ---
 
-## Deferred / cancelled
+## Deferred
 
 | Item | Status |
 |------|--------|
-| Forgot password UI | Incomplete (API exists) |
-| Purchase / Stripe checkout | Stub only |
-| Account history | TBD |
-| Public reviews | **Cancelled** |
-| Instagram **live** API feed | Later |
+| Shop checkout | Live when `STRIPE_SECRET_KEY` is set; `LoggingPaymentAdapter` stub otherwise |
+| Commission offer → pay → start | Live — admin Send offer; customer pays full offer (`checkoutCommission`); stub marks paid when no Stripe key |)
 | Lightbox / image zoom on detail | Later |
 | Commissions portfolio filter | Later |

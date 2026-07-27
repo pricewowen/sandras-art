@@ -1,51 +1,43 @@
 # Instagram live feed setup
 
-**Updated:** July 22, 2026
-**Author:** Anagha Roy
+**Updated:** July 24, 2026
 
-The homepage "From the studio" section pulls live posts from Instagram via the Instagram Graph API. If it can't reach Instagram (missing token, expired token, network issue), it automatically falls back to the curated static images in `instagramPosts.ts` — the homepage never breaks either way.
+The homepage "From the studio" section pulls live posts from Instagram via the Instagram Graph API. Cards link to each post’s `permalink`. If the token is missing, expired, or the API fails, the section stays visible with an error notice (same pattern as offline shop “Studio originals”) — Open Instagram + Contact — instead of curated static media.
 
-## What you need
+## Setup (Azure Key Vault + Studio settings)
 
-- An `INSTAGRAM_ACCESS_TOKEN` value 
+Admins (ADMIN / SUPER_ADMIN) paste or rotate the long-lived Graph token in **Desk → Account → Studio settings**.
 
-## Local setup
+- Token is stored in **Azure Key Vault** as `instagram-access-token` (single source of truth).
+- **Extend Instagram token** calls Meta `refresh_access_token` and updates Key Vault (including expiry when Meta returns `expires_in`).
+- Homepage: Next.js server → auth `GET /auth/internal/instagram-settings` with `X-Internal-Secret` → Key Vault value.
+- No `INSTAGRAM_ACCESS_TOKEN` env fallback.
 
-1. Add this line to `apps/frontend/.env.local` (create the file if it doesn't exist):
-2. Restart the frontend dev server (`npm run dev` in `apps/frontend`)
-3. Visit the homepage — the "From the studio" section should show live posts from `@sandraarmstrong_art` instead of the static workshop images
+### Local
 
-If you don't set this variable at all, the site still works fine — it just shows the curated static images, same as before this feature existed.
+1. Set `AZURE_KEY_VAULT_URI` in root `.env` (vault URI only).
+2. `az login` and ensure Key Vault **Secrets User** (read) / **Secrets Officer** (Studio rotate).
+3. In `apps/frontend/.env.local`: `AUTH_SERVICE_URL` + `INTERNAL_SERVICE_SECRET` (same as root).
+4. Restart auth-service and frontend. Paste the token once in Studio settings.
 
-## Deployment (Azure)
+### Azure
 
-Whoever manages the Azure deployment needs to add the same `INSTAGRAM_ACCESS_TOKEN` value as an environment variable in the production configuration — the same way other secrets (`POSTGRES_PASSWORD`, `JWT_SECRET`, etc.) are configured there. Without it, the live site will just show the static fallback images — nothing breaks, it just won't show live content until this is set.
+Auth App Service Managed Identity needs Key Vault get/set. Frontend App Settings: `AUTH_SERVICE_URL` + `INTERNAL_SERVICE_SECRET`. Prefer rotating via Studio settings on the deployed desk.
 
 ## The accounts involved
 
-- **Instagram:** `@sandraarmstrong_art` (Business account) — login and access token shared in the team group chat
-- **Facebook Page:** "Sandra Armstrong" — linked to the Instagram account via a Business Portfolio
-- **Facebook Developer app:** "Sandra Armstrong Feed" — this is where the API access and token come from
+- **Instagram:** `@sandraarmstrong_art` (Business account)
+- **Facebook Page:** "Sandra Armstrong"
+- **Facebook Developer app:** "Sandra Armstrong Feed"
 
-## Generating a new token (if the current one stops working)
+## Generating a new token (if Extend fails)
 
-Tokens generated through the Facebook Developer Dashboard appear to be long-lived, but this hasn't been fully confirmed — if the feed silently falls back to static images after some time, the token may have expired. To generate a new one:
-
-1. Go to [developers.facebook.com](https://developers.facebook.com), log in with the shared Facebook account
-2. Open the app ("Sandra Armstrong Feed") → **Use cases → Instagram API → Customize**
-3. Under "2. Generate access tokens," find `sandraarmstrong_art` and click **Generate token**
-4. Click **Allow** on the permission screen
-5. Copy the new token and update it in `.env.local` (local) and Azure's environment config (production)
-
-## Known limitations / follow-ups
-
-- Token refresh is currently manual — there's no automated refresh yet. Worth revisiting if this becomes a recurring chore.
-- Video and carousel (multi-photo) post types are supported in code and have been tested with real posts, so new content of any type from Sandra should display correctly without further changes.
-- Currently showing placeholder/test photos posted for testing — will be replaced automatically once Sandra posts real content, no code changes needed.
+1. [developers.facebook.com](https://developers.facebook.com) → app → Instagram API → Generate token
+2. Paste into **Studio settings**
 
 ## Code locations
 
-- `apps/frontend/src/lib/data/fetchLiveInstagramPosts.ts` — fetches and converts live posts
-- `apps/frontend/src/components/home/InstagramFeed.tsx` — renders the section, decides live vs. fallback
-- `apps/frontend/src/lib/data/contact.ts` — Instagram URL/handle used in footer, Contact page, and this feed
-- `apps/frontend/next.config.js` — has Instagram's CDN domains whitelisted for image loading
+- `apps/frontend/src/lib/data/resolveInstagramAccessToken.ts` — auth internal → Key Vault
+- `apps/frontend/src/lib/data/fetchLiveInstagramPosts.ts` — Graph fetch
+- `apps/frontend/src/app/admin/settings/page.tsx` — Studio settings UI
+- `apps/auth-service` — Key Vault SecretStore + `/admin/settings/instagram` + internal endpoint

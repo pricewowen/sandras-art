@@ -107,6 +107,7 @@ In production and Azure dev, secrets are never stored in environment files or co
 | Secret Name | Description |
 |---|---|
 | `JWT-SECRET` | JWT signing secret |
+| `INTERNAL-SERVICE-SECRET` | Shared secret for internal service calls |
 | `POSTGRES-PASSWORD` | PostgreSQL password |
 | `AZURE-STORAGE-ACCOUNT-KEY` | Blob Storage access key |
 | `AZURE-STORAGE-CONNECTION-STRING` | Blob Storage connection string |
@@ -137,6 +138,13 @@ Azure App Service reads secrets directly from Key Vault using managed identity �
 | `STRIPE_SECRET_KEY` | *(optional)* | When set, enables Stripe Checkout; when unset, logging stub |
 | `STRIPE_SUCCESS_URL` | `http://localhost:3000/checkout/success` | Return URL after Stripe Checkout |
 | `STRIPE_CANCEL_URL` | `http://localhost:3000/checkout/cancel` | Return URL if Checkout is cancelled |
+| `STRIPE_WEBHOOK_SECRET` | *(optional)* | Stripe webhook signing secret (`whsec_…`) for artwork-service |
+| `INTERNAL_SERVICE_SECRET` | *(required for live webhook→order and JWT enabled checks)* | Shared secret: artwork → order `POST /orders/internal`; order/commission/artwork → auth `GET /auth/internal/account-status` and `/auth/internal/ai-settings`; Next → auth `/auth/internal/instagram-settings` |
+| `AUTH_ACCOUNT_STATUS_URL` | `http://localhost:8083/api/v1/auth/internal/account-status` | Live JWT enabled check URL (order, commission, artwork) |
+| `AZURE_KEY_VAULT_URI` | *(required for Studio AI/Instagram secrets)* | Key Vault URL (e.g. `https://….vault.azure.net/`). OpenRouter + Instagram live here; rotate via Desk → Studio settings. Local: `az login` + RBAC. |
+| `AI_ADMIN_ASSISTANCE_ENABLED` | `true` (default when Studio toggle unset) | Boot default for desk AI help; once saved in Desk → Studio settings, that toggle is SoT |
+| `AI_OPENROUTER_MODEL` | `openai/gpt-4o-mini` (default) | OpenRouter model id used by `libs/common-ai` |
+| `APP_SWAGGER_ENABLED` | `true` (local) / `false` (Azure) | Gates Springdoc UI and `/api-docs` on all services |
 
 ---
 

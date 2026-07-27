@@ -1,8 +1,13 @@
 'use client'
 
+// Global error boundary for uncaught segment failures outside nested error.tsx files.
 import Link from 'next/link'
 import { useEffect } from 'react'
 
+/**
+ * App Router global error UI.
+ * reset() retries the failed segment. Links offer home and contact escapes.
+ */
 export default function GlobalError({
   error,
   reset,
@@ -10,6 +15,7 @@ export default function GlobalError({
   error: Error & { digest?: string }
   reset: () => void
 }) {
+  // Log the thrown error for local debugging without exposing details in the UI.
   useEffect(() => {
     console.error(error)
   }, [error])

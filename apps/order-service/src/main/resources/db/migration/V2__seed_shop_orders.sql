@@ -1,4 +1,5 @@
--- V2: Demo shop orders for local / dashboard (piece titles mirror artwork seed catalog).
+-- V2: Demo shop orders for local dashboard testing.
+-- Piece titles mirror artwork seed catalog. Mix of order statuses.
 
 INSERT INTO shop_orders (
   first_name,

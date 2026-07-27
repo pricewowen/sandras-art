@@ -1,12 +1,14 @@
 import { loadListingCatalog } from '@/lib/search/catalog'
 import type { Artwork } from '@/types/artwork'
 
+// Similar pieces on detail pages ranked from the live shop catalog cache.
 /** Treat category + medium materials as matching tags. */
 function artworkTags(artwork: Artwork): Set<string> {
   const tags = new Set<string>()
   const category = artwork.category.trim().toLowerCase()
   if (category) tags.add(category)
 
+  // Medium splits on commas and symbols so walnut/epoxy blends yield multiple tags.
   artwork.medium
     .toLowerCase()
     .split(/[,/&+|]+/)
@@ -20,6 +22,7 @@ function artworkTags(artwork: Artwork): Set<string> {
 function sharedTagCount(seed: Artwork, candidate: Artwork): number {
   const seedTags = artworkTags(seed)
   let shared = 0
+  // Count overlapping category and medium tokens between two UI artworks.
   artworkTags(candidate).forEach((tag) => {
     if (seedTags.has(tag)) shared += 1
   })
@@ -34,6 +37,7 @@ function dimensionArea(artwork: Artwork): number | null {
       ?.map(Number)
       .filter((n) => Number.isFinite(n) && n > 0) ?? []
 
+  // Prefer structured shape fields then fall back to parsed dimensions text.
   if (artwork.shape === 'circle' || artwork.diameter) {
     const d = Number(artwork.diameter)
     if (Number.isFinite(d) && d > 0) return Math.PI * (d / 2) ** 2
@@ -45,6 +49,7 @@ function dimensionArea(artwork: Artwork): number | null {
     return width * height
   }
 
+  // Two numbers become a rectangle area. One number is treated as a diameter.
   if (nums.length >= 2) return nums[0]! * nums[1]!
   if (nums.length === 1) return Math.PI * (nums[0]! / 2) ** 2
   return null
@@ -56,6 +61,7 @@ function similarityScore(seed: Artwork, candidate: Artwork): number {
 
   if (seed.price > 0 && candidate.price > 0) {
     const ratio = Math.min(seed.price, candidate.price) / Math.max(seed.price, candidate.price)
+    // Nudge score when prices are in a similar band.
     score += ratio * 10
   }
 
@@ -63,6 +69,7 @@ function similarityScore(seed: Artwork, candidate: Artwork): number {
   const candidateArea = dimensionArea(candidate)
   if (seedArea && candidateArea) {
     const ratio = Math.min(seedArea, candidateArea) / Math.max(seedArea, candidateArea)
+    // Smaller size proximity bonus after tags and price.
     score += ratio * 5
   }
 
@@ -75,10 +82,10 @@ function similarityScore(seed: Artwork, candidate: Artwork): number {
  */
 export async function getSimilarArtworks(seed: Artwork, size = 10): Promise<Artwork[]> {
   try {
-    // Always force-refresh: this runs from RSC (Node module cache) and must not reuse
-    // a shop catalog that was filled before an admin edit in another request.
+    // Force refresh because RSC may hold a stale shop catalog from a prior request.
     const { items: catalog } = await loadListingCatalog('shop', { force: true })
     return catalog
+      // Exclude the current piece and any sold shop listings.
       .filter((artwork) => artwork.id !== seed.id && artwork.status === 'Available')
       .map((artwork) => ({
         artwork,
@@ -87,6 +94,7 @@ export async function getSimilarArtworks(seed: Artwork, size = 10): Promise<Artw
       }))
       .sort(
         (a, b) =>
+          // Shared tags first, then composite score, then title for a stable order.
           b.shared - a.shared ||
           b.score - a.score ||
           a.artwork.title.localeCompare(b.artwork.title),
@@ -94,6 +102,7 @@ export async function getSimilarArtworks(seed: Artwork, size = 10): Promise<Artw
       .slice(0, size)
       .map(({ artwork }) => artwork)
   } catch {
+    // Soft-fail so a detail page still renders without related rails.
     return []
   }
 }
