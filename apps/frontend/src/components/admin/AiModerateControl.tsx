@@ -5,7 +5,7 @@
 // Drafts never auto-save. Flagged text does not change commission or order status.
 import { useState } from 'react'
 
-import { Button } from '@/components/ui/Button'
+import AiAssistButton from '@/components/admin/AiAssistButton'
 import { aiModerate } from '@/lib/api'
 import { getJwtToken } from '@/lib/auth'
 import { handleUnauthorizedError } from '@/lib/authApiError'
@@ -21,7 +21,7 @@ type AiModerateControlProps = {
 
 export default function AiModerateControl({
   text,
-  label = 'Check customer message',
+  label = 'AI check customer message',
   disabled = false,
 }: AiModerateControlProps) {
   const router = useRouter()
@@ -62,7 +62,7 @@ export default function AiModerateControl({
       ) {
         return
       }
-      setNote(err instanceof Error ? err.message : 'Message check unavailable right now.')
+      setNote(err instanceof Error ? err.message : 'AI message check unavailable right now.')
     } finally {
       setBusy(false)
     }
@@ -70,14 +70,14 @@ export default function AiModerateControl({
 
   return (
     <div className="ai-assist">
-      <Button
-        type="button"
-        variant="secondary"
-        disabled={disabled || busy}
+      <AiAssistButton
+        busy={busy}
+        busyLabel="AI checking…"
+        disabled={disabled}
         onClick={() => void onCheck()}
       >
-        {busy ? 'Checking…' : label}
-      </Button>
+        {label}
+      </AiAssistButton>
       {note ? (
         <p className="admin-resource__muted" role="status">
           {note}
