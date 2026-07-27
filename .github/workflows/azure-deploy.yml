@@ -71,6 +71,7 @@ jobs:
         env:
           NEXT_PUBLIC_API_URL: ${{ vars.PROD_GATEWAY_API_URL }}
           NEXT_PUBLIC_SITE_URL: ${{ vars.PROD_SITE_URL }}
+          AZURE_STORAGE_ACCOUNT_NAME: sandraartprodstorage 
         run: npm run build
 
       - name: Copy static files to standalone (prod)
