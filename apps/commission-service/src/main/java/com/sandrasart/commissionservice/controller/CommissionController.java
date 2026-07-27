@@ -96,6 +96,8 @@ public class CommissionController {
 
     // Checkout hop for JWT owners. Pays the full offer, then Stripe returns checkoutUrl.
     // Same roles as /my. Guest pay uses /guest/{token}/checkout instead.
+    // CommissionService builds PaymentRequest, then PaymentPort creates the Stripe session.
+    // Paid status comes from CommissionStripeWebhookController after checkout completes.
     @PostMapping("/{id}/checkout")
     public ApiResponse<CheckoutResult> checkout(
             @PathVariable String id,
@@ -113,6 +115,7 @@ public class CommissionController {
     }
 
     // Guest checkout hop via email access token (no JWT). Same Stripe path as JWT checkout.
+    // Goes to checkoutByAccessToken, then shared checkoutCommission, then PaymentPort.
     @PostMapping("/guest/{token}/checkout")
     public ApiResponse<CheckoutResult> checkoutByAccessToken(@PathVariable String token) {
         return ApiResponse.ok(

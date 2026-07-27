@@ -149,7 +149,7 @@ export type UpdateProfilePayload = {
   addressLine2?: string
 }
 
-// Profile read for account settings. Callers pass the jwt cookie value as Bearer token.
+// Profile read for account settings and admin desk name seeding on detail pages.
 export async function getAuthMe(token: string): Promise<ApiResponse<AuthMeProfile>> {
   // Bearer goes to gateway then auth-service. Role claim is re-checked server-side.
   const res = await apiFetch(`${BASE}/auth/me`, {

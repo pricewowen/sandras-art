@@ -8,6 +8,7 @@ import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 
 import AdminAssignmentCard from '@/components/admin/AdminAssignmentCard'
+import { AdminResourceLoading } from '@/components/admin/AdminDeskLoadState'
 import AdminResourceDetail, {
   AdminMetaList,
   AdminResourceCard,
@@ -185,7 +186,13 @@ export default function AdminOrderDetailPage() {
   }
 
   if (loading) {
-    return <p className="admin-empty">Loading...</p>
+    return (
+      <AdminResourceLoading
+        title="Order"
+        backHref="/admin/orders"
+        backLabel="Back to orders"
+      />
+    )
   }
 
   if (error || !order) {

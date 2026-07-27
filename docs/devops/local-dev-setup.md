@@ -43,6 +43,8 @@ cd libs/common-security
 .\mvnw.cmd install -DskipTests
 cd ../common-ai
 .\mvnw.cmd install -DskipTests
+cd ../common-payment
+.\mvnw.cmd install -DskipTests
 cd ../..
 ```
 
@@ -52,9 +54,10 @@ cd libs/common-security
 ./mvnw install -DskipTests
 cd ../common-ai
 ./mvnw install -DskipTests
+cd ../common-payment
+./mvnw install -DskipTests
 cd ../..
 ```
-
 ### Step 4 — Start the Database
 
 ```bash
@@ -136,19 +139,21 @@ Open: http://localhost:3000
 
 URL: http://localhost:3000/sign-in
 
-| Role | Email | Password |
-|---|---|---|
-| ADMIN | admin@sandrasart.ca | SandrasArt1! |
-| SUPER_ADMIN (Jordan Hale) | dev@sandrasart.ca | Admin123! |
-| ADMIN | maya.chen@sandrasart.ca | Admin123! |
-| ADMIN | noah.patel@sandrasart.ca | Admin123! |
-| ADMIN | elise.morgan@sandrasart.ca | Admin123! |
-| CUSTOMER | ava.reed@example.com | Customer1! |
-| CUSTOMER | marcus.cole@example.com | Customer1! |
-| CUSTOMER | nora.kim@example.com | Customer1! |
-| CUSTOMER | ethan.cole@example.com | Customer1! |
-| CUSTOMER | sofia.reyes@example.com | Customer1! |
-| CUSTOMER | daniel.hart@example.com | Customer1! |
+Local Flyway seeds create these accounts. **Passwords are not documented in markdown** — see auth-service Flyway seed migrations (or ask a teammate).
+
+| Role | Email |
+|---|---|
+| ADMIN | admin@sandrasart.ca |
+| SUPER_ADMIN (Jordan Hale) | dev@sandrasart.ca |
+| ADMIN | maya.chen@sandrasart.ca |
+| ADMIN | noah.patel@sandrasart.ca |
+| ADMIN | elise.morgan@sandrasart.ca |
+| CUSTOMER | ava.reed@example.com |
+| CUSTOMER | marcus.cole@example.com |
+| CUSTOMER | nora.kim@example.com |
+| CUSTOMER | ethan.cole@example.com |
+| CUSTOMER | sofia.reyes@example.com |
+| CUSTOMER | daniel.hart@example.com |
 
 Demo customers have matching profile data across auth, shop orders, and commissions. Phones use `(XXX) XXX-XXXX`. Advanced commissions/orders are claimed by real staff.
 
@@ -206,11 +211,13 @@ docker compose up -d postgres
 
 Then recreate the four databases (Step 5) and restart services. Do **not** re-edit applied migrations to “fix” checksums in shared environments without an intentional `flyway repair`.
 
-### common-security or common-ai not found
+### common-security, common-ai, or common-payment not found
 ```bash
 cd libs/common-security
 .\mvnw.cmd install -DskipTests
 cd ../common-ai
+.\mvnw.cmd install -DskipTests
+cd ../common-payment
 .\mvnw.cmd install -DskipTests
 ```
 

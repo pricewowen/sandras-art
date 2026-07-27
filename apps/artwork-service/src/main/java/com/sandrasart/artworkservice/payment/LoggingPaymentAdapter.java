@@ -3,7 +3,8 @@ package com.sandrasart.artworkservice.payment;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-// Stub checkout adapter used when stripe.secret-key is unset (local or CI).
+// Stub checkout adapter for local/CI when APP_PAYMENTS_ALLOW_STUB=true and Stripe key is blank.
+// Wired only by PaymentConfig. Never used in Azure when STRIPE_SECRET_KEY is set.
 public class LoggingPaymentAdapter implements PaymentPort {
 
     private static final Logger log = LoggerFactory.getLogger(LoggingPaymentAdapter.class);

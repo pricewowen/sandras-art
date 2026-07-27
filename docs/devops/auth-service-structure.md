@@ -21,7 +21,7 @@ cd apps/auth-service && ./mvnw spring-boot:run
 Auth (via gateway): `POST http://localhost:8082/api/v1/auth/login`  
 Health (direct): `GET http://localhost:8083/api/v1/health`
 
-Default admin credentials: `admin@sandrasart.ca` / `SandrasArt1!` (seeded in `auth_db` via Flyway).
+Default admin email: `admin@sandrasart.ca` (seeded in `auth_db` via Flyway; password not documented in markdown).
 
 ## API surface
 

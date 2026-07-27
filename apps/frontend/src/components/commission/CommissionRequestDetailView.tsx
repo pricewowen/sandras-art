@@ -160,6 +160,7 @@ export default function CommissionRequestDetailView({
           backLabel={backLabel}
           main={
             <>
+              {/* Project brief from commission columns and parsed description blob. */}
               <AdminResourceCard title="Project">
                 {isAccount ? (
                   <div className="admin-resource__vision">
@@ -190,6 +191,7 @@ export default function CommissionRequestDetailView({
                 }
                 footer={offerFooter}
               >
+                {/* offerAmount and adminReply come from commission-service after admin sends an offer. */}
                 {offerAmount != null ? (
                   <p className="admin-resource__brief">
                     {inProgress ? 'Paid' : 'Offer'}: {formatPrice(offerAmount)}
@@ -215,6 +217,7 @@ export default function CommissionRequestDetailView({
           }
           aside={
             <>
+              {/* Contact email and phone from the commission row for customer follow-up. */}
               <StudioContactCard row={commission} />
               {fulfillmentItems.length > 0 ? (
                 <AdminResourceCard title="Fulfillment">

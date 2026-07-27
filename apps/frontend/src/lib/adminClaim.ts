@@ -28,10 +28,14 @@ export type AdminClaimState = {
 
 /** Viewer claim state for the assignment card and decision/status gates. */
 export function getAdminClaimState(row: AssignedAdminFields): AdminClaimState {
+  // JWT email from the browser cookie. Compared to assignedAdminEmail on the row.
   const viewerEmail = getJwtEmail()
+  // SUPER_ADMIN can unassign any claim. Regular ADMIN only their own.
   const canSuperUnassign = isSuperAdminRole(getUserRole())
   const assigned = isAssigned(row)
+  // Another admin holds the row. Viewer can read but not decide or update status.
   const lockedOut = assigned && !isAssignedToEmail(row, viewerEmail)
+  // Assignee or SUPER_ADMIN may clear the claim back to the inbox.
   const canUnassign = assigned && (isAssignedToEmail(row, viewerEmail) || canSuperUnassign)
   return { viewerEmail, canSuperUnassign, assigned, lockedOut, canUnassign }
 }

@@ -3,7 +3,7 @@
 // Shared chrome for desk/catalog filter sidebars: desktop panel column plus the mobile
 // bottom sheet (backdrop, drag handle, scroll body, clear/apply footer).
 // Filter state, filter types, and the panel body stay owned by each caller
-// (BrowseFiltersSidebar, AdminDeskFiltersSidebar) — this component only renders the shell.
+// (BrowseFiltersSidebar, AdminDeskFiltersSidebar). This component only renders the shell.
 import type { PointerEvent as ReactPointerEvent, ReactNode, RefObject } from 'react'
 
 interface FilterSidebarShellProps {
@@ -77,6 +77,7 @@ export default function FilterSidebarShell({
           }`}
           id={sheetId}
         >
+          {/* Dimmed area closes the sheet. tabIndex only when open so it is not a stray tab stop. */}
           <button
             type="button"
             className="browse-filter-sheet__backdrop"
@@ -90,8 +91,10 @@ export default function FilterSidebarShell({
             role="dialog"
             aria-modal={expanded}
             aria-labelledby={dialogTitleId}
+            // sheetOffset comes from the caller drag/expand state machine (px translateY).
             style={{ transform: `translate3d(-50%, ${sheetOffset}px, 0)` }}
           >
+            {/* Drag handle: pointer events stay in the caller so both sidebars share one shell. */}
             <button
               type="button"
               ref={handleRef}
@@ -119,7 +122,9 @@ export default function FilterSidebarShell({
             </button>
 
             <div className="browse-filter-sheet__body" id={bodyId}>
+              {/* Same panel ReactNode as desktop, scrolled inside the sheet. */}
               <div className="browse-filter-sheet__scroll">{panel}</div>
+              {/* Clear resets draft filters. Apply commits them and usually collapses the sheet. */}
               <div className="browse-filter-sheet__footer">
                 <button
                   type="button"

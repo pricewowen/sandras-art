@@ -58,7 +58,7 @@ export default function StaffCommerceGate({
   if (status === 'loading') {
     return (
       <div className="p-6" aria-live="polite">
-        Loading...
+        Loading…
       </div>
     )
   }

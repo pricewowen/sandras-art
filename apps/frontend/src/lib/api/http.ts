@@ -7,8 +7,8 @@ export const BASE =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '') ||
   'http://localhost:8082/api/v1'
 
-// Soft HTTP: never throws. Down gateway becomes 503. Uses XHR in the browser so Next.js
-// cannot open the runtime overlay on connection-refused TypeErrors from fetch.
+// Soft HTTP: never throws. Down gateway becomes 503. Timeouts become 408.
+// softFetch uses standard fetch (no XHR) and maps network errors to synthetic responses.
 // Every public catalog read and most mutations route through here.
 export async function apiFetch(input: string, init?: RequestInit): Promise<Response> {
   return softFetch(input, init)

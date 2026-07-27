@@ -14,8 +14,10 @@ import { CustomerOrderStatusBadge } from '@/components/admin/AdminStatusBadge'
 import StudioContactCard from '@/components/admin/StudioContactCard'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import { meta, pieceTitle } from '@/lib/adminResourceMeta'
+import { contactInfo } from '@/lib/data/contact'
 import { formatPrice } from '@/lib/formatPrice'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
+import { orderStatusKind } from '@/lib/orderStatus'
 import { paymentActivityValue } from '@/lib/paymentStatus'
 import { orderNumberLabel } from '@/lib/publicRef'
 import { fulfillmentMethodLabel } from '@/lib/validation/fulfillment'
@@ -44,6 +46,15 @@ export default function OrderDetailView({
 
   const title = orderNumberLabel(order)
   const piece = pieceTitle(order)
+
+  // Shop orders are created after Stripe pays. paidAt gates the confirmation card.
+  const isPaid = Boolean(order.paidAt?.trim())
+  // Cancelled rows keep history but skip the "next steps by email" confirmation card.
+  const isCancelled = orderStatusKind(order.status) === 'cancelled'
+  const paidAmount =
+    order.totalAmount != null && Number.isFinite(Number(order.totalAmount))
+      ? Number(order.totalAmount)
+      : null
 
   // Account piece links to the shop detail when artworkId is present. Guest view has no link.
   const orderItems = (
@@ -90,9 +101,22 @@ export default function OrderDetailView({
           backLabel={backLabel}
           main={
             <>
+              {/* Line items and fulfillment from the shop order row after checkout webhook. */}
               <AdminResourceCard title="Order">
                 <AdminMetaList items={orderItems} />
               </AdminResourceCard>
+
+              {/* Mirrors the commission "started" card. Shop has no admin reply or pay CTA. */}
+              {isPaid && !isCancelled && paidAmount != null ? (
+                <AdminResourceCard
+                  title="Order confirmed"
+                  description={`If you have any questions, email ${contactInfo.email}.`}
+                >
+                  <p className="admin-resource__brief">
+                    Paid: {formatPrice(paidAmount)}
+                  </p>
+                </AdminResourceCard>
+              ) : null}
 
               {!isAccount ? (
                 <p className="admin-resource__muted">
@@ -108,6 +132,7 @@ export default function OrderDetailView({
           aside={
             <>
               <StudioContactCard row={order} />
+              {/* paidAt and status timestamps from order-service after Stripe webhook. */}
               <AdminResourceCard title="Activity">
                 <AdminMetaList items={activityItems} />
               </AdminResourceCard>

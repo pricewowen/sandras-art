@@ -64,7 +64,7 @@ export default function AdminUsersFiltersSidebar({
             name="userQuery"
             id="users-query-filter"
             value={filters.query}
-            placeholder="Name, email, or phone"
+            placeholder="Name, email, phone, or role"
             onChange={(e) => onChange({ ...filters, query: e.target.value })}
           />
         </div>

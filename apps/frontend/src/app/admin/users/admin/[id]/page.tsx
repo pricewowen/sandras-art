@@ -1,6 +1,7 @@
 'use client'
 
-// Edit staff account. SUPER_ADMIN enforced by middleware on /admin/users/admin/[id].
+// Edit staff account. SUPER_ADMIN enforced by middleware on /admin/users/admin/[id] before this page renders.
+// Data hop: getJwtToken then getAdminUser then AdminStaffForm save through gateway to auth-service.
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
@@ -15,9 +16,11 @@ export default function EditAdminUserPage() {
   const params = useParams<{ id: string }>()
   const router = useRouter()
   const id = Number(params.id)
+  // undefined = loading. null = missing or failed. Admin = ready for AdminStaffForm.
   const [admin, setAdmin] = useState<Admin | null | undefined>(undefined)
   const [loadError, setLoadError] = useState('')
 
+  // Detail GET goes through gateway with SUPER_ADMIN JWT. Middleware already blocked other roles.
   useEffect(() => {
     let cancelled = false
     setAdmin(undefined)

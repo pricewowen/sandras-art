@@ -44,7 +44,8 @@ sandras-art/
 │   └── order-service/         # Shop orders API (:8084)
 ├── libs/
 │   ├── common-security/       # Shared JWT validation library
-│   └── common-ai/             # Shared OpenRouter client + AI settings fetch
+│   ├── common-ai/             # Shared OpenRouter client + AI settings fetch
+│   └── common-payment/        # Shared Stripe Checkout session helper
 ├── database/                  # Docker init scripts + per-service DB docs
 ├── docs/
 │   ├── api/                   # Contracts, Postman
@@ -120,12 +121,13 @@ On Windows, use `mvnw.cmd` instead of `./mvnw`.
 ```bash
 cd libs/common-security && ./mvnw install -DskipTests && cd ../..
 cd libs/common-ai && ./mvnw install -DskipTests && cd ../..
+cd libs/common-payment && ./mvnw install -DskipTests && cd ../..
 ```
 
 ### 4. Open the project in IntelliJ
 
 - **File → Open** → select the `sandras-art` folder (the one that contains `docker-compose.yml`).
-- **Maven:** import the **root** [`pom.xml`](pom.xml) (reactor) so all modules and `libs/common-security` / `libs/common-ai` resolve — not just individual `apps/*/pom.xml` files.
+- **Maven:** import the **root** [`pom.xml`](pom.xml) (reactor) so all modules and `libs/common-security` / `libs/common-ai` / `libs/common-payment` resolve — not just individual `apps/*/pom.xml` files.
 - Set **Project SDK** to **Java 21** under **File → Project Structure → Project** (not Java 25).
 
 ## Run configurations (`.run/` folder)
@@ -210,21 +212,23 @@ See also [database/README.md](database/README.md) for database details.
 
 ---
 
-## Seed Credentials
+## Seed Accounts
 
-| Role | Email | Password |
-|---|---|---|
-| ADMIN | admin@sandrasart.ca | SandrasArt1! |
-| SUPER_ADMIN | dev@sandrasart.ca | Admin123! |
-| ADMIN | maya.chen@sandrasart.ca | Admin123! |
-| ADMIN | noah.patel@sandrasart.ca | Admin123! |
-| ADMIN | elise.morgan@sandrasart.ca | Admin123! |
-| CUSTOMER | ava.reed@example.com | Customer1! |
-| CUSTOMER | marcus.cole@example.com | Customer1! |
-| CUSTOMER | nora.kim@example.com | Customer1! |
-| CUSTOMER | ethan.cole@example.com | Customer1! |
-| CUSTOMER | sofia.reyes@example.com | Customer1! |
-| CUSTOMER | daniel.hart@example.com | Customer1! |
+Local Flyway seeds create these logins. **Passwords are not documented in markdown** — see auth-service Flyway seed migrations (or ask a teammate).
+
+| Role | Email |
+|---|---|
+| ADMIN | admin@sandrasart.ca |
+| SUPER_ADMIN | dev@sandrasart.ca |
+| ADMIN | maya.chen@sandrasart.ca |
+| ADMIN | noah.patel@sandrasart.ca |
+| ADMIN | elise.morgan@sandrasart.ca |
+| CUSTOMER | ava.reed@example.com |
+| CUSTOMER | marcus.cole@example.com |
+| CUSTOMER | nora.kim@example.com |
+| CUSTOMER | ethan.cole@example.com |
+| CUSTOMER | sofia.reyes@example.com |
+| CUSTOMER | daniel.hart@example.com |
 
 > Super admin display name is **Jordan Hale** (login email remains `dev@sandrasart.ca`). Staff phones use the site mask `(XXX) XXX-XXXX`. Demo customers have matching auth + order + commission history; advanced rows are claimed by real staff.
 

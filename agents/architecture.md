@@ -27,6 +27,7 @@ Frontend **never** calls `:8080`–`:8084` in production or local dev config.
 | Order service | `apps/order-service` | 8084 | `order_db` |
 | JWT library | `libs/common-security` | — | — |
 | OpenRouter AI client | `libs/common-ai` | — | — |
+| Stripe Checkout helper | `libs/common-payment` | — | — |
 
 ## Gateway routes
 
@@ -52,7 +53,7 @@ Browser CORS is configured **only on api-gateway** (`apps/api-gateway`). Microse
 - **Login:** `POST /api/v1/auth/login` → `{ token, expiresIn, role }` (24h). JWT includes `role` claim (`ADMIN` | `SUPER_ADMIN` | `CUSTOMER`).
 - **Register:** `POST /api/v1/auth/register` — customers only; sign-up UI requires Terms + Privacy checkbox (`acceptedTerms`, client-only).
 - **Protected routes:** `Authorization: Bearer <token>`.
-- **Default admin (dev):** `admin@sandrasart.ca` / `SandrasArt1!` (seeded in auth_db via Flyway). Roles: `ADMIN` and `SUPER_ADMIN` (user management).
+- **Default admin (dev):** `admin@sandrasart.ca` (seeded in auth_db via Flyway; password not documented in markdown). Roles: `ADMIN` and `SUPER_ADMIN` (user management).
 
 ## Data ownership
 
@@ -76,10 +77,10 @@ Browser CORS is configured **only on api-gateway** (`apps/api-gateway`). Microse
 ## Build
 
 - Root `pom.xml` aggregates all backend modules.
-- Install `libs/common-security` and `libs/common-ai` before first backend run:
+- Install shared libs before first backend run:
 
 ```bash
-cd libs/common-security && ./mvnw install -DskipTests && cd ../common-ai && ./mvnw install -DskipTests
+cd libs/common-security && ./mvnw install -DskipTests && cd ../common-ai && ./mvnw install -DskipTests && cd ../common-payment && ./mvnw install -DskipTests
 ```
 ## Azure (deployed)
 

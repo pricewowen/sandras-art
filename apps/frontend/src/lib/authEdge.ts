@@ -7,14 +7,17 @@ export type UserRole = 'ADMIN' | 'CUSTOMER' | 'SUPER_ADMIN'
 // Decodes the middle JWT segment only. Signature is verified later by the gateway.
 export function parseJwtPayload(token: string): Record<string, unknown> | null {
   try {
+    // Middle segment only. Header and signature are ignored for role routing.
     const payload = token.split('.')[1]
     if (!payload) return null
+    // JWT uses URL-safe base64. Convert back before atob can decode it.
     let base64 = payload.replace(/-/g, '+').replace(/_/g, '/')
     const pad = base64.length % 4
     if (pad) {
       base64 += '='.repeat(4 - pad)
     }
     const json = atob(base64)
+    // Parsed object holds role, sub, exp, and other auth-service claims.
     return JSON.parse(json) as Record<string, unknown>
   } catch {
     return null
@@ -22,12 +25,14 @@ export function parseJwtPayload(token: string): Record<string, unknown> | null {
 }
 
 function normalizeRole(value: unknown): UserRole | null {
+  // Reject anything outside the three roles auth-service issues.
   if (value === 'ADMIN' || value === 'CUSTOMER' || value === 'SUPER_ADMIN') {
     return value
   }
   return null
 }
 
+// Treat missing exp as expired. Five-second skew avoids edge race near expiry.
 export function isJwtExpired(payload: Record<string, unknown> | null): boolean {
   if (!payload) return true
   const exp = payload.exp
@@ -40,15 +45,16 @@ export function getRoleFromToken(token: string | undefined | null): UserRole | n
   if (!token) return null
   const payload = parseJwtPayload(token)
   if (!payload || isJwtExpired(payload)) return null
+  // role claim is set by auth-service JwtTokenService on login/register.
   return normalizeRole(payload.role)
 }
 
-/** ADMIN and SUPER_ADMIN unlock the desk. */
+/** ADMIN and SUPER_ADMIN unlock the desk (/admin/** middleware). */
 export function isAdminRole(role: UserRole | null): boolean {
   return role === 'ADMIN' || role === 'SUPER_ADMIN'
 }
 
-/** SUPER_ADMIN alone can manage other admin users. */
+/** SUPER_ADMIN alone can manage other admin users (/admin/users). */
 export function isSuperAdminRole(role: UserRole | null): boolean {
   return role === 'SUPER_ADMIN'
 }

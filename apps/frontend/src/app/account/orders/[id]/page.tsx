@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 
+import { AdminResourceLoading } from '@/components/admin/AdminDeskLoadState'
 import { AdminResourceEmpty } from '@/components/admin/AdminResourceDetail'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import OrderDetailView from '@/components/orders/OrderDetailView'
@@ -66,7 +67,12 @@ export default function CustomerOrderDetailPage() {
     return (
       <section className={bandClass}>
         <div className="container-page">
-          <p className="admin-empty">Loading…</p>
+          <AdminResourceLoading
+            subheading="Account"
+            title="Order"
+            backHref="/account/orders"
+            backLabel="Back to orders"
+          />
         </div>
       </section>
     )

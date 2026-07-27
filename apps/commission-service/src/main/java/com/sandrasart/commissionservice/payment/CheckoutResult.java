@@ -19,7 +19,7 @@ public class CheckoutResult {
         this.message = message;
     }
 
-    // Local demo path when stripe.secret-key is unset.
+    // Local demo path when stripe.secret-key is unset. success true so controller returns 200.
     public static CheckoutResult stub(String message) {
         return new CheckoutResult(true, null, message);
     }

@@ -9,10 +9,12 @@
 /** Default wait when callers do not pass AbortSignal (keeps sign-up from spinning forever). */
 const DEFAULT_TIMEOUT_MS = 20_000
 
+/** Synthetic body when the gateway or network is unreachable. */
 function unavailableResponse(): Response {
   return new Response(null, { status: 503, statusText: 'Service Unavailable' })
 }
 
+/** Synthetic JSON body when AbortSignal.timeout (or caller abort) fires. */
 function timeoutResponse(): Response {
   return new Response(JSON.stringify({ message: 'Request timed out. Try again.' }), {
     status: 408,
@@ -21,7 +23,9 @@ function timeoutResponse(): Response {
   })
 }
 
+/** Prefer caller signal. Otherwise use AbortSignal.timeout when the runtime supports it. */
 function resolveTimeoutMs(init?: RequestInit): number {
+  // Caller already aborted. Skip attaching another timeout layer.
   if (init?.signal?.aborted) return 0
   return DEFAULT_TIMEOUT_MS
 }
@@ -30,6 +34,7 @@ function resolveTimeoutMs(init?: RequestInit): number {
 export async function softFetch(input: string, init?: RequestInit): Promise<Response> {
   try {
     const timeoutMs = resolveTimeoutMs(init)
+    // Reuse caller AbortSignal when present. Otherwise attach a timeout so hung sockets resolve.
     const signal =
       init?.signal
       ?? (typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal && timeoutMs > 0
@@ -37,12 +42,14 @@ export async function softFetch(input: string, init?: RequestInit): Promise<Resp
         : undefined)
     return await fetch(input, { ...init, signal })
   } catch (error) {
+    // Abort/timeout from AbortSignal.timeout becomes 408 so UI can show distinct copy.
     if (
       error instanceof Error
       && (error.name === 'AbortError' || error.name === 'TimeoutError')
     ) {
       return timeoutResponse()
     }
+    // DNS / connection refused / CORS network errors become soft 503 for api modules.
     return unavailableResponse()
   }
 }

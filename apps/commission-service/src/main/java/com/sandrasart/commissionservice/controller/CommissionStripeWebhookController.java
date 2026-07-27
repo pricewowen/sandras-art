@@ -25,8 +25,9 @@ public class CommissionStripeWebhookController {
 
     private static final Logger log = LoggerFactory.getLogger(CommissionStripeWebhookController.class);
 
+    // DB status hop and paid email live here, not in the controller.
     private final CommissionService commissionService;
-    // Signing secret from Stripe dashboard. Empty means webhook is not configured.
+    // Shared with Stripe Dashboard endpoint signing secret.
     private final String webhookSecret;
 
     public CommissionStripeWebhookController(
@@ -42,6 +43,7 @@ public class CommissionStripeWebhookController {
             @RequestBody String payload,
             @RequestHeader("Stripe-Signature") String sigHeader) {
 
+        // Without a secret we cannot verify events, so refuse rather than process blindly.
         if (!StringUtils.hasText(webhookSecret)) {
             log.error("[STRIPE WEBHOOK] stripe.webhook-secret is not configured");
             return ResponseEntity.internalServerError().body("Webhook not configured");
@@ -62,8 +64,10 @@ public class CommissionStripeWebhookController {
         log.info("[STRIPE WEBHOOK] Received event: {}", event.getType());
 
         // Main post-payment hop when buyer completes Stripe Checkout for a commission.
+        // Other event types are acknowledged but ignored.
         if ("checkout.session.completed".equals(event.getType())) {
             try {
+                // Parse raw JSON so metadata fields are easy to read without Stripe SDK casting.
                 ObjectMapper mapper = new ObjectMapper();
                 JsonNode root = mapper.readTree(payload);
                 JsonNode data = root.path("data").path("object");
@@ -81,6 +85,7 @@ public class CommissionStripeWebhookController {
                 if (commissionIdStr == null) {
                     commissionIdStr = text(metadata, "referenceId");
                 }
+                // Acknowledge without retry when we cannot map the session to a commission.
                 if (commissionIdStr == null) {
                     log.warn("[STRIPE WEBHOOK] No commissionId in session metadata");
                     return ResponseEntity.ok("Received");
@@ -88,17 +93,19 @@ public class CommissionStripeWebhookController {
 
                 Long commissionId = Long.parseLong(commissionIdStr);
                 String sessionId = text(data, "id");
-                // Marks In Progress, stores session id, then emails the customer.
+                // Commission paid hop. Unlike shop, there is no order-service create first.
+                // markPaidFromWebhook sets In Progress, stores session id, then emails the customer.
                 commissionService.markPaidFromWebhook(commissionId, sessionId);
                 log.info("[STRIPE WEBHOOK] Commission #{} marked paid", commissionId);
             } catch (Exception e) {
+                // Non-2xx tells Stripe to retry until markPaidFromWebhook succeeds.
                 log.error("[STRIPE WEBHOOK] Failed to process checkout.session.completed: {}",
                         e.getMessage());
                 return ResponseEntity.internalServerError().body("Processing failed");
             }
         }
 
-        // Acknowledge other event types so Stripe does not retry forever.
+        // Stripe expects a quick 2xx ack for events we do not handle.
         return ResponseEntity.ok("Received");
     }
 

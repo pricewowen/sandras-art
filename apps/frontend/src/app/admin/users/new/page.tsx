@@ -1,6 +1,7 @@
 'use client'
 
-// Create staff account. SUPER_ADMIN enforced by middleware on /admin/users/new.
+// Create staff account. SUPER_ADMIN enforced by middleware on /admin/users/new before this page renders.
+// Data hop: AdminStaffForm then POST /admin/users through gateway then auth-service creates the desk row.
 import Link from 'next/link'
 
 import AdminStaffForm from '@/components/admin/AdminStaffForm'

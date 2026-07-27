@@ -56,7 +56,8 @@ export async function getArtworks(
   return json
 }
 
-// Missing artwork → null. Soft-fail / offline → throws so UI can show retry copy.
+// Missing artwork returns null so detail pages show not-found copy.
+// Gateway or network failure throws so detail pages show retry copy instead of a false 404.
 export async function getArtworkById(id: string): Promise<ApiArtwork | null> {
   const res = await apiFetch(`${BASE}/artworks/${encodeURIComponent(id)}`, {
     cache: 'no-store',
@@ -64,12 +65,15 @@ export async function getArtworkById(id: string): Promise<ApiArtwork | null> {
     mode: 'cors',
   })
 
+  // Sold, archived, or unknown id. ArtworkListingDetailPage treats null as piece not found.
   if (res.status === 404) return null
+  // 5xx, timeout, or gateway down. Caller catch block shows could not load this piece.
   if (!res.ok) {
     throw new Error('This piece could not be loaded. Try again.')
   }
 
   const json = await readJson<ApiResponse<ApiArtwork>>(res)
+  // Empty data envelope is treated like missing artwork, not a transport error.
   if (!json?.data) return null
   return json.data
 }

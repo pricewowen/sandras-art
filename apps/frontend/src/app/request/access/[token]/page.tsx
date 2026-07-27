@@ -1,10 +1,12 @@
 'use client'
 
 // Guest commission track/pay page. Opened from email access-token links (no JWT).
+// Data hop on load: access token then getGuestCommissionByToken then CommissionRequestDetailView.
 // Data hop on pay: ConfirmDialog then checkoutGuestCommission then Stripe then webhook.
 import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 
+import { AdminResourceLoading } from '@/components/admin/AdminDeskLoadState'
 import { AdminResourceEmpty } from '@/components/admin/AdminResourceDetail'
 import CommissionRequestDetailView from '@/components/commission/CommissionRequestDetailView'
 import { homeSectionAttrs } from '@/components/home/homeBand'
@@ -89,7 +91,12 @@ export default function GuestCommissionAccessPage() {
     return (
       <section className={bandClass}>
         <div className="container-page">
-          <p className="admin-empty">Loading...</p>
+          <AdminResourceLoading
+            subheading="Request"
+            title="Request"
+            backHref="/commission"
+            backLabel="Commission form"
+          />
         </div>
       </section>
     )

@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation'
 
 import CatalogPagination from '@/components/browse/CatalogPagination'
 import { formatResultsQuerySuffix } from '@/components/browse/BrowseResultsQuery'
+import { AdminDeskLoadError } from '@/components/admin/AdminDeskLoadState'
 import { CATALOG_PAGE_SIZE } from '@/lib/browse/catalogPagination'
 import { handleUnauthorizedError } from '@/lib/authApiError'
 import { getJwtToken } from '@/lib/auth'
@@ -166,16 +167,10 @@ export default function AdminDeskListPage<T extends { dateCreated?: string }, F>
       </header>
 
       {error ? (
-        <div className="admin-error-block" role="alert">
-          <p className="admin-notice">{error}</p>
-          <button
-            type="button"
-            className="browse-empty__action"
-            onClick={() => setRetryCount((count) => count + 1)}
-          >
-            Try again
-          </button>
-        </div>
+        <AdminDeskLoadError
+          message={error}
+          onRetry={() => setRetryCount((count) => count + 1)}
+        />
       ) : null}
 
       {loading ? (
@@ -239,7 +234,9 @@ export default function AdminDeskListPage<T extends { dateCreated?: string }, F>
               ) : null}
             </div>
 
+            {/* When load failed, skip empty and filter-empty copy. The error banner above is enough. */}
             {error ? null : items.length === 0 ? (
+              // Load succeeded but gateway returned an empty inbox.
               <p className="admin-empty">{emptyMessage}</p>
             ) : filtered.length === 0 ? (
               <div className="browse-empty">

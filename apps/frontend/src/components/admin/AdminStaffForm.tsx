@@ -110,6 +110,7 @@ function validate(
     const passwordError = validateNewPassword(values.password)
     if (passwordError) errors.password = passwordError
     if (!values.phone.trim()) errors.phone = 'Phone is required.'
+    // Staff accounts always need ten digits. Partial masks fail before createAdminUser POST.
     else if (!isCompletePhoneNumber(values.phone)) {
       errors.phone = 'Enter a 10-digit phone number.'
     }

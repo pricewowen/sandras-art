@@ -123,7 +123,7 @@ The original ADR chose JWT for a single-admin MVP. The same JWT approach now cov
 | Gateway | `DenyInternalPathsFilter` blocks public `/api/v1/auth/internal/**` and `/api/v1/orders/internal` |
 | Frontend | `src/middleware.ts` redirects unauthenticated `/account` and `/admin` (cookie + role) |
 | Flyway | Auth migrations through current seed scripts (`auth_db`: `admin`, `customer`, `password_reset_tokens`) |
-| Default admin password | `SandrasArt1!` (`admin@sandrasart.ca`) |
+| Default admin (dev) | `admin@sandrasart.ca` (password in Flyway seeds only — not documented in markdown) |
 
 ---
 

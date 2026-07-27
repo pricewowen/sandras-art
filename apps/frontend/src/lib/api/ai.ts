@@ -68,7 +68,7 @@ type AICommissionSummaryResult = {
   draft: boolean
 }
 
-// publicPath is the SO or SR style segment from the desk URL.
+// publicPath is the SO or SR style segment from the desk URL. Gateway resolves it to the row.
 export async function aiCommissionCheck(
     token: string,
     publicPath: string,

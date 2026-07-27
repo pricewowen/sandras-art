@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 // Studio settings: update AI and Instagram keys used by the desk and homepage.
 // Data hop: load status on mount then confirm dialog then update APIs in api.ts then gateway then Key Vault.
@@ -10,6 +10,10 @@ import { Button } from '@/components/ui/Button'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import FormSuccessCard from '@/components/ui/FormSuccessCard'
 import { PasswordInput } from '@/components/ui/PasswordInput'
+import {
+  AdminDeskLoadError,
+  AdminDeskLoading,
+} from '@/components/admin/AdminDeskLoadState'
 import {
   extendAdminInstagramToken,
   getAdminAiSettings,
@@ -253,33 +257,9 @@ export default function StudioSettingsView() {
     }
   }
 
-  if (loading) {
-    return <p className="admin-empty">Loading…</p>
-  }
-
-  // Soft-fail load shows retry. Secrets stay out of this error path.
-  if (loadError) {
-    return (
-      <div className="studio-settings">
-        <header className="page-intro">
-          <p className="subheading">Studio desk</p>
-          <h1 className="page-intro__title font-display">Studio settings</h1>
-        </header>
-        <p className="form-field-error" role="alert">
-          <span className="form-field-error__icon" aria-hidden>
-            !
-          </span>
-          <span>{loadError}</span>
-        </p>
-        <Button type="button" variant="secondary" size="compact" onClick={() => void load()}>
-          Try again
-        </Button>
-      </div>
-    )
-  }
-
   const igExpiryLabel = formatExpiry(igSettings?.expiresAt)
 
+  // Keep page-intro visible for loading and soft-fail (same shell as desk lists).
   return (
     <div className="studio-settings">
       <header className="page-intro">
@@ -290,6 +270,13 @@ export default function StudioSettingsView() {
         </p>
       </header>
 
+      {loading ? <AdminDeskLoading /> : null}
+
+      {loadError ? (
+        <AdminDeskLoadError message={loadError} onRetry={() => void load()} />
+      ) : null}
+
+      {!loading && !loadError ? (
       <div className="studio-settings__grid">
         {/* OpenRouter key powers desk AI assist. Drafts on forms still never auto-save. */}
         <section className="studio-form-shell account-settings-card">
@@ -328,7 +315,7 @@ export default function StudioSettingsView() {
                   type="checkbox"
                   className="sign-in-remember__checkbox"
                   checked={Boolean(aiSettings?.enabled)}
-                  disabled={enabledBusy || aiBusy}
+                  disabled={enabledBusy || !aiSettings}
                   onChange={(e) => void onToggleAiEnabled(e.target.checked)}
                 />
                 <span>Enable AI help on the desk</span>
@@ -351,35 +338,31 @@ export default function StudioSettingsView() {
                 />
               </fieldset>
 
-              <div className="studio-form__actions studio-form__actions--end">
+              <div className="studio-form__actions studio-settings__actions">
                 <Button
                   type="submit"
                   variant="primary"
-                  size="compact"
                   className="studio-form__submit"
                   disabled={aiBusy || !openRouterKey.trim()}
                 >
-                  {aiBusy ? 'Saving…' : 'Save key'}
+                  {aiBusy ? 'Saving…' : 'Save AI key'}
                 </Button>
               </div>
 
-              {aiSuccess ? (
-                <FormSuccessCard title="Saved">{aiSuccess}</FormSuccessCard>
-              ) : null}
+              {aiSuccess ? <FormSuccessCard title="Saved">{aiSuccess}</FormSuccessCard> : null}
             </div>
           </form>
         </section>
 
-        {/* Instagram token feeds the homepage From the studio strip. */}
+        {/* Instagram Graph token for the homepage feed. */}
         <section className="studio-form-shell account-settings-card">
           <form className="studio-form" onSubmit={onInstagramSubmit} noValidate>
             <div className="account-settings-card__body">
               <header className="studio-form__header">
                 <p className="subheading">Homepage</p>
-                <h2 className="studio-form__title font-display">Instagram Graph token</h2>
+                <h2 className="studio-form__title font-display">Instagram token</h2>
                 <p className="studio-form__description">
-                  Instagram Graph API access token for the homepage “From the studio” feed
-                  (@sandraarmstrong_art). Renew before it expires.
+                  Long-lived Graph token for the homepage Instagram strip.
                 </p>
                 <p className="studio-form__description">
                   <a
@@ -388,7 +371,7 @@ export default function StudioSettingsView() {
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    Get an Instagram API token
+                    Open Meta developer tools
                   </a>
                 </p>
               </header>
@@ -409,11 +392,8 @@ export default function StudioSettingsView() {
                   </p>
                 ) : null}
                 {igSettings?.refreshRecommended ? (
-                  <p className="form-field-error" role="status">
-                    <span className="form-field-error__icon" aria-hidden>
-                      !
-                    </span>
-                    <span>Renew soon so the homepage feed keeps working.</span>
+                  <p className="account-settings__hint" role="status">
+                    Renew soon so the homepage feed keeps working.
                   </p>
                 ) : null}
               </div>
@@ -437,47 +417,51 @@ export default function StudioSettingsView() {
 
               <div className="studio-form__actions studio-settings__actions">
                 <Button
-                  type="button"
-                  variant="secondary"
-                  size="compact"
-                  disabled={!igSettings?.configured || igBusy || extendBusy}
-                  onClick={() => void onExtendInstagram()}
-                >
-                  {extendBusy ? 'Renewing…' : 'Renew token'}
-                </Button>
-                <Button
                   type="submit"
                   variant="primary"
-                  size="compact"
                   className="studio-form__submit"
-                  disabled={igBusy || extendBusy || !instagramToken.trim()}
+                  disabled={igBusy || !instagramToken.trim()}
                 >
-                  {igBusy ? 'Saving…' : 'Save token'}
+                  {igBusy ? 'Saving…' : 'Save Instagram token'}
                 </Button>
+                {igSettings?.configured ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={extendBusy || igBusy}
+                    onClick={() => void onExtendInstagram()}
+                  >
+                    {extendBusy ? 'Renewing…' : 'Renew with Meta'}
+                  </Button>
+                ) : null}
               </div>
 
-              {igSuccess ? (
-                <FormSuccessCard title="Saved">{igSuccess}</FormSuccessCard>
-              ) : null}
+              {igSuccess ? <FormSuccessCard title="Saved">{igSuccess}</FormSuccessCard> : null}
             </div>
           </form>
         </section>
       </div>
+      ) : null}
 
-      {/* Confirm then confirmSave writes the pasted secret through the gateway. */}
       <ConfirmDialog
-        open={confirmKind !== null}
-        title={confirmKind === 'openrouter' ? 'Replace AI key?' : 'Replace Instagram token?'}
+        open={confirmKind != null}
+        title={
+          confirmKind === 'openrouter'
+            ? 'Replace the AI key?'
+            : 'Replace the Instagram token?'
+        }
         confirmLabel="Save"
-        cancelLabel="Cancel"
+        cancelLabel="Keep current"
         busy={aiBusy || igBusy}
-        onCancel={() => setConfirmKind(null)}
+        onCancel={() => {
+          if (!aiBusy && !igBusy) setConfirmKind(null)
+        }}
         onConfirm={() => void confirmSave()}
       >
         <p>
           {confirmKind === 'openrouter'
-            ? 'The desk will use this key for AI suggestions right away.'
-            : 'The homepage will use this token for the Instagram feed right away.'}
+            ? 'This replaces the OpenRouter key in Key Vault used by desk AI help.'
+            : 'This replaces the Instagram Graph token in Key Vault used on the homepage.'}
         </p>
       </ConfirmDialog>
     </div>

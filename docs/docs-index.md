@@ -10,7 +10,7 @@ Docs are grouped by role and feature in this monorepo.
 | [database/](database/) | Software Architect (Database) - Jasmeen, Nikitha | [ERD](database/entity-relationship-diagram.svg), [schema v0.1](database/mvp-database-schema-v0.1.md); Flyway SQL per service (see [database/README.md](../database/README.md)) |
 | [design/](design/) | Frontend — Owen (Anagha assistance) | [Site map](design/mvp-site-map.md), design tokens |
 | [copy/](copy/) | Frontend — Owen | Site copy: [inventory](copy/inventory.md), [Excel](copy/copy-inventory.xlsx), [CSV](copy/copy-inventory.csv), [best practices](copy/best-practices.md) |
-| [devops/](devops/) | Cloud Deployment - Nikitha, Jasmeen | Repo layout, branching, [Azure resource plan](devops/azure-resource-plan.md), [image delivery (Blob only — no CDN)](devops/image-delivery.md), [cleanup plan](devops/cleanup-plan.md), service structure notes |
+| [devops/](devops/) | Cloud Deployment - Nikitha, Jasmeen | Repo layout, branching, [Azure resource plan](devops/azure-resource-plan.md), [prod deploy handoff](devops/prod-deploy-handoff.md), [image delivery (Blob only, no CDN)](devops/image-delivery.md), [cleanup plan](devops/cleanup-plan.md), service structure notes |
 | [project/](project/) | PM - Owen | Business Canvas on [shared Drive](https://drive.google.com/drive/folders/16KGpjecI-UVDobFLTDII5H-uHSSBUa1y) (PROJ-55), [team working agreement](project/team-working-agreement.md) (PROJ-9), [capstone milestones](project/capstone-milestones.md) (PROJ-35), [Sprint 1 kickoff & risk log](project/sprint-1-kickoff-syncs-risk-log.md) (PROJ-11), [Sprint 2 kickoff & risk log](project/sprint-2-kickoff-syncs-risk-log.md) (PROJ-57), [Sprint 3 kickoff & risk log](project/sprint-3-kickoff-syncs-risk-log.md) (PROJ-132), [team & tech stack](project/team-and-tech-stack.md), [branching strategy](devops/branching-strategy.md) (PROJ-45) |
 | [agents/](../agents/) | AI assistants | Onboarding, best practices, implementation status, cleanup playbooks — start at [agents/README.md](../agents/README.md) or root [AGENTS.md](../AGENTS.md) |
 
@@ -25,5 +25,6 @@ Docs are grouped by role and feature in this monorepo.
 | Auth service | `apps/auth-service` | 8083 (internal) |
 | Order service | `apps/order-service` | 8084 (internal) |
 | Shared JWT lib | `libs/common-security` | — (Maven dependency) |
+| Shared Stripe Checkout helper | `libs/common-payment` | — (Maven dependency) |
 
 See the root [README](../README.md) for links to Jira and shared Drive.

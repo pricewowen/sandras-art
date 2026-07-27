@@ -10,6 +10,7 @@ import {
   CommissionStatusBadge,
   OrderStatusBadge,
 } from '@/components/admin/AdminStatusBadge'
+import { AdminDeskLoadError } from '@/components/admin/AdminDeskLoadState'
 import { AdminStatusPip } from '@/components/admin/AdminStatusPip'
 import { getArtworks, getCommissions, getOrders } from '@/lib/api'
 import { handleUnauthorizedError } from '@/lib/authApiError'
@@ -415,18 +416,10 @@ export default function AdminDashboardPage() {
       </header>
 
       {error ? (
-        <div className="admin-dash__banner browse-empty" role="alert">
-          <p className="browse-empty__lede">{error}</p>
-          <div className="browse-empty__actions">
-            <button
-              type="button"
-              className="browse-empty__action"
-              onClick={() => setRetryCount((count) => count + 1)}
-            >
-              Try again
-            </button>
-          </div>
-        </div>
+        <AdminDeskLoadError
+          message={error}
+          onRetry={() => setRetryCount((count) => count + 1)}
+        />
       ) : null}
 
       <div className="admin-dash__grid">

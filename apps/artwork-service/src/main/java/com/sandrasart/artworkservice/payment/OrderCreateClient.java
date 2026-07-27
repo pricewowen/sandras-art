@@ -17,7 +17,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 // Outbound hop from Stripe webhook to order-service internal create endpoint.
-// Called only after artwork shopStatus is set to sold locally.
+// Called before artwork shopStatus becomes sold so a failed create never leaves a sold listing.
 @Component
 public class OrderCreateClient {
 
@@ -42,8 +42,8 @@ public class OrderCreateClient {
         this.restTemplate = new RestTemplate(factory);
     }
 
-    // Called after artwork shopStatus is set to sold in the webhook handler.
-    // Failure throws and becomes a webhook 500 so Stripe can retry.
+    // Called from StripeWebhookController after metadata is parsed and artwork row is loaded.
+    // Runs before the local sold update. Failure throws and becomes webhook 500 so Stripe retries.
     public void createShopOrder(
             Long artworkId,
             String artworkTitle,

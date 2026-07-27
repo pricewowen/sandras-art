@@ -16,43 +16,37 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 
-/**
- * Shared Stripe Checkout Sessions create helper for artwork and commission adapters.
- */
+// Shared Stripe Checkout Sessions create for artwork-service and commission-service adapters.
+// Adapters own metadata keys. This class owns the form POST to api.stripe.com.
 public final class StripeCheckoutSessions {
 
     private static final Logger log = LoggerFactory.getLogger(StripeCheckoutSessions.class);
+    // Stripe Checkout Sessions API. Form-urlencoded body, Basic auth with secret key.
     private static final String STRIPE_CHECKOUT_URL = "https://api.stripe.com/v1/checkout/sessions";
     private static final int CONNECT_TIMEOUT_MS = 10_000;
     private static final int READ_TIMEOUT_MS = 30_000;
+    // Stripe rejects metadata values longer than 500 characters per key.
     private static final int METADATA_MAX_LEN = 500;
 
     private StripeCheckoutSessions() {
     }
 
-    /** Result of a create-session call. */
+    // Returned to PaymentPort adapters. success false means no hosted URL for the browser.
     public record SessionResult(boolean success, String checkoutUrl, String message) {
+        // Stripe returned a hosted checkout URL the frontend can redirect to.
         public static SessionResult ok(String url) {
             return new SessionResult(true, url, "Redirecting to Stripe Checkout");
         }
 
+        // Stripe call failed or response lacked url. Message goes back to the API client.
         public static SessionResult fail(String message) {
             return new SessionResult(false, null, message);
         }
     }
 
-    /**
-     * Creates a CAD card Checkout Session.
-     *
-     * @param stripeSecretKey Stripe secret key
-     * @param amountCad       amount in CAD dollars
-     * @param productName     line item product name
-     * @param successUrl      full success URL (caller appends query params)
-     * @param cancelUrl       full cancel URL
-     * @param customerEmail   optional Stripe customer_email
-     * @param metadataWriter  adds metadata[...] keys via {@link #addMetadata}
-     * @param logReference    id used only in log lines
-     */
+    // Creates a one-time CAD card Checkout Session. Callers pass full success/cancel URLs.
+    // metadataWriter adds metadata[key] rows that the webhook later reads after payment.
+    // logReference is only for log lines (artwork id or commission id), not sent as a Stripe field.
     public static SessionResult createCadCardSession(
             String stripeSecretKey,
             BigDecimal amountCad,
@@ -74,12 +68,15 @@ public final class StripeCheckoutSessions {
         try {
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
+            // Stripe Basic auth uses the secret key as username and an empty password.
             headers.setBasicAuth(stripeSecretKey, "");
 
+            // Stripe unit_amount is integer cents. CAD dollars from the service become cents here.
             long amountInCents = amountCad.multiply(BigDecimal.valueOf(100)).longValue();
 
             MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
             body.add("payment_method_types[]", "card");
+            // One-time payment, not subscription or setup mode.
             body.add("mode", "payment");
             body.add("line_items[0][price_data][currency]", "cad");
             body.add("line_items[0][price_data][unit_amount]", String.valueOf(amountInCents));
@@ -88,9 +85,11 @@ public final class StripeCheckoutSessions {
             body.add("success_url", successUrl);
             body.add("cancel_url", cancelUrl);
 
+            // Prefills email on the hosted Checkout page when the shopper already typed one.
             if (StringUtils.hasText(customerEmail)) {
                 body.add("customer_email", customerEmail.trim());
             }
+            // Adapter supplies shop or commission metadata for the webhook hop.
             if (metadataWriter != null) {
                 metadataWriter.accept(body);
             }
@@ -101,6 +100,7 @@ public final class StripeCheckoutSessions {
             @SuppressWarnings("unchecked")
             Map<String, Object> response = restTemplate.postForObject(STRIPE_CHECKOUT_URL, entity, Map.class);
 
+            // Hosted checkout URL is required. Without it the browser cannot redirect.
             if (response == null || !response.containsKey("url")) {
                 log.error("[STRIPE] Checkout session response missing URL for reference {}", logReference);
                 return SessionResult.fail("Stripe checkout initialization failed");
@@ -116,7 +116,7 @@ public final class StripeCheckoutSessions {
         }
     }
 
-    /** Stripe metadata values are capped at 500 characters per key. */
+    // Adds one metadata[key] form field. Skips blank values. Truncates to Stripe's 500-char cap.
     public static void addMetadata(MultiValueMap<String, String> body, String key, String value) {
         if (!StringUtils.hasText(value)) {
             return;
@@ -128,6 +128,7 @@ public final class StripeCheckoutSessions {
         body.add("metadata[" + key + "]", trimmed);
     }
 
+    // Fresh RestTemplate per call so connect/read timeouts stay fixed for Stripe.
     private static RestTemplate restTemplate() {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(CONNECT_TIMEOUT_MS);

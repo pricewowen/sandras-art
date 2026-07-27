@@ -31,9 +31,9 @@ public class StripeWebhookController {
 
     private static final Logger log = LoggerFactory.getLogger(StripeWebhookController.class);
 
-    // Local artwork rows are updated here before any outbound order hop.
+    // Looks up the artwork row. Sold write happens only after order create succeeds.
     private final ArtworkRepository artworkRepository;
-    // HTTP client hop to order-service after local DB update.
+    // HTTP client hop to order-service internal create. Runs before shopStatus becomes sold.
     private final OrderCreateClient orderCreateClient;
     // Shared with Stripe Dashboard endpoint signing secret.
     private final String webhookSecret;

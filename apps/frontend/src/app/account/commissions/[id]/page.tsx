@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 
+import { AdminResourceLoading } from '@/components/admin/AdminDeskLoadState'
 import { AdminResourceEmpty } from '@/components/admin/AdminResourceDetail'
 import CommissionRequestDetailView from '@/components/commission/CommissionRequestDetailView'
 import { homeSectionAttrs } from '@/components/home/homeBand'
@@ -108,7 +109,12 @@ export default function CustomerCommissionDetailPage() {
     return (
       <section className={bandClass}>
         <div className="container-page">
-          <p className="admin-empty">Loading…</p>
+          <AdminResourceLoading
+            subheading="Account"
+            title="Request"
+            backHref="/account/commissions"
+            backLabel="Back to requests"
+          />
         </div>
       </section>
     )

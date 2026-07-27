@@ -53,9 +53,8 @@ This document lists all service URLs for the Sandra Armstrong dev environment ho
 | Field | Value |
 |---|---|
 | Email | admin@sandrasart.ca |
-| Password | SandrasArt1! |
 
-> These are dev-only credentials. Never use in production.
+> Dev-only seeded account. Password is in auth-service Flyway seeds only — not documented in markdown. Never use seed credentials in production.
 
 ---
 

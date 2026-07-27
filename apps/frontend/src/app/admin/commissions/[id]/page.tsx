@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 
 import AdminAssignmentCard from '@/components/admin/AdminAssignmentCard'
+import { AdminResourceLoading } from '@/components/admin/AdminDeskLoadState'
 import AdminResourceDetail, {
   AdminMetaList,
   AdminResourceCard,
@@ -331,7 +332,13 @@ export default function AdminCommissionDetailPage() {
   }
 
   if (loading) {
-    return <p className="admin-empty">Loading...</p>
+    return (
+      <AdminResourceLoading
+        title="Request"
+        backHref="/admin/commissions"
+        backLabel="Back to requests"
+      />
+    )
   }
 
   if (error || !commission) {

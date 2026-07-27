@@ -5,8 +5,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.util.StringUtils;
 
-// Selects Stripe checkout, or an explicit local stub when APP_PAYMENTS_ALLOW_STUB=true.
-// Never silently stubs when Stripe is unset — Azure must set STRIPE_SECRET_KEY.
+// Selects which PaymentPort bean commission checkout gets at startup.
+// Real Stripe when STRIPE_SECRET_KEY is set. Explicit LoggingPaymentAdapter only when
+// APP_PAYMENTS_ALLOW_STUB=true. Never silently stubs. Azure must set STRIPE_SECRET_KEY.
 @Configuration
 public class PaymentConfig {
 
@@ -17,12 +18,14 @@ public class PaymentConfig {
             @Value("${stripe.cancel-url:http://localhost:3000/checkout/cancel}") String cancelUrl,
             @Value("${app.payments.allow-stub:false}") boolean allowStub) {
         if (StringUtils.hasText(stripeSecretKey)) {
+            // Live Checkout. Success/cancel URLs come from env (local :3000 or Azure frontend).
             return new StripePaymentAdapter(stripeSecretKey, successUrl, cancelUrl);
         }
         if (allowStub) {
-            // Local/CI only. Set APP_PAYMENTS_ALLOW_STUB=true in .env — never in Azure.
+            // Local/CI only. Set APP_PAYMENTS_ALLOW_STUB=true in .env. Never set true in Azure.
             return new LoggingPaymentAdapter();
         }
+        // Fail closed so a misconfigured Azure deploy does not pretend checkout works.
         throw new IllegalStateException(
                 "STRIPE_SECRET_KEY is required. For local stub checkout set APP_PAYMENTS_ALLOW_STUB=true.");
     }

@@ -1,7 +1,8 @@
 'use client'
 
-// Root admin layout. Middleware already enforced ADMIN/SUPER_ADMIN on /admin/*.
-// AdminShell wraps desk nav. Session refresh on logout uses auth-change → soft navigation.
+// Root admin layout.
+// Initial route access is gated by middleware.ts only. This layout does not redirect on first paint.
+// AdminShell wraps desk nav. auth-change handles logout without a full reload.
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 
@@ -14,6 +15,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   useEffect(() => {
     const refresh = () => {
       const token = getJwtToken()
+      // Fired after clearJwtToken or setJwtToken. Sends customers and signed-out users to sign in.
       if (!token || !isAdminRole(getUserRole(token))) {
         router.replace('/sign-in')
       }

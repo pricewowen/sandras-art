@@ -18,18 +18,23 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+// Integration tests for POST /orders/internal used by artwork-service OrderCreateClient after Stripe payment.
+// Mirrors the webhook hop: shared secret header, JSON body from checkout metadata, 201 on success.
 class OrderInternalCreateIntegrationTest {
 
+    // Must match app.internal.shared-secret registered in PostgresTestSupport for the test profile.
     private static final String INTERNAL_SECRET = "test-internal-secret";
 
     @DynamicPropertySource
     static void datasourceProperties(DynamicPropertyRegistry registry) {
+        // Spins up Testcontainers in CI or points at docker compose Postgres on :5433 locally.
         PostgresTestSupport.registerDatasource(registry, "order_db");
     }
 
     @Autowired
     private MockMvc mockMvc;
 
+    // SecurityConfig rejects internal create when X-Internal-Secret is missing or wrong.
     @Test
     void createInternal_rejectsMissingSecret() throws Exception {
         mockMvc.perform(post("/orders/internal")
@@ -38,6 +43,7 @@ class OrderInternalCreateIntegrationTest {
                 .andExpect(status().isUnauthorized());
     }
 
+    // Happy path for the artwork webhook hop. Unique artworkId avoids collisions across test runs.
     @Test
     void createInternal_createsOrderWithSecret() throws Exception {
         long artworkId = 91001L + System.currentTimeMillis() % 100000;
@@ -51,12 +57,14 @@ class OrderInternalCreateIntegrationTest {
                 .andExpect(jsonPath("$.data.email").value("buyer@example.com"));
     }
 
+    // Admin list stays JWT protected. Internal secret does not grant admin access.
     @Test
     void adminList_requiresAuth() throws Exception {
         mockMvc.perform(get("/orders"))
                 .andExpect(status().isUnauthorized());
     }
 
+    // Minimal shop order body shaped like Stripe webhook metadata fields.
     private static String validBody(long artworkId) {
         return """
                 {

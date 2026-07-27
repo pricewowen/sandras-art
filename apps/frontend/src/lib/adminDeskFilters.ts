@@ -8,6 +8,12 @@ import {
   orderStatusKind,
   type OrderStatusKind,
 } from '@/lib/orderStatus'
+import {
+  commissionDeskSearchParts,
+  matchesDeskQuery,
+  orderDeskSearchParts,
+  userDeskSearchParts,
+} from '@/lib/search/deskSearchText'
 import type { Commission, ShopOrder } from '@/types'
 
 // One chip in a multi-select status filter panel.
@@ -260,21 +266,8 @@ export function matchesCommissionDeskFilters(
   if (!inDateRange(item.dateCreated, filters.dateFrom, filters.dateTo)) {
     return false
   }
-  const q = filters.query.trim().toLowerCase()
-  if (q) {
-    const hay = [
-      item.firstName,
-      item.lastName,
-      item.email,
-      item.phone,
-      item.pieceType,
-      item.publicCode,
-      item.description,
-    ]
-      .filter(Boolean)
-      .join(' ')
-      .toLowerCase()
-    if (!hay.includes(q)) return false
+  if (!matchesDeskQuery(filters.query, commissionDeskSearchParts(item))) {
+    return false
   }
   return true
 }
@@ -301,21 +294,8 @@ export function matchesOrderDeskFilters(
   const max =
     filters.maxPrice != null ? filters.maxPrice : priceBounds.max
   if (amount < min || amount > max) return false
-  const q = filters.query.trim().toLowerCase()
-  if (q) {
-    const hay = [
-      item.firstName,
-      item.lastName,
-      item.email,
-      item.phone,
-      item.publicCode,
-      item.artworkTitle,
-      String(item.totalAmount ?? ''),
-    ]
-      .filter(Boolean)
-      .join(' ')
-      .toLowerCase()
-    if (!hay.includes(q)) return false
+  if (!matchesDeskQuery(filters.query, orderDeskSearchParts(item))) {
+    return false
   }
   return true
 }
@@ -477,11 +457,8 @@ export function matchesUserDeskFilters(
       if (!filters.verified.includes(flag)) return false
     }
   }
-  const q = filters.query.trim().toLowerCase()
-  if (q) {
-    // Search haystack is name, email, and phone from the merged desk row.
-    const hay = `${user.firstName} ${user.lastName} ${user.email} ${user.phone ?? ''}`.toLowerCase()
-    if (!hay.includes(q)) return false
+  if (!matchesDeskQuery(filters.query, userDeskSearchParts(user))) {
+    return false
   }
   return true
 }

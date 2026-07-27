@@ -78,7 +78,7 @@ export async function getGuestOrderByToken(
 export async function getOrders(
   token: string
 ): Promise<ApiResponse<ShopOrder[]>> {
-  // Bearer then gateway then order-service for the full staff list.
+  // Bearer then gateway then order-service for the full staff list. No paging loop on orders yet.
   const res = await apiFetch(`${BASE}/orders`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',

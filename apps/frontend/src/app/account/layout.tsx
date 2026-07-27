@@ -6,8 +6,9 @@ import { useRouter } from 'next/navigation'
 import { getJwtToken, getUserRole } from '@/lib/auth'
 
 /**
- * Shared shell for /account/*. Middleware already requires CUSTOMER.
- * Listens for logout (auth-change) so the session drops without a full reload.
+ * Shared shell for /account/*.
+ * Initial route access is gated by middleware.ts only. This layout does not redirect on first paint.
+ * The auth-change listener handles logout or role change without a full page reload.
  */
 export default function AccountLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter()
@@ -15,6 +16,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
   useEffect(() => {
     const refresh = () => {
       const token = getJwtToken()
+      // Fired after clearJwtToken or setJwtToken. Sends staff and signed-out users to sign in.
       if (!token || getUserRole(token) !== 'CUSTOMER') {
         router.replace('/sign-in')
       }

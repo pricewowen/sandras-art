@@ -5516,10 +5516,6 @@
     margin-bottom: clamp(28px, 4vw, 40px);
   }
 
-  .admin-dash__banner {
-    margin-bottom: 24px;
-  }
-
   .admin-dash__grid {
     display: grid;
     gap: 24px;
@@ -6289,12 +6285,12 @@
   .studio-settings {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 12px;
     max-width: 920px;
   }
 
   .studio-settings > .page-intro {
-    margin-bottom: 0;
+    margin-bottom: 8px;
   }
 
   .studio-settings__grid {
@@ -6384,16 +6380,19 @@
     color: var(--color-error);
   }
 
-  .admin-error-block {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 20px;
-    margin-bottom: 16px;
+  /* Soft-fail under page-intro: stacked muted text + blue Try again (see AdminDeskLoadError). */
+  .admin-desk-load-error {
+    margin-top: 0;
+    margin-bottom: 24px;
   }
 
-  .admin-error-block .admin-notice {
-    margin: 0;
+  .admin-desk-load-error .browse-empty__lede {
+    margin-top: 0;
+  }
+
+  /* Browse pages already space children with gap. */
+  .admin-browse-page > .admin-desk-load-error {
+    margin-bottom: 0;
   }
 
   .artwork-editor-page {

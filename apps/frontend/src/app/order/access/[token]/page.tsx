@@ -1,10 +1,11 @@
 'use client'
 
 // Guest order status page. Opened from email access-token links (no JWT).
-// Data hop: access token then getGuestOrderByToken. Paid status set by the Stripe webhook.
+// Data hop: access token then getGuestOrderByToken then OrderDetailView. Paid status set by the Stripe webhook.
 import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 
+import { AdminResourceLoading } from '@/components/admin/AdminDeskLoadState'
 import { AdminResourceEmpty } from '@/components/admin/AdminResourceDetail'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import OrderDetailView from '@/components/orders/OrderDetailView'
@@ -57,7 +58,12 @@ export default function GuestOrderAccessPage() {
     return (
       <section className={bandClass}>
         <div className="container-page">
-          <p className="admin-empty">Loading...</p>
+          <AdminResourceLoading
+            subheading="Order"
+            title="Order"
+            backHref="/shop"
+            backLabel="Back to shop"
+          />
         </div>
       </section>
     )

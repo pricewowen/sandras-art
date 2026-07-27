@@ -14,6 +14,7 @@
   <modules>
     <module>libs/common-security</module>
     <module>libs/common-ai</module>
+    <module>libs/common-payment</module>
     <module>apps/auth-service</module>
     <module>apps/artwork-service</module>
     <module>apps/commission-service</module>

@@ -3,7 +3,8 @@ package com.sandrasart.commissionservice.payment;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-// Stub checkout when stripe.secret-key is unset. Caller marks commission paid.
+// Stub checkout adapter for local/CI when APP_PAYMENTS_ALLOW_STUB=true and Stripe key is blank.
+// Wired only by PaymentConfig. Commission caller may still mark paid locally without Stripe.
 // No hosted URL. Webhook hop never runs on this path.
 public class LoggingPaymentAdapter implements PaymentPort {
 

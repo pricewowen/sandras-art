@@ -3,6 +3,7 @@
 // Client catalog grid. Loads artworks through the gateway with admin JWT context.
 // Filters and pagination reuse browse helpers. Rows open multipart edit forms.
 import AdminArtworkRow from '@/components/admin/AdminArtworkRow'
+import { AdminDeskLoadError } from '@/components/admin/AdminDeskLoadState'
 import BrowseFiltersSidebar from '@/components/browse/BrowseFiltersSidebar'
 import { formatResultsQuerySuffix } from '@/components/browse/BrowseResultsQuery'
 import CatalogBrowseShell from '@/components/browse/CatalogBrowseShell'
@@ -99,12 +100,7 @@ export default function AdminCatalogGallery({
       }
       errorUI={
         // Gateway or network failure with retry that re-runs useCatalogBrowse.
-        <div className="admin-error-block" role="alert">
-          <p className="admin-notice">{error}</p>
-          <button type="button" className="browse-empty__action" onClick={retry}>
-            Try again
-          </button>
-        </div>
+        <AdminDeskLoadError message={error ?? ''} onRetry={retry} />
       }
       sidebar={
         <BrowseFiltersSidebar

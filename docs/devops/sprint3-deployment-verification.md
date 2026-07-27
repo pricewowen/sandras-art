@@ -59,7 +59,8 @@ https://github.com/pricewowen/sandras-art/actions/workflows/azure-deploy.yml
 | Field | Value |
 |---|---|
 | Email | admin@sandrasart.ca |
-| Password | SandrasArt1! |
+
+> Password omitted from docs — use the auth-service Flyway seed value locally.
 
 ### Admin Flows Verified
 
@@ -75,7 +76,7 @@ https://github.com/pricewowen/sandras-art/actions/workflows/azure-deploy.yml
 
 #### Admin Login
 -  Sign in page accessible at http://localhost:3000/sign-in
--  Login with admin@sandrasart.ca / SandrasArt1!
+-  Login with seeded admin `admin@sandrasart.ca` (password from Flyway seeds)
 
 #### API Health Checks
 -  Gateway actuator: http://localhost:8082/actuator/health — status UP
@@ -92,7 +93,7 @@ https://github.com/pricewowen/sandras-art/actions/workflows/azure-deploy.yml
 > default to Gmail SMTP (`GMAIL_*`). Stripe
 > payment defaults to a stub when `STRIPE_SECRET_KEY` is unset. Order service
 > runs locally on `:8084` (Azure App Service name `sandras-art-dev-order` in
-> `azure-deploy.yml`). Use password `SandrasArt1!` and prefer `/sign-in`.
+> `azure-deploy.yml`). Prefer `/sign-in` with seeded admin email from Flyway.
 
 ---
 

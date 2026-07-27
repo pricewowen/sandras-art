@@ -71,8 +71,9 @@ Spring Boot Hibernate maps entity `camelCase` ↔ database `snake_case` automati
 | `created_at` | TIMESTAMP | Default now() |
 | `updated_at` | TIMESTAMP | Default now() |
 
-Default seed admin password: `SandrasArt1!` (email `admin@sandrasart.ca`).
-Default seed super admin password: `Admin123!` (email `dev@sandrasart.ca`).
+Default seed admin email: `admin@sandrasart.ca`.
+Default seed super admin email: `dev@sandrasart.ca`.
+Seed passwords live in auth-service Flyway migrations only (not documented in markdown).
 
 ---
 

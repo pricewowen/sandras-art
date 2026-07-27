@@ -1,18 +1,21 @@
+// Shared auth/404 helpers for account, guest access, and admin detail pages.
 import { clearJwtToken } from '@/lib/auth'
 
 /** Shared empty-state copy when a detail GET returns 404. */
 export const NOT_FOUND_MESSAGE = 'Not found.'
 
-/** True when api.ts throwIfAuthFailed mapped a 401 to Unauthorized. Not exported: internal helper only. */
+/** True when throwIfAuthFailed mapped a 401 to Unauthorized. Internal helper only. */
 function isUnauthorizedError(err: unknown): boolean {
   return err instanceof Error && /^unauthorized$/i.test(err.message)
 }
 
-/** True for API 404s. Matches short or long could not be found copy from api.ts. */
+/** True for API 404s. Matches short Not found or longer could not be found copy from api modules. */
 export function isNotFoundError(err: unknown): boolean {
   if (!(err instanceof Error)) return false
   const message = err.message.trim()
+  // Exact short form used by several detail loaders.
   if (/^not found$/i.test(message)) return true
+  // Longer gateway / service messages still count as missing resource.
   return /could not be found/i.test(message)
 }
 

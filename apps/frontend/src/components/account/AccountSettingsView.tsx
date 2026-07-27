@@ -5,6 +5,10 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { useFormStarted } from '@/hooks/useFormStarted'
 
+import {
+  AdminDeskLoadError,
+  AdminDeskLoading,
+} from '@/components/admin/AdminDeskLoadState'
 import { Button } from '@/components/ui/Button'
 import FormSuccessCard from '@/components/ui/FormSuccessCard'
 import { Input } from '@/components/ui/Input'
@@ -53,6 +57,8 @@ export default function AccountSettingsView({
   const { className: bandClass } = homeSectionAttrs('light')
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
+  // Bumps to re-run getAuthMe after a soft-fail load.
+  const [retryCount, setRetryCount] = useState(0)
   // Role decides admin vs customer field set after getAuthMe returns.
   const [role, setRole] = useState<UserRole | null>(null)
   // Email is read-only here. Changes go through requestEmailChange.
@@ -99,7 +105,7 @@ export default function AccountSettingsView({
 
   const admin = isAdminRole(role)
 
-  // Load current profile from getAuthMe on mount.
+  // Load current profile from getAuthMe on mount and when Try again bumps retryCount.
   // JWT 401 clears the session and sends the user to sign-in.
   useEffect(() => {
     const token = getJwtToken()
@@ -110,6 +116,8 @@ export default function AccountSettingsView({
     }
 
     let cancelled = false
+    setLoading(true)
+    setLoadError(null)
     void (async () => {
       try {
         // api.ts then gateway then auth-service then DB for the signed-in profile.
@@ -127,7 +135,7 @@ export default function AccountSettingsView({
         ) {
           return
         }
-        // Soft-fail load into the page banner. Do not throw into the layout.
+        // Soft-fail load into the desk-style banner. Do not use form-field-error here.
         const message = error instanceof Error ? error.message : 'Your account did not load. Try again.'
         setLoadError(message)
       } finally {
@@ -138,7 +146,7 @@ export default function AccountSettingsView({
     return () => {
       cancelled = true
     }
-  }, [router])
+  }, [router, retryCount])
 
   // Copy API profile into form state after load or save.
   function applyProfile(profile: AuthMeProfile) {
@@ -407,19 +415,13 @@ export default function AccountSettingsView({
         <p className="page-intro__lede">{lede}</p>
       </header>
 
-      {loading ? (
-        <p className="account-settings__hint" aria-live="polite">
-          Loading account…
-        </p>
-      ) : null}
+      {loading ? <AdminDeskLoading /> : null}
 
       {loadError ? (
-        <p className="form-field-error" role="alert">
-          <span className="form-field-error__icon" aria-hidden>
-            !
-          </span>
-          <span>{loadError}</span>
-        </p>
+        <AdminDeskLoadError
+          message={loadError}
+          onRetry={() => setRetryCount((count) => count + 1)}
+        />
       ) : null}
 
       {!loading && !loadError ? (

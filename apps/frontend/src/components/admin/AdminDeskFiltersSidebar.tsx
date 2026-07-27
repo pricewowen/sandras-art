@@ -510,8 +510,8 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
           value={working.query}
           placeholder={
             isOrders
-              ? 'Name, email, piece, or order number'
-              : 'Name, email, or request number'
+              ? 'Name, email, piece, assignee, status…'
+              : 'Name, email, assignee, status, piece type…'
           }
           onChange={(event) =>
             commitWorking({ ...working, query: event.target.value })

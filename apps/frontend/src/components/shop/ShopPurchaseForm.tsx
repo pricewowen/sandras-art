@@ -211,6 +211,7 @@ export default function ShopPurchaseForm({
     const nextLastNameError = validatePersonName(lastName, 'Last name')
     const nextPhoneError = (() => {
       if (!hasPhoneNumber(phone)) return undefined
+      // Optional phone, but partial digits are blocked before checkoutArtwork POST.
       if (!isCompletePhoneNumber(phone)) {
         return 'Enter a complete phone number.'
       }

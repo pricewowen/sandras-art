@@ -64,8 +64,8 @@ export function getJwtEmail(token?: string | null): string | null {
   return null
 }
 
-// ADMIN and SUPER_ADMIN both unlock staff routes — see authEdge.isAdminRole.
-// SUPER_ADMIN alone can manage other admin users — see authEdge.isSuperAdminRole.
+// ADMIN and SUPER_ADMIN both unlock staff routes. See authEdge.isAdminRole.
+// SUPER_ADMIN alone can manage other admin users. See authEdge.isSuperAdminRole.
 
 // Login success then role claim then this path for the next navigation.
 export function getPostLoginPath(role: UserRole | null): string {
