@@ -1,4 +1,4 @@
-# Capstone Milestones — Sandra's Art
+# Capstone Milestones — Sandra Armstrong
 
 **Team:** JASON  
 **Instructor:** Mehdi Shokrani  
@@ -44,7 +44,7 @@ Establish a professional, visually compelling digital presence that showcases Sa
 | **Phase 1 — Discovery** | May 22 – Jun 5 | Architecture, planning, contracts, infrastructure setup *(Sprint 1)* |
 | **Phase 2 — Core Build** | Jun 5 – Jun 26 | Backend API, frontend UI, database, image storage *(Sprint 2)* |
 | **Phase 3 — Integration** | Jun 26 – Jul 24 | Admin panel, production deploy, RFP public site *(Sprints 3–4)* |
-| **Phase 4 — Accounts, reviews & handover** | Jul 24 – Jul 31 | Customer accounts, **customer reviews (commissions + shop) + AI moderation**, presentations, **final submission** *(Sprint 5)* |
+| **Phase 4 — Handover & submission** | Jul 24 – Jul 31 | Client handover docs, walkthrough, presentations, **final submission** *(Sprint 5)* |
 
 ---
 
@@ -164,7 +164,7 @@ Goal: Implement all MVP features — artwork CRUD, commission form, admin auth, 
 | Postman admin flows | PROJ-173 | Shiyun | Collection updated |
 | **Public artwork pricing on shop (not portfolio)** | PROJ-218 | Anagha | Shop cards/detail show price; portfolio does not |
 | **Super admin role + user management** | PROJ-227 | Shiyun | ADMIN vs SUPER_ADMIN; UI PROJ-224 → Anagha |
-| **Payment ADR + Helcim-ready stub** | PROJ-236 | Shiyun | Future Helcim; fees to client |
+| **Payment ADR + Stripe-ready stub** | PROJ-236 | Shiyun | Future Stripe; fees to client |
 | **Client doc: custom admin + commission storage** | PROJ-215 | Owen | `docs/client/custom-admin-and-commission-storage.md` |
 
 **Milestone check — end of Sprint 3 (Jul 10):**
@@ -181,7 +181,7 @@ Goal: Complete admin panel, RFP public-site requirements, SEO, branding, social 
 
 ### Sprint 4 · Jul 10 – Jul 24 *(PROJ-242–420 features)*
 
-**RFP, production, customer accounts & reviews — feature build only**
+**RFP, production, customer accounts & payments — feature build only**
 
 | Task | PROJ | Owner | Deliverable |
 |---|---|---|---|
@@ -194,21 +194,21 @@ Goal: Complete admin panel, RFP public-site requirements, SEO, branding, social 
 | Google Business Profile setup | PROJ-250 | Owen | Search Visibility (#1) |
 | Instagram account + footer social links | PROJ-298 | Anagha | Social Media Integration (#8) |
 | Instagram feed on home page | PROJ-301 | Jasmeen | Social Media Integration (#8) |
-| Helcim payment checkout | PROJ-325 | Shiyun | Online payments |
-| Pay online UI on artwork detail | PROJ-295 | Owen | Helcim checkout |
-| Production Azure + Blob/CDN + CI/CD | PROJ-349 | Nikitha | App live on Azure |
-| Production PostgreSQL | PROJ-331 | Jasmeen | DB migrated to production |
-| **Customer register + login** | PROJ-364–366 | Shiyun / Owen | Customer accounts |
-| **Customer reviews + AI moderation** | PROJ-368–371 | Shiyun | Business Canvas #20 |
-| **Reviews table on About** | PROJ-370 | Owen | Trust signals |
-| **Commission history** | PROJ-373 | Owen | Customer account |
+| Stripe payment checkout | PROJ-325 | Shiyun | Online payments — **done** (`StripePaymentAdapter` when key set; logging stub otherwise) |
+| Pay online UI on artwork detail | PROJ-295 | Owen | Stripe checkout UI wired; live charges need merchant key |
+| Production Azure + Blob + CI/CD | PROJ-349 | Nikitha | App live on Azure (Canada Central; includes order-service). Images via Blob only — no CDN. |
+| Production PostgreSQL | PROJ-331 | Jasmeen | DB migrated to production (**4 DBs**) |
+| **Customer register + login** | PROJ-364–366 | Shiyun / Owen | **Done** — register/login wired; sign-up Terms+Privacy checkbox; forgot/reset password end-to-end (`/forgot-password` → email → `/reset-password`) |
+| Admin AI assist | PROJ-394–399 | Anagha / Owen | **Done** — `/admin/ai/**` + Studio settings (OpenRouter / Instagram / desk AI toggle) |
+| **Commission history** | PROJ-373 | Owen | Customer account — list + detail |
 | Production content load with client | PROJ-262 | Owen | Portfolio with initial content |
+| Legal pages + footer links | — | Team | `/privacy`, `/terms` (Alberta PIPA); identity Sandra Armstrong |
 
-*Sprint 5 (Jul 24–31):* **handover docs**, Sandra walkthrough, presentations, **Jul 31 submission** — see [Jira_Sprint5_Instructions.md](../../../../agent/Jira_Sprint5_Instructions.md)
+*Sprint 5 (Jul 24–31):* **handover docs**, Sandra walkthrough, presentations, **Jul 31 submission** — see `agent/Jira_Sprint5_Instructions.md` *(CAPSTONE sibling folder, outside this repo)*.
 
 **Milestone check — end of Sprint 4 (Jul 24):**
 - [ ] All RFP requirements addressed on production
-- [ ] **Customer auth + reviews + AI** live on production
+- [x] **Customer auth** + Admin AI assist on the product (confirm production secrets)
 - [ ] Production site live; all features verified internally
 - [ ] **No handover docs yet** — Sprint 5
 
@@ -221,9 +221,9 @@ Goal: Complete admin panel, RFP public-site requirements, SEO, branding, social 
 | Task | PROJ | Owner | Deliverable |
 |---|---|---|---|
 | Admin guide for Sandra | PROJ-253 | Owen | Portfolio/commissions; can/cannot edit |
-| Payments handover guide | PROJ-265 | Owen | Helcim + fee policy |
+| Payments handover guide | PROJ-265 | Owen | Stripe + fee policy |
 | Instagram posting guidance | PROJ-259 | Owen | Social maintenance |
-| Customer accounts + reviews guide | PROJ-398 | Owen | Sign-up + reviews + AI |
+| Customer accounts guide | PROJ-398 | Owen | Sign-up + account flows |
 | Production support guide | PROJ-268 | Owen | Escalation paths |
 | **Sandra walkthrough on production** | PROJ-247 | Owen | Client handover |
 | Production QA sign-off (all flows) | PROJ-397 | Jasmeen | QA appendix |
@@ -242,7 +242,7 @@ Goal: Complete admin panel, RFP public-site requirements, SEO, branding, social 
 ## Sprint 5 — handover, walkthrough & submission
 **July 24 – July 31, 2026**
 
-After Sprint 4 closes **Jul 24** (all features on production), the team delivers handover docs, Sandra walkthrough, and course submission by **Jul 31**:
+After Sprint 4 closes **Jul 24** (features on production), the team delivers handover docs, Sandra walkthrough, and course submission by **Jul 31**.
 
 | Task | When | Owner | Deliverable |
 |---|---|---|---|
@@ -258,10 +258,10 @@ After Sprint 4 closes **Jul 24** (all features on production), the team delivers
 
 ---
 
-## Phase 4 — Accounts, reviews & handover *(Sprint 5)*
-**July 10 – July 31, 2026**
+## Phase 4 — Handover & submission *(Sprint 5)*
+**July 24 – July 31, 2026**
 
-Goal: Customer accounts, reviews, AI moderation, course presentations, and **final submission Jul 31** — scheduled in **Sprint 5 (Jul 24 – Jul 31)**.
+Goal: Client handover docs, Sandra walkthrough, course presentations, and **final submission Jul 31**. Customer accounts, Stripe checkout (with stub fallback), Admin AI assist, and Studio settings were built in Sprint 4.
 
 *(Former Sprint 5–7 breakdown is consolidated into Sprint 4 above.)*
 
@@ -286,9 +286,9 @@ Goal: Customer accounts, reviews, AI moderation, course presentations, and **fin
 
 ## Jira PROJ key map
 
-Full cross-sprint key ranges and collision rules: [jira_proj_key_map.md](../../../tools/jira_proj_key_map.md) *(repo `tools/`)*.
+Full cross-sprint key ranges and collision rules live in the CAPSTONE sibling `tools/jira_proj_key_map.md` *(outside this repo)*.
 
-Sprint 1 uses **PROJ-6–55**, **PROJ-15** (Docker), **PROJ-18** (mid-sprint check-in). **PROJ-57–131 is Sprint 2** — do not create Sprint 1 tickets at PROJ-59–61 (those are Sprint 2 portfolio, detail, commission form). **Sprint 3** uses **PROJ-132–241**; **Sprint 4** uses **PROJ-242–363** (see agent full specs).
+Sprint 1 uses **PROJ-6–55**, **PROJ-15** (Docker), **PROJ-18** (mid-sprint check-in). **PROJ-57–131 is Sprint 2** — do not create Sprint 1 tickets at PROJ-59–61 (those are Sprint 2 portfolio, detail, commission form). **Sprint 3** uses **PROJ-132–241**; **Sprint 4** uses **PROJ-242–363** (see CAPSTONE sibling `agent/` full specs).
 
 ---
 
@@ -301,4 +301,4 @@ Sprint 1 uses **PROJ-6–55**, **PROJ-15** (Docker), **PROJ-18** (mid-sprint che
 
 ---
 
-*Last updated: 2026-06-09 · Author: Shiyun Li · PROJ-35 (milestone outline)*
+*Last updated: 2026-07-20 · mid Sprint 4 alignment · Author: Shiyun Li · PROJ-35 (milestone outline)*

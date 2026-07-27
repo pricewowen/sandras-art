@@ -1,0 +1,42 @@
+---
+description: Keep docs/copy inventory in sync when user-facing copy changes
+globs: apps/frontend/**/*.{tsx,ts},apps/auth-service/**/*.java,apps/commission-service/**/*.java,apps/order-service/**/*.java,docs/copy/**
+alwaysApply: false
+---
+
+# Copy inventory sync
+
+When you add, edit, or remove **user-facing copy** (UI strings, email subjects/bodies, API messages shown to users, SEO metadata), update [`docs/copy/copy-inventory.csv`](docs/copy/copy-inventory.csv) in the **same change set**, then run `python docs/copy/sync-xlsx.py` so [`docs/copy/copy-inventory.xlsx`](docs/copy/copy-inventory.xlsx) stays current with fit-to-content column widths.
+
+- Process: [`docs/copy/inventory.md`](docs/copy/inventory.md)
+- Voice, length, pronouns, SEO: [`docs/copy/best-practices.md`](docs/copy/best-practices.md)
+
+## Required CSV update
+
+1. Locate the row by **File path** + **Current copy** (or **ID**).
+2. Set **Current copy** to the new live text.
+3. If applying an approved rewrite: **Status** → `Implemented`.
+4. New string: append a row with a new **ID**, blank **Improved copy**, **Status** `Keep` or `Needs rewrite`.
+5. Removed string: delete the row (or note `Removed` in **Notes**).
+6. Never put JSX/HTML in **Current copy**. One visible string per row.
+7. Preserve columns:
+   `ID,Surface,Page / route,Title,Element type,Current copy,Improved copy,File path,Notes,Status`
+
+## Do not inventory
+
+Dynamic artwork/order/customer data, full legal article bodies, pure aria/alt-only strings, comments, logs.
+
+## Style (when writing copy)
+
+Follow `docs/copy/best-practices.md`.
+
+Hard rules:
+
+- **No em dashes** (`—` or `--` as a dash)
+- **No semicolons** (`;`)
+- **Parallel length:** similarly labelled sibling sections (FeatureRows, invite bands, card grids, FAQ lists, CTA groups) must have **very similar copy length** — same sentence/paragraph count and within ~20% word count. A paragraph beside a half-sentence is a hard fail. Shorten or expand siblings together before shipping.
+- **No brand-as-adjective** for account nouns (`Sandra Armstrong password`, `Sandra Armstrong email`, `your Sandra Armstrong account`).
+- **Email subjects:** task only. Brand is the From name, not the subject.
+- **Email close:** `Thanks,` / `Sandra` (not `Sandra Armstrong · Calgary, AB`).
+
+Length: follow the comprehensive **Target / Cap** tables in `docs/copy/best-practices.md` (hero, FeatureRows, CTAs, forms, FAQ, SEO, email, alt text, page budgets). Prefer Target; Cap is the shipping ceiling. Story / studio voice uses **I**. Product UI uses **you**. **Sandra** is for labels/CTAs/SEO/legal, not third-person narration beside **I**. Brand: Sandra Armstrong. Improved CSV ≠ live until implemented in code.

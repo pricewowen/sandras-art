@@ -1,3 +1,4 @@
+// Labeled native select with optional placeholder row and hint spacer.
 import { SelectHTMLAttributes, forwardRef } from 'react'
 
 interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
@@ -7,10 +8,16 @@ interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   hint?: string
   /** When true (default), always reserve one hint line so paired fields stay aligned. */
   reserveHint?: boolean
+  // value and label pairs rendered as native option elements.
   options: { value: string; label: string }[]
+  // Empty-value first option. Shown until the user picks a real value.
   placeholder?: string
 }
 
+/**
+ * Shared form select.
+ * Matches Input layout so paired fields align across commission and admin forms.
+ */
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(
   (
     {
@@ -27,10 +34,13 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
     },
     ref,
   ) => {
+    // Prefer an explicit id, then fall back to the field name for label htmlFor.
     const selectId = id ?? props.name
     const errorId = selectId ? `${selectId}-error` : undefined
     const hintId = hint && selectId ? `${selectId}-hint` : undefined
+    // reserveHint keeps a blank spacer line when paired columns need equal height.
     const showHintSlot = Boolean(hint) || reserveHint
+    // aria-describedby lists error then hint when both are present.
     const describedBy =
       [error ? errorId : null, hintId].filter(Boolean).join(' ') || undefined
 
@@ -45,6 +55,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           ) : null}
         </label>
         {showHintSlot ? (
+          // Empty hint uses a non-breaking space so the spacer still takes height.
           <p
             id={hintId}
             className={`form-field__hint${hint ? '' : ' form-field__hint--spacer'}`}
@@ -63,7 +74,9 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           } ${className}`}
           {...props}
         >
+          {/* Empty value placeholder sits above real options when provided */}
           {placeholder ? <option value="">{placeholder}</option> : null}
+          {/* options map value and label pairs from the caller */}
           {options.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}

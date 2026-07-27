@@ -23,6 +23,8 @@ Tracks what was wrong and what we changed. See root [README.md](../../README.md)
 | Deprecated `hibernate.dialect` and redundant JDBC driver | Removed from all three JPA services |
 | Commission `phone` / `city` nullable mismatch vs Flyway | Entity columns set `nullable = false` to match migration |
 
+**Superseded note (cleanup+bug pass, 2026):** the `city` column referenced in the row above no longer exists — it was dropped from auth (`V18`), commission (`V25`), and order (`V14`) migrations after this cleanup pass. See [`docs/project/validation-matrix.md`](../project/validation-matrix.md) for the current state. This doc is a point-in-time record of the 2026-06-18 pass and is left as-is otherwise.
+
 ## 3. Build & CI
 
 | Issue | Fix |

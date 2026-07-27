@@ -1,10 +1,10 @@
-# Environment URLs — Sandra's Art Dev Environment
+# Environment URLs — Sandra Armstrong Dev Environment
 
 
 
 ## Overview
 
-This document lists all service URLs for the Sandra's Art dev environment hosted on Azure App Services in the `sandras-art-dev-rg` resource group, Canada Central region.
+This document lists all service URLs for the Sandra Armstrong dev environment hosted on Azure App Services in the `sandras-art-dev-rg` resource group, Canada Central region.
 
 ---
 
@@ -16,7 +16,9 @@ This document lists all service URLs for the Sandra's Art dev environment hosted
 |---|---|
 | Frontend (Public) | https://sandras-art-dev-frontend-f6cydma5gagubgbf.canadacentral-01.azurewebsites.net |
 | Admin Panel | https://sandras-art-dev-frontend-f6cydma5gagubgbf.canadacentral-01.azurewebsites.net/admin |
-| Admin Login | https://sandras-art-dev-frontend-f6cydma5gagubgbf.canadacentral-01.azurewebsites.net/admin/login |
+| Sign-in | https://sandras-art-dev-frontend-f6cydma5gagubgbf.canadacentral-01.azurewebsites.net/sign-in |
+
+> Prefer `/sign-in` for admin login. `/admin/login` redirects to `/sign-in`.
 
 ### Backend Services
 
@@ -26,6 +28,7 @@ This document lists all service URLs for the Sandra's Art dev environment hosted
 | Artwork Service | https://sandras-art-dev-artwork-hwf2fpggehgwhmg7.canadacentral-01.azurewebsites.net | 8080 |
 | Commission Service | https://sandras-art-dev-commission-cmbwadasd2aqgbdh.canadacentral-01.azurewebsites.net | 8081 |
 | Auth Service | https://sandras-art-dev-auth-bdfhb9bcdqb0d5ad.canadacentral-01.azurewebsites.net | 8083 |
+| Order Service | App Service name `sandras-art-dev-order` (see `azure-deploy.yml`); full Azure hostname not listed here yet | 8084 |
 
 ### Health Check Endpoints (via Gateway)
 
@@ -50,9 +53,8 @@ This document lists all service URLs for the Sandra's Art dev environment hosted
 | Field | Value |
 |---|---|
 | Email | admin@sandrasart.ca |
-| Password | admin123 |
 
-> These are dev-only credentials. Never use in production.
+> Dev-only seeded account. Password is in auth-service Flyway seeds only — not documented in markdown. Never use seed credentials in production.
 
 ---
 
@@ -61,10 +63,12 @@ This document lists all service URLs for the Sandra's Art dev environment hosted
 | Service | Local URL |
 |---|---|
 | Frontend | http://localhost:3000 |
+| Sign-in | http://localhost:3000/sign-in |
 | API Gateway | http://localhost:8082 |
 | Artwork Service | http://localhost:8080 |
 | Commission Service | http://localhost:8081 |
 | Auth Service | http://localhost:8083 |
+| Order Service | http://localhost:8084 |
 | PostgreSQL | localhost:5433 |
 | pgAdmin | http://localhost:5050 |
 

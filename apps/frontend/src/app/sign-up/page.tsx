@@ -1,12 +1,18 @@
 import type { Metadata } from 'next'
 import AuthStandalonePage from '@/components/auth/AuthStandalonePage'
 
+/**
+ * Dedicated /sign-up route.
+ * Form then validation then registerCustomer (api.ts) then check-email UI.
+ * No JWT yet. Activation continues on /verify-email from the inbox link.
+ */
 export const metadata: Metadata = {
   title: 'Sign up',
-  description: 'Create your Sandra Armstrong account.',
+  description: 'Create an account to track commissions and shop orders.',
   robots: { index: false, follow: false },
 }
 
+// AuthStandalonePage mounts SignUpForm. No data fetch in this page file.
 export default function SignUpPage() {
   return <AuthStandalonePage mode="sign-up" />
 }

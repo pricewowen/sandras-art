@@ -1,5 +1,5 @@
 <svg width="100%" viewBox="0 0 900 520" role="img" xmlns="http://www.w3.org/2000/svg">
-  <title>Sandra's Art — Physical ERD (database-per-service)</title>
+  <title>Sandra Armstrong — Physical ERD (database-per-service)</title>
   <desc>Entity-relationship diagram for artwork_db, commission_db, and auth_db. Cross-database references are via API only (no FKs).</desc>
 
   <defs>
@@ -8,7 +8,7 @@
     </marker>
   </defs>
 
-  <text x="450" y="32" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="16" font-weight="600" fill="#141413">Sandra's Art — Physical ERD</text>
+  <text x="450" y="32" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="16" font-weight="600" fill="#141413">Sandra Armstrong — Physical ERD</text>
   <text x="450" y="52" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12" fill="#5f5e5a">Database-per-service · Flyway migrations are source of truth</text>
 
   <!-- artwork_db -->

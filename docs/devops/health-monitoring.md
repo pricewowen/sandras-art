@@ -4,7 +4,7 @@
 
 ## Overview
 
-This document covers health monitoring and alerting for the Sandra's Art dev environment. It includes service health check endpoints, Azure monitoring setup, and an alert checklist for CPU, memory and logs.
+This document covers health monitoring and alerting for the Sandra Armstrong dev environment. It includes service health check endpoints, Azure monitoring setup, and an alert checklist for CPU, memory and logs.
 
 ---
 

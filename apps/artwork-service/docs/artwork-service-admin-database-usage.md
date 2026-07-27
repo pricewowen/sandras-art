@@ -2,7 +2,7 @@
 
 ## Overview
 
-The artwork-service database supports the administration of Sandra's artwork portfolio and shop inventory.
+The artwork-service database supports the administration of Sandra Armstrongwork portfolio and shop inventory.
 
 Administrators can:
 
@@ -93,7 +93,7 @@ The create operation:
 2. Uploads artwork images using the configured `BlobStorageService`.
 3. Saves image URLs in the `artwork_images` table.
 
-When Azure Blob Storage is disabled during development, the `NoOpBlobStorageService` returns placeholder image URLs.
+When Azure Blob Storage is disabled during development, the `NoOpBlobStorageService` **refuses the upload** and throws `IllegalStateException` instead of inventing a placeholder URL — see the "Artwork Image Storage" section below.
 
 ---
 
@@ -169,7 +169,7 @@ Artwork images are managed through the `BlobStorageService` interface.
 
 In development:
 
-- `NoOpBlobStorageService` returns placeholder URLs when Azure Blob Storage is disabled.
+- `NoOpBlobStorageService` runs when Azure Blob Storage is disabled or missing credentials. It does **not** return placeholder URLs — it throws `IllegalStateException` on upload so a broken image link can never be silently saved. To upload real images locally, configure Azure Blob Storage credentials (see the artwork-service `.env` / `application.properties`).
 
 In production:
 

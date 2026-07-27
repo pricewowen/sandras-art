@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document lists Azure services required for the Sandra's Art MVP. The architecture uses **four Spring Boot deployables** (API gateway + three domain services), a Next.js frontend, **three PostgreSQL databases**, and Azure Blob Storage embedded in artwork-service.
+This document lists Azure services required for the Sandra Armstrong MVP. The architecture uses **five Spring Boot deployables** (API gateway + four domain services), a Next.js frontend, **four PostgreSQL databases**, and Azure Blob Storage embedded in artwork-service.
 
 ### Related Documents
 
@@ -14,19 +14,19 @@ This document lists Azure services required for the Sandra's Art MVP. The archit
 
 | Detail | Value |
 |---|---|
-| Purpose | Hosts Next.js frontend, API gateway, and three backend microservices |
+| Purpose | Hosts Next.js frontend, API gateway, and four backend microservices |
 | Tier (dev/staging) | Basic B1 |
 | Tier (production) | Standard S1 (scale up if needed) |
 | Region | Canada Central |
-| Instances | frontend, api-gateway, artwork-service, commission-service, order-service, auth-service |
+| Instances | frontend, api-gateway, artwork-service, commission-service, auth-service, order-service |
 
-**Not separate deployables:** file uploads (artwork-service + Blob), commission emails (commission-service notification adapter).
+**Not separate deployables:** file uploads (artwork-service + Blob), email (auth/commission/order notification adapters — Gmail SMTP).
 
 ### 2. Azure Database for PostgreSQL
 
 | Detail | Value |
 |---|---|
-| Purpose | Three logical databases: `artwork_db`, `commission_db`, `auth_db` |
+| Purpose | Four logical databases: `artwork_db`, `commission_db`, `auth_db`, `order_db` |
 | Tier (dev/staging) | Burstable B1ms |
 | Tier (production) | General Purpose D2s |
 | Region | Canada Central |
@@ -51,7 +51,7 @@ See full details: [image-storage-plan.md](image-storage-plan.md)
 |---|---|
 | Purpose | Stores sensitive credentials and secrets |
 | Region | Canada Central |
-| Secrets Stored | `JWT_SECRET`, per-service DB connection strings, Blob credentials, SendGrid API key |
+| Secrets Stored | `JWT_SECRET`, per-service DB connection strings, Blob account name/key, Gmail SMTP credentials (`GMAIL_USERNAME` / `GMAIL_APP_PASSWORD`) |
 | Access | App Service managed identity |
 
 ### 5. Azure Static Web Apps (optional alternative for frontend)
@@ -73,10 +73,10 @@ All services require environment variables, stored in Azure Key Vault in product
 | `COMMISSION_DB_NAME` | commission-service |
 | `ORDER_DB_NAME` | order-service |
 | `AUTH_DB_NAME` | auth-service |
-| `JWT_SECRET` | auth-service (sign), artwork + commission (validate) |
+| `JWT_SECRET` | auth-service (sign), artwork + commission + order (validate) |
 | `ARTWORK_SERVICE_URL` | api-gateway |
 | `COMMISSION_SERVICE_URL` | api-gateway |
 | `AUTH_SERVICE_URL` | api-gateway |
-| `AZURE_STORAGE_CONNECTION_STRING` | artwork-service |
-| `NOTIFICATION_MODE` | commission-service (`logging`, `sendgrid`, `queue`) |
-| `SENDGRID_API_KEY` | commission-service (when `sendgrid` mode enabled) |
+| `ORDER_SERVICE_URL` | api-gateway |
+| `AZURE_STORAGE_ACCOUNT_NAME` / `AZURE_STORAGE_ACCOUNT_KEY` | artwork-service, commission-service (containers `artworks` / `references` are code constants — not env) |
+| `GMAIL_USERNAME` / `GMAIL_APP_PASSWORD` | auth-service, commission-service, order-service (Gmail SMTP) |

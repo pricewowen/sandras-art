@@ -1,5 +1,5 @@
--- V8: Normalize admin_phone to North American display format (403) 555-1122
-
+-- V8: Normalize admin_phone to North American display format (403) 555-1122.
+-- Same digit-strip logic as order and commission phone hygiene migrations.
 UPDATE admin AS a
 SET admin_phone = '(' || substr(d.digits, 1, 3) || ') '
                || substr(d.digits, 4, 3) || '-'

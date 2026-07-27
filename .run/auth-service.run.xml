@@ -1,8 +1,5 @@
 <component name="ProjectRunConfigurationManager">
   <configuration default="false" name="auth-service" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot">
-    <envs>
-      <env name="POSTGRES_PASSWORD" value="localdev123" />
-    </envs>
     <module name="auth-service" />
     <option name="SPRING_BOOT_MAIN_CLASS" value="com.sandrasart.authservice.AuthServiceApplication" />
     <method v="2">

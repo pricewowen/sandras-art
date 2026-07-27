@@ -1,3 +1,5 @@
+// Contact page with channels, studio visit details, FAQ, and closing CTAs.
+// Static marketing content only. Contact values come from lib/data/contact helpers.
 import type { Metadata } from 'next'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import Link from 'next/link'
@@ -14,29 +16,37 @@ import {
 export const metadata: Metadata = {
   title: 'Contact',
   description:
-    'Contact Sandra Armstrong in Calgary for commissions, shop questions, studio visits, and press inquiries.',
+      'Contact Sandra Armstrong in Calgary for commissions, shop questions, studio visits, and press inquiries. Reach out when you are ready to start.',
+  openGraph: {
+    title: 'Contact | Sandra Armstrong',
+    description:
+        'Get in touch with Sandra Armstrong for commissions, shop questions, and studio visits in Calgary.',
+    images: [{ url: '/images/brand/logo-v2.png', alt: 'Sandra Armstrong' }],
+  },
 }
 
+// Static FAQ copy for payment, timing, and Calgary fulfillment.
 const faqs = [
   {
     name: 'What payment methods do you accept?',
-    note: 'Shop and commission payments go through the studio payment process. I confirm details when you purchase or when a commission is approved.',
+    note: 'Cards only, through Stripe. Shop pieces are paid at checkout. Commissions are paid after approval.',
   },
   {
     name: 'When do I pay for a commission?',
-    note: 'Payment is due after I review and approve your commission details. That confirms the project and studio work can begin.',
+    note: 'Payment is due after I approve your request. Approval confirms the project can begin.',
   },
   {
     name: 'How long do commissions usually take?',
-    note: 'Most take several weeks from approval to completion. Timing depends on size, materials, and my studio schedule.',
+    note: 'Most take several weeks from approval to completion. Timing depends on size, materials, and studio schedule.',
   },
   {
-    name: 'Do you ship, or can I pick up in Calgary?',
-    note: 'Both options work. Pick up finished work at the studio by appointment, or arrange shipping. Cost depends on size and destination.',
+    name: 'Do you offer pickup or drop-off in Calgary?',
+    note: 'Calgary pickup or drop-off only. No shipping. Choose one on the purchase or commission form.',
   },
 ]
 
 export default function ContactPage() {
+  // Light and dark band classes match the about and home section rhythm.
   const light = homeSectionAttrs('light').className
   const dark = homeSectionAttrs('dark').className
 
@@ -68,6 +78,7 @@ export default function ContactPage() {
       : []),
   ]
 
+  // Visit section bullets plus optional Google Maps embed when location is configured.
   const visitDetails = [
     ...(hasContactLocation()
       ? [{ name: 'Studio address', note: contactInfo.location! }]
@@ -75,7 +86,7 @@ export default function ContactPage() {
     ...(hasContactHours() ? [{ name: 'Hours', note: contactInfo.hours! }] : []),
     {
       name: 'How to book',
-      note: 'Email with a few preferred dates. I will confirm and send visit details.',
+      note: 'Email a few preferred dates. I will confirm your visit and send details.',
     },
     {
       name: 'What to expect',
@@ -84,12 +95,14 @@ export default function ContactPage() {
   ]
 
   const showMap = hasContactLocation()
+  // Google Maps embed uses the configured studio location as the query.
   const mapEmbedSrc = showMap
     ? `https://maps.google.com/maps?q=${encodeURIComponent(contactInfo.location!)}&z=15&output=embed`
     : null
 
   return (
     <div className="contact-page">
+      {/* Hero with direct contact channels */}
       <section className={`${light} contact-meet`} aria-labelledby="contact-meet-heading">
         <div className="container-page contact-meet__grid">
           <ScrollReveal variant="slide-left" className="contact-meet__media-reveal">
@@ -112,8 +125,8 @@ export default function ContactPage() {
                 Contact
               </h1>
               <p className="contact-meet__lede">
-                I reply to every message within 1 to 3 business days. Write for
-                commissions, shop questions, or a studio visit.
+                Ask about commissions, shop pieces, or studio visits. I usually
+                reply within one to three business days.
               </p>
 
               <ul className="contact-meet__channels">
@@ -137,6 +150,7 @@ export default function ContactPage() {
         </div>
       </section>
 
+      {/* Studio visit details and optional map embed */}
       <section className={`${dark} contact-visit`} aria-labelledby="contact-visit-heading">
         <div
           className={`container-page contact-visit__grid${showMap ? '' : ' contact-visit__grid--copy-only'}`}
@@ -148,8 +162,7 @@ export default function ContactPage() {
                 Studio visits
               </h2>
               <p className="contact-visit__lede">
-                Visits are by appointment in Calgary. See materials and finished
-                work before you commission or buy.
+                Visit by appointment in Calgary. See materials and finished work before you commission or buy.
               </p>
 
               <ul className="contact-visit__list">
@@ -179,6 +192,7 @@ export default function ContactPage() {
         </div>
       </section>
 
+      {/* Static FAQ list before the closing CTA band */}
       <section className={`${light} contact-faq`} aria-labelledby="contact-faq-heading">
         <div className="container-page">
           <ScrollReveal variant="fade-up">
@@ -188,7 +202,7 @@ export default function ContactPage() {
                 Common questions
               </h2>
               <p className="contact-block-header__lede">
-                Quick answers on payment, timing, and delivery.
+                Quick answers on payment, timing, and Calgary pickup or drop-off.
               </p>
             </header>
           </ScrollReveal>
@@ -212,23 +226,22 @@ export default function ContactPage() {
         <div className="container-page contact-invite__grid">
           <ScrollReveal variant="fade-up">
             <div className="contact-invite__copy">
-              <p className="subheading">Another path</p>
+              <p className="subheading">Next step</p>
               <h2 id="contact-invite-heading" className="contact-invite__title font-display">
-                Prefer to begin another way?
+                Start another way
               </h2>
               <p className="contact-invite__lede">
-                If you already know you want custom work, start a commission
-                request. If you want to browse finished pieces first, the shop
-                is open.
+                Request a custom piece for your space, or browse originals ready
+                to buy in the shop.
               </p>
               <div className="contact-invite__actions">
                 <Link
                   href="/commission"
-                  className="btn-pill btn-pill--primary feature-row__cta-btn"
+                  className="btn-pill btn-pill--lg btn-pill--primary feature-row__cta-btn"
                 >
                   Request a commission
                 </Link>
-                <Link href="/shop" className="btn-pill btn-pill--secondary feature-row__cta-btn">
+                <Link href="/shop" className="btn-pill btn-pill--lg btn-pill--secondary feature-row__cta-btn">
                   Shop originals
                 </Link>
               </div>

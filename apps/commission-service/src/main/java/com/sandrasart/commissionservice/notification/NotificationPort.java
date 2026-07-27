@@ -2,15 +2,22 @@ package com.sandrasart.commissionservice.notification;
 
 import com.sandrasart.commissionservice.entity.Commission;
 
-// Port interface for outbound notifications — admin alerts and customer emails
+// Outbound email port for admin alerts and customer updates.
+// GmailNotificationAdapter is the runtime implementation.
 public interface NotificationPort {
 
-    // Notify admin when a new commission is submitted
+    // Email hop right after public POST create saves the commission row.
     void notifyAdminNewCommission(Commission commission);
 
-    // Notify customer when admin sends a reply
-    void notifyCustomerReply(Commission commission);
+    // Email hop after public create so guests can track without an account.
+    void notifyCustomerSubmitted(Commission commission);
 
-    // Notify customer when commission status changes to Accepted or Closed
+    // Email hop after admin sends an offer with exact CAD price.
+    void notifyCustomerOffer(Commission commission);
+
+    // Email hop after admin declines (status becomes Closed).
     void notifyCustomerStatusUpdate(Commission commission);
+
+    // Email hop after customer payment succeeds and work starts (In Progress).
+    void notifyCustomerPaid(Commission commission);
 }

@@ -1,10 +1,11 @@
+// API artwork maps to the admin edit form and multipart upload builder.
 import type { ArtworkFormValues, ArtworkCategoryValue } from '@/lib/validation/artwork'
 import { emptyArtworkForm } from '@/lib/validation/artwork'
 import { todayDateInputValue } from '@/lib/formatCreatedDate'
 import { wrapArtworkTitleQuotes } from '@/lib/formatArtworkTitle'
 import { sortArtworkImages } from '@/lib/mappers/artwork'
 import type {
-  Artwork,
+  ApiArtwork,
   ArtworkDimUnit,
   ArtworkListing,
   ArtworkShape,
@@ -19,11 +20,13 @@ function parseDimensions(dimensions?: string | null): {
   dimUnit: ArtworkDimUnit
   shape: ArtworkShape | ''
 } {
+  // Empty free-text dimensions leave every form size field blank.
   if (!dimensions?.trim()) {
     return { width: '', height: '', diameter: '', dimUnit: 'in', shape: '' }
   }
   const raw = dimensions.trim()
   const lower = raw.toLowerCase()
+  // Guess unit from free text when structured dimUnit is missing on old rows.
   let dimUnit: ArtworkDimUnit = 'in'
   if (/\bcm\b/.test(lower) || /centimet/.test(lower)) dimUnit = 'cm'
   else if (/\bft\b/.test(lower) || /\bfeet\b/.test(lower) || /\bfoot\b/.test(lower)) dimUnit = 'ft'
@@ -36,6 +39,7 @@ function parseDimensions(dimensions?: string | null): {
     }
   }
 
+  // Split on x or × then strip non-digits so "24 in x 36 in" becomes form width/height.
   const parts = raw.split(/\s*[x×]\s*/i)
   if (parts.length >= 2) {
     const width = parts[0].replace(/[^\d.]/g, '').trim()
@@ -43,6 +47,7 @@ function parseDimensions(dimensions?: string | null): {
     return { width, height, diameter: '', dimUnit, shape: 'rectangle' }
   }
 
+  // Single leftover number becomes width only and still counts as rectangle for the form.
   const single = raw.match(/[\d.]+/)
   return {
     width: single?.[0] ?? '',
@@ -53,32 +58,38 @@ function parseDimensions(dimensions?: string | null): {
   }
 }
 
-function mapCategoryToType(category: Artwork['category']): ArtworkCategoryValue | '' {
+function mapCategoryToType(category: ApiArtwork['category']): ArtworkCategoryValue | '' {
+  // wall-art and table API values map to form select options.
   if (category === 'table') return 'table'
   if (category === 'wall-art') return 'wall-art'
+  // Unknown API category leaves the type select empty so the admin must choose.
   return ''
 }
 
 function formatPriceForInput(price: number): string {
+  // Two decimal places for CadPriceInput regardless of API float noise.
   if (!Number.isFinite(price)) return ''
   return (Math.round(price * 100) / 100).toFixed(2)
 }
 
 function resolveDimUnit(value?: string | null): ArtworkDimUnit {
+  // Only cm, ft, or in are valid. Anything else falls back to inches.
   if (value === 'cm' || value === 'ft' || value === 'in') return value
   return 'in'
 }
 
 function resolveShape(value?: string | null): ArtworkShape | '' {
+  // Only circle or rectangle are valid. Unknown shape stays blank for later inference.
   if (value === 'circle' || value === 'rectangle') return value
   return ''
 }
 
-/** Map an API artwork into edit-form field defaults. */
+/** Map an API artwork into edit-form field defaults (API DTO then form values). */
 export function mapArtworkToFormValues(
-  artwork: Artwork,
+  artwork: ApiArtwork,
   listingOverride?: ArtworkListing,
 ): ArtworkFormValues {
+  // Admin can force listing type. Otherwise use API listingType or portfolio default.
   const listing =
     listingOverride ??
     (artwork.listingType === 'shop' || artwork.listingType === 'portfolio'
@@ -86,8 +97,10 @@ export function mapArtworkToFormValues(
       : 'portfolio')
   // Prefer structured columns then fall back to parsing the free-text dimensions string.
   const parsed = parseDimensions(artwork.dimensions)
+  // Empty form defaults for this listing, then overwrite with mapped API values below.
   const base = emptyArtworkForm(listing)
 
+  // Infer shape from columns, diameter, or parsed legacy dimensions text.
   const shape =
     resolveShape(artwork.shape) ||
     (artwork.diameter ? 'circle' : '') ||
@@ -97,9 +110,12 @@ export function mapArtworkToFormValues(
 
   return {
     ...base,
+    // Display quotes around title for the admin title input.
     title: wrapArtworkTitleQuotes(artwork.title ?? ''),
+    // API category becomes the form type select value.
     type: mapCategoryToType(artwork.category),
     shape,
+    // Rectangle form shows width/height from columns or parsed legacy text.
     width:
       shape === 'rectangle'
         ? artwork.width?.trim() || parsed.width
@@ -108,28 +124,37 @@ export function mapArtworkToFormValues(
       shape === 'rectangle'
         ? artwork.height?.trim() || parsed.height
         : '',
+    // Circle form shows diameter only and clears width/height.
     diameter:
       shape === 'circle'
         ? artwork.diameter?.trim() || parsed.diameter
         : '',
+    // Structured unit wins, then parsed unit, then inches.
     dimUnit: resolveDimUnit(artwork.dimUnit) || parsed.dimUnit || 'in',
     style: artwork.style?.trim() ?? '',
     medium: artwork.medium ?? '',
     description: artwork.description ?? '',
+    // API number becomes a fixed two-decimal string for CadPriceInput.
     price: formatPriceForInput(artwork.price ?? 0),
     listingType: listing,
+    // Shop listings keep sold/available. Portfolio clears shopStatus.
     shopStatus:
       listing === 'shop'
         ? ((artwork.shopStatus === 'sold' || artwork.shopStatus === 'available'
             ? artwork.shopStatus
             : 'available') as ShopStatus)
         : '',
+    // Display status string used when listing is not shop-driven.
     status: artwork.status?.trim() || 'Available',
+    // dateCreated YYYY-MM-DD slice becomes the listedAt date input, or today if missing.
     listedAt: artwork.dateCreated?.slice(0, 10) || todayDateInputValue(),
   }
 }
 
-/** Build multipart FormData for POST/PUT. Field names match ArtworkCreateRequest. */
+/**
+ * Build multipart FormData for POST/PUT after validateArtworkForm passes.
+ * Field names match ArtworkCreateRequest on artwork-service.
+ */
 export function buildArtworkFormData(
   values: ArtworkFormValues,
   images: File[],
@@ -139,16 +164,20 @@ export function buildArtworkFormData(
     replaceImages?: boolean
   },
 ): FormData {
+  // Validated form values become multipart fields for the API route then gateway then artwork-service.
   const formData = new FormData()
 
+  // Scalar fields mirror API request property names for create and update.
   formData.append('title', values.title.trim())
   if (values.type) formData.append('type', values.type)
   formData.append('shape', values.shape)
   formData.append('dimUnit', values.dimUnit)
+  // Rectangle sends width and height. Circle omits those keys.
   if (values.shape === 'rectangle') {
     formData.append('width', values.width.trim())
     formData.append('height', values.height.trim())
   }
+  // Circle sends diameter only.
   if (values.shape === 'circle') {
     formData.append('diameter', values.diameter.trim())
   }
@@ -157,9 +186,11 @@ export function buildArtworkFormData(
   if (values.description.trim()) {
     formData.append('description', values.description.trim())
   }
+  // Price stays a string so the service can parse currency the same way as create.
   formData.append('price', values.price.trim())
   formData.append('listingType', values.listingType)
   if (values.listedAt.trim()) {
+    // dateCreated on API is the portfolio listed date from the form.
     formData.append('dateCreated', values.listedAt.trim())
   }
   // Shop status also drives the display status string the service stores.
@@ -184,6 +215,7 @@ export function buildArtworkFormData(
     }
   }
 
+  // Binary files append under images. The service stores them and returns blob URLs.
   for (const file of images) {
     formData.append('images', file)
   }
@@ -191,7 +223,8 @@ export function buildArtworkFormData(
   return formData
 }
 
-export function resolveExistingImageUrls(artwork: Artwork | null | undefined): string[] {
+export function resolveExistingImageUrls(artwork: ApiArtwork | null | undefined): string[] {
+  // Same sort order as catalog cards for the admin image reorder UI.
   if (!artwork?.images?.length) return []
   return sortArtworkImages(artwork.images)
     .map((img) => img.imageUrl?.trim())

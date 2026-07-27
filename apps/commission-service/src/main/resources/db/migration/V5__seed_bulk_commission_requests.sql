@@ -1,4 +1,4 @@
--- V5: Expand commission request seed data for demo / admin testing.
+-- V5: Expand commission request seed data for demo and admin testing.
 -- Mix of statuses so dashboard filters and inboxes feel populated.
 
 INSERT INTO commission_requests (

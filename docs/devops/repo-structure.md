@@ -1,6 +1,6 @@
 # Monorepo structure
 
-**Sandra's Art** (`sandras-art`) — one Git repo, multiple deployable apps, shared documentation.
+**Sandra Armstrong** (`sandras-art`) — one Git repo, multiple deployable apps, shared documentation.
 
 ## Directory tree
 
@@ -11,7 +11,8 @@ sandras-art/
 │   ├── api-gateway/           # Spring Cloud Gateway — public API :8082 (Nikitha)
 │   ├── artwork-service/       # Portfolio API + blob storage :8080 (Shiyun; Owen / Anagha assistance)
 │   ├── commission-service/    # Commission API :8081 (Shiyun; Owen / Anagha assistance)
-│   └── auth-service/          # Admin JWT login :8083 (Shiyun; Owen / Anagha assistance)
+│   ├── auth-service/          # JWT login/register, admin + customer auth :8083 (Shiyun; Owen / Anagha assistance)
+│   └── order-service/         # Shop orders API :8084 (Shiyun; Owen / Anagha assistance)
 ├── libs/
 │   └── common-security/       # Shared JWT validation library
 ├── database/                  # Docker init scripts + per-service DB docs
@@ -27,7 +28,7 @@ sandras-art/
 ├── .run/                      # Shared IntelliJ run configurations
 ├── pom.xml                    # Maven aggregator (all backend modules)
 ├── README.md
-└── docker-compose.yml         # Local Postgres (3 DBs) on host port 5433
+└── docker-compose.yml         # Local Postgres (4 DBs) on host port 5433
 ```
 
 ## Applications (`apps/`)
@@ -39,6 +40,7 @@ sandras-art/
 | `apps/artwork-service` | Java 21, Spring Boot 3.5, Flyway | 8080 | Backend (API) — Shiyun (Owen / Anagha assistance) | PROJ-41, PROJ-42, PROJ-43 |
 | `apps/commission-service` | Same as artwork-service | 8081 | Backend (API) — Shiyun (Owen / Anagha assistance) | PROJ-71 |
 | `apps/auth-service` | Same as artwork-service | 8083 | Backend (API) — Shiyun (Owen / Anagha assistance) | PROJ-31 |
+| `apps/order-service` | Same as artwork-service | 8084 | Backend (API) — Shiyun (Owen / Anagha assistance) | — |
 
 Each backend service uses layered packages under `com.sandrasart`: `controller`, `dto`, `entity`, `repository`, `service`.
 
@@ -72,6 +74,7 @@ Each microservice owns its database and migrations. See [database/README.md](../
 | artwork-service | `artwork_db` | `apps/artwork-service/src/main/resources/db/migration/` |
 | commission-service | `commission_db` | `apps/commission-service/src/main/resources/db/migration/` |
 | auth-service | `auth_db` | `apps/auth-service/src/main/resources/db/migration/` |
+| order-service | `order_db` | `apps/order-service/src/main/resources/db/migration/` |
 
 ## Infrastructure (`infra/`)
 
@@ -86,6 +89,7 @@ Committed under [`.run/`](../../.run/). Postgres is started **manually in a term
 | `artwork-service.run.xml` | Build + run artwork-service |
 | `auth-service.run.xml` | Build + run auth-service |
 | `commission-service.run.xml` | Build + run commission-service |
+| `order-service.run.xml` | Build + run order-service |
 | `api-gateway.run.xml` | Build + run api-gateway |
 | `frontend.run.xml` | `npm run dev` |
 | `Start All Services.run.xml` | Compound: backends → gateway → frontend |

@@ -1,31 +1,38 @@
 'use client'
 
+// One artwork row in the admin shop or portfolio catalog list.
+// Shop rows show CAD price and Listed or Sold pip. Portfolio rows show relative listed day.
+// Click goes to the multipart edit form. listing query keeps shop vs portfolio context.
 import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
 import AdminRowOpenArrow from '@/components/admin/AdminRowOpenArrow'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import { formatPrice } from '@/lib/formatPrice'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
-import type { Artwork } from '@/types/artwork'
+import type { UiArtwork } from '@/types/artwork'
 import type { ArtworkListing } from '@/types'
 import Link from 'next/link'
 
 type AdminArtworkRowProps = {
-  artwork: Artwork
+  artwork: UiArtwork
   listing: ArtworkListing
 }
 
 export default function AdminArtworkRow({ artwork, listing }: AdminArtworkRowProps) {
   const isShop = listing === 'shop'
+  // Gateway Sold status becomes muted row styling plus complete pip.
   const isSold = isShop && artwork.status === 'Sold'
+  // Edit route carries listing query so form knows shop vs portfolio context.
   const editHref = `/admin/artworks/${artwork.id}/edit?listing=${listing}`
   const actionLabel = isShop ? 'Edit listing' : 'Edit work'
 
+  // Medium, dimensions, and category join into the secondary detail line.
   const secondary = [artwork.medium, artwork.dimensions, artwork.category]
     .map((value) => value?.trim())
     .filter((value): value is string => Boolean(value))
     .join(' · ')
 
   return (
+    // Whole row is a link into multipart edit form for this artwork id.
     <Link
       href={editHref}
       className={`admin-desk-row${isSold ? ' admin-desk-row--sold' : ''}`}
@@ -47,6 +54,7 @@ export default function AdminArtworkRow({ artwork, listing }: AdminArtworkRowPro
           {secondary ? <p className="admin-desk-row__detail">{secondary}</p> : null}
         </div>
         {isShop ? (
+          // CAD total from artwork.price for shop catalog rows.
           <p className="admin-desk-row__detail admin-desk-row__price">
             {formatPrice(artwork.price)}
           </p>
@@ -59,6 +67,7 @@ export default function AdminArtworkRow({ artwork, listing }: AdminArtworkRowPro
 
       <div className="admin-desk-row__actions">
         {isShop ? (
+          // Sold shop listings get muted row styling and complete pip.
           <AdminStatusBadge
             label={isSold ? 'Sold' : 'Listed'}
             pip={isSold ? 'complete' : 'incomplete'}

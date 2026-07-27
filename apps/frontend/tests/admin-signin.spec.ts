@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-// admin test credentials from environment variables — never hardcode
+// Admin test credentials from environment variables. Never hardcode.
 
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? '';
 const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD ?? '';
@@ -30,7 +30,7 @@ test.describe('Admin login flow', () => {
         await page.waitForURL('**/admin/dashboard', { timeout: 10_000 });
         await expect(page).toHaveURL(/\/admin\/dashboard$/);
 
-        // JWT is stored as a plain (non-httpOnly) cookie named "jwt" — see lib/auth.ts
+        // JWT is stored as a plain (non-httpOnly) cookie named "jwt". See lib/auth.ts.
         const cookies = await context.cookies();
         const jwtCookie = cookies.find((c) => c.name === 'jwt');
         expect(jwtCookie, 'expected a "jwt" cookie to be set after login').toBeTruthy();
@@ -54,7 +54,7 @@ test.describe('Admin login flow', () => {
         // SignInForm.tsx sets errors.email = 'Invalid email or password.' on failure
         await expect(page.getByText('Invalid email or password.')).toBeVisible();
 
-        // Should still be on /sign-in — no redirect happened
+        // Should still be on /sign-in. No redirect happened.
         await expect(page).toHaveURL(/\/sign-in$/);
 
         const cookies = await context.cookies();

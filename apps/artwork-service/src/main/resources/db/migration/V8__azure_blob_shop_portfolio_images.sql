@@ -1,4 +1,5 @@
--- V8: Point all catalog artwork images at Azure Blob placeholders
+-- V8: Point all catalog artwork images at Azure Blob placeholders.
+-- One shared blob per listing_type until real uploads replace them.
 
 -- Shop listings share one blob image
 UPDATE artwork_images AS ai

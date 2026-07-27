@@ -1,15 +1,15 @@
 package com.sandrasart.artworkservice.payment;
 
-// DTO representing the result of a payment checkout initiation
+// Response from PaymentPort back to ArtworkController checkout endpoint.
 public class CheckoutResult {
 
-    // Whether the checkout was successfully initiated
+    // True when session was created or stub accepted the request.
     private boolean success;
 
-    // Hosted checkout URL to redirect the customer (null for stub)
+    // Stripe hosted checkout URL. Null when LoggingPaymentAdapter stub is active.
     private String checkoutUrl;
 
-    // Human-readable message for logging or client display
+    // Client display or log message.
     private String message;
 
     public CheckoutResult() {}
@@ -20,7 +20,8 @@ public class CheckoutResult {
         this.message = message;
     }
 
-    // Returns a stub success result with no real checkout URL
+    // Stub path when Stripe is not configured.
+    // success is true so the controller returns 200, but checkoutUrl stays null.
     public static CheckoutResult stub(String message) {
         return new CheckoutResult(true, null, message);
     }

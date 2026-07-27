@@ -1,11 +1,11 @@
-# Azure Resource Plan — Sandra's Art
+# Azure Resource Plan — Sandra Armstrong
 
-**Project:** Sandra's Art  
+**Project:** Sandra Armstrong  
 **Author:** Nikitha Kommidi  
-**Version:** 1.1  
-**Last updated:** 2026-06-15
+**Version:** 1.2  
+**Last updated:** 2026-07-20
 
-This plan aligns cloud infrastructure with the microservices architecture and MVP API contract. The system uses **four Spring Boot deployables** (API gateway + three domain services), a Next.js frontend, **three PostgreSQL databases**, and Azure Blob Storage embedded in artwork-service. Authentication is JWT-based (see [`adr-auth.md`](../architecture/adr-auth.md)).
+This plan aligns cloud infrastructure with the microservices architecture and MVP API contract. The system uses **five Spring Boot deployables** (API gateway + four domain services), a Next.js frontend, **four PostgreSQL databases**, and Azure Blob Storage embedded in artwork-service. Authentication is JWT-based (see [`adr-auth.md`](../architecture/adr-auth.md)).
 
 **Architecture reference:** [sandra-art-c4-microservices-v3.svg](../architecture/sandra-art-c4-microservices-v3.svg)
 
@@ -45,29 +45,30 @@ All resources follow `<project>-<environment>-<resource>` for clarity in the Azu
 
 - Azure App Service or Static Web App hosting the Next.js frontend
 
-### Backend — 4 Spring Boot deployables
+### Backend — 5 Spring Boot deployables
 
 | Service | Responsibility |
 |---------|----------------|
 | API Gateway | Single public entry (`/api/v1/*`), routes to internal services, CORS |
 | Artwork Service | Artwork listings, admin CRUD, Azure Blob image URLs |
-| Commission Service | Commission requests; notification adapter (logging / queue / SendGrid) |
-| Auth Service | Admin login and JWT issuance (24-hour expiry) |
+| Commission Service | Commission requests; Gmail SMTP notifications |
+| Auth Service | JWT login/register, admin + customer users, password reset email |
+| Order Service | Shop orders CRUD and status (`order_db`; local `:8084`; Azure App Service `sandras-art-dev-order`) |
 
-**Not separate deployables:** file uploads (artwork-service + Blob), commission emails (commission-service notification adapter).
+**Not separate deployables:** file uploads (artwork-service + Blob), commission emails (commission-service notification adapter). Payments use a logging stub when `STRIPE_SECRET_KEY` is unset; set the key to enable Stripe Checkout.
 
 ### Database
 
-- Azure Database for PostgreSQL Flexible Server with **three databases**: `artwork_db`, `commission_db`, `auth_db`
+- Azure Database for PostgreSQL Flexible Server with **four databases**: `artwork_db`, `commission_db`, `auth_db`, `order_db`
 - Each service owns its Flyway migrations and connection string
 
 ### Storage
 
-- Azure Blob Storage — `artworks` container; URLs stored in `artwork_images`; served via CDN
+- Azure Blob Storage — `artworks` container; URLs stored in `artwork_images`; served as **direct Blob URLs** (no CDN — see [image-delivery.md](image-delivery.md))
 
 ### Security
 
-- Azure Key Vault — `JWT_SECRET`, per-service database connection strings, Blob credentials, SendGrid API key
+- Azure Key Vault — `JWT_SECRET`, per-service database connection strings, Blob credentials, Gmail SMTP credentials
 
 ---
 

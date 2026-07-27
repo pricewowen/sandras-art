@@ -4,19 +4,18 @@ import {
 } from '@/lib/browse/browseQuery'
 import type { ArtworkListing } from '@/types'
 
+// Pagination helpers keep page= on catalog URLs while preserving filter query params.
 /**
  * Shared page size for customer + admin catalog grids and desk lists.
  * 12 fits common ecommerce norms and divides evenly by 2 / 3 / 4 column layouts.
  */
 export const CATALOG_PAGE_SIZE = 12
 
-/** Alias for admin requests / orders (same page size site-wide). */
-export const ADMIN_DESK_PAGE_SIZE = CATALOG_PAGE_SIZE
-
 export function pageFromSearchParams(params: URLSearchParams): number {
   // Missing or invalid page= falls back to 1 so grids never start on NaN.
   const raw = Number(params.get('page'))
   if (!Number.isFinite(raw) || raw < 1) return 1
+  // Floor drops fractional junk from hand-edited URLs.
   return Math.floor(raw)
 }
 
@@ -27,11 +26,16 @@ export function hrefWithPage(
   mode: ArtworkListing,
   page: number,
 ) {
+  // Start from the same filter query the catalog already uses for shareable links.
   const filterQuery = browseQueryStringFromFilters(filters, mode)
+  // Rebuild params so page= can be added without losing category, medium, or price filters.
   const params = new URLSearchParams(
     filterQuery.startsWith('?') ? filterQuery.slice(1) : filterQuery,
   )
+  // Page 1 omits page= so default catalog URLs stay clean.
   if (page > 1) params.set('page', String(page))
   const query = params.toString()
+  // Pathname is /shop, /portfolio, or an admin listings path.
+  // Result goes to router.replace from useCatalogBrowse goToPage.
   return `${pathname}${query ? `?${query}` : ''}`
 }

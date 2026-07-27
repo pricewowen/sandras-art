@@ -1,11 +1,13 @@
-# MVP Site Map — Sandra's Art
+# MVP Site Map — Sandra Armstrong
 
-**Project:** Sandra's Art  
+**Project:** Sandra Armstrong  
 **Author:** Anagha Roy  
-**Version:** 0.1  
-**Last updated:** 2026-07-02
+**Version:** 0.2  
+**Last updated:** 2026-07-20 (mid-Sprint 4)
 
-**Diagram:** [mvp-site-map-diagram.svg](mvp-site-map-diagram.svg)
+**Diagram:** [mvp-site-map-diagram.svg](mvp-site-map-diagram.svg)  
+**Canonical nav:** `apps/frontend/src/lib/data/siteNav.ts`  
+**Frontend detail:** `apps/frontend/docs/pages/site-map.md`
 
 ---
 
@@ -15,11 +17,11 @@
 
 Main landing page with links to:
 
-- About
-- Portfolio
+- Commission
 - Shop
+- Portfolio
+- About
 - Contact
-- Commission Form
 
 ### About
 
@@ -31,25 +33,26 @@ Main gallery with categories:
 
 - Wall Art
 - Tables
-- Commissions
+
+(Commissions category filter: future, not current UI.)
 
 ### Shop
 
-Available pieces for purchase inquiry (separate from portfolio gallery).
+Available pieces for purchase (Purchase → Stripe Checkout when secret key is set; logging stub otherwise).
 
 ### Commission Form
 
-Lead capture page for custom artwork requests.
+Multi-step lead capture for custom artwork requests.
 
-Fields:
+Fields include:
 
-- Name
-- Email
-- Type of piece
-- Dimensions
-- Style preferences
-- Timeline
-- Budget
+- Name, email, optional phone, address (pickup/dropoff)
+- Piece type, environment, shape/dimensions, mounting
+- Timeline, budget
+- Inspiration, constraints, description
+- Reference photos
+
+(Client mapper packs extras into API fields.)
 
 ### Contact
 
@@ -59,19 +62,65 @@ Simple page with:
 - Instagram
 - Optional phone number
 
+### Legal
+
+- Privacy Policy (`/privacy`) — Alberta PIPA; Sandra Armstrong
+- Terms of Use (`/terms`)
+
+Footer links to both.
+
+### Auth
+
+- Sign in (`/sign-in` + auth modal) — shared JWT; admin → dashboard; customer → account/prior page
+- Sign up (`/sign-up` + auth modal) — **in MVP**; Terms + Privacy checkbox (`acceptedTerms`)
+- Forgot password — **done** (`/forgot-password` → email link → `/reset-password?token=…`; needs SMTP + `FRONTEND_BASE_URL`)
+
+### Account
+
+Account settings (`/account`) — profile + password. Requests (`/account/commissions`, detail `/account/commissions/[id]`) and Orders (`/account/orders`, detail `/account/orders/[id]`). `/account/settings` redirects to `/account`. Route guards: `src/middleware.ts`.
+
+### Admin
+
+CMS built: dashboard, listings, works, artworks new/edit/delete, commission requests (offer / decline + AI helpers), orders, users (SUPER_ADMIN), Studio settings (`/admin/settings`). `/admin/login` → `/sign-in`.
+
+---
+
+## Navigation (actual)
+
+**Primary** (`mainNavLinks`): Home · Commission · Shop · Portfolio · About · Contact  
+
+**Header** (discovery only; logo = Home):  
+`Commission · Shop · Portfolio · About · Contact`  
+
+**Guest:** same + Sign in  
+
+**Signed-in customer:** same + Account menu → Requests · Orders · Account settings · Sign out  
+
+**Admin desk:** `Dashboard · Listings · Works · Requests · Orders` + Account menu → Studio settings · Account settings · Sign out  
+
+**SUPER_ADMIN:** same desk nav; Users lives in Account menu  
+
+**Footer Explore:** primary routes + Sign in  
+
+**Footer Legal:** Privacy Policy · Terms of Use
+
 ---
 
 ## User flows
 
 ### Portfolio browsing
 
-Home → Portfolio → Select category (Wall Art / Tables / Commissions) → Artwork details
+Home → Portfolio → Select category (Wall Art / Tables) → Artwork details
+
+### Shop browsing
+
+Home → Shop → Piece detail → Purchase (Stripe when configured)
 
 ### Commission request
 
-**Path A:** Home → Commission Form → Fill form → Submit → Success message
+**Path A:** Home → Commission Form → Fill multi-step form → Submit → Success message
 
-**Path B:** Home → Portfolio → Commissions → Commission Form → Fill form → Submit → Success message
+**Path B:** Home → Portfolio → Artwork detail → Request Similar Piece → Commission Form → Submit → Success
 
 ### About page
 
@@ -81,6 +130,6 @@ Home → About → Artist profile / background story
 
 Home → Contact → Instagram / Email
 
-### Admin
+### Auth / admin
 
-`/sign-in` (shared JWT) → **admin** → `/admin/commissions`; **customer** → `/account`. Portfolio CMS in progress. Legacy `/admin/login` redirects to `/sign-in`.
+`/sign-in` (or auth modal) → **admin** → `/admin/dashboard` (+ CMS); **customer** → `/account` or prior page. Sign up in MVP. Auth modal scrolls on mobile.

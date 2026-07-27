@@ -1,16 +1,11 @@
 package com.sandrasart.artworkservice.storage;
 
-/**
- * Azure Blob container names — code constants, not env vars.
- * These are non-secret folder labels; account keys stay in env.
- */
+// Azure container name constants used by upload and delete paths.
 public final class AzureBlobContainers {
 
-    /** Public catalog images (shop + portfolio). */
+    // Public catalog images for shop listings and portfolio pieces.
     public static final String ARTWORKS = "artworks";
 
-    /** Private customer commission reference photos. */
-    public static final String REFERENCES = "references";
-
+    // Utility class. No instances.
     private AzureBlobContainers() {}
 }
