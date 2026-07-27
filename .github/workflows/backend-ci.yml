@@ -6,6 +6,7 @@ on:
       - "pom.xml"
       - "libs/common-security/**"
       - "libs/common-ai/**"
+      - "libs/common-payment/**"
       - "apps/artwork-service/**"
       - "apps/commission-service/**"
       - "apps/auth-service/**"
