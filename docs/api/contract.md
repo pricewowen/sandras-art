@@ -24,6 +24,7 @@ All browser and client traffic goes through the **API gateway**. Internal servic
 |---|---|
 | Local Dev | `http://localhost:8082/api/v1` |
 | Azure Dev (Canada Central) | `https://sandras-art-dev-gateway-d7aqgrg2f2awhwfn.canadacentral-01.azurewebsites.net/api/v1` |
+| Azure Staging | App Service `sandras-art-staging-gateway` — `…/api/v1` (set Postman `{{baseUrl}}` / Actions `STAGING_GATEWAY_API_URL`) |
 | Azure Prod | App Service `sandras-art-prod-gateway` — `…/api/v1` (set Postman `{{baseUrl}}` / Actions `PROD_GATEWAY_API_URL`) |
 
 ### Gateway routing (local)

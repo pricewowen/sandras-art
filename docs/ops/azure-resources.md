@@ -21,11 +21,12 @@ This plan aligns cloud infrastructure with the microservices architecture and MV
 
 ## Resource groups
 
-One resource group per environment for full isolation between development and production.
+One resource group per environment for isolation between development, staging, and production.
 
 | Environment | Resource group name |
 |-------------|---------------------|
 | Development | `sandras-art-dev-rg` |
+| Staging | `sandras-art-staging-rg` |
 | Production | `sandras-art-prod-rg` |
 
 ---
@@ -88,7 +89,7 @@ Azure RBAC follows least privilege. Each team member uses their own Azure accoun
 | Tag | Value |
 |-----|-------|
 | `project` | `sandras-art` |
-| `environment` | `dev` / `prod` |
+| `environment` | `dev` / `staging` / `prod` |
 | `team` | JASON  |
 | `owner` | *(assigned per resource)* |
 
@@ -96,9 +97,9 @@ Azure RBAC follows least privilege. Each team member uses their own Azure accoun
 
 ## Cost considerations
 
-- Basic App Service Plans for development
+- Basic App Service Plans for development and staging
 - Cost alerts configured to monitor spending
-- Development resources decommissioned after project completion when appropriate
+- Development and staging resources decommissioned after project completion when appropriate
 
 ## Related Documents
 

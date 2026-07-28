@@ -7,14 +7,15 @@ A full-stack web application for Sandra Armstrong, a Calgary-based wood mosaic a
 
 ### Environments (Azure App Services)
 
-The team runs **two** Azure environments: **Dev** and **Prod**. There is no active Staging environment.
+The team runs **three** Azure environments: **Dev**, **Staging**, and **Prod**.
 
 | Env | Frontend | Gateway | Other services | Git trigger |
 |---|---|---|---|---|
 | Dev | `sandras-art-dev-frontend` | `sandras-art-dev-gateway` | `sandras-art-dev-{artwork,commission,auth,order}` | Push to `develop` |
+| Staging | `sandras-art-staging-frontend` | `sandras-art-staging-gateway` | `sandras-art-staging-*` | Push to `develop` (same JAR/build wave as Dev; frontend rebuilt for staging gateway) |
 | Prod | `sandras-art-prod-frontend` | `sandras-art-prod-gateway` | `sandras-art-prod-*` | Push to `main` |
 
-Public API base is always the **gateway** `…/api/v1` for that environment. Prod frontend builds bake `NEXT_PUBLIC_API_URL` from GitHub Actions var `PROD_GATEWAY_API_URL` (see [prod deploy handoff](docs/ops/deploy-handoff.md)).
+Public API base is always the **gateway** `…/api/v1` for that environment. Staging/prod frontend builds bake `NEXT_PUBLIC_API_URL` from GitHub Actions vars `STAGING_GATEWAY_API_URL` / `PROD_GATEWAY_API_URL` (see [prod deploy handoff](docs/ops/deploy-handoff.md)).
 
 **Ops docs:** [production env vars](docs/ops/env-production.md) · [prod deploy handoff](docs/ops/deploy-handoff.md) · [image delivery (Blob only)](docs/ops/image-delivery.md) · [docs index](docs/README.md)
 

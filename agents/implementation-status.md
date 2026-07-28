@@ -72,7 +72,7 @@ Use this before saying a feature "works end-to-end."
 | IntelliJ `.run/` configs | Committed; no Docker in IDE |
 | CI (`backend-ci.yml`, `frontend-ci.yml`) | Build on PR |
 | CD (`azure-deploy.yml`) | Deploys **dev** App Services on push to `develop`, **prod** on push to `main` |
-| Azure environments | **Dev + Prod** only (Canada Central) — see README |
+| Azure environments | **Dev + Staging + Prod** (Canada Central) — see README |
 | IaC | None in repo (portal + `azure-deploy.yml`) |
 
 ## Docs vs code

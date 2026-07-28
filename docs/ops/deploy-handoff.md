@@ -31,7 +31,7 @@ A large bug-fix and cleanup pass landed across frontend and all Spring services.
 
 **Tech stack moved to current LTS lines** where the team could. Backend builds and CI use **Java 21** (not Java 25). Frontend deploy uses **Node 22**. Keep Azure build agents and local tooling on those lines.
 
-**New shared library: `libs/common-payment`.** Artwork-service and commission-service both depend on it for Stripe Checkout session helpers. The root Maven reactor includes it. **The Azure deploy workflow still only installs `common-security` and `common-ai` for those jobs.** Until you add a `common-payment` install step (same pattern as the other libs), artwork and commission deploys can fail or use a stale jar.
+**New shared library: `libs/common-payment`.** Artwork-service and commission-service both depend on it for Stripe Checkout session helpers. The root Maven reactor includes it. **`azure-deploy.yml` installs `common-security`, `common-ai`, and `common-payment` for artwork and commission jobs.**
 
 **Env vars must be set on purpose in Azure.** Many local defaults in `.env.example` are unsafe or wrong for prod. If a value is blank or left as a localhost default, services fall back to stub or local URLs and prod looks “half working.”
 
@@ -52,14 +52,16 @@ Workflow file: `.github/workflows/azure-deploy.yml`
 
 App Service name pattern (Canada Central resource groups `sandras-art-*-rg`):
 
-| Piece | Dev | Prod |
-|---|---|---|
-| Frontend | `sandras-art-dev-frontend` | `sandras-art-prod-frontend` |
-| Gateway | `sandras-art-dev-gateway` | `sandras-art-prod-gateway` |
-| Artwork | `sandras-art-dev-artwork` | `sandras-art-prod-artwork` |
-| Commission | `sandras-art-dev-commission` | `sandras-art-prod-commission` |
-| Auth | `sandras-art-dev-auth` | `sandras-art-prod-auth` |
-| Order | `sandras-art-dev-order` | `sandras-art-prod-order` |
+| Piece | Dev | Staging | Prod |
+|---|---|---|---|
+| Frontend | `sandras-art-dev-frontend` | `sandras-art-staging-frontend` | `sandras-art-prod-frontend` |
+| Gateway | `sandras-art-dev-gateway` | `sandras-art-staging-gateway` | `sandras-art-prod-gateway` |
+| Artwork | `sandras-art-dev-artwork` | `sandras-art-staging-artwork` | `sandras-art-prod-artwork` |
+| Commission | `sandras-art-dev-commission` | `sandras-art-staging-commission` | `sandras-art-prod-commission` |
+| Auth | `sandras-art-dev-auth` | `sandras-art-staging-auth` | `sandras-art-prod-auth` |
+| Order | `sandras-art-dev-order` | `sandras-art-staging-order` | `sandras-art-prod-order` |
+
+Publish profiles for staging use secrets `AZURE_WEBAPP_PUBLISH_PROFILE_STAGING_*` (frontend, artwork, commission, auth, gateway, order). Optional Actions var `STAGING_GATEWAY_API_URL` overrides the default staging gateway base for the frontend rebuild on `develop`.
 
 Public browser traffic should hit the **gateway** only for APIs (`…/api/v1/…`). Internal paths such as `/api/v1/orders/internal` and `/api/v1/auth/internal/**` are **denied on the gateway** on purpose. Peer services call those URLs on the **direct** App Service hostnames.
 
@@ -74,20 +76,20 @@ Public browser traffic should hit the **gateway** only for APIs (`…/api/v1/…
 The workflow now:
 
 1. Builds with the **dev** gateway URL (deployed on `develop`)
-2. On `main`, builds again with **`vars.PROD_GATEWAY_API_URL`** then deploys that artifact to **`sandras-art-prod-frontend`**
+2. Rebuilds with **`vars.STAGING_GATEWAY_API_URL`** (or the default staging gateway host) and deploys **`sandras-art-staging-frontend`**
+3. On `main`, builds again with **`vars.PROD_GATEWAY_API_URL`** then deploys that artifact to **`sandras-art-prod-frontend`**
 
-**Cloud must set** GitHub Actions repository variable **`PROD_GATEWAY_API_URL`** to `https://<prod-gateway-host>/api/v1` before merging to `main`. Optionally set **`PROD_SITE_URL`** for sitemap/robots. The prod build step fails fast if `PROD_GATEWAY_API_URL` is empty.
-
-Reminder: artwork and commission CD still need a **`libs/common-payment`** install step (separate from PROJ-257).
+**Cloud must set** GitHub Actions repository variable **`PROD_GATEWAY_API_URL`** to `https://<prod-gateway-host>/api/v1` before merging to `main`. Optionally set **`PROD_SITE_URL`** for sitemap/robots and **`STAGING_GATEWAY_API_URL`** when the staging gateway hostname is not the default. The prod build step fails fast if `PROD_GATEWAY_API_URL` is empty.
 
 ### 3.2 Install `libs/common-payment` in artwork and commission jobs
 
-In `.github/workflows/azure-deploy.yml`, artwork and commission jobs already:
+In `.github/workflows/azure-deploy.yml`, artwork and commission jobs install:
 
-- `chmod` + `./mvnw install -DskipTests` for `libs/common-security`  
-- same for `libs/common-ai`
+- `libs/common-security`
+- `libs/common-ai`
+- `libs/common-payment`
 
-Add the same for **`libs/common-payment`** before packaging those services. Auth, gateway, and order jobs do not need it unless their POMs start depending on it.
+Auth, gateway, and order jobs do not need `common-payment` unless their POMs start depending on it.
 
 Optional: add `libs/common-payment/**` to path filters in `.github/workflows/backend-ci.yml` so CI notices payment-lib changes.
 
@@ -216,7 +218,7 @@ Local reference (same idea, different hosts): [stripe-local.md](stripe-local.md)
 
   - `libs/common-security` (almost everything)  
   - `libs/common-ai` (artwork and commission)  
-  - `libs/common-payment` (**must add** for artwork and commission CD)
+  - `libs/common-payment` (installed in artwork and commission CD jobs)
 
 Root `pom.xml` already lists `common-payment` in the reactor. Local README expects `./mvnw install -DskipTests` in that module. Mirror that in Azure.
 
@@ -234,8 +236,8 @@ Prod should use strong DB passwords and real Azure Postgres connection strings. 
 ## 10. Suggested work order
 
 1. Grant the **whole team Azure access** to `sandras-art-prod-rg` (and dev if missing). See the Azure access section at the top.
-2. Set GitHub Actions **`PROD_GATEWAY_API_URL`** (required) and optionally **`PROD_SITE_URL`** before the next `main` frontend deploy.  
-3. Fix **`common-payment`** install for artwork and commission in `azure-deploy.yml` (still open).  
+2. Set GitHub Actions **`PROD_GATEWAY_API_URL`** (required) and optionally **`PROD_SITE_URL`** / **`STAGING_GATEWAY_API_URL`** before the next deploys.  
+3. Confirm staging publish-profile secrets (`AZURE_WEBAPP_PUBLISH_PROFILE_STAGING_*`) are present in GitHub Actions.  
 4. Set or audit **prod App Settings** against [env-production.md](env-production.md). Kill stubs and localhost URLs.  
 5. Set **CORS** so the prod frontend origin is allowed.  
 6. Wire **Key Vault** identity and RBAC for auth-service. Prove Studio settings load and save.  

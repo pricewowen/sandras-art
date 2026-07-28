@@ -44,9 +44,31 @@ jobs:
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_FRONTEND }}
           package: apps/frontend/.next/standalone
 
+      # Rebuild against the staging gateway (NEXT_PUBLIC_* is build-time only).
+      # Set repo Actions var STAGING_GATEWAY_API_URL when the hostname differs from the default.
+      - name: Build frontend (staging gateway)
+        if: github.ref == 'refs/heads/develop'
+        working-directory: apps/frontend
+        env:
+          NEXT_PUBLIC_API_URL: ${{ vars.STAGING_GATEWAY_API_URL || 'https://sandras-art-staging-gateway.azurewebsites.net/api/v1' }}
+        run: npm run build
+
+      - name: Copy static files to standalone (staging)
+        if: github.ref == 'refs/heads/develop'
+        run: |
+          cp -r apps/frontend/.next/static apps/frontend/.next/standalone/.next/static
+          cp -r apps/frontend/public apps/frontend/.next/standalone/public
+
+      - name: Deploy to Azure Staging
+        if: github.ref == 'refs/heads/develop'
+        uses: azure/webapps-deploy@v2
+        with:
+          app-name: sandras-art-staging-frontend
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_STAGING_FRONTEND }}
+          package: apps/frontend/.next/standalone
 
       # NEXT_PUBLIC_* is build-time only. Prod must rebuild against the prod gateway
-      # (do not reuse the dev artifact). Set repo Actions vars PROD_GATEWAY_API_URL
+      # (do not reuse the staging artifact). Set repo Actions vars PROD_GATEWAY_API_URL
       # and optionally PROD_SITE_URL before merging to main.
       - name: Build frontend (prod gateway)
         if: github.ref == 'refs/heads/main'
@@ -92,6 +114,7 @@ jobs:
         run: |
           chmod +x libs/common-security/mvnw
           chmod +x libs/common-ai/mvnw
+          chmod +x libs/common-payment/mvnw
           chmod +x apps/artwork-service/mvnw
 
       - name: Install common-security
@@ -100,6 +123,10 @@ jobs:
 
       - name: Install common-ai
         working-directory: libs/common-ai
+        run: ./mvnw install -DskipTests
+
+      - name: Install common-payment
+        working-directory: libs/common-payment
         run: ./mvnw install -DskipTests
 
       - name: Build JAR
@@ -114,6 +141,13 @@ jobs:
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_ARTWORK }}
           package: apps/artwork-service/target/*.jar
 
+      - name: Deploy to Azure Staging
+        if: github.ref == 'refs/heads/develop'
+        uses: azure/webapps-deploy@v2
+        with:
+          app-name: sandras-art-staging-artwork
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_STAGING_ARTWORK }}
+          package: apps/artwork-service/target/*.jar
 
       - name: Deploy to Azure Prod
         if: github.ref == 'refs/heads/main'
@@ -140,6 +174,7 @@ jobs:
         run: |
           chmod +x libs/common-security/mvnw
           chmod +x libs/common-ai/mvnw
+          chmod +x libs/common-payment/mvnw
           chmod +x apps/commission-service/mvnw
 
       - name: Install common-security
@@ -148,6 +183,10 @@ jobs:
 
       - name: Install common-ai
         working-directory: libs/common-ai
+        run: ./mvnw install -DskipTests
+
+      - name: Install common-payment
+        working-directory: libs/common-payment
         run: ./mvnw install -DskipTests
 
       - name: Build JAR
@@ -162,6 +201,13 @@ jobs:
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_COMMISSION }}
           package: apps/commission-service/target/*.jar
 
+      - name: Deploy to Azure Staging
+        if: github.ref == 'refs/heads/develop'
+        uses: azure/webapps-deploy@v2
+        with:
+          app-name: sandras-art-staging-commission
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_STAGING_COMMISSION }}
+          package: apps/commission-service/target/*.jar
 
       - name: Deploy to Azure Prod
         if: github.ref == 'refs/heads/main'
@@ -200,6 +246,13 @@ jobs:
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_AUTH }}
           package: apps/auth-service/target/*.jar
 
+      - name: Deploy to Azure Staging
+        if: github.ref == 'refs/heads/develop'
+        uses: azure/webapps-deploy@v2
+        with:
+          app-name: sandras-art-staging-auth
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_STAGING_AUTH }}
+          package: apps/auth-service/target/*.jar
 
       - name: Deploy to Azure Prod
         if: github.ref == 'refs/heads/main'
@@ -238,6 +291,13 @@ jobs:
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_GATEWAY }}
           package: apps/api-gateway/target/*.jar
 
+      - name: Deploy to Azure Staging
+        if: github.ref == 'refs/heads/develop'
+        uses: azure/webapps-deploy@v2
+        with:
+          app-name: sandras-art-staging-gateway
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_STAGING_GATEWAY }}
+          package: apps/api-gateway/target/*.jar
 
       - name: Deploy to Azure Prod
         if: github.ref == 'refs/heads/main'
@@ -281,6 +341,13 @@ jobs:
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_ORDER }}
           package: apps/order-service/target/*.jar
 
+      - name: Deploy to Azure Staging
+        if: github.ref == 'refs/heads/develop'
+        uses: azure/webapps-deploy@v2
+        with:
+          app-name: sandras-art-staging-order
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_STAGING_ORDER }}
+          package: apps/order-service/target/*.jar
 
       - name: Deploy to Azure Prod
         if: github.ref == 'refs/heads/main'

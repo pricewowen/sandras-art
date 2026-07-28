@@ -84,11 +84,18 @@ This document lists all service URLs for the Sandra Armstrong dev environment ho
 
 ---
 
+## Staging and Prod
+
+Staging App Services follow the same six-service pattern under `sandras-art-staging-rg` (`sandras-art-staging-{frontend,gateway,artwork,commission,auth,order}`). Prod uses `sandras-art-prod-*` under `sandras-art-prod-rg`. Full Azure hostnames for staging/prod should be filled in here when cloud shares them; deploy names and secrets are listed in [deploy-handoff.md](deploy-handoff.md).
+
+---
+
 ## Related Documents
 
 - [env-local.md](env-local.md)
 - [env-production.md](env-production.md)
 - [azure-resources.md](azure-resources.md)
+- [deploy-handoff.md](deploy-handoff.md)
 
 ---
 

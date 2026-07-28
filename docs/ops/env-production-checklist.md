@@ -28,7 +28,7 @@ Use this checklist on **first production deploy** (and when auditing prod App Se
 - [ ] GitHub Actions variable **`PROD_GATEWAY_API_URL`** set to `https://<prod-gateway>/api/v1` (required before `main` frontend build)
 - [ ] Optional: **`PROD_SITE_URL`** for sitemap/robots
 - [ ] No real secrets in the repo; only `.env.example` templates committed
-- [ ] CD installs `libs/common-payment` for artwork + commission jobs (if not already fixed)
+- [x] CD installs `libs/common-payment` for artwork + commission jobs
 
 ---
 
