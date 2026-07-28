@@ -61,7 +61,7 @@ apps/frontend/
 | `/admin/orders` | Admin shop orders inbox |
 | `/admin/orders/[id]` | Order detail — fulfillment status |
 | `/admin/users` | Super-admin user management |
-| `/admin/settings` | Studio settings — OpenRouter key, Instagram token, desk AI toggle |
+| `/admin/settings` | Studio settings — OpenRouter key (SUPER_ADMIN rotate), Instagram token |
 | `/privacy` | Privacy Policy (Alberta PIPA; Sandra Armstrong) |
 | `/terms` | Terms of Use (Alberta Internet Sales Contract Regulation disclosures) |
 

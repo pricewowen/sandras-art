@@ -9,7 +9,6 @@ import ArtworkMediaField, {
   type ArtworkMediaSlot,
 } from '@/components/admin/ArtworkMediaField'
 import AiAssistButton from '@/components/admin/AiAssistButton'
-import AiAssistGate from '@/components/admin/AiAssistGate'
 import QuotedTitleInput from '@/components/admin/QuotedTitleInput'
 import { Button } from '@/components/ui/Button'
 import CadPriceInput from '@/components/ui/CadPriceInput'
@@ -29,7 +28,6 @@ import {
   resolveExistingImageUrls,
 } from '@/lib/mappers/artworkForm'
 import { wrapArtworkTitleQuotes } from '@/lib/formatArtworkTitle'
-import { useAdminAiEnabled } from '@/hooks/useAdminAiEnabled'
 import {
   type ArtworkFormErrors,
   type ArtworkFormValues,
@@ -124,7 +122,6 @@ export default function ArtworkForm({
   cancelHref,
 }: ArtworkFormProps) {
   const router = useRouter()
-  const { enabled: aiEnabled, loading: aiSettingsLoading } = useAdminAiEnabled()
   // Existing gateway image URLs become reorderable slots in edit mode.
   const initialExistingUrls = useMemo(
     () => resolveExistingImageUrls(initialArtwork),
@@ -433,20 +430,16 @@ export default function ArtworkForm({
             <p className="subheading">Catalog</p>
             <div className="studio-form__title-row">
               <h2 className="studio-form__title font-display">{copy.title}</h2>
-              {aiSettingsLoading || aiEnabled ? (
-                <div className="studio-form__title-action">
-                  <AiAssistGate loading={aiSettingsLoading} enabled={aiEnabled}>
-                    <AiAssistButton
-                      busy={aiBusy}
-                      busyLabel="AI thinking…"
-                      disabled={submitting}
-                      onClick={() => void handleAiSuggest()}
-                    >
-                      AI suggest style & description
-                    </AiAssistButton>
-                  </AiAssistGate>
-                </div>
-              ) : null}
+              <div className="studio-form__title-action">
+                <AiAssistButton
+                  busy={aiBusy}
+                  busyLabel="AI thinking…"
+                  disabled={submitting}
+                  onClick={() => void handleAiSuggest()}
+                >
+                  AI suggest style & description
+                </AiAssistButton>
+              </div>
             </div>
             <p className="studio-form__description">{copy.description}</p>
             {aiError || aiPreview ? (

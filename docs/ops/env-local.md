@@ -145,7 +145,7 @@ Azure App Service reads secrets directly from Key Vault using managed identity �
 | `AZURE_KEY_VAULT_URI` | *(optional locally)* | Key Vault URL for Studio AI/Instagram. Azure: required. Local: optional if you set the env fallbacks below |
 | `OPENROUTER_API_KEY` | *(optional, local only)* | Fallback OpenRouter key when Key Vault is blank or missing `openrouter-api-key`. **Do not set in Azure** |
 | `INSTAGRAM_ACCESS_TOKEN` | *(optional, local only)* | Fallback Instagram token when Key Vault is blank or missing `instagram-access-token`. **Do not set in Azure** |
-| `AI_ADMIN_ASSISTANCE_ENABLED` | `true` (default when Studio toggle unset) | Boot default for desk AI help; once saved in Desk → Studio settings, that toggle is SoT |
+| `AI_ADMIN_ASSISTANCE_ENABLED` | *(unused)* | Legacy boot default; desk AI is always on when a key is present |
 | `AI_OPENROUTER_MODEL` | `openai/gpt-4o-mini` (default) | OpenRouter model id used by `libs/common-ai` |
 | `APP_SWAGGER_ENABLED` | unset/`false` (default **off**) | Gates Springdoc UI and `/api-docs` on all services — set `true` locally to enable |
 

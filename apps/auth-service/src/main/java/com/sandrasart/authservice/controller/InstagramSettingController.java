@@ -26,7 +26,7 @@ public class InstagramSettingController {
         this.appSettingService = appSettingService;
     }
 
-    // GET configured flag, mask, source, expiry, and refreshRecommended for the desk UI.
+    // GET configured flag and source for the desk UI.
     @GetMapping
     public ApiResponse<InstagramSettingsResponse> get() {
         return ApiResponse.ok(appSettingService.getMaskedInstagramSettings());

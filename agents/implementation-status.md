@@ -27,7 +27,7 @@ Use this before saying a feature "works end-to-end."
 | Admin artwork add / edit / delete | Done | `createArtwork()` / `updateArtwork()` / `deleteArtwork()` | **Yes** — multipart → gateway → Azure Blob; delete UI on edit form |
 | Admin orders | Done | `getOrders()` / status | **Yes** — list + detail |
 | Admin users (super admin) | Done | admin user APIs | **Yes** — `/admin/users` |
-| Studio settings | Done | AI + Instagram settings APIs | **Yes** — `/admin/settings`; OpenRouter + Instagram tokens in Key Vault; desk AI toggle in `app_settings` |
+| Studio settings | Done | AI + Instagram settings APIs | **Yes** — `/admin/settings`; OpenRouter rotate is SUPER_ADMIN; Instagram any admin; desk AI always on |
 | Admin AI assist | Done | `aiCategorize` / `aiDescribe` / commission summary / `aiModerate` | **Yes** — `/admin/ai/**` via artwork + commission services; hidden when desk AI toggle is off |
 | Theme toggle | Done | — | N/A |
 | Instagram feed, category cards | Done | `fetchLiveInstagramPosts()` | **Yes** when Studio Instagram token is in Key Vault (cards use post `permalink`); error notice if missing/fail. Category cards still static. |

@@ -12,6 +12,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -124,7 +125,9 @@ public class SecurityConfig {
                     auth.requestMatchers("/admin/users", "/admin/users/**").hasRole("SUPER_ADMIN");
                     auth.requestMatchers("/admin/customers", "/admin/customers/**")
                             .hasAnyRole("ADMIN", "SUPER_ADMIN");
-                    // Studio settings (OpenRouter / Instagram) for any admin tier.
+                    // OpenRouter key rotate is SUPER_ADMIN only. GET status stays any desk admin.
+                    auth.requestMatchers(HttpMethod.PATCH, "/admin/settings/ai").hasRole("SUPER_ADMIN");
+                    // Studio settings reads + Instagram rotate for any admin tier.
                     auth.requestMatchers("/admin/settings/**").hasAnyRole("ADMIN", "SUPER_ADMIN");
                     // Everything else needs a valid JWT (for example /auth/me and password change).
                     auth.anyRequest().authenticated();

@@ -1,27 +1,20 @@
-// Studio settings vault panels: AI key and Instagram token. Secrets stay masked client-side.
+// Studio settings vault panels: AI key and Instagram token.
 // Full secrets live in auth-service vault. Homepage Instagram feed reads the token server-side.
 import type { ApiResponse } from '@/types'
 import { BASE, apiFetch, readJson, throwIfAuthFailed, throwIfHttpFailed, throwIfTimedOut } from './http'
 
-// Studio settings AI panel. Key is masked. Full secret stays in vault via auth-service.
+// Studio settings AI panel. Status only — never the secret value.
 export type AdminAiSettings = {
-  // True when a key is stored. Desk AI tools still respect enabled below.
   configured: boolean
-  maskedKey: string | null
-  source: 'vault' | 'none' | string
-  /** Desk AI help toggle from Studio settings. */
-  enabled: boolean
+  // vault | env | none
+  source: 'vault' | 'env' | 'none' | string
 }
 
-// Studio settings Instagram panel. Token is masked. Homepage feed reads it server-side.
+// Studio settings Instagram panel. Status only — never the secret value.
 export type AdminInstagramSettings = {
   configured: boolean
-  maskedToken: string | null
-  source: 'vault' | 'none' | string
-  // ISO expiry from Instagram. Null when no token is stored.
-  expiresAt: string | null
-  // True when Studio settings should nudge the admin to extend soon.
-  refreshRecommended: boolean
+  // vault | env | none
+  source: 'vault' | 'env' | 'none' | string
 }
 
 // Studio settings read. Bearer then gateway then auth-service vault status.
@@ -41,10 +34,10 @@ export async function getAdminAiSettings(
   return json
 }
 
-// Studio settings form then PATCH then gateway then auth-service stores key and enabled flag.
+// SUPER_ADMIN paste then PATCH then gateway then auth-service stores key in Key Vault.
 export async function updateAdminAiSettings(
   token: string,
-  body: { apiKey?: string; enabled?: boolean },
+  body: { apiKey: string },
 ): Promise<ApiResponse<AdminAiSettings>> {
   const res = await apiFetch(`${BASE}/admin/settings/ai`, {
     method: 'PATCH',
@@ -63,9 +56,9 @@ export async function updateAdminAiSettings(
   return json
 }
 
-// Studio settings Instagram read. Masked token only. Full token stays in vault.
+// Studio settings Instagram read.
 export async function getAdminInstagramSettings(
-    token: string,
+  token: string,
 ): Promise<ApiResponse<AdminInstagramSettings>> {
   const res = await apiFetch(`${BASE}/admin/settings/instagram`, {
     method: 'GET',
@@ -82,8 +75,8 @@ export async function getAdminInstagramSettings(
 
 // Paste token form then PATCH then gateway then auth-service vault. Homepage uses it next.
 export async function updateAdminInstagramSettings(
-    token: string,
-    accessToken: string,
+  token: string,
+  accessToken: string,
 ): Promise<ApiResponse<AdminInstagramSettings>> {
   const res = await apiFetch(`${BASE}/admin/settings/instagram`, {
     method: 'PATCH',
@@ -104,7 +97,7 @@ export async function updateAdminInstagramSettings(
 
 // Extend button then POST then gateway then auth-service asks Instagram to refresh expiry.
 export async function extendAdminInstagramToken(
-    token: string,
+  token: string,
 ): Promise<ApiResponse<AdminInstagramSettings>> {
   const res = await apiFetch(`${BASE}/admin/settings/instagram/extend`, {
     method: 'POST',

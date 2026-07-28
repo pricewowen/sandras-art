@@ -193,11 +193,11 @@ API key is rotated from **Desk → Studio settings** (`GET/PATCH /admin/settings
 
 | Method | Endpoint | Access | Description | Status |
 |---|---|---|---|---|
-| GET | `/admin/settings/ai` | ADMIN / SUPER_ADMIN | Masked OpenRouter key status (`configured`, `maskedKey`, `source`, `enabled`) | ✅ |
-| PATCH | `/admin/settings/ai` | ADMIN / SUPER_ADMIN | Rotate OpenRouter key and/or set desk AI `enabled` toggle | ✅ |
-| GET | `/admin/settings/instagram` | ADMIN / SUPER_ADMIN | Masked Instagram token status + expiry / refresh hint | ✅ |
+| GET | `/admin/settings/ai` | ADMIN / SUPER_ADMIN | OpenRouter key status (`configured`, `source`) | ✅ |
+| PATCH | `/admin/settings/ai` | SUPER_ADMIN | Rotate OpenRouter key in Key Vault | ✅ |
+| GET | `/admin/settings/instagram` | ADMIN / SUPER_ADMIN | Instagram token status (`configured`, `source`) | ✅ |
 | PATCH | `/admin/settings/instagram` | ADMIN / SUPER_ADMIN | Rotate Instagram Graph token in Key Vault | ✅ |
-| POST | `/admin/settings/instagram/extend` | ADMIN / SUPER_ADMIN | Meta `refresh_access_token` then save token + expiry to Key Vault | ✅ |
+| POST | `/admin/settings/instagram/extend` | ADMIN / SUPER_ADMIN | Meta `refresh_access_token` then save token to Key Vault | ✅ |
 | POST | `/admin/ai/categorize` | ADMIN / SUPER_ADMIN | Suggest artwork category (`wall-art` \| `table`) and style tags | ✅ |
 | POST | `/admin/ai/describe` | ADMIN / SUPER_ADMIN | Generate draft artwork description and tags | ✅ |
 | POST | `/admin/ai/commission-check/:publicPath` | ADMIN / SUPER_ADMIN | Detect missing commission details | ✅ |
@@ -205,7 +205,7 @@ API key is rotated from **Desk → Studio settings** (`GET/PATCH /admin/settings
 | POST | `/admin/ai/commission-draft-reply/:publicPath` | ADMIN / SUPER_ADMIN | Draft accept/decline customer message (`decision`, optional `offerAmount`) | ✅ |
 | POST | `/admin/ai/moderate` | ADMIN / SUPER_ADMIN | Soft-check reply text (advisory, not blocking) | ✅ |
 
-> Gated by Studio settings `enabled` (boot default `AI_ADMIN_ASSISTANCE_ENABLED`). Internal fetch: `GET /auth/internal/ai-settings` → `{ apiKey, enabled }` with `X-Internal-Secret` (gateway returns 404 for `/internal/**`).
+> Desk AI assist is always available when a key is present (no enable toggle). Internal fetch: `GET /auth/internal/ai-settings` → `{ apiKey, enabled: true }` with `X-Internal-Secret` (gateway returns 404 for `/internal/**`).
 
 ---
 

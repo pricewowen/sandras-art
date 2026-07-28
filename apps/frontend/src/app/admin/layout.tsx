@@ -7,7 +7,6 @@ import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 
 import AdminShell from '@/components/admin/AdminShell'
-import { AdminAiSettingsProvider } from '@/components/admin/AdminAiSettingsProvider'
 import { getJwtToken, isAdminRole, getUserRole } from '@/lib/auth'
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -25,9 +24,5 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     return () => window.removeEventListener('auth-change', refresh)
   }, [router])
 
-  return (
-    <AdminAiSettingsProvider>
-      <AdminShell>{children}</AdminShell>
-    </AdminAiSettingsProvider>
-  )
+  return <AdminShell>{children}</AdminShell>
 }

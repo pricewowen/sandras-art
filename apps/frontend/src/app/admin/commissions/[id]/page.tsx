@@ -16,7 +16,6 @@ import AdminResourceDetail, {
 } from '@/components/admin/AdminResourceDetail'
 import { CommissionStatusBadge } from '@/components/admin/AdminStatusBadge'
 import AiAssistButton from '@/components/admin/AiAssistButton'
-import AiAssistGate from '@/components/admin/AiAssistGate'
 import ReferenceImagesBlock from '@/components/artwork/ReferenceImagesBlock'
 import { Button } from '@/components/ui/Button'
 import CadPriceInput from '@/components/ui/CadPriceInput'
@@ -42,7 +41,6 @@ import { commissionStatusKind } from '@/lib/commissionStatus'
 import { formatPhoneNumber } from '@/lib/formatPhoneNumber'
 import { formatBudgetRangeLabel, formatPrice } from '@/lib/formatPrice'
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
-import { useAdminAiEnabled } from '@/hooks/useAdminAiEnabled'
 import { parseCommissionDescription } from '@/lib/mappers/commission'
 import { paymentActivityValue } from '@/lib/paymentStatus'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
@@ -89,7 +87,6 @@ export default function AdminCommissionDetailPage() {
   const [aiVisionSummary, setAiVisionSummary] = useState<string | null>(null)
   const [aiVisionBusy, setAiVisionBusy] = useState(false)
   const [aiVisionError, setAiVisionError] = useState('')
-  const { enabled: aiEnabled, loading: aiSettingsLoading } = useAdminAiEnabled()
   // Offer or Reject confirm. Null means no dialog is open.
   const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null)
   // Profile name from getAuthMe is required on every offer or decline PATCH.
@@ -517,17 +514,13 @@ export default function AdminCommissionDetailPage() {
           <AdminResourceCard
             title="Project"
             headerAction={
-              aiSettingsLoading || aiEnabled ? (
-                <AiAssistGate loading={aiSettingsLoading} enabled={aiEnabled}>
-                  <AiAssistButton
-                    busy={aiVisionBusy}
-                    busyLabel="AI summarizing…"
-                    onClick={() => void onAiSummarizeRequest()}
-                  >
-                    AI summarize request
-                  </AiAssistButton>
-                </AiAssistGate>
-              ) : undefined
+              <AiAssistButton
+                busy={aiVisionBusy}
+                busyLabel="AI summarizing…"
+                onClick={() => void onAiSummarizeRequest()}
+              >
+                AI summarize request
+              </AiAssistButton>
             }
             headerExtra={
               aiVisionError || aiVisionSummary ? (
@@ -574,16 +567,14 @@ export default function AdminCommissionDetailPage() {
                   : 'Send a short accept (with price) or decline. The customer is emailed when you update this.'
             }
             headerAction={
-              !settled && !lockedOut && (aiSettingsLoading || aiEnabled) ? (
-                <AiAssistGate loading={aiSettingsLoading} enabled={aiEnabled}>
-                  <AiAssistButton
-                    busy={aiBusy}
-                    busyLabel="AI drafting…"
-                    onClick={() => void onAiDraftReply()}
-                  >
-                    AI draft message
-                  </AiAssistButton>
-                </AiAssistGate>
+              !settled && !lockedOut ? (
+                <AiAssistButton
+                  busy={aiBusy}
+                  busyLabel="AI drafting…"
+                  onClick={() => void onAiDraftReply()}
+                >
+                  AI draft message
+                </AiAssistButton>
               ) : undefined
             }
             headerExtra={
