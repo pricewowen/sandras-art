@@ -1,5 +1,6 @@
 -- V4: Seed sample resin/wood table commission data for local development.
 -- Three requests in New status with full contact and sizing fields.
+-- Later migrations drop city and legacy height/width/length columns. Keep this insert as historical seed.
 
 INSERT INTO commission_requests (
     first_name,

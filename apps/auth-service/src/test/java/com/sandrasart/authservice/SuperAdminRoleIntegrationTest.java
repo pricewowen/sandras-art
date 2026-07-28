@@ -30,7 +30,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 
 /**
- * SUPER_ADMIN role gates on /admin/users — slice test (no DB / Docker).
+ * SUPER_ADMIN role gates on /admin/users. Slice test (no DB / Docker).
  * MockMvc paths omit server.servlet.context-path (/api/v1).
  */
 @Disabled("Requires Postgres test infra - never ran in CI before (was hidden by compile error). Tracked for QA sprint.")

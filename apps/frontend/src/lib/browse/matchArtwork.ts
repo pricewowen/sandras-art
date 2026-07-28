@@ -14,7 +14,9 @@ import { artworkSearchHaystack } from '@/lib/search/artworkSearchText'
 
 // Client-side catalog filtering against BrowseFilters from the URL.
 // Expects UiArtwork rows already mapped from API DTOs via mapArtworksToUi.
+// Filtering stays in the browser so URL edits feel instant without another gateway hop.
 function normalize(value: string) {
+  // Lowercase trim for category and medium comparisons against filter chips.
   return value.trim().toLowerCase()
 }
 

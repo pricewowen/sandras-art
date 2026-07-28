@@ -257,15 +257,18 @@ export function matchesCommissionDeskFilters(
   item: Commission,
   filters: CommissionDeskFilters,
 ): boolean {
+  // Empty statuses array means every kind stays visible.
   if (
     filters.statuses.length > 0 &&
     !filters.statuses.includes(commissionStatusKind(item.status))
   ) {
     return false
   }
+  // dateCreated from commission-service becomes the calendar-day range check.
   if (!inDateRange(item.dateCreated, filters.dateFrom, filters.dateTo)) {
     return false
   }
+  // Free-text query uses the joined haystack from deskSearchText.
   if (!matchesDeskQuery(filters.query, commissionDeskSearchParts(item))) {
     return false
   }
@@ -288,7 +291,9 @@ export function matchesOrderDeskFilters(
     return false
   }
   const amount = Number(item.totalAmount)
+  // Non-numeric totals never survive the price filter.
   if (!Number.isFinite(amount)) return false
+  // Unset thumbs fall back to the list-derived bounds so the slider starts open.
   const min =
     filters.minPrice != null ? filters.minPrice : priceBounds.min
   const max =

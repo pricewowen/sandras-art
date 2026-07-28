@@ -112,6 +112,7 @@ function validateArtworkField(
 ): string | undefined {
   switch (field) {
     case 'title': {
+      // Strip display quotes, require inner text, then measure the stored quoted length.
       const inner = stripArtworkTitleQuotes(value).trim()
       if (!inner) return 'Title is required.'
       const stored = wrapArtworkTitleQuotes(inner)
@@ -121,6 +122,7 @@ function validateArtworkField(
       return undefined
     }
     case 'type':
+      // Empty or unknown slug fails. Only wall-art and table go to artwork-service.
       if (!value.trim()) return 'Category is required.'
       if (value !== 'wall-art' && value !== 'table') {
         return 'Choose Wall Art or Tables.'
@@ -133,10 +135,12 @@ function validateArtworkField(
       }
       return undefined
     case 'width':
+      // Rectangle requires width. Circle leaves width blank.
       return validateDimPart(value, 'width', data.shape === 'rectangle')
     case 'height':
       return validateDimPart(value, 'height', data.shape === 'rectangle')
     case 'diameter':
+      // Circle requires diameter. Rectangle leaves diameter blank.
       return validateDimPart(value, 'diameter', data.shape === 'circle')
     case 'dimUnit':
       if (!value.trim()) return 'Unit is required.'
@@ -145,6 +149,7 @@ function validateArtworkField(
       }
       return undefined
     case 'style':
+      // Style is optional but still capped to the API column size.
       if (value.trim().length > FieldLimits.artworkStyle) {
         return `Style must be ${FieldLimits.artworkStyle} characters or fewer.`
       }
@@ -161,8 +166,10 @@ function validateArtworkField(
       }
       return undefined
     case 'price':
+      // Shop and portfolio both require a valid CAD amount string.
       return validatePrice(value)
     case 'listedAt':
+      // yyyy-MM-dd becomes dateCreated on the multipart create or update body.
       return validateIsoDate(value, 'Date')
     case 'listingType':
       if (value !== 'portfolio' && value !== 'shop') {

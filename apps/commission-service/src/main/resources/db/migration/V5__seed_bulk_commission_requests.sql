@@ -1,5 +1,6 @@
 -- V5: Expand commission request seed data for demo and admin testing.
 -- Mix of statuses so dashboard filters and inboxes feel populated.
+-- Includes admin_reply samples. Later payment migrations reuse those amounts for offer_amount.
 
 INSERT INTO commission_requests (
     first_name,

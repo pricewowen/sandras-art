@@ -70,10 +70,10 @@ Current FE forms (`AccountSettingsView`, `CommissionForm`) only collect `address
 **Docs/fixtures that still referenced `city` (fixed in this pass):**
 
 - `docs/api/field-limits.md` — dropped the stale `city` row from the address table
-- `docs/api/mvp-api-contract.md` — dropped the stale `city` column row from the `commission_requests` schema table
-- `docs/design/mvp-site-map.md` — updated commission field list copy
-- `docs/postman/Sandras-Art-MVP.postman_collection.json` — removed `"city": "Calgary"` from the example commission request body
+- `docs/api/contract.md` — dropped the stale `city` column row from the `commission_requests` schema table
+- `docs/design/site-map.md` — updated commission field list copy
+- `docs/postman/collection.json` — removed `"city": "Calgary"` from the example commission request body
 
-**Left as-is (intentional, not a zombie):** `docs/database/mvp-database-schema-v0.1.md` is a versioned historical snapshot (filename says `v0.1`) documenting the schema as it was at that milestone. Its `city` references are expected there and shouldn't be "fixed" — it's a point-in-time record, not live documentation.
+**Left as-is (intentional, not a zombie):** `docs/database/schema.md` is a versioned historical snapshot (filename says `v0.1`) documenting the schema as it was at that milestone. Its `city` references are expected there and shouldn't be "fixed" — it's a point-in-time record, not live documentation.
 
-**Known gap:** `docs/api/mvp-api-contract.md`'s `commission_requests` table is stale well beyond just `city` (e.g. `province VARCHAR(100)` vs the actual `VARCHAR(2)` + CA allowlist, and it's missing `addressLine1`/`addressLine2`/`fulfillmentMethod`/`shape`/`width`/`height`/`diameter`/`dimUnit` columns entirely). A full rewrite of that table is out of scope for this pass — tracked in `agents/cleanup-bug-pass-followups.md`.
+**Known gap:** `docs/api/contract.md`'s `commission_requests` table is stale well beyond just `city` (e.g. `province VARCHAR(100)` vs the actual `VARCHAR(2)` + CA allowlist, and it's missing `addressLine1`/`addressLine2`/`fulfillmentMethod`/`shape`/`width`/`height`/`diameter`/`dimUnit` columns entirely). A full rewrite of that table is out of scope for this pass — tracked in `agents/cleanup-bug-pass-followups.md`.

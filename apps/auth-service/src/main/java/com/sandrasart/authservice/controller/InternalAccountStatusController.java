@@ -48,7 +48,7 @@ public class InternalAccountStatusController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(ApiResponse.error("Unauthorized"));
         }
-        // Goes to DatabaseAccountStatusChecker via the caching wrapper.
+        // Goes to the local AccountStatusChecker bean (DB lookup on auth_db, often cached).
         boolean enabled = accountStatusChecker.isAccountEnabled(email);
         return ResponseEntity.ok(ApiResponse.ok(Map.of("enabled", enabled)));
     }

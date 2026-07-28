@@ -1,9 +1,9 @@
 'use client'
 
+// Play and pause toggle for the shared hero video element from videoHeroState.
+// Local media only. No gateway. Icon state follows subscribeHeroVideoPlayback events.
 import { useCallback, useEffect, useState } from 'react'
 import { getHeroVideoElement, subscribeHeroVideoPlayback } from '@/components/home/videoHeroState'
-
-// Play and pause toggle for the shared hero video element from videoHeroState.
 function PauseIcon() {
   return (
     <svg

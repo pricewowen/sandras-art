@@ -18,18 +18,19 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
-// Spring Security wiring for order-service HTTP access rules
+// Spring Security wiring for order-service HTTP access rules.
+// JWT is validated here by JwtAuthFilter. Gateway on :8082 only routes.
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
 
-    // Shared JWT secret with auth-service for signature checks
+    // Shared JWT secret with auth-service so signature checks match minted tokens.
     @Bean
     public JwtValidator jwtValidator(@Value("${app.jwt.secret}") String secret) {
         return new JwtValidator(secret);
     }
 
-    // Live account status via auth-service, or fail-closed / permissive fallback
+    // Live account status via auth-service, or fail-closed / permissive fallback.
     @Bean
     public AccountStatusChecker accountStatusChecker(
             @Value("${app.auth.account-status-url:}") String statusUrl,
@@ -37,18 +38,18 @@ public class SecurityConfig {
             @Value("${app.auth.allow-permissive-account-status:false}") boolean allowPermissive) {
         if (statusUrl == null || statusUrl.isBlank()
                 || internalSecret == null || internalSecret.isBlank()) {
-            // Missing URL or secret. Permissive only when explicitly allowed for local use
+            // Missing URL or secret. Permissive only when explicitly allowed for local use.
             return allowPermissive
                     ? new PermissiveAccountStatusChecker()
                     : new DenyAllAccountStatusChecker();
         }
-        // Cache positive and negative status for 30 seconds
+        // Cache positive and negative status for 30 seconds to limit auth-service load.
         return new CachingAccountStatusChecker(
                 new HttpAccountStatusChecker(statusUrl.trim(), internalSecret),
                 30_000L);
     }
 
-    // Filter that validates Bearer JWT and attaches roles before controllers run
+    // Filter that validates Bearer JWT and attaches roles before controllers run.
     @Bean
     public JwtAuthFilter jwtAuthFilter(
             JwtValidator jwtValidator,
@@ -56,22 +57,25 @@ public class SecurityConfig {
         return new JwtAuthFilter(jwtValidator, accountStatusChecker);
     }
 
-    // Route rules. Internal webhook and guest token are JWT-free. Admin routes need ADMIN
+    // Route rules. Internal webhook and guest token are JWT-free. Admin routes need ADMIN.
     @Bean
     public SecurityFilterChain filterChain(
             HttpSecurity http,
             JwtAuthFilter jwtAuthFilter,
             @Value("${app.swagger.enabled:false}") boolean swaggerEnabled) throws Exception {
         http
+            // Stateless API. CSRF tokens are not used with JWT Bearer auth.
             .csrf(csrf -> csrf.disable())
             .sessionManagement(session ->
                 session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .exceptionHandling(ex -> ex
+                // Missing or invalid JWT becomes a JSON 401 for the frontend.
                 .authenticationEntryPoint((request, response, authException) -> {
                     response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                     response.setContentType("application/json");
                     response.getWriter().write("{\"success\":false,\"data\":null,\"message\":\"Unauthorized\"}");
                 })
+                // Authenticated but wrong role becomes a JSON 403.
                 .accessDeniedHandler((request, response, accessDeniedException) -> {
                     response.setStatus(HttpServletResponse.SC_FORBIDDEN);
                     response.setContentType("application/json");
@@ -79,7 +83,7 @@ public class SecurityConfig {
                 })
             )
             .authorizeHttpRequests(auth -> {
-                // Artwork-service Stripe webhook create. JWT skipped. Secret checked in controller.
+                // Artwork-service Stripe webhook create. JWT skipped. Secret checked in OrderController.
                 auth.requestMatchers(HttpMethod.POST, "/orders/internal").permitAll();
                 // Guest status page from confirmation email link. Token checked in OrderService.
                 auth.requestMatchers(HttpMethod.GET, "/orders/guest/{token}").permitAll();
@@ -97,7 +101,7 @@ public class SecurityConfig {
                             "/api-docs/**"
                     ).permitAll();
                 }
-                // Admin inbox, detail, status claim, and unassign. Not open to CUSTOMER.
+                // Admin inbox, detail, status claim, and unassign. Not open to CUSTOMER alone.
                 auth.requestMatchers(HttpMethod.GET, "/orders").hasAnyRole("ADMIN", "SUPER_ADMIN");
                 auth.requestMatchers(HttpMethod.GET, "/orders/{id}").hasAnyRole("ADMIN", "SUPER_ADMIN");
                 auth.requestMatchers(HttpMethod.PATCH, "/orders/{id}/status")
@@ -106,6 +110,7 @@ public class SecurityConfig {
                         .hasAnyRole("ADMIN", "SUPER_ADMIN");
                 auth.anyRequest().authenticated();
             })
+            // Run JWT filter before Spring's username and password filter slot.
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }

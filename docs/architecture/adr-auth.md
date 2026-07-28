@@ -129,9 +129,9 @@ The original ADR chose JWT for a single-admin MVP. The same JWT approach now cov
 
 ## Links
 
-- `docs/api/mvp-api-contract.md` — Auth endpoints via gateway (`POST /api/v1/auth/login`, register, reset)
-- [auth-service-structure.md](../devops/auth-service-structure.md) — Auth service layout
-- [sandra-art-c4-microservices-v3.svg](sandra-art-c4-microservices-v3.svg) — Architecture diagram (see [architecture-scope.md](architecture-scope.md) for implemented vs aspirational)
+- `docs/api/contract.md` — Auth endpoints via gateway (`POST /api/v1/auth/login`, register, reset)
+- [auth-service.md](../ops/auth-service.md) — Auth service layout
+- [c4.svg](c4.svg) — Architecture diagram (see [scope.md](scope.md) for implemented vs aspirational)
 - PROJ-31 — Jira story
 
 ---

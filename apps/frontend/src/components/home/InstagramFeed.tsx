@@ -1,3 +1,6 @@
+// Home Instagram grid. Server component with soft-fail when Graph API is down.
+// Data hop: fetchLiveInstagramPosts then Graph API then cards with permalinks.
+// Token status is managed on the admin studio settings page, not here.
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import InstagramIcon from '@/components/ui/InstagramIcon'
 import {

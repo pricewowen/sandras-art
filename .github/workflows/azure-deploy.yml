@@ -65,14 +65,24 @@ jobs:
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_STAGING_FRONTEND }}
           package: apps/frontend/.next/standalone
 
+      # NEXT_PUBLIC_* is build-time only. Prod must rebuild against the prod gateway
+      # (do not reuse the dev/staging artifact). Requires repo Actions vars
+      # PROD_GATEWAY_API_URL (required) and PROD_SITE_URL (optional) before merging to main.
+      # AZURE_STORAGE_ACCOUNT_NAME drives the Next.js image remotePattern hostname
+      # (next.config) so prod artwork images load from prod blob, not dev.
       - name: Build frontend (prod gateway)
         if: github.ref == 'refs/heads/main'
         working-directory: apps/frontend
         env:
           NEXT_PUBLIC_API_URL: ${{ vars.PROD_GATEWAY_API_URL }}
           NEXT_PUBLIC_SITE_URL: ${{ vars.PROD_SITE_URL }}
-          AZURE_STORAGE_ACCOUNT_NAME: sandraartprodstorage 
-        run: npm run build
+          AZURE_STORAGE_ACCOUNT_NAME: sandraartprodstorage
+        run: |
+          if [ -z "$NEXT_PUBLIC_API_URL" ]; then
+            echo "PROD_GATEWAY_API_URL Actions variable is required for main deploys"
+            exit 1
+          fi
+          npm run build
 
       - name: Copy static files to standalone (prod)
         if: github.ref == 'refs/heads/main'

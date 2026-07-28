@@ -102,7 +102,7 @@ MVP targets **WCAG 2.1 Level AA** unless the client requests additional requirem
 | Concurrent users | Low (< 50 concurrent) — portfolio and commission site |
 | Admin users | Admin + super-admin roles supported; day-to-day operator is Sandra (`ADMIN`) |
 | Content volume | < 100 artwork images at launch |
-| Azure tier | See [azure-resource-plan.md](../devops/azure-resource-plan.md) — Basic B1 (dev/staging), Standard S1 (prod) |
+| Azure tier | See [azure-resources.md](../ops/azure-resources.md) — Basic B1 (dev), Standard S1 (prod) |
 
 ---
 
@@ -124,18 +124,18 @@ MVP targets **WCAG 2.1 Level AA** unless the client requests additional requirem
 |---|---|
 | Primary region | Canada Central (lowest latency for Calgary, PIPEDA compliant) |
 | Fallback region | Canada East |
-| Environments | dev (`sandras-art-dev-rg`) · staging (`sandras-art-staging-rg`) · prod (`sandras-art-prod-rg`) |
+| Environments | dev (`sandras-art-dev-rg`) · prod (`sandras-art-prod-rg`) |
 | Naming convention | `<project>-<environment>-<resource>` |
 | Secrets management | Azure Key Vault — JWT_SECRET, DB connection strings, Gmail SMTP credentials |
 | Access control | Azure RBAC — Owner (instructor), Contributor (all 5 members), Reader (Sandra, optional) |
-| Cost management | College App Service Plans for dev/staging; cost alerts configured |
+| Cost management | Basic App Service Plans for dev. Cost alerts configured |
 
 **Resource tags applied to all resources:**
 
 | Tag | Value |
 |---|---|
 | project | sandras-art |
-| environment | dev / staging / prod |
+| environment | dev / prod |
 | team | JASON (capstone-group-5) |
 
 ---

@@ -4,6 +4,7 @@ import { clamp } from '@/lib/clamp'
 
 // Page number controls for the mapped artwork grid.
 // Parent owns page state in the URL via useCatalogBrowse goToPage.
+// Changing page updates the query string, then the gallery re-slices visibleArtworks.
 interface CatalogPaginationProps {
   page: number
   totalPages: number

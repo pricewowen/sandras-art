@@ -1,3 +1,5 @@
+// Commission wizard validation gate before mapCommissionFormToApi and commission-service create.
+// Step validators run on Next. Full validateCommissionForm runs on final submit.
 import { formatPriceWhole } from '@/lib/formatPrice'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import { isValidEmail } from '@/lib/validation/email'
@@ -22,7 +24,6 @@ import {
   validateFulfillmentForm,
 } from '@/lib/validation/fulfillment'
 
-// Commission wizard validation gate before mapCommissionFormToApi and commission-service create.
 // Full wizard state including contact, project specs, and creative brief fields.
 export interface CommissionFormData extends FulfillmentFormData {
   firstName: string

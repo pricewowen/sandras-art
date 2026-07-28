@@ -3,6 +3,7 @@ import AdminCatalogPage from '@/components/admin/AdminCatalogPage'
 
 // Document title for the shop listings catalog desk route.
 // Root admin JWT gate already ran in /admin/layout.tsx.
+// Data hop: AdminCatalogPage then AdminCatalogGallery then getArtworks listing=shop.
 export const metadata: Metadata = {
   title: 'Shop listings',
 }

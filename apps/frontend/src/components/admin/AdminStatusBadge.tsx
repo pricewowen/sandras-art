@@ -1,3 +1,7 @@
+// Shared label plus pip badge for desk rows and detail headers.
+// Admin variants use desk wording. Customer variants use account-facing labels.
+// Status strings come from commission-service or order-service via the gateway DTO.
+// This component only maps those strings to pip kind and display label. No API call.
 import {
   AdminStatusPip,
   type AdminStatusPipKind,
@@ -13,8 +17,6 @@ import {
   orderStatusPip,
 } from '@/lib/orderStatus'
 
-// Shared label plus pip badge for desk rows and detail headers.
-// Admin variants use desk wording. Customer variants use account-facing labels.
 type AdminStatusBadgeProps = {
   label: string
   // Pip kind maps gateway status strings to desk visual language.

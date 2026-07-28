@@ -26,18 +26,18 @@ public class ShopOrder {
     @Column(name = "last_name", nullable = false, length = 100)
     private String lastName;
 
-    // Buyer email from webhook body on internal create
+    // Buyer email from webhook body on internal create.
     @Column(nullable = false, length = 254)
     private String email;
 
     @Column(length = 20)
     private String phone;
 
-    // pickup or dropoff, normalized to lowercase in OrderService
+    // pickup or dropoff, normalized to lowercase in OrderService.
     @Column(name = "fulfillment_method", length = 20)
     private String fulfillmentMethod;
 
-    // Street address for dropoff only. Cleared on pickup
+    // Street address for dropoff only. Cleared on pickup.
     @Column(name = "address_line1", length = 200)
     private String addressLine1;
 
@@ -47,8 +47,8 @@ public class ShopOrder {
     @Column(name = "fulfillment_notes", length = 500)
     private String fulfillmentNotes;
 
-    // Soft reference to artwork-service catalog (no cross-DB FK)
-    // Used for idempotent create when webhook retries after Stripe payment
+    // Soft reference to artwork-service catalog (no cross-DB FK).
+    // Used for idempotent create when webhook retries after Stripe payment.
     @Column(name = "artwork_id", nullable = false)
     private Long artworkId;
 
@@ -58,8 +58,8 @@ public class ShopOrder {
     @Column(name = "total_amount", nullable = false, precision = 10, scale = 2)
     private BigDecimal totalAmount;
 
-    // Pending, Preparing, Ready, Completed, or Cancelled
-    // Set to Pending on create, changed only via admin PATCH /orders/{id}/status
+    // Pending, Preparing, Ready, Completed, or Cancelled.
+    // Set to Pending on create, changed only via admin PATCH /orders/{id}/status.
     @Column(nullable = false, length = 20)
     private String status = "Pending";
 
@@ -79,7 +79,7 @@ public class ShopOrder {
     @Column(name = "date_created", updatable = false)
     private LocalDateTime dateCreated = LocalDateTime.now();
 
-    // Bumped on every admin status update
+    // Bumped on every admin status update.
     @Column(name = "date_updated")
     private LocalDateTime dateUpdated = LocalDateTime.now();
 
@@ -87,14 +87,14 @@ public class ShopOrder {
     @Column(name = "assigned_admin_email", length = 254)
     private String assignedAdminEmail;
 
-    // Display name shown as studio contact in status emails
+    // Display name shown as studio contact in status emails.
     @Column(name = "assigned_admin_first_name", length = 100)
     private String assignedAdminFirstName;
 
     @Column(name = "assigned_admin_last_name", length = 100)
     private String assignedAdminLastName;
 
-    // When the order was first claimed by an admin
+    // When the order was first claimed by an admin.
     @Column(name = "assigned_at")
     private LocalDateTime assignedAt;
 

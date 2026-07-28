@@ -36,18 +36,20 @@ public class GmailNotificationAdapter implements NotificationPort {
             @Value("${app.email.enabled:true}") boolean emailEnabled) {
         this.mailSender = mailSender;
         this.fromEmail = fromEmail;
-        // Strip trailing slash so path joins stay clean
+        // Strip trailing slash so path joins stay clean.
         this.frontendBaseUrl = frontendBaseUrl.endsWith("/")
                 ? frontendBaseUrl.substring(0, frontendBaseUrl.length() - 1)
                 : frontendBaseUrl;
         this.emailEnabled = emailEnabled;
     }
 
-    // Email hop after internal webhook create. Confirmation with guest track URL
+    // Email hop after internal webhook create. Confirmation includes the guest track URL.
+    // Soft-fail. Order row is already committed. SMTP errors are logged only.
     @Async
     @Override
     public void notifyCustomerOrderCreated(ShopOrder order) {
         if (!emailEnabled) {
+            // Local and CI stub. Skips SMTP when EMAIL_ENABLED is false.
             log.info("[EMAIL STUB] Order confirmation for {} disabled", ref(order));
             return;
         }
@@ -61,12 +63,13 @@ public class GmailNotificationAdapter implements NotificationPort {
             mailSender.send(message);
             log.info("[EMAIL] Order confirmation sent to {} for order {}", order.getEmail(), ref(order));
         } catch (Exception e) {
-            // Fail soft. Order row already saved, email loss is logged only
+            // Soft-fail. Order row already saved. Email loss is logged only and does not throw.
             log.error("[EMAIL] Failed to send order confirmation for {}: {}", ref(order), e.getMessage());
         }
     }
 
-    // Email hop after admin status change. Includes studio contact when assigned
+    // Email hop after admin status change. Includes studio contact when an admin is assigned.
+    // Soft-fail. Status update already saved. SMTP errors are logged only.
     @Async
     @Override
     public void notifyCustomerOrderStatusUpdate(ShopOrder order) {
@@ -85,11 +88,12 @@ public class GmailNotificationAdapter implements NotificationPort {
             log.info("[EMAIL] Order status update ({}) sent to {} for order {}",
                     order.getStatus(), order.getEmail(), ref(order));
         } catch (Exception e) {
+            // Soft-fail. Fulfillment status stays updated even when Gmail is down.
             log.error("[EMAIL] Failed to send order status update for {}: {}", ref(order), e.getMessage());
         }
     }
 
-    // HTML body for post-create confirmation with piece, total, and track link
+    // HTML body for post-create confirmation with piece, total, and guest track link.
     private String buildOrderCreatedHtml(ShopOrder order) {
         String amount = order.getTotalAmount() != null
                 ? "CA$" + order.getTotalAmount().toPlainString()
@@ -123,7 +127,7 @@ public class GmailNotificationAdapter implements NotificationPort {
         );
     }
 
-    // HTML body for status update with optional assigned admin contact line
+    // HTML body for status update with optional assigned admin contact line.
     private String buildOrderStatusHtml(ShopOrder order) {
         String trackUrl = guestAccessUrl(order);
         String contactLine = studioContactHtml(order);
@@ -156,7 +160,7 @@ public class GmailNotificationAdapter implements NotificationPort {
         );
     }
 
-    // Optional studio contact paragraph from assignee snapshot. Empty when unassigned
+    // Optional studio contact paragraph from assignee snapshot. Empty when unassigned.
     private static String studioContactHtml(ShopOrder order) {
         String email = order.getAssignedAdminEmail();
         if (email == null || email.isBlank()) {
@@ -177,7 +181,7 @@ public class GmailNotificationAdapter implements NotificationPort {
                 + "</a>)</p>";
     }
 
-    // Guest track URL from access token. Falls back to contact page when token missing
+    // Guest track URL from access token. Falls back to contact page when token is missing.
     private String guestAccessUrl(ShopOrder order) {
         String token = order.getAccessToken();
         if (token == null || token.isBlank()) {
@@ -186,7 +190,7 @@ public class GmailNotificationAdapter implements NotificationPort {
         return frontendBaseUrl + "/order/access/" + token;
     }
 
-    // Prefer public code for subjects and bodies. Legacy id when code is blank
+    // Prefer public SO code for subjects and bodies. Legacy numeric id when code is blank.
     private static String ref(ShopOrder order) {
         if (order.getPublicCode() != null && !order.getPublicCode().isBlank()) {
             return order.getPublicCode();
@@ -194,7 +198,7 @@ public class GmailNotificationAdapter implements NotificationPort {
         return order.getId() == null ? "" : String.valueOf(order.getId());
     }
 
-    // Escapes percent so String.formatted does not treat buyer text as format specs
+    // Escapes percent so String.formatted does not treat buyer text as format specs.
     private static String fmt(Object value) {
         if (value == null) return "";
         return String.valueOf(value).replace("%", "%%");

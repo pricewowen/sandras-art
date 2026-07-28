@@ -1,3 +1,7 @@
+// Marketing home at /. Public route with no JWT or role gate.
+// Shop strip soft-fails via AvailableNowSection. Instagram soft-fails via InstagramFeed.
+// Other bands are static marketing only. No gateway call for hero, FeatureRow, or explore tiles.
+import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import VideoHero from '@/components/home/VideoHero'
 import FeatureRow from '@/components/home/FeatureRow'
@@ -6,25 +10,19 @@ import AvailableNowSection, {
 } from '@/components/home/AvailableNowSection'
 import CategoryCollections from '@/components/home/CategoryCollections'
 import InstagramFeed from '@/components/home/InstagramFeed'
-import type { Metadata } from 'next'
+import { DEFAULT_DESCRIPTION, publicPageMetadata } from '@/lib/seo/siteMetadata'
 
-export const metadata: Metadata = {
-    title: 'Home',
-    description:
-        'Handmade wood mosaic wall panels, tabletops, and custom installs by Sandra Armstrong in Calgary, Alberta. Shop available work or request a commission.',
-    openGraph: {
-        title: 'Sandra Armstrong',
-        description:
-            'Handmade wood mosaic wall panels, tabletops, and custom installs by Sandra Armstrong in Calgary, Alberta.',
-        images: [{ url: '/images/brand/logo-v2.png', alt: 'Sandra Armstrong' }],
-    },
-}
+export const metadata: Metadata = publicPageMetadata({
+  title: 'Home',
+  description: DEFAULT_DESCRIPTION,
+  path: '/',
+})
 
-// Marketing home at /. Composes hero, promos, shop strip, Instagram, and explore links.
 export default function HomePage() {
   // Suspense streams the shop strip while the rest of the home page paints.
   return (
     <div className="home-page">
+      {/* Local video hero. No artwork-service fetch. CTAs go to portfolio and shop. */}
       <VideoHero
         videoSrc="/videos/hero/hero-home-loop-v3.mp4"
         title="Handcrafted wood mosaic art"
@@ -35,6 +33,7 @@ export default function HomePage() {
         titleLogo
       />
 
+      {/* Static commission promo. Link goes to /commission form, then gateway on submit. */}
       <FeatureRow
         band="light"
         subheading="Commissions"
@@ -61,6 +60,7 @@ export default function HomePage() {
         <AvailableNowSection band="dark" />
       </Suspense>
 
+      {/* Static about promo. No API. Link goes to /about marketing page. */}
       <FeatureRow
         band="light"
         subheading="About"
@@ -83,6 +83,7 @@ export default function HomePage() {
         </p>
       </FeatureRow>
 
+      {/* Static shop promo. Catalog fetch lives on /shop, not this band. */}
       <FeatureRow
         band="dark"
         subheading="Studio shop"

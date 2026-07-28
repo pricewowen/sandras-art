@@ -1,5 +1,6 @@
 // Shared layout for Stripe checkout success and cancel return pages.
 // ShopPurchaseForm redirects to Stripe. Stripe then returns here with success or cancel copy.
+// These pages do not call the API. Paid status is set by the Stripe webhook on the server.
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import Link from 'next/link'
 import type { ReactNode } from 'react'

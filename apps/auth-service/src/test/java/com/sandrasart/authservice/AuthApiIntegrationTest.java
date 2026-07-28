@@ -36,7 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * PROJ-73 — auth login happy path (slice test; repositories mocked, login is DB-backed).
+ * PROJ-73. Auth login happy path (slice test with repositories mocked and login DB-backed).
  */
 @WebMvcTest(controllers = AuthController.class)
 @Import(SecurityConfig.class)

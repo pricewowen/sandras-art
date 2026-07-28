@@ -10,7 +10,8 @@ type FormSuccessCardProps = {
 
 /**
  * Green confirmation card for form saves.
- * Used on account, catalog, commission, and shop checkout notices.
+ * Used after account saves, commission submit, catalog saves, and shop checkout notices.
+ * Presentational only. Parent forms own the API success path before mounting this card.
  */
 export default function FormSuccessCard({ title, children, detail }: FormSuccessCardProps) {
   // role=status announces the confirmation without interrupting the current focus hard.
