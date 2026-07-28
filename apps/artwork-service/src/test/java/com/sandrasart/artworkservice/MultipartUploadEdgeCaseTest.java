@@ -30,7 +30,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 
 @Disabled("Requires Postgres test infra - never ran in CI before (was hidden by compile error). Tracked for QA sprint.")
-@Disabled("Requires Postgres test infra - never ran in CI before (was hidden by compile error). Tracked for QA sprint.")
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
