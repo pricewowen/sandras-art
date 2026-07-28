@@ -99,7 +99,7 @@ Layout follows the E J Wood Fine Art reference pattern (Impulse theme): full-wid
 1. **Back to Portfolio** link
 2. **Image** — primary artwork photo (lazy-load; descriptive alt text)
 3. **Title** (title case), **price**, optional **Sold** badge
-4. **Metadata** — dimensions, medium (same text color; label + value pairs)
+4. **Metadata** — dimensions, materials (same text color; label + value pairs)
 5. **Description**
 6. **Request Similar Piece** — primary button → `/commission`
 7. **Footer**

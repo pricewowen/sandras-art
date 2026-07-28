@@ -15,8 +15,8 @@ export const Placeholders = {
 
   // Commission wizard text areas and dimension hints.
   pieceTypeOther: 'Bench, shelf, or custom furniture',
-  inspiration: 'Warm wood tones for a calm living room',
-  constraints: 'Light maple with a soft clear epoxy river',
+  inspiration: 'Contemporary, organic, calm living room',
+  constraints: 'Walnut, maple, clear epoxy',
   commissionDescription: 'Living room wall piece with a quiet, natural feel',
 
   // Dimension example values shown in width, height, and diameter inputs.
@@ -25,13 +25,18 @@ export const Placeholders = {
   diameter: '48',
 
   // Admin artwork editor fields.
-  medium: 'Wood mosaic',
+  // medium API field = materials list on the form.
+  medium: 'walnut, maple, epoxy',
   price: '1200.00',
-  style: 'Abstract',
-  artworkDescription: 'Maple, walnut, and clear epoxy finish',
+  style: 'contemporary, organic, avant garde',
+  artworkDescription:
+    'Vertical wall panel with honey-toned tree rings flowing upward in warm amber and walnut tones.',
 
   // Admin offer / reply composer on commission detail.
-  adminReply: 'Happy to take this on for CA$2,449.99. Pay through your account to start.',
+  adminReplyAccept:
+    'Happy to take this on for CA$2,449.99. Pay through your account to start.',
+  adminReplyDecline:
+    'Thank you for the inquiry. I am not able to take this on right now, but please reach out again for a future project.',
 
   // Site search input in the header.
   search: 'Search shop, portfolio, and pages',

@@ -40,6 +40,8 @@ export interface UiArtwork {
   images: string[]
   // portfolio or shop. Controls which browse page shows the piece.
   listingType: ArtworkListing
+  // Optional freeform aesthetic label (Abstract, Contemporary, …).
+  style: string
   description: string
   // Human-readable listed date for cards. API sends dateCreated on the DTO.
   listedAt: string

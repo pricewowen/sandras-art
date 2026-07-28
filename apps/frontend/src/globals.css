@@ -57,12 +57,12 @@
   --color-disabled-bg: rgba(0, 0, 0, 0.08);
   --color-disabled-text: rgba(0, 0, 0, 0.4);
 
-  /* Desk AI assist controls (distinct from primary and secondary CTAs). */
-  --color-ai: #8a6412;
+  /* Desk AI assist: soft yellow fill + stronger gold border (same idea as error soft/fill). */
+  --color-ai: #9a7010;
   --color-ai-bg: #fbf3d0;
-  --color-ai-border: #d4b84a;
+  --color-ai-border: #9a7010;
   --color-ai-hover-inner: #fffdf5;
-  --color-ai-hover-outer: #d4b84a;
+  --color-ai-hover-outer: #9a7010;
 
   /* Underlined links + a11y focus stay blue. Errors stay red. */
   --color-focus-ring: #2563eb;
@@ -137,11 +137,11 @@
     --color-success-bg: #1a2e22;
     --color-disabled-bg: rgba(255, 255, 255, 0.08);
     --color-disabled-text: rgba(255, 255, 255, 0.4);
-    --color-ai: #f5d76e;
+    --color-ai: #e6c45a;
     --color-ai-bg: #3a3014;
-    --color-ai-border: #c4a035;
+    --color-ai-border: #e6c45a;
     --color-ai-hover-inner: #2a2410;
-    --color-ai-hover-outer: #f5d76e;
+    --color-ai-hover-outer: #e6c45a;
     --color-link: #60a5fa;
     --color-link-hover: #93c5fd;
     --color-text-muted: #b8aea2;
@@ -191,11 +191,11 @@
   --color-success-bg: #1a2e22;
   --color-disabled-bg: rgba(255, 255, 255, 0.08);
   --color-disabled-text: rgba(255, 255, 255, 0.4);
-  --color-ai: #f5d76e;
+  --color-ai: #e6c45a;
   --color-ai-bg: #3a3014;
-  --color-ai-border: #c4a035;
+  --color-ai-border: #e6c45a;
   --color-ai-hover-inner: #2a2410;
-  --color-ai-hover-outer: #f5d76e;
+  --color-ai-hover-outer: #e6c45a;
   --color-link: #60a5fa;
   --color-link-hover: #93c5fd;
   --color-text-muted: #b8aea2;
@@ -1151,6 +1151,7 @@
     color: var(--color-ai);
     background-color: var(--color-ai-bg);
     border-color: var(--color-ai-border);
+    cursor: pointer;
   }
 
   .btn-pill--ai__icon {
@@ -1166,6 +1167,19 @@
     transform: translateY(-1px);
   }
 
+  /* Solid AI primary for Apply inside suggestion cards. */
+  .btn-pill--ai-filled {
+    color: var(--color-ai-bg);
+    background-color: var(--color-ai);
+    border-color: var(--color-ai);
+  }
+
+  .btn-pill--ai-filled:is(:hover, :focus-visible) {
+    box-shadow:
+      0 0 0 2px var(--color-ai-hover-inner),
+      0 0 0 4px var(--color-ai-hover-outer);
+  }
+
   .btn-pill:disabled,
   .btn-pill[aria-disabled='true'] {
     background: var(--color-disabled-bg);
@@ -1174,6 +1188,45 @@
     cursor: not-allowed;
     box-shadow: none;
     transform: none;
+  }
+
+  /* Keep yellow AI look while settings load / busy. Must follow .btn-pill:disabled.
+     Use default cursor (never wait) so hover does not look like a page-level load. */
+  .btn-pill--ai:disabled,
+  .btn-pill--ai[aria-busy='true'] {
+    color: var(--color-ai);
+    background-color: var(--color-ai-bg);
+    border-color: var(--color-ai-border);
+    cursor: default;
+    opacity: 1;
+  }
+
+  .btn-pill--ai-filled:disabled,
+  .btn-pill--ai-filled[aria-busy='true'] {
+    color: var(--color-ai-bg);
+    background-color: var(--color-ai);
+    border-color: var(--color-ai);
+  }
+
+  .btn-pill--ai[aria-busy='true'] {
+    min-width: 140px;
+    justify-content: center;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .btn-pill--ai[aria-busy='true'] {
+      animation: ai-assist-pulse 1.2s ease-in-out infinite;
+    }
+  }
+
+  @keyframes ai-assist-pulse {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.72;
+    }
   }
 
   .btn-pill:focus-visible {
@@ -4154,6 +4207,28 @@
     padding-bottom: 4px;
   }
 
+  .studio-form__title-row,
+  .admin-resource__card-title-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .studio-form__title-row .studio-form__title,
+  .admin-resource__card-title-row .admin-resource__card-title {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .studio-form__title-action,
+  .admin-resource__card-title-action {
+    flex: 0 0 auto;
+    margin-left: auto;
+  }
+
   .studio-form__title {
     margin: 0;
     font-size: var(--font-size-lg);
@@ -6409,24 +6484,72 @@
     margin: 4px 0 8px;
   }
 
+  /* Full-width listing / section assist (not nested under a single field hint). */
+  .ai-assist--listing,
+  .ai-assist--section,
+  .ai-assist--header {
+    width: 100%;
+    margin: 0;
+  }
+
+  .ai-assist--header {
+    margin-top: 12px;
+  }
+
+  .admin-resource__card-header-extra {
+    width: 100%;
+  }
+
+  /* Yellow border only (no soft fill), parallel to danger-zone surface + colored border. */
   .ai-assist__preview {
     width: 100%;
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 12px 14px;
+    padding: 16px 18px;
     border: 1px solid var(--color-ai-border);
     border-radius: var(--radius-md);
-    background: var(--color-ai-bg);
+    background: var(--color-surface);
+  }
+
+  .ai-assist__title {
+    margin: 0;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--color-ai-border);
+  }
+
+  .ai-assist__lede,
+  .ai-assist__meta,
+  .ai-assist__list {
+    margin: 0;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    line-height: 1.45;
+    color: var(--color-text-muted);
+  }
+
+  .ai-assist__meta strong,
+  .ai-assist__lede strong {
+    font-weight: 600;
   }
 
   .ai-assist__list {
-    margin: 0;
     padding-left: 1.2em;
-    font-family: var(--font-ui);
-    font-size: var(--font-size-sm);
-    line-height: 1.5;
-    color: var(--color-text);
+  }
+
+  /* Apply sits on the right like the danger-zone delete action. */
+  .ai-assist__actions {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    width: 100%;
+    margin-top: 4px;
   }
 
   .admin-error {
@@ -6912,7 +7035,7 @@
 
   .admin-resource__vision {
     display: grid;
-    gap: 2px;
+    gap: 8px;
   }
 
   .admin-resource__meta-label,

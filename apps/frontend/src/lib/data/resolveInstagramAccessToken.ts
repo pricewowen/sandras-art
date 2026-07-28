@@ -21,9 +21,11 @@ export async function resolveInstagramAccessToken(): Promise<string | null> {
 
   try {
     // Internal GET. X-Internal-Secret then auth-service then Key Vault token value.
+    // Short timeout so a down auth-service does not stall the whole homepage SSR.
     const res = await fetch(`${authBase}/api/v1/auth/internal/instagram-settings`, {
       headers: { 'X-Internal-Secret': secret },
       cache: 'no-store',
+      signal: AbortSignal.timeout(5_000),
     })
     if (res.ok) {
       const json = (await res.json()) as {

@@ -663,7 +663,7 @@ export default function BrowseFiltersSidebar({
           name="catalog-query"
           id="catalog-query"
           value={working.queries.join(' ')}
-          placeholder="Title, medium, or category"
+          placeholder="Title, materials, or category"
           onChange={(event) =>
             commitWorking({
               ...working,

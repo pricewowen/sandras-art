@@ -202,6 +202,7 @@ API key is rotated from **Desk → Studio settings** (`GET/PATCH /admin/settings
 | POST | `/admin/ai/describe` | ADMIN / SUPER_ADMIN | Generate draft artwork description and tags | ✅ |
 | POST | `/admin/ai/commission-check/:publicPath` | ADMIN / SUPER_ADMIN | Detect missing commission details | ✅ |
 | GET | `/admin/ai/commission-summary/:publicPath` | ADMIN / SUPER_ADMIN | Summarize commission request | ✅ |
+| POST | `/admin/ai/commission-draft-reply/:publicPath` | ADMIN / SUPER_ADMIN | Draft accept/decline customer message (`decision`, optional `offerAmount`) | ✅ |
 | POST | `/admin/ai/moderate` | ADMIN / SUPER_ADMIN | Soft-check reply text (advisory, not blocking) | ✅ |
 
 > Gated by Studio settings `enabled` (boot default `AI_ADMIN_ASSISTANCE_ENABLED`). Internal fetch: `GET /auth/internal/ai-settings` → `{ apiKey, enabled }` with `X-Internal-Secret` (gateway returns 404 for `/internal/**`).

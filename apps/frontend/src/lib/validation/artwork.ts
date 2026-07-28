@@ -155,9 +155,9 @@ function validateArtworkField(
       }
       return undefined
     case 'medium':
-      if (!value.trim()) return 'Medium is required.'
+      if (!value.trim()) return 'Materials are required.'
       if (value.trim().length > FieldLimits.artworkMedium) {
-        return `Medium must be ${FieldLimits.artworkMedium} characters or fewer.`
+        return `Materials must be ${FieldLimits.artworkMedium} characters or fewer.`
       }
       return undefined
     case 'description':

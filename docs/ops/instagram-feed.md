@@ -10,15 +10,15 @@ Admins (ADMIN / SUPER_ADMIN) paste or rotate the long-lived Graph token in **Des
 
 - Token is stored in **Azure Key Vault** as `instagram-access-token` (single source of truth).
 - **Extend Instagram token** calls Meta `refresh_access_token` and updates Key Vault (including expiry when Meta returns `expires_in`).
-- Homepage: Next.js server → auth `GET /auth/internal/instagram-settings` with `X-Internal-Secret` → Key Vault value.
-- No `INSTAGRAM_ACCESS_TOKEN` env fallback.
+- Homepage: Next.js server → auth `GET /auth/internal/instagram-settings` with `X-Internal-Secret` → Key Vault value, or local `INSTAGRAM_ACCESS_TOKEN` from root `.env` when set.
+- Local: `INSTAGRAM_ACCESS_TOKEN` in root `.env` is the supported fallback (never set that App Setting in Azure).
 
 ### Local
 
-1. Set `AZURE_KEY_VAULT_URI` in root `.env` (vault URI only).
-2. `az login` and ensure Key Vault **Secrets User** (read) / **Secrets Officer** (Studio rotate).
-3. In `apps/frontend/.env.local`: `AUTH_SERVICE_URL` + `INTERNAL_SERVICE_SECRET` (same as root).
-4. Restart auth-service and frontend. Paste the token once in Studio settings.
+1. Put `INSTAGRAM_ACCESS_TOKEN=...` in the **repo-root** `.env` (auth-service loads it; do not put the token in the frontend).
+2. In `apps/frontend/.env.local`: `AUTH_SERVICE_URL` + `INTERNAL_SERVICE_SECRET` (same secret as root `.env`).
+3. Restart **auth-service** and the frontend. Homepage → auth `GET /auth/internal/instagram-settings` → uses the root `.env` token when Key Vault is slow or unavailable.
+4. Optional: set `AZURE_KEY_VAULT_URI` + `az login` if you prefer Studio settings / vault over the local env token.
 
 ### Azure
 

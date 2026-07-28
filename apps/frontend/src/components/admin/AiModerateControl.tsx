@@ -12,22 +12,35 @@ import { handleUnauthorizedError } from '@/lib/authApiError'
 import { useRouter } from 'next/navigation'
 
 type AiModerateControlProps = {
-  // Customer-submitted text to check (description, vision, etc.).
+  // Customer-submitted text to check (full request brief, description, etc.).
   text: string
   label?: string
   // Parent can disable while a status PATCH is already busy.
   disabled?: boolean
+  /**
+   * When true, only the button is rendered here.
+   * Parent shows the note (for example under Project vision).
+   */
+  hideNote?: boolean
+  onNoteChange?: (note: string) => void
 }
 
 export default function AiModerateControl({
   text,
-  label = 'AI check customer message',
+  label = 'AI check request',
   disabled = false,
+  hideNote = false,
+  onNoteChange,
 }: AiModerateControlProps) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
   // Advisory note only. Never written back to the commission or order row.
   const [note, setNote] = useState('')
+
+  function publishNote(next: string) {
+    setNote(next)
+    onNoteChange?.(next)
+  }
 
   // Soft check. Success and soft-fail both become a note. JWT 401 clears session.
   async function onCheck() {
@@ -35,22 +48,22 @@ export default function AiModerateControl({
     if (!token) return
     const trimmed = text.trim()
     if (!trimmed) {
-      setNote('Nothing to check yet.')
+      publishNote('Nothing to check yet.')
       return
     }
     setBusy(true)
-    setNote('')
+    publishNote('')
     try {
       // api.ts then gateway then AI moderate. Flagged means look again, not reject.
       const res = await aiModerate(token, trimmed)
       if (res.data.flagged) {
-        setNote(
+        publishNote(
           res.data.reason?.trim()
-            ? `Soft flag: ${res.data.reason}`
-            : 'Soft flag: this customer text may need a second look.',
+            ? res.data.reason.trim()
+            : 'This request text may need a second look.',
         )
       } else {
-        setNote('No issues flagged for this customer text.')
+        publishNote('No issues flagged for this request.')
       }
     } catch (err) {
       // Soft-fail the check into the note. Do not throw into the parent detail page.
@@ -62,7 +75,9 @@ export default function AiModerateControl({
       ) {
         return
       }
-      setNote(err instanceof Error ? err.message : 'AI message check unavailable right now.')
+      publishNote(
+        err instanceof Error ? err.message : 'AI request check unavailable right now.',
+      )
     } finally {
       setBusy(false)
     }
@@ -78,10 +93,11 @@ export default function AiModerateControl({
       >
         {label}
       </AiAssistButton>
-      {note ? (
-        <p className="admin-resource__muted" role="status">
-          {note}
-        </p>
+      {!hideNote && note ? (
+        <div className="ai-assist__preview" role="status">
+          <p className="ai-assist__title">AI check</p>
+          <p className="ai-assist__lede">{note}</p>
+        </div>
       ) : null}
     </div>
   )

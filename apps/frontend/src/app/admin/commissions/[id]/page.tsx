@@ -16,7 +16,7 @@ import AdminResourceDetail, {
 } from '@/components/admin/AdminResourceDetail'
 import { CommissionStatusBadge } from '@/components/admin/AdminStatusBadge'
 import AiAssistButton from '@/components/admin/AiAssistButton'
-import AiModerateControl from '@/components/admin/AiModerateControl'
+import AiAssistGate from '@/components/admin/AiAssistGate'
 import ReferenceImagesBlock from '@/components/artwork/ReferenceImagesBlock'
 import { Button } from '@/components/ui/Button'
 import CadPriceInput from '@/components/ui/CadPriceInput'
@@ -25,7 +25,7 @@ import FormStepReveal from '@/components/ui/FormStepReveal'
 import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
 import {
-  aiCommissionCheck,
+  aiCommissionDraftReply,
   aiCommissionSummary,
   getAuthMe,
   getCommissionById,
@@ -85,10 +85,10 @@ export default function AdminCommissionDetailPage() {
   const [unassignBusy, setUnassignBusy] = useState(false)
   const [aiBusy, setAiBusy] = useState(false)
   const [aiError, setAiError] = useState('')
-  const [aiSummary, setAiSummary] = useState<string | null>(null)
-  const [aiFlags, setAiFlags] = useState<string[]>([])
-  const [aiQuestions, setAiQuestions] = useState<string[]>([])
-  const [aiAssistRan, setAiAssistRan] = useState(false)
+  const [aiDraftMessage, setAiDraftMessage] = useState<string | null>(null)
+  const [aiVisionSummary, setAiVisionSummary] = useState<string | null>(null)
+  const [aiVisionBusy, setAiVisionBusy] = useState(false)
+  const [aiVisionError, setAiVisionError] = useState('')
   const { enabled: aiEnabled, loading: aiSettingsLoading } = useAdminAiEnabled()
   // Offer or Reject confirm. Null means no dialog is open.
   const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null)
@@ -291,45 +291,76 @@ export default function AdminCommissionDetailPage() {
     }
   }
 
-  async function onAiAssist() {
+  async function onAiDraftReply() {
     const token = getJwtToken()
     if (!token || !commission) return
+    if (decision !== 'accept' && decision !== 'decline') {
+      setAiError('Choose accept or decline before drafting a message.')
+      setAiDraftMessage(null)
+      return
+    }
+    if (decision === 'accept') {
+      const raw = offerAmount.trim()
+      const amount = Number(raw)
+      if (!raw || !Number.isFinite(amount) || amount <= 0) {
+        setAiError('Enter a positive offer amount before drafting a message.')
+        setAiDraftMessage(null)
+        return
+      }
+    }
     setAiBusy(true)
     setAiError('')
-    setAiSummary(null)
-    setAiFlags([])
-    setAiQuestions([])
-    setAiAssistRan(false)
+    setAiDraftMessage(null)
     try {
       const path = requestPublicPath(commission)
-      const [summaryRes, checkRes] = await Promise.all([
-        aiCommissionSummary(token, path),
-        aiCommissionCheck(token, path),
-      ])
-      const summary = summaryRes.data.summary?.trim() || null
-      const flags = checkRes.data.flaggedFields ?? []
-      const questions = checkRes.data.suggestedQuestions ?? []
-      setAiSummary(summary)
-      setAiFlags(flags)
-      setAiQuestions(questions)
-      setAiAssistRan(true)
-      if (!summary && flags.length === 0 && questions.length === 0) {
-        setAiError('AI returned no suggestions for this request.')
+      const draftRes = await aiCommissionDraftReply(token, path, {
+        decision,
+        ...(decision === 'accept' ? { offerAmount: offerAmount.trim() } : {}),
+      })
+      const message = draftRes.data.message?.trim() || null
+      setAiDraftMessage(message)
+      if (!message) {
+        setAiError('AI returned no draft for this request.')
       }
     } catch (err) {
       if (handleAdminUnauthorized(err, router)) {
         return
       }
-      setAiError(err instanceof Error ? err.message : 'AI assist failed. Try again.')
+      setAiError(err instanceof Error ? err.message : 'AI draft failed. Try again.')
     } finally {
       setAiBusy(false)
     }
   }
 
-  function insertQuestionsIntoReply() {
-    if (aiQuestions.length === 0) return
-    const addition = aiQuestions.map((q) => `- ${q}`).join('\n')
-    setReply((prev) => (prev.trim() ? `${prev.trim()}\n\n${addition}` : addition))
+  function applyAiDraftMessage() {
+    if (!aiDraftMessage) return
+    setReply(aiDraftMessage)
+    clearFieldError('reply')
+    setAiDraftMessage(null)
+  }
+
+  async function onAiSummarizeRequest() {
+    const token = getJwtToken()
+    if (!token || !commission) return
+    setAiVisionBusy(true)
+    setAiVisionError('')
+    setAiVisionSummary(null)
+    try {
+      const path = requestPublicPath(commission)
+      const summaryRes = await aiCommissionSummary(token, path)
+      const summary = summaryRes.data.summary?.trim() || null
+      setAiVisionSummary(summary)
+      if (!summary) {
+        setAiVisionError('AI returned no summary for this request.')
+      }
+    } catch (err) {
+      if (handleAdminUnauthorized(err, router)) {
+        return
+      }
+      setAiVisionError(err instanceof Error ? err.message : 'AI summarize failed. Try again.')
+    } finally {
+      setAiVisionBusy(false)
+    }
   }
 
   if (loading) {
@@ -445,20 +476,22 @@ export default function AdminCommissionDetailPage() {
   function onDecisionChange(value: string) {
     const next = (value === 'accept' || value === 'decline' ? value : '') as DecisionChoice
     setDecision(next)
+    setAiDraftMessage(null)
+    setAiError('')
     clearFieldError('decision')
     if (next !== 'accept') clearFieldError('offerAmount')
     if (!next) clearFieldError('reply')
     if (actionError) setActionError('')
   }
 
-  const messageField = (id: string) => (
+  const messageField = (id: string, placeholder: string) => (
     <Textarea
       label="Message"
       name="adminReply"
       id={id}
       rows={6}
       required
-      placeholder={Placeholders.adminReply}
+      placeholder={placeholder}
       maxLength={FieldLimits.textLong}
       showCount
       value={reply}
@@ -481,26 +514,47 @@ export default function AdminCommissionDetailPage() {
         backHref="/admin/commissions"
         backLabel="Back to requests"
         main={
-          <AdminResourceCard title="Project">
+          <AdminResourceCard
+            title="Project"
+            headerAction={
+              aiSettingsLoading || aiEnabled ? (
+                <AiAssistGate loading={aiSettingsLoading} enabled={aiEnabled}>
+                  <AiAssistButton
+                    busy={aiVisionBusy}
+                    busyLabel="AI summarizing…"
+                    onClick={() => void onAiSummarizeRequest()}
+                  >
+                    AI summarize request
+                  </AiAssistButton>
+                </AiAssistGate>
+              ) : undefined
+            }
+            headerExtra={
+              aiVisionError || aiVisionSummary ? (
+                <div className="ai-assist ai-assist--header">
+                  {aiVisionError ? (
+                    <p className="form-field-error" role="alert">
+                      <span className="form-field-error__icon" aria-hidden>
+                        !
+                      </span>
+                      <span>{aiVisionError}</span>
+                    </p>
+                  ) : null}
+                  {aiVisionSummary ? (
+                    <div className="ai-assist__preview" role="status">
+                      <p className="ai-assist__title">AI summary</p>
+                      <p className="ai-assist__lede">{aiVisionSummary}</p>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null
+            }
+          >
             <div className="admin-resource__vision">
               <p className="admin-resource__meta-label">Project vision</p>
               <p className="admin-resource__brief">
                 {parsed.vision || 'Not provided'}
               </p>
-              {!aiSettingsLoading && aiEnabled ? (
-                <AiModerateControl
-                  text={[
-                    parsed.vision,
-                    commission.stylePreferences,
-                    commission.colorPreferences,
-                    commission.description,
-                  ]
-                    .map((part) => (part ?? '').trim())
-                    .filter(Boolean)
-                    .join('\n\n')}
-                  label="AI check customer message"
-                />
-              ) : null}
             </div>
             <AdminMetaList items={projectItems} />
             <ReferenceImagesBlock
@@ -518,6 +572,45 @@ export default function AdminCommissionDetailPage() {
                 : settled
                   ? undefined
                   : 'Send a short accept (with price) or decline. The customer is emailed when you update this.'
+            }
+            headerAction={
+              !settled && !lockedOut && (aiSettingsLoading || aiEnabled) ? (
+                <AiAssistGate loading={aiSettingsLoading} enabled={aiEnabled}>
+                  <AiAssistButton
+                    busy={aiBusy}
+                    busyLabel="AI drafting…"
+                    onClick={() => void onAiDraftReply()}
+                  >
+                    AI draft message
+                  </AiAssistButton>
+                </AiAssistGate>
+              ) : undefined
+            }
+            headerExtra={
+              !settled && !lockedOut && (aiError || aiDraftMessage) ? (
+                <div className="ai-assist ai-assist--header">
+                  {aiError ? (
+                    <p className="form-field-error" role="alert">
+                      <span className="form-field-error__icon" aria-hidden>
+                        !
+                      </span>
+                      <span>{aiError}</span>
+                    </p>
+                  ) : null}
+
+                  {aiDraftMessage ? (
+                    <div className="ai-assist__preview" role="region" aria-label="AI draft message">
+                      <p className="ai-assist__title">AI draft message</p>
+                      <p className="ai-assist__lede">{aiDraftMessage}</p>
+                      <div className="ai-assist__actions">
+                        <AiAssistButton type="button" showIcon={false} onClick={applyAiDraftMessage}>
+                          Apply AI draft
+                        </AiAssistButton>
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null
             }
             footer={decisionLocked ? undefined : decisionActions}
           >
@@ -540,63 +633,6 @@ export default function AdminCommissionDetailPage() {
               </p>
             ) : (
               <div className="studio-form__group">
-                {!aiSettingsLoading && aiEnabled ? (
-                  <div className="ai-assist">
-                    <AiAssistButton
-                      busy={aiBusy}
-                      busyLabel="AI thinking…"
-                      onClick={() => void onAiAssist()}
-                    >
-                      AI summarize & check
-                    </AiAssistButton>
-
-                    {aiError ? (
-                      <p className="form-field-error" role="alert">
-                        <span className="form-field-error__icon" aria-hidden>
-                          !
-                        </span>
-                        <span>{aiError}</span>
-                      </p>
-                    ) : null}
-
-                    {aiAssistRan && !aiError && !aiSummary && aiFlags.length === 0 && aiQuestions.length === 0 ? (
-                      <p className="admin-resource__muted">AI assist unavailable for this request right now.</p>
-                    ) : null}
-
-                    {aiSummary ? (
-                      <div className="ai-assist__preview">
-                        <p className="admin-resource__brief">
-                          <strong>AI summary:</strong> {aiSummary}
-                        </p>
-                      </div>
-                    ) : null}
-
-                    {aiFlags.length > 0 ? (
-                      <div className="ai-assist__preview">
-                        <p className="admin-resource__brief">
-                          <strong>AI missing or vague:</strong> {aiFlags.join(', ')}
-                        </p>
-                      </div>
-                    ) : null}
-
-                    {aiQuestions.length > 0 ? (
-                      <div className="ai-assist__preview">
-                        <p className="admin-resource__brief">
-                          <strong>AI suggested questions</strong>
-                        </p>
-                        <ul className="ai-assist__list">
-                          {aiQuestions.map((q) => (
-                            <li key={q}>{q}</li>
-                          ))}
-                        </ul>
-                        <AiAssistButton type="button" onClick={insertQuestionsIntoReply}>
-                          AI insert questions into message
-                        </AiAssistButton>
-                      </div>
-                    ) : null}
-                  </div>
-                ) : null}
-
                 <Select
                   id="commission-decision"
                   name="decision"
@@ -621,16 +657,18 @@ export default function AdminCommissionDetailPage() {
                     error={fieldErrors.offerAmount}
                     onValueChange={(amount) => {
                       setOfferAmount(amount)
+                      setAiDraftMessage(null)
+                      setAiError('')
                       clearFieldError('offerAmount')
                       if (actionError) setActionError('')
                     }}
                     hint="Full price the customer pays to start. Keep the message brief."
                   />
-                  {messageField('commission-reply-accept')}
+                  {messageField('commission-reply-accept', Placeholders.adminReplyAccept)}
                 </FormStepReveal>
 
                 <FormStepReveal open={declineOpen}>
-                  {messageField('commission-reply-decline')}
+                  {messageField('commission-reply-decline', Placeholders.adminReplyDecline)}
                 </FormStepReveal>
               </div>
             )}

@@ -99,21 +99,35 @@ export default function AdminResourceDetail({
 export function AdminResourceCard({
   title,
   description,
+  // Right-aligned control on the title row (for example AI assist).
+  headerAction,
+  // Content under the title/description (for example AI preview cards).
+  headerExtra,
   children,
   // Footer often holds Accept, Send reply, or Update status buttons.
   footer,
 }: {
   title: string
   description?: string
+  headerAction?: ReactNode
+  headerExtra?: ReactNode
   children: ReactNode
   footer?: ReactNode
 }) {
   return (
     <section className="studio-form-shell admin-resource__card">
       <header className="admin-resource__card-header">
-        <h2 className="admin-resource__card-title font-display">{title}</h2>
+        <div className="admin-resource__card-title-row">
+          <h2 className="admin-resource__card-title font-display">{title}</h2>
+          {headerAction ? (
+            <div className="admin-resource__card-title-action">{headerAction}</div>
+          ) : null}
+        </div>
         {description ? (
           <p className="admin-resource__card-desc">{description}</p>
+        ) : null}
+        {headerExtra ? (
+          <div className="admin-resource__card-header-extra">{headerExtra}</div>
         ) : null}
       </header>
       <div className="admin-resource__card-body">{children}</div>

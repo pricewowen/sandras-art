@@ -115,7 +115,7 @@ Required for local full-stack dev (portfolio, shop, commission, auth, admin).
 | Admin listings / works CMS | Complete | artwork CRUD helpers | Yes — create/edit/delete |
 | Admin orders list / detail | Complete | `getOrders()`, status | Yes |
 | Studio settings | Complete | AI + Instagram settings helpers | Yes — `/admin/settings` |
-| Admin AI helpers | Complete | categorize / describe / summary / moderate | Yes — gated by desk AI toggle |
+| Admin AI helpers | Complete | categorize / describe / summary / draft reply / moderate | Yes — gated by desk AI toggle |
 | Shop checkout | ShopPurchaseForm | `checkoutArtwork()` | Yes — Stripe when `STRIPE_SECRET_KEY` set; logging stub otherwise |
 
 ## Local dev

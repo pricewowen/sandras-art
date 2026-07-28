@@ -9,6 +9,7 @@ import ArtworkMediaField, {
   type ArtworkMediaSlot,
 } from '@/components/admin/ArtworkMediaField'
 import AiAssistButton from '@/components/admin/AiAssistButton'
+import AiAssistGate from '@/components/admin/AiAssistGate'
 import QuotedTitleInput from '@/components/admin/QuotedTitleInput'
 import { Button } from '@/components/ui/Button'
 import CadPriceInput from '@/components/ui/CadPriceInput'
@@ -18,7 +19,7 @@ import FormSuccessCard from '@/components/ui/FormSuccessCard'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
-import { createArtwork, updateArtwork, aiCategorizeArtwork, aiDescribeArtwork } from '@/lib/api'
+import { createArtwork, updateArtwork, aiDescribeArtwork } from '@/lib/api'
 import { Placeholders } from '@/lib/copy/placeholders'
 import { getJwtToken } from '@/lib/auth'
 import { handleUnauthorizedError } from '@/lib/authApiError'
@@ -136,7 +137,6 @@ export default function ArtworkForm({
   const [aiError, setAiError] = useState<string | undefined>()
   // AI drafts stay in preview only until Apply. They never auto-save to the gateway.
   const [aiPreview, setAiPreview] = useState<{
-    category: 'wall-art' | 'table' | null
     style: string | null
     description: string | null
   } | null>(null)
@@ -232,7 +232,7 @@ export default function ArtworkForm({
     setSaveSuccess(false)
   }
 
-  // AI suggest drafts category, style, and description. Results stay in aiPreview until Apply.
+  // AI suggest drafts style and description. Results stay in aiPreview until Apply.
   const handleAiSuggest = async () => {
     if (!form.title.trim()) {
       setAiError('Add a title first so AI has something to work with.')
@@ -254,35 +254,25 @@ export default function ArtworkForm({
             : `${form.width} x ${form.height} ${form.dimUnit}`
 
     try {
-      // First hop: categorize via api.ts then gateway then AI helper.
-      const catRes = await aiCategorizeArtwork(token, {
-        title: form.title,
-        medium: form.medium,
-        dimensions: dims,
-      })
-      const rawCategory = catRes.data.category
-      const category =
-        rawCategory === 'wall-art' || rawCategory === 'table' ? rawCategory : null
-
-      // Second hop: describe using the suggested category when present.
+      // Describe only. Category stays admin-chosen on the form.
       const descRes = await aiDescribeArtwork(token, {
         title: form.title,
         medium: form.medium,
         dimensions: dims,
-        category: category ?? form.type,
+        category: form.type || undefined,
+        listingType: listing,
       })
 
-      const style =
-        catRes.data.tags.length > 0 ? catRes.data.tags.join(', ') : null
+      const style = descRes.data.style?.trim() || null
       const description = descRes.data.description?.trim() || null
 
-      if (!category && !style && !description) {
+      if (!style && !description) {
         setAiError('AI returned no suggestions. Try again or fill the fields manually.')
         return
       }
 
       // Preview only. Form fields and gateway save wait for Apply then Save changes.
-      setAiPreview({ category, style, description })
+      setAiPreview({ style, description })
     } catch (err) {
       // Soft-fail AI into aiError. Do not clear the rest of the form.
       if (
@@ -304,18 +294,12 @@ export default function ArtworkForm({
     if (!aiPreview) return
     setForm((prev) => ({
       ...prev,
-      type: aiPreview.category ?? prev.type,
       style: aiPreview.style ?? prev.style,
       description: aiPreview.description ?? prev.description,
     }))
     setAiPreview(null)
     setFormError(undefined)
     setSaveSuccess(false)
-  }
-
-  // Dismiss drops the draft without touching form fields or the gateway.
-  function dismissAiPreview() {
-    setAiPreview(null)
   }
 
   const submit = async (event: FormEvent) => {
@@ -447,8 +431,56 @@ export default function ArtworkForm({
         >
           <header className="studio-form__header">
             <p className="subheading">Catalog</p>
-            <h2 className="studio-form__title font-display">{copy.title}</h2>
+            <div className="studio-form__title-row">
+              <h2 className="studio-form__title font-display">{copy.title}</h2>
+              {aiSettingsLoading || aiEnabled ? (
+                <div className="studio-form__title-action">
+                  <AiAssistGate loading={aiSettingsLoading} enabled={aiEnabled}>
+                    <AiAssistButton
+                      busy={aiBusy}
+                      busyLabel="AI thinking…"
+                      disabled={submitting}
+                      onClick={() => void handleAiSuggest()}
+                    >
+                      AI suggest style & description
+                    </AiAssistButton>
+                  </AiAssistGate>
+                </div>
+              ) : null}
+            </div>
             <p className="studio-form__description">{copy.description}</p>
+            {aiError || aiPreview ? (
+              <div className="ai-assist ai-assist--header">
+                {aiError ? (
+                  <p className="form-field-error" role="alert">
+                    <span className="form-field-error__icon" aria-hidden>
+                      !
+                    </span>
+                    <span>{aiError}</span>
+                  </p>
+                ) : null}
+                {aiPreview ? (
+                  <div className="ai-assist__preview" role="region" aria-label="AI suggestions">
+                    <p className="ai-assist__title">AI suggestions</p>
+                    {aiPreview.style ? (
+                      <p className="ai-assist__lede">
+                        <strong>Style:</strong> {aiPreview.style}
+                      </p>
+                    ) : null}
+                    {aiPreview.description ? (
+                      <p className="ai-assist__lede">
+                        <strong>Description:</strong> {aiPreview.description}
+                      </p>
+                    ) : null}
+                    <div className="ai-assist__actions">
+                      <AiAssistButton type="button" showIcon={false} onClick={applyAiPreview}>
+                        Apply AI suggestions
+                      </AiAssistButton>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
           </header>
 
           {formError ? (
@@ -593,7 +625,7 @@ export default function ArtworkForm({
 
             <div className="studio-form__grid studio-form__grid--2">
               <Input
-                label="Medium"
+                label="Materials"
                 name="medium"
                 id="artwork-medium"
                 value={form.medium}
@@ -601,6 +633,7 @@ export default function ArtworkForm({
                 required
                 maxLength={artworkFieldMaxLength.medium}
                 error={errors.medium}
+                hint="Woods, epoxy, and finishes used in the piece."
                 onChange={(e: ChangeEvent<HTMLInputElement>) =>
                   setField('medium', e.target.value)
                 }
@@ -627,7 +660,7 @@ export default function ArtworkForm({
               placeholder={Placeholders.style}
               maxLength={artworkFieldMaxLength.style}
               error={errors.style}
-              hint="Optional. Used for search and filters."
+              hint="Optional. Aesthetic keywords for search and filters."
               onChange={(e: ChangeEvent<HTMLInputElement>) =>
                 setField('style', e.target.value)
               }
@@ -677,65 +710,13 @@ export default function ArtworkForm({
               placeholder={Placeholders.artworkDescription}
               maxLength={artworkFieldMaxLength.description}
               showCount
-              hint="Optional. Add materials, care, or other notes."
-              hintAction={
-                !aiSettingsLoading && aiEnabled ? (
-                  <AiAssistButton
-                    busy={aiBusy}
-                    busyLabel="AI thinking…"
-                    disabled={submitting}
-                    onClick={() => void handleAiSuggest()}
-                  >
-                    AI suggest category, style & description
-                  </AiAssistButton>
-                ) : undefined
-              }
+              hint="Optional. Short note about the piece, materials look, or care."
               error={errors.description}
               rows={5}
               onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
                 setField('description', e.target.value)
               }
             />
-
-            {!aiSettingsLoading && aiEnabled ? (
-              // AI drafts stay off the field until Apply. They never auto-save.
-              <div className="ai-assist">
-                {aiError ? (
-                  <p className="form-field-error" role="alert">
-                    <span className="form-field-error__icon" aria-hidden>
-                      !
-                    </span>
-                    <span>{aiError}</span>
-                  </p>
-                ) : null}
-                {aiPreview ? (
-                  <div className="ai-assist__preview" role="region" aria-label="AI suggestions">
-                    <p className="admin-resource__brief">
-                      <strong>Review AI suggestions</strong>. Apply only what you want.
-                    </p>
-                    {aiPreview.category ? (
-                      <p className="admin-resource__muted">
-                        Category: {aiPreview.category === 'wall-art' ? 'Wall Art' : 'Tables'}
-                      </p>
-                    ) : null}
-                    {aiPreview.style ? (
-                      <p className="admin-resource__muted">Style: {aiPreview.style}</p>
-                    ) : null}
-                    {aiPreview.description ? (
-                      <p className="admin-resource__brief">{aiPreview.description}</p>
-                    ) : null}
-                    <div className="studio-form__actions">
-                      <Button type="button" variant="primary" onClick={applyAiPreview}>
-                        Apply AI suggestions
-                      </Button>
-                      <Button type="button" variant="secondary" onClick={dismissAiPreview}>
-                        Dismiss AI suggestions
-                      </Button>
-                    </div>
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
 
             <ArtworkMediaField
               slots={slots}

@@ -50,10 +50,11 @@ export async function fetchLiveInstagramPosts(limit = 4): Promise<LiveInstagramR
     const [userRes, mediaRes] = await Promise.all([
       fetch(`${GRAPH_BASE}/me?fields=media_count&access_token=${token}`, {
         cache: 'no-store',
+        signal: AbortSignal.timeout(8_000),
       }),
       fetch(
         `${GRAPH_BASE}/me/media?fields=${fields}&limit=${limit}&access_token=${token}`,
-        { cache: 'no-store' },
+        { cache: 'no-store', signal: AbortSignal.timeout(8_000) },
       ),
     ])
 

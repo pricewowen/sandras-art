@@ -1,4 +1,4 @@
-// Admin desk AI helper drafts: artwork categorize/describe, commission check/summary, moderation.
+// Admin desk AI helper drafts: artwork categorize/describe, commission summary/draft reply, moderation.
 // All results are advisory drafts. Admin must review before saving.
 // Gateway routes these to the AI helper behind BASE. Nothing auto-saves to artwork-service.
 import type { ApiResponse } from '@/types'
@@ -15,6 +15,8 @@ type AICategorizeResult = {
 // Draft AI description payload. Same review-before-save rule as categorize.
 type AIDescribeResult = {
   description: string | null
+  // Single freeform Style field label (e.g. Abstract). Prefer over tags.
+  style?: string | null
   tags: string[]
   draft: boolean
 }
@@ -42,7 +44,14 @@ export async function aiCategorizeArtwork(
 // Artwork form then Bearer then gateway then AI draft description. Never auto-saved.
 export async function aiDescribeArtwork(
     token: string,
-    data: { title: string; medium?: string; dimensions?: string; category?: string },
+    data: {
+      title: string
+      medium?: string
+      dimensions?: string
+      category?: string
+      // shop | portfolio — portfolio copy must not sound buyable.
+      listingType?: 'shop' | 'portfolio'
+    },
 ): Promise<ApiResponse<AIDescribeResult>> {
   const res = await apiFetch(`${BASE}/admin/ai/describe`, {
     method: 'POST',
@@ -71,10 +80,16 @@ type AICommissionSummaryResult = {
   draft: boolean
 }
 
+// Customer-facing accept/decline message draft. Admin must review before send.
+type AICommissionDraftReplyResult = {
+  message: string | null
+  draft: boolean
+}
+
 // publicPath is the SO or SR style segment from the desk URL. Gateway resolves it to the row.
 export async function aiCommissionCheck(
-    token: string,
-    publicPath: string,
+  token: string,
+  publicPath: string,
 ): Promise<ApiResponse<AICommissionCheckResult>> {
   // Path segment only. Service loads the commission body server-side.
   const res = await apiFetch(
@@ -95,8 +110,8 @@ export async function aiCommissionCheck(
 
 // GET draft summary for the same publicPath. Advisory only for the admin.
 export async function aiCommissionSummary(
-    token: string,
-    publicPath: string,
+  token: string,
+  publicPath: string,
 ): Promise<ApiResponse<AICommissionSummaryResult>> {
   const res = await apiFetch(
     `${BASE}/admin/ai/commission-summary/${encodeURIComponent(publicPath)}`,
@@ -111,6 +126,29 @@ export async function aiCommissionSummary(
   const json = await readJson<ApiResponse<AICommissionSummaryResult>>(res)
   throwIfHttpFailed(res, json, 'AI summary could not be generated. Try again.')
   if (!json) throw new Error('AI summary could not be generated. Try again.')
+  return json
+}
+
+// POST draft customer message for accept/decline. Never auto-sent.
+export async function aiCommissionDraftReply(
+  token: string,
+  publicPath: string,
+  data: { decision: 'accept' | 'decline'; offerAmount?: string },
+): Promise<ApiResponse<AICommissionDraftReplyResult>> {
+  const res = await apiFetch(
+    `${BASE}/admin/ai/commission-draft-reply/${encodeURIComponent(publicPath)}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify(data),
+      credentials: 'omit',
+      mode: 'cors',
+    },
+  )
+  throwIfAuthFailed(res)
+  const json = await readJson<ApiResponse<AICommissionDraftReplyResult>>(res)
+  throwIfHttpFailed(res, json, 'AI draft could not be generated. Try again.')
+  if (!json) throw new Error('AI draft could not be generated. Try again.')
   return json
 }
 

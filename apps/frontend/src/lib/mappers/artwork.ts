@@ -88,6 +88,7 @@ export function mapArtworkToUi(api: ApiArtwork): UiArtwork {
     images: imageUrls,
     // Missing listingType defaults to portfolio so browse mode filters stay safe.
     listingType: api.listingType ?? 'portfolio',
+    style: api.style?.trim() ?? '',
     description: api.description ?? '',
     listedAt: mapListedAt(api.dateCreated),
   }

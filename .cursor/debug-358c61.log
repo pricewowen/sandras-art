@@ -1,0 +1,5 @@
+{"sessionId":"358c61","runId":"pre-fix","hypothesisId":"A","location":"app/layout.tsx:RootLayout","message":"root layout render reached","data":{"pid":5820},"timestamp":1785200547685}
+{"sessionId":"358c61","runId":"pre-fix","hypothesisId":"C","location":"AvailableNowSection.tsx:start","message":"available-now section start","data":{},"timestamp":1785200547988}
+{"sessionId":"358c61","runId":"pre-fix","hypothesisId":"B","location":"resolveInstagramAccessToken.ts:start","message":"instagram token resolve start","data":{},"timestamp":1785200548126}
+{"sessionId":"358c61","runId":"pre-fix","hypothesisId":"C","location":"AvailableNowSection.tsx:after-getArtworks","message":"available-now getArtworks returned","data":{"ok":false,"ms":4949},"timestamp":1785200552937}
+{"sessionId":"358c61","runId":"pre-fix","hypothesisId":"B","location":"resolveInstagramAccessToken.ts:catch","message":"instagram auth internal fetch error","data":{"ms":5141,"err":"TypeError"},"timestamp":1785200553267}
