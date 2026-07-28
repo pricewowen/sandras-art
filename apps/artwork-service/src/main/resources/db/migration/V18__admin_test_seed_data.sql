@@ -1,6 +1,7 @@
--- V18: Admin Test Fixtures
+-- V18: Admin test fixtures for CRUD endpoint verification.
+-- Three portfolio pieces with varied image counts and field values.
 
-
+-- Test rows: DELETE target, PUT target, and long-description layout stress test
 INSERT INTO artworks (title, description, dimensions, price, category,
                       medium, listing_type, status, style, shop_status)
 VALUES
@@ -45,21 +46,20 @@ VALUES
         NULL
     );
 
+-- Images resolved by subquery on title (2, 3, and 4 images respectively)
 INSERT INTO artwork_images (artwork_id, image_url)
 VALUES
 
-    -- Artwork 1
-
+    -- Artwork 1: two images for cascade delete test
     ((SELECT id FROM artworks WHERE title = 'ADMIN TEST 1'), '/images/test_images/test_table_1.png'),
     ((SELECT id FROM artworks WHERE title = 'ADMIN TEST 1'), '/images/test_images/test_table_1_2.png'),
 
-    -- Artwork 2
-
+    -- Artwork 2: three images for gallery swap test
     ((SELECT id FROM artworks WHERE title = 'ADMIN TEST 2'), '/images/test_images/test_table_2.png'),
     ((SELECT id FROM artworks WHERE title = 'ADMIN TEST 2'), '/images/test_images/test_table_2_2.png'),
     ((SELECT id FROM artworks WHERE title = 'ADMIN TEST 2'), '/images/test_images/test_table_2_3.png'),
 
-    -- Artwork 3
+    -- Artwork 3: four images for multi-image admin layout
     ((SELECT id FROM artworks WHERE title = 'ADMIN TEST 3'), '/images/test_images/test_table_3.png'),
     ((SELECT id FROM artworks WHERE title = 'ADMIN TEST 3'), '/images/test_images/test_table_3_2.png'),
     ((SELECT id FROM artworks WHERE title = 'ADMIN TEST 3'), '/images/test_images/test_table_3_3.png'),

@@ -3,11 +3,13 @@ import { getArtworkById } from '@/lib/api'
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 
+// Next.js 15 async route props for dynamic id and optional listing query.
 type PageProps = {
   params: Promise<{ id: string }>
   searchParams: Promise<{ listing?: string }>
 }
 
+// Server metadata fetch uses public artwork GET for the document title.
 export async function generateMetadata({
   params,
   searchParams,
@@ -25,13 +27,15 @@ export async function generateMetadata({
       return { title: isShop ? `Edit listing · ${name}` : `Edit work · ${name}` }
     }
   } catch {
-    // keep fallback title
+    // Keep fallback title when artwork is missing or gateway is down.
   }
 
   return { title: fallback }
 }
 
 export default function EditArtworkPage() {
+  // Client loads artwork by id then mounts multipart edit form.
+  // Suspense wraps useSearchParams in the client child.
   return (
     <Suspense
       fallback={

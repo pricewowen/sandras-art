@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - develop
+      - main
 
 jobs:
   deploy-frontend:
@@ -16,41 +17,87 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
 
       - name: Install dependencies
         working-directory: apps/frontend
         run: npm install
 
-      - name: Build frontend
+      - name: Build frontend (dev gateway)
+        if: github.ref == 'refs/heads/develop'
         working-directory: apps/frontend
-        run: npm run build      
-    
-      - name: Copy static files to standalone
-        working-directory: apps/frontend
-        run: |
-          cp -r .next/static .next/standalone/.next/static
-          cp -r public .next/standalone/public
+        env:
+          NEXT_PUBLIC_API_URL: https://sandras-art-dev-gateway-d7aqgrg2f2awhwfn.canadacentral-01.azurewebsites.net/api/v1
+        run: npm run build
 
-      - name: Copy static files to standalone
+      - name: Copy static files to standalone (dev)
+        if: github.ref == 'refs/heads/develop'
         run: |
           cp -r apps/frontend/.next/static apps/frontend/.next/standalone/.next/static
           cp -r apps/frontend/public apps/frontend/.next/standalone/public
 
       - name: Deploy to Azure Dev
+        if: github.ref == 'refs/heads/develop'
         uses: azure/webapps-deploy@v2
         with:
           app-name: sandras-art-dev-frontend
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_FRONTEND }}
           package: apps/frontend/.next/standalone
 
+      - name: Build frontend (staging gateway)
+        if: github.ref == 'refs/heads/develop'
+        working-directory: apps/frontend
+        env:
+          NEXT_PUBLIC_API_URL: ${{ vars.STAGING_GATEWAY_API_URL || 'https://sandras-art-staging-gateway.azurewebsites.net/api/v1' }}
+        run: npm run build
+
+      - name: Copy static files to standalone (staging)
+        if: github.ref == 'refs/heads/develop'
+        run: |
+          cp -r apps/frontend/.next/static apps/frontend/.next/standalone/.next/static
+          cp -r apps/frontend/public apps/frontend/.next/standalone/public
+
       - name: Deploy to Azure Staging
+        if: github.ref == 'refs/heads/develop'
         uses: azure/webapps-deploy@v2
         with:
           app-name: sandras-art-staging-frontend
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_STAGING_FRONTEND }}
           package: apps/frontend/.next/standalone
-          
+
+      # NEXT_PUBLIC_* is build-time only. Prod must rebuild against the prod gateway
+      # (do not reuse the dev/staging artifact). Requires repo Actions vars
+      # PROD_GATEWAY_API_URL (required) and PROD_SITE_URL (optional) before merging to main.
+      # AZURE_STORAGE_ACCOUNT_NAME drives the Next.js image remotePattern hostname
+      # (next.config) so prod artwork images load from prod blob, not dev.
+      - name: Build frontend (prod gateway)
+        if: github.ref == 'refs/heads/main'
+        working-directory: apps/frontend
+        env:
+          NEXT_PUBLIC_API_URL: ${{ vars.PROD_GATEWAY_API_URL }}
+          NEXT_PUBLIC_SITE_URL: ${{ vars.PROD_SITE_URL }}
+          AZURE_STORAGE_ACCOUNT_NAME: sandraartprodstorage
+        run: |
+          if [ -z "$NEXT_PUBLIC_API_URL" ]; then
+            echo "PROD_GATEWAY_API_URL Actions variable is required for main deploys"
+            exit 1
+          fi
+          npm run build
+
+      - name: Copy static files to standalone (prod)
+        if: github.ref == 'refs/heads/main'
+        run: |
+          cp -r apps/frontend/.next/static apps/frontend/.next/standalone/.next/static
+          cp -r apps/frontend/public apps/frontend/.next/standalone/public
+
+      - name: Deploy to Azure Prod
+        if: github.ref == 'refs/heads/main'
+        uses: azure/webapps-deploy@v2
+        with:
+          app-name: sandras-art-prod-frontend
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_PROD_FRONTEND }}
+          package: apps/frontend/.next/standalone
+
   deploy-artwork:
     name: Deploy Artwork Service
     runs-on: ubuntu-latest
@@ -64,15 +111,31 @@ jobs:
           java-version: "21"
           distribution: "temurin"
 
+      - name: Make mvnw executable
+        run: |
+          chmod +x libs/common-security/mvnw
+          chmod +x libs/common-ai/mvnw
+          chmod +x libs/common-payment/mvnw
+          chmod +x apps/artwork-service/mvnw
+
       - name: Install common-security
         working-directory: libs/common-security
         run: ./mvnw install -DskipTests
 
+      - name: Install common-ai
+        working-directory: libs/common-ai
+        run: ./mvnw install -DskipTests
+
+      - name: Install common-payment
+        working-directory: libs/common-payment
+        run: ./mvnw install -DskipTests
+
       - name: Build JAR
         working-directory: apps/artwork-service
-        run: ./mvnw package -DskipTests
+        run: ./mvnw package -Dmaven.test.skip=true
 
       - name: Deploy to Azure Dev
+        if: github.ref == 'refs/heads/develop'
         uses: azure/webapps-deploy@v2
         with:
           app-name: sandras-art-dev-artwork
@@ -80,10 +143,19 @@ jobs:
           package: apps/artwork-service/target/*.jar
 
       - name: Deploy to Azure Staging
+        if: github.ref == 'refs/heads/develop'
         uses: azure/webapps-deploy@v2
         with:
           app-name: sandras-art-staging-artwork
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_STAGING_ARTWORK }}
+          package: apps/artwork-service/target/*.jar
+
+      - name: Deploy to Azure Prod
+        if: github.ref == 'refs/heads/main'
+        uses: azure/webapps-deploy@v2
+        with:
+          app-name: sandras-art-prod-artwork
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_PROD_ARTWORK }}
           package: apps/artwork-service/target/*.jar
 
   deploy-commission:
@@ -99,15 +171,31 @@ jobs:
           java-version: "21"
           distribution: "temurin"
 
+      - name: Make mvnw executable
+        run: |
+          chmod +x libs/common-security/mvnw
+          chmod +x libs/common-ai/mvnw
+          chmod +x libs/common-payment/mvnw
+          chmod +x apps/commission-service/mvnw
+
       - name: Install common-security
         working-directory: libs/common-security
         run: ./mvnw install -DskipTests
 
+      - name: Install common-ai
+        working-directory: libs/common-ai
+        run: ./mvnw install -DskipTests
+
+      - name: Install common-payment
+        working-directory: libs/common-payment
+        run: ./mvnw install -DskipTests
+
       - name: Build JAR
         working-directory: apps/commission-service
-        run: ./mvnw package -DskipTests
+        run: ./mvnw package -Dmaven.test.skip=true
 
       - name: Deploy to Azure Dev
+        if: github.ref == 'refs/heads/develop'
         uses: azure/webapps-deploy@v2
         with:
           app-name: sandras-art-dev-commission
@@ -115,10 +203,19 @@ jobs:
           package: apps/commission-service/target/*.jar
 
       - name: Deploy to Azure Staging
+        if: github.ref == 'refs/heads/develop'
         uses: azure/webapps-deploy@v2
         with:
           app-name: sandras-art-staging-commission
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_STAGING_COMMISSION }}
+          package: apps/commission-service/target/*.jar
+
+      - name: Deploy to Azure Prod
+        if: github.ref == 'refs/heads/main'
+        uses: azure/webapps-deploy@v2
+        with:
+          app-name: sandras-art-prod-commission
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_PROD_COMMISSION }}
           package: apps/commission-service/target/*.jar
 
   deploy-auth:
@@ -140,9 +237,10 @@ jobs:
 
       - name: Build JAR
         working-directory: apps/auth-service
-        run: ./mvnw package -DskipTests
+        run: ./mvnw package -Dmaven.test.skip=true
 
       - name: Deploy to Azure Dev
+        if: github.ref == 'refs/heads/develop'
         uses: azure/webapps-deploy@v2
         with:
           app-name: sandras-art-dev-auth
@@ -150,10 +248,19 @@ jobs:
           package: apps/auth-service/target/*.jar
 
       - name: Deploy to Azure Staging
+        if: github.ref == 'refs/heads/develop'
         uses: azure/webapps-deploy@v2
         with:
           app-name: sandras-art-staging-auth
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_STAGING_AUTH }}
+          package: apps/auth-service/target/*.jar
+
+      - name: Deploy to Azure Prod
+        if: github.ref == 'refs/heads/main'
+        uses: azure/webapps-deploy@v2
+        with:
+          app-name: sandras-art-prod-auth
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_PROD_AUTH }}
           package: apps/auth-service/target/*.jar
 
   deploy-gateway:
@@ -175,9 +282,10 @@ jobs:
 
       - name: Build JAR
         working-directory: apps/api-gateway
-        run: ./mvnw package -DskipTests
+        run: ./mvnw package -Dmaven.test.skip=true
 
       - name: Deploy to Azure Dev
+        if: github.ref == 'refs/heads/develop'
         uses: azure/webapps-deploy@v2
         with:
           app-name: sandras-art-dev-gateway
@@ -185,10 +293,19 @@ jobs:
           package: apps/api-gateway/target/*.jar
 
       - name: Deploy to Azure Staging
+        if: github.ref == 'refs/heads/develop'
         uses: azure/webapps-deploy@v2
         with:
           app-name: sandras-art-staging-gateway
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_STAGING_GATEWAY }}
+          package: apps/api-gateway/target/*.jar
+
+      - name: Deploy to Azure Prod
+        if: github.ref == 'refs/heads/main'
+        uses: azure/webapps-deploy@v2
+        with:
+          app-name: sandras-art-prod-gateway
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_PROD_GATEWAY }}
           package: apps/api-gateway/target/*.jar
 
   deploy-order:
@@ -215,9 +332,10 @@ jobs:
 
       - name: Build JAR
         working-directory: apps/order-service
-        run: ./mvnw package -DskipTests
+        run: ./mvnw package -Dmaven.test.skip=true
 
       - name: Deploy to Azure Dev
+        if: github.ref == 'refs/heads/develop'
         uses: azure/webapps-deploy@v2
         with:
           app-name: sandras-art-dev-order
@@ -225,8 +343,17 @@ jobs:
           package: apps/order-service/target/*.jar
 
       - name: Deploy to Azure Staging
+        if: github.ref == 'refs/heads/develop'
         uses: azure/webapps-deploy@v2
         with:
           app-name: sandras-art-staging-order
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_STAGING_ORDER }}
+          package: apps/order-service/target/*.jar
+
+      - name: Deploy to Azure Prod
+        if: github.ref == 'refs/heads/main'
+        uses: azure/webapps-deploy@v2
+        with:
+          app-name: sandras-art-prod-order
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_PROD_ORDER }}
           package: apps/order-service/target/*.jar

@@ -1,6 +1,6 @@
 # ADR-001: Admin Authentication Approach
 
-**Project:** Capstone Project - Sandra's Art (PROJ-3)  
+**Project:** Capstone Project - Sandra Armstrong (PROJ-3)  
 **Status:** Accepted  
 **Deciders:** Owen Price, Shiyun Li  
 **Date:** 2026-05-22  
@@ -10,7 +10,7 @@
 
 ## Context
 
-Sandra's Art requires a simple admin panel that allows Sandra Armstrong (the sole administrator) to manage artwork listings, view commission requests, and update site content. An authentication mechanism is needed to protect these admin routes.
+Sandra Armstrong requires a simple admin panel for the sole administrator to manage artwork listings, view commission requests, and update site content. An authentication mechanism is needed to protect these admin routes.
 
 The system is deployed on Azure using a Next.js frontend and Spring Boot microservices backend. Only one admin user exists — there is no requirement for multi-user roles, SSO, or enterprise identity management at this stage.
 
@@ -89,7 +89,7 @@ Microsoft Entra ID remains a valid upgrade path if the project scales to multipl
 
 **Negative / risks**
 
-- Active token revocation requires additional implementation (blacklist or short expiry)
+- Soft-disable is enforced on each request (live `enabled` check); full logout/blacklist of unexpired tokens is still optional
 - Team is responsible for secure secret management (`JWT_SECRET` in environment variables)
 - No MFA out of the box — acceptable for MVP, revisit if required post-launch
 
@@ -106,13 +106,34 @@ Microsoft Entra ID remains a valid upgrade path if the project scales to multipl
 
 ---
 
+## Implementation status (2026-07-23)
+
+The original ADR chose JWT for a single-admin MVP. The same JWT approach now covers the expanded auth surface without changing the decision:
+
+| Area | Status |
+|------|--------|
+| Roles | JWT + login response include `role`: `ADMIN`, `SUPER_ADMIN`, `CUSTOMER` |
+| Register | `POST /auth/register` — customer self-registration (409 on duplicate email) |
+| Login | Shared `POST /auth/login` for admin and customer |
+| Password reset | `POST /auth/forgot-password`, `POST /auth/reset-password` (token ~1 hour; Flyway V9+) |
+| Email normalization | `normalizeEmail` (trim + lowercase) on register, login, forgot-password |
+| Sign-up terms | Frontend `acceptedTerms` only — not in `RegisterRequest` |
+| Super admin | `/admin/users` and `/admin/customers` CRUD/soft-delete — implemented |
+| Soft-disable enforcement | Soft-deleted / disabled accounts: `JwtAuthFilter` re-checks `enabled` via auth DB (auth-service) or `GET /auth/internal/account-status` (other services). Peer services cache account-status for ~30s, so a just-disabled account may still pass JWT checks briefly until the cache expires. |
+| Gateway | `DenyInternalPathsFilter` blocks public `/api/v1/auth/internal/**` and `/api/v1/orders/internal` |
+| Frontend | `src/middleware.ts` redirects unauthenticated `/account` and `/admin` (cookie + role) |
+| Flyway | Auth migrations through current seed scripts (`auth_db`: `admin`, `customer`, `password_reset_tokens`) |
+| Default admin (dev) | `admin@sandrasart.ca` (password in Flyway seeds only — not documented in markdown) |
+
+---
+
 ## Links
 
-- `docs/api/mvp-api-contract.md` — Auth endpoint via gateway (`POST /api/v1/auth/login`)
-- [auth-service-structure.md](../devops/auth-service-structure.md) — Auth service layout
-- [sandra-art-c4-microservices-v3.svg](sandra-art-c4-microservices-v3.svg) — Architecture diagram (see [architecture-scope.md](architecture-scope.md) for implemented vs aspirational)
+- `docs/api/contract.md` — Auth endpoints via gateway (`POST /api/v1/auth/login`, register, reset)
+- [auth-service.md](../ops/auth-service.md) — Auth service layout
+- [c4.svg](c4.svg) — Architecture diagram (see [scope.md](scope.md) for implemented vs aspirational)
 - PROJ-31 — Jira story
 
 ---
 
-*ADR-001 · Last updated: 2026-06-15 · Author: Shiyun Li*
+*ADR-001 · Last updated: 2026-07-23 · Author: Shiyun Li*

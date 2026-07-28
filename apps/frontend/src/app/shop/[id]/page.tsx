@@ -2,19 +2,27 @@ import ArtworkListingDetailPage from '@/components/browse/ArtworkListingDetailPa
 import { generateArtworkDetailMetadata } from '@/lib/browse/artworkDetailMetadata'
 import type { Metadata } from 'next'
 
+// Props for the dynamic shop detail route segment.
 interface ShopDetailPageProps {
   params: Promise<{ id: string }>
 }
 
+// Server-side tab title and Open Graph data for one shop listing.
 export async function generateMetadata({
   params,
 }: ShopDetailPageProps): Promise<Metadata> {
   const { id } = await params
-  return generateArtworkDetailMetadata(id, 'Shop piece')
+  // Soft-fail metadata helper fetches getArtworkById then falls back to a generic title.
+  return generateArtworkDetailMetadata(id, 'Shop piece', '/shop')
 }
 
+/**
+ * Shop detail route.
+ * Data hop: ArtworkListingDetailPage then getArtworkById then mapArtworkToUi then BrowseDetailView.
+ * listing="shop" drives price display, purchase CTA, and shop-specific copy.
+ * Purchase CTA goes to /shop/[id]/purchase when the piece is Available.
+ */
 export default async function ShopDetailPage({ params }: ShopDetailPageProps) {
   const { id } = await params
-  // /shop/[id] → shared detail loader with listing="shop".
   return <ArtworkListingDetailPage id={id} listing="shop" />
 }

@@ -1,10 +1,10 @@
-# Non-Functional Requirements (NFR) — Sandra's Art
+# Non-Functional Requirements (NFR) — Sandra Armstrong
 
-**Project:** Capstone Project - Sandra's Art (PROJ-3)  
+**Project:** Capstone Project - Sandra Armstrong (PROJ-3)  
 **Author:** Shiyun Li  
 **PROJ:** PROJ-34  
-**Version:** 1.0  
-**Last updated:** 2026-06-05
+**Version:** 1.1  
+**Last updated:** 2026-07-20
 
 Non-functional requirements for the MVP, derived from the RFP and team architecture planning.
 
@@ -49,7 +49,7 @@ Derived from RFP Section 1 — Search Visibility (Critical).
 | Image alt text | Required on all artwork images |
 | Sitemap | `sitemap.xml` generated and submitted to Google |
 | Robots | `robots.txt` present, no public pages blocked |
-| Google Business Profile | Set up for Sandra's Art, Calgary AB (Sprint 4) |
+| Google Business Profile | Set up for Sandra Armstrong, Calgary AB (Sprint 4) |
 | Structured data | Optional — `LocalBusiness` schema if time permits |
 
 ---
@@ -83,15 +83,26 @@ MVP targets **WCAG 2.1 Level AA** unless the client requests additional requirem
 
 ---
 
+## 5b. Privacy & legal UX
+
+| Requirement | Detail |
+|---|---|
+| Privacy law | Public Privacy Policy framed under **Alberta PIPA** (Personal Information Protection Act), with Canada Central hosting for PIPEDA alignment |
+| Legal identity | Site legal pages use **Sandra Armstrong** on `/privacy` and `/terms` |
+| Sign-up consent | Terms of Use + Privacy Policy checkbox (`acceptedTerms`) required in the UI before register; client-validated only |
+| Contact placeholders | Public contact details in `apps/frontend/src/lib/data/contact.ts` are placeholders until the client confirms |
+
+---
+
 ## 6. Scalability & Constraints
 
 | Requirement | Detail |
 |---|---|
 | Expected traffic | Low — local artist, word-of-mouth audience initially |
 | Concurrent users | Low (< 50 concurrent) — portfolio and commission site |
-| Admin users | 1 (Sandra only) — no multi-user requirement at MVP |
+| Admin users | Admin + super-admin roles supported; day-to-day operator is Sandra (`ADMIN`) |
 | Content volume | < 100 artwork images at launch |
-| Azure tier | See [azure-resource-plan.md](../devops/azure-resource-plan.md) — Basic B1 (dev/staging), Standard S1 (prod) |
+| Azure tier | See [azure-resources.md](../ops/azure-resources.md) — Basic B1 (dev), Standard S1 (prod) |
 
 ---
 
@@ -113,20 +124,20 @@ MVP targets **WCAG 2.1 Level AA** unless the client requests additional requirem
 |---|---|
 | Primary region | Canada Central (lowest latency for Calgary, PIPEDA compliant) |
 | Fallback region | Canada East |
-| Environments | dev (`sandras-art-dev-rg`) · staging (`sandras-art-staging-rg`) · prod (`sandras-art-prod-rg`) |
+| Environments | dev (`sandras-art-dev-rg`) · prod (`sandras-art-prod-rg`) |
 | Naming convention | `<project>-<environment>-<resource>` |
-| Secrets management | Azure Key Vault — JWT_SECRET, DB connection string, SendGrid API key |
+| Secrets management | Azure Key Vault — JWT_SECRET, DB connection strings, Gmail SMTP credentials |
 | Access control | Azure RBAC — Owner (instructor), Contributor (all 5 members), Reader (Sandra, optional) |
-| Cost management | College App Service Plans for dev/staging; cost alerts configured |
+| Cost management | Basic App Service Plans for dev. Cost alerts configured |
 
 **Resource tags applied to all resources:**
 
 | Tag | Value |
 |---|---|
 | project | sandras-art |
-| environment | dev / staging / prod |
+| environment | dev / prod |
 | team | JASON (capstone-group-5) |
 
 ---
 
-*Document version: 1.0 · Author: Shiyun Li · PROJ-34*
+*Document version: 1.1 · Author: Shiyun Li · PROJ-34 · Updated 2026-07-20*

@@ -1,30 +1,36 @@
 /**
  * Field limits matching DB columns / API `@Size` across services.
  * Keep UI maxLength and client validation in sync with these constants.
+ * Client validators use these caps as the gate before mapper and API calls.
  */
-// Shared caps so forms and validators never drift from service column sizes.
 export const FieldLimits = {
-  /** Person given / family name (commission + order). */
-  name: 50,
+  /** Person given / family name. FE = API = DB. */
+  name: 100,
   /** RFC 5321 practical max for email mailbox. */
   email: 254,
-  /** Storage / display mask `(403) 555-1122` (14 chars). */
+  /** Storage headroom for phone (display mask is phoneDisplay). */
   phone: 20,
   /** North American display mask `(403) 555-1122`. */
   phoneDisplay: 14,
-  /** City alone (province is its own column). */
-  city: 100,
-  cityInput: 50,
-  province: 100,
+  // Commission piece type select and free-text other value.
   pieceType: 100,
   pieceTypeOther: 80,
+  // Legacy combined dimensions string on older records.
   dimensions: 100,
-  dimNumber: 6,
+  /** Shared width/height/diameter digit string. Commission + artwork. */
+  dimPart: 10,
+  // Timeline select value and budget range display string.
   timeline: 100,
   budgetRange: 50,
-  /** TEXT fields capped in the API. */
+  /** Long text. FE = API = DB VARCHAR(2000). */
   textLong: 2000,
-  shippingAddress: 500,
+  /** Commission description minimum. */
+  descriptionMin: 20,
+  /** Street address line (pickup / drop-off forms). */
+  addressLine: 200,
+  /** Optional fulfillment notes (buzzer, unit, window, preferred time). */
+  fulfillmentNotes: 500,
+  // Artwork catalog metadata columns.
   artworkTitle: 150,
   artworkMedium: 100,
   artworkCategory: 100,
@@ -34,9 +40,16 @@ export const FieldLimits = {
   artworkShopStatus: 20,
   artworkShape: 20,
   artworkDimUnit: 10,
-  artworkDimPart: 40,
-  /** Bcrypt input limit. */
+  /** NIST / bcrypt plaintext password bounds. */
   passwordMin: 8,
   passwordMax: 72,
+  // Max image attachments per commission or artwork record.
   attachments: 5,
+  /** Shared image upload constraints (commission + artwork). */
+  imageMaxBytes: 10 * 1024 * 1024,
+  // Minimum and maximum pixel boxes. Orientation may swap width and height.
+  imageMinWidth: 800,
+  imageMinHeight: 600,
+  imageMaxWidth: 1920,
+  imageMaxHeight: 1080,
 } as const

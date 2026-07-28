@@ -4,6 +4,8 @@ import com.sandrasart.authservice.config.SecurityConfig;
 import com.sandrasart.authservice.controller.AdminController;
 import com.sandrasart.authservice.entity.Admin;
 import com.sandrasart.authservice.service.AdminService;
+
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -12,6 +14,9 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+
+import com.sandrasart.authservice.repository.AdminRepository;
+import com.sandrasart.authservice.repository.CustomerRepository;
 
 import java.util.List;
 
@@ -25,7 +30,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 
 /**
- * SUPER_ADMIN role gates on /admin/users — slice test (no DB / Docker).
+ * SUPER_ADMIN role gates on /admin/users. Slice test (no DB / Docker).
  * MockMvc paths omit server.servlet.context-path (/api/v1).
  */
 @WebMvcTest(controllers = AdminController.class)
@@ -41,6 +46,12 @@ class SuperAdminRoleIntegrationTest {
 
     @MockitoBean
     private AdminService adminService;
+
+    @MockitoBean
+    private AdminRepository adminRepository;
+
+    @MockitoBean
+    private CustomerRepository customerRepository;;
 
     @Test
     void superAdminCanListUsers() throws Exception {
@@ -63,7 +74,8 @@ class SuperAdminRoleIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "username": "newadmin",
+                                  "firstName": "New",
+                                  "lastName": "Admin",
                                   "email": "newadmin@sandrasart.ca",
                                   "password": "SandrasArt1!",
                                   "phone": "(403) 555-0100",
@@ -87,7 +99,8 @@ class SuperAdminRoleIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "username": "fakeadmin",
+                                  "firstName": "Fake",
+                                  "lastName": "Admin",
                                   "email": "fakeadmin@sandrasart.ca",
                                   "password": "SandrasArt1!",
                                   "phone": "(403) 555-0199",

@@ -14,7 +14,7 @@ Rules for working safely and usefully in this repo.
 
 1. Read the file you will change and its callers.
 2. Check [implementation-status.md](implementation-status.md) — do not assume features exist.
-3. Check [`docs/api/mvp-api-contract.md`](../docs/api/mvp-api-contract.md) for field names and routes.
+3. Check [`docs/api/contract.md`](../docs/api/contract.md) for field names and routes.
 4. For UI, check [`apps/frontend/docs/design/ui-ux-practices.md`](../apps/frontend/docs/design/ui-ux-practices.md).
 
 ## Backend rules
@@ -34,17 +34,22 @@ Rules for working safely and usefully in this repo.
 - Base URL from `NEXT_PUBLIC_API_URL` — default gateway `:8082`.
 - Mock types (`types/artwork.ts`) ≠ API DTOs (`types/index.ts`) — use a mapper layer.
 - Shop and portfolio use the same artwork service with different `listing` query params — not a shared catalog filter.
-- Admin routes `/admin/*` — login wired; artwork add/edit CMS wired (multipart); commissions list wired; commission detail/delete UI still open.
+- Admin routes `/admin/*` — login, artwork CMS (add/edit/delete), commissions list + detail, orders, users, Studio settings, and Admin AI helpers are wired.
 - Images: local `public/` for mock; production uses Azure Blob URLs (`next.config.js` `remotePatterns`).
 
 ### Frontend typography & CSS
 
-- Prefer **`px`** over `rem`/`em` for font sizes, spacing, and border radii in new or edited CSS. `globals.css` and Tailwind `spacing` / `fontSize` are configured in **px**.
-- **Max two font faces:** Lora (display) + Source Sans 3 (UI). Never add another `next/font` import or third family.
-- Stay on the shared 5-size scale (all divisible by 8): **16 / 24 / 32 / 40 / 48** via `--font-size-sm` … `--font-size-2xl` in `globals.css`.
-- Differentiate labels from body with weight, letter-spacing, or uppercase — not a new size.
-- Reuse color tokens; do not invent extra greys (`#efefef` vs `#f5f5f5` style duplicates).
-
+- Font sizes, spacing, and radii in **`px` only** (no `rem`/`em` for `font-size`). `globals.css` and Tailwind `spacing` / `fontSize` use **px**.
+- Every font-size is a **whole even px** (÷2): `12px` OK; `13px` and `12.5px` not.
+- **Max two font faces:** Lora (display) + Source Sans 3 (UI). Never add another `next/font` import or third family. Prefer weights **400 / 600 / 700**.
+- Prefer the shared 5 tokens **16 / 24 / 32 / 40 / 48**; extra sizes allowed only if even whole px.
+- **Do not change `font-size` mid-line** inside one element; hierarchy is between elements only.
+- Differentiate labels from body with weight, letter-spacing, or uppercase — not a nested size change.
+- **`clamp()` OK for layout, not for `font-size`.**
+- **Warm tokens + light/dark pairs** — not white/black-only. Colors only via `var(--token)`; add pairs in `globals.css` before use. No raw hex in components.
+- **Brand text color** only for buttons and section eyebrows/subtitles (`.subheading`) — not body, nav, meta, prices, or badges.
+- **No `color-mix`.** No muted text via opacity on the main text color. Disabled = explicit disabled tokens.
+- Spacing on **2 / 4 / 8**; shared radius and card chrome. Touch targets ~**44×44px**; visible focus; `prefers-reduced-motion`; `button` vs `Link`; no nested interactive elements.
 ## Git and Jira
 
 - Branch: `feature/PROJ-###-short-description` from `develop` or role branch.

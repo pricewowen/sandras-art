@@ -4,7 +4,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.testcontainers.containers.PostgreSQLContainer;
 
 /**
- * CI uses Testcontainers; local dev can use docker compose Postgres on :5433.
+ * CI uses Testcontainers. Locally you can use docker compose Postgres on :5433.
  */
 final class PostgresTestSupport {
 
@@ -14,6 +14,10 @@ final class PostgresTestSupport {
     }
 
     static void registerDatasource(DynamicPropertyRegistry registry, String databaseName) {
+        registry.add("app.jwt.secret",
+                () -> System.getenv().getOrDefault("JWT_SECRET",
+                        "ci-test-jwt-secret-must-be-at-least-256-bits-long-for-hmac"));
+
         if (CONTAINER != null) {
             registry.add("spring.datasource.url", CONTAINER::getJdbcUrl);
             registry.add("spring.datasource.username", CONTAINER::getUsername);

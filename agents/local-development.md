@@ -6,9 +6,11 @@ How to run and test. Team-facing duplicate: [`README.md`](../README.md).
 
 - Docker Desktop (running)
 - Java **21** (IntelliJ Project SDK)
-- Node **20** LTS (`apps/frontend`)
-- Root `.env` from `.env.example`
+- Node **22** LTS (`apps/frontend`)
+- Root `.env` from `.env.example` (include `APP_PAYMENTS_ALLOW_STUB=true` when Stripe key is blank)
 - `apps/frontend/.env.local` from `.env.example`
+- Per-service `apps/<service>/.env.example` files are documentation of Azure keys only — local Spring still loads the **root** `.env`
+- Prod first-deploy checklist: [`docs/ops/env-production-checklist.md`](../docs/ops/env-production-checklist.md)
 
 ## Start Postgres (terminal — required first)
 
@@ -20,7 +22,7 @@ docker compose up -d postgres
 
 Windows: same command in PowerShell from the folder containing `docker-compose.yml`.
 
-Postgres listens on **host port 5433**. Init script creates three databases on first volume.
+Postgres listens on **host port 5433**. Init script creates four databases on first volume (`artwork_db`, `commission_db`, `auth_db`, `order_db`).
 
 Stop / reset:
 
@@ -44,6 +46,7 @@ docker compose down -v       # wipe data + re-init on next up
 | artwork-service | 8080 |
 | commission-service | 8081 |
 | auth-service | 8083 |
+| order-service | 8084 |
 
 ## Verify
 
@@ -52,7 +55,7 @@ docker compose down -v       # wipe data + re-init on next up
 | Gateway up | `http://localhost:8082/actuator/health` |
 | Artwork API via gateway | `http://localhost:8082/api/v1/artworks` |
 | Artwork health via gateway | `http://localhost:8082/api/v1/health` |
-| Login | `POST http://localhost:8082/api/v1/auth/login` with `admin@sandrasart.ca` / `SandrasArt1!` |
+| Login | `POST http://localhost:8082/api/v1/auth/login` with seeded admin email (e.g. `admin@sandrasart.ca`; password from Flyway seeds, not docs) |
 | Site | `http://localhost:3000` |
 
 ## Maven fallback (single service)
@@ -76,8 +79,11 @@ Use the matching `apps/<service>` directory and port from `application.propertie
 
 ## Swagger (direct to service)
 
+Off by default — set `APP_SWAGGER_ENABLED=true` in root `.env` first.
+
 - Artwork: `http://localhost:8080/api/v1/swagger-ui.html`
 - Commission: `http://localhost:8081/api/v1/swagger-ui.html`
 - Auth: `http://localhost:8083/api/v1/swagger-ui.html`
+- Order: `http://localhost:8084/api/v1/swagger-ui.html`
 
 Postman collection: [`docs/postman/`](../docs/postman/).

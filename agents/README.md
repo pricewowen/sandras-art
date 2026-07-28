@@ -1,8 +1,8 @@
-# AI agent guide — Sandra's Art
+# AI agent guide — Sandra Armstrong
 
 **Start here** if you are an AI assistant working in this repo.
 
-Sandra's Art is a capstone e-commerce/portfolio site for independent wood-mosaic artist **Sandra Armstrong** (client liaison: **Erin Gates**). Five-person student team (JASON), course **PROJ-309-SDB**.
+Sandra Armstrong is a capstone e-commerce/portfolio site for the independent wood-mosaic artist (client liaison: **Erin Gates**). Five-person student team (JASON), course **PROJ-309-SDB**.
 
 ## Read order
 
@@ -15,16 +15,24 @@ Sandra's Art is a capstone e-commerce/portfolio site for independent wood-mosaic
 | 5 | [conventions.md](conventions.md) | Before commits or PRs |
 | 6 | [local-development.md](local-development.md) | Before running or testing locally |
 
+## Cleanup playbooks (agent process)
+
+| File | When to use |
+|------|-------------|
+| [cleanup-comment-pass.md](cleanup-comment-pass.md) | Stale / missing in-code comments after a big push |
+| [cleanup-dead-code-pass.md](cleanup-dead-code-pass.md) | Proven-unused cleanup (Knip + review) |
+| [cleanup-bug-pass-followups.md](cleanup-bug-pass-followups.md) | Deferred backlog from cleanup/bug passes |
+
 ## Human docs (source of truth)
 
 | Topic | Path |
 |-------|------|
-| Full doc index | [`docs/docs-index.md`](../docs/docs-index.md) |
+| Full doc index | [`docs/README.md`](../docs/README.md) |
 | Local setup (team) | [`README.md`](../README.md) |
-| API contract | [`docs/api/mvp-api-contract.md`](../docs/api/mvp-api-contract.md) |
-| Milestones & sprints | [`docs/project/capstone-milestones.md`](../docs/project/capstone-milestones.md) |
-| Branching & commits | [`docs/devops/branching-strategy.md`](../docs/devops/branching-strategy.md) |
-| Frontend detail | [`docs/devops/frontend-structure.md`](../docs/devops/frontend-structure.md) |
+| API contract | [`docs/api/contract.md`](../docs/api/contract.md) |
+| Milestones & sprints | [`docs/project/milestones.md`](../docs/project/milestones.md) |
+| Branching & commits | [`docs/ops/branching.md`](../docs/ops/branching.md) |
+| Frontend detail | [`docs/ops/frontend.md`](../docs/ops/frontend.md) |
 
 Detailed Jira ticket specs and sprint guides live in the PM's workspace outside this repo — do not invent PROJ numbers; check Jira or ask Owen.
 
@@ -33,6 +41,6 @@ Detailed Jira ticket specs and sprint guides live in the PM's workspace outside 
 ## Quick facts
 
 - **Integration branch:** `develop` (not `main` for day-to-day work)
-- **Public API base:** `http://localhost:8082/api/v1` (gateway only — frontend never calls `:8080`–`:8083` directly)
-- **Frontend:** catalog, commission, shared `/sign-in`, and admin artwork add/edit are **API-wired**; admin commission detail still partial — see [implementation-status.md](implementation-status.md)
-- **Postgres:** start manually — `docker compose up -d postgres` from repo root (not via IntelliJ)
+- **Public API base:** `http://localhost:8082/api/v1` (gateway only — frontend never calls microservices directly)
+- **Frontend:** catalog, commission, `/sign-in` / `/sign-up` (Terms checkbox), admin CMS, commissions, orders, Studio settings, and Admin AI are **API-wired**; Stripe charges for real when `STRIPE_SECRET_KEY` is set — see [implementation-status.md](implementation-status.md)
+- **Postgres:** start manually — `docker compose up -d postgres` from repo root (not via IntelliJ); four logical DBs including `order_db`

@@ -1,22 +1,23 @@
+// About page with alternating bands, studio process steps, and JSON-LD schema.
+// Static marketing content only. No artwork-service or auth fetch on this route.
+// CTAs go to /commission (form then gateway) and /portfolio or /shop (catalog browse).
 import type { Metadata } from 'next'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import Link from 'next/link'
 import AboutPersonSchema from '@/components/about/AboutPersonSchema'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import ScrollReveal from '@/components/ui/ScrollReveal'
+import { publicPageMetadata } from '@/lib/seo/siteMetadata'
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
   title: 'About',
   description:
-    'Meet Sandra Armstrong, a Calgary wood mosaic artist. Read her statement, studio process, materials, and how to commission wall panels and installs in Alberta.',
-  openGraph: {
-    title: 'About | Sandra Armstrong',
-    description:
-      'Calgary wood mosaic artist. Wall panels and custom installs built by hand from natural tree-ring cross-sections.',
-    type: 'profile',
-  },
-}
+    'Meet Calgary wood mosaic artist Sandra Armstrong. Explore her studio process, natural materials, wall panels, and custom commission options in Alberta.',
+  path: '/about',
+  ogType: 'profile',
+})
 
+// Three-step studio process images shown in the making section.
 const makingStages = [
   {
     title: 'Start with the board',
@@ -41,6 +42,7 @@ const makingStages = [
   },
 ]
 
+// Material blurbs paired with the sourcing section list.
 const woods = [
   {
     name: 'Walnut',
@@ -57,6 +59,7 @@ const woods = [
 ]
 
 export default function AboutPage() {
+  // Alternating light and dark bands match the home page section rhythm.
   const light = homeSectionAttrs('light').className
   const dark = homeSectionAttrs('dark').className
 
@@ -64,6 +67,7 @@ export default function AboutPage() {
     <div className="about-page">
       <AboutPersonSchema />
 
+      {/* Hero band with portrait and primary CTAs */}
       <section className={`${light} about-meet`} aria-labelledby="about-meet-heading">
         <div className="container-page about-meet__grid">
           <ScrollReveal variant="slide-left" className="about-meet__media-reveal">
@@ -98,13 +102,13 @@ export default function AboutPage() {
               <div className="about-meet__actions">
                 <Link
                   href="/commission"
-                  className="btn-pill btn-pill--primary feature-row__cta-btn"
+                  className="btn-pill btn-pill--lg btn-pill--primary feature-row__cta-btn"
                 >
                   Request a commission
                 </Link>
                 <Link
                   href="/portfolio"
-                  className="btn-pill btn-pill--secondary feature-row__cta-btn"
+                  className="btn-pill btn-pill--lg btn-pill--secondary feature-row__cta-btn"
                 >
                   View portfolio
                 </Link>
@@ -114,6 +118,7 @@ export default function AboutPage() {
         </div>
       </section>
 
+      {/* Dark band with artist statement and ring detail photo */}
       <section className={`${dark} about-statement`} aria-labelledby="about-statement-heading">
         <div className="container-page about-statement__grid">
           <ScrollReveal variant="fade-up">
@@ -149,6 +154,7 @@ export default function AboutPage() {
         </div>
       </section>
 
+      {/* Ordered steps with progress photography */}
       <section className={`${light} about-making`} aria-labelledby="about-making-heading">
         <div className="container-page">
           <ScrollReveal variant="fade-up">
@@ -183,6 +189,7 @@ export default function AboutPage() {
         </div>
       </section>
 
+      {/* Materials list beside studio shelf photography */}
       <section className={`${dark} about-woods`} aria-labelledby="about-woods-heading">
         <div className="container-page about-woods__grid">
           <ScrollReveal variant="slide-left" className="about-woods__media-reveal">
@@ -220,6 +227,7 @@ export default function AboutPage() {
         </div>
       </section>
 
+      {/* Closing CTA band mirroring the hero actions */}
       <section className={`${light} about-invite`} aria-labelledby="about-invite-heading">
         <div className="container-page about-invite__grid">
           <ScrollReveal variant="fade-up">
@@ -230,17 +238,17 @@ export default function AboutPage() {
               </h2>
               <p className="about-invite__lede">
                 Share a size, a wood preference, and the feeling you want on the
-                wall. I work with homeowners, designers, and collectors across
-                Calgary and Alberta. Studio visits are welcome by appointment.
+                wall. I work with homeowners and designers across Calgary and
+                Alberta.
               </p>
               <div className="about-invite__actions">
                 <Link
                   href="/commission"
-                  className="btn-pill btn-pill--primary feature-row__cta-btn"
+                  className="btn-pill btn-pill--lg btn-pill--primary feature-row__cta-btn"
                 >
                   Request a commission
                 </Link>
-                <Link href="/shop" className="btn-pill btn-pill--secondary feature-row__cta-btn">
+                <Link href="/shop" className="btn-pill btn-pill--lg btn-pill--secondary feature-row__cta-btn">
                   Shop originals
                 </Link>
               </div>

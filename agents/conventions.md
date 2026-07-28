@@ -1,6 +1,6 @@
 # Conventions
 
-Git, code, and collaboration rules. Full detail: [`docs/devops/branching-strategy.md`](../docs/devops/branching-strategy.md).
+Git, code, and collaboration rules. Full detail: [`docs/ops/branching.md`](../docs/ops/branching.md).
 
 ## Git branches
 
@@ -51,7 +51,7 @@ Example: `PROJ-70 Update Postman collection for commission endpoints`
 | `apps/frontend` | Owen, Anagha |
 | `apps/*-service`, `libs/` | Shiyun, Owen, Anagha |
 | `database/`, Flyway | Jasmeen |
-| `.github/`, `infra/`, gateway deploy | Nikitha |
+| `.github/`, gateway deploy | Nikitha |
 | `docs/project/`, Jira | Owen |
 
 Cross-area changes are fine in PRs — note reviewers from both sides.

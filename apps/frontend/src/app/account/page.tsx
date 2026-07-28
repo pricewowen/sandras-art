@@ -1,25 +1,24 @@
 import type { Metadata } from 'next'
 
-import { homeSectionAttrs } from '@/components/home/homeBand'
+import AccountSettingsView from '@/components/account/AccountSettingsView'
+import { publicPageMetadata } from '@/lib/seo/siteMetadata'
 
-export const metadata: Metadata = {
-  title: 'My account',
-  description: 'Your Sandra Armstrong account.',
-  robots: { index: false, follow: false },
-}
+/**
+ * Customer account settings at /account.
+ * Data hop: AccountSettingsView then Bearer then profile GET/PATCH APIs in api.ts through gateway :8082.
+ * Nested under account/layout.tsx so unauthenticated visitors redirect to /sign-in.
+ * CUSTOMER role only. Admin accounts use /admin/account instead.
+ */
+export const metadata: Metadata = publicPageMetadata({
+  title: 'Account settings',
+  description: 'Manage your profile, email, password, orders, and commission requests.',
+  path: '/account',
+  noIndex: true,
+})
 
 export default function AccountPage() {
-  const { className: bandClass } = homeSectionAttrs('light')
-
+  // Default withPageFrame wraps the forms in the light home band and container.
   return (
-    <section className={bandClass}>
-      <div className="container-page page-intro">
-        <p className="subheading">Account</p>
-        <h1 className="page-intro__title font-display">My account</h1>
-        <p className="page-intro__lede">
-          Commission history and reviews will appear here soon. You are signed in as a customer.
-        </p>
-      </div>
-    </section>
+    <AccountSettingsView lede="Manage your profile, email, and password." />
   )
 }

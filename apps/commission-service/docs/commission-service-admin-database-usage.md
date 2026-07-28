@@ -86,8 +86,8 @@ ORDER BY date_created DESC;
 The commission review process uses four status values:
 
 - New
+- Awaiting Payment
 - In Progress
-- Accepted
 - Closed
 
 Typical workflow:
@@ -95,32 +95,25 @@ Typical workflow:
 1. Customer submits a commission request.
     - Status = **New**
 
-2. Admin opens the request.
-    - Status automatically changes to **In Progress**
+2. Admin reviews the request and may send a reply while still **New**.
 
-3. Admin reviews the request and may send a reply.
+3. Admin either:
+    - Sends an exact CAD **offer** → **Awaiting Payment**
+    - Declines the request → **Closed**
 
-4. Admin either:
-    - Accepts the request → **Accepted**
-    - Rejects the request → **Closed**
+4. Customer pays the full offer amount.
+    - Status = **In Progress** (`paid_at` set)
 
 ---
 
-## Admin Replies
+## Admin messages (offer / decline)
 
-Admins reply to customers using:
+There is **no** `POST /commissions/{id}/reply`. Admin message text is set only via:
 
-```
-POST /commissions/{id}/reply
-```
+- `POST /commissions/{id}/offer` (accept with CAD amount + message)
+- `PATCH /commissions/{id}/status` with Reject (decline message)
 
-When a reply is submitted, the following fields are updated:
-
-- `admin_reply`
-- `status` (set to **In Progress**)
-- `date_updated`
-
-This allows the admin inbox to track communication with customers.
+Those updates set `admin_reply` and `date_updated`.
 
 ---
 

@@ -1,3 +1,7 @@
+// Marketing home at /. Public route with no JWT or role gate.
+// Shop strip soft-fails via AvailableNowSection. Instagram soft-fails via InstagramFeed.
+// Other bands are static marketing only. No gateway call for hero, FeatureRow, or explore tiles.
+import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import VideoHero from '@/components/home/VideoHero'
 import FeatureRow from '@/components/home/FeatureRow'
@@ -6,19 +10,22 @@ import AvailableNowSection, {
 } from '@/components/home/AvailableNowSection'
 import CategoryCollections from '@/components/home/CategoryCollections'
 import InstagramFeed from '@/components/home/InstagramFeed'
-import type { Metadata } from 'next'
+import { DEFAULT_DESCRIPTION, publicPageMetadata } from '@/lib/seo/siteMetadata'
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
   title: 'Home',
-}
+  description: DEFAULT_DESCRIPTION,
+  path: '/',
+})
 
 export default function HomePage() {
   // Suspense streams the shop strip while the rest of the home page paints.
   return (
     <div className="home-page">
+      {/* Local video hero. No artwork-service fetch. CTAs go to portfolio and shop. */}
       <VideoHero
-        videoSrc="/videos/hero/hero-home-loop.mp4"
-        title="Handcrafted Wood Mosaic Art"
+        videoSrc="/videos/hero/hero-home-loop-v3.mp4"
+        title="Handcrafted wood mosaic art"
         subtitle="Handmade wood mosaic wall panels and custom installs in Calgary. Shop originals or request a piece for your space."
         primaryCta={{ href: '/portfolio', label: 'View portfolio' }}
         secondaryCta={{ href: '/shop', label: 'Shop originals' }}
@@ -26,10 +33,11 @@ export default function HomePage() {
         titleLogo
       />
 
+      {/* Static commission promo. Link goes to /commission form, then gateway on submit. */}
       <FeatureRow
         band="light"
         subheading="Commissions"
-        title="Custom Work"
+        title="Custom work"
         image="/images/explore/explore-commissions.png"
         imageAlt="Empty custom backing board on an easel ready for a commission"
         imageHref="/commission"
@@ -39,19 +47,20 @@ export default function HomePage() {
         imagePosition="left"
       >
         <p>
-          I build wall panels, tabletops, and custom installs for homes,
-          offices, and hospitality across Calgary and Alberta.
+          I build wall panels, tabletops, and custom installs for homes and
+          spaces across Calgary and Alberta.
         </p>
         <p>
-          Tell me about your space and I&apos;ll help with wood, scale, and
-          finish. Each piece is built one slice at a time in the studio.
+          Tell me about your space and I will help with wood, scale, and finish for your piece.
         </p>
       </FeatureRow>
 
       <Suspense fallback={<AvailableNowSectionFallback band="dark" />}>
+        {/* getArtworks calls mapArtworksToUi, then ArtworkStrip renders with soft-fail empty states. */}
         <AvailableNowSection band="dark" />
       </Suspense>
 
+      {/* Static about promo. No API. Link goes to /about marketing page. */}
       <FeatureRow
         band="light"
         subheading="About"
@@ -61,20 +70,20 @@ export default function HomePage() {
         imageHref="/about"
         hoverLabel="Meet Sandra"
         href="/about"
-        ctaLabel="Find out more"
+        ctaLabel="Meet Sandra"
         imagePosition="right"
       >
         <p>
-          I create wood mosaic art from tree-ring cross-sections. My work
-          includes wall panels, furniture inlays, and custom installs in
-          Calgary.
+          I create wood mosaic art from tree-ring cross-sections for walls,
+          furniture, and installs in Calgary.
         </p>
         <p>
-          Each piece starts with salvaged and sustainably sourced wood. I shape
-          every slice by hand into calm, balanced compositions.
+          Each piece starts with salvaged wood that I shape by hand into calm,
+          balanced compositions.
         </p>
       </FeatureRow>
 
+      {/* Static shop promo. Catalog fetch lives on /shop, not this band. */}
       <FeatureRow
         band="dark"
         subheading="Studio shop"
@@ -88,13 +97,18 @@ export default function HomePage() {
         imagePosition="left"
       >
         <p>
-          Browse wall panels and furniture pieces built in the studio from
-          natural wood cross-sections.
+          I keep original wall panels and furniture pieces ready to buy in the studio shop.
+        </p>
+        <p>
+          Browse available work made from natural wood cross-sections when you
+          want a finished piece now.
         </p>
       </FeatureRow>
 
+      {/* fetchLiveInstagramPosts on the server with soft fail error notice. */}
       <InstagramFeed band="light" />
 
+      {/* Static explore links only. No artwork-service fetch on this band. */}
       <CategoryCollections band="dark" />
     </div>
   )

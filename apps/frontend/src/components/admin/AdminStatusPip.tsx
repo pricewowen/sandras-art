@@ -1,3 +1,6 @@
+// Small SVG status marks for commission, order, and listing desk rows.
+// Kind becomes incomplete circle, partial half fill, complete check, or cancelled X.
+// Parents map gateway status strings to kind before rendering. No API call here.
 export type AdminStatusPipKind =
   | 'incomplete'
   | 'partial'
@@ -9,11 +12,10 @@ type AdminStatusPipProps = {
   className?: string
 }
 
-/** Shared status pip SVGs. Geometric marks, not font glyphs. */
 export function AdminStatusPip({ kind, className }: AdminStatusPipProps) {
   const cls = ['admin-status-pip', className].filter(Boolean).join(' ')
 
-  // Kind picks which mark renders for incomplete / partial / complete / cancelled.
+  // Kind picks which mark renders for incomplete, partial, complete, or cancelled.
   switch (kind) {
     case 'partial':
       return <PartialPip className={cls} />
@@ -27,6 +29,7 @@ export function AdminStatusPip({ kind, className }: AdminStatusPipProps) {
 }
 
 function IncompletePip({ className }: { className: string }) {
+  // Open circle means new or not yet fulfilled.
   return (
     <svg
       className={className}
@@ -48,6 +51,7 @@ function IncompletePip({ className }: { className: string }) {
 }
 
 function PartialPip({ className }: { className: string }) {
+  // Half fill means in progress such as Processing order.
   return (
     <svg
       className={className}
@@ -74,6 +78,7 @@ function PartialPip({ className }: { className: string }) {
 }
 
 function CompletePip({ className }: { className: string }) {
+  // Filled circle with check means done or Listed shop piece.
   return (
     <svg
       className={className}
@@ -96,6 +101,7 @@ function CompletePip({ className }: { className: string }) {
 }
 
 function CancelledPip({ className }: { className: string }) {
+  // X mark means closed commission or cancelled order.
   return (
     <svg
       className={className}

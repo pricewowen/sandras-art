@@ -1,13 +1,19 @@
 import type { ReactNode } from 'react'
 
 type FormStepRevealProps = {
+  // When false, the panel stays mounted but inert so field values survive hide and show.
   open: boolean
   children: ReactNode
 }
 
-/** Collapsible step section used by commission + artwork multi-step forms. */
+/**
+ * Collapsible step section used by commission and artwork multi step forms.
+ * Closed steps stay mounted so field state is not lost between steps.
+ * Parent wizard owns validation and API submit. This only toggles visibility.
+ */
 export default function FormStepReveal({ open, children }: FormStepRevealProps) {
   // Closed steps stay in the DOM but inert so focus cannot land inside them.
+  // data-open drives CSS height and opacity transitions without unmounting children.
   return (
     <div
       className="studio-form__reveal"

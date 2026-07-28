@@ -1,4 +1,5 @@
--- V6: Create customer table for public registration and CUSTOMER role JWT
+-- V6: Create customer table for public registration and CUSTOMER role JWT.
+-- Separate from admin so shoppers and staff never share one login row.
 CREATE TABLE IF NOT EXISTS customer (
     id                  BIGSERIAL PRIMARY KEY,
     first_name          VARCHAR(100) NOT NULL,
@@ -10,5 +11,5 @@ CREATE TABLE IF NOT EXISTS customer (
     updated_at          TIMESTAMP DEFAULT NOW()
 );
 
--- Index on email for fast login lookup
+-- Fast lookup by email at login
 CREATE INDEX IF NOT EXISTS idx_customer_email ON customer (email);

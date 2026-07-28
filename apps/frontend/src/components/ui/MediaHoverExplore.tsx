@@ -1,3 +1,6 @@
+// Decorative overlay copy on linked artwork thumbnails.
+// Hidden from screen readers because the surrounding link already names the piece.
+// No navigation of its own. Parent Link or card owns the href to shop or portfolio detail.
 function ExploreArrow() {
   return (
     <svg
@@ -15,7 +18,12 @@ function ExploreArrow() {
   )
 }
 
+/**
+ * Decorative overlay copy on linked artwork thumbnails.
+ * Hidden from screen readers because the surrounding link already names the piece.
+ */
 export default function MediaHoverExplore({ label }: { label: string }) {
+  // CSS under .media-hover shows this overlay on pointer hover and keyboard focus.
   return (
     <span className="media-hover__explore" aria-hidden="true">
       <span>{label}</span>

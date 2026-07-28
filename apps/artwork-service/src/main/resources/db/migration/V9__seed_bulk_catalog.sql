@@ -1,5 +1,6 @@
--- V9: Expand shop + portfolio catalogs for local / demo environments.
+-- V9: Expand shop and portfolio catalogs for local and demo environments.
 -- Images reuse the same Azure Blob placeholders as V8.
+-- Adds 15 shop pieces and 15 portfolio pieces with staggered date_created values.
 
 INSERT INTO artworks (
   title,
@@ -347,6 +348,7 @@ VALUES
     '2025-05-27 11:45:00'
   );
 
+-- Link each new catalog row to its placeholder blob by title match
 INSERT INTO artwork_images (artwork_id, image_url)
 SELECT a.id, v.image_url
 FROM artworks AS a

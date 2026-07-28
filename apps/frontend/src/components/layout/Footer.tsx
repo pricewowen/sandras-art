@@ -1,5 +1,8 @@
 'use client'
 
+// Site footer with explore links, studio contact, theme toggle, and legal bar.
+// Contact values come from lib/data/contact helpers (env-backed). No gateway call.
+// Sign-in explore link opens AuthModal instead of navigating to /sign-in.
 import Image from 'next/image'
 import Link from 'next/link'
 import ThemeToggle from '@/components/theme/ThemeToggle'
@@ -33,8 +36,11 @@ function FooterExploreLink({ href, label }: { href: string; label: string }) {
   )
 }
 
+/** Site-wide footer mounted from the root layout under every page. */
 export default function Footer() {
+  // Copyright year refreshes each calendar year without a deploy.
   const year = new Date().getFullYear()
+  // Optional contact rows hide when env-backed contact data is empty.
   const showPhone = hasContactPhone()
   const showLocation = hasContactLocation()
   const showHours = hasContactHours()
@@ -58,8 +64,8 @@ export default function Footer() {
             </Link>
             <p className="site-footer__tagline font-display">Handcrafted wood mosaic art</p>
             <p className="site-footer__bio">
-              Wall panels, inlays, and custom installs from tree-ring
-              cross-sections. Made in Calgary, Alberta.
+              Wood mosaic wall panels, inlays, and installations made in
+              Calgary, Alberta.
             </p>
           </div>
 
@@ -110,8 +116,10 @@ export default function Footer() {
             <h2 className="site-footer__heading">Connect</h2>
             {showInstagram ? (
               <>
+                {/* Instagram block when a handle and URL are configured */}
                 <p className="site-footer__connect-copy">
-                  Follow on Instagram or message me about a commission.
+                  Follow studio updates on Instagram. Contact Sandra with commission or shop
+                  questions.
                 </p>
                 <a
                   href={contactInfo.instagramUrl!}
@@ -125,8 +133,9 @@ export default function Footer() {
               </>
             ) : (
               <>
+                {/* Fallback CTA when Instagram is not configured */}
                 <p className="site-footer__connect-copy">
-                  Message me about a commission or shop question.
+                  Questions about a commission or shop piece? Contact Sandra.
                 </p>
                 <Link href="/contact" className="site-footer__social-link">
                   Contact the studio
@@ -143,6 +152,7 @@ export default function Footer() {
             © {year} Sandra Armstrong. All rights reserved.
           </p>
           <div className="site-footer__bar-actions">
+            {/* Theme toggle lives in the footer bar beside legal links */}
             <ThemeToggle />
             <nav className="site-footer__legal" aria-label="Legal">
               <ul className="site-footer__legal-list">

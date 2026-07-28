@@ -1,3 +1,6 @@
+// First focusable control for keyboard users. Lives at the top of the root layout.
+// Clicking or activating jumps past header chrome to the #main landmark on the page.
+// Presentational only. No auth or API. Works the same for public and admin routes.
 export default function SkipLink() {
   return (
     <a href="#main" className="skip-link">

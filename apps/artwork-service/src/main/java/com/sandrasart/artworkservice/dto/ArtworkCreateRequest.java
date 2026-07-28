@@ -4,83 +4,97 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 
-// Multipart create/update fields — sizes match artworks columns.
+// Multipart create and update body. Field sizes match artworks table columns.
+// Controllers bind form parts here, then ArtworkService maps them onto the entity.
 public class ArtworkCreateRequest {
 
+    // Public title shown in browse grids and detail pages.
     @NotBlank
     @Size(max = 150)
     private String title;
 
+    // Browse filter tag from the form. Service maps this onto entity.category.
     @Size(max = 100)
-    private String type; // maps to category
+    private String type;
 
-    /** rectangle | circle — required */
+    // Shape drives which dimension fields apply. Must be rectangle or circle.
     @NotBlank
     @Size(max = 20)
+    @Pattern(regexp = "^(?i)(rectangle|circle)$", message = "Shape must be rectangle or circle")
     private String shape;
 
-    @Size(max = 40)
+    // Width for rectangle pieces. Stored as text to preserve fractional input.
+    @Size(max = 10)
     private String width;
 
-    @Size(max = 40)
+    // Height for rectangle pieces. Stored as text to preserve fractional input.
+    @Size(max = 10)
     private String height;
 
-    @Size(max = 40)
+    // Diameter for circle pieces. Stored as text to preserve fractional input.
+    @Size(max = 10)
     private String diameter;
 
-    /** in | cm | ft — required */
+    // Unit for structured dimensions. Must be in, cm, or ft.
     @NotBlank
     @Size(max = 10)
+    @Pattern(regexp = "^(?i)(in|cm|ft)$", message = "Unit must be in, cm, or ft")
     private String dimUnit;
 
+    // Optional style tag for filtering and display.
     @Size(max = 100)
     private String style;
 
+    // Availability label such as Available or Sold.
     @Size(max = 20)
     private String status;
 
+    // portfolio or shop. Controls blob folder (pieces vs listings) and shop-only fields.
     @Size(max = 20)
     private String listingType;
 
+    // Shop lifecycle flag such as available or sold. Meaningful mainly when listingType is shop.
     @Size(max = 20)
     private String shopStatus;
 
+    // Material or technique label shown on cards and detail pages.
     @NotBlank
     @Size(max = 100)
     private String medium;
 
+    // Longer description for detail views and admin editing.
     @Size(max = 2000)
     private String description;
 
+    // Shop price in dollars. Required even for portfolio-only works.
     @NotNull
     @DecimalMin("0.00")
     @Digits(integer = 8, fraction = 2)
     private BigDecimal price;
 
-    /** Optional catalog date as yyyy-MM-dd (maps to date_created). */
+    // Optional catalog date as yyyy-MM-dd. Service maps this onto date_created.
     @Size(max = 10)
+    @Pattern(regexp = "^$|^\\d{4}-\\d{2}-\\d{2}$", message = "Date must be yyyy-MM-dd")
     private String dateCreated;
 
-    /**
-     * When true on update, gallery is rebuilt from keepImageUrls + new images.
-     * Omit / false leaves existing images unchanged (unless new uploads are sent).
-     */
+    // When true on update, gallery is rebuilt from keepImageUrls plus new images.
+    // Omit or false leaves existing images unchanged unless new uploads are sent.
     private Boolean replaceImages;
 
-    /** Existing image URLs to retain when replaceImages is true (visit order). */
+    // Existing image URLs to retain when replaceImages is true, in visit order.
     private java.util.List<String> keepImageUrls;
 
-    /**
-     * Gallery rebuild sequence: each entry is "existing" or "new".
-     * "existing" consumes keepImageUrls in order; "new" consumes images[] in order.
-     */
+    // Gallery rebuild sequence. Each entry is existing or new.
+    // existing consumes keepImageUrls in order, then new consumes images in order.
     private java.util.List<String> imageSequence;
 
+    // New multipart uploads. Watermark hop, then Azure blob hop, then artwork_images row.
     private MultipartFile[] images;
 
     public String getTitle() { return title; }

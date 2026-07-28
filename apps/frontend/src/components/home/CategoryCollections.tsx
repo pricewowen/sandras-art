@@ -5,11 +5,14 @@ import type { HomeBand } from '@/components/home/homeBand'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import ScrollReveal from '@/components/ui/ScrollReveal'
 
+// Static links to portfolio, shop, and commission entry points.
+// Images are studio photos under public/images/explore, not API artworks.
+// href values are public routes. No gateway or catalog fetch happens here.
 const collections = [
   {
     title: 'Portfolio',
     eyebrow: 'Studio archive',
-    description: 'Past pieces and installs',
+    description: 'Past commissions and installs',
     hoverLabel: 'View Portfolio',
     href: '/portfolio',
     image: '/images/explore/explore-portfolio.png',
@@ -18,7 +21,7 @@ const collections = [
   {
     title: 'Shop',
     eyebrow: 'Ready to purchase',
-    description: 'Studio originals',
+    description: 'Originals available to buy',
     hoverLabel: 'Shop Pieces',
     href: '/shop',
     image: '/images/explore/explore-shop.png',
@@ -27,7 +30,7 @@ const collections = [
   {
     title: 'Commissions',
     eyebrow: 'Built with you',
-    description: 'Custom work to order',
+    description: 'Custom work made to order',
     hoverLabel: 'Start Custom',
     href: '/commission',
     image: '/images/explore/explore-commissions.png',
@@ -43,22 +46,25 @@ export default function CategoryCollections({ band }: { band: HomeBand }) {
           <div className="section-header">
             <h2 className="section-header__title font-display">Explore the work</h2>
             <p className="section-header__description">
-              Go to portfolio or shop, or start a commission request.
+              Explore the portfolio, shop originals, or request a commission.
             </p>
           </div>
         </ScrollReveal>
+        {/* Three static entry tiles. href values match the public catalog and commission routes. */}
         <ul className="collection-grid">
           {collections.map((item, index) => (
             <li key={item.title}>
+              {/* Stagger each tile so the three columns reveal in sequence. */}
               <ScrollReveal variant="fade-up" delay={index * 120}>
                 <Link href={item.href} className="collection-item">
                   <div className="collection-item__image media-hover">
+                    {/* Public explore images, not API artwork URLs. */}
                     <ImageWithFallback
                       src={item.image}
                       alt={item.alt}
                       fill
                       className="object-cover"
-                      sizes="(min-width: 769px) 33vw, 50vw"
+                      sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
                     />
                     <MediaHoverExplore label={item.hoverLabel} />
                   </div>
