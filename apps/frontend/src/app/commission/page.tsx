@@ -3,19 +3,15 @@ import StaffCommerceGate from '@/components/auth/StaffCommerceGate'
 import CommissionForm from '@/components/commission/CommissionForm'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import ScrollReveal from '@/components/ui/ScrollReveal'
+import { publicPageMetadata } from '@/lib/seo/siteMetadata'
 
 // SEO metadata for the public commission request page.
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
   title: 'Request a commission',
   description:
-      'Request a custom wood mosaic from Sandra Armstrong. Share your brief for wall panels, tables, or installations made for your space.',
-  openGraph: {
-    title: 'Request a Commission | Sandra Armstrong',
-    description:
-        'Request a custom wood mosaic piece from Sandra Armstrong — wall panels, tables, or installations made for your space.',
-    images: [{ url: '/images/brand/logo-v2.png', alt: 'Sandra Armstrong' }],
-  },
-}
+    'Request a custom wood mosaic from Sandra Armstrong. Share your brief for wall panels, tables, or installations made for your space.',
+  path: '/commission',
+})
 
 /**
  * Public commission request page.

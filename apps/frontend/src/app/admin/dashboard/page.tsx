@@ -260,11 +260,13 @@ export default function AdminDashboardPage() {
         ordersRes?.success === false
 
       if (anyUnavailable) {
+        // Soft fail. Keep partial counts and lists instead of wiping the desk.
         setError(
           "Some desk data did not load. Counts and lists may be incomplete.",
         )
       }
     } catch (err) {
+      // Hard failure path. Clear metrics so the UI does not show stale numbers.
       if (
         handleUnauthorizedError(err, {
           clearSession: true,
@@ -416,6 +418,7 @@ export default function AdminDashboardPage() {
       </header>
 
       {error ? (
+        // Soft-fail banner. Retry bumps retryCount then loadDashboard runs again.
         <AdminDeskLoadError
           message={error}
           onRetry={() => setRetryCount((count) => count + 1)}
@@ -515,18 +518,22 @@ export default function AdminDashboardPage() {
             ) : (
               <div className="admin-dash-metrics">
                 <Link href="/admin/orders" className="admin-dash-metric">
+                  {/* Open = not completed or cancelled. Derived client-side from getOrders. */}
                   <p className="admin-dash-metric__label">Open orders</p>
                   <p className="admin-dash-metric__value font-display">{openOrderCount}</p>
                 </Link>
                 <Link href="/admin/commissions" className="admin-dash-metric">
+                  {/* Active commission statuses from getCommissions via gateway. */}
                   <p className="admin-dash-metric__label">Open requests</p>
                   <p className="admin-dash-metric__value font-display">{pendingCount}</p>
                 </Link>
                 <Link href="/admin/listings" className="admin-dash-metric">
+                  {/* Public shop catalog totalItems. No admin JWT required for this count. */}
                   <p className="admin-dash-metric__label">Shop listings</p>
                   <p className="admin-dash-metric__value font-display">{shopCount}</p>
                 </Link>
                 <Link href="/admin/works" className="admin-dash-metric">
+                  {/* Public portfolio catalog totalItems. Soft-fails to 0 when unavailable. */}
                   <p className="admin-dash-metric__label">Portfolio works</p>
                   <p className="admin-dash-metric__value font-display">{portfolioCount}</p>
                 </Link>

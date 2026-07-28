@@ -43,7 +43,7 @@ public class StripePaymentAdapter implements PaymentPort {
                     if (request.getCustomerEmail() != null && !request.getCustomerEmail().isBlank()) {
                         StripeCheckoutSessions.addMetadata(body, "customerEmail", request.getCustomerEmail());
                     }
-                    // Buyer + fulfillment fields become the order row after webhook → order-service.
+                    // Buyer and fulfillment fields become the order row after webhook then order-service.
                     StripeCheckoutSessions.addMetadata(body, "firstName", request.getFirstName());
                     StripeCheckoutSessions.addMetadata(body, "lastName", request.getLastName());
                     StripeCheckoutSessions.addMetadata(body, "phone", request.getPhone());

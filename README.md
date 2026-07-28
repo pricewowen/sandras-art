@@ -5,6 +5,37 @@ A full-stack web application for Sandra Armstrong, a Calgary-based wood mosaic a
 **Live (Dev):** [sandras-art-dev-frontend-f6cydma5gagubgbf.canadacentral-01.azurewebsites.net](https://sandras-art-dev-frontend-f6cydma5gagubgbf.canadacentral-01.azurewebsites.net)  
 **API Gateway (Dev):** [sandras-art-dev-gateway-d7aqgrg2f2awhwfn.canadacentral-01.azurewebsites.net/api/v1](https://sandras-art-dev-gateway-d7aqgrg2f2awhwfn.canadacentral-01.azurewebsites.net/api/v1)
 
+### Environments (Azure App Services)
+
+The team runs **two** Azure environments: **Dev** and **Prod**. There is no active Staging environment.
+
+| Env | Frontend | Gateway | Other services | Git trigger |
+|---|---|---|---|---|
+| Dev | `sandras-art-dev-frontend` | `sandras-art-dev-gateway` | `sandras-art-dev-{artwork,commission,auth,order}` | Push to `develop` |
+| Prod | `sandras-art-prod-frontend` | `sandras-art-prod-gateway` | `sandras-art-prod-*` | Push to `main` |
+
+Public API base is always the **gateway** `…/api/v1` for that environment. Prod frontend builds bake `NEXT_PUBLIC_API_URL` from GitHub Actions var `PROD_GATEWAY_API_URL` (see [prod deploy handoff](docs/ops/deploy-handoff.md)).
+
+**Ops docs:** [production env vars](docs/ops/env-production.md) · [prod deploy handoff](docs/ops/deploy-handoff.md) · [image delivery (Blob only)](docs/ops/image-delivery.md) · [docs index](docs/README.md)
+
+---
+
+## What’s in the product
+
+| Area | Status |
+|---|---|
+| Public site (home, about, contact, portfolio, shop) | Wired to the real API via the gateway |
+| Commission request form | Multi-step form + reference upload + Terms/Privacy checkbox |
+| Customer accounts | Sign-up / sign-in, profile, commissions, orders, offer pay |
+| Admin desk | Dashboard, listings/works CMS, commissions inbox, orders, users (super admin) |
+| Stripe Checkout | Shop purchase + commission full-offer pay (stub when Stripe key blank locally) |
+| Instagram home feed | Live Graph feed when Studio Instagram token is in Key Vault |
+| SEO | Metadata, Open Graph, Twitter cards, sitemap, robots, canonicals |
+| Admin AI assist | OpenRouter via Studio settings (Key Vault) when desk AI is enabled |
+| Email | Gmail SMTP (password reset, commission and order notices) |
+
+See [`agents/implementation-status.md`](agents/implementation-status.md) for the full wired-vs-missing matrix.
+
 ---
 
 ## Team JASON
@@ -23,15 +54,17 @@ A full-stack web application for Sandra Armstrong, a Calgary-based wood mosaic a
 
 | Layer | Tech |
 |---|---|
-| Frontend | Next.js 14+, TypeScript, Tailwind CSS (App Router) |
-| Backend | Java 21, Spring Boot 3.5.5 |
-| Security | JWT (jjwt 0.12.5), BCrypt, common-security library |
+| Frontend | Next.js 16, TypeScript, Tailwind CSS (App Router) |
+| Backend | Java 21, Spring Boot 3.5.x |
+| Security | JWT (jjwt), BCrypt, `libs/common-security` |
 | Database | PostgreSQL (database-per-service), Flyway migrations |
-| Cloud | Azure App Service, Azure Blob Storage |
+| Cloud | Azure App Service (dev + prod), Azure Blob Storage, Azure Key Vault |
 | Email | Gmail SMTP via `noreply.sandrasart@gmail.com` |
 | Payment | Stripe Checkout when `STRIPE_SECRET_KEY` is set; otherwise logging stub |
-| Build | Maven wrapper (mvnw), npm |
-# Repository Structure
+| AI | OpenRouter via `libs/common-ai` (Studio settings) |
+| Build | Maven wrapper (`mvnw`), npm |
+
+## Repository Structure
 
 ```text
 sandras-art/
@@ -48,13 +81,14 @@ sandras-art/
 │   └── common-payment/        # Shared Stripe Checkout session helper
 ├── database/                  # Docker init scripts + per-service DB docs
 ├── docs/
-│   ├── api/                   # Contracts, Postman
+│   ├── api/                   # REST contract, Postman
 │   ├── architecture/          # C4, ADRs
+│   ├── handover/              # Client-facing handoff
 │   ├── database/              # ERD, schema
-│   ├── design/                # Site map, tokens
-│   ├── devops/                # Repo layout, Azure, branching
+│   ├── design/                # Site map
+│   ├── ops/                   # Repo layout, Azure, branching, env
+│   ├── postman/               # Gateway collection
 │   └── project/               # Milestones, PM
-├── infra/                     # Azure / IaC (placeholder)
 ├── agents/                    # AI assistant onboarding & best practices
 ├── .run/                      # Shared IntelliJ run configurations (see Local Development)
 └── docker-compose.yml         # Local PostgreSQL (4 databases, port 5433)
@@ -73,9 +107,9 @@ All public traffic goes through the **API gateway** only. Internal services are 
 | artwork-service | 8080 | artwork_db | Artwork CRUD, Azure Blob image upload, payment |
 | commission-service | 8081 | commission_db | Commission form, admin review flow, email notifications |
 | order-service | 8084 | order_db | Order management |
-| frontend | 3000 | — | Next.js 14+ customer and admin UI |
+| frontend | 3000 | — | Next.js 16 customer and admin UI |
 
-See [docs/architecture/sandra-art-c4-microservices-v3.svg](docs/architecture/sandra-art-c4-microservices-v3.svg) for the C4 diagram.
+See [docs/architecture/c4.svg](docs/architecture/c4.svg) for the C4 diagram.
 
 ---
 
@@ -238,9 +272,9 @@ Local Flyway seeds create these logins. **Passwords are not documented in markdo
 
 All endpoints are accessed via the API gateway (`http://localhost:8082/api/v1`).
 
-See [docs/api/mvp-api-contract.md](docs/api/mvp-api-contract.md) for the full API contract (v1.9.0).
+See [docs/api/contract.md](docs/api/contract.md) for the full API contract (v2.0.0).
 
-See [docs/postman/Sandras-Art-MVP.postman_collection.json](docs/postman/Sandras-Art-MVP.postman_collection.json) for the Postman collection.
+See [docs/postman/collection.json](docs/postman/collection.json) for the Postman collection.
 
 ### Key Endpoints
 
@@ -265,6 +299,7 @@ Each service owns its own Flyway migrations:
 | auth-service | auth_db | `apps/auth-service/src/main/resources/db/migration/` |
 | artwork-service | artwork_db | `apps/artwork-service/src/main/resources/db/migration/` |
 | commission-service | commission_db | `apps/commission-service/src/main/resources/db/migration/` |
+| order-service | order_db | `apps/order-service/src/main/resources/db/migration/` |
 
 > If switching branches causes Flyway checksum errors, run:
 > ```sql
@@ -277,50 +312,48 @@ Each service owns its own Flyway migrations:
 
 | Document | Description |
 |---|---|
-| [docs/api/mvp-api-contract.md](docs/api/mvp-api-contract.md) | Full API contract v1.9.0 |
+| [docs/api/contract.md](docs/api/contract.md) | Full API contract v2.0.0 |
 | [docs/architecture/adr-auth.md](docs/architecture/adr-auth.md) | ADR-001: JWT authentication |
 | [docs/architecture/adr-payment.md](docs/architecture/adr-payment.md) | ADR-002: Stripe payment integration |
-| [docs/architecture/sandra-art-c4-microservices-v3.svg](docs/architecture/sandra-art-c4-microservices-v3.svg) | C4 microservices diagram |
-| [docs/database/mvp-database-schema-v0.1.md](docs/database/mvp-database-schema-v0.1.md) | Database schema |
-| [docs/postman/Sandras-Art-MVP.postman_collection.json](docs/postman/Sandras-Art-MVP.postman_collection.json) | Postman collection |
+| [docs/architecture/c4.svg](docs/architecture/c4.svg) | C4 microservices diagram |
+| [docs/database/schema.md](docs/database/schema.md) | Database schema |
+| [docs/postman/collection.json](docs/postman/collection.json) | Postman collection (`{{baseUrl}}`) |
+| [docs/ops/env-production.md](docs/ops/env-production.md) | Production env vars and Key Vault secret names |
+| [docs/ops/deploy-handoff.md](docs/ops/deploy-handoff.md) | Prod deploy checklist for cloud devops |
+| [docs/README.md](docs/README.md) | Full documentation index |
 
 ---
 
 ## Git Workflow
 
-All backend work goes on the `backend` branch:
+Integration branch is **`develop`**. Role branches (`frontend`, `backend`, `database`, `devops-cloud`, …) merge to `develop` via PR. Prod deploys from **`main`**.
 
 ```bash
-git checkout backend
-git pull origin backend
+git checkout frontend   # or your role branch
+git pull origin frontend
 # make changes
 git add -A
 git commit -m "feat: description (PROJ-XX)"
-git push origin backend
+git push origin frontend
+# open PR into develop
 ```
 
-Never commit to `main` directly. PRs are reviewed before merging.
-### Rules
+Never commit to `main` directly. Require one review before merge.
 
-- Long-lived **role branches** (`frontend`, `backend`, `database`, `devops-cloud`, `dev-cloud`) merge to `develop` via PR
-- Branch from `develop` or your role branch
-- Open PR into `develop`
-- Require one review before merge
-- `main` is protected
-
-See [`docs/devops/branching-strategy.md`](docs/devops/branching-strategy.md).
+See [`docs/ops/branching.md`](docs/ops/branching.md).
 
 ---
 
 # MVP Deliverables
 
-| Deliverable                            | Status      |
-| -------------------------------------- | ----------- |
-| Portfolio website with artwork content | In Progress — public catalog wired to API |
-| Commission request flow                | In Progress — public form + commission admin inbox wired |
-| SEO optimization                       | Planned     |
-| Social integrations                    | Planned     |
-| Client training / handoff              | Planned     |
+| Deliverable | Status |
+|---|---|
+| Portfolio / shop website wired to API | Done (public catalog + detail + admin CMS) |
+| Commission request flow | Done (public form + admin inbox + offer/pay) |
+| Customer accounts + Stripe checkout | Done (sign-up/sign-in, orders, commission pay) |
+| SEO optimization | Done (metadata, OG/Twitter, sitemap, robots, canonicals) |
+| Social integrations | Done (Instagram live feed via Studio / Key Vault) |
+| Client training / handoff | In progress (prod launch + content from client) |
 
 ---
 

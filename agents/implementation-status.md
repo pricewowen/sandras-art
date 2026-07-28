@@ -71,14 +71,14 @@ Use this before saying a feature "works end-to-end."
 | Local Postgres (4 logical DBs: artwork, commission, auth, order) | Works via `docker compose` + init SQL |
 | IntelliJ `.run/` configs | Committed; no Docker in IDE |
 | CI (`backend-ci.yml`, `frontend-ci.yml`) | Build on PR |
-| CD (`azure-deploy.yml`) | Deploys App Services on push to `develop` (frontend, gateway, artwork, commission, auth, order) |
-| Azure dev environment | Deployed Canada Central — see README Project Links |
-| `infra/` IaC | Placeholder (no Bicep/Terraform yet) |
+| CD (`azure-deploy.yml`) | Deploys **dev** App Services on push to `develop`, **prod** on push to `main` |
+| Azure environments | **Dev + Prod** only (Canada Central) — see README |
+| IaC | None in repo (portal + `azure-deploy.yml`) |
 
 ## Docs vs code
 
-- **Contract** [`docs/api/mvp-api-contract.md`](../docs/api/mvp-api-contract.md) — keep in sync with controllers when endpoints change.
-- **Frontend-structure** [`docs/devops/frontend-structure.md`](../docs/devops/frontend-structure.md) — mirrors routes and wiring for human readers.
+- **Contract** [`docs/api/contract.md`](../docs/api/contract.md) — keep in sync with controllers when endpoints change.
+- **Frontend-structure** [`docs/ops/frontend.md`](../docs/ops/frontend.md) — mirrors routes and wiring for human readers.
 - **Legal pages** — public copy under `/privacy` and `/terms`; Alberta PIPA + Internet Sales Contract Regulation.
 
 ## Type mapping

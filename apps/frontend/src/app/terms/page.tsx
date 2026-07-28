@@ -3,17 +3,19 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import LegalPageShell from '@/components/legal/LegalPageShell'
+import { publicPageMetadata } from '@/lib/seo/siteMetadata'
 import {
   contactInfo,
   hasContactLocation,
   hasContactPhone,
 } from '@/lib/data/contact'
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
   title: 'Terms of Use',
   description:
     'Terms governing use of the Sandra Armstrong website, including shop purchases and custom commission requests from the studio.',
-}
+  path: '/terms',
+})
 
 const EFFECTIVE_DATE = 'July 20, 2026'
 
@@ -114,6 +116,7 @@ export default function TermsPage() {
       </p>
 
       <h2 className="legal-page__h2 font-display">8. Commissions</h2>
+      {/* Product charges the full studio offer after acceptance, not a percent deposit at submit. */}
       <p>
         A commission request on this site is an inquiry, not a finished purchase. The studio may
         accept, decline, or suggest changes. After acceptance, deposit, scope, timeline, and

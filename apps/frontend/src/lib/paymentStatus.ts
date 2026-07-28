@@ -1,6 +1,7 @@
+// Paid versus unpaid labels for desk lists and account activity meta.
+// paidAt comes from order-service or commission-service after Stripe or stub payment.
 import { formatRelativeDay } from '@/lib/formatRelativeDay'
 
-// paidAt comes from order-service or commission-service after Stripe or stub payment.
 
 /** True when payment has been recorded on the order or commission. */
 function isPaid(paidAt?: string | null): boolean {

@@ -2,8 +2,9 @@
 
 // Shop purchase form for a single artwork listing.
 // Data hop: contact and fulfillment fields then local validate then ConfirmDialog.
-// Then checkoutArtwork POSTs through the gateway to artwork-service, which starts Stripe.
+// Then checkoutArtwork POSTs through the gateway :8082 to artwork-service, which starts Stripe.
 // Success returns checkoutUrl. The browser then goes to Stripe hosted checkout.
+// Paid status becomes true after the Stripe webhook, not when this form redirects.
 import SignedInContactSummary from '@/components/account/SignedInContactSummary'
 import FulfillmentFields from '@/components/fulfillment/FulfillmentFields'
 import { Button } from '@/components/ui/Button'

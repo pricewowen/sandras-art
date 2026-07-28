@@ -26,17 +26,18 @@ import java.util.Iterator;
 
 // Watermark hop between multipart read and Azure blob upload.
 // ArtworkService validates basics, then process, then BlobStorageService.upload.
+// Commission reference uploads skip this class entirely. They stay unwatermarked.
 @Service
 public class ImageWatermarkService {
 
     private static final Logger log = LoggerFactory.getLogger(ImageWatermarkService.class);
 
-    // Watermark overlay strength. Lower keeps photo detail visible.
+    // Watermark overlay strength. Lower keeps photo detail visible under the brand mark.
     private static final float OPACITY = 0.35f;
-    // JPEG export quality after watermark is applied.
+    // JPEG export quality after watermark is applied. Balances size and catalog clarity.
     private static final float JPEG_QUALITY = 0.92f;
 
-    // Brand PNG loaded once at startup from classpath.
+    // Brand PNG loaded once at startup from classpath. Shared across all uploads.
     private final BufferedImage watermark;
 
     // Loads branding/watermark.png (or configured resource) before any upload can run.

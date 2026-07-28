@@ -41,7 +41,7 @@ public class EmailNotificationService {
                 : frontendBaseUrl;
     }
 
-    // Sent after first successful signup email verify
+    // Sent after first successful signup email verify. Soft-fail so verify still succeeds.
     @Async
     public void sendWelcomeEmail(String toEmail, String firstName) {
         if (!emailEnabled) {
@@ -49,7 +49,7 @@ public class EmailNotificationService {
             return;
         }
         try {
-            // HTML MIME message with studio branding
+            // HTML MIME message with studio branding.
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
             helper.setFrom(fromEmail, "Sandra Armstrong");
@@ -59,12 +59,13 @@ public class EmailNotificationService {
             mailSender.send(message);
             log.info("[EMAIL] Welcome email sent to {}", toEmail);
         } catch (Exception e) {
+            // Soft-fail. Account is already verified. Welcome mail loss is logged only.
             log.error("[EMAIL] Failed to send welcome email to {}: {}", toEmail, e.getMessage());
         }
     }
 
-    // Signup verification link, customer must click before first login
-    // resent true uses different subject so Gmail does not hide message in same thread
+    // Signup verification link. Customer must click before first login.
+    // resent true uses a different subject so Gmail does not hide the message in the same thread.
     @Async
     public void sendSignupVerificationEmail(
             String toEmail, String firstName, String verifyToken, boolean resent) {

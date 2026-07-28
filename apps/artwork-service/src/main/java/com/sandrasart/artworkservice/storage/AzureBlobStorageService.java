@@ -16,14 +16,17 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 
 // Azure blob hop after watermark. Active when azure.storage.enabled and account-key are set.
-// Upload returns a public Blob URL stored on artwork_images. Do not use CDN.
+// Upload returns a public Blob URL stored on artwork_images. Do not use a CDN hostname.
+// Wired only when ConditionalOnExpression passes. Otherwise NoOpBlobStorageService is used.
 @Service
 @ConditionalOnExpression(
         "'${azure.storage.enabled:false}'.equals('true') && T(org.springframework.util.StringUtils).hasText('${azure.storage.account-key:}')"
 )
 public class AzureBlobStorageService implements BlobStorageService {
 
+    // Shared client for parse-and-delete when soft-delete removes orphaned images.
     private final BlobServiceClient serviceClient;
+    // Pre-built client for the artworks container used by every upload call.
     private final BlobContainerClient artworksContainer;
 
     // Account name and key from env. Builds the standard blob.core.windows.net endpoint, not a CDN host.
@@ -36,23 +39,28 @@ public class AzureBlobStorageService implements BlobStorageService {
                 .endpoint(endpoint)
                 .credential(credential)
                 .buildClient();
+        // Container must already exist. App does not create it at startup.
         this.artworksContainer = serviceClient.getBlobContainerClient(AzureBlobContainers.ARTWORKS);
     }
 
-    // Overwrites same blob name on re-upload. Returns direct Blob URL stored on artwork_images, not CDN.
+    // Overwrites the same blob name on re-upload. Returns the public Blob URL for artwork_images.
+    // Called from ArtworkService.saveUploadedImage after the watermark pipeline.
     @Override
     public String upload(String blobName, InputStream data, long length, String contentType) {
         BlobClient blobClient = artworksContainer.getBlobClient(blobName);
         // true overwrites when admin replaces an image at the same path.
         blobClient.upload(data, length, true);
         if (StringUtils.hasText(contentType)) {
+            // Helps browsers render JPEG catalog images correctly.
             BlobHttpHeaders headers = new BlobHttpHeaders().setContentType(contentType);
             blobClient.setHttpHeaders(headers);
         }
+        // URL goes into artwork_images.image_url and then into catalog JSON.
         return blobClient.getBlobUrl();
     }
 
     // Parses the stored URL then deletes the blob if the path resolves.
+    // Soft-delete schedules this after the DB transaction commits.
     @Override
     public void delete(String blobUrl) {
         ParsedBlob parsed = parseBlobUrl(blobUrl);
@@ -60,7 +68,7 @@ public class AzureBlobStorageService implements BlobStorageService {
         serviceClient.getBlobContainerClient(parsed.container()).getBlobClient(parsed.blobName()).deleteIfExists();
     }
 
-    // Maps stored Blob URL back to container and blob path for delete.
+    // Maps a stored Blob URL back to container and blob path for delete.
     static ParsedBlob parseBlobUrl(String blobUrl) {
         if (blobUrl == null || blobUrl.isBlank()) return null;
 
@@ -82,5 +90,6 @@ public class AzureBlobStorageService implements BlobStorageService {
         return new ParsedBlob(container, blobName);
     }
 
+    // Container name plus blob key needed to call deleteIfExists.
     record ParsedBlob(String container, String blobName) {}
 }

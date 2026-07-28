@@ -5,6 +5,7 @@ import { homeSectionAttrs } from '@/components/home/homeBand'
 import ScrollReveal from '@/components/ui/ScrollReveal'
 import { getArtworkById } from '@/lib/api'
 import { mapArtworkToUi } from '@/lib/mappers/artwork'
+import { publicPageMetadata } from '@/lib/seo/siteMetadata'
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 
@@ -21,10 +22,12 @@ export async function generateMetadata({
   // Metadata soft fails when getArtworkById throws.
   const artwork = await getArtworkById(id).catch(() => null)
   const title = artwork?.title?.trim() || 'Shop piece'
-  return {
+  return publicPageMetadata({
     title: `Purchase · ${title}`,
     description: `Complete your purchase of ${title} with Calgary pickup or drop-off.`,
-  }
+    path: `/shop/${id}/purchase`,
+    noIndex: true,
+  })
 }
 
 /**

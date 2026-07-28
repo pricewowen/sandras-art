@@ -1,19 +1,22 @@
 // Privacy policy route. Body copy is static JSX inside LegalPageShell.
 // No API fetch. Optional phone and address lines come from contact helpers.
+// Sign-up and checkout flows link here. acceptedTerms on sign-up is client-only consent.
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import LegalPageShell from '@/components/legal/LegalPageShell'
+import { publicPageMetadata } from '@/lib/seo/siteMetadata'
 import {
   contactInfo,
   hasContactLocation,
   hasContactPhone,
 } from '@/lib/data/contact'
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
   title: 'Privacy Policy',
   description:
     'How Sandra Armstrong collects, uses, and protects personal information when you browse this site, shop, or request a commission.',
-}
+  path: '/privacy',
+})
 
 const EFFECTIVE_DATE = 'July 20, 2026'
 

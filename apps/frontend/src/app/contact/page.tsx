@@ -1,10 +1,12 @@
 // Contact page with channels, studio visit details, FAQ, and closing CTAs.
 // Static marketing content only. Contact values come from lib/data/contact helpers.
+// FAQ payment copy matches Stripe checkout (shop) and full-offer commission pay after approval.
 import type { Metadata } from 'next'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import Link from 'next/link'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import ScrollReveal from '@/components/ui/ScrollReveal'
+import { publicPageMetadata } from '@/lib/seo/siteMetadata'
 import {
   contactInfo,
   hasContactHours,
@@ -13,17 +15,12 @@ import {
   hasContactPhone,
 } from '@/lib/data/contact'
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
   title: 'Contact',
   description:
-      'Contact Sandra Armstrong in Calgary for commissions, shop questions, studio visits, and press inquiries. Reach out when you are ready to start.',
-  openGraph: {
-    title: 'Contact | Sandra Armstrong',
-    description:
-        'Get in touch with Sandra Armstrong for commissions, shop questions, and studio visits in Calgary.',
-    images: [{ url: '/images/brand/logo-v2.png', alt: 'Sandra Armstrong' }],
-  },
-}
+    'Contact Sandra Armstrong in Calgary for commissions, shop questions, studio visits, and press inquiries. Reach out when you are ready to start.',
+  path: '/contact',
+})
 
 // Static FAQ copy for payment, timing, and Calgary fulfillment.
 const faqs = [

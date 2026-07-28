@@ -15,6 +15,7 @@ import AdminResourceDetail, {
   type AdminMetaItem,
 } from '@/components/admin/AdminResourceDetail'
 import { CommissionStatusBadge } from '@/components/admin/AdminStatusBadge'
+import AiAssistButton from '@/components/admin/AiAssistButton'
 import AiModerateControl from '@/components/admin/AiModerateControl'
 import ReferenceImagesBlock from '@/components/artwork/ReferenceImagesBlock'
 import { Button } from '@/components/ui/Button'
@@ -497,7 +498,7 @@ export default function AdminCommissionDetailPage() {
                     .map((part) => (part ?? '').trim())
                     .filter(Boolean)
                     .join('\n\n')}
-                  label="Check customer message"
+                  label="AI check customer message"
                 />
               ) : null}
             </div>
@@ -541,14 +542,13 @@ export default function AdminCommissionDetailPage() {
               <div className="studio-form__group">
                 {!aiSettingsLoading && aiEnabled ? (
                   <div className="ai-assist">
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      disabled={aiBusy}
+                    <AiAssistButton
+                      busy={aiBusy}
+                      busyLabel="AI thinking…"
                       onClick={() => void onAiAssist()}
                     >
-                      {aiBusy ? 'Thinking…' : 'Summarize & check'}
-                    </Button>
+                      AI summarize & check
+                    </AiAssistButton>
 
                     {aiError ? (
                       <p className="form-field-error" role="alert">
@@ -566,7 +566,7 @@ export default function AdminCommissionDetailPage() {
                     {aiSummary ? (
                       <div className="ai-assist__preview">
                         <p className="admin-resource__brief">
-                          <strong>Summary:</strong> {aiSummary}
+                          <strong>AI summary:</strong> {aiSummary}
                         </p>
                       </div>
                     ) : null}
@@ -574,7 +574,7 @@ export default function AdminCommissionDetailPage() {
                     {aiFlags.length > 0 ? (
                       <div className="ai-assist__preview">
                         <p className="admin-resource__brief">
-                          <strong>Missing or vague:</strong> {aiFlags.join(', ')}
+                          <strong>AI missing or vague:</strong> {aiFlags.join(', ')}
                         </p>
                       </div>
                     ) : null}
@@ -582,16 +582,16 @@ export default function AdminCommissionDetailPage() {
                     {aiQuestions.length > 0 ? (
                       <div className="ai-assist__preview">
                         <p className="admin-resource__brief">
-                          <strong>Suggested questions</strong>
+                          <strong>AI suggested questions</strong>
                         </p>
                         <ul className="ai-assist__list">
                           {aiQuestions.map((q) => (
                             <li key={q}>{q}</li>
                           ))}
                         </ul>
-                        <Button type="button" variant="secondary" onClick={insertQuestionsIntoReply}>
-                          Insert questions into message
-                        </Button>
+                        <AiAssistButton type="button" onClick={insertQuestionsIntoReply}>
+                          AI insert questions into message
+                        </AiAssistButton>
                       </div>
                     ) : null}
                   </div>

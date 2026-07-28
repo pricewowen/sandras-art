@@ -300,7 +300,8 @@ public class CommissionService {
         return withImages(resolveByAccessToken(accessToken));
     }
 
-    // Shared checkout hop used by JWT and guest token paths.
+    // Shared checkout used by JWT /checkout and guest /guest/{token}/checkout.
+    // Charges the full offerAmount in CAD. There is no deposit split.
     private CheckoutResult checkoutCommission(Commission c) {
         if (!"Awaiting Payment".equals(c.getStatus())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -316,9 +317,11 @@ public class CommissionService {
         }
 
         String piece = c.getPieceType() != null ? c.getPieceType().trim() : "Commission";
+        // Line item title shown on Stripe Checkout. Public code helps the buyer match the email.
         String description = "Commission " + (c.getPublicCode() != null ? c.getPublicCode() : c.getId())
                 + " — " + piece;
 
+        // referenceId becomes commissionId metadata for CommissionStripeWebhookController.
         PaymentRequest payment = new PaymentRequest(
                 String.valueOf(c.getId()),
                 c.getPublicCode(),
@@ -328,21 +331,23 @@ public class CommissionService {
         payment.setFirstName(c.getFirstName());
         payment.setLastName(c.getLastName());
 
-        // Payment hop. Stripe creates a session or stub logs and returns blank URL.
+        // Payment hop. StripePaymentAdapter creates a session. Stub logs and returns a blank URL.
         CheckoutResult result = paymentPort.initiateCheckout(payment);
         if (!result.isSuccess()) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                     result.getMessage() != null ? result.getMessage() : "Checkout failed");
         }
 
-        // Stub path has no webhook. Only mark paid when explicitly allowed for local demos.
+        // Stub path has no webhook. Only mark paid when APP_PAYMENTS_ALLOW_STUB is true for local demos.
         if (result.getCheckoutUrl() == null || result.getCheckoutUrl().isBlank()) {
             if (!allowPaymentStub) {
                 throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                         "Online checkout is not configured.");
             }
+            // Local stub marks In Progress immediately. Production always waits for the Stripe webhook.
             markPaid(c, "stub-" + UUID.randomUUID().toString().replace("-", ""));
         }
+        // Hosted checkoutUrl goes back to the client. Paid status comes from the webhook later.
         return result;
     }
 

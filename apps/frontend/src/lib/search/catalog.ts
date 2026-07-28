@@ -1,9 +1,10 @@
+// Module-level catalog cache shared by browse grids and header search.
+// Each API page becomes UiArtwork via mapArtworksToUi before caching.
+// loadListingCatalog feeds useCatalogBrowse. loadSearchCatalog feeds useSiteSearch.
 import { getArtworks } from '@/lib/api'
 import { mapArtworksToUi } from '@/lib/mappers/artwork'
 import type { UiArtwork } from '@/types/artwork'
 
-// Module-level catalog cache shared by browse grids and header search.
-// Each API page becomes UiArtwork via mapArtworksToUi before caching.
 const API_PAGE_SIZE = 20
 
 export type ListingCatalogLoad = {

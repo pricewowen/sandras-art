@@ -1,4 +1,5 @@
 // SUPER_ADMIN desk reads and mutations for staff and customer account rows.
+// All hops go through the gateway BASE on :8082, then auth-service.
 import type {
   Admin,
   AdminCustomer,
@@ -17,6 +18,7 @@ export async function getAdminUsers(token: string): Promise<ApiResponse<Admin[]>
     credentials: 'omit',
     mode: 'cors',
   })
+  // 401 clears session upstream. 403 means the viewer is not SUPER_ADMIN.
   throwIfAuthFailed(res)
   const json = await readJson<ApiResponse<Admin[]>>(res)
   throwIfHttpFailed(res, json, 'Admin users could not be loaded. Try again.')
@@ -38,6 +40,7 @@ export async function getAdminUser(
   throwIfAuthFailed(res)
   const json = await readJson<ApiResponse<Admin>>(res)
   throwIfTimedOut(res, json)
+  // Missing id becomes not-found copy on the users desk detail page.
   if (res.status === 404) throw new Error('That page or item could not be found. Check the link and try again.')
   throwIfHttpFailed(res, json, 'Admin user could not be loaded. Try again.')
   if (!json?.data) throw new Error('Admin user could not be loaded. Try again.')
@@ -55,6 +58,7 @@ export async function createAdminUser(
       'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,
     },
+    // Role, name, email, and password come from the create-admin form.
     body: JSON.stringify(data),
     credentials: 'omit',
     mode: 'cors',
@@ -81,6 +85,7 @@ export async function updateAdminUser(
       'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,
     },
+    // Partial body. Only the fields the form changed are sent.
     body: JSON.stringify(data),
     credentials: 'omit',
     mode: 'cors',
@@ -141,6 +146,7 @@ export async function updateAdminCustomer(
       'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,
     },
+    // Partial profile and enabled flag. Never sends a password here.
     body: JSON.stringify(data),
     credentials: 'omit',
     mode: 'cors',

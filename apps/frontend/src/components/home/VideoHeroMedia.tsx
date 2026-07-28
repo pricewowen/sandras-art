@@ -1,5 +1,8 @@
 'use client'
 
+// Mounts and reuses a single shared video element for the home hero.
+// Playback state lives in videoHeroState so pause control and remounts share one element.
+// Local public video only. No gateway or blob fetch for the hero loop.
 import { useEffect, useRef, useState } from 'react'
 import {
   getHeroVideoDetachTimer,
@@ -15,7 +18,6 @@ import {
 } from '@/components/home/videoHeroState'
 import { MISSING_MEDIA_ALT, MISSING_MEDIA_SRC } from '@/lib/media/placeholders'
 
-// Mounts and reuses a single shared video element for the home hero.
 interface VideoHeroMediaProps {
   src: string
 }

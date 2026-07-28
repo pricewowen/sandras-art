@@ -1,16 +1,19 @@
 import { getArtworkById } from '@/lib/api'
+import { publicPageMetadata } from '@/lib/seo/siteMetadata'
 import type { Metadata } from 'next'
 
 // Next.js metadata helper for shop and portfolio detail routes.
-// Builds title, description, and Open Graph from artwork-service data.
+// Builds title, description, Open Graph, Twitter, and canonical from artwork-service data.
 export async function generateArtworkDetailMetadata(
   id: string,
   fallbackTitle: string,
+  pathPrefix: '/shop' | '/portfolio',
 ): Promise<Metadata> {
+  const path = `${pathPrefix}/${id}`
   try {
     // id comes from the detail route param. getArtworkById goes to the API helper then gateway then artwork-service.
     const artwork = await getArtworkById(id)
-    // Raw API title becomes the browser tab and Open Graph title when present.
+    // Raw API title becomes the browser tab and share title when present.
     const name = artwork?.title?.trim()
     // Raw API description becomes the meta description when present.
     const description = artwork?.description?.trim()
@@ -20,27 +23,28 @@ export async function generateArtworkDetailMetadata(
     const rawImage: unknown = artwork?.images?.[0]
     // Prefer a string URL. Otherwise read imageUrl from the API image object.
     const image =
-        typeof rawImage === 'string'
-            ? rawImage
-            : (rawImage as { imageUrl?: string } | undefined)?.imageUrl
+      typeof rawImage === 'string'
+        ? rawImage
+        : (rawImage as { imageUrl?: string } | undefined)?.imageUrl
 
     if (name) {
-      // Named artwork wins. Open Graph uses the cover photo or the brand logo.
-      return {
+      // Named artwork wins. Share cards use the cover photo or the brand logo.
+      return publicPageMetadata({
         title: name,
-        description: description || undefined,
-        openGraph: {
-          title: name,
-          description: description || undefined,
-          images: image
-              ? [{ url: image, alt: name }]
-              : [{ url: '/images/brand/logo-v2.png', alt: 'Sandra Armstrong' }],
-        },
-      }
+        description:
+          description ||
+          `${name} by Sandra Armstrong. Handmade wood mosaic from her Calgary studio.`,
+        path,
+        image: image ? { url: image, alt: name } : undefined,
+      })
     }
   } catch {
     // API unreachable or missing row uses the route fallback title below.
   }
   // Soft-fail path keeps the page indexable with the caller-supplied fallback title.
-  return { title: fallbackTitle }
+  return publicPageMetadata({
+    title: fallbackTitle,
+    description: `${fallbackTitle} by Sandra Armstrong.`,
+    path,
+  })
 }

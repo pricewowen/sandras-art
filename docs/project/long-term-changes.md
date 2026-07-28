@@ -12,7 +12,7 @@ Architecture restructure (database-per-service, auth-service, API gateway) is **
 |---------|----------|
 | Admin JWT login | `apps/auth-service` |
 | Customer register + login | `apps/auth-service` + frontend `/sign-in`, `/sign-up` |
-| Commission APIs (incl. reply / status / offer / checkout) | `apps/commission-service` |
+| Commission APIs (status / offer / checkout) | `apps/commission-service` |
 | Artwork APIs + blob storage | `apps/artwork-service` |
 | Orders API | `apps/order-service` (:8084) |
 | Public API routing | `apps/api-gateway` (:8082) |
@@ -37,7 +37,7 @@ Architecture restructure (database-per-service, auth-service, API gateway) is **
 | Contact page details | `contact.ts` / contact content still placeholders until client confirms |
 | Async queue notifications | Optional later enhancement (not implemented) |
 | JWKS endpoint | Replace shared `JWT_SECRET` with auth-service public key |
-| Production Key Vault / IaC | Per [azure-resource-plan.md](../devops/azure-resource-plan.md); deploy via `azure-deploy.yml` |
+| Production Key Vault / IaC | Per [azure-resources.md](../ops/azure-resources.md); deploy via `azure-deploy.yml` |
 | Homepage category cards from API | Still static; Instagram feed is live when token is set |
 
 ---
@@ -45,7 +45,7 @@ Architecture restructure (database-per-service, auth-service, API gateway) is **
 ## API docs and contracts
 
 - Align Postman example JSON with runtime responses where still mismatched
-- Update `api-docs-scope.md` statuses when deliverables are finalized
+- Update `scope.md` statuses when deliverables are finalized
 
 ---
 

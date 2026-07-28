@@ -1,18 +1,14 @@
 import type { Metadata } from 'next'
 import CatalogBrowsePage from '@/components/browse/CatalogBrowsePage'
+import { publicPageMetadata } from '@/lib/seo/siteMetadata'
 
 // SEO for the public portfolio catalog. Detail routes own their own titles.
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPageMetadata({
   title: 'Portfolio',
   description:
-      'Browse Sandra Armstrong\'s portfolio of handmade wood mosaic wall panels, tabletops, and custom installations from her Calgary studio.',
-  openGraph: {
-    title: 'Portfolio | Sandra Armstrong',
-    description:
-        'Handmade wood mosaic wall panels, tabletops, and custom installations by Sandra Armstrong.',
-    images: [{ url: '/images/brand/logo-v2.png', alt: 'Sandra Armstrong' }],
-  },
-}
+    "Browse Sandra Armstrong's portfolio of handmade wood mosaic wall panels, tabletops, and custom installations from her Calgary studio.",
+  path: '/portfolio',
+})
 
 /**
  * Portfolio catalog route. Same BrowseGallery flow as shop with mode portfolio.

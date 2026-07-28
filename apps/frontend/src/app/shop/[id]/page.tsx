@@ -13,7 +13,7 @@ export async function generateMetadata({
 }: ShopDetailPageProps): Promise<Metadata> {
   const { id } = await params
   // Soft-fail metadata helper fetches getArtworkById then falls back to a generic title.
-  return generateArtworkDetailMetadata(id, 'Shop piece')
+  return generateArtworkDetailMetadata(id, 'Shop piece', '/shop')
 }
 
 /**

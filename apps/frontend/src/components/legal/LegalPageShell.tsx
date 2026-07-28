@@ -1,4 +1,5 @@
 // Shared legal page chrome for privacy and terms routes.
+// No API fetch. Children carry static policy body from the page files.
 import Link from 'next/link'
 
 type LegalPageShellProps = {

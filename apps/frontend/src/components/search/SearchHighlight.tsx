@@ -12,6 +12,7 @@ function uniqueTerms(query: string | undefined): string[] {
 /**
  * Splits display text so matching query slices render as mark spans.
  * Used in header search preview rows and view-all footer links.
+ * Presentational only. Matching already happened in the search helper before this renders.
  */
 export default function SearchHighlight({ text, query }: SearchHighlightProps) {
   const highlights = uniqueTerms(query)

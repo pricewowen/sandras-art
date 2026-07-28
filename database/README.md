@@ -11,7 +11,7 @@ Each microservice owns its own PostgreSQL database and Flyway migrations.
 
 Local Postgres runs via root `docker-compose.yml` (host port **5433**). On first volume create, `database/init/01-create-databases.sql` creates all four databases (`artwork_db`, `commission_db`, `auth_db`, `order_db`).
 
-This folder is for **local database bootstrap only**. Schema DDL lives in each service's Flyway path (see table above). Azure Postgres/IaC belongs under [`infra/`](../infra/).
+This folder is for **local database bootstrap only**. Schema DDL lives in each service's Flyway path (see table above). Azure Postgres is provisioned in the cloud — see [docs/ops/azure-resources.md](../docs/ops/azure-resources.md). Deploy is via `.github/workflows/azure-deploy.yml` (no separate IaC folder in the repo).
 
 **Do not add duplicate SQL files here.** Edit migrations in each service path only.
 
@@ -28,7 +28,7 @@ Then start each service so Flyway runs against its own database.
 
 | Document | Purpose |
 |----------|---------|
-| [docs/database/database-scope.md](../docs/database/database-scope.md) | ERD, schema doc, local Postgres setup |
-| [docs/database/mvp-database-schema-v0.1.md](../docs/database/mvp-database-schema-v0.1.md) | Logical schema and naming conventions |
+| [docs/database/scope.md](../docs/database/scope.md) | ERD, schema doc, local Postgres setup |
+| [docs/database/schema.md](../docs/database/schema.md) | Logical schema and naming conventions |
 | [artwork-service admin DB usage](../apps/artwork-service/docs/artwork-service-admin-database-usage.md) | Admin CRUD tables and queries for `artwork_db` |
 | [commission-service admin DB usage](../apps/commission-service/docs/commission-service-admin-database-usage.md) | Admin inbox tables and queries for `commission_db` |

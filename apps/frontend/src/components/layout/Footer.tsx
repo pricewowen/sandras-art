@@ -1,6 +1,8 @@
 'use client'
 
 // Site footer with explore links, studio contact, theme toggle, and legal bar.
+// Contact values come from lib/data/contact helpers (env-backed). No gateway call.
+// Sign-in explore link opens AuthModal instead of navigating to /sign-in.
 import Image from 'next/image'
 import Link from 'next/link'
 import ThemeToggle from '@/components/theme/ThemeToggle'

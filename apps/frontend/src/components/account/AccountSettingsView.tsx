@@ -1,7 +1,9 @@
 'use client'
 
 // Account settings UI. Loads profile via getAuthMe and saves via updateAuthMe and related auth APIs.
-// Data hop: getAuthMe on mount. Saves go to updateAuthMe, changeAuthPassword, or requestEmailChange.
+// Data hop: getAuthMe on mount through gateway :8082 to auth-service.
+// Saves go to updateAuthMe, changeAuthPassword, or requestEmailChange.
+// Soft-fail load shows AdminDeskLoadError. Unauthorized clears session for admin embeds.
 import { FormEvent, useEffect, useState } from 'react'
 import { useFormStarted } from '@/hooks/useFormStarted'
 

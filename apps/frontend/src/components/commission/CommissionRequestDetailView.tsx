@@ -3,6 +3,8 @@
 // Shared presentational detail for a single commission request.
 // Used by the signed-in account page and the guest email access-token page.
 // Data loading, auth, and pay handlers stay in the page. This component only renders.
+// Pay CTA opens ConfirmDialog, then the page calls checkoutCommission or checkoutGuestCommission.
+// Full offer amount is charged (not a separate deposit percent). Paid becomes true after Stripe webhook.
 import Link from 'next/link'
 
 import AdminResourceDetail, {

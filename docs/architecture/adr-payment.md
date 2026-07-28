@@ -86,6 +86,6 @@ Shop webhook: artwork-service payments path (unchanged).
 ## Related
 
 - [Stripe Checkout docs](https://stripe.com/docs/payments/checkout)
-- Local checklist: [stripe-local-checkout.md](../devops/stripe-local-checkout.md)
+- Local checklist: [stripe-local.md](../ops/stripe-local.md)
 - Artwork checkout: `ArtworkController` + `PaymentConfig`
 - Commission offer/checkout: `CommissionController` + commission-service `PaymentConfig`

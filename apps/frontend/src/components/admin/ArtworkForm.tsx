@@ -1,12 +1,14 @@
 'use client'
 
 // Multipart create and edit form. JWT goes to artwork gateway create and update routes.
-// Data hop: validate then optional sold ConfirmDialog then createArtwork or updateArtwork.
+// Data hop: validate then optional sold ConfirmDialog then createArtwork or updateArtwork through gateway :8082.
 // CAD price uses CadPriceInput. Shop sold status hides the listing from the shop.
+// Soft delete stays in ArtworkDeleteZone below the save form.
 import ArtworkDeleteZone from '@/components/admin/ArtworkDeleteZone'
 import ArtworkMediaField, {
   type ArtworkMediaSlot,
 } from '@/components/admin/ArtworkMediaField'
+import AiAssistButton from '@/components/admin/AiAssistButton'
 import QuotedTitleInput from '@/components/admin/QuotedTitleInput'
 import { Button } from '@/components/ui/Button'
 import CadPriceInput from '@/components/ui/CadPriceInput'
@@ -667,17 +669,37 @@ export default function ArtworkForm({
               }
             />
 
+            <Textarea
+              label="Description"
+              name="description"
+              id="artwork-description"
+              value={form.description}
+              placeholder={Placeholders.artworkDescription}
+              maxLength={artworkFieldMaxLength.description}
+              showCount
+              hint="Optional. Add materials, care, or other notes."
+              hintAction={
+                !aiSettingsLoading && aiEnabled ? (
+                  <AiAssistButton
+                    busy={aiBusy}
+                    busyLabel="AI thinking…"
+                    disabled={submitting}
+                    onClick={() => void handleAiSuggest()}
+                  >
+                    AI suggest category, style & description
+                  </AiAssistButton>
+                ) : undefined
+              }
+              error={errors.description}
+              rows={5}
+              onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
+                setField('description', e.target.value)
+              }
+            />
+
             {!aiSettingsLoading && aiEnabled ? (
-              // AI assist drafts never auto-save. Apply copies into the form. Save still posts multipart.
-              <div className="studio-form__group ai-assist">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  disabled={aiBusy || submitting}
-                  onClick={() => void handleAiSuggest()}
-                >
-                  {aiBusy ? 'Thinking…' : 'Suggest category, style & description'}
-                </Button>
+              // AI drafts stay off the field until Apply. They never auto-save.
+              <div className="ai-assist">
                 {aiError ? (
                   <p className="form-field-error" role="alert">
                     <span className="form-field-error__icon" aria-hidden>
@@ -689,7 +711,7 @@ export default function ArtworkForm({
                 {aiPreview ? (
                   <div className="ai-assist__preview" role="region" aria-label="AI suggestions">
                     <p className="admin-resource__brief">
-                      <strong>Review suggestions</strong> — apply only what you want.
+                      <strong>Review AI suggestions</strong>. Apply only what you want.
                     </p>
                     {aiPreview.category ? (
                       <p className="admin-resource__muted">
@@ -704,32 +726,16 @@ export default function ArtworkForm({
                     ) : null}
                     <div className="studio-form__actions">
                       <Button type="button" variant="primary" onClick={applyAiPreview}>
-                        Apply
+                        Apply AI suggestions
                       </Button>
                       <Button type="button" variant="secondary" onClick={dismissAiPreview}>
-                        Dismiss
+                        Dismiss AI suggestions
                       </Button>
                     </div>
                   </div>
                 ) : null}
               </div>
             ) : null}
-
-            <Textarea
-              label="Description"
-              name="description"
-              id="artwork-description"
-              value={form.description}
-              placeholder={Placeholders.artworkDescription}
-              maxLength={artworkFieldMaxLength.description}
-              showCount
-              hint="Optional. Add materials, care, or other notes."
-              error={errors.description}
-              rows={5}
-              onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
-                setField('description', e.target.value)
-              }
-            />
 
             <ArtworkMediaField
               slots={slots}

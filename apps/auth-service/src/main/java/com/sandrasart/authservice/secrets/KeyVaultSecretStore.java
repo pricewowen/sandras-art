@@ -41,10 +41,13 @@ public class KeyVaultSecretStore implements SecretStore {
         }
     }
 
-    // Loads a secret by name. Missing secret becomes empty Optional, not an error.
-    // Transient Key Vault failures become 502 for the admin desk.
+    // Loads a Studio secret by name such as OpenRouter or Instagram tokens.
+    // AppSettingService and internal AI settings call this. Values never sit in auth_db.
+    // Missing secret becomes empty Optional, not an error. Desk then shows configured false.
+    // Transient Key Vault failures become 502 so the admin desk can retry.
     @Override
     public Optional<StoredSecret> getSecret(String name) {
+        // Soft empty when vault URI was never set. Callers treat that as not configured.
         if (client == null) {
             return Optional.empty();
         }
@@ -53,17 +56,19 @@ public class KeyVaultSecretStore implements SecretStore {
             if (secret == null || secret.getValue() == null || secret.getValue().isBlank()) {
                 return Optional.empty();
             }
-            // Instagram extend stores Meta expiry on secret properties.
+            // Instagram token extend stores Meta expiry on Key Vault secret properties.
             OffsetDateTime expires = null;
             SecretProperties props = secret.getProperties();
             if (props != null) {
                 expires = props.getExpiresOn();
             }
+            // StoredSecret goes back to AppSettingService, then optional masking for desk JSON.
             return Optional.of(new StoredSecret(secret.getValue(), expires));
         } catch (ResourceNotFoundException e) {
-            // Secret name not present yet. Desk shows configured false.
+            // Secret name not present yet. Desk shows configured false without throwing.
             return Optional.empty();
         } catch (Exception e) {
+            // Hard fail on network or permission errors so ops notice Key Vault is unhealthy.
             log.warn("[KEY VAULT] getSecret failed name={}: {}", name, e.getMessage());
             throw new ResponseStatusException(
                     HttpStatus.BAD_GATEWAY,
@@ -71,15 +76,19 @@ public class KeyVaultSecretStore implements SecretStore {
         }
     }
 
-    // Creates or updates a secret. Optional expiresOn is written to Key Vault properties.
+    // Creates or updates a Studio secret. Desk save flows call this after role checks.
+    // Optional expiresOn is written to Key Vault properties for Instagram token lifetime.
     @Override
     public void setSecret(String name, String value, OffsetDateTime expiresOn) {
+        // Throws 503 when AZURE_KEY_VAULT_URI is blank so writes never pretend to succeed.
         requireClient();
         try {
             KeyVaultSecret secret = new KeyVaultSecret(name, value);
             if (expiresOn != null) {
+                // Meta long-lived token expiry travels with the secret for Studio display.
                 secret.getProperties().setExpiresOn(expiresOn);
             }
+            // Upsert in Key Vault. Peer AISettingsClient will see the new key on next cache miss.
             client.setSecret(secret);
         } catch (ResponseStatusException ex) {
             throw ex;

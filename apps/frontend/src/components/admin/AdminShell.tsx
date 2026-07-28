@@ -4,8 +4,9 @@ interface AdminShellProps {
   children: React.ReactNode
 }
 
-// Page frame for all admin routes after JWT admin gate passes in layout.
+// Page frame for all admin routes after JWT admin gate passes in layout and middleware.
 // Light band matches public marketing sections. Site header carries admin nav.
+// No data fetch here. Children own gateway loads for desk lists and forms.
 export default function AdminShell({ children }: AdminShellProps) {
   const { className: bandClass } = homeSectionAttrs('light')
 

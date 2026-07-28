@@ -19,7 +19,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * PROJ-117 / PROJ-73 — commission POST (public) and protected GET (401 / 200 with JWT).
+ * PROJ-117 / PROJ-73. Commission POST (public) and protected GET (401 / 200 with JWT).
  * Uses Testcontainers Postgres with {@code commission_db} (database-per-service).
  */
 @SpringBootTest
