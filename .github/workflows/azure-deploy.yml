@@ -94,7 +94,7 @@ jobs:
         if: github.ref == 'refs/heads/main'
         uses: azure/webapps-deploy@v2
         with:
-          app-name: sandras-art-prod-frontend-f2fpadbqdahbd0e9
+          app-name: sandras-art-prod-frontend
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_PROD_FRONTEND }}
           package: apps/frontend/.next/standalone
 
@@ -154,7 +154,7 @@ jobs:
         if: github.ref == 'refs/heads/main'
         uses: azure/webapps-deploy@v2
         with:
-          app-name: sandras-art-prod-artwork-g7dehwfvdtetdqcr
+          app-name: sandras-art-prod-artwork
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_PROD_ARTWORK }}
           package: apps/artwork-service/target/*.jar
 
@@ -214,7 +214,7 @@ jobs:
         if: github.ref == 'refs/heads/main'
         uses: azure/webapps-deploy@v2
         with:
-          app-name: sandras-art-prod-commission-awggg7anabe6gjdy
+          app-name: sandras-art-prod-commission
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_PROD_COMMISSION }}
           package: apps/commission-service/target/*.jar
 
