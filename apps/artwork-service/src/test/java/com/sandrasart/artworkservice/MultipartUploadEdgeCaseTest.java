@@ -9,6 +9,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import javax.crypto.SecretKey;
@@ -139,23 +140,23 @@ class MultipartUploadEdgeCaseTest {
     @Test
     void createArtwork_rejectsTooManyImages() throws Exception {
         byte[] okImage = generatePngImage(800, 600);
-        var request = multipart("/artworks")
-                .header("Authorization", "Bearer " + generateTestAdminToken())
-                .param("title", "Test Too Many")
-                .param("type", "Painting")
-                .param("shape", "rectangle")
-                .param("width", "20")
-                .param("height", "20")
-                .param("dimUnit", "in")
-                .param("style", "Test")
-                .param("status", "Available")
-                .param("medium", "Oil")
-                .param("description", "Edge case test")
-                .param("price", "100");
+        MockMultipartHttpServletRequestBuilder request = multipart("/artworks");
         for (int i = 0; i < 6; i++) {
             request = request.file(validImageField("img" + i + ".png", okImage, "image/png"));
         }
-        mockMvc.perform(request)
+        mockMvc.perform(request
+                        .header("Authorization", "Bearer " + generateTestAdminToken())
+                        .param("title", "Test Too Many")
+                        .param("type", "Painting")
+                        .param("shape", "rectangle")
+                        .param("width", "20")
+                        .param("height", "20")
+                        .param("dimUnit", "in")
+                        .param("style", "Test")
+                        .param("status", "Available")
+                        .param("medium", "Oil")
+                        .param("description", "Edge case test")
+                        .param("price", "100"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.message").value(
