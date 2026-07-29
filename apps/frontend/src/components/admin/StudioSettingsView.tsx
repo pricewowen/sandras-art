@@ -1,6 +1,6 @@
 ﻿'use client'
 
-// Studio settings: OpenRouter AI key (SUPER_ADMIN) and Instagram token for the homepage.
+// Studio settings: OpenRouter AI key and Instagram token. SUPER_ADMIN only (nav + middleware + API).
 // Data hop: load status on mount then confirm dialog then update APIs then gateway then Key Vault.
 // Desk AI assist is always shown when a key exists — no enable toggle.
 import { FormEvent, useCallback, useEffect, useState } from 'react'

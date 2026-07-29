@@ -50,7 +50,7 @@ export function useAuth() {
 
     // Login and logout dispatch auth-change from setJwtToken and clearJwtToken.
     window.addEventListener('auth-change', refresh)
-    // Tab focus catches cookie changes from another tab or external sign-in.
+    // Tab focus re-reads the shared jwt cookie. Same-session Incognito tabs share that jar.
     window.addEventListener('focus', refresh)
 
     // Drop listeners on unmount so refresh does not run against a dead tree.

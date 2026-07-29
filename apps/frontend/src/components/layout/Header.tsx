@@ -20,8 +20,9 @@ import { useAuth } from '@/hooks/useAuth'
 import {
   ADMIN_ACCOUNT_SETTINGS_PATH,
   ADMIN_POST_LOGIN_PATH,
-  CUSTOMER_POST_LOGIN_PATH,
+  CUSTOMER_ACCOUNT_SETTINGS_PATH,
   isAdminRole,
+  isSuperAdminRole,
 } from '@/lib/auth'
 import { acquireBodyScrollLock } from '@/lib/bodyScrollLock'
 import {
@@ -68,17 +69,22 @@ function useAccountMenuLinks(): readonly AccountMenuLink[] {
   // Signed-out visitors have no account menu. Sign in opens the auth modal instead.
   if (!authenticated || !role) return []
   if (isAdminRole(role)) {
+    // Studio settings is SUPER_ADMIN only. Hide the link for regular ADMIN.
+    const deskLinks = adminAccountMenuLinks.filter(
+      (link) =>
+        link.href !== '/admin/settings' || isSuperAdminRole(role),
+    )
     // Desk and public site get opposite escape hatches in the Account menu.
     if (isAdminAppPath(pathname)) {
       return [
         { href: '/', label: 'View as customer', exact: true },
-        ...adminAccountMenuLinks,
+        ...deskLinks,
       ]
     }
     // From the public site, staff can jump back to ADMIN_POST_LOGIN_PATH (dashboard).
     return [
       { href: ADMIN_POST_LOGIN_PATH, label: 'Back to dashboard' },
-      ...adminAccountMenuLinks,
+      ...deskLinks,
     ]
   }
   // Customers get orders, commissions, and settings under /account from siteNav.
@@ -546,7 +552,7 @@ function NavIcon({ href }: { href: string }) {
     case '/admin/settings':
       return <StudioSettingsIcon />
     case ADMIN_ACCOUNT_SETTINGS_PATH:
-    case CUSTOMER_POST_LOGIN_PATH:
+    case CUSTOMER_ACCOUNT_SETTINGS_PATH:
       return <SettingsIcon />
     default:
       return null

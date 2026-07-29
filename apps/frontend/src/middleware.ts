@@ -26,9 +26,11 @@ export function middleware(request: NextRequest) {
 
   const isAccount = pathname === '/account' || pathname.startsWith('/account/')
   const isAdmin = pathname === '/admin' || pathname.startsWith('/admin/')
-  // Staff user management routes are SUPER_ADMIN only. Other admins stay on the desk.
+  // Staff user management and Studio settings are SUPER_ADMIN only. Other admins stay on the desk.
   const isSuperAdminOnly =
-    pathname === '/admin/users/new'
+    pathname === '/admin/settings'
+    || pathname.startsWith('/admin/settings/')
+    || pathname === '/admin/users/new'
     || pathname.startsWith('/admin/users/admin/')
 
   if (isAccount) {

@@ -228,7 +228,10 @@ export async function validateArtworkForm(
   }
 
   // Image pixel and type checks run last. Failures land under the images key.
-  const imageError = await validateImageFiles(images, existingImageCount)
+  // Shop listings and portfolio works need at least one image (create and edit).
+  const imageError = await validateImageFiles(images, existingImageCount, {
+    minFiles: 1,
+  })
   if (imageError) errors.images = imageError
 
   return errors

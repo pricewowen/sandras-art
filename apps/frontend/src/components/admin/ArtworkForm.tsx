@@ -641,6 +641,7 @@ export default function ArtworkForm({
                 required
                 maxLength={artworkFieldMaxLength.price}
                 error={errors.price}
+                reserveHint
                 onValueChange={(amount) => setField('price', amount)}
               />
             </div>

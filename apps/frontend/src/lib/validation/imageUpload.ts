@@ -71,11 +71,19 @@ function readImageSize(
 export async function validateImageFiles(
   files: File[],
   existingCount = 0,
-  options?: { maxFiles?: number },
+  options?: { maxFiles?: number; minFiles?: number },
 ): Promise<string | undefined> {
   // existingCount plus new files must stay under the attachment cap.
   const maxFiles = options?.maxFiles ?? imageUploadLimits.maxFiles
-  if (existingCount + files.length > maxFiles) {
+  // minFiles defaults to 0 so commission references stay optional.
+  const minFiles = options?.minFiles ?? 0
+  const total = existingCount + files.length
+  if (total < minFiles) {
+    return minFiles === 1
+      ? 'Add at least one image.'
+      : `Add at least ${minFiles} images.`
+  }
+  if (total > maxFiles) {
     return `You can upload up to ${maxFiles} images.`
   }
   for (const file of files) {

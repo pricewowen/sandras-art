@@ -7,7 +7,7 @@ import { homeSectionAttrs } from '@/components/home/homeBand'
 import { confirmEmailChange } from '@/lib/api'
 import {
   ADMIN_ACCOUNT_SETTINGS_PATH,
-  CUSTOMER_POST_LOGIN_PATH,
+  CUSTOMER_ACCOUNT_SETTINGS_PATH,
   getUserRole,
   isAdminRole,
   setJwtToken,
@@ -27,7 +27,7 @@ function ConfirmEmailChangeForm() {
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
   // Footer link target updates after JWT role is known.
-  const [accountHref, setAccountHref] = useState(CUSTOMER_POST_LOGIN_PATH)
+  const [accountHref, setAccountHref] = useState(CUSTOMER_ACCOUNT_SETTINGS_PATH)
 
   // Button submit then api.ts confirm then setJwtToken then role-based account settings.
   async function handleSubmit(event: FormEvent) {
@@ -45,7 +45,9 @@ function ConfirmEmailChangeForm() {
       setJwtToken(result.token)
       const role = getUserRole(result.token)
       // Admins land on admin account settings. Customers land on customer account.
-      const next = isAdminRole(role) ? ADMIN_ACCOUNT_SETTINGS_PATH : CUSTOMER_POST_LOGIN_PATH
+      const next = isAdminRole(role)
+        ? ADMIN_ACCOUNT_SETTINGS_PATH
+        : CUSTOMER_ACCOUNT_SETTINGS_PATH
       setAccountHref(next)
       setDone(true)
       // Short delay so the success copy is readable before navigation.

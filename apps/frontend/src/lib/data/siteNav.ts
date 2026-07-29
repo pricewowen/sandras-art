@@ -46,7 +46,7 @@ export const customerAccountMenuLinks: readonly AccountMenuLink[] = [
   { href: '/account', label: 'Account settings', exact: true },
 ]
 
-/** Admin Account menu on the desk. */
+/** Admin Account menu on the desk. Studio settings is filtered to SUPER_ADMIN in Header. */
 export const adminAccountMenuLinks: readonly AccountMenuLink[] = [
   // Users desk needs SUPER_ADMIN for staff CRUD. Studio settings holds AI and Instagram.
   { href: '/admin/users', label: 'Users' },

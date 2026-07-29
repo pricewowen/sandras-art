@@ -115,8 +115,25 @@ public class ArtworkService {
 
     // Create hop step 1: save artwork metadata row, then upload each multipart file.
     // Cap is max 5 images. Each file runs validate, watermark, blob upload, then DB image row.
+    // At least one image is required for shop listings and portfolio works.
     @Transactional
     public Artwork create(ArtworkCreateRequest request) {
+        int nonEmpty = 0;
+        if (request.getImages() != null) {
+            for (MultipartFile file : request.getImages()) {
+                if (file != null && !file.isEmpty()) nonEmpty++;
+            }
+        }
+        if (nonEmpty < 1) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "At least one image is required.");
+        }
+        if (nonEmpty > ArtworkImageConstraints.MAX_FILES) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "You can upload up to " + ArtworkImageConstraints.MAX_FILES + " images.");
+        }
+
         Artwork artwork = new Artwork();
         applyRequest(artwork, request, true);
         // Persist artwork first so we have an id for blob paths and image rows.
@@ -124,22 +141,11 @@ public class ArtworkService {
 
         List<ArtworkImage> savedImages = new ArrayList<>();
         int sortOrder = 0;
-        if (request.getImages() != null) {
-            int nonEmpty = 0;
-            for (MultipartFile file : request.getImages()) {
-                if (file != null && !file.isEmpty()) nonEmpty++;
-            }
-            if (nonEmpty > ArtworkImageConstraints.MAX_FILES) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "You can upload up to " + ArtworkImageConstraints.MAX_FILES + " images.");
-            }
-            for (MultipartFile file : request.getImages()) {
-                if (file == null || file.isEmpty()) continue;
-                // Each file runs validate, watermark, blob upload, DB image row.
-                savedImages.add(saveUploadedImage(
-                        saved.getId(), saved.getListingType(), file, sortOrder++));
-            }
+        for (MultipartFile file : request.getImages()) {
+            if (file == null || file.isEmpty()) continue;
+            // Each file runs validate, watermark, blob upload, DB image row.
+            savedImages.add(saveUploadedImage(
+                    saved.getId(), saved.getListingType(), file, sortOrder++));
         }
 
         // Attach gallery on the returned entity for the API response.
@@ -168,7 +174,13 @@ public class ArtworkService {
             saved.setImages(rebuildGallery(saved, request));
         } else {
             // Metadata-only update still returns current image rows.
-            saved.setImages(artworkImageRepository.findByArtworkIdOrderBySortOrderAscIdAsc(id));
+            List<ArtworkImage> current =
+                    artworkImageRepository.findByArtworkIdOrderBySortOrderAscIdAsc(id);
+            if (current.isEmpty()) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, "At least one image is required.");
+            }
+            saved.setImages(current);
         }
 
         return Optional.of(saved);
@@ -235,6 +247,10 @@ public class ArtworkService {
             for (MultipartFile file : request.getImages()) {
                 if (file != null && !file.isEmpty()) newFiles.add(file);
             }
+        }
+        if (keepUrls.isEmpty() && newFiles.isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "At least one image is required.");
         }
         if (keepUrls.size() + newFiles.size() > ArtworkImageConstraints.MAX_FILES) {
             throw new ResponseStatusException(

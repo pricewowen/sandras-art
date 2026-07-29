@@ -2,9 +2,9 @@ import type { Metadata } from 'next'
 
 import StudioSettingsView from '@/components/admin/StudioSettingsView'
 
-// Desk Studio settings. OpenRouter and Instagram keys for ADMIN and SUPER_ADMIN.
-// Root admin layout already gates JWT. This page does not add a second role check.
-// Data hop: StudioSettingsView then auth or settings gateway with the current admin JWT.
+// Desk Studio settings. OpenRouter and Instagram keys for SUPER_ADMIN only.
+// Middleware and auth-service both reject ADMIN. Root admin layout still gates any staff JWT.
+// Data hop: StudioSettingsView then auth or settings gateway with the current super-admin JWT.
 export const metadata: Metadata = {
   title: 'Studio settings',
   description: 'Manage AI and Instagram keys for the studio desk.',

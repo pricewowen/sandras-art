@@ -110,7 +110,7 @@ export default function SignInForm({
       const role = response.data.role ?? getUserRole(response.data.token)
       // Modal closes here. Standalone pages may omit onSuccess.
       onSuccess?.()
-      // Customers go to account. Admins go to the dashboard. See lib/auth.
+      // Customers go to home. Admins go to the dashboard. See lib/auth.
       router.push(getPostLoginPath(role))
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Login failed'

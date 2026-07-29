@@ -19,7 +19,10 @@ const JWT_PREFIX = `${JWT_COOKIE}=`
 
 // Post-login redirects depend on the role claim inside the jwt payload.
 export const ADMIN_POST_LOGIN_PATH = '/admin/dashboard'
-export const CUSTOMER_POST_LOGIN_PATH = '/account'
+// Customers land on the public home after sign-in (not account settings).
+export const CUSTOMER_POST_LOGIN_PATH = '/'
+// Customer account settings deep link (email confirm, account menu icon).
+export const CUSTOMER_ACCOUNT_SETTINGS_PATH = '/account'
 export const ADMIN_ACCOUNT_SETTINGS_PATH = '/admin/account'
 
 /** Matches auth-service JWT lifetime (24h). Cookie must not outlive the token. */
@@ -112,6 +115,8 @@ export function setJwtToken(token: string, remember = false): void {
   // remember only picks max-age. Lifetime still matches auth-service JWT expiry.
   const maxAge = remember ? JWT_MAX_AGE_REMEMBER : JWT_MAX_AGE_DEFAULT
   // SameSite=Lax keeps the jwt on this origin only. Gateway reads Bearer, not this cookie.
+  // The cookie jar is shared across tabs and Incognito windows in the same browser session.
+  // That is normal first-party cookie behavior, not cross-profile sync.
   document.cookie = `${JWT_COOKIE}=${encodeURIComponent(token)}; path=/; SameSite=Lax; max-age=${maxAge}`
   // Cookie write fires auth-change so hooks refresh without a full reload.
   notifyAuthChange()
