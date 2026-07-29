@@ -32,4 +32,5 @@ jobs:
       - name: Build and test all backend modules
         env:
           JWT_SECRET: ci-test-jwt-secret-must-be-at-least-256-bits-long-for-hmac
+          APP_PAYMENTS_ALLOW_STUB: "true"
         run: ./apps/artwork-service/mvnw -f pom.xml verify
