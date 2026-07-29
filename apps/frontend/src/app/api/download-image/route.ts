@@ -2,15 +2,14 @@ import { NextRequest, NextResponse } from 'next/server'
 
 // Storage account name drives the blob host allowlist. Falls back to the dev
 // account so local setups without the env var still work.
-const AZURE_STORAGE_ACCOUNT_NAME =
-  process.env.AZURE_STORAGE_ACCOUNT_NAME
-  ?? process.env.NEXT_PUBLIC_AZURE_STORAGE_ACCOUNT_NAME
-  ?? 'sandraartdevstorage'
+
 
 // Only our Azure blob host may be fetched. Blocks open redirects and arbitrary upstream hops.
 // Do not add a CDN host. This project serves images from Blob only.
-const ALLOWED_HOSTS = new Set([`${AZURE_STORAGE_ACCOUNT_NAME}.blob.core.windows.net`])
-
+const ALLOWED_HOSTS = new Set([
+  'sandraartdevstorage.blob.core.windows.net',
+  'sandraartprodstorage.blob.core.windows.net',
+])
 // Returns a parsed URL when the query param is a safe artwork blob path.
 function isAllowedImageUrl(raw: string): URL | null {
   try {
