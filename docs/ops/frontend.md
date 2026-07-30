@@ -1,20 +1,22 @@
 # Frontend structure (`apps/frontend`)
 
-Next.js 16 App Router application. Public UI migrated from a local demo prototype (2026-06-18). API calls go through the **API gateway** (`NEXT_PUBLIC_API_URL`).
+Next.js 16 App Router application. Public UI migrated from a local demo prototype (2026-06-18). Browser API calls go through the **same-origin BFF** (`NEXT_PUBLIC_API_URL=/api/v1`). RSC and Route Handlers use the gateway via `INTERNAL_API_URL`.
 
 **Team role:** Frontend — Owen (Anagha assistance)  
 **Related Jira:** PROJ-24, PROJ-25, PROJ-27  
-**Last aligned:** 2026-07-24
+**Last aligned:** 2026-07-30
 
 ## Layout
 
 ```
 apps/frontend/
 ├── src/
-│   ├── app/                    # App Router pages (public + admin)
+│   ├── app/                    # App Router pages (public + admin) + /api/auth/* + /api/v1/*
 │   ├── components/             # UI (home, browse, auth, admin, legal, layout, …)
 │   ├── lib/
-│   │   ├── api.ts              # API client (catalog, commission, auth, orders, AI, studio settings)
+│   │   ├── api/                # API client modules (catalog, commission, auth, orders, AI, studio)
+│   │   ├── auth/               # Session helpers (HttpOnly cookie via BFF)
+│   │   ├── server/             # BFF helpers (cookie, CSRF, gateway proxy)
 │   │   ├── data/               # Static content (contact placeholders, nav) + Instagram Graph fetch
 │   │   ├── mappers/            # API DTO → UI type mapping
 │   │   └── validation/         # Client-side form validation (incl. acceptedTerms)
@@ -39,7 +41,7 @@ apps/frontend/
 | `/commission` | Multi-step commission request form (API) |
 | `/about` | Artist bio and process |
 | `/contact` | Contact information (static; values in `contact.ts` are placeholders until confirmed) |
-| `/sign-in` | Shared sign-in (admin + customer); JWT `role` routes destination |
+| `/sign-in` | Shared sign-in (admin + customer); session role from `/api/auth/session` routes destination |
 | `/sign-up` | Customer registration; requires Terms + Privacy checkbox |
 | `/forgot-password` | Request password reset email |
 | `/reset-password` | Set new password from email token |
@@ -57,7 +59,7 @@ apps/frontend/
 | `/admin/works` | Admin portfolio works |
 | `/admin/artworks/new`, `/admin/artworks/[id]/edit` | Artwork CMS create/edit/delete |
 | `/admin/commissions` | Admin commission inbox (JWT) |
-| `/admin/commissions/[id]` | Commission detail — Send offer / Decline; AI summarize / check message |
+| `/admin/commissions/[id]` | Commission detail — Send offer / Decline; AI summarize / draft reply |
 | `/admin/orders` | Admin shop orders inbox |
 | `/admin/orders/[id]` | Order detail — fulfillment status |
 | `/admin/users` | Super-admin user management |
@@ -81,7 +83,7 @@ apps/frontend/
 |--------|------|--------|
 | Mock contact / nav | `src/lib/data/contact.ts`, `siteNav.ts` | **In use** (contact is placeholder until client content) |
 | Instagram live feed | `resolveInstagramAccessToken.ts` + `fetchLiveInstagramPosts.ts` + `InstagramFeed.tsx` | Token from auth Key Vault via internal endpoint; error notice if unavailable |
-| API client | `src/lib/api.ts` | **In use** — catalog, commission, auth, orders, Admin AI, Studio settings |
+| API client | `src/lib/api/` | **In use** — catalog, commission, auth, orders, Admin AI (describe / summary / draft), Studio settings |
 | Artwork mapper | `src/lib/mappers/artwork.ts` | **In use** |
 | Commission mapper | `src/lib/mappers/commission.ts` | **In use** — packs UI fields into API payload |
 | Backend DTOs | `src/types/index.ts` | **In use** |
@@ -92,10 +94,11 @@ apps/frontend/
 Copy `.env.example` to `.env.local`:
 
 ```env
-NEXT_PUBLIC_API_URL=http://localhost:8082/api/v1
+NEXT_PUBLIC_API_URL=/api/v1
+INTERNAL_API_URL=http://localhost:8082/api/v1
 ```
 
-Required for local full-stack dev (portfolio, shop, commission, auth, admin).  
+Required for local full-stack dev (portfolio, shop, commission, auth, admin). See [httponly-bff.md](httponly-bff.md).  
 `next.config.js` includes Azure Blob `remotePatterns` for artwork images from API storage.
 
 ## API integration status
@@ -115,7 +118,7 @@ Required for local full-stack dev (portfolio, shop, commission, auth, admin).
 | Admin listings / works CMS | Complete | artwork CRUD helpers | Yes — create/edit/delete |
 | Admin orders list / detail | Complete | `getOrders()`, status | Yes |
 | Studio settings | Complete | AI + Instagram settings helpers | Yes — `/admin/settings` |
-| Admin AI helpers | Complete | categorize / describe / summary / draft reply / moderate | Yes — gated by desk AI toggle |
+| Admin AI helpers | Complete | describe / commission summary / draft reply | Yes — advisory drafts only (no categorize/moderate UI) |
 | Shop checkout | ShopPurchaseForm | `checkoutArtwork()` | Yes — Stripe when `STRIPE_SECRET_KEY` set; logging stub otherwise |
 
 ## Local dev

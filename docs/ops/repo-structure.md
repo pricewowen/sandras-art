@@ -47,7 +47,7 @@ sandras-art/
 
 Each backend service uses layered packages under `com.sandrasart`: `controller`, `dto`, `entity`, `repository`, `service`.
 
-**Not a monolith:** each `apps/*` backend folder is its own Maven project and Azure deployable. The frontend talks only to **api-gateway** (`NEXT_PUBLIC_API_URL`).
+**Not a monolith:** each `apps/*` backend folder is its own Maven project and Azure deployable. The browser talks to the Next **BFF** (`NEXT_PUBLIC_API_URL=/api/v1`); the BFF and RSC talk to **api-gateway** via `INTERNAL_API_URL`.
 
 ## Shared libraries (`libs/`)
 

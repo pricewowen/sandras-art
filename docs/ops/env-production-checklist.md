@@ -104,12 +104,14 @@ Map per service using [env-production.md](env-production.md). Plain (non-secret)
 
 ### Frontend (runtime App Settings)
 
+- [ ] `INTERNAL_API_URL` = absolute prod gateway `…/api/v1` (also baked at build; keep as App Setting for runtime)
 - [ ] `AUTH_SERVICE_URL` = auth App Service URL (Instagram token hop)
 - [ ] `INTERNAL_SERVICE_SECRET` = same shared secret as Spring services (KV ref preferred)
 
-### Frontend (build-time — GitHub Actions, not App Settings)
+### Frontend (build-time — GitHub Actions)
 
-- [ ] `NEXT_PUBLIC_API_URL=/api/v1` baked on `main`; `INTERNAL_API_URL` from `PROD_GATEWAY_API_URL`
+- [ ] `NEXT_PUBLIC_API_URL=/api/v1` baked on `main`
+- [ ] `INTERNAL_API_URL` from `PROD_GATEWAY_API_URL` during the prod frontend build
 - [ ] Optional `NEXT_PUBLIC_SITE_URL` via `PROD_SITE_URL`
 
 ---

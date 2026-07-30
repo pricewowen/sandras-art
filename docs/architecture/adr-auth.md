@@ -6,6 +6,8 @@
 **Date:** 2026-05-22  
 **PROJ:** PROJ-31
 
+> **Current implementation (2026-07):** Custom JWT remains the choice. The browser no longer stores a JS-readable token. Next.js `/api/auth/*` sets an HttpOnly `jwt` cookie; `/api/v1/*` attaches `Authorization: Bearer` when proxying to the gateway. Postman still uses the gateway Bearer flow. See [httponly-bff.md](../ops/httponly-bff.md).
+
 ---
 
 ## Context

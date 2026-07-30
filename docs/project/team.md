@@ -62,7 +62,7 @@ Task tracking and sprint board: Jira (PROJ board). Detailed Jira specs live in t
 |-------|------------|
 | **Frontend** | Next.js 16, TypeScript, Tailwind, App Router |
 | **Backend** | Java 21, Spring Boot 3.5 — separate services (not one monolith) |
-| **API** | REST, `/api/v1/...` via **API gateway** (port 8082); internal services on 8080/8081/8083/8084 |
+| **API** | REST via **API gateway** (port 8082) for Postman/BFF upstream; browser uses Next same-origin BFF `/api/v1`; internal services on 8080/8081/8083/8084 |
 | **API docs** | `docs/api/contract.md`, Postman collection, springdoc per service |
 | **Database** | PostgreSQL — **database-per-service** (`artwork_db`, `commission_db`, `auth_db`, `order_db`), Flyway per app |
 | **Local dev** | Terminal: `docker compose up -d postgres`; IntelliJ `.run/` (**Start All Services**); root `pom.xml` Maven reactor; Project SDK Java 21 |

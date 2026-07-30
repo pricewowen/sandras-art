@@ -7,7 +7,7 @@ What you need to know in one pass before touching this codebase.
 A custom website for Sandra to:
 
 - Showcase portfolio and shop (wall art, tables, commissions)
-- Capture commission inquiries (lead form, not live checkout)
+- Capture commission inquiries (multi-step form + optional Stripe offer checkout when configured)
 - Let customers register/sign in; let Sandra manage artwork, commissions, orders, and users in an **admin panel**
 
 **Needs secrets to go live:** Stripe (`STRIPE_SECRET_KEY`), Instagram feed, and admin AI assist. Configure Instagram + OpenRouter from Desk → **Studio settings** (Key Vault) — not env token fallbacks for those two.
@@ -83,7 +83,7 @@ Defined in `apps/frontend/src/globals.css` `:root`. Cursor rule: `.cursor/rules/
 ## Common mistakes (avoid these)
 
 1. **Assuming nothing is wired** — portfolio, shop, detail pages, commission form, sign-in/sign-up, legal pages, admin artwork CMS, commission inbox (list + detail), listings/works, orders, and users use the real API where applicable.
-2. **Calling backend services directly from the browser** — always gateway `:8082`.
+2. **Calling backend services directly from the browser** — use the Next BFF (`/api/v1`). Gateway `:8082` is for Postman, RSC/`INTERNAL_API_URL`, and service-to-service.
 3. **Adding Postgres to IntelliJ run configs** — team runs `docker compose up -d postgres` in terminal first.
 4. **Using Java 25** — project targets **Java 21**.
 5. **Assuming artwork CRUD is missing** — POST/PUT/DELETE exist on backend; admin add/edit/delete UI is wired (delete on the edit form).
@@ -108,5 +108,5 @@ Before claiming "done," confirm:
 
 - [ ] Postgres is up (`localhost:5433`)
 - [ ] Relevant Spring service(s) running
-- [ ] Gateway on `:8082` if testing from frontend or Postman public URL
-- [ ] `NEXT_PUBLIC_API_URL=/api/v1` and `INTERNAL_API_URL=http://localhost:8082/api/v1` in `apps/frontend/.env.local`
+- [ ] Gateway on `:8082` for Postman / upstream smoke tests
+- [ ] Frontend `.env.local`: `NEXT_PUBLIC_API_URL=/api/v1` and `INTERNAL_API_URL=http://localhost:8082/api/v1`

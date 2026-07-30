@@ -41,6 +41,6 @@ Detailed Jira ticket specs and sprint guides live in the PM's workspace outside 
 ## Quick facts
 
 - **Integration branch:** `develop` (not `main` for day-to-day work)
-- **Public API base:** `http://localhost:8082/api/v1` (gateway only — frontend never calls microservices directly)
+- **Public API base:** browser uses same-origin BFF `/api/v1` (`NEXT_PUBLIC_API_URL`); RSC and the BFF proxy use gateway via `INTERNAL_API_URL` (default `http://localhost:8082/api/v1`). Postman still hits the gateway on `:8082`.
 - **Frontend:** catalog, commission, `/sign-in` / `/sign-up` (Terms checkbox), admin CMS, commissions, orders, Studio settings, and Admin AI are **API-wired**; Stripe charges for real when `STRIPE_SECRET_KEY` is set — see [implementation-status.md](implementation-status.md)
 - **Postgres:** start manually — `docker compose up -d postgres` from repo root (not via IntelliJ); four logical DBs including `order_db`

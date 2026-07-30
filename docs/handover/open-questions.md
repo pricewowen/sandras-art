@@ -9,7 +9,7 @@ A short list of things we are still assuming until we hear from you. When you an
 |----------|----------------------|---------------------------|
 | Feedback on the site after the video walkthrough | Watch Owen’s update and tell us if anything must change | Keep building as shown unless you flag a blocker |
 | Who posts to Instagram if the automatic feed doesn’t work? | Confirm who will post manually | Manual posts are fine for the first release; Studio settings holds the Graph token when the feed is live |
-| Help with admin tasks using AI tools | Confirm the Suggest / Summarize / Check message helpers are useful; say if any should stay off | Built — toggle “Enable AI help on the desk” in Studio settings; needs an OpenRouter key |
+| Help with admin tasks using AI tools | Confirm the Suggest / Summarize / Draft reply helpers are useful; say if any should stay off | Built — artwork Suggest + commission Summarize / Draft reply; needs an OpenRouter key in Studio settings |
 | Email when a new commission arrives | Confirm you’re happy getting an email for each new request | Every request is already saved in Requests; email alerts use Gmail SMTP when configured |
 | How often you’d like check-ins | Prefer a weekly question window, or as-needed email? | We keep moving on what’s already agreed; Owen raises blockers through Erin |
 | Preferred domain name | Which domain Sandra/Erin wants to purchase (e.g. sandrasart.ca) | We configure DNS after production is ready |

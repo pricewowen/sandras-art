@@ -5,12 +5,12 @@
 **Author:** Shiyun Li  
 **Version:** 2.0.0  
 **Stack:** Spring Boot 3.5 · Java 21 · PostgreSQL · Flyway · Azure Blob Storage · Gmail SMTP · Stripe  
-**Last updated:** 2026-07-27  
+**Last updated:** 2026-07-30  
 **Postman Collection:** [`docs/postman/collection.json`](../postman/collection.json)
 
 ---
 
-> **Document status:** Handover contract aligned with current code. Gateway-only public API. Database-per-service (**4 DBs**: artwork, commission, auth, order). Payments are **Stripe Checkout** (not Helcim). Public reviews are **not** in MVP.
+> **Document status:** Handover contract aligned with current code. **Gateway** is the public Spring entry (`…/api/v1`). The Next.js browser uses a same-origin BFF (`/api/v1` + `/api/auth/*`) that proxies to the gateway with an HttpOnly JWT (see [httponly-bff.md](../ops/httponly-bff.md)). Database-per-service (**4 DBs**: artwork, commission, auth, order). Payments are **Stripe Checkout** (not Helcim). Public reviews are **not** in MVP.
 >
 > Postman uses collection variable `{{baseUrl}}` (default local gateway). Point it at Azure Dev / Staging / Prod gateway `…/api/v1` when testing those environments.
 
@@ -18,11 +18,12 @@
 
 ## Base URL
 
-All browser and client traffic goes through the **API gateway**. Internal services are not called directly from the frontend.
+All **Postman / service / BFF-upstream** traffic goes through the **API gateway**. The browser does not call microservices or the gateway host directly; it uses the Next BFF. Internal services are not called directly from the frontend.
 
 | Environment | URL |
 |---|---|
-| Local Dev | `http://localhost:8082/api/v1` |
+| Local Dev (gateway) | `http://localhost:8082/api/v1` |
+| Local Dev (browser BFF) | `http://localhost:3000/api/v1` |
 | Azure Dev (Canada Central) | `https://sandras-art-dev-gateway-d7aqgrg2f2awhwfn.canadacentral-01.azurewebsites.net/api/v1` |
 | Azure Staging | App Service `sandras-art-staging-gateway` — `…/api/v1` (set Postman `{{baseUrl}}` / Actions `STAGING_GATEWAY_API_URL`) |
 | Azure Prod | App Service `sandras-art-prod-gateway` — `…/api/v1` (set Postman `{{baseUrl}}` / Actions `PROD_GATEWAY_API_URL`) |

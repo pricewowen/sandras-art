@@ -72,6 +72,8 @@ Services build the Blob client from **account name + account key**. There is no 
 | `NEXT_PUBLIC_API_URL` | `/api/v1` | Same-origin BFF path for browser `apiFetch` (absolute gateway URLs are ignored client-side) |
 | `INTERNAL_API_URL` | `http://localhost:8082/api/v1` | **Server-only** gateway URL for RSC seeds and `/api/v1` + `/api/auth/*` Route Handlers |
 | `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` (optional) | **Frontend only**: absolute site URL for SEO (`sitemap.xml`, `robots.txt`, JSON-LD). Defaults to `https://sandraarmstrong.com` when unset |
+| `AUTH_SERVICE_URL` | `http://localhost:8083` | **Server-only** auth base for homepage Instagram token hop |
+| `INTERNAL_SERVICE_SECRET` | (match root `.env`) | Shared secret for the Instagram token hop |
 
 > Frontend `.env.example` is at `apps/frontend/.env.example`.
 >

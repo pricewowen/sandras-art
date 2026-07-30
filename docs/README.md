@@ -18,7 +18,7 @@ Docs are grouped by role. Prefer this index over hunting the tree.
 | Component | Path | Public port |
 |-----------|------|-------------|
 | Frontend | `apps/frontend` | 3000 |
-| API Gateway | `apps/api-gateway` | **8082** (browser entry) |
+| API Gateway | `apps/api-gateway` | **8082** (gateway; browser uses Next BFF `/api/v1`) |
 | Artwork service | `apps/artwork-service` | 8080 (internal) |
 | Commission service | `apps/commission-service` | 8081 (internal) |
 | Auth service | `apps/auth-service` | 8083 (internal) |

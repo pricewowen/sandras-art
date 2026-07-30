@@ -6,14 +6,17 @@ High-level system map for agents. Details: [`docs/architecture/`](../docs/archit
 
 ```text
 Browser (:3000)
-    → API Gateway (:8082)  /api/v1/*
-        → artwork-service   (:8080)  /api/v1/artworks/**
-        → commission-service (:8081) /api/v1/commissions/**
-        → auth-service      (:8083)  /api/v1/auth/**
-        → order-service     (:8084)  /api/v1/orders/**
+    → Next same-origin BFF  /api/v1/*  and  /api/auth/*
+        → API Gateway (:8082)  /api/v1/*
+            → artwork-service   (:8080)  /api/v1/artworks/**
+            → commission-service (:8081) /api/v1/commissions/**
+            → auth-service      (:8083)  /api/v1/auth/**
+            → order-service     (:8084)  /api/v1/orders/**
 ```
 
-Frontend **never** calls `:8080`–`:8084` in production or local dev config.
+RSC and Route Handlers call the gateway via `INTERNAL_API_URL` (never loop back into Next). The browser never calls `:8080`–`:8084` directly. Postman and service-to-service calls still use the gateway at `:8082`.
+
+See [httponly-bff.md](../docs/ops/httponly-bff.md).
 
 ## Components
 
@@ -45,14 +48,15 @@ Gateway health (not proxied): `GET /actuator/health` on `:8082`.
 
 ## CORS (local dev)
 
-Browser CORS is configured **only on api-gateway** (`apps/api-gateway`). Microservices (`:8080`–`:8084`) are internal — no `CorsFilter`. Frontend calls gateway via `NEXT_PUBLIC_API_URL`.
+Browser CORS on api-gateway still exists for Postman or any client that hits `:8082` from another origin. Microservices (`:8080`–`:8084`) are internal with no `CorsFilter`. After the HttpOnly BFF, the browser uses same-origin `/api/v1` on Next (`NEXT_PUBLIC_API_URL`). Next talks to the gateway via `INTERNAL_API_URL`.
 
 ## Authentication (ADR-001)
 
 - **Choice:** Custom JWT (not Entra ID for MVP).
-- **Login:** `POST /api/v1/auth/login` → `{ token, expiresIn, role }` (24h). JWT includes `role` claim (`ADMIN` | `SUPER_ADMIN` | `CUSTOMER`).
+- **Browser login:** `POST /api/auth/login` (Next BFF) → gateway `/auth/login` → HttpOnly `jwt` cookie on the Next origin (token is not returned to JS).
+- **Gateway login (Postman / BFF upstream):** `POST /api/v1/auth/login` → `{ token, expiresIn, role }` (24h). JWT includes `role` claim (`ADMIN` | `SUPER_ADMIN` | `CUSTOMER`).
 - **Register:** `POST /api/v1/auth/register` — customers only; sign-up UI requires Terms + Privacy checkbox (`acceptedTerms`, client-only).
-- **Protected routes:** `Authorization: Bearer <token>`.
+- **Protected API:** BFF attaches `Authorization: Bearer <token>` from the HttpOnly cookie when proxying to the gateway. Session UI uses `GET /api/auth/session`.
 - **Default admin (dev):** `admin@sandrasart.ca` (seeded in auth_db via Flyway; password not documented in markdown). Roles: `ADMIN` and `SUPER_ADMIN` (user management).
 
 ## Data ownership
