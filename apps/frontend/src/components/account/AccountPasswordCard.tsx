@@ -1,5 +1,3 @@
-'use client'
-
 // Presentational password card. Parent AccountSettingsView owns state and changeAuthPassword.
 // Submit path: form then parent onSubmit then changeAuthPassword in api.ts.
 // Auth goes as HttpOnly cookie via BFF, not a browser Bearer header. Session cookie stays the same after success.

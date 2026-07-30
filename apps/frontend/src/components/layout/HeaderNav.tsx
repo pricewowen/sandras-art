@@ -1,5 +1,3 @@
-'use client'
-
 // Header nav link config, active-path helpers, the account menu/mobile
 // account section, and the brand logo link.
 // Role comes from useAuth (JWT via /api/auth/session). Link lists come from siteNav.

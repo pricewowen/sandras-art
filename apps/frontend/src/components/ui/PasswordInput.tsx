@@ -3,12 +3,11 @@
 // Password field with show/hide toggle (default hidden) and shared form-field error styling.
 // Used by sign-in, sign-up, reset-password, and account password change.
 // Parent form owns validation and the auth or account API submit.
-// Trailing spaces are stripped on change so accidental trailing whitespace never ships.
+// Leading and trailing spaces are trimmed on submit via trimPassword, not while typing.
 import {
   InputHTMLAttributes,
   forwardRef,
   useState,
-  type ChangeEvent,
   type ReactNode,
 } from 'react'
 
@@ -68,7 +67,7 @@ function EyeIcon({ open }: { open: boolean }) {
  */
 export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
   (
-    { label, error, invalid = false, required, id, className = '', children, onChange, ...props },
+    { label, error, invalid = false, required, id, className = '', children, ...props },
     ref,
   ) => {
     // Fall back to password when neither id nor name is provided.
@@ -77,15 +76,6 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
     const errorId = `${inputId}-error`
     // invalid can mark the field without rendering an error message row.
     const showInvalid = Boolean(error) || invalid
-
-    function handleChange(event: ChangeEvent<HTMLInputElement>) {
-      // Drop trailing spaces only. Spaces inside the password stay intact.
-      const trimmed = event.target.value.trimEnd()
-      if (trimmed !== event.target.value) {
-        event.target.value = trimmed
-      }
-      onChange?.(event)
-    }
 
     return (
       <div className="form-field">
@@ -108,7 +98,6 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
               showInvalid ? 'field-control--invalid' : ''
             } ${className}`}
             {...props}
-            onChange={handleChange}
           />
           <button
             type="button"

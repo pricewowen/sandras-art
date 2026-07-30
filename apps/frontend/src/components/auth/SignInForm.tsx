@@ -1,5 +1,3 @@
-'use client'
-
 // Sign-in form used by AuthModal and the /sign-in standalone page.
 // Flow: local state, then validateSignInForm, then POST /api/auth/login.
 // The BFF sets an HttpOnly jwt cookie. Browser JS never reads document.cookie for the token.
@@ -21,6 +19,7 @@ import {
   getPostLoginPath,
   notifyAuthChange,
 } from '@/lib/auth'
+import { trimPassword } from '@/lib/validation/password'
 import { useFormStarted } from '@/hooks/useFormStarted'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -87,7 +86,14 @@ export default function SignInForm({
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
-    const validationErrors = validateSignInForm(form)
+    // Leading and trailing spaces never ship. Trim only on submit, not while typing.
+    const password = trimPassword(form.password)
+    if (password !== form.password) {
+      setForm((previous) => ({ ...previous, password }))
+    }
+    const payload = { ...form, password }
+
+    const validationErrors = validateSignInForm(payload)
     if (hasSignInErrors(validationErrors)) {
       setErrors(validationErrors)
       // Focus the first invalid control so keyboard users land on the problem.
@@ -100,7 +106,7 @@ export default function SignInForm({
 
     try {
       // Same-origin BFF. Sets HttpOnly jwt cookie. Response body has role and email only.
-      const response = await login(form.email, form.password, rememberMe)
+      const response = await login(payload.email, password, rememberMe)
       // Tell AuthGate, header, and other listeners the cookie just changed.
       notifyAuthChange()
       const role = response.data.role ?? null

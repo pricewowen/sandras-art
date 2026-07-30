@@ -1,5 +1,3 @@
-'use client'
-
 // Pickup or drop-off fields shared by commission and shop purchase forms.
 // Values travel with submitCommission or checkoutArtwork as fulfillment payload through the gateway.
 // Commission create stores them on the commission-service row. Shop checkout stores them on the order.

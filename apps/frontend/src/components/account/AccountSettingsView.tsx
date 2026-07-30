@@ -31,6 +31,7 @@ import { isValidEmail } from '@/lib/validation/email'
 import { validatePersonName, normalizePersonName } from '@/lib/validation/name'
 import {
   passwordMeetsRequirements,
+  trimPassword,
   validateNewPassword,
 } from '@/lib/validation/password'
 import {
@@ -338,18 +339,24 @@ export default function AccountSettingsView({
     setPasswordChecked(true)
 
     try {
+      // Leading and trailing spaces never ship. Trim only on submit, not while typing.
+      const nextCurrent = trimPassword(currentPassword)
+      const nextNew = trimPassword(newPassword)
+      if (nextCurrent !== currentPassword) setCurrentPassword(nextCurrent)
+      if (nextNew !== newPassword) setNewPassword(nextNew)
+
       const nextErrors: typeof passwordErrors = {}
-      if (!currentPassword) nextErrors.currentPassword = 'Current password is required'
-      const pwdErr = validateNewPassword(newPassword)
+      if (!nextCurrent) nextErrors.currentPassword = 'Current password is required'
+      const pwdErr = validateNewPassword(nextNew)
       if (pwdErr) nextErrors.newPassword = pwdErr
 
       // Block the API call when client rules fail, even if nextErrors is empty.
-      if (Object.keys(nextErrors).length > 0 || !passwordMeetsRequirements(newPassword)) {
+      if (Object.keys(nextErrors).length > 0 || !passwordMeetsRequirements(nextNew)) {
         setPasswordErrors(nextErrors)
         return
       }
 
-      await changeAuthPassword(currentPassword, newPassword)
+      await changeAuthPassword(nextCurrent, nextNew)
       setCurrentPassword('')
       setNewPassword('')
       setPasswordChecked(false)
@@ -392,8 +399,14 @@ export default function AccountSettingsView({
     setEmailChangeSuccess(null)
 
     try {
+      // Leading and trailing spaces never ship. Trim only on submit, not while typing.
+      const nextPassword = trimPassword(emailChangePassword)
+      if (nextPassword !== emailChangePassword) {
+        setEmailChangePassword(nextPassword)
+      }
+
       const nextErrors: typeof emailChangeErrors = {}
-      if (!emailChangePassword) {
+      if (!nextPassword) {
         nextErrors.emailChangePassword = 'Current password is required'
       }
       const trimmedNew = newEmail.trim().toLowerCase()
@@ -411,7 +424,7 @@ export default function AccountSettingsView({
         return
       }
 
-      const message = await requestEmailChange(emailChangePassword, trimmedNew)
+      const message = await requestEmailChange(nextPassword, trimmedNew)
       setEmailChangePassword('')
       setNewEmail('')
       // Profile email stays until the user confirms via the emailed link.

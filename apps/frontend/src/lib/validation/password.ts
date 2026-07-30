@@ -7,6 +7,14 @@ const HAS_DIGIT = /\d/
 // Any non-alphanumeric counts as a symbol for the checklist.
 const HAS_SYMBOL = /[^A-Za-z0-9]/
 
+/**
+ * Strip leading and trailing spaces from a password on submit only.
+ * Call sites must not trim while the user is typing. Spaces inside the value stay.
+ */
+export function trimPassword(value: string): string {
+  return value.trim()
+}
+
 // Each row drives one checklist item in the password requirements UI.
 // Length uses FieldLimits.passwordMin so the checklist stays tied to NIST bounds.
 export const passwordRequirements = [

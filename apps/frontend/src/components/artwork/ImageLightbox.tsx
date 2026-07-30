@@ -1,5 +1,3 @@
-'use client'
-
 // Fullscreen image preview shared by shop gallery and admin/account reference thumbs.
 // Parent owns images and activeIndex. This shell only zooms, swipes, and downloads.
 // No catalog URL filters or purchase checkout hop here. Pure media chrome.

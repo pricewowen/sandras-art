@@ -1,5 +1,3 @@
-'use client'
-
 // Step 1 of the commission wizard: contact info and Calgary fulfillment method.
 // Parent keeps CommissionFormData. validateCommissionStep runs on Continue.
 // Final submit maps these fields into the create body via mapCommissionFormToApi.

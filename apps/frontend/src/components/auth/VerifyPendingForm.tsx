@@ -1,5 +1,3 @@
-'use client'
-
 // Verify-pending UI after sign-in fails because email is not verified yet.
 // Used by AuthModal (pendingEmail from context) and /verify-pending (email from ?email=).
 // Resend goes to resendSignupVerification in api.ts, then auth-service. No JWT until the email link is opened.

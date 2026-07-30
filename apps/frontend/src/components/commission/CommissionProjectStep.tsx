@@ -1,5 +1,3 @@
-'use client'
-
 // Step 2 of the commission wizard: piece type, size, timeline, and budget range.
 // Parent keeps string fields on CommissionFormData until validate and map run.
 // validateCommissionStep checks this step on Continue. Full validate runs on Submit.

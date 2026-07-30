@@ -1,5 +1,3 @@
-'use client'
-
 // OpenRouter AI key section of Studio settings. SUPER_ADMIN only (nav + middleware + API).
 // Parent StudioSettingsView owns BFF session loads and confirm then save to Key Vault.
 // Desk AI assist shows whenever a key exists. There is no separate enable toggle.

@@ -1,5 +1,3 @@
-'use client'
-
 import { userFacingError } from '@/lib/errors/userFacingMessage'
 
 // Shared confirm-then-delete flow for shop listings and portfolio works.

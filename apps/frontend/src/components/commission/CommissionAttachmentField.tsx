@@ -1,5 +1,3 @@
-'use client'
-
 // Reference photo picker for the commission brief step.
 // Data hop: File[] stay in parent state until after create.
 // After submitCommission returns id and uploadToken, uploadCommissionImages POSTs multipart

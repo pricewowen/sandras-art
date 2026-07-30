@@ -1,5 +1,3 @@
-'use client'
-
 // Presentational profile card. Parent AccountSettingsView owns state and updateAuthMe.
 // Submit path: form then parent onSubmit then updateAuthMe in api.ts.
 // Auth goes as HttpOnly cookie via BFF, not a browser Bearer header.

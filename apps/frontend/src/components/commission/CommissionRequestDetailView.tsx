@@ -1,5 +1,3 @@
-'use client'
-
 // Shared presentational detail for a single commission request.
 // Used by the signed-in account page and the guest email access-token page.
 // Data loading, auth, and pay handlers stay in the page. This component only renders.

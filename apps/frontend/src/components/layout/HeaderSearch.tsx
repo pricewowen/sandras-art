@@ -1,5 +1,3 @@
-'use client'
-
 // Header combobox search with live preview dropdown and browse handoff.
 // Data hop for live preview: typed query, then useSiteSearch, then searchArtworks
 // (same-origin BFF /api/v1), then gateway, then artwork-service search, then

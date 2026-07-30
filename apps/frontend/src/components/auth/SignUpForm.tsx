@@ -1,5 +1,3 @@
-'use client'
-
 // Sign-up form used by AuthModal and the /sign-up standalone page.
 // Local state goes to validation, then registerCustomer in api.ts, then auth-service.
 // auth-service sends a verify-email link. No JWT is issued until that link is opened.
@@ -12,7 +10,7 @@ import { Placeholders } from '@/lib/copy/placeholders'
 import { Input } from '@/components/ui/Input'
 import { PasswordInput } from '@/components/ui/PasswordInput'
 import { registerCustomer } from '@/lib/api'
-import { passwordMeetsRequirements } from '@/lib/validation/password'
+import { passwordMeetsRequirements, trimPassword } from '@/lib/validation/password'
 import {
   type SignUpFormData,
   type SignUpFormErrors,
@@ -80,11 +78,18 @@ export default function SignUpForm({
     // First submit attempt unlocks red failure icons on PasswordRequirements.
     setPasswordChecked(true)
 
-    const validationErrors = validateSignUpForm(form)
+    // Leading and trailing spaces never ship. Trim only on submit, not while typing.
+    const password = trimPassword(form.password)
+    const payload = { ...form, password }
+    if (password !== form.password) {
+      setForm(payload)
+    }
+
+    const validationErrors = validateSignUpForm(payload)
     setErrors(validationErrors)
 
     // Rejects empty fields, weak password, and unchecked acceptedTerms.
-    if (!isSignUpFormValid(form)) {
+    if (!isSignUpFormValid(payload)) {
       // Focus first invalid field, defaulting to password when the map is empty.
       const firstErrorField =
         (Object.keys(validationErrors)[0] as keyof SignUpFormData | undefined) ?? 'password'
@@ -99,15 +104,15 @@ export default function SignUpForm({
       // Create customer only (auth-service rejects admin emails and never creates ADMIN).
       // acceptedTerms stays client-side. It is not included in this payload.
       const response = await registerCustomer({
-        firstName: form.firstName,
-        lastName: form.lastName,
-        email: form.email,
-        password: form.password,
+        firstName: payload.firstName,
+        lastName: payload.lastName,
+        email: payload.email,
+        password,
       })
       // User must open /verify-email?token= to get the HttpOnly cookie via /api/auth/verify-email.
       // Prefer the normalized email returned by auth-service when present.
       setRegisteredEmail(
-        response.data?.email ?? form.email.trim().toLowerCase(),
+        response.data?.email ?? payload.email.trim().toLowerCase(),
       )
     } catch (error) {
       const raw = error instanceof Error ? error.message : ''

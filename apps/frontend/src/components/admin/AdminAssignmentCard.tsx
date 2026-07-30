@@ -1,5 +1,3 @@
-'use client'
-
 // Admin aside card for claim status and unassign action.
 // Claim happens when an admin updates the commission or order. This card only shows and clears assignment.
 // Data hop: ConfirmDialog then parent onUnassign then unassignCommission or unassignOrder through BFF then gateway then service then DB.

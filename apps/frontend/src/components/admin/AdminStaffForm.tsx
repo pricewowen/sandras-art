@@ -25,6 +25,7 @@ import { validatePersonName, normalizePersonName } from '@/lib/validation/name'
 import { formatPhoneNumber, isCompletePhoneNumber } from '@/lib/format'
 import {
   passwordMeetsRequirements,
+  trimPassword,
   validateNewPassword,
 } from '@/lib/validation/password'
 import type { Admin, CreateAdminRequest, UpdateAdminRequest } from '@/types'
@@ -88,6 +89,8 @@ function normalize(values: AdminStaffFormValues): AdminStaffFormValues {
     lastName: normalizePersonName(values.lastName),
     email: values.email.trim(),
     phone: values.phone.trim(),
+    // Leading and trailing spaces never ship on create. Trim only when normalizing for submit.
+    password: trimPassword(values.password),
   }
 }
 
@@ -178,22 +181,26 @@ export default function AdminStaffForm({
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
     if (mode === 'create') setPasswordChecked(true)
-    const nextErrors = validate(mode, form)
+    // Normalize first so create password drops leading/trailing spaces before rules and API.
+    const values = normalize(form)
+    if (values.password !== form.password) {
+      setForm((previous) => ({ ...previous, password: values.password }))
+    }
+    const nextErrors = validate(mode, values)
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) return
     // Extra gate so checklist failures block even when string errors are empty.
-    if (mode === 'create' && !passwordMeetsRequirements(form.password)) return
+    if (mode === 'create' && !passwordMeetsRequirements(values.password)) return
 
     setSubmitting(true)
     setFormError('')
     try {
-      const values = normalize(form)
       if (mode === 'create') {
         const payload: CreateAdminRequest = {
           firstName: values.firstName,
           lastName: values.lastName,
           email: values.email,
-          password: form.password,
+          password: values.password,
           phone: values.phone,
           role: 'ADMIN',
         }

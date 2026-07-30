@@ -1,5 +1,3 @@
-'use client'
-
 // Generic desk list shell for commissions, orders, and users (and customer account lists).
 // BFF session: load() calls same-origin /api/v1. HttpOnly cookie JWT is forwarded by the proxy.
 // Desk filters are client-side only. The full list loads once, then filterAndSort runs in memory.

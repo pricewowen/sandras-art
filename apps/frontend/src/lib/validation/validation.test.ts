@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { isValidEmail } from '@/lib/validation/email'
 import {
   passwordMeetsRequirements,
+  trimPassword,
   validateNewPassword,
 } from '@/lib/validation/password'
 import { validateSignInForm } from '@/lib/validation/signIn'
@@ -24,6 +25,17 @@ describe('isValidEmail', () => {
   it('rejects missing domain', () => {
     // Same pattern that blocks submit when the mailbox shape is incomplete.
     expect(isValidEmail('not-an-email')).toBe(false)
+  })
+})
+
+describe('trimPassword', () => {
+  it('strips leading and trailing spaces only', () => {
+    // Submit helpers use this so accidental edge spaces never reach auth-service.
+    expect(trimPassword('  Studio1!  ')).toBe('Studio1!')
+  })
+
+  it('keeps spaces inside the password', () => {
+    expect(trimPassword('Studio 1!')).toBe('Studio 1!')
   })
 })
 

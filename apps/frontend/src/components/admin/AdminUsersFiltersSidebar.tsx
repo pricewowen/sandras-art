@@ -1,5 +1,3 @@
-'use client'
-
 // Sidebar filters for the Users desk (account kind, status, verified, search, sort).
 // Matching is client-side only. Parent already loaded the full users list through the BFF session.
 // This sidebar only commits drafts via onChange. It never re-fetches auth-service rows.

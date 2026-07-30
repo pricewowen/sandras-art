@@ -1,5 +1,3 @@
-'use client'
-
 // Step 3 of the commission wizard: inspiration, reference photos, and project vision.
 // Parent owns form state. On Continue or Submit, validateCommissionStep checks these fields.
 // Final submit runs validateCommissionForm, then mapCommissionFormToApi, then submitCommission.

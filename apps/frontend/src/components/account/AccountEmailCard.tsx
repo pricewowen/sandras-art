@@ -1,5 +1,3 @@
-'use client'
-
 // Presentational email-change card. Parent AccountSettingsView owns field state and submit.
 // Submit path: form then parent onSubmit then requestEmailChange in api.ts.
 // Auth goes as HttpOnly cookie via BFF, not a browser Bearer header.

@@ -1,5 +1,3 @@
-'use client'
-
 // Dual-handle budget slider for the commission project step.
 // Parent keeps budgetMin and budgetMax as strings on CommissionFormData.
 // Those strings later go through validateCommissionForm, then mapCommissionFormToApi.

@@ -1,5 +1,3 @@
-'use client'
-
 // Shared firstName/lastName/email/phone fields for commission and shop purchase forms.
 // Callers hide fields already saved on a signed-in profile via the show flags.
 // On commission submit, values sit on CommissionFormData until validateCommissionForm runs.

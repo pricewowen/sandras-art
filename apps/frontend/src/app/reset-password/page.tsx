@@ -13,6 +13,7 @@ import { resetPasswordWithToken } from '@/lib/api'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import {
   passwordMeetsRequirements,
+  trimPassword,
   validateNewPassword,
 } from '@/lib/validation/password'
 import Link from 'next/link'
@@ -45,13 +46,18 @@ function ResetPasswordForm() {
       return
     }
     setPasswordChecked(true)
-    const pwdErr = validateNewPassword(password)
+    // Leading and trailing spaces never ship. Trim only on submit, not while typing.
+    const nextPassword = trimPassword(password)
+    if (nextPassword !== password) {
+      setPassword(nextPassword)
+    }
+    const pwdErr = validateNewPassword(nextPassword)
     if (pwdErr) {
       setError(pwdErr)
       return
     }
     // Checklist failed. Keep error cleared so field invalid state drives the UI.
-    if (!passwordMeetsRequirements(password)) {
+    if (!passwordMeetsRequirements(nextPassword)) {
       setError(null)
       return
     }
@@ -60,7 +66,7 @@ function ResetPasswordForm() {
     setError(null)
     try {
       // Gateway POST /auth/reset-password with token and new password (no JWT returned).
-      await resetPasswordWithToken(token, password)
+      await resetPasswordWithToken(token, nextPassword)
       setDone(true)
       // Send user to sign-in so they obtain a fresh HttpOnly cookie via /api/auth/login.
       window.setTimeout(() => router.push('/sign-in'), 1500)

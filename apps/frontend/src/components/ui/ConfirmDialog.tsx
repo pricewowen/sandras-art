@@ -1,5 +1,3 @@
-'use client'
-
 // Modal confirm dialog with backdrop dismiss, Escape, and body scroll lock.
 // Portaled to document.body so fixed overlay is never clipped by ancestor transforms
 // such as ScrollReveal, and always covers header plus footer.

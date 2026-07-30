@@ -1,5 +1,3 @@
-'use client'
-
 // Instagram token section of Studio settings. Feeds the homepage Instagram strip.
 // Parent StudioSettingsView owns BFF session loads, confirm save, and Meta renew.
 // Status shows configured and source only. The secret value is never returned to the browser.
