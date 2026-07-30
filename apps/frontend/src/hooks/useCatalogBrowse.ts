@@ -2,7 +2,7 @@
 
 // Catalog browse hook for shop, portfolio, and admin listing grids.
 // URL search params are the source of truth for filters and page.
-// Each navigation loads one server page plus facets from the gateway.
+// Filter/page changes soft-update the URL (history API) then load one gateway page + facets.
 // This does not hold or filter a full client-side catalog array.
 import {
   browseQueriesEqual,
@@ -26,13 +26,36 @@ import {
   ARTWORK_CATALOG_CHANGED_EVENT,
   loadBrowseFacets,
   loadBrowseSeed,
+  prefetchBrowseNextPage,
   type BrowseSeedLoad,
 } from '@/lib/search/catalog'
 import { getArtworkFacets } from '@/lib/api'
 import type { UiArtwork } from '@/types/artwork'
 import type { ArtworkListing } from '@/types'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+
+/**
+ * Update the catalog URL without App Router navigation.
+ * `router.replace` remounts the RSC page (shop/portfolio re-seed).
+ * Pass `null` state per Next docs (native History API) so the App Router can sync
+ * without a server round-trip: https://nextjs.org/docs/app/building-your-application/routing/linking-and-navigating#using-the-native-history-api
+ * Local searchKey is still updated immediately. useSearchParams can lag after replaceState.
+ */
+function softReplaceCatalogUrl(href: string) {
+  // History API only exists in the browser. RSC callers never reach here.
+  if (typeof window === 'undefined') return
+  const current = `${window.location.pathname}${window.location.search}`
+  // No-op when the href already matches, so we do not spam History entries.
+  if (current === href) return
+  window.history.replaceState(null, '', href)
+}
+
+// Pull the query string after ? so local searchKey stays in sync with soft URL writes.
+function searchKeyFromHref(href: string) {
+  const q = href.indexOf('?')
+  return q >= 0 ? href.slice(q + 1) : ''
+}
 
 export type UseCatalogBrowseOptions = {
   // shop vs portfolio vs admin listing. Changes which gateway query params go out.
@@ -79,12 +102,11 @@ export function useCatalogBrowse({
   forceRefresh = false,
   initialSeed,
 }: UseCatalogBrowseOptions) {
-  const router = useRouter()
   const pathname = usePathname()
-  // Live query string from Next. Filter commits and page clicks rewrite this, then we refetch.
-  const searchParams = useSearchParams()
-  // Stable string key for effects. Empty string means the default (unfiltered) catalog view.
-  const searchKey = searchParams.toString()
+  // Next's search params. Soft history updates may lag, so local searchKey is the browse source of truth.
+  const routerSearchParams = useSearchParams()
+  const routerSearchKey = routerSearchParams.toString()
+  const [searchKey, setSearchKey] = useState(routerSearchKey)
   // Anchor for scroll-into-view after pagination so results sit under the sticky header.
   const resultsTopRef = useRef<HTMLDivElement>(null)
   // Set true by goToPage. Cleared after the next non-loading paint scrolls to results.
@@ -127,6 +149,23 @@ export function useCatalogBrowse({
   const [retryCount, setRetryCount] = useState(0)
   // Skip the first client fetch when RSC seed already matches this URL.
   const skipFetchForKeyRef = useRef<string | null>(seeded ? searchKey : null)
+  // After the first settle, filter/page loads keep the sidebar mounted (no full-layout skeleton).
+  const [hasSettled, setHasSettled] = useState(seeded)
+
+  // Soft URL write plus local searchKey. Do not wait on useSearchParams. It can lag after replaceState.
+  const applyCatalogUrl = useCallback((href: string) => {
+    softReplaceCatalogUrl(href)
+    setSearchKey(searchKeyFromHref(href))
+  }, [])
+
+  // Real Next navigations (Links, back into the page): prefer the live window URL over a stale router snapshot.
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const live = window.location.search.startsWith('?')
+      ? window.location.search.slice(1)
+      : window.location.search
+    setSearchKey((current) => (current === live ? current : live))
+  }, [routerSearchKey, pathname])
 
   // Write filters into the URL. Page resets to 1. The load effect then hits the gateway.
   const commitFilters = useCallback(
@@ -137,16 +176,16 @@ export function useCatalogBrowse({
       currentParams.delete('page')
       const currentQuery = currentParams.toString() ? `?${currentParams.toString()}` : ''
       if (browseQueriesEqual(nextQuery, currentQuery, mode)) {
-        // Same filters, but URL still has page > 1. Drop back to page 1 without a full replace noop.
+        // Same filters, but URL still has page > 1. Drop back to page 1 without a noop.
         if (requestedPage > 1) {
-          router.replace(`${pathname}${nextQuery}`, { scroll: false })
+          applyCatalogUrl(`${pathname}${nextQuery}`)
         }
         return
       }
-      // New filter set. replace keeps history clean while searchKey change triggers load.
-      router.replace(`${pathname}${nextQuery}`, { scroll: false })
+      // Soft replace. Shareable URL updates, then the client load effect refetches page and facets only.
+      applyCatalogUrl(`${pathname}${nextQuery}`)
     },
-    [mode, pathname, requestedPage, router, searchKey],
+    [applyCatalogUrl, mode, pathname, requestedPage, searchKey],
   )
 
   // Pagination only. Keeps current filters and asks the server for that page slice.
@@ -157,9 +196,9 @@ export function useCatalogBrowse({
       if (nextHref === currentHref) return
       // Mark so the post-load effect scrolls results under the header, not the window top.
       shouldScrollToResultsRef.current = true
-      router.replace(nextHref, { scroll: false })
+      applyCatalogUrl(nextHref)
     },
-    [filters, mode, pathname, router, searchKey],
+    [applyCatalogUrl, filters, mode, pathname, searchKey],
   )
 
   useEffect(() => {
@@ -190,6 +229,17 @@ export function useCatalogBrowse({
         setFacets(seed.facets)
         // unavailable is a soft fail from the catalog helper, not a thrown network error.
         setError(seed.unavailable ? errorMessage : null)
+        if (!seed.unavailable) {
+          // Warm page+1 into the seed cache during idle time (no UI).
+          prefetchBrowseNextPage(
+            mode,
+            filters,
+            requestedPage,
+            Math.max(1, seed.page.totalPages),
+            searchKey,
+            seed.facets,
+          )
+        }
       } catch {
         // Hard fail: clear the grid so we never show a previous URL's rows under a new filter set.
         if (cancelled || myId !== requestId) return
@@ -199,7 +249,10 @@ export function useCatalogBrowse({
         setFacets(null)
         setError(errorMessage)
       } finally {
-        if (!cancelled && myId === requestId) setLoading(false)
+        if (!cancelled && myId === requestId) {
+          setLoading(false)
+          setHasSettled(true)
+        }
       }
     }
 
@@ -243,8 +296,8 @@ export function useCatalogBrowse({
     if (loading) return
     if (totalItems === 0) return
     if (requestedPage === page) return
-    router.replace(hrefWithPage(pathname, filters, mode, page), { scroll: false })
-  }, [totalItems, filters, loading, mode, page, pathname, requestedPage, router])
+    applyCatalogUrl(hrefWithPage(pathname, filters, mode, page))
+  }, [applyCatalogUrl, totalItems, filters, loading, mode, page, pathname, requestedPage])
 
   useEffect(() => {
     // Restore scroll after back/forward when the catalog session stored a position.
@@ -293,6 +346,8 @@ export function useCatalogBrowse({
   return {
     filters,
     loading,
+    /** False until the first page+facets attempt finishes (or RSC seeded). */
+    hasSettled,
     error,
     retry,
     commitFilters,

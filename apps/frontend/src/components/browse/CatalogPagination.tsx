@@ -2,7 +2,8 @@
 
 // Page number controls for the server-paginated artwork grid.
 // Parent owns page in the catalog URL via useCatalogBrowse goToPage.
-// Changing page rewrites ?page=, then the hook fetches that slice from artwork-service.
+// Changing page soft-writes ?page= with history.replaceState, then the hook fetches that slice.
+// Facets stay tied to the current filters. Only the artwork page slice changes on page clicks.
 // This UI never slices a full in-memory catalog. Only one server page is shown at a time.
 import { clamp } from '@/lib/ui'
 

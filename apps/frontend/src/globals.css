@@ -3,19 +3,35 @@
  * them (imports after other at-rules are skipped). Order matches the original
  * single-file cascade: Tailwind layers, then tokens/theme, then domain partials.
  */
+/* Tailwind preflight and utility layers. Must load before component CSS. */
 @import './styles/tailwind.css';
+/* Light-theme design tokens on :root (colors, type, spacing, buttons). */
 @import './styles/tokens.css';
+/* Dark pairs for prefers-color-scheme and data-theme overrides. */
 @import './styles/theme-dark.css';
+/* Global base element rules (body, headings, focus, next/image fill). */
 @import './styles/base.css';
+/* Page chrome helpers: skip link, container, section headers, legal RTE. */
 @import './styles/layout.css';
+/* About and contact marketing section layouts. */
 @import './styles/marketing-pages.css';
+/* Homepage bands, hero, product grids, Instagram feed, collections. */
 @import './styles/home.css';
+/* Fixed site header, search dropdown, account menu, footer. */
 @import './styles/layout-header.css';
+/* Shared form controls, auth modal, commission stepper, studio shells. */
 @import './styles/forms.css';
+/* Shop and portfolio browse filters, grid, pagination, page intros. */
 @import './styles/browse.css';
+/* Customer and admin account settings card grid. */
 @import './styles/account.css';
+/* Admin dashboard, desk lists, artwork CMS, status badges. */
 @import './styles/admin-desk.css';
+/* Artwork detail gallery rail and fullscreen lightbox. */
 @import './styles/gallery-lightbox.css';
+/* Shop buy box, sticky mobile checkout bar, related strip. */
 @import './styles/shop-checkout.css';
+/* Cross-cutting utilities: cards, skeletons, scroll-reveal, home mobile polish. */
 @import './styles/shared-utilities.css';
+/* Unlayered band backgrounds so they win over layered utility colors. */
 @import './styles/overrides.css';

@@ -1,20 +1,25 @@
+/* Global element defaults. Lives in @layer base so Tailwind utilities can override. */
 @layer base {
   body {
     background: var(--color-bg);
     color: var(--color-text);
+    /* UI face from next/font. System stack is the last-resort fallback. */
     font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
     min-height: 100vh;
+    /* Soft theme switch when tokens change via data-theme. */
     transition:
       background-color 0.2s ease,
       color 0.2s ease;
   }
 
+  /* Warm selection highlight pairs with brand ochre family. */
   ::selection {
     background: var(--color-selection-bg);
     color: var(--color-text);
   }
 
+  /* Prevent accidental drag-select of artwork images in grids and heroes. */
   img,
   video {
     -webkit-user-drag: none;
@@ -28,6 +33,7 @@
     }
   }
 
+  /* Display face for page titles only. Body stays Source Sans 3. */
   h1,
   h2,
   h3 {
@@ -45,11 +51,13 @@
     height: 100%;
   }
 
+  /* Keyboard focus ring. Mouse clicks use :focus-visible so they stay quiet. */
   :focus-visible {
     outline: 2px solid var(--color-focus-ring);
     outline-offset: 2px;
   }
 
+  /* Global motion kill-switch for animations and transitions. */
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

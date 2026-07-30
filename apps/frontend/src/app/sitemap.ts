@@ -6,6 +6,7 @@ import { SITE_URL } from '@/lib/seo/siteMetadata'
  * Listing detail URLs are omitted so sold or archived pieces do not linger in search.
  * Auth, account, checkout, and guest access routes stay out of this list.
  * No artwork-service call here. Catalog detail SEO is handled per detail page metadata.
+ * Served at /sitemap.xml by the App Router MetadataRoute convention.
  */
 export default function sitemap(): MetadataRoute.Sitemap {
   // SITE_URL comes from lib/seo/siteMetadata and matches metadataBase in root layout.
@@ -50,7 +51,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'monthly',
       priority: 0.6,
     },
-    // Legal pages change rarely.
+    // Legal pages change rarely. Sign-up and commission forms link here.
     {
       url: `${baseUrl}/privacy`,
       lastModified: new Date(),

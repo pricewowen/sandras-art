@@ -25,13 +25,13 @@ export interface BrowseFilters {
   categories: string[]
   // Medium chip values such as walnut. Substring match on the gateway medium filter.
   mediums: string[]
-  /** Rectangle or circle drives which size inputs apply. */
+  // Rectangle or circle drives which size inputs apply in the filter sheet.
   dimShape?: DimShapeFilter
-  /** Max width in the selected unit. Piece must fit within the typed size. */
+  // Max width in the selected unit. Piece must fit within the typed size.
   dimWidth?: number
-  /** Max height in the selected unit. Piece must fit within the typed size. */
+  // Max height in the selected unit. Piece must fit within the typed size.
   dimHeight?: number
-  /** Max diameter for circular pieces. */
+  // Max diameter for circular pieces.
   dimDiameter?: number
   // Unit for w, h, and d. Default inches stays off the shareable URL.
   dimUnit: ArtworkDimUnit
@@ -39,18 +39,15 @@ export interface BrowseFilters {
   minPrice?: number
   // Inclusive CAD price ceiling for shop catalogs.
   maxPrice?: number
-  /** Portfolio listed-on or after date as YYYY-MM-DD. */
+  // Portfolio listed-on or after date as YYYY-MM-DD.
   dateFrom?: string
-  /** Portfolio listed-on or before date as YYYY-MM-DD. */
+  // Portfolio listed-on or before date as YYYY-MM-DD.
   dateTo?: string
-  /** Sort key. Newest is the default and stays off the URL. */
+  // Sort key. Newest is the default and stays off the URL.
   sort?: CatalogSort
   // Free-text tokens from q= after searchQueryTokens split.
   queries: string[]
-  /**
-   * Shop availability: Available or Sold.
-   * Empty or both selected means show all. A single value filters to that status.
-   */
+  // Shop availability. Empty or both selected means show all. Exactly one value filters.
   statuses: ArtworkStatus[]
 }
 
@@ -359,7 +356,7 @@ function normalizeBrowseQueryString(query: string, mode: ArtworkListing = 'shop'
 }
 
 export function browseQueriesEqual(a: string, b: string, mode: ArtworkListing = 'shop'): boolean {
-  // Used when deciding whether router.replace would be a no-op.
+  // Used when deciding whether a soft URL replace would be a no-op.
   return normalizeBrowseQueryString(a, mode) === normalizeBrowseQueryString(b, mode)
 }
 

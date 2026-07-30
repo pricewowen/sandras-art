@@ -1,6 +1,7 @@
 // Studio settings vault panels: AI key and Instagram token.
 // Full secrets live in auth-service vault. Homepage Instagram feed reads the token server-side.
 // BFF reads HttpOnly jwt cookie. Responses return status only, never the secret value.
+import { sanitizeApiMessage } from '@/lib/errors/userFacingMessage'
 import type { ApiResponse } from '@/types'
 import { BASE, apiFetch, readJson, throwIfAuthFailed, throwIfHttpFailed, throwIfTimedOut } from './http'
 
@@ -44,13 +45,13 @@ export async function updateAdminAiSettings(
   const json = await readJson<ApiResponse<AdminAiSettings>>(res)
   throwIfTimedOut(res, json)
   if (!res.ok) {
-    throw new Error(json?.message || 'AI settings could not be saved.')
+    throw new Error(sanitizeApiMessage(json?.message, 'AI settings could not be saved.'))
   }
   if (!json) throw new Error('AI settings could not be saved.')
   return json
 }
 
-// Studio settings Instagram read.
+// Studio settings Instagram read. BFF session then gateway then auth-service vault status.
 export async function getAdminInstagramSettings(): Promise<ApiResponse<AdminInstagramSettings>> {
   const res = await apiFetch(`${BASE}/admin/settings/instagram`, {
     method: 'GET',
@@ -66,6 +67,7 @@ export async function getAdminInstagramSettings(): Promise<ApiResponse<AdminInst
 export async function updateAdminInstagramSettings(
   accessToken: string,
 ): Promise<ApiResponse<AdminInstagramSettings>> {
+  // accessToken is sent once over HTTPS. Response only echoes configured and source.
   const res = await apiFetch(`${BASE}/admin/settings/instagram`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
@@ -75,7 +77,7 @@ export async function updateAdminInstagramSettings(
   const json = await readJson<ApiResponse<AdminInstagramSettings>>(res)
   throwIfTimedOut(res, json)
   if (!res.ok) {
-    throw new Error(json?.message || 'Instagram token could not be saved.')
+    throw new Error(sanitizeApiMessage(json?.message, 'Instagram token could not be saved.'))
   }
   if (!json) throw new Error('Instagram token could not be saved.')
   return json
@@ -91,7 +93,7 @@ export async function extendAdminInstagramToken(): Promise<ApiResponse<AdminInst
   const json = await readJson<ApiResponse<AdminInstagramSettings>>(res)
   throwIfTimedOut(res, json)
   if (!res.ok) {
-    throw new Error(json?.message || 'Instagram token could not be extended.')
+    throw new Error(sanitizeApiMessage(json?.message, 'Instagram token could not be extended.'))
   }
   if (!json) throw new Error('Instagram token could not be extended.')
   return json

@@ -1,8 +1,10 @@
 'use client'
 
-// Sign-up form. Local state goes to validation, then registerCustomer in api.ts, then auth-service.
+// Sign-up form used by AuthModal and the /sign-up standalone page.
+// Local state goes to validation, then registerCustomer in api.ts, then auth-service.
 // auth-service sends a verify-email link. No JWT is issued until that link is opened.
 // acceptedTerms is client-only consent (Terms + Privacy). It is not sent to the API body.
+import { userFacingError } from '@/lib/errors/userFacingMessage'
 import Link from 'next/link'
 import PasswordRequirements from '@/components/auth/PasswordRequirements'
 import { Button } from '@/components/ui/Button'
@@ -34,8 +36,6 @@ type SignUpFormProps = {
   // True inside AuthModal so the title uses h2 instead of h1.
   embedded?: boolean
   titleId?: string
-  // Present for modal API symmetry. Register does not auto-close or set a JWT.
-  onSuccess?: () => void
   onSwitchToSignIn?: () => void
 }
 
@@ -110,13 +110,14 @@ export default function SignUpForm({
         response.data?.email ?? form.email.trim().toLowerCase(),
       )
     } catch (error) {
-      const message =
-        error instanceof Error && error.message.trim()
-          ? error.message.trim()
-          : 'Could not create your account. Try again in a moment.'
+      const raw = error instanceof Error ? error.message : ''
+      const message = userFacingError(
+        error,
+        'Could not create your account. Try again in a moment.',
+      )
 
       // Duplicate email becomes a field error under the email input.
-      if (/email already registered/i.test(message)) {
+      if (/email already registered/i.test(raw || message)) {
         setErrors({ email: 'An account with this email already exists.' })
         document.getElementById('sign-up-email')?.focus()
       } else {
@@ -296,7 +297,7 @@ export default function SignUpForm({
       </form>
       )}
 
-      {/* Modal-only switcher while the form is still shown. */}
+      {/* Switcher shown whenever onSwitchToSignIn is passed (modal and /sign-up). */}
       {!registeredEmail && onSwitchToSignIn ? (
         <p className="sign-in-card__footer">
           Already have an account?{' '}

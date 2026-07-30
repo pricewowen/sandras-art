@@ -179,7 +179,6 @@ export default function AuthModal() {
             <SignUpForm
               embedded
               titleId={titleId}
-              onSuccess={close}
               onSwitchToSignIn={() => switchMode('sign-in')}
             />
           ) : mode === 'forgot-password' ? (

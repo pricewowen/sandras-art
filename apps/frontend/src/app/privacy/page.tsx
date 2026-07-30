@@ -2,6 +2,7 @@
 // No API fetch. Optional phone and address lines come from contact helpers.
 // Sign-up, commission form, and checkout flows link here.
 // acceptedTerms on sign-up and commission is client-only consent before create.
+// Listed in sitemap.ts. robots.txt allows crawlers on this public path.
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import LegalPageShell from '@/components/legal/LegalPageShell'
@@ -12,6 +13,7 @@ import {
   hasContactPhone,
 } from '@/lib/data/contact'
 
+// SEO title, description, and canonical for /privacy via shared public helper.
 export const metadata: Metadata = publicPageMetadata({
   title: 'Privacy Policy',
   description:
@@ -19,6 +21,7 @@ export const metadata: Metadata = publicPageMetadata({
   path: '/privacy',
 })
 
+// Shown in LegalPageShell as "Effective {date}". Update when the policy text changes.
 const EFFECTIVE_DATE = 'July 20, 2026'
 
 // Privacy policy page content rendered inside LegalPageShell.
@@ -40,6 +43,7 @@ export default function PrivacyPage() {
         It is meant to be clear and specific to how the studio actually works.
       </p>
 
+      {/* Contact block pulls email always, phone and address only when helpers say yes. */}
       <h2 className="legal-page__h2 font-display">1. Who to contact</h2>
       <p>
         Sandra Armstrong is responsible for personal information collected through this website.
@@ -49,6 +53,7 @@ export default function PrivacyPage() {
         {addressLine ? <>. Mail: {addressLine}</> : null}.
       </p>
 
+      {/* Collect section mirrors real product surfaces: account, commission, shop, cookies. */}
       <h2 className="legal-page__h2 font-display">2. Information we collect</h2>
       <p>We may collect:</p>
       <ul className="legal-page__list">
@@ -72,6 +77,7 @@ export default function PrivacyPage() {
           theme preference stored in your browser
         </li>
       </ul>
+      {/* Stripe holds card data. Studio systems never persist full PANs. */}
       <p>
         Card payments, when enabled, are processed by Stripe. We do not store full card numbers on
         studio systems.
@@ -104,6 +110,7 @@ export default function PrivacyPage() {
         processing, when enabled, is handled in Canada.
       </p>
 
+      {/* JWT is HttpOnly via /api/auth/*. Theme preference is localStorage only, not a cookie. */}
       <h2 className="legal-page__h2 font-display">5. Cookies</h2>
       <p>
         We use a signed login cookie to keep you signed in. Your theme preference is saved in local
@@ -148,6 +155,7 @@ export default function PrivacyPage() {
         policy.
       </p>
 
+      {/* Cross-links to sibling legal route and the marketing contact page. */}
       <h2 className="legal-page__h2 font-display">10. Contact</h2>
       <p>
         Questions about this policy can be sent to{' '}

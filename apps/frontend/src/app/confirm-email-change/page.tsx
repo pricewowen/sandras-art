@@ -1,5 +1,7 @@
 'use client'
 
+import { userFacingError } from '@/lib/errors/userFacingMessage'
+
 // Confirm email change. Reads ?token= from the account-settings confirmation email.
 // Token goes to POST /api/auth/confirm-email-change, then auth-service, then a fresh HttpOnly jwt cookie.
 // Role from the response picks admin vs customer account settings. Session UI uses /api/auth/session later.
@@ -53,7 +55,7 @@ function ConfirmEmailChangeForm() {
       // Short delay so the success copy is readable before navigation.
       window.setTimeout(() => router.replace(next), 1500)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not confirm email change.')
+      setError(userFacingError(err, 'Could not confirm email change.'))
     } finally {
       setLoading(false)
     }

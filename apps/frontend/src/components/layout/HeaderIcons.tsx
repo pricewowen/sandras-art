@@ -84,6 +84,7 @@ function HeaderIcon({ children }: { children: ReactNode }) {
   )
 }
 
+/** Home house mark for the public site root link. */
 function HomeIcon() {
   return (
     <HeaderIcon>
@@ -94,6 +95,7 @@ function HomeIcon() {
   )
 }
 
+/** Pencil mark for the public commission request link. */
 function CommissionIcon() {
   return (
     <HeaderIcon>
@@ -103,6 +105,7 @@ function CommissionIcon() {
   )
 }
 
+/** Shopping bag mark for the public shop browse link. */
 function ShopIcon() {
   return (
     <HeaderIcon>
@@ -123,6 +126,7 @@ function AdminListingsIcon() {
   )
 }
 
+/** Four-tile grid mark for the public portfolio browse link. */
 function PortfolioIcon() {
   return (
     <HeaderIcon>
@@ -146,6 +150,7 @@ function AdminWorksIcon() {
   )
 }
 
+/** Package mark shared by admin and customer order desk links. */
 function OrdersIcon() {
   return (
     <HeaderIcon>
@@ -156,6 +161,7 @@ function OrdersIcon() {
   )
 }
 
+/** Info mark for the public about page link. */
 function AboutIcon() {
   return (
     <HeaderIcon>
@@ -166,6 +172,7 @@ function AboutIcon() {
   )
 }
 
+/** Envelope mark for the public contact page link. */
 function ContactIcon() {
   return (
     <HeaderIcon>
@@ -175,6 +182,7 @@ function ContactIcon() {
   )
 }
 
+/** Quad tiles mark for the admin dashboard link. */
 function DashboardIcon() {
   return (
     <HeaderIcon>
@@ -186,6 +194,7 @@ function DashboardIcon() {
   )
 }
 
+/** Person mark for account and sign-in controls in the header. */
 export function UserIcon() {
   return (
     <HeaderIcon>
@@ -195,6 +204,7 @@ export function UserIcon() {
   )
 }
 
+/** People mark for the admin users desk link. */
 function UsersIcon() {
   return (
     <HeaderIcon>
@@ -206,6 +216,7 @@ function UsersIcon() {
   )
 }
 
+/** Gear mark for account settings paths (admin and customer). */
 function SettingsIcon() {
   return (
     <HeaderIcon>
@@ -215,6 +226,7 @@ function SettingsIcon() {
   )
 }
 
+/** Sliders mark for studio settings (Instagram and AI key panels). */
 function StudioSettingsIcon() {
   return (
     <HeaderIcon>
@@ -231,6 +243,7 @@ function StudioSettingsIcon() {
   )
 }
 
+/** Door-exit mark for sign-out buttons in the account menu and mobile drawer. */
 export function SignOutIcon() {
   return (
     <HeaderIcon>
@@ -241,6 +254,7 @@ export function SignOutIcon() {
   )
 }
 
+/** Checklist mark shared by admin and customer commission desk links. */
 function RequestsIcon() {
   return (
     <HeaderIcon>
@@ -273,6 +287,7 @@ export function ChevronIcon({ open }: { open: boolean }) {
   )
 }
 
+/** Three-line mark for the mobile nav drawer open button. */
 export function HamburgerMenuIcon() {
   return (
     <svg
@@ -289,6 +304,7 @@ export function HamburgerMenuIcon() {
   )
 }
 
+/** X mark for closing the mobile nav drawer or expanded search. */
 export function CloseMenuIcon() {
   return (
     <svg

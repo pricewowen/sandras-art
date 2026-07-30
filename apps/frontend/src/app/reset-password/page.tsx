@@ -1,5 +1,7 @@
 'use client'
 
+import { userFacingError } from '@/lib/errors/userFacingMessage'
+
 // Reset-password page. Reads ?token= from the forgot-password email link.
 // New password goes to validation, then resetPasswordWithToken (api.ts), then auth-service.
 // No JWT is stored here. User signs in next via /api/auth/login for a fresh HttpOnly cookie.
@@ -63,7 +65,7 @@ function ResetPasswordForm() {
       // Send user to sign-in so they obtain a fresh HttpOnly cookie via /api/auth/login.
       window.setTimeout(() => router.push('/sign-in'), 1500)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not reset password.')
+      setError(userFacingError(err, 'Could not reset password.'))
     } finally {
       setLoading(false)
     }

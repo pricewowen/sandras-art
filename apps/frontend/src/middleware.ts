@@ -13,6 +13,7 @@ import {
   isSuperAdminRole,
 } from '@/lib/auth'
 
+// Must match lib/server/apiBase JWT_COOKIE_NAME. Edge cannot import that server-only module.
 const JWT_COOKIE = 'jwt'
 
 /** Staff home after login or account bounce. Keep in sync with auth.ADMIN_POST_LOGIN_PATH. */
@@ -28,6 +29,7 @@ export function middleware(request: NextRequest) {
       // Legacy percent-encoded cookie values from older clients.
       token = decodeURIComponent(raw)
     } catch {
+      // Keep the raw value when decode fails. getRoleFromToken will treat junk as signed out.
       token = raw
     }
   }
@@ -47,6 +49,7 @@ export function middleware(request: NextRequest) {
     // Customer account area. Staff are sent to the desk instead of seeing customer pages.
     if (!role) {
       // Missing or expired jwt claim. Sign-in, then customer returns here after login.
+      // Clearing search avoids carrying desk query params onto the sign-in page.
       const url = request.nextUrl.clone()
       url.pathname = '/sign-in'
       url.search = ''

@@ -58,6 +58,7 @@ export default function GuestOrderAccessPage() {
     return (
       <section className={bandClass}>
         <div className="container-page">
+          {/* Guest token load in flight. No JWT. */}
           <AdminResourceLoading
             subheading="Order"
             title="Order"
@@ -73,6 +74,7 @@ export default function GuestOrderAccessPage() {
     return (
       <section className={bandClass}>
         <div className="container-page">
+          {/* Soft empty. Expired tokens surface as not found from order-service. */}
           <AdminResourceEmpty
             subheading="Order"
             title="Order"

@@ -16,6 +16,7 @@ import {
   updateAuthMe,
   uploadCommissionImages,
 } from '@/lib/api'
+import { userFacingError } from '@/lib/errors/userFacingMessage'
 import {
   buildMissingProfileUpdate,
   buildProfileContactPresence,
@@ -436,14 +437,17 @@ export default function CommissionForm() {
         )
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : ''
+      const message = userFacingError(
+        err,
+        'Your request did not send. Try again in a moment.',
+      )
       if (/timed out/i.test(message)) {
         // Soft timeout copy. The create may already exist in commission-service.
         setSubmitError(
           'Request timed out. Check Requests or your email before trying again in case it already saved.',
         )
       } else {
-        setSubmitError(message.trim() || 'Your request did not send. Try again in a moment.')
+        setSubmitError(message)
       }
     } finally {
       setLoading(false)

@@ -108,9 +108,9 @@ export default function SignInForm({
       onSuccess?.()
       router.push(getPostLoginPath(role))
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Login failed'
+      const raw = error instanceof Error ? error.message : ''
       // auth-service rejects unverified accounts. Hand email to verify-pending UI.
-      if (/verify your email/i.test(message) && onSwitchToVerifyPending) {
+      if (/verify your email/i.test(raw) && onSwitchToVerifyPending) {
         onSwitchToVerifyPending(form.email.trim().toLowerCase())
         return
       }
@@ -213,7 +213,7 @@ export default function SignInForm({
         </fieldset>
       </form>
 
-      {/* Modal-only footer. Standalone /sign-in has no sign-up link here by design. */}
+      {/* Switcher shown whenever onSwitchToSignUp is passed (modal and /sign-in). */}
       {onSwitchToSignUp ? (
         <p className="sign-in-card__footer">
           Don&apos;t have an account?{' '}

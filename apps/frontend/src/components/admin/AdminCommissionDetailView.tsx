@@ -1,5 +1,7 @@
 'use client'
 
+import { userFacingError } from '@/lib/errors/userFacingMessage'
+
 // Commission detail. Accept with CAD offer + message, or decline with message only.
 // BFF session: getCommissionById and offer or reject calls go through same-origin /api/v1 with HttpOnly cookie.
 // Data hop: validate then ConfirmDialog then sendCommissionOffer or updateCommissionStatus Reject.
@@ -254,9 +256,7 @@ export default function AdminCommissionDetailView() {
         return
       }
       setActionError(
-        err instanceof Error && err.message
-          ? err.message
-          : 'Could not send this reply. Try again.',
+        userFacingError(err, 'Could not send this reply. Try again.'),
       )
       setConfirmAction(null)
     } finally {
@@ -278,7 +278,7 @@ export default function AdminCommissionDetailView() {
         return
       }
       setActionError(
-        err instanceof Error ? err.message : 'Request could not be unassigned. Try again.',
+        userFacingError(err, 'Request could not be unassigned. Try again.'),
       )
     } finally {
       setUnassignBusy(false)
@@ -320,7 +320,7 @@ export default function AdminCommissionDetailView() {
       if (handleAdminUnauthorized(err, router)) {
         return
       }
-      setAiError(err instanceof Error ? err.message : 'AI draft failed. Try again.')
+      setAiError(userFacingError(err, 'AI draft failed. Try again.'))
     } finally {
       setAiBusy(false)
     }
@@ -352,7 +352,7 @@ export default function AdminCommissionDetailView() {
       if (handleAdminUnauthorized(err, router)) {
         return
       }
-      setAiVisionError(err instanceof Error ? err.message : 'AI summarize failed. Try again.')
+      setAiVisionError(userFacingError(err, 'AI summarize failed. Try again.'))
     } finally {
       setAiVisionBusy(false)
     }
@@ -504,6 +504,7 @@ export default function AdminCommissionDetailView() {
 
   return (
     <>
+      {/* Detail loaded with admin JWT via getCommissionById. Offer or decline PATCHes below. */}
       <AdminResourceDetail
         title={requestNumberLabel(commission)}
         lede={`${name} · ${commission.pieceType}`}
@@ -515,6 +516,7 @@ export default function AdminCommissionDetailView() {
           <AdminResourceCard
             title="Project"
             headerAction={
+              // AI summarize is preview only. It never writes to commission-service.
               <AiAssistButton
                 busy={aiVisionBusy}
                 busyLabel="AI summarizing…"
@@ -569,6 +571,7 @@ export default function AdminCommissionDetailView() {
             }
             headerAction={
               !settled && !lockedOut ? (
+                // AI draft stays local until Apply then Send reply ConfirmDialog.
                 <AiAssistButton
                   busy={aiBusy}
                   busyLabel="AI drafting…"
@@ -676,6 +679,7 @@ export default function AdminCommissionDetailView() {
               busy={unassignBusy}
               onUnassign={() => onUnassign()}
             />
+            {/* Customer contact and activity come from getCommissionById under the admin JWT. */}
             <AdminResourceCard title="Customer">
               <AdminMetaList items={customerItems} />
             </AdminResourceCard>

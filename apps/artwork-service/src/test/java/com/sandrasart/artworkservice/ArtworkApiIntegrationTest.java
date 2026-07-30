@@ -156,7 +156,7 @@ class ArtworkApiIntegrationTest {
         org.assertj.core.api.Assertions.assertThat(data.path("statusCounts").has("available")).isTrue();
     }
 
-    // Header/browse free-text search across title, description, medium, and style.
+    // Header/browse free-text search across title, description, medium, style, and size fields.
     @Test
     void search_matchesFreeTextAcrossFields() throws Exception {
         mockMvc.perform(get("/artworks/search")
@@ -166,5 +166,22 @@ class ArtworkApiIntegrationTest {
                 .andExpect(jsonPath("$.data").isArray())
                 .andExpect(jsonPath("$.data", hasSize(greaterThan(0))))
                 .andExpect(jsonPath("$.data", hasSize(lessThanOrEqualTo(5))));
+    }
+
+    // Size queries must hit dimensions / width / height, not only title and medium.
+    @Test
+    void search_matchesDimensionTokens() throws Exception {
+        mockMvc.perform(get("/artworks/search")
+                        .param("q", "24")
+                        .param("limit", "5"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data").isArray())
+                .andExpect(jsonPath("$.data", hasSize(greaterThan(0))));
+
+        mockMvc.perform(get("/artworks/search")
+                        .param("q", "24 x 8")
+                        .param("limit", "5"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data").isArray());
     }
 }

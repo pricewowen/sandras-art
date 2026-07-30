@@ -33,8 +33,8 @@ import type { Commission } from '@/types'
 
 const REFERENCE_SLOT_COUNT = 3
 
-export type CommissionRequestDetailViewProps = {
-  /** account: signed-in customer detail page. guest: email access-token track/pay page. */
+type CommissionRequestDetailViewProps = {
+  // account: signed-in customer detail page. guest: email access-token track/pay page.
   variant: 'account' | 'guest'
   commission: Commission
   subheading: string

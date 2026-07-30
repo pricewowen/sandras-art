@@ -1,4 +1,5 @@
 // Filter, sort, and match helpers for the admin and account commission desk sidebars.
+// List data already loaded from commission-service. These helpers only narrow in-memory rows.
 import {
   commissionStatusKind,
   type CommissionStatusKind,
@@ -11,6 +12,7 @@ import {
 import type { Commission } from '@/types'
 
 // Status chips shown in the commission desk filter panel (admin wording).
+// Values match commissionStatusKind output from commission-service status strings.
 export const COMMISSION_STATUS_FILTER_OPTIONS: readonly AdminListFilterOption<CommissionStatusKind>[] =
   [
     { value: 'new', label: 'Needs reply' },
@@ -30,11 +32,13 @@ export const CUSTOMER_COMMISSION_STATUS_FILTER_OPTIONS: readonly AdminListFilter
 
 // Commission sidebar filter state. Empty statuses means show every kind.
 export type CommissionDeskFilters = {
+  // Empty means every status kind stays visible.
   statuses: CommissionStatusKind[]
   sort: DeskSort
   // Optional yyyy-MM-dd bounds. Undefined means that side of the range is open.
   dateFrom?: string
   dateTo?: string
+  // Free-text box. Joined haystack comes from commissionDeskSearchParts.
   query: string
 }
 
@@ -59,7 +63,7 @@ export function commissionDeskFiltersActive(filters: CommissionDeskFilters): boo
   )
 }
 
-/** Count active filters for badges. Sort can be excluded (mobile sheet chip count). */
+// Count active filters for badges. Sort can be excluded on mobile sheet chip counts.
 export function countActiveCommissionDeskFilters(
   filters: CommissionDeskFilters,
   options?: { excludeSort?: boolean },

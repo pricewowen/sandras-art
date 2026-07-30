@@ -1,4 +1,6 @@
+/* Form controls, auth modal, commission stepper, and studio form shells. */
 @layer components {
+  /* Shared focus transition for inputs that use the field-control class. */
   .field-control {
     transition:
       border-color 0.15s ease,
@@ -6,6 +8,7 @@
       outline-color 0.15s ease;
   }
 
+  /* Blue focus ring + border. Matches global :focus-visible language. */
   input.field-control:focus,
   textarea.field-control:focus,
   select.field-control:focus,
@@ -17,17 +20,20 @@
     border-color: var(--color-focus-ring);
   }
 
+  /* Button variant of field-control still gets the focus ring. */
   button.field-control:focus-visible {
     outline: 2px solid var(--color-focus-ring);
     outline-offset: 2px;
   }
 
+  /* Invalid state. Error border until focus restores the blue ring. */
   input.field-control--invalid,
   textarea.field-control--invalid,
   select.field-control--invalid {
     border-color: var(--color-error);
   }
 
+  /* While editing an invalid field, prefer the blue ring over the error border. */
   input.field-control--invalid:focus,
   textarea.field-control--invalid:focus,
   select.field-control--invalid:focus,
@@ -38,6 +44,7 @@
     border-color: var(--color-focus-ring);
   }
 
+  /* Soft enter for field errors and banner messages. */
   @keyframes form-feedback-in {
     from {
       opacity: 0;
@@ -49,23 +56,27 @@
     }
   }
 
+  /* Label, control, hint, and error stacked with 8px gaps. */
   .form-field {
     display: flex;
     flex-direction: column;
     gap: 8px;
   }
 
+  /* Field label. Semibold UI face. */
   .form-field__label {
     font-family: var(--font-ui);
     font-size: var(--font-size-sm);
     font-weight: 600;
   }
 
+  /* Asterisk for required fields. Error red. */
   .form-field__required {
     margin-left: 2px;
     color: var(--color-error);
   }
 
+  /* Helper line under the control. min-height reserves space when empty. */
   .form-field__hint {
     margin: 0;
     min-height: calc(var(--font-size-sm) * 1.45);
@@ -75,6 +86,7 @@
     color: var(--color-text-muted);
   }
 
+  /* Hint text beside an inline action (for example AI assist). */
   .form-field__hint-row {
     display: flex;
     align-items: center;
@@ -83,6 +95,7 @@
     flex-wrap: wrap;
   }
 
+  /* Hint grows, action stays on the trailing edge. */
   .form-field__hint-row .form-field__hint {
     flex: 1 1 auto;
     min-width: 0;
@@ -93,11 +106,13 @@
     margin-left: auto;
   }
 
+  /* Invisible spacer keeps layout when the real hint is omitted. */
   .form-field__hint--spacer {
     visibility: hidden;
     user-select: none;
   }
 
+  /* Label and character count on one baseline. */
   .form-field__label-row {
     display: flex;
     align-items: baseline;
@@ -105,10 +120,12 @@
     gap: 12px;
   }
 
+  /* Keep the label margin reset when it sits in a label-row. */
   .form-field__label-row .form-field__label {
     margin: 0;
   }
 
+  /* Live character counter opposite the label. */
   .form-field__count {
     flex-shrink: 0;
     font-family: var(--font-ui);
@@ -117,6 +134,7 @@
     color: var(--color-text-muted);
   }
 
+  /* Text input chrome. 48px height for comfortable touch. */
   .form-field__input {
     width: 100%;
     min-height: 48px;
@@ -133,11 +151,13 @@
       box-shadow 0.15s ease;
   }
 
+  /* Hover strengthens border and lifts to surface-alt. */
   .form-field__input:hover {
     border-color: var(--color-border-strong);
     background: var(--color-surface-alt);
   }
 
+  /* Focus uses blue ring tokens, not accent umber. */
   .form-field__input:focus,
   .form-field__input:focus-visible {
     outline: 2px solid var(--color-focus-ring);
@@ -145,6 +165,7 @@
     border-color: var(--color-focus-ring);
   }
 
+  /* Disabled and readonly share the muted disabled tokens. */
   .form-field__input:disabled,
   .form-field__input[readonly] {
     background: var(--color-disabled-bg);
@@ -158,14 +179,17 @@
     background: var(--color-disabled-bg);
   }
 
+  /* Relative host for the show/hide toggle over the password field. */
   .form-field__password-wrap {
     position: relative;
   }
 
+  /* Extra right padding so text does not run under the toggle. */
   .form-field__input--password {
     padding-right: 48px;
   }
 
+  /* Textarea. Vertical resize only, taller min height. */
   .form-field__input--textarea {
     display: block;
     width: 100%;
@@ -188,6 +212,7 @@
     background-repeat: no-repeat;
   }
 
+  /* Compact unit select for browse dimension filters. Smaller chevron. */
   .browse-sidebar__dim-unit {
     appearance: none;
     background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
@@ -199,11 +224,13 @@
     background-repeat: no-repeat;
   }
 
+  /* Select keeps surface fill and padding for the painted chevron. */
   .form-field__input--select {
     background-color: var(--color-surface);
     padding-right: 40px;
   }
 
+  /* Show/hide password. Centered on the field, 40px hit area. */
   .form-field__toggle {
     position: absolute;
     top: 50%;
@@ -226,18 +253,21 @@
     transition: color 0.15s ease, background-color 0.15s ease;
   }
 
+  /* Wash the toggle hit area on hover or keyboard focus. */
   .form-field__toggle:hover,
   .form-field__toggle:focus-visible {
     color: var(--color-text);
     background: var(--color-surface-alt);
   }
 
+  /* Eye icon inside the password toggle. */
   .form-field__toggle-icon {
     display: block;
     width: 20px;
     height: 20px;
   }
 
+  /* Inline field error. Plays form-feedback-in on mount. */
   .form-field-error {
     display: flex;
     align-items: flex-start;
@@ -251,6 +281,7 @@
     animation: form-feedback-in 0.22s ease-out;
   }
 
+  /* Small error pip. Inverted colors on the error fill. */
   .form-field-error__icon {
     display: inline-flex;
     flex-shrink: 0;
@@ -267,6 +298,7 @@
     background: var(--color-error);
   }
 
+  /* Auth card surface for /sign-in, /sign-up, and modal body. */
   .sign-in-card {
     width: 100%;
     max-width: 560px;
@@ -282,6 +314,7 @@
     animation: auth-card-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
+  /* Modal scrim fade in. */
   @keyframes auth-backdrop-in {
     from {
       opacity: 0;
@@ -291,6 +324,7 @@
     }
   }
 
+  /* Modal scrim fade out while closing. */
   @keyframes auth-backdrop-out {
     from {
       opacity: 1;
@@ -300,6 +334,7 @@
     }
   }
 
+  /* Card rise + scale on open. */
   @keyframes auth-card-in {
     from {
       opacity: 0;
@@ -311,6 +346,7 @@
     }
   }
 
+  /* Card settles down on close. */
   @keyframes auth-card-out {
     from {
       opacity: 1;
@@ -322,7 +358,9 @@
     }
   }
 
+  /* Full-viewport overlay hosts for auth and studio confirm. */
   .auth-modal,
+  /* Confirm dialog above auth so delete prompts win focus. */
   .studio-confirm {
     position: fixed;
     inset: 0;
@@ -333,18 +371,22 @@
       max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   }
 
+  /* Auth sits under studio confirm (z-index 200 vs 210). */
   .auth-modal {
     z-index: 200;
   }
 
+  /* Confirm wins when both overlays could open (for example delete while signed in). */
   .studio-confirm {
     z-index: 210;
   }
 
+  /* Closing: ignore pointer so clicks do not re-open mid-exit. */
   .auth-modal--closing {
     pointer-events: none;
   }
 
+  /* Clickable scrim behind the dialog. */
   .auth-modal__backdrop,
   .studio-confirm__backdrop {
     position: absolute;
@@ -357,6 +399,7 @@
     animation: auth-backdrop-in 0.28s ease-out both;
   }
 
+  /* Dialog shell. Caps height with dvh for mobile browser chrome. */
   .auth-modal__dialog {
     position: relative;
     z-index: 1;
@@ -371,6 +414,7 @@
     animation: auth-card-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
+  /* Swap the open animations for exit while --closing is on the host. */
   .auth-modal--closing .auth-modal__backdrop {
     animation: auth-backdrop-out 0.28s ease-in both;
   }
@@ -379,6 +423,7 @@
     animation: auth-card-out 0.28s ease-in both;
   }
 
+  /* Absolute close control in the dialog corner. */
   .auth-modal__close {
     position: absolute;
     top: 12px;
@@ -401,12 +446,14 @@
     transition: color 0.15s ease, background-color 0.15s ease;
   }
 
+  /* Darken the close glyph and wash the hit area. */
   .auth-modal__close:hover,
   .auth-modal__close:focus-visible {
     color: var(--color-text);
     background: var(--color-surface-alt);
   }
 
+  /* Scrollable body. overscroll contain keeps the page from bouncing. */
   .auth-modal__body {
     min-height: 0;
     flex: 1 1 auto;
@@ -416,6 +463,7 @@
     -webkit-overflow-scrolling: touch;
   }
 
+  /* Nested card drops its own border and entrance when inside the dialog. */
   .auth-modal__body .sign-in-card {
     margin: 0;
     max-width: none;
@@ -427,10 +475,12 @@
     animation: none;
   }
 
+  /* Sign-in to sign-up switch still plays a card entrance. */
   .auth-modal__body--switch .sign-in-card {
     animation: auth-card-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
+  /* Full-page auth route. Centers the card under the fixed header. */
   .auth-page {
     display: flex;
     flex-direction: column;
@@ -439,17 +489,20 @@
     padding-block: clamp(24px, 5vh, 80px);
   }
 
+  /* Centers the card horizontally within the page. */
   .auth-page__inner {
     display: flex;
     justify-content: center;
     width: 100%;
   }
 
+  /* Cap card height so long sign-up forms scroll inside. */
   .auth-page .sign-in-card {
     width: 100%;
     max-height: calc(100dvh - var(--site-header-height) - 48px);
   }
 
+  /* Drop entrance and exit motion when the user prefers reduced motion. */
   @media (prefers-reduced-motion: reduce) {
     .sign-in-card,
     .auth-modal__backdrop,
@@ -476,12 +529,14 @@
     animation: auth-card-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
+  /* Title, copy, and actions inside the confirm shell. */
   .studio-confirm__body {
     display: grid;
     gap: 12px;
     padding: clamp(24px, 4vw, 32px);
   }
 
+  /* Confirm headline. Display-sm size. */
   .studio-confirm__title {
     margin: 0;
     font-size: var(--font-size-display-sm);
@@ -490,6 +545,7 @@
     color: var(--color-text);
   }
 
+  /* Supporting confirm copy. Muted body. */
   .studio-confirm__copy {
     margin: 0;
     font-size: var(--font-size-sm);
@@ -497,6 +553,7 @@
     color: var(--color-text-muted);
   }
 
+  /* Keep paragraph spacing without relying on default browser margins. */
   .studio-confirm__copy p {
     margin: 0;
   }
@@ -505,6 +562,7 @@
     margin-top: 10px;
   }
 
+  /* Inline error if the confirm action fails. */
   .studio-confirm__error {
     margin-top: 10px;
     color: var(--color-error);
@@ -512,6 +570,7 @@
     line-height: 1.45;
   }
 
+  /* Cancel and confirm buttons aligned to the end. */
   .studio-confirm__actions {
     display: flex;
     flex-wrap: wrap;
@@ -520,6 +579,7 @@
     margin-top: 8px;
   }
 
+  /* Danger confirm remaps primary button tokens to error red. */
   .studio-confirm__confirm--danger {
     --btn-primary-bg: var(--color-error);
     --btn-primary-border: var(--color-error);
@@ -528,6 +588,7 @@
     --btn-primary-hover-inner: var(--color-text-on-accent);
   }
 
+  /* First and last name. Two columns from 520px. */
   .sign-up-form__name-row {
     display: grid;
     gap: 20px;
@@ -539,6 +600,7 @@
     }
   }
 
+  /* Live password rule checklist under the password field. */
   .password-requirements {
     margin: 10px 0 0;
     padding: 0;
@@ -547,12 +609,14 @@
     gap: 8px 20px;
   }
 
+  /* Two-column password rules from 520px, same breakpoint as the name row. */
   @media (min-width: 520px) {
     .password-requirements {
       grid-template-columns: 1fr 1fr;
     }
   }
 
+  /* Single rule row with status icon. */
   .password-requirements__item {
     display: flex;
     align-items: flex-start;
@@ -563,14 +627,17 @@
     color: var(--color-text-muted);
   }
 
+  /* Met rule keeps muted text. Icon carries the strong signal. */
   .password-requirements__item.is-met {
     color: var(--color-text-muted);
   }
 
+  /* Failed rule turns error red after submit. */
   .password-requirements__item.is-failed {
     color: var(--color-error);
   }
 
+  /* Check or error pip beside each rule. */
   .password-requirements__icon {
     display: inline-flex;
     flex-shrink: 0;
@@ -582,33 +649,39 @@
     color: inherit;
   }
 
+  /* Size the SVG to the pip box. */
   .password-requirements__icon svg {
     display: block;
     width: 16px;
     height: 16px;
   }
 
+  /* Met icon uses body text so the check reads clearly. */
   .password-requirements__icon.is-met {
     color: var(--color-text);
   }
 
+  /* Reuse the field-error pip sizing inside a failed rule. */
   .password-requirements__icon.is-failed .form-field-error__icon {
     width: 16px;
     height: 16px;
     margin-top: 0;
   }
 
+  /* Centered title and lede above the auth form. */
   .sign-in-card__header {
     margin-bottom: 28px;
     text-align: center;
   }
 
+  /* Auth card title. Display lg. */
   .sign-in-card__title {
     margin: 0;
     font-size: var(--font-size-lg);
     line-height: 1.15;
   }
 
+  /* Short supporting line under the title. */
   .sign-in-card__lede {
     margin: 12px auto 0;
     width: max-content;
@@ -619,14 +692,17 @@
     color: var(--color-text-muted);
   }
 
+  /* Vertical stack for form, fields, and action blocks. */
   .sign-in-form,
   .sign-in-form__fields,
+  /* Submit row. Padding separates it from the fields. */
   .sign-in-form__actions {
     display: flex;
     flex-direction: column;
     gap: 20px;
   }
 
+  /* Reset fieldset chrome so it lays out like a flex column. */
   .sign-in-form__fieldset {
     margin: 0;
     padding: 0;
@@ -637,15 +713,18 @@
     gap: 20px;
   }
 
+  /* Fields can shrink inside the card without forcing overflow. */
   .sign-in-form__fields {
     min-width: 0;
   }
 
+  /* Actions stay pinned under the scrollable field stack. */
   .sign-in-form__actions {
     padding-top: 20px;
     flex-shrink: 0;
   }
 
+  /* Remember-me and forgot-password on one row. */
   .sign-in-form__utilities {
     display: flex;
     flex-wrap: wrap;
@@ -654,6 +733,7 @@
     gap: 12px 16px;
   }
 
+  /* Remember-me checkbox + label. */
   .sign-in-remember {
     display: inline-flex;
     align-items: center;
@@ -663,18 +743,21 @@
     cursor: pointer;
   }
 
+  /* Native checkbox. Accent uses focus-ring blue. */
   .sign-in-remember__checkbox {
     width: 18px;
     height: 18px;
     accent-color: var(--color-focus-ring);
   }
 
+  /* Terms + Privacy acceptance block required on sign-up. */
   .sign-up-terms {
     display: flex;
     flex-direction: column;
     gap: 8px;
   }
 
+  /* Terms checkbox aligns to the first line of the multi-line label. */
   .sign-up-terms .sign-in-remember {
     align-items: flex-start;
   }
@@ -684,10 +767,12 @@
     flex-shrink: 0;
   }
 
+  /* Privacy and Terms links stay semibold inside the acceptance label. */
   .sign-up-terms .sign-in-link {
     font-weight: 600;
   }
 
+  /* Text-button link. Resets button chrome to look like an underlined link. */
   .sign-in-link,
   button.sign-in-link,
   a.sign-in-link {
@@ -728,6 +813,7 @@
     font-weight: 600;
   }
 
+  /* Switch between sign-in and sign-up under a hairline. */
   .sign-in-card__footer {
     margin: 24px 0 0;
     padding-top: 24px;
@@ -740,6 +826,7 @@
     color: var(--color-text);
   }
 
+  /* Footer switch links keep link tokens even inside muted footer copy. */
   .sign-in-card__footer .sign-in-link,
   .sign-in-card__footer button.sign-in-link,
   .sign-in-card__footer a.sign-in-link {
@@ -751,6 +838,7 @@
     text-underline-offset: 3px;
   }
 
+  /* Form-level error banner. Soft error fill + border. */
   .sign-in-error {
     margin: 0;
     padding: 16px 18px;
@@ -766,10 +854,12 @@
 
   /* Studio form shell. */
 
+  /* Padded card shell around studio and commission forms. */
   .studio-form-shell {
     padding: clamp(20px, 3vw, 28px);
   }
 
+  /* Three equal step columns for the commission wizard. */
   .commission-stepper__list {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -779,6 +869,7 @@
     list-style: none;
   }
 
+  /* Step marker + label. Subtle until active or complete. */
   .commission-stepper__item {
     display: flex;
     flex-direction: column;
@@ -789,11 +880,13 @@
     transition: color 0.2s ease;
   }
 
+  /* Active and complete steps use full body text color. */
   .commission-stepper__item--active,
   .commission-stepper__item--complete {
     color: var(--color-text);
   }
 
+  /* Number circle. Fills with accent when active. */
   .commission-stepper__marker {
     display: inline-flex;
     align-items: center;
@@ -812,18 +905,21 @@
       color 0.2s ease;
   }
 
+  /* Active step: accent fill and on-accent number. */
   .commission-stepper__item--active .commission-stepper__marker {
     border-color: var(--color-accent);
     background: var(--color-accent);
     color: var(--color-text-on-accent);
   }
 
+  /* Complete step: success pair instead of accent. */
   .commission-stepper__item--complete .commission-stepper__marker {
     border-color: var(--color-success);
     background: var(--color-success-bg);
     color: var(--color-success);
   }
 
+  /* Uppercase step name under the marker. */
   .commission-stepper__label {
     font-family: var(--font-ui);
     font-size: var(--font-size-sm);
@@ -832,6 +928,7 @@
     text-transform: uppercase;
   }
 
+  /* Progress rail under the three steps. */
   .commission-stepper__track {
     height: 4px;
     margin-top: 20px;
@@ -840,6 +937,7 @@
     overflow: hidden;
   }
 
+  /* Filled portion of the rail. Width set inline by step index. */
   .commission-stepper__fill {
     height: 100%;
     border-radius: inherit;
@@ -847,6 +945,7 @@
     transition: width 0.35s ease;
   }
 
+  /* Studio form stack: header, fields, actions. */
   .studio-form {
     display: flex;
     flex-direction: column;
@@ -854,10 +953,12 @@
     margin-top: 28px;
   }
 
+  /* Title and description block above the fields. */
   .studio-form__header {
     padding-bottom: 4px;
   }
 
+  /* Title beside an optional header action (shared with admin cards). */
   .studio-form__title-row,
   .admin-resource__card-title-row {
     display: flex;
@@ -868,6 +969,7 @@
     flex-wrap: wrap;
   }
 
+  /* Title grows, optional action stays put on the right. */
   .studio-form__title-row .studio-form__title,
   .admin-resource__card-title-row .admin-resource__card-title {
     flex: 1 1 auto;
@@ -880,18 +982,21 @@
     margin-left: auto;
   }
 
+  /* Form section title. Can receive focus when used as a skip target. */
   .studio-form__title {
     margin: 0;
     font-size: var(--font-size-lg);
     line-height: 1.15;
   }
 
+  /* Focus ring when the title is used as a programmatic skip target. */
   .studio-form__title:focus,
   .studio-form__title:focus-visible {
     outline: 2px solid var(--color-focus-ring);
     outline-offset: 2px;
   }
 
+  /* Supporting form copy. max-content for short lines. */
   .studio-form__description {
     margin: 10px 0 0;
     width: max-content;
@@ -902,6 +1007,7 @@
     color: var(--color-text-muted);
   }
 
+  /* Fieldset of controls. Borderless, column gap 20px. */
   .studio-form__fields {
     display: flex;
     flex-direction: column;
@@ -912,6 +1018,7 @@
     min-width: 0;
   }
 
+  /* Read-only contact summary when the user is already signed in. */
   .signed-in-contact {
     display: flex;
     flex-direction: column;
@@ -921,6 +1028,7 @@
     background: var(--color-surface-alt);
   }
 
+  /* Eyebrow and change-account link on one row. */
   .signed-in-contact__header {
     display: flex;
     align-items: baseline;
@@ -928,6 +1036,7 @@
     gap: 12px;
   }
 
+  /* Change-account link stays compact beside the eyebrow. */
   .signed-in-contact__header .sign-in-link {
     flex-shrink: 0;
     font-size: var(--font-size-sm);
@@ -935,6 +1044,7 @@
     text-underline-offset: 2px;
   }
 
+  /* Small uppercase label above the signed-in identity. */
   .signed-in-contact__eyebrow {
     margin: 0;
     font-family: var(--font-ui);
@@ -945,12 +1055,14 @@
     color: var(--color-text-subtle);
   }
 
+  /* Name and email lines stacked. */
   .signed-in-contact__lines {
     display: flex;
     flex-direction: column;
     gap: 2px;
   }
 
+  /* Single identity line. */
   .signed-in-contact__line {
     margin: 0;
     font-family: var(--font-ui);
@@ -960,6 +1072,7 @@
     color: var(--color-text);
   }
 
+  /* Hint under the identity about editing via account settings. */
   .signed-in-contact__hint {
     margin: 0;
     font-family: var(--font-ui);
@@ -968,11 +1081,13 @@
     color: var(--color-text-subtle);
   }
 
+  /* Generic field grid. Modifiers set column counts. */
   .studio-form__grid {
     display: grid;
     gap: 20px;
   }
 
+  /* Two columns from 640px. Stacks on small screens. */
   .studio-form__grid--2 {
     grid-template-columns: 1fr;
   }
@@ -983,18 +1098,21 @@
     }
   }
 
+  /* Three equal tracks for width, height, depth. */
   .studio-form__grid--dims {
     display: grid;
     gap: 12px;
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
+  /* Circle works: diameter + unit only, two tracks. */
   .studio-form__grid--dims-circle {
     display: grid;
     gap: 12px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  /* Group wrapper for related controls. */
   .studio-form__group {
     display: grid;
     gap: 0;
@@ -1005,6 +1123,7 @@
    * related fields sit under the trigger with a soft left border and indent.
    * No titles, cards, or overlapping rails into the parent control.
    */
+  /* Conditional reveal. grid-template-rows 0fr/1fr animates open height. */
   .studio-form__reveal {
     display: grid;
     grid-template-rows: 0fr;
@@ -1014,20 +1133,24 @@
       opacity 0.2s ease;
   }
 
+  /* Open state: expand to content height and fade in. */
   .studio-form__reveal[data-open='true'] {
     grid-template-rows: 1fr;
     opacity: 1;
   }
 
+  /* Closed: ignore pointer so hidden fields are not tabbable via click. */
   .studio-form__reveal[data-open='false'] {
     pointer-events: none;
   }
 
+  /* Required overflow hidden partner for the 0fr/1fr height trick. */
   .studio-form__reveal-inner {
     overflow: hidden;
     min-height: 0;
   }
 
+  /* Indented panel with left border under the triggering control. */
   .studio-form__reveal-panel {
     margin: 12px 0 4px 16px;
     /* Extra padding so focus rings (outline-offset: 2px) are not clipped by overflow:hidden. */
@@ -1038,17 +1161,20 @@
     background: transparent;
   }
 
+  /* Fields inside the reveal panel. */
   .studio-form__reveal-body {
     display: grid;
     gap: 16px;
   }
 
   @media (prefers-reduced-motion: reduce) {
+    /* Instant open/close for conditional reveals when motion is reduced. */
     .studio-form__reveal {
       transition: none;
     }
   }
 
+  /* Back and continue/submit row. Space-between by default. */
   .studio-form__actions {
     display: flex;
     flex-direction: row;
@@ -1059,20 +1185,24 @@
     padding-top: 0;
   }
 
+  /* End-aligned actions when there is no back button. */
   .studio-form__actions--end {
     justify-content: flex-end;
   }
 
+  /* Min width keeps wizard buttons from jumping as labels change. */
   .studio-form__back,
   .studio-form__continue,
   .studio-form__submit {
     min-width: 136px;
   }
 
+  /* Tiny spacer when only one side of the action row is filled. */
   .studio-form__actions-spacer {
     min-width: 1px;
   }
 
+  /* Narrow phones: drop min-width and let back/continue share the row. */
   @media (max-width: 479px) {
     .studio-form__back,
     .studio-form__continue,
@@ -1096,11 +1226,13 @@
     background: var(--color-surface);
   }
 
+  /* Title and lede grow, action stays put on the right. */
   .studio-danger-zone__copy {
     flex: 1 1 16rem;
     min-width: 0;
   }
 
+  /* Danger title in error red. */
   .studio-danger-zone__title {
     margin: 0;
     font-family: var(--font-ui);
@@ -1110,6 +1242,7 @@
     color: var(--color-error);
   }
 
+  /* Supporting danger copy. Muted. */
   .studio-danger-zone__lede {
     margin: 6px 0 0;
     font-family: var(--font-ui);
@@ -1118,6 +1251,7 @@
     color: var(--color-text-muted);
   }
 
+  /* Soft error button for delete and similar actions. */
   .studio-danger-zone__action {
     flex-shrink: 0;
     border-color: var(--color-error-border);
@@ -1125,11 +1259,13 @@
     color: var(--color-error);
   }
 
+  /* Keep soft error fill on hover so the button does not flash white. */
   .studio-danger-zone__action:hover:not(:disabled),
   .studio-danger-zone__action:focus-visible:not(:disabled) {
     background: var(--color-error-soft-bg);
   }
 
+  /* Post-submit success card. Soft success fill. */
   .form-success-card {
     padding: clamp(32px, 5vw, 40px);
     border: 1px solid var(--color-border);
@@ -1139,6 +1275,7 @@
     animation: form-feedback-in 0.3s ease-out;
   }
 
+  /* Check pip above the success title. */
   .form-success-card__icon {
     display: inline-flex;
     align-items: center;
@@ -1153,6 +1290,7 @@
     background: var(--color-success);
   }
 
+  /* Success headline in success green. */
   .form-success-card__title {
     margin: 0;
     font-size: var(--font-size-lg);
@@ -1160,6 +1298,7 @@
     color: var(--color-success);
   }
 
+  /* Success body. Links stay on the blue link tokens. */
   .form-success-card__copy {
     margin: 16px auto 0;
     max-width: 448px;
@@ -1181,6 +1320,7 @@
     color: var(--color-link-hover);
   }
 
+  /* Reset and space stacked paragraphs inside the success body. */
   .form-success-card__copy p {
     margin: 0;
   }
@@ -1189,6 +1329,7 @@
     margin-top: 12px;
   }
 
+  /* Success card spacing when nested in studio or account shells. */
   .studio-form > .form-success-card,
   .studio-form-shell > .form-success-card,
   .account-settings-card__body > .form-success-card {

@@ -1,5 +1,7 @@
 'use client'
 
+import { userFacingError } from '@/lib/errors/userFacingMessage'
+
 // Guest commission track/pay page. Opened from email access-token links (no JWT).
 // Load hop: opaque path token, then getGuestCommissionByToken through the gateway to commission-service.
 // Pay hop: ConfirmDialog, then checkoutGuestCommission, then Stripe Hosted Checkout when configured.
@@ -77,9 +79,7 @@ export default function GuestCommissionAccessPage() {
       await loadCommission()
     } catch (err) {
       setPayError(
-        err instanceof Error && err.message
-          ? err.message
-          : 'Checkout could not start. Try again.',
+        userFacingError(err, 'Checkout could not start. Try again.'),
       )
     } finally {
       setPaying(false)
@@ -91,6 +91,7 @@ export default function GuestCommissionAccessPage() {
     return (
       <section className={bandClass}>
         <div className="container-page">
+          {/* Guest token load in flight. No JWT. */}
           <AdminResourceLoading
             subheading="Request"
             title="Request"
@@ -106,6 +107,7 @@ export default function GuestCommissionAccessPage() {
     return (
       <section className={bandClass}>
         <div className="container-page">
+          {/* Soft empty. Expired tokens surface as not found from commission-service. */}
           <AdminResourceEmpty
             subheading="Request"
             title="Request"

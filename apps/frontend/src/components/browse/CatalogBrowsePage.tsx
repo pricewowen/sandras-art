@@ -1,11 +1,12 @@
 // Page wrapper for /shop and /portfolio catalog routes.
 // Parent RSC parses URL filters and ?page=, then loadBrowseSeed for one server page + facets.
 // That seed becomes initialSeed here so BrowseGallery can paint without a blank first fetch.
-// Later URL changes (filters or page) go through useCatalogBrowse and refetch the same way.
+// Later filter or page changes soft-update the query string via history.replaceState in useCatalogBrowse.
+// Soft replace keeps this RSC mounted. The hook then refetches one server page + facets only.
 import { Suspense } from 'react'
 
 import BrowseGallery from '@/components/browse/BrowseGallery'
-import BrowseGalleryFallback from '@/components/browse/BrowseGalleryFallback'
+import { BrowseGalleryResultsFallback } from '@/components/browse/BrowseGalleryFallback'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import ScrollReveal from '@/components/ui/ScrollReveal'
 import type { BrowseSeedLoad } from '@/lib/search/catalog'
@@ -40,8 +41,8 @@ export default function CatalogBrowsePage({
           </header>
         </ScrollReveal>
 
-        {/* Suspense covers useSearchParams hydration. Fallback mirrors the browse layout. */}
-        <Suspense fallback={<BrowseGalleryFallback />}>
+        {/* Suspense covers useSearchParams hydration. Results-only skeleton (intro already above). */}
+        <Suspense fallback={<BrowseGalleryResultsFallback />}>
           <BrowseGallery mode={mode} initialSeed={initialSeed} />
         </Suspense>
       </div>

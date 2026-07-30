@@ -392,6 +392,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
     : 'Date received'
 
   // Shared panel body for desktop sidebar and mobile sheet scroll area.
+  // Every control commits through commitWorking. Parent re-filters the loaded list in memory.
   const panel = (
     <div className="browse-sidebar__panel">
       <div className="browse-sidebar__header">
@@ -403,23 +404,21 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
         </p>
       </div>
 
+      {/* Free-text query. Matched client-side against name, email, or piece fields. */}
       <div className="browse-sidebar__section">
         <Input
           label={isOrders ? 'Order Search' : 'Request Search'}
           name={`${idPrefix}-query`}
           id={`${idPrefix}-query`}
           value={working.query}
-          placeholder={
-            isOrders
-              ? 'Name, email, piece, assignee, status…'
-              : 'Name, email, assignee, status, piece type…'
-          }
+          placeholder={isOrders ? 'Name, email, or piece' : 'Name, email, or type'}
           onChange={(event) =>
             commitWorking({ ...working, query: event.target.value })
           }
         />
       </div>
 
+      {/* Newest or oldest by dateCreated. Sort alone does not count as an active chip. */}
       <div className="browse-sidebar__sort">
         <label className="browse-sidebar__heading" htmlFor={`${idPrefix}-sort`}>
           Sort
@@ -629,12 +628,14 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
       onHandlePointerDown={onHandlePointerDown}
       onHandlePointerMove={onHandlePointerMove}
       onHandlePointerUp={onHandlePointerUp}
+      // Backdrop dismiss drops draft changes. Apply commits draft via collapseSheet(true).
       onBackdropClick={() => collapseSheet(false)}
       activeChipCount={activeChipCount}
       handleCountLabel={`${expanded ? sheetCount : props.resultCount} ${handleNoun}`}
       clearLabel="Clear all"
       onClear={clearSheet}
       clearDisabled={!sheetActive && !active}
+      // Show applies draft filters to the parent in-memory list. No gateway re-fetch.
       applyLabel={`Show ${sheetCount} ${sheetCount === 1 ? nounSingular : nounPlural}`}
       onApply={() => collapseSheet(true)}
     />

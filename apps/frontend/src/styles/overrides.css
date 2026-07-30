@@ -1,9 +1,14 @@
-/* Unlayered so these win over layered utility backgrounds when both apply. */
+/*
+ * Unlayered so these win over layered utility backgrounds when both apply.
+ * HomeBand light/dark tokens come from tokens.css and theme-dark.css.
+ */
+/* Light band fill. Token pairs with --home-band-dark. */
 .home-band--light {
   background-color: var(--home-band-light);
   color: var(--color-text);
 }
 
+/* Darker alternating band for homepage section rhythm. */
 .home-band--dark {
   background-color: var(--home-band-dark);
   color: var(--color-text);

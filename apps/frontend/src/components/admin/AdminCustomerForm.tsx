@@ -1,5 +1,7 @@
 'use client'
 
+import { userFacingError } from '@/lib/errors/userFacingMessage'
+
 // Edit form for customer accounts (ADMIN and SUPER_ADMIN).
 // Data hop: form fields then validate then updateAdminCustomer through BFF /api/v1 then gateway then auth-service then DB.
 // BFF session cookie carries the admin JWT. Browser never reads document.cookie for the token.
@@ -165,7 +167,7 @@ export default function AdminCustomerForm({
         return
       }
       setFormError(
-        err instanceof Error ? err.message : 'Could not save this customer.',
+        userFacingError(err, 'Could not save this customer.'),
       )
     } finally {
       setSubmitting(false)
@@ -175,6 +177,7 @@ export default function AdminCustomerForm({
   return (
     <div className="artwork-form-editor artwork-form-editor--stacked">
       <div className="studio-form-shell artwork-form-shell">
+        {/* noValidate keeps browser native checks out. Client validate then PATCH runs instead. */}
         <form
           className="studio-form"
           onSubmit={onSubmit}
@@ -189,6 +192,7 @@ export default function AdminCustomerForm({
             </p>
           </header>
 
+          {/* Soft form banner after a failed updateAdminCustomer call. */}
           {formError ? (
             <p className="form-field-error" role="alert" aria-live="polite">
               <span className="form-field-error__icon" aria-hidden>
@@ -198,6 +202,7 @@ export default function AdminCustomerForm({
             </p>
           ) : null}
 
+          {/* Fields disabled while the admin JWT PATCH is in flight. */}
           <fieldset className="studio-form__fields" disabled={submitting}>
             <div className="studio-form__grid studio-form__grid--2">
               <Input
@@ -233,6 +238,7 @@ export default function AdminCustomerForm({
                 disabled
                 hint={customer.emailVerified ? 'Verified' : 'Unverified'}
               />
+              {/* Display mask on change. Complete ten digits required only when non-empty. */}
               <Input
                 label="Phone"
                 name="phone"
@@ -244,6 +250,7 @@ export default function AdminCustomerForm({
               />
             </div>
 
+            {/* Optional address lines. Used later for drop-off fulfillment on orders. */}
             <Input
               label="Address line 1"
               name="addressLine1"
@@ -286,6 +293,7 @@ export default function AdminCustomerForm({
             >
               Cancel
             </Button>
+            {/* Save stays gray until a normalized field differs from the loaded baseline. */}
             <Button
               type="submit"
               variant="primary"

@@ -4,17 +4,20 @@
  * Uses standard fetch everywhere (no XHR). Connection failures and timeouts become
  * synthetic 503 / 408 responses so callers never see thrown TypeErrors.
  * Callers in the api modules decide soft-fail empty lists versus throw on mutations.
+ * Browser path is usually same-origin BFF /api/v1. RSC path is gateway :8082.
  */
 
 // Default wait when callers do not pass AbortSignal (keeps sign-up from spinning forever).
 const DEFAULT_TIMEOUT_MS = 20_000
 
 // Synthetic empty body when the gateway or network is unreachable.
+// api modules treat 503 as soft-fail for list reads and throw via throwIfHttpFailed for mutations.
 function unavailableResponse(): Response {
   return new Response(null, { status: 503, statusText: 'Service Unavailable' })
 }
 
-// Synthetic JSON body when AbortSignal.timeout (or caller abort) fires.
+// Synthetic JSON body when AbortSignal.timeout or a caller abort fires.
+// throwIfTimedOut and softFailUnavailableMessage both look for status 408.
 function timeoutResponse(): Response {
   return new Response(JSON.stringify({ message: 'Request timed out. Try again.' }), {
     status: 408,
@@ -41,6 +44,7 @@ export async function softFetch(input: string, init?: RequestInit): Promise<Resp
       ?? (typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal && timeoutMs > 0
         ? AbortSignal.timeout(timeoutMs)
         : undefined)
+    // Real hop goes out here. Relative /api/v1 stays same-origin. Absolute INTERNAL_API_URL hits :8082.
     return await fetch(input, { ...init, signal })
   } catch (error) {
     // Abort or timeout from AbortSignal.timeout becomes 408 so UI can show distinct copy.
@@ -70,15 +74,18 @@ export function isNetworkFailureMessage(value: unknown): boolean {
           : String(value)
   const lower = message.toLowerCase()
   return (
+    // Browser fetch TypeError text and softFetch synthetic statuses.
     lower.includes('failed to fetch')
     || lower.includes('networkerror')
     || lower.includes('network request failed')
     || lower.includes('load failed')
     || lower.includes('service unavailable')
     || lower.includes('timed out')
+    // Legacy soft-fail phrases still returned by some older empty-state paths.
     || lower.includes('failed to fetch artworks')
     || lower.includes('failed to fetch commissions')
     || lower.includes('failed to fetch orders')
     || lower.includes('catalog unavailable')
   )
 }
+

@@ -1,4 +1,6 @@
+/* Homepage bands, pills, hero, feature rows, grids, Instagram, collections. */
 @layer components {
+  /* Full-width section band. Padding scales by breakpoint below. */
   .home-band {
     width: 100%;
     color: var(--color-text);
@@ -23,6 +25,7 @@
     }
   }
 
+  /* Section eyebrow. Brand accent-label color only. */
   .subheading {
     letter-spacing: 0.2em;
     text-transform: uppercase;
@@ -32,6 +35,7 @@
     color: var(--color-accent-label);
   }
 
+  /* Shared pill button. Variants set fill and size. */
   .btn-pill {
     display: inline-flex;
     align-items: center;
@@ -70,12 +74,14 @@
     font-size: var(--font-size-md);
   }
 
+  /* Primary fill from button tokens (umber light, ochre dark). */
   .btn-pill--primary {
     color: var(--btn-primary-fg);
     background-color: var(--btn-primary-bg);
     border-color: var(--btn-primary-border);
   }
 
+  /* Secondary ochre/umber pair from button tokens. */
   .btn-pill--secondary {
     color: var(--btn-secondary-fg);
     background-color: var(--btn-secondary-bg);
@@ -97,6 +103,7 @@
     transform: translateY(-1px);
   }
 
+  /* Desk AI assist pill. Soft yellow fill and gold border. */
   .btn-pill--ai {
     display: inline-flex;
     align-items: center;
@@ -107,12 +114,14 @@
     cursor: pointer;
   }
 
+  /* Icon slot inside the AI pill. */
   .btn-pill--ai__icon {
     display: inline-flex;
     flex-shrink: 0;
     line-height: 0;
   }
 
+  /* AI hover uses the gold double-ring tokens. */
   .btn-pill--ai:is(:hover, :focus-visible) {
     box-shadow:
       0 0 0 2px var(--color-ai-hover-inner),
@@ -120,19 +129,7 @@
     transform: translateY(-1px);
   }
 
-  /* Solid AI primary for Apply inside suggestion cards. */
-  .btn-pill--ai-filled {
-    color: var(--color-ai-bg);
-    background-color: var(--color-ai);
-    border-color: var(--color-ai);
-  }
-
-  .btn-pill--ai-filled:is(:hover, :focus-visible) {
-    box-shadow:
-      0 0 0 2px var(--color-ai-hover-inner),
-      0 0 0 4px var(--color-ai-hover-outer);
-  }
-
+  /* Disabled pills. Clear hover lift and ring. */
   .btn-pill:disabled,
   .btn-pill[aria-disabled='true'] {
     background: var(--color-disabled-bg);
@@ -146,19 +143,13 @@
   /* Keep yellow AI look while settings load / busy. Must follow .btn-pill:disabled.
      Use default cursor (never wait) so hover does not look like a page-level load. */
   .btn-pill--ai:disabled,
+  /* Busy AI pill keeps a stable min width while pulsing. */
   .btn-pill--ai[aria-busy='true'] {
     color: var(--color-ai);
     background-color: var(--color-ai-bg);
     border-color: var(--color-ai-border);
     cursor: default;
     opacity: 1;
-  }
-
-  .btn-pill--ai-filled:disabled,
-  .btn-pill--ai-filled[aria-busy='true'] {
-    color: var(--color-ai-bg);
-    background-color: var(--color-ai);
-    border-color: var(--color-ai);
   }
 
   .btn-pill--ai[aria-busy='true'] {
@@ -172,6 +163,7 @@
     }
   }
 
+  /* Soft opacity pulse while AI assist is working. */
   @keyframes ai-assist-pulse {
     0%,
     100% {
@@ -182,11 +174,13 @@
     }
   }
 
+  /* Keyboard focus ring on top of the double-ring hover. */
   .btn-pill:focus-visible {
     outline: 2px solid var(--color-focus-ring);
     outline-offset: 2px;
   }
 
+  /* Image hover host. container-type enables cqi spacing on explore. */
   .media-hover {
     position: relative;
     overflow: hidden;
@@ -194,6 +188,7 @@
     container-type: inline-size;
   }
 
+  /* Bottom scrim gradient. Fades in on hover or focus. */
   .media-hover::after {
     content: '';
     position: absolute;
@@ -210,6 +205,7 @@
     );
   }
 
+  /* Show scrim when the parent link or media is hovered or focused. */
   a:hover .media-hover::after,
   a:focus-visible .media-hover::after,
   .media-hover:hover::after,
@@ -217,6 +213,7 @@
     opacity: 1;
   }
 
+  /* Explore label over the scrim. Uses cqi so it scales with the card. */
   .media-hover__explore {
     position: absolute;
     bottom: clamp(8px, 5cqi, 20px);
@@ -242,12 +239,14 @@
     white-space: nowrap;
   }
 
+  /* Arrow nudges right on hover. */
   .media-hover__explore-arrow {
     width: clamp(12px, 4cqi, 16px);
     height: clamp(12px, 4cqi, 16px);
     transition: transform 0.3s ease;
   }
 
+  /* Reveal explore label when the card is active. */
   a:hover .media-hover__explore,
   a:focus-visible .media-hover__explore,
   .media-hover:hover .media-hover__explore,
@@ -256,6 +255,7 @@
     transform: translateY(0);
   }
 
+  /* Slide the explore arrow on hover and focus. */
   a:hover .media-hover__explore-arrow,
   a:focus-visible .media-hover__explore-arrow,
   .media-hover:hover .media-hover__explore-arrow,
@@ -270,10 +270,12 @@
     }
   }
 
+  /* Gentle zoom on artwork images inside media-hover. */
   .media-hover img {
     transition: transform 0.45s ease;
   }
 
+  /* Scale image on hover or focus-within. */
   a:hover .media-hover img,
   a:focus-visible .media-hover img,
   .media-hover:hover img,
@@ -297,6 +299,7 @@
     }
   }
 
+  /* Sold cards keep a permanent soft scrim over the image. */
   .grid-product--sold .media-hover::after {
     display: block;
     background: linear-gradient(
@@ -307,6 +310,7 @@
     );
   }
 
+  /* Sold hover still zooms but stays grayscale. */
   .grid-product--sold .media-hover:hover img,
   .grid-product--sold .media-hover:focus-within img,
   .grid-product--sold a:hover .media-hover img,
@@ -318,6 +322,7 @@
     opacity: 1;
   }
 
+  /* Full-viewport video hero. Content sits over the shade at the bottom. */
   .video-hero {
     position: relative;
     display: flex;
@@ -331,6 +336,7 @@
     color: var(--color-white);
   }
 
+  /* Absolute media layer behind the hero copy. */
   .video-hero__media {
     position: absolute;
     inset: 0;
@@ -338,10 +344,12 @@
     background-color: var(--color-black);
   }
 
+  /* Hide the video element when only the poster fallback exists. */
   .video-hero__media--missing .video-hero__video {
     display: none;
   }
 
+  /* Poster image when video is missing or not ready. */
   .video-hero__fallback {
     position: absolute;
     inset: 0;
@@ -351,10 +359,12 @@
     object-position: center;
   }
 
+  /* No pause control when there is no playable video. */
   .video-hero:has(.video-hero__media--missing) .video-hero__pause {
     display: none;
   }
 
+  /* Cover video. Starts invisible until ready classes fire. */
   .video-hero__video {
     position: absolute;
     inset: 0;
@@ -366,15 +376,18 @@
     pointer-events: none;
   }
 
+  /* Fade the video in once it can play. */
   .video-hero__video--ready {
     animation: video-hero-fade-in 0.4s ease forwards;
   }
 
+  /* Skip fade when returning with a warm cache. */
   .video-hero__video--ready-instant {
     animation: none;
     opacity: 1;
   }
 
+  /* Opacity only. No motion of the frame. */
   @keyframes video-hero-fade-in {
     from {
       opacity: 0;
@@ -392,6 +405,7 @@
     }
   }
 
+  /* Gradient shade so white logo and copy stay readable. */
   .video-hero__shade {
     position: absolute;
     inset: 0;
@@ -404,6 +418,7 @@
     pointer-events: none;
   }
 
+  /* Pause control pinned under the header, above the media. */
   .video-hero__pause.btn-pill--secondary {
     position: absolute;
     top: calc(var(--site-header-height) + 12px);
@@ -417,12 +432,14 @@
     color: var(--color-black);
   }
 
+  /* Pause/play icon size inside the control. */
   .video-hero__pause-icon {
     display: block;
     width: 20px;
     height: 20px;
   }
 
+  /* Centered hero copy block over the shade. */
   .video-hero__content {
     position: relative;
     z-index: 2;
@@ -431,6 +448,7 @@
     text-align: center;
   }
 
+  /* Text title fallback when the logo mark is not used. */
   .video-hero__title {
     margin: 0;
     font-size: var(--font-size-2xl);
@@ -439,10 +457,12 @@
     text-wrap: balance;
   }
 
+  /* Logo title: kill line-height so the image sits tight. */
   .video-hero__title--logo {
     line-height: 0;
   }
 
+  /* Brand wordmark as the hero headline. */
   .video-hero__logo {
     display: block;
     width: min(92vw, 560px);
@@ -451,6 +471,7 @@
     object-fit: contain;
   }
 
+  /* Short supporting sentence under the logo. */
   .video-hero__description {
     margin: 24px auto 0;
     width: max-content;
@@ -460,6 +481,7 @@
     color: var(--color-white);
   }
 
+  /* Primary and secondary CTAs under the description. */
   .video-hero__actions {
     display: flex;
     flex-wrap: wrap;
@@ -469,10 +491,12 @@
     margin-top: 40px;
   }
 
+  /* Clips feature-row overflow during scroll reveal. */
   .feature-row-wrapper {
     overflow: hidden;
   }
 
+  /* Media + copy band. Column on mobile, row from 769px. */
   .feature-row {
     display: flex;
     flex-direction: column;
@@ -481,6 +505,7 @@
     gap: 32px;
   }
 
+  /* Each half starts full width in the column layout. */
   .feature-row__images,
   .feature-row__text {
     flex: 1 1 100%;
@@ -488,6 +513,7 @@
     width: 100%;
   }
 
+  /* Reveal wrappers must flex like their inner halves. */
   .feature-row > .scroll-reveal {
     flex: 1 1 100%;
     min-width: 0;
@@ -501,6 +527,7 @@
     }
   }
 
+  /* Feature headline. Grows to xl on desktop. */
   .feature-row__title {
     margin: 8px 0 0;
     font-size: var(--font-size-lg);
@@ -514,6 +541,7 @@
       gap: clamp(32px, 4vw, 56px);
     }
 
+    /* Flip media to the trailing edge on desktop. */
     .feature-row--image-right {
       flex-direction: row-reverse;
     }
@@ -541,25 +569,30 @@
     }
   }
 
+  /* Feature body uses md type like section descriptions. */
   .feature-row .rte {
     margin-top: 16px;
     font-size: var(--font-size-md);
     line-height: 1.65;
   }
 
+  /* Paragraph spacing inside feature body. */
   .feature-row .rte p {
     margin: 0 0 14px;
     line-height: inherit;
   }
 
+  /* Drop trailing margin on the last feature paragraph. */
   .feature-row .rte p:last-child {
     margin-bottom: 0;
   }
 
+  /* CTA spacing under feature copy. */
   .feature-row__cta {
     margin-top: 24px;
   }
 
+  /* Homepage product grid. 2 then 4 columns. */
   .product-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -576,6 +609,7 @@
     }
   }
 
+  /* Strip title and prev/next controls. */
   .artwork-strip__header {
     display: flex;
     flex-wrap: wrap;
@@ -585,6 +619,7 @@
     margin-bottom: 24px;
   }
 
+  /* Keep strip hosts from expanding past the band. */
   .artwork-strip,
   .artwork-strip__row,
   .artwork-strip > .scroll-reveal {
@@ -592,6 +627,7 @@
     max-width: 100%;
   }
 
+  /* Strip section title. */
   .artwork-strip__title {
     margin: 0;
     font-size: var(--font-size-lg);
@@ -608,6 +644,7 @@
     }
   }
 
+  /* Prev/next circle buttons on the trailing edge. */
   .artwork-strip__controls {
     display: flex;
     align-items: center;
@@ -615,11 +652,13 @@
     margin-left: auto;
   }
 
+  /* Row host around the horizontal scroller. */
   .artwork-strip__row {
     display: block;
     min-width: 0;
   }
 
+  /* Ochre circle control. 44px touch, black icon. */
   .artwork-strip__btn {
     flex-shrink: 0;
     min-height: 44px;
@@ -629,10 +668,12 @@
     background-color: var(--color-ochre);
   }
 
+  /* Icon block formatting inside the strip button. */
   .artwork-strip__btn svg {
     display: block;
   }
 
+  /* Horizontal artwork carousel. Snap and hidden scrollbar. */
   .artwork-strip__scroller {
     display: flex;
     gap: 16px;
@@ -649,6 +690,7 @@
     -ms-overflow-style: none;
   }
 
+  /* Hide WebKit scrollbar. Peek cards signal swipe. */
   .artwork-strip__scroller::-webkit-scrollbar {
     display: none;
   }
@@ -666,6 +708,7 @@
     }
   }
 
+  /* Mobile: one primary card + peek of the next (swipe affordance). */
   .artwork-strip__item {
     /* Mobile: one primary card + peek of the next (swipe affordance). */
     flex: 0 0 calc(82% - 4px);
@@ -772,6 +815,7 @@
     }
   }
 
+  /* Catalog card link. Left-aligned meta under the image. */
   .grid-product {
     position: relative;
     text-align: left;
@@ -779,11 +823,13 @@
     color: inherit;
   }
 
+  /* Card content host. min-width 0 for meta ellipsis. */
   .grid-product__content {
     position: relative;
     min-width: 0;
   }
 
+  /* Image frame with warm surface and hairline border. */
   .grid-product__image-wrap {
     overflow: hidden;
     border: 1px solid var(--color-border);
@@ -791,6 +837,7 @@
     background: var(--color-surface-warm);
   }
 
+  /* Corner tag (for example New). */
   .grid-product__tag {
     position: absolute;
     top: 8px;
@@ -807,6 +854,7 @@
     border: 1px solid var(--color-border);
   }
 
+  /* Centered sold pill over the image. */
   .grid-product__tag--sold-out {
     top: 50%;
     left: 50%;
@@ -834,10 +882,12 @@
     }
   }
 
+  /* Sold wrap hosts the soft overlay pseudo. */
   .grid-product--sold .grid-product__image-wrap {
     position: relative;
   }
 
+  /* Soft overlay on sold images. Deepens on hover. */
   .grid-product--sold .grid-product__image-wrap::after {
     content: '';
     position: absolute;
@@ -848,40 +898,48 @@
     transition: background 0.35s ease;
   }
 
+  /* Stronger scrim when a sold card is hovered or focused. */
   .grid-product--sold:hover .grid-product__image-wrap::after,
   .grid-product--sold:focus-visible .grid-product__image-wrap::after {
     background: var(--color-scrim);
   }
 
+  /* Sold image stays grayscale at full opacity. */
   .grid-product--sold .grid-product__image {
     filter: grayscale(100%);
     opacity: 1;
   }
 
+  /* Mute sold price to subtle. */
   .grid-product--sold .artwork-listing-meta__price--hero {
     color: var(--color-text-subtle);
   }
 
+  /* Mute sold title to subtle. */
   .grid-product--sold .artwork-listing-meta__title {
     color: var(--color-text-subtle);
   }
 
+  /* Mute sold meta fragments together. */
   .grid-product--sold .artwork-listing-meta__name,
   .grid-product--sold .artwork-listing-meta__meta-item,
   .grid-product--sold .artwork-listing-meta__divider {
     color: var(--color-text-subtle);
   }
 
+  /* Instagram media images are block to kill baseline gap. */
   .instafeed-card__media > img {
     display: block;
   }
 
+  /* Meta block under the product image. */
   .grid-product__meta {
     margin-top: 14px;
     text-align: left;
     min-width: 0;
   }
 
+  /* Shared listing meta stack used by home, browse, and strips. */
   .artwork-listing-meta {
     display: flex;
     flex-direction: column;
@@ -889,6 +947,7 @@
     min-width: 0;
   }
 
+  /* Title ellipsis by default. Browse mobile may clamp instead. */
   .artwork-listing-meta__title {
     margin: 0;
     min-width: 0;
@@ -901,6 +960,7 @@
     color: var(--color-text);
   }
 
+  /* Compact price in meta rows. */
   .artwork-listing-meta__price {
     margin: 0;
     flex-shrink: 0;
@@ -911,6 +971,7 @@
     color: var(--color-text-muted);
   }
 
+  /* Larger price when it leads the meta block. */
   .artwork-listing-meta__price--hero {
     font-size: var(--font-size-md);
     font-weight: 700;
@@ -919,6 +980,7 @@
     color: var(--color-text);
   }
 
+  /* Spec and summary rows. nowrap with middot dividers. */
   .artwork-listing-meta__specs,
   .artwork-listing-meta__summary {
     display: flex;
@@ -929,6 +991,7 @@
     font-family: var(--font-ui);
   }
 
+  /* Specs row uses subtle text. */
   .artwork-listing-meta__specs {
     font-size: var(--font-size-sm);
     font-weight: 500;
@@ -936,6 +999,7 @@
     color: var(--color-text-subtle);
   }
 
+  /* Truncate long materials. Fixed specs stay put. */
   .artwork-listing-meta__spec--truncate,
   .header-search__result-spec--truncate {
     min-width: 0;
@@ -944,6 +1008,7 @@
     white-space: nowrap;
   }
 
+  /* Non-truncating spec fragments (for example size). */
   .artwork-listing-meta__spec--fixed,
   .header-search__result-spec--fixed {
     flex-shrink: 0;
@@ -951,6 +1016,7 @@
   }
 
   /* Same middot separators as admin list secondary lines (` · `). */
+  /* Same middot separators as admin list secondary lines. */
   .artwork-listing-meta__divider {
     flex-shrink: 0;
     font-family: var(--font-ui);
@@ -960,10 +1026,12 @@
     color: var(--color-text-subtle);
   }
 
+  /* Non-breaking spaces around the middot. */
   .artwork-listing-meta__divider::before {
     content: '\00a0·\00a0';
   }
 
+  /* Ellipsis the artist or series name in the summary row. */
   .artwork-listing-meta__summary .artwork-listing-meta__name {
     min-width: 0;
     overflow: hidden;
@@ -971,6 +1039,7 @@
     white-space: nowrap;
   }
 
+  /* Name fragment styling. */
   .artwork-listing-meta__name {
     font-size: var(--font-size-sm);
     font-weight: 400;
@@ -978,6 +1047,7 @@
     color: var(--color-text-subtle);
   }
 
+  /* Fixed meta chip such as year or medium. */
   .artwork-listing-meta__meta-item {
     flex-shrink: 0;
     font-size: var(--font-size-sm);
@@ -986,10 +1056,12 @@
     color: var(--color-text-subtle);
   }
 
+  /* Shop meta keeps the default 8px stack gap. */
   .artwork-listing-meta--shop {
     gap: 8px;
   }
 
+  /* Instagram section title and follow CTA. */
   .instafeed-header {
     display: flex;
     flex-wrap: wrap;
@@ -999,10 +1071,12 @@
     margin-bottom: 24px;
   }
 
+  /* Title stack. min-width 0 for wrap. */
   .instafeed-header__text {
     min-width: 0;
   }
 
+  /* Instagram section title. */
   .instafeed-header__title {
     margin: 0;
     font-size: var(--font-size-lg);
@@ -1020,12 +1094,14 @@
     }
   }
 
+  /* Handle and follower meta under the title. */
   .instafeed-header__meta {
     margin: 8px 0 0;
     font-size: var(--font-size-md);
     line-height: 1.4;
   }
 
+  /* Linked Instagram handle. Blue link tokens. */
   .instafeed-header__handle {
     font-weight: 700;
     text-decoration: underline;
@@ -1047,18 +1123,21 @@
     background-color: var(--color-ochre);
   }
 
+  /* Instagram glyph beside the follow label. */
   .instafeed-follow-btn__icon {
     width: 22px;
     height: 22px;
     flex-shrink: 0;
   }
 
+  /* External-link cue on the follow button. */
   .instafeed-follow-btn__external {
     font-size: var(--font-size-sm);
     line-height: 1;
     color: var(--color-text-on-accent-soft);
   }
 
+  /* Instagram card grid. 2 then 4 columns. */
   .instafeed-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1075,12 +1154,14 @@
     }
   }
 
+  /* Card link wrapping a reel-style media frame. */
   .instafeed-card {
     display: block;
     text-decoration: none;
     color: inherit;
   }
 
+  /* 9:16 reel frame. */
   .instafeed-card__media {
     position: relative;
     aspect-ratio: 9 / 16;
@@ -1099,6 +1180,7 @@
     pointer-events: none;
   }
 
+  /* Reel or carousel badge icon. */
   .instafeed-card__badge-icon {
     display: block;
     width: 28px;
@@ -1120,11 +1202,13 @@
     pointer-events: none;
   }
 
+  /* Show stats overlay on hover or keyboard focus. */
   .instafeed-card:hover .instafeed-card__overlay,
   .instafeed-card:focus-visible .instafeed-card__overlay {
     opacity: 1;
   }
 
+  /* Like or comment stat with icon. */
   .instafeed-card__stat {
     display: inline-flex;
     align-items: center;
@@ -1135,11 +1219,13 @@
     line-height: 1;
   }
 
+  /* Stat icon sizing. */
   .instafeed-card__stat svg {
     display: block;
     flex-shrink: 0;
   }
 
+  /* Collection tiles. 2 then 3 columns. */
   .collection-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1157,21 +1243,25 @@
     }
   }
 
+  /* Collection card link. */
   .collection-item {
     display: block;
     text-decoration: none;
     color: inherit;
   }
 
+  /* Reveal wrappers fill the grid cell height. */
   .collection-grid .scroll-reveal,
   .instafeed-grid .scroll-reveal {
     height: 100%;
   }
 
+  /* Square collection image by default. */
   .collection-item__image {
     aspect-ratio: 1 / 1;
   }
 
+  /* Eyebrow, title, description under the image. */
   .collection-item__meta {
     display: flex;
     flex-direction: column;
@@ -1181,6 +1271,7 @@
     text-align: left;
   }
 
+  /* Uppercase collection eyebrow. Accent-label color. */
   .collection-item__eyebrow {
     font-family: var(--font-ui);
     font-size: var(--font-size-sm);
@@ -1191,6 +1282,7 @@
     color: var(--color-accent-label);
   }
 
+  /* Collection title at lg. */
   .collection-item__title {
     margin: 0;
     font-size: var(--font-size-lg);
@@ -1199,6 +1291,7 @@
     letter-spacing: -0.01em;
   }
 
+  /* Supporting collection copy. nowrap on desktop when short. */
   .collection-item__description {
     margin: 0;
     font-size: var(--font-size-md);

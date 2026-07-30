@@ -1,5 +1,6 @@
 // Auth-service reads and mutations: login, signup, password reset, and account settings.
 // Session JWT is HttpOnly. Browser never reads document.cookie for the token and never sets Bearer.
+import { sanitizeApiMessage } from '@/lib/errors/userFacingMessage'
 import type { ApiResponse } from '@/types'
 import type { UserRole } from '@/lib/auth'
 import { normalizePersonName } from '@/lib/validation/name'
@@ -37,7 +38,7 @@ export async function login(
   const json = await readJson<ApiResponse<LoginResponse>>(res)
   throwIfTimedOut(res, json)
   if (!res.ok) {
-    throw new Error(json?.message?.trim() || 'Your email or password is incorrect. Try again.')
+    throw new Error(sanitizeApiMessage(json?.message, 'Your email or password is incorrect. Try again.'))
   }
   if (!json?.data?.email) throw new Error('Your email or password is incorrect. Try again.')
   return json
@@ -78,15 +79,15 @@ export async function registerCustomer(
 
   // 409 means that email already exists in auth-service.
   if (res.status === 409) {
-    throw new Error(json?.message?.trim() || 'An account already uses this email.')
+    throw new Error(sanitizeApiMessage(json?.message, 'An account already uses this email.'))
   }
   throwIfTimedOut(res, json)
   // 400 and 422 are validation failures from the controller.
   if (res.status === 400 || res.status === 422) {
-    throw new Error(json?.message?.trim() || 'Please check your details and try again.')
+    throw new Error(sanitizeApiMessage(json?.message, 'Please check your details and try again.'))
   }
   if (!res.ok) {
-    throw new Error(json?.message?.trim() || 'Could not create your account. Try again in a moment.')
+    throw new Error(sanitizeApiMessage(json?.message, 'Could not create your account. Try again in a moment.'))
   }
   if (!json?.data) {
     throw new Error('Could not create your account. Try again in a moment.')
@@ -121,7 +122,7 @@ export async function resetPasswordWithToken(
   const json = await readJson<ApiResponse<null>>(res)
   throwIfTimedOut(res, json)
   if (!res.ok) {
-    throw new Error(json?.message?.trim() || 'This password reset link is invalid or expired. Request a new one.')
+    throw new Error(sanitizeApiMessage(json?.message, 'This password reset link is invalid or expired. Request a new one.'))
   }
 }
 
@@ -171,8 +172,8 @@ export async function updateAuthMe(
   throwIfAuthFailed(res)
   throwIfTimedOut(res, json)
   // 409 can appear if a concurrent email change races. Prefer the gateway message.
-  if (res.status === 409) throw new Error(json?.message?.trim() || 'An account already uses this email.')
-  if (!res.ok) throw new Error(json?.message?.trim() || 'Your profile could not be updated. Try again.')
+  if (res.status === 409) throw new Error(sanitizeApiMessage(json?.message, 'An account already uses this email.'))
+  if (!res.ok) throw new Error(sanitizeApiMessage(json?.message, 'Your profile could not be updated. Try again.'))
   if (!json?.data) throw new Error('Your profile could not be updated. Try again.')
   return json
 }
@@ -190,7 +191,7 @@ export async function changeAuthPassword(
   const json = await readJson<ApiResponse<null>>(res)
   throwIfAuthFailed(res)
   throwIfTimedOut(res, json)
-  if (!res.ok) throw new Error(json?.message?.trim() || 'Your password could not be updated. Try again.')
+  if (!res.ok) throw new Error(sanitizeApiMessage(json?.message, 'Your password could not be updated. Try again.'))
 }
 
 // Starts email change. auth-service sends a confirm link to the new inbox.
@@ -211,19 +212,19 @@ export async function requestEmailChange(
   throwIfTimedOut(res, json)
   // Wrong current password comes back as 401 with a form-friendly message.
   if (res.status === 401) {
-    throw new Error(json?.message?.trim() || 'Your current password is incorrect. Try again.')
+    throw new Error(sanitizeApiMessage(json?.message, 'Your current password is incorrect. Try again.'))
   }
-  if (res.status === 403) throw new Error(json?.message?.trim() || 'You do not have permission to do that. Sign in and try again.')
+  if (res.status === 403) throw new Error(sanitizeApiMessage(json?.message, 'You do not have permission to do that. Sign in and try again.'))
   if (res.status === 409) {
-    throw new Error(json?.message?.trim() || 'An account already uses this email.')
+    throw new Error(sanitizeApiMessage(json?.message, 'An account already uses this email.'))
   }
   if (!res.ok) {
-    throw new Error(json?.message?.trim() || 'Your email change could not be started. Try again.')
+    throw new Error(sanitizeApiMessage(json?.message, 'Your email change could not be started. Try again.'))
   }
   // Returned string is shown as success copy on the settings form.
-  return (
-    json?.message?.trim() ||
-    'Check your new inbox for a confirmation link.'
+  return sanitizeApiMessage(
+    json?.message,
+    'Check your new inbox for a confirmation link.',
   )
 }
 
@@ -249,10 +250,10 @@ export async function confirmEmailChange(
   const json = await readJson<ApiResponse<ConfirmEmailChangeResult>>(res)
   throwIfTimedOut(res, json)
   if (res.status === 409) {
-    throw new Error(json?.message?.trim() || 'An account already uses this email.')
+    throw new Error(sanitizeApiMessage(json?.message, 'An account already uses this email.'))
   }
   if (!res.ok) {
-    throw new Error(json?.message?.trim() || 'This confirmation link is invalid or expired. Request a new one.')
+    throw new Error(sanitizeApiMessage(json?.message, 'This confirmation link is invalid or expired. Request a new one.'))
   }
   if (!json?.data?.email) {
     throw new Error('Your email change could not be confirmed. Try again.')
@@ -273,7 +274,7 @@ export async function verifySignupEmail(
   const json = await readJson<ApiResponse<ConfirmEmailChangeResult>>(res)
   throwIfTimedOut(res, json)
   if (!res.ok) {
-    throw new Error(json?.message?.trim() || 'This verification link is invalid or expired. Request a new one.')
+    throw new Error(sanitizeApiMessage(json?.message, 'This verification link is invalid or expired. Request a new one.'))
   }
   if (!json?.data?.email) {
     throw new Error('Your email could not be verified. Try again.')
@@ -291,11 +292,11 @@ export async function resendSignupVerification(email: string): Promise<string> {
   const json = await readJson<ApiResponse<null>>(res)
   throwIfTimedOut(res, json)
   if (!res.ok) {
-    throw new Error(json?.message?.trim() || 'Your verification email could not be sent. Try again.')
+    throw new Error(sanitizeApiMessage(json?.message, 'Your verification email could not be sent. Try again.'))
   }
   // Vague success copy avoids revealing whether the email exists unverified.
-  return (
-    json?.message?.trim() ||
-    'If an unverified account exists with this email, a new link has been sent.'
+  return sanitizeApiMessage(
+    json?.message,
+    'If an unverified account exists with this email, a new link has been sent.',
   )
 }

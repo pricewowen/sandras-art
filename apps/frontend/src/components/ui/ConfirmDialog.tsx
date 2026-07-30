@@ -76,7 +76,7 @@ export default function ConfirmDialog({
 
   return createPortal(
     <div className="studio-confirm" role="presentation">
-      {/* Backdrop click cancels unless an async confirm is in flight */}
+      {/* Backdrop click cancels unless an async confirm is in flight. */}
       <button
         type="button"
         className="studio-confirm__backdrop"
@@ -108,7 +108,7 @@ export default function ConfirmDialog({
             >
               {cancelLabel}
             </Button>
-            {/* danger adds the red confirm class for delete style actions */}
+            {/* Danger adds the red confirm class for delete style actions. */}
             <Button
               type="button"
               variant="primary"

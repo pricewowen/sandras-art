@@ -49,8 +49,11 @@ function forwardRequestHeaders(request: Request, bearerToken: string | undefined
 
 // Builds INTERNAL_API_URL plus path segments and the original query string.
 function buildUpstreamUrl(pathSegments: string[], search: string): string {
+  // Default gateway is http://localhost:8082/api/v1 when INTERNAL_API_URL is unset.
   const base = getInternalApiBase()
+  // Encode each segment so artwork ids and guest tokens stay path-safe.
   const path = pathSegments.map(encodeURIComponent).join('/')
+  // search already includes the leading ? when present.
   return `${base}/${path}${search}`
 }
 
@@ -108,7 +111,7 @@ export async function proxyToGateway(
   } catch {
     // Gateway or network down. Soft 503 for the browser without leaking internals.
     return NextResponse.json(
-      { success: false, message: 'Service unavailable' },
+      { success: false, message: 'This did not load. Try again.' },
       { status: 503 },
     )
   }
@@ -122,6 +125,7 @@ export async function proxyToGateway(
     responseHeaders.set(key, value)
   })
 
+  // Stream the gateway body back to the browser. Status codes pass through unchanged.
   const response = new NextResponse(upstream.body, {
     status: upstream.status,
     statusText: upstream.statusText,
@@ -130,6 +134,7 @@ export async function proxyToGateway(
 
   if (upstream.status === 401 && bearer) {
     // Gateway rejected the Bearer. Drop the HttpOnly jwt so middleware matches signed out.
+    // Public 401s without a cookie leave the session alone.
     clearSessionCookie(response)
   }
 

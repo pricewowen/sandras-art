@@ -27,8 +27,6 @@ interface ArtworkImageGalleryProps {
   alt: string
   /** Artwork title for fullscreen gallery chrome. */
   previewTitle?: string
-  /** 1-based index + total of real images (0 / 0 when only the placeholder). */
-  onActiveChange?: (index: number, total: number) => void
 }
 
 /** Fixed left-rail slots on shop/portfolio detail (matches media upload max). */
@@ -72,7 +70,6 @@ export default function ArtworkImageGallery({
   images,
   alt,
   previewTitle,
-  onActiveChange,
 }: ArtworkImageGalleryProps) {
   const [activeIndex, setActiveIndex] = useState(0)
   const [isMobile, setIsMobile] = useState(false)
@@ -110,14 +107,6 @@ export default function ArtworkImageGallery({
     })
     setGalleryOpen(false)
   }, [imagesKey, hasRealImages, galleryImages.length])
-
-  useEffect(() => {
-    // Parents can mirror the 1-based counter without owning gallery state.
-    onActiveChange?.(
-      hasRealImages ? safeIndex + 1 : 0,
-      hasRealImages ? galleryImages.length : 0,
-    )
-  }, [safeIndex, galleryImages.length, hasRealImages, onActiveChange])
 
   const step = useCallback(
     (delta: number) => {

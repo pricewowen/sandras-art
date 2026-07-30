@@ -1,5 +1,7 @@
 'use client'
 
+import { userFacingError } from '@/lib/errors/userFacingMessage'
+
 // Verify-email page. Reads ?token= from the signup email link.
 // Token goes to POST /api/auth/verify-email, then auth-service, then HttpOnly jwt cookie, then role redirect.
 // Middleware is separate. Later live checks use GET /api/auth/session and AuthGate.
@@ -49,7 +51,7 @@ function VerifyEmailForm() {
     } catch (err) {
       // Allow another attempt if auth-service rejected the token.
       submittingRef.current = false
-      setError(err instanceof Error ? err.message : 'Could not verify email.')
+      setError(userFacingError(err, 'Could not verify email.'))
     } finally {
       setLoading(false)
     }

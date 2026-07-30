@@ -118,7 +118,7 @@ export default function Footer() {
             <h2 className="site-footer__heading">Connect</h2>
             {showInstagram ? (
               <>
-                {/* Instagram block when a handle and URL are configured */}
+                {/* Instagram block when a handle and URL are configured. */}
                 <p className="site-footer__connect-copy">
                   Follow studio updates on Instagram. Contact Sandra with commission or shop
                   questions.
@@ -135,7 +135,7 @@ export default function Footer() {
               </>
             ) : (
               <>
-                {/* Fallback CTA when Instagram is not configured */}
+                {/* Fallback CTA when Instagram is not configured. */}
                 <p className="site-footer__connect-copy">
                   Questions about a commission or shop piece? Contact Sandra.
                 </p>
@@ -154,7 +154,7 @@ export default function Footer() {
             © {year} Sandra Armstrong. All rights reserved.
           </p>
           <div className="site-footer__bar-actions">
-            {/* Theme toggle lives in the footer bar beside legal links */}
+            {/* Theme toggle lives in the footer bar beside legal links. */}
             <ThemeToggle />
             <nav className="site-footer__legal" aria-label="Legal">
               <ul className="site-footer__legal-list">

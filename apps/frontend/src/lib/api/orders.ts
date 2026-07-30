@@ -25,7 +25,7 @@ export async function getMyOrders(): Promise<ApiResponse<ShopOrder[]>> {
     return { success: false, data: [], message: softFailUnavailableMessage(res, json) }
   }
   if (!json) {
-    return { success: false, data: [], message: 'Service unavailable' }
+    return { success: false, data: [], message: 'This did not load. Try again.' }
   }
   return { success: true, data: json.data ?? [], message: json.message }
 }
@@ -81,7 +81,7 @@ export async function getOrders(): Promise<ApiResponse<ShopOrder[]>> {
     return { success: false, data: [], message: softFailUnavailableMessage(res, json) }
   }
   if (!json) {
-    return { success: false, data: [], message: 'Service unavailable' }
+    return { success: false, data: [], message: 'This did not load. Try again.' }
   }
   return { success: true, data: json.data ?? [], message: json.message }
 }
@@ -133,6 +133,7 @@ export async function updateOrderStatus(
 export async function unassignOrder(
   id: string | number,
 ): Promise<ApiResponse<ShopOrder>> {
+  // Desk unassign button then BFF session then gateway then order-service clears assignee.
   const res = await apiFetch(`${BASE}/orders/${encodeURIComponent(String(id))}/unassign`, {
     method: 'POST',
     cache: 'no-store',

@@ -1,6 +1,9 @@
 // Portfolio catalog route. Same BrowseGallery flow as shop with mode portfolio.
 // URL filters and ?page= drive server pagination. No price or availability facets here.
-// Data hop: parse searchParams, then loadBrowseSeed, then CatalogBrowsePage, then useCatalogBrowse.
+// Data hop: parse searchParams, then loadBrowseSeed (one page + facets), then CatalogBrowsePage.
+// initialSeed skips a duplicate client mount fetch for this exact searchKey.
+// Client filter or page changes soft-write the URL with history.replaceState (no RSC remount).
+// useCatalogBrowse then refetches one getArtworks page plus getArtworkFacets for the new query.
 import type { Metadata } from 'next'
 
 import CatalogBrowsePage from '@/components/browse/CatalogBrowsePage'

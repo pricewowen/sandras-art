@@ -1,3 +1,4 @@
+import { sanitizeApiMessage } from '@/lib/errors/userFacingMessage'
 import { NextResponse } from 'next/server'
 
 import { getInternalApiBase, JWT_MAX_AGE_SECONDS } from '@/lib/server/apiBase'
@@ -33,7 +34,7 @@ export async function POST(request: Request) {
   } catch {
     // Non-JSON body. Reject before calling the gateway.
     return NextResponse.json(
-      { success: false, message: 'Invalid request body.' },
+      { success: false, message: 'Something went wrong. Try again.' },
       { status: 400 },
     )
   }
@@ -65,9 +66,10 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         success: false,
-        message:
-          json?.message?.trim() ||
+        message: sanitizeApiMessage(
+          json?.message,
           'This confirmation link is invalid or expired. Request a new one.',
+        ),
       },
       { status: upstream.status || 400 },
     )

@@ -17,7 +17,7 @@ export type SwipeGesture = {
   moved: boolean
 }
 
-/** Start a touch swipe. Mouse is ignored so desktop keeps click handlers. */
+// Start a touch swipe. Mouse is ignored so desktop keeps click handlers.
 export function beginSwipeGesture(
   event: ReactPointerEvent<HTMLElement>,
   gestureRef: MutableRefObject<SwipeGesture | null>,
@@ -99,7 +99,7 @@ export function endSwipeGesture(
   }
 }
 
-// Pointer cancel clears capture and drops the in-flight gesture.
+// Pointer cancel clears capture and drops the in-flight gesture without committing a swipe.
 export function cancelSwipeGesture(
   event: ReactPointerEvent<HTMLElement>,
   gestureRef: MutableRefObject<SwipeGesture | null>,

@@ -4,6 +4,7 @@ import 'server-only'
  * CSRF Origin check for cookie-authenticated Route Handlers.
  * Next.js Origin checks apply to Server Actions, not custom route.ts proxies.
  * Mutating /api/auth/* and /api/v1/* routes call assertSameOrigin first.
+ * Complements SameSite=lax on the HttpOnly jwt cookie before the BFF forwards Bearer to :8082.
  */
 
 // Prefer the proxy-forwarded host in Azure, then fall back to the Host header.
@@ -34,6 +35,7 @@ function refererHost(refererHeader: string | null): string | null {
   try {
     return new URL(refererHeader).host.toLowerCase()
   } catch {
+    // Malformed Referer. Same as missing. Caller will reject the mutating request.
     return null
   }
 }
@@ -55,7 +57,7 @@ export function assertSameOrigin(request: Request): Response | null {
   if (!expected) {
     // Without a host we cannot prove same-origin. Block the mutating call.
     return Response.json(
-      { success: false, message: 'Forbidden.' },
+      { success: false, message: 'You do not have permission to do that.' },
       { status: 403 },
     )
   }
@@ -65,10 +67,11 @@ export function assertSameOrigin(request: Request): Response | null {
     if (fromOrigin !== expected) {
       // Cross-site Origin. Do not forward to the gateway with the jwt cookie.
       return Response.json(
-        { success: false, message: 'Forbidden.' },
+        { success: false, message: 'You do not have permission to do that.' },
         { status: 403 },
       )
     }
+    // Origin matched Host. Safe to continue into gatewayProxy or auth bridges.
     return null
   }
 
@@ -80,7 +83,8 @@ export function assertSameOrigin(request: Request): Response | null {
 
   // No usable Origin or Referer match. Reject before the cookie is used upstream.
   return Response.json(
-    { success: false, message: 'Forbidden.' },
+    { success: false, message: 'You do not have permission to do that.' },
     { status: 403 },
   )
 }
+

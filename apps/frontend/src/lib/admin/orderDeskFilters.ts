@@ -1,4 +1,5 @@
 // Filter, sort, and match helpers for the admin and account order desk sidebars.
+// List data already loaded from order-service. These helpers only narrow the in-memory rows.
 import { inDateRange, toggleValue, type AdminListFilterOption, type DeskSort } from './deskFiltersShared'
 import {
   orderStatusKind,
@@ -11,6 +12,7 @@ import {
 import type { ShopOrder } from '@/types'
 
 // Status chips shown in the order desk filter panel (admin wording).
+// Values match orderStatusKind output from order-service status strings.
 export const ORDER_STATUS_FILTER_OPTIONS: readonly AdminListFilterOption<OrderStatusKind>[] =
   [
     { value: 'pending', label: 'Pending' },
@@ -20,7 +22,7 @@ export const ORDER_STATUS_FILTER_OPTIONS: readonly AdminListFilterOption<OrderSt
     { value: 'cancelled', label: 'Cancelled' },
   ]
 
-// Account order filters: same Calgary pickup/drop-off wording.
+// Account order filters: same Calgary pickup/drop-off wording as the admin chips.
 export const CUSTOMER_ORDER_STATUS_FILTER_OPTIONS: readonly AdminListFilterOption<OrderStatusKind>[] =
   [
     { value: 'pending', label: 'Pending' },
@@ -32,6 +34,7 @@ export const CUSTOMER_ORDER_STATUS_FILTER_OPTIONS: readonly AdminListFilterOptio
 
 // Order sidebar filter state, including optional price slider thumbs.
 export type OrderDeskFilters = {
+  // Empty means every status kind stays visible.
   statuses: OrderStatusKind[]
   sort: DeskSort
   // Optional yyyy-MM-dd bounds. Undefined means that side of the range is open.
@@ -40,6 +43,7 @@ export type OrderDeskFilters = {
   // CAD totalAmount thumbs. Undefined means use list-derived priceBounds.
   minPrice?: number
   maxPrice?: number
+  // Free-text box. Joined haystack comes from orderDeskSearchParts.
   query: string
 }
 
@@ -71,7 +75,7 @@ export function orderDeskFiltersActive(filters: OrderDeskFilters): boolean {
   )
 }
 
-// Same badge count rules for orders, plus one for a narrowed price range.
+// Badge count for active order filters. Sort can be excluded on mobile sheets.
 export function countActiveOrderDeskFilters(
   filters: OrderDeskFilters,
   options?: { excludeSort?: boolean },
@@ -125,10 +129,11 @@ export function toggleOrderStatus(
   filters: OrderDeskFilters,
   value: OrderStatusKind,
 ): OrderDeskFilters {
+  // New object reference so React desk state setters detect the change.
   return { ...filters, statuses: toggleValue(filters.statuses, value) }
 }
 
-// Orders also match on total amount using list-derived price bounds when unset.
+// Status, date, price, and query decide which order rows survive the sidebar.
 export function matchesOrderDeskFilters(
   item: ShopOrder,
   filters: OrderDeskFilters,

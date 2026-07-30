@@ -45,8 +45,6 @@ export default function HeaderSearch({
 
   const trimmed = query.trim()
   const hasActiveSearch = trimmed.length > 0
-  // Dropdown stays mounted while open even before the first character is typed.
-  const showDropdown = open
 
   // autoFocus runs when mobile search expands from the header icon.
   useEffect(() => {
@@ -102,7 +100,7 @@ export default function HeaderSearch({
   return (
     <form
       ref={rootRef}
-      className={`header-search${showDropdown ? ' header-search--open' : ''} ${className}`.trim()}
+      className={`header-search${open ? ' header-search--open' : ''} ${className}`.trim()}
       onSubmit={handleSubmit}
       role="search"
     >
@@ -128,13 +126,13 @@ export default function HeaderSearch({
             autoComplete="off"
             // Combobox wiring for the preview listbox below the field.
             role="combobox"
-            aria-expanded={showDropdown}
-            aria-controls={showDropdown ? listboxId : undefined}
+            aria-expanded={open}
+            aria-controls={open ? listboxId : undefined}
             aria-autocomplete="list"
           />
         </div>
 
-        {showDropdown ? (
+        {open ? (
           // Preview rows come from searchArtworks hits plus static page matches in searchSite.
           <SearchPreviewDropdown
             id={listboxId}

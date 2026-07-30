@@ -11,8 +11,6 @@ interface FeatureRowProps {
   // Brand-colored eyebrow above the title (for example "Commissions").
   subheading: string
   title: string
-  // Home hero-style rows can use h1. Nested sections stay h2.
-  titleAs?: 'h1' | 'h2'
   // Public path under /images, not an artwork-service blob URL.
   image: string
   imageAlt: string
@@ -34,7 +32,6 @@ interface FeatureRowProps {
 export default function FeatureRow({
   subheading,
   title,
-  titleAs: TitleTag = 'h2',
   image,
   imageAlt,
   imageHref,
@@ -83,7 +80,7 @@ export default function FeatureRow({
   const textBlock = (
     <div className="feature-row__text text-left">
       <p className="subheading">{subheading}</p>
-      <TitleTag className="feature-row__title font-display">{title}</TitleTag>
+      <h2 className="feature-row__title font-display">{title}</h2>
       <div className="rte">{children}</div>
       <div className="feature-row__cta">
         {/* Text CTA uses href. Image may use a separate imageHref when both are set. */}

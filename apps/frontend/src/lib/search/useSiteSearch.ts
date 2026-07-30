@@ -33,8 +33,10 @@ export function useSiteSearch(query: string) {
     const trimmed = query.trim()
     if (!trimmed) {
       // Empty box clears hits without calling the gateway.
+      requestIdRef.current += 1
       setHits([])
       setLoading(false)
+      setCatalogReady(false)
       return
     }
 
@@ -53,20 +55,22 @@ export function useSiteSearch(query: string) {
             // Soft-fail from the API helper. Dropdown stays empty and not ready.
             setHits([])
             setCatalogReady(false)
-            setLoading(false)
             return
           }
 
           // ApiArtwork DTOs become UiArtwork before searchSite scores them.
           setHits(mapArtworksToUi(apiHits))
           setCatalogReady(true)
-          setLoading(false)
         } catch {
           if (cancelled || myId !== requestIdRef.current) return
           // Unexpected throw still soft-fails the typeahead.
           setHits([])
           setCatalogReady(false)
-          setLoading(false)
+        } finally {
+          // Only the active request may clear Searching. Cancelled races left loading stuck.
+          if (!cancelled && myId === requestIdRef.current) {
+            setLoading(false)
+          }
         }
       })()
     }, DEBOUNCE_MS)

@@ -98,23 +98,45 @@ public final class ArtworkSpecifications {
         return cb.or(ors.toArray(new Predicate[0]));
     }
 
-    // q= splits into whitespace tokens; every token must hit at least one of the searchable fields (AND).
+    // q= splits into whitespace tokens; every token must hit at least one searchable field (AND).
+    // Includes size fields so header/browse queries like "24" or "24 x 8" can match.
     private static Predicate freeTextMatch(CriteriaBuilder cb, Root<Artwork> root, String q) {
-        String[] tokens = q.trim().toLowerCase().split("\\s+");
+        String normalized = q.trim().toLowerCase()
+                .replace('×', ' ')
+                .replace('✕', ' ')
+                .replace('✖', ' ')
+                .replace('⨯', ' ');
+        String[] tokens = normalized.split("\\s+");
         Expression<String> title = cb.lower(root.get("title"));
         Expression<String> description = cb.lower(cb.coalesce(root.get("description"), ""));
         Expression<String> medium = cb.lower(root.get("medium"));
         Expression<String> style = cb.lower(cb.coalesce(root.get("style"), ""));
+        Expression<String> category = cb.lower(root.get("category"));
+        Expression<String> dimensions = cb.lower(cb.coalesce(root.get("dimensions"), ""));
+        Expression<String> width = cb.lower(cb.coalesce(root.get("width"), ""));
+        Expression<String> height = cb.lower(cb.coalesce(root.get("height"), ""));
+        Expression<String> diameter = cb.lower(cb.coalesce(root.get("diameter"), ""));
 
         List<Predicate> andTokens = new ArrayList<>();
         for (String token : tokens) {
             if (token.isBlank()) continue;
+            // Dimension separators in "24 x 8" / "24 by 8" are not searchable needles.
+            if ("x".equals(token) || "by".equals(token)) continue;
             String pattern = "%" + likeEscape(token) + "%";
             andTokens.add(cb.or(
                     cb.like(title, pattern),
                     cb.like(description, pattern),
                     cb.like(medium, pattern),
-                    cb.like(style, pattern)));
+                    cb.like(style, pattern),
+                    cb.like(category, pattern),
+                    cb.like(dimensions, pattern),
+                    cb.like(width, pattern),
+                    cb.like(height, pattern),
+                    cb.like(diameter, pattern)));
+        }
+        if (andTokens.isEmpty()) {
+            // Query was only separators (e.g. "x"). Match nothing rather than return the full catalog.
+            return cb.disjunction();
         }
         return cb.and(andTokens.toArray(new Predicate[0]));
     }

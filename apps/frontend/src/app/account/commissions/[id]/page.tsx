@@ -12,6 +12,7 @@ import CommissionRequestDetailView from '@/components/commission/CommissionReque
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import { checkoutCommission, getMyCommissionById } from '@/lib/api'
 import { handleUnauthorizedError, isNotFoundError, NOT_FOUND_MESSAGE } from '@/lib/auth'
+import { userFacingError } from '@/lib/errors/userFacingMessage'
 import { requestPublicPath } from '@/lib/refs'
 import type { Commission } from '@/types'
 
@@ -89,8 +90,8 @@ export default function CustomerCommissionDetailPage() {
         setPayError('Payment could not start. Try again.')
         return
       }
-      const message = err instanceof Error ? err.message : ''
-      setPayError(message || 'Payment could not start. Try again.')
+      const message = userFacingError(err, 'Payment could not start. Try again.')
+      setPayError(message)
     } finally {
       setPaying(false)
       setConfirmPay(false)
@@ -145,4 +146,4 @@ export default function CustomerCommissionDetailPage() {
     />
   )
 }
-
+

@@ -12,6 +12,8 @@ const SECTION_TITLE = 'Studio originals'
 // Home page strip of available shop pieces.
 // Data hop: getArtworks (listing=shop, shopStatus=available) then mapArtworksToUi then ArtworkStrip.
 // Soft-fails to an empty notice when the gateway or artwork-service is down.
+// Not the full catalog browse flow. No facets sidebar and no soft URL replaceState here.
+// Shop Available cards still lead to detail, then the purchase checkout hop when price is set.
 export default async function AvailableNowSection({ band }: { band: HomeBand }) {
   // Empty until the fetch succeeds. Soft-fail paths leave this array empty.
   let artworks: ReturnType<typeof mapArtworksToUi> = []

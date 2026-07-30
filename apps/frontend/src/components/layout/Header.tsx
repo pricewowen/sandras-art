@@ -79,7 +79,7 @@ export default function Header() {
         >
           {mobileSearchOpen ? (
             <>
-              {/* Expanded mobile search replaces logo and action buttons */}
+              {/* Expanded mobile search replaces logo and action buttons. */}
               <button
                 type="button"
                 className="header-menu-btn header-search-dismiss"
@@ -131,7 +131,7 @@ export default function Header() {
             className="header-mobile-nav lg:hidden"
             aria-label="Main navigation"
           >
-            {/* Primary links plus flat account section on small screens */}
+            {/* Primary links plus flat account section on small screens. */}
             <NavLinkList
               links={navLinks}
               pathname={pathname}

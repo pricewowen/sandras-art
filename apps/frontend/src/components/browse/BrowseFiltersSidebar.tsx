@@ -2,7 +2,8 @@
 
 // Filter sidebar for shop and portfolio catalog pages.
 // Committed filters live in the catalog URL query string (source of truth for browse).
-// Desktop onChange writes URL filters immediately. Mobile drafts locally until Show pieces.
+// Desktop onChange soft-writes URL filters via parent commitFilters (history.replaceState).
+// Mobile drafts locally until Show pieces, then the same soft URL write runs once.
 // Facet counts and bounds come from GET /artworks/facets (via useCatalogBrowse), not a full catalog.
 // Changing filters resets page to 1 in the parent so server pagination stays aligned.
 import { clampToStep } from '@/lib/ui'
@@ -54,6 +55,11 @@ interface BrowseFiltersSidebarProps {
   onChange: (next: BrowseFilters) => void
   // Desktop clear. Parent resets URL filters to empty defaults.
   onClear: () => void
+  /**
+   * When true, zero-count facet checkboxes stay enabled (API down / unavailable).
+   * Visitors can still change filters and retry without a dead sidebar.
+   */
+  catalogUnavailable?: boolean
 }
 
 // Add or remove a checkbox value from a multi-select filter list.
@@ -88,28 +94,32 @@ function FacetOptionList<T extends string>({
   counts,
   selected,
   onToggle,
+  // When true (catalog unavailable), zero-count options stay clickable so filters can still commit.
+  allowEmptyFacets = false,
 }: {
   options: ReadonlyArray<{ value: T; label: string }>
   counts: Record<string, number>
   selected: readonly T[]
   onToggle: (value: T) => void
+  allowEmptyFacets?: boolean
 }) {
   return (
     <ul className="browse-sidebar__options">
       {options.map((option) => {
         const count = counts[option.value] ?? 0
         const checked = selected.includes(option.value)
+        const empty = count === 0 && !checked
         return (
           <li key={option.value}>
             <label
               className={`browse-sidebar__option${
-                count === 0 && !checked ? ' browse-sidebar__option--empty' : ''
+                empty && !allowEmptyFacets ? ' browse-sidebar__option--empty' : ''
               }`}
             >
               <input
                 type="checkbox"
                 checked={checked}
-                disabled={count === 0 && !checked}
+                disabled={empty && !allowEmptyFacets}
                 onChange={() => onToggle(option.value)}
               />
               <span>{option.label}</span>
@@ -133,6 +143,7 @@ export default function BrowseFiltersSidebar({
   priceBounds,
   onChange,
   onClear,
+  catalogUnavailable = false,
 }: BrowseFiltersSidebarProps) {
   const titleId = useId()
   const [draft, setDraft] = useState<BrowseFilters>(() => cloneFilters(filters))
@@ -351,7 +362,7 @@ export default function BrowseFiltersSidebar({
       setDraft(next)
       return
     }
-    // Parent commitFilters rewrites searchParams, clears stale ?page=, then refetches one server page.
+    // Parent commitFilters soft-writes searchParams with replaceState, clears stale ?page=, then refetches.
     onChange(next)
   }
 
@@ -597,7 +608,7 @@ export default function BrowseFiltersSidebar({
           name="catalog-query"
           id="catalog-query"
           value={working.queries.join(' ')}
-          placeholder="Title, materials, or category"
+          placeholder="Title or materials"
           onChange={(event) =>
             commitWorking({
               ...working,
@@ -672,6 +683,7 @@ export default function BrowseFiltersSidebar({
             counts={facetCounts.statuses}
             selected={working.statuses}
             onToggle={toggleStatus}
+            allowEmptyFacets={catalogUnavailable}
           />
         </section>
       ) : null}
@@ -690,6 +702,7 @@ export default function BrowseFiltersSidebar({
               categories: toggleValue(working.categories, value),
             })
           }
+          allowEmptyFacets={catalogUnavailable}
         />
       </section>
 
@@ -908,6 +921,7 @@ export default function BrowseFiltersSidebar({
               mediums: toggleValue(working.mediums, value),
             })
           }
+          allowEmptyFacets={catalogUnavailable}
         />
       </section>
 

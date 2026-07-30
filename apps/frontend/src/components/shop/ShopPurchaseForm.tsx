@@ -1,11 +1,14 @@
 'use client'
 
+import { userFacingError } from '@/lib/errors/userFacingMessage'
+
 // Shop purchase form for a single artwork listing (purchase checkout hop).
 // Reached from /shop/[id]/purchase after the detail Purchase CTA.
 // Data hop: contact and fulfillment fields then local validate then ConfirmDialog.
 // Then checkoutArtwork POSTs through the gateway :8082 to artwork-service, which starts Stripe.
-// Success returns checkoutUrl. The browser then goes to Stripe hosted checkout.
+// Success returns checkoutUrl. window.location.assign then goes to Stripe hosted checkout.
 // Paid status becomes true after the Stripe webhook, not when this form redirects.
+// Catalog browse soft replaceState is unrelated here. This route is a full navigation hop.
 import SignedInContactSummary from '@/components/account/SignedInContactSummary'
 import ContactFieldsBlock from '@/components/forms/ContactFieldsBlock'
 import FulfillmentFields from '@/components/fulfillment/FulfillmentFields'
@@ -286,7 +289,9 @@ export default function ShopPurchaseForm({
       )
 
       if (!result.success) {
-        throw new Error(result.message?.trim() || 'Checkout could not start.')
+        throw new Error(
+          userFacingError(result.message, 'Checkout could not start.'),
+        )
       }
 
       // Profile sync is best-effort and must not block the Stripe redirect.
@@ -302,12 +307,14 @@ export default function ShopPurchaseForm({
 
       // Soft notice when Stripe is not configured. No charge was started.
       setNotice(
-        result.message?.trim() ||
+        userFacingError(
+          result.message,
           'Online checkout is not configured yet. No charge was started.',
+        ),
       )
     } catch (error) {
       // Stay on the form when checkoutArtwork fails before redirect.
-      setSubmitError(error instanceof Error ? error.message : 'Checkout could not start.')
+      setSubmitError(userFacingError(error, 'Checkout could not start.'))
     } finally {
       setBusy(false)
       setConfirmPay(false)

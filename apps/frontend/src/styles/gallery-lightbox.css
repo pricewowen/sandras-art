@@ -1,5 +1,7 @@
+/* Artwork detail gallery rail and fullscreen lightbox modal. */
 @layer components {
   /* Shop / portfolio artwork detail */
+  /* Detail page shell. Extra bottom pad on mobile for sticky buy bar. */
   .browse-detail {
     padding-bottom: 48px;
   }
@@ -10,11 +12,13 @@
     }
   }
 
+  /* Full-width inner. No max-width so gallery can use the band. */
   .browse-detail__inner {
     max-width: none;
     width: 100%;
   }
 
+  /* Gallery + buy sidebar. Two columns from 960px. */
   .browse-detail__main {
     display: grid;
     gap: 24px;
@@ -29,11 +33,14 @@
     }
   }
 
+  /* Both columns need min-width 0 so grid children can shrink. */
   .browse-detail__gallery,
+  /* Buy box column. Caps width on small screens. */
   .browse-detail__sidebar {
     min-width: 0;
   }
 
+  /* Sold works stay grayscale in the detail gallery. */
   .browse-detail__gallery--sold .browse-gallery__img,
   .browse-detail__gallery--sold .browse-gallery__thumb img {
     filter: grayscale(100%);
@@ -61,6 +68,7 @@
   }
 
   /* Gallery. Left thumb rail and stage (boxed like admin media). */
+  /* Stage + thumbs. Column on mobile, rail grid from 768px. */
   .browse-gallery {
     display: flex;
     flex-direction: column;
@@ -74,6 +82,7 @@
       display: grid;
       grid-template-columns: 104px minmax(0, 1fr);
       gap: 16px;
+      /* Stage height drives the row. Thumbs stretch to the same band. */
       align-items: stretch;
     }
 
@@ -86,9 +95,29 @@
     .browse-gallery--rail .browse-gallery__thumbs {
       grid-column: 1;
       grid-row: 1;
+      /* Same vertical band as .browse-gallery__stage so tops and bottoms align. */
+      height: clamp(320px, 58vh, 560px);
+      max-height: clamp(320px, 58vh, 560px);
+      justify-content: stretch;
+      gap: 12px;
+      overflow: hidden;
+    }
+
+    .browse-gallery--rail .browse-gallery__thumbs > li {
+      flex: 1 1 0;
+      min-height: 0;
+      width: 100%;
+    }
+
+    .browse-gallery--rail .browse-gallery__thumb {
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      aspect-ratio: auto;
     }
   }
 
+  /* Horizontal thumb scroller on mobile. Column rail on desktop. */
   .browse-gallery__thumbs {
     display: flex;
     flex-direction: row;
@@ -107,6 +136,7 @@
     flex-shrink: 0;
   }
 
+  /* Thumb button. Square crop with warm surface fallback. */
   .browse-gallery__thumb {
     position: relative;
     width: 88px;
@@ -157,38 +187,37 @@
     .browse-gallery__thumbs {
       flex-direction: column;
       align-items: stretch;
-      justify-content: flex-start;
       overflow: visible;
-      height: auto;
       gap: 12px;
-    }
-
-    /* Fixed square slots. Do not stretch to fill stage height. */
-    .browse-gallery__thumbs > li {
-      flex: 0 0 auto;
-      width: 100%;
-    }
-
-    .browse-gallery__thumb {
-      width: 100%;
-      height: auto;
-      min-height: 0;
-      aspect-ratio: 1 / 1;
     }
   }
 
+  /* Detail loading shell: same rail + stage sizes as the live gallery. */
+  .browse-gallery--skeleton .browse-gallery__stage {
+    pointer-events: none;
+  }
+
+  .browse-gallery--skeleton .browse-gallery__thumb {
+    pointer-events: none;
+    cursor: default;
+    border-color: transparent;
+  }
+
+  /* Placeholder slot when fewer images than rail capacity. */
   .browse-gallery__thumb--empty {
     cursor: default;
     pointer-events: none;
     background: var(--color-surface-alt);
   }
 
+  /* Active thumb. Focus-ring blue border so it matches a11y chrome. */
   .browse-gallery__thumb--active {
     border-color: var(--color-focus-ring);
     border-width: 4px;
     box-shadow: inset 0 0 0 1px var(--color-focus-ring);
   }
 
+  /* Stage host. Relative for nav arrows and expand control. */
   .browse-gallery__stage-wrap {
     position: relative;
     display: block;
@@ -197,6 +226,7 @@
   }
 
   /* Fixed frame: fills the gallery column. Size does not follow each photo. */
+  /* Fixed frame. Height clamp keeps layout stable across photo sizes. */
   .browse-gallery__stage {
     position: relative;
     display: block;
@@ -211,10 +241,12 @@
     background: var(--color-surface-warm);
   }
 
+  /* Clickable stage opens the fullscreen lightbox. */
   .browse-gallery__stage--openable {
     cursor: pointer;
   }
 
+  /* Allow vertical page scroll. Horizontal swipe handled in JS. */
   .browse-gallery__stage--mobile {
     touch-action: pan-y;
   }
@@ -266,6 +298,7 @@
   /* Fullscreen gallery lightbox                                          */
   /* Solid chrome rows + clipped zoom well (eBay-style origin follow).    */
   /* ------------------------------------------------------------------ */
+  /* Fullscreen lightbox root. Safe-area padding for notched devices. */
   .browse-gallery-modal {
     position: fixed;
     inset: 0;
@@ -288,6 +321,7 @@
     }
   }
 
+  /* Dark overlay behind the shell. Click closes like zoom-out. */
   .browse-gallery-modal__scrim {
     position: absolute;
     inset: 0;
@@ -299,6 +333,7 @@
     cursor: zoom-out;
   }
 
+  /* Toolbar, viewport, footer rows. pointer-events gated per child. */
   .browse-gallery-modal__shell {
     position: relative;
     z-index: 1;
@@ -331,6 +366,7 @@
     padding-top: 2px;
   }
 
+  /* Artwork title in the lightbox. Ellipsis if it overflows. */
   .browse-gallery-modal__heading {
     margin: 0;
     max-width: min(58vw, 28rem);
@@ -345,6 +381,7 @@
     white-space: nowrap;
   }
 
+  /* Image X of Y under the title. */
   .browse-gallery-modal__index {
     margin: 2px 0 0;
     font-family: var(--font-ui);
@@ -354,6 +391,7 @@
     color: var(--color-text-on-dark-muted);
   }
 
+  /* Zoom and close icon buttons on the right. */
   .browse-gallery-modal__toolbar-end {
     display: flex;
     flex-shrink: 0;
@@ -361,6 +399,7 @@
     gap: 8px;
   }
 
+  /* 44px icon buttons in the lightbox toolbar. */
   .browse-gallery-modal__icon-btn {
     position: static;
     top: auto;
@@ -377,6 +416,7 @@
     right: auto;
   }
 
+  /* Middle row. Side padding leaves room for prev/next on desktop. */
   .browse-gallery-modal__viewport {
     position: relative;
     z-index: 1;
@@ -391,6 +431,7 @@
     background: var(--color-gallery-surface);
   }
 
+  /* Zoomable image host centered in the viewport. */
   .browse-gallery-modal__stage {
     position: relative;
     grid-area: 1 / 1;
@@ -423,6 +464,7 @@
     }
   }
 
+  /* Touch: keep vertical pan for page, pinch/zoom in JS. */
   .browse-gallery-modal__stage--touch {
     touch-action: pan-y;
   }
@@ -432,6 +474,7 @@
     outline-offset: 4px;
   }
 
+  /* Contained image. Transform origin follows cursor while zoomed. */
   .browse-gallery-modal__img {
     object-fit: contain;
     user-select: none;
@@ -445,6 +488,7 @@
     transition: transform 0.18s ease-out;
   }
 
+  /* Prev/next overlaid on the viewport grid cell. */
   .browse-gallery-modal__nav {
     position: relative;
     grid-area: 1 / 1;
@@ -457,11 +501,13 @@
     margin-top: 0;
   }
 
+  /* Previous control pinned to the start edge. */
   .browse-gallery-modal__nav--prev {
     justify-self: start;
     margin-left: 0;
   }
 
+  /* Next control pinned to the end edge. */
   .browse-gallery-modal__nav--next {
     justify-self: end;
     margin-right: 0;
@@ -485,6 +531,7 @@
     background: var(--color-gallery-surface);
   }
 
+  /* Dot pager for multi-image works. */
   .browse-gallery-modal__dots {
     display: flex;
     align-items: center;
@@ -492,6 +539,7 @@
     gap: 8px;
   }
 
+  /* Inactive dot. Widens when .is-active. */
   .browse-gallery-modal__dot {
     width: 8px;
     height: 8px;
@@ -510,11 +558,13 @@
     background: var(--color-text-on-dark-muted);
   }
 
+  /* Active dot stretches into a short pill. */
   .browse-gallery-modal__dot.is-active {
     width: 22px;
     background: var(--color-gallery-text);
   }
 
+  /* Zoom hint under the dots on fine-pointer devices. */
   .browse-gallery-modal__hint {
     margin: 0;
     font-family: var(--font-ui);
@@ -634,6 +684,7 @@
     }
   }
 
+  /* Absolute fill layers for the stage image. */
   .browse-gallery__frame,
   .browse-gallery__image {
     position: absolute;
@@ -648,6 +699,7 @@
     z-index: 0;
   }
 
+  /* Stage image. Contain fit, brief fade when the slide changes. */
   .browse-gallery__img {
     object-fit: contain;
     user-select: none;
@@ -678,14 +730,17 @@
     margin-top: -22px;
   }
 
+  /* Prev arrow on the left of the stage. */
   .browse-gallery__nav--prev {
     left: 12px;
   }
 
+  /* Next arrow on the right of the stage. */
   .browse-gallery__nav--next {
     right: 12px;
   }
 
+  /* Image index chip on the stage. Matches sold-tag pill language. */
   .browse-gallery__count {
     position: absolute;
     top: 12px;

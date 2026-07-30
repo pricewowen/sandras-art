@@ -1,6 +1,6 @@
 'use client'
 
-// Shared firstName/lastName/email/phone fields for commission, shop purchase, and account forms.
+// Shared firstName/lastName/email/phone fields for commission and shop purchase forms.
 // Callers hide fields already saved on a signed-in profile via the show flags.
 // On commission submit, values sit on CommissionFormData until validateCommissionForm runs.
 // Then mapCommissionFormToApi packs them into the create body for submitCommission.
@@ -10,14 +10,14 @@ import { Input } from '@/components/ui/Input'
 import { Placeholders } from '@/lib/copy/placeholders'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 
-export type ContactFieldsValues = {
+type ContactFieldsValues = {
   firstName: string
   lastName: string
   email: string
   phone: string
 }
 
-export type ContactFieldsErrors = {
+type ContactFieldsErrors = {
   firstName?: string
   lastName?: string
   email?: string

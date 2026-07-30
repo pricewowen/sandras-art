@@ -1,15 +1,13 @@
 // Labeled textarea with optional hint, character count, and inline error row.
 // Used for commission briefs, artwork descriptions, and similar long fields.
 // Parent owns value and the API body field this text becomes on submit.
-import { ReactNode, TextareaHTMLAttributes, forwardRef } from 'react'
+import { TextareaHTMLAttributes, forwardRef } from 'react'
 
 interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   label: string
   error?: string
   required?: boolean
   hint?: string
-  /** Optional control on the hint row (for example AI assist), right-aligned. */
-  hintAction?: ReactNode
   // When true, shows currentLength and optional maxLength beside the label.
   showCount?: boolean
   maxLength?: number
@@ -26,7 +24,6 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
       error,
       required,
       hint,
-      hintAction,
       showCount,
       maxLength,
       id,
@@ -45,7 +42,6 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
       [error ? errorId : null, hintId].filter(Boolean).join(' ') || undefined
     // Count only tracks string values. Uncontrolled textareas show zero until typed.
     const currentLength = typeof value === 'string' ? value.length : 0
-    const showHintRow = Boolean(hint) || Boolean(hintAction)
 
     const labelEl = (
       <label htmlFor={textareaId} className="form-field__label">
@@ -72,20 +68,11 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
         ) : (
           labelEl
         )}
-        {showHintRow ? (
+        {hint ? (
           <div className="form-field__hint-row">
-            {hint ? (
-              <p id={hintId} className="form-field__hint">
-                {hint}
-              </p>
-            ) : (
-              <span className="form-field__hint form-field__hint--spacer" aria-hidden>
-                {'\u00A0'}
-              </span>
-            )}
-            {hintAction ? (
-              <div className="form-field__hint-action">{hintAction}</div>
-            ) : null}
+            <p id={hintId} className="form-field__hint">
+              {hint}
+            </p>
           </div>
         ) : null}
         <textarea

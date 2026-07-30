@@ -5,6 +5,7 @@
 // Then gateway :8082 then artwork-service. Filters and facets reuse public browse helpers.
 // Rows open the multipart edit form. Add links go to create with listing query context.
 import AdminArtworkRow from '@/components/admin/AdminArtworkRow'
+import AdminCatalogGalleryFallback from '@/components/admin/AdminCatalogGalleryFallback'
 import { AdminDeskLoadError } from '@/components/admin/AdminDeskLoadState'
 import BrowseFiltersSidebar from '@/components/browse/BrowseFiltersSidebar'
 import { formatResultsQuerySuffix } from '@/components/browse/BrowseResultsQuery'
@@ -35,6 +36,7 @@ export default function AdminCatalogGallery({
   const {
     filters,
     loading,
+    hasSettled,
     error,
     retry,
     commitFilters,
@@ -66,31 +68,10 @@ export default function AdminCatalogGallery({
     <CatalogBrowseShell
       className="browse-layout admin-catalog"
       loading={loading}
+      hasSettled={hasSettled}
       error={error}
       resultsTopRef={resultsTopRef}
-      loadingUI={
-        // Skeleton mirrors sidebar plus desk rows while BFF browse load runs.
-        <div className="browse-layout admin-catalog">
-          <div className="browse-sidebar" aria-hidden>
-            <div className="skeleton h-64 w-full rounded-md" />
-          </div>
-          <div className="browse-results">
-            <ul className="admin-desk-list" aria-hidden>
-              {[1, 2, 3, 4, 5].map((key) => (
-                <li key={key} className="admin-desk-row admin-desk-row--skel">
-                  <div className="skeleton admin-desk-row__thumb" />
-                  <div className="admin-desk-row__meta">
-                    <div>
-                      <div className="skeleton admin-dash-skel admin-dash-skel--line" />
-                      <div className="skeleton admin-dash-skel admin-dash-skel--line-sm" />
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      }
+      loadingUI={<AdminCatalogGalleryFallback />}
       errorUI={<AdminDeskLoadError message={error ?? ''} onRetry={retry} />}
       sidebar={
         // Same browse facet sidebar as public shop or portfolio, committed through useCatalogBrowse.
@@ -105,15 +86,19 @@ export default function AdminCatalogGallery({
           priceBounds={priceBounds}
           onChange={commitFilters}
           onClear={clearFilters}
+          catalogUnavailable={Boolean(error)}
         />
       }
     >
+      {/* Range line and Add CTA. Clear all resets URL filters without leaving the desk. */}
       <div className="browse-results__toolbar admin-catalog__toolbar">
         <p className="admin-catalog__range" aria-live="polite">
-          {(filteredCount === 0
-            ? `0 ${nounPlural}`
-            : `Showing ${pageStart + 1} to ${Math.min(pageStart + pageSize, filteredCount)} of ${filteredCount}`) +
-            formatResultsQuerySuffix(filters.queries)}
+          {loading
+            ? 'Loading…'
+            : (filteredCount === 0
+                ? `0 ${nounPlural}`
+                : `Showing ${pageStart + 1} to ${Math.min(pageStart + pageSize, filteredCount)} of ${filteredCount}`) +
+              formatResultsQuerySuffix(filters.queries)}
         </p>
         <div className="admin-catalog__toolbar-actions">
           {filtersActive ? (
@@ -170,7 +155,7 @@ export default function AdminCatalogGallery({
             ))}
           </ul>
 
-          {/* Client-side page window from useCatalogBrowse. No extra BFF fetch on page change. */}
+          {/* Soft URL page change. useCatalogBrowse loads that gateway slice next. */}
           <CatalogPagination page={page} totalPages={totalPages} onPageChange={goToPage} />
         </>
       )}

@@ -106,7 +106,7 @@ See [implementation-status.md](implementation-status.md) for current truth.
 
 Before claiming "done," confirm:
 
-- [ ] Postgres is up (`localhost:5433`)
+- [ ] Postgres is up (`docker compose up -d postgres` → `localhost:5433`)
 - [ ] Relevant Spring service(s) running
-- [ ] Gateway on `:8082` for Postman / upstream smoke tests
+- [ ] Gateway on `:8082` for Postman / upstream smoke tests (without it, shop/portfolio return 503 and filters look empty)
 - [ ] Frontend `.env.local`: `NEXT_PUBLIC_API_URL=/api/v1` and `INTERNAL_API_URL=http://localhost:8082/api/v1`

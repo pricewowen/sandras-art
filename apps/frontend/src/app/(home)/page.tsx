@@ -30,7 +30,6 @@ export default function HomePage() {
         subtitle="Handmade wood mosaic wall panels and custom installs in Calgary. Shop originals or request a piece for your space."
         primaryCta={{ href: '/portfolio', label: 'View portfolio' }}
         secondaryCta={{ href: '/shop', label: 'Shop originals' }}
-        titleAs="h1"
         titleLogo
       />
 

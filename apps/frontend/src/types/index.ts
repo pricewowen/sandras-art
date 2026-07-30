@@ -187,6 +187,7 @@ export interface Admin {
   lastName: string
   email: string
   phone: string
+  // ADMIN may claim desk rows. SUPER_ADMIN may also clear any claim.
   role: 'ADMIN' | 'SUPER_ADMIN'
   // false disables login without deleting the account.
   enabled: boolean
@@ -201,9 +202,12 @@ export interface AdminCustomer {
   lastName: string
   email: string
   phone?: string | null
+  // Saved drop-off address reused by checkout fulfillment when present.
   addressLine1?: string | null
   addressLine2?: string | null
+  // false disables login without deleting the account.
   enabled: boolean
+  // Drives the verified chip on the users desk filter sidebar.
   emailVerified: boolean
   createdAt?: string
   updatedAt?: string

@@ -2,6 +2,7 @@
  * Pure JWT helpers safe for Edge middleware (no window or document).
  * Used by middleware for role gates and by browser auth.ts for role helpers.
  * Signature check still happens on the gateway. Edge only peeks at claims.
+ * Live enabled checks still go through GET /api/auth/session then gateway /auth/me.
  */
 
 // Roles issued by auth-service and stored in the JWT role claim.
@@ -43,6 +44,7 @@ function isJwtExpired(payload: Record<string, unknown> | null): boolean {
   const exp = payload.exp
   if (typeof exp !== 'number' || !Number.isFinite(exp)) return true
   // exp is seconds since epoch. Compare in milliseconds with a small skew.
+  // Skew means a nearly expired cookie is treated as signed out before the gateway rejects it.
   return exp * 1000 <= Date.now() + 5_000
 }
 
@@ -68,3 +70,4 @@ export function isAdminRole(role: UserRole | null): boolean {
 export function isSuperAdminRole(role: UserRole | null): boolean {
   return role === 'SUPER_ADMIN'
 }
+

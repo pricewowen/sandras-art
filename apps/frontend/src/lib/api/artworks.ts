@@ -1,5 +1,6 @@
 // Artwork catalog reads and admin artwork mutations. All hops go through the gateway (BASE).
 // Browser BASE is same-origin BFF /api/v1. RSC BASE is gateway :8082/api/v1.
+import { sanitizeApiMessage } from '@/lib/errors/userFacingMessage'
 import type { ApiArtwork, ApiResponse, ArtworkListing, PagedResponse } from '@/types'
 import {
   artworkFacetsSearchParams,
@@ -133,14 +134,14 @@ export async function getArtworkById(id: string): Promise<ApiArtwork | null> {
 }
 
 // Keeps gateway error text looking like a finished sentence in the admin form.
-function asFormErrorMessage(message: string): string {
-  const trimmed = message.trim()
-  if (!trimmed) return trimmed
+function asFormErrorMessage(message: string, fallback: string): string {
+  const trimmed = sanitizeApiMessage(message, fallback)
+  if (!trimmed) return fallback
   // Trailing punctuation is left alone so we do not double the period.
   return /[.!?)]$/.test(trimmed) ? trimmed : `${trimmed}.`
 }
 
-// Prefer the API message when present so the form can show a concrete reason.
+// Prefer a sanitized API message when present so the form can show a concrete reason.
 async function artworkMutationError(res: Response, fallback: string): Promise<Error> {
   // 401 means expired or missing session. 403 means wrong role. 408 is a softFetch hang.
   if (res.status === 401) return new Error('Unauthorized')
@@ -148,11 +149,11 @@ async function artworkMutationError(res: Response, fallback: string): Promise<Er
   if (res.status === 408) return new Error('Request timed out. Try again.')
   try {
     const json = (await res.json()) as { message?: string }
-    if (json.message?.trim()) return new Error(asFormErrorMessage(json.message))
+    if (json.message?.trim()) return new Error(asFormErrorMessage(json.message, fallback))
   } catch {
     // Ignore non-JSON bodies from a down or misbehaving gateway.
   }
-  return new Error(asFormErrorMessage(fallback))
+  return new Error(asFormErrorMessage(fallback, fallback))
 }
 
 // Multipart create then drop in-memory catalogs so shop and portfolio refetch fresh rows.
@@ -166,6 +167,7 @@ export async function createArtwork(
   })
   throwIfAuthFailed(res)
   if (!res.ok) throw await artworkMutationError(res, 'Artwork could not be created. Try again.')
+  // Drop search and strip caches so browse pages refetch after the new row lands in DB.
   invalidateArtworkCatalogs()
   const json = await readJson<ApiResponse<ApiArtwork>>(res)
   if (!json) throw new Error('Artwork could not be created. Try again.')
@@ -264,18 +266,17 @@ export async function checkoutArtwork(
   throwIfTimedOut(res, json)
   if (res.status === 401) throw new Error('Unauthorized')
   if (!res.ok) {
-    // Prefer the gateway message, then map common status codes to shop-friendly copy.
-    throw new Error(
-      json?.message?.trim() ||
-        (res.status === 403
-          ? 'Staff accounts cannot place shop orders. Use a customer account.'
-          : res.status === 409
-            ? 'This piece is not available for purchase.'
-            : 'Checkout could not start. Try again.'),
-    )
+    // Prefer a sanitized gateway message, then map common status codes to shop-friendly copy.
+    const fallback =
+      res.status === 403
+        ? 'Staff accounts cannot place shop orders. Use a customer account.'
+        : res.status === 409
+          ? 'This piece is not available for purchase.'
+          : 'Checkout could not start. Try again.'
+    throw new Error(sanitizeApiMessage(json?.message, fallback))
   }
   if (!json?.data) {
-    throw new Error(json?.message?.trim() || 'Checkout could not start. Try again.')
+    throw new Error(sanitizeApiMessage(json?.message, 'Checkout could not start. Try again.'))
   }
   // Caller typically window.location.assigns checkoutUrl when present.
   return json.data

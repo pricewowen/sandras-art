@@ -10,9 +10,11 @@ export const metadata: Metadata = {
 /**
  * App Router 404 page.
  * No data fetch. Offers recovery links back to home, shop, and contact.
+ * Triggered by notFound() in RSC pages or by unknown URLs under this tree.
  */
 export default function NotFound() {
   return (
+    // Shared marketing spacing. No catalog fetch and no error digest here.
     <section className="section-gap">
       <div className="container-page">
         <div className="page-intro">
@@ -26,9 +28,11 @@ export default function NotFound() {
             <Link href="/" className="browse-empty__action">
               Back to home
             </Link>
+            {/* Shop is the main catalog escape when a deep link died. */}
             <Link href="/shop" className="browse-empty__action">
               Browse the shop
             </Link>
+            {/* Contact is the human fallback when the user still needs help. */}
             <Link href="/contact" className="browse-empty__action">
               Contact Sandra
             </Link>

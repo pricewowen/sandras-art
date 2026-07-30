@@ -21,6 +21,7 @@ import { fulfillmentMethodLabel } from '@/lib/validation/fulfillment'
 import type { Commission, ShopOrder } from '@/types'
 
 export function CommissionRow({ commission }: { commission: Commission }) {
+  // Fallback labels when gateway fields are blank so the row still reads clearly.
   const status = commission.status?.trim() || 'New'
   const piece = commission.pieceType?.trim() || 'Commission inquiry'
   // Fulfillment, budget, and timeline come from the commission row already loaded via BFF.
@@ -36,6 +37,7 @@ export function CommissionRow({ commission }: { commission: Commission }) {
 
   return (
     <li>
+      {/* Link goes to admin commission detail for offer or decline under the admin JWT. */}
       <Link
         href={`/admin/commissions/${requestPublicPath(commission)}`}
         className="admin-dash-request"
@@ -73,6 +75,7 @@ export function CommissionRow({ commission }: { commission: Commission }) {
 }
 
 export function OrderRow({ order }: { order: ShopOrder }) {
+  // Fallback labels when gateway fields are blank so the row still reads clearly.
   const status = order.status?.trim() || 'Pending'
   const piece = order.artworkTitle?.trim() || 'Shop piece'
   // Fulfillment method and CAD total from the order row already loaded via BFF.
@@ -87,6 +90,7 @@ export function OrderRow({ order }: { order: ShopOrder }) {
 
   return (
     <li>
+      {/* Link goes to admin order detail for fulfillment status PATCH under the admin JWT. */}
       <Link
         href={`/admin/orders/${orderPublicPath(order)}`}
         className="admin-dash-request"

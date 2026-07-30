@@ -66,6 +66,8 @@ export default function ArtworkStrip({
       Array.from({ length: LOOP_COPIES }, (_, setIndex) =>
         artworks.map((artwork, itemIndex) => ({
           artwork,
+          setIndex,
+          itemIndex,
           // Key includes setIndex so React keeps three distinct card instances.
           key: `${artwork.id}-${setIndex}-${itemIndex}`,
         })),
@@ -385,9 +387,14 @@ export default function ArtworkStrip({
             aria-label={`${title} artworks`}
           >
             {/* Each card gets one mapped UiArtwork. detailPath picks shop or portfolio href. */}
-            {loopedItems.map(({ artwork, key }) => (
+            {loopedItems.map(({ artwork, key, setIndex, itemIndex }) => (
               <li key={key} className="artwork-strip__item">
-                <ArtworkCard artwork={artwork} detailPath={detailPath} />
+                <ArtworkCard
+                  artwork={artwork}
+                  detailPath={detailPath}
+                  // Middle loop copy is the visible band. Prioritize its first tiles.
+                  priority={setIndex === 1 && itemIndex < 4}
+                />
               </li>
             ))}
           </ul>

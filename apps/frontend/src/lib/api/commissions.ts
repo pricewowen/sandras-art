@@ -1,5 +1,6 @@
 // Commission request reads and mutations for customer, guest, and admin desk flows.
 // Browser uses BFF /api/v1 with HttpOnly cookie. Guest token routes do not need a session.
+import { sanitizeApiMessage } from '@/lib/errors/userFacingMessage'
 import type { ApiResponse, Commission, CommissionRequest, PagedResponse } from '@/types'
 import {
   BASE,
@@ -26,8 +27,10 @@ export async function submitCommission(
   if (res.status === 403) {
     throwIfTimedOut(res, json)
     throw new Error(
-      json?.message?.trim() ||
+      sanitizeApiMessage(
+        json?.message,
         'Staff accounts cannot submit commission requests. Use a customer account.',
+      ),
     )
   }
   throwIfHttpFailed(
@@ -83,7 +86,7 @@ export async function getMyCommissions(): Promise<ApiResponse<Commission[]>> {
     return { success: false, data: [], message: softFailUnavailableMessage(res, json) }
   }
   if (!json) {
-    return { success: false, data: [], message: 'Service unavailable' }
+    return { success: false, data: [], message: 'This did not load. Try again.' }
   }
   return { success: true, data: json.data ?? [], message: json.message }
 }
@@ -108,6 +111,7 @@ export async function getMyCommissionById(
 
 // Admin inbox. Walks paginated pages so desk filters see the full list client-side.
 export async function getCommissions(): Promise<ApiResponse<Commission[]>> {
+  // Page size 100 matches commission-service defaults and keeps the loop short for local data.
   const size = 100
   const all: Commission[] = []
   let page = 0
@@ -127,6 +131,7 @@ export async function getCommissions(): Promise<ApiResponse<Commission[]>> {
     // Soft empty list when commission-service is down so the dashboard can still load other stats.
     const json = await readJson<ApiResponse<PagedResponse<Commission>>>(res)
     if (!res.ok) {
+      // Keep any pages already fetched. Partial success still helps the desk.
       return {
         success: false,
         data: all,
@@ -139,10 +144,11 @@ export async function getCommissions(): Promise<ApiResponse<Commission[]>> {
       return {
         success: false,
         data: all,
-        message: all.length > 0 ? 'Some commission requests could not be loaded. Try again.' : 'Service unavailable',
+        message: all.length > 0 ? 'Some commission requests could not be loaded. Try again.' : 'This did not load. Try again.',
       }
     }
     all.push(...(json.data.items ?? []))
+    // totalPages comes from commission-service. Floor at 1 so the loop always runs once.
     totalPages = Math.max(1, json.data.totalPages ?? 1)
     lastMessage = json.message
     page += 1
@@ -229,6 +235,7 @@ export async function sendCommissionOffer(
 export async function unassignCommission(
   id: string | number,
 ): Promise<ApiResponse<Commission>> {
+  // Desk unassign button then BFF session then gateway then commission-service clears assignee.
   const res = await apiFetch(`${BASE}/commissions/${encodeURIComponent(String(id))}/unassign`, {
     method: 'POST',
     cache: 'no-store',
@@ -265,7 +272,7 @@ export async function checkoutCommission(
   if (res.status === 404) throw new Error('That page or item could not be found. Check the link and try again.')
   throwIfHttpFailed(res, json, 'Checkout could not start. Try again.')
   if (!json?.data) {
-    throw new Error(json?.message?.trim() || 'Checkout could not start. Try again.')
+    throw new Error(sanitizeApiMessage(json?.message, 'Checkout could not start. Try again.'))
   }
   // Caller typically window.location.assigns checkoutUrl when present.
   return json.data
@@ -309,7 +316,7 @@ export async function checkoutGuestCommission(
   if (res.status === 404) throw new Error('That page or item could not be found. Check the link and try again.')
   throwIfHttpFailed(res, json, 'Checkout could not start. Try again.')
   if (!json?.data) {
-    throw new Error(json?.message?.trim() || 'Checkout could not start. Try again.')
+    throw new Error(sanitizeApiMessage(json?.message, 'Checkout could not start. Try again.'))
   }
   return json.data
 }

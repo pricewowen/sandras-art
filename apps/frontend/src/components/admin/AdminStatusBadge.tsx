@@ -69,7 +69,7 @@ export function CommissionStatusBadge({
   )
 }
 
-/** Account desk badge with customer-facing commission labels. */
+// Account desk badge with customer-facing commission labels.
 export function CustomerCommissionStatusBadge({
   status,
   large,
@@ -110,7 +110,7 @@ export function OrderStatusBadge({
   )
 }
 
-/** Account desk badge with customer-facing order labels. */
+// Account desk badge with customer-facing order labels.
 export function CustomerOrderStatusBadge({
   status,
   large,

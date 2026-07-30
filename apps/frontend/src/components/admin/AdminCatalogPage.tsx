@@ -4,7 +4,7 @@
 // Data hop continues in AdminCatalogGallery: BFF session cookie then /api/v1 then gateway :8082.
 import { Suspense } from 'react'
 import AdminCatalogGallery from '@/components/admin/AdminCatalogGallery'
-import BrowseGalleryFallback from '@/components/browse/BrowseGalleryFallback'
+import AdminCatalogGalleryFallback from '@/components/admin/AdminCatalogGalleryFallback'
 import type { ArtworkListing } from '@/types'
 
 type AdminCatalogPageProps = {
@@ -33,7 +33,7 @@ export default function AdminCatalogPage({
         <p className="page-intro__lede">{lede}</p>
       </header>
 
-      <Suspense fallback={<BrowseGalleryFallback />}>
+      <Suspense fallback={<AdminCatalogGalleryFallback />}>
         {/* Client gallery loads catalog via BFF session then gateway. */}
         <AdminCatalogGallery
           listing={listing}

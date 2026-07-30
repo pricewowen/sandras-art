@@ -39,6 +39,6 @@ export function hrefWithPage(
   if (page > 1) params.set('page', String(page))
   const query = params.toString()
   // Pathname is /shop, /portfolio, or an admin listings path.
-  // Result goes to router.replace from useCatalogBrowse goToPage.
+  // Result goes to soft history replace from useCatalogBrowse goToPage.
   return `${pathname}${query ? `?${query}` : ''}`
 }

@@ -1,5 +1,7 @@
 'use client'
 
+import { userFacingError } from '@/lib/errors/userFacingMessage'
+
 // Studio settings: OpenRouter AI key and Instagram token. SUPER_ADMIN only (nav + middleware + API).
 // Data hop: BFF session cookie then /api/v1 then gateway then Key Vault or env status.
 // Load status on mount. Confirm dialog then updateAdminAiSettings or updateAdminInstagramSettings.
@@ -54,6 +56,7 @@ export default function StudioSettingsView() {
 
   const [confirmKind, setConfirmKind] = useState<ConfirmKind>(null)
 
+  // Parallel BFF status reads on mount. Requires admin JWT via AuthGate above this page.
   const load = useCallback(async () => {
     setLoading(true)
     setLoadError('')
@@ -76,7 +79,7 @@ export default function StudioSettingsView() {
         return
       }
       setLoadError(
-        err instanceof Error ? err.message : 'Studio settings could not be loaded.',
+        userFacingError(err, 'Studio settings could not be loaded.'),
       )
     } finally {
       setLoading(false)
@@ -87,6 +90,7 @@ export default function StudioSettingsView() {
     void load()
   }, [load])
 
+  // Local draft only. Confirm dialog opens before any Key Vault write.
   function handleOpenRouterKeyChange(value: string) {
     setOpenRouterKey(value)
     setAiError('')
@@ -99,6 +103,7 @@ export default function StudioSettingsView() {
     setIgSuccess(null)
   }
 
+  // SUPER_ADMIN only. Opens ConfirmDialog when paste field is non-empty.
   function onOpenRouterSubmit(event: FormEvent) {
     event.preventDefault()
     if (!canEditAiKey) return
@@ -111,6 +116,7 @@ export default function StudioSettingsView() {
     setConfirmKind('openrouter')
   }
 
+  // Any admin can replace Instagram. Confirm then updateAdminInstagramSettings.
   function onInstagramSubmit(event: FormEvent) {
     event.preventDefault()
     setIgError('')
@@ -143,7 +149,7 @@ export default function StudioSettingsView() {
         ) {
           return
         }
-        setAiError(err instanceof Error ? err.message : 'Could not save AI key.')
+        setAiError(userFacingError(err, 'Could not save AI key.'))
       } finally {
         setAiBusy(false)
         setConfirmKind(null)
@@ -168,7 +174,7 @@ export default function StudioSettingsView() {
       ) {
         return
       }
-      setIgError(err instanceof Error ? err.message : 'Could not save Instagram token.')
+      setIgError(userFacingError(err, 'Could not save Instagram token.'))
     } finally {
       setIgBusy(false)
       setConfirmKind(null)
@@ -194,7 +200,7 @@ export default function StudioSettingsView() {
         return
       }
       setIgError(
-        err instanceof Error ? err.message : 'Could not renew Instagram token.',
+        userFacingError(err, 'Could not renew Instagram token.'),
       )
     } finally {
       setExtendBusy(false)
@@ -218,6 +224,7 @@ export default function StudioSettingsView() {
       ) : null}
 
       {!loading && !loadError ? (
+        // Panels are presentational. This parent owns BFF status loads and Key Vault saves.
         <div className="studio-settings__grid">
           <StudioAiKeyPanel
             canEditAiKey={canEditAiKey}
@@ -244,6 +251,7 @@ export default function StudioSettingsView() {
         </div>
       ) : null}
 
+      {/* Confirm before replace. Secrets go to Key Vault through the admin JWT BFF hop. */}
       <ConfirmDialog
         open={confirmKind != null}
         title={

@@ -1,5 +1,7 @@
 'use client'
 
+import { userFacingError } from '@/lib/errors/userFacingMessage'
+
 // Order detail. Fulfillment status select PATCH through updateOrderStatus with JWT via BFF.
 // Data hop: status select then ConfirmDialog then updateOrderStatus then customer email.
 // Claim hop: first successful status update assigns the viewer. Unassign clears the claim.
@@ -145,7 +147,7 @@ export default function AdminOrderDetailPage() {
         return
       }
       setActionError(
-        err instanceof Error ? err.message : 'Status could not be updated. Try again.',
+        userFacingError(err, 'Status could not be updated. Try again.'),
       )
       setConfirmStatus(null)
     } finally {
@@ -168,7 +170,7 @@ export default function AdminOrderDetailPage() {
         return
       }
       setActionError(
-        err instanceof Error ? err.message : 'Order could not be unassigned. Try again.',
+        userFacingError(err, 'Order could not be unassigned. Try again.'),
       )
     } finally {
       setUnassignBusy(false)
@@ -209,6 +211,7 @@ export default function AdminOrderDetailPage() {
 
   const name = `${order.firstName} ${order.lastName}`.trim()
   // Viewer claim state: lockedOut blocks status updates, canUnassign gates the assignment card.
+  // Role from useAuth JWT. SUPER_ADMIN can unassign any claim.
   const { viewerEmail, lockedOut, canUnassign } = getAdminClaimState(order, {
     email: viewerAuthEmail,
     role: viewerRole,

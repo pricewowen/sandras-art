@@ -1,5 +1,7 @@
 'use client'
 
+import { userFacingError } from '@/lib/errors/userFacingMessage'
+
 // Shared create and edit form for desk staff accounts (SUPER_ADMIN only routes).
 // Data hop: form then validate then createAdminUser or updateAdminUser through BFF /api/v1 then gateway then auth-service then DB.
 // BFF session cookie carries the super-admin JWT. Browser never reads document.cookie for the token.
@@ -27,7 +29,7 @@ import {
 } from '@/lib/validation/password'
 import type { Admin, CreateAdminRequest, UpdateAdminRequest } from '@/types'
 
-export type AdminStaffFormMode = 'create' | 'edit'
+type AdminStaffFormMode = 'create' | 'edit'
 
 type AdminStaffFormValues = {
   firstName: string
@@ -222,7 +224,7 @@ export default function AdminStaffForm({
       ) {
         return
       }
-      setFormError(err instanceof Error ? err.message : 'Could not save this admin.')
+      setFormError(userFacingError(err, 'Could not save this admin.'))
     } finally {
       setSubmitting(false)
     }
@@ -244,6 +246,7 @@ export default function AdminStaffForm({
   return (
     <div className="artwork-form-editor artwork-form-editor--stacked">
       <div className="studio-form-shell artwork-form-shell">
+        {/* SUPER_ADMIN JWT required. createAdminUser or updateAdminUser goes through BFF. */}
         <form
           className="studio-form"
           onSubmit={onSubmit}
@@ -306,6 +309,7 @@ export default function AdminStaffForm({
                 error={errors.email}
                 onChange={(e) => setField('email', e.target.value)}
               />
+              {/* Staff phone is required on create. Display mask applied on change. */}
               <Input
                 label="Phone"
                 name="phone"
@@ -372,6 +376,7 @@ export default function AdminStaffForm({
             >
               Cancel
             </Button>
+            {/* Save gray until dirty. Create role is always ADMIN in the payload. */}
             <Button
               type="submit"
               variant="primary"

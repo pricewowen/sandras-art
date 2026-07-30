@@ -25,8 +25,8 @@ import { orderNumberLabel } from '@/lib/refs'
 import { fulfillmentMethodLabel } from '@/lib/validation/fulfillment'
 import type { ShopOrder } from '@/types'
 
-export type OrderDetailViewProps = {
-  /** account: signed-in customer detail page. guest: email access-token track page. */
+type OrderDetailViewProps = {
+  // account: signed-in customer detail page. guest: email access-token track page.
   variant: 'account' | 'guest'
   order: ShopOrder
   subheading: string

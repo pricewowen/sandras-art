@@ -1,7 +1,8 @@
 // Catalog grid card for shop and portfolio browse pages.
 // Receives one mapped UiArtwork from the current server page (mapArtworkToUi / mapArtworksToUi).
 // listingType picks /shop vs /portfolio href and which meta block (price vs date) renders.
-// Shop Available cards lead into detail, then the purchase checkout hop when price is set.
+// Shop Available cards lead into detail, then the purchase checkout hop (form then Stripe) when price is set.
+// Cards do not own catalog facets or soft URL replaceState. Those live in BrowseGallery.
 import Link from 'next/link'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import MediaHoverExplore from '@/components/ui/MediaHoverExplore'
@@ -15,9 +16,16 @@ interface ArtworkCardProps {
   detailPath?: string
   /** Called just before navigation so catalog pages can restore scroll on Back. */
   onNavigate?: () => void
+  /** Eager-load above-the-fold card images (first few tiles on a catalog page). */
+  priority?: boolean
 }
 
-export default function ArtworkCard({ artwork, detailPath, onNavigate }: ArtworkCardProps) {
+export default function ArtworkCard({
+  artwork,
+  detailPath,
+  onNavigate,
+  priority = false,
+}: ArtworkCardProps) {
   // listingType picks shop vs portfolio href and which meta block (price vs date) renders.
   const isShopListing = artwork.listingType === 'shop'
   // Parent detailPath wins (home strip always /shop). Else follow mapped listingType.
@@ -46,6 +54,7 @@ export default function ArtworkCard({ artwork, detailPath, onNavigate }: Artwork
               fill
               className="grid-product__image object-cover"
               sizes="(min-width: 1200px) 22vw, (min-width: 769px) 30vw, 46vw"
+              priority={priority}
             />
           </div>
           {isSold ? (

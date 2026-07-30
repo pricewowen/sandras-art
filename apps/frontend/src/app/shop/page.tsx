@@ -1,7 +1,9 @@
 // Shop catalog route for available and sold studio listings.
 // URL filters and ?page= are the source of truth for which server page loads.
 // Data hop: parse searchParams, then loadBrowseSeed (one page + facets), then CatalogBrowsePage.
-// Client filter or page changes rewrite the URL and refetch the same way via useCatalogBrowse.
+// initialSeed skips a duplicate client mount fetch for this exact searchKey.
+// Client filter or page changes soft-write the URL with history.replaceState (no RSC remount).
+// useCatalogBrowse then refetches one getArtworks page plus getArtworkFacets for the new query.
 import type { Metadata } from 'next'
 
 import CatalogBrowsePage from '@/components/browse/CatalogBrowsePage'

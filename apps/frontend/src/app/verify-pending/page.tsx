@@ -5,6 +5,7 @@ import VerifyPendingPageClient from './VerifyPendingPageClient'
 
 // Metadata for /verify-pending. Resend flow is in VerifyPendingForm (no JWT).
 // Sign-in redirects here when auth-service says the email is not verified yet.
+// Verify-email must succeed before any HttpOnly session cookie exists for this account.
 export const metadata: Metadata = publicPageMetadata({
   title: 'Verify email',
   description: 'Check your inbox to verify your email and activate your account.',

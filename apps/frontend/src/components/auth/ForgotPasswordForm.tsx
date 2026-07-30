@@ -1,7 +1,9 @@
 'use client'
 
-// Forgot-password form. Email goes to validation, then requestPasswordReset in api.ts, then auth-service.
-// auth-service emails a reset link. No JWT is stored here.
+// Forgot-password form used by AuthModal and the /forgot-password standalone page.
+// Email goes to validation, then requestPasswordReset in api.ts, then auth-service.
+// auth-service emails a reset link. No JWT is stored here. User signs in after /reset-password.
+import { userFacingError } from '@/lib/errors/userFacingMessage'
 import { Button } from '@/components/ui/Button'
 import { Placeholders } from '@/lib/copy/placeholders'
 import { Input } from '@/components/ui/Input'
@@ -59,7 +61,7 @@ export default function ForgotPasswordForm({
       // Swap the form for confirmation copy. Reset completes on /reset-password?token=.
       setSent(true)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not send reset email.')
+      setError(userFacingError(err, 'Could not send reset email.'))
     } finally {
       setLoading(false)
     }

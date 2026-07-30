@@ -1,3 +1,4 @@
+// Listener signature for VideoHeroPause. paused true means show the play affordance.
 type PlaybackListener = (paused: boolean) => void
 
 // Module singleton so VideoHeroMedia and VideoHeroPause share one video element.
@@ -19,6 +20,7 @@ function notifyPlayback(paused: boolean) {
 
 // Bridge native video events into the React pause button state.
 function syncPlayback(event: Event) {
+  // currentTarget is the shared hero video node registered below.
   const video = event.currentTarget as HTMLVideoElement
   notifyPlayback(video.paused)
 }
@@ -84,22 +86,27 @@ export function unregisterHeroVideo() {
 }
 
 export function getHeroVideoRevealed() {
+  // True after the first frame was shown. Remounts skip the fade-in when set.
   return heroVideoRevealed
 }
 
 export function setHeroVideoRevealed(revealed: boolean) {
+  // VideoHeroMedia flips this after the first paintable frame.
   heroVideoRevealed = revealed
 }
 
 export function getHeroVideoRevealPending() {
+  // True while a requestAnimationFrame reveal is already scheduled.
   return heroVideoRevealPending
 }
 
 export function setHeroVideoRevealPending(pending: boolean) {
+  // Prevents double-scheduling the reveal callback on fast remounts.
   heroVideoRevealPending = pending
 }
 
 export function getHeroVideoDetachTimer() {
+  // Active delayed destroy timeout, or null when none is scheduled.
   return heroVideoDetachTimer
 }
 
@@ -114,5 +121,6 @@ export function resetHeroVideoState() {
   heroVideoRevealed = false
   heroVideoRevealPending = false
   heroVideoDetachTimer = null
+  // Treat missing video as paused for any remaining subscribers.
   notifyPlayback(true)
 }

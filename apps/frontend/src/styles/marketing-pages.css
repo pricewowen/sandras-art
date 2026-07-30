@@ -1,4 +1,6 @@
+/* About and contact marketing layouts. Shared type rules, then page-specific grids. */
 @layer components {
+  /* Taller band padding than homepage so long-form sections breathe. */
   .about-page .home-band,
   .contact-page .home-band {
     padding-block: clamp(56px, 8vw, 104px);
@@ -17,6 +19,7 @@
     line-height: 1.1;
   }
 
+  /* max-content keeps short ledes from stretching full band width. */
   .contact-block-header__lede {
     margin: 20px 0 0;
     width: max-content;
@@ -27,6 +30,7 @@
     color: var(--color-text-muted);
   }
 
+  /* ScrollReveal wrappers need min-width 0 so grid children can shrink. */
   .about-meet__media-reveal,
   .contact-meet__media-reveal,
   .about-statement__media-reveal,
@@ -46,7 +50,7 @@
     }
   }
 
-  /* 1. Meet */
+  /* 1. Meet. Portrait media left, intro copy right at 900px. */
   .about-meet__grid {
     display: grid;
     gap: clamp(32px, 5vw, 64px);
@@ -60,6 +64,7 @@
     }
   }
 
+  /* Shared meet media frame for About and Contact. */
   .about-meet__media,
   .contact-meet__media {
     position: relative;
@@ -69,6 +74,7 @@
     overflow: hidden;
   }
 
+  /* Desktop About meet: tall fixed band instead of locked aspect ratio. */
   @media (min-width: 900px) {
     .about-meet__media {
       min-height: 560px;
@@ -95,11 +101,12 @@
     margin: 18px 0 0;
     max-width: 36rem;
     font-family: var(--font-ui);
-    font-size: var(--font-size-sm);
-    line-height: 1.7;
+    font-size: var(--font-size-md);
+    line-height: 1.55;
     color: var(--color-text-muted);
   }
 
+  /* CTA groups stack on phones, then go row at 520px. */
   .about-meet__actions,
   .about-invite__actions,
   .contact-invite__actions {
@@ -118,7 +125,7 @@
     }
   }
 
-  /* 2. Statement */
+  /* 2. Statement. Wide copy column, square media on the side. */
   .about-statement__grid {
     display: grid;
     gap: clamp(36px, 5vw, 64px);
@@ -132,6 +139,7 @@
     }
   }
 
+  /* ch limit keeps the display title from sprawling across the band. */
   .about-statement__title {
     margin: 0;
     max-width: 16ch;
@@ -143,8 +151,8 @@
     margin: 22px 0 0;
     max-width: 38rem;
     font-family: var(--font-ui);
-    font-size: var(--font-size-sm);
-    line-height: 1.7;
+    font-size: var(--font-size-md);
+    line-height: 1.55;
     color: var(--color-text-muted);
   }
 
@@ -203,12 +211,12 @@
     margin: 12px 0 0;
     max-width: 28rem;
     font-family: var(--font-ui);
-    font-size: var(--font-size-sm);
-    line-height: 1.65;
+    font-size: var(--font-size-md);
+    line-height: 1.55;
     color: var(--color-text-muted);
   }
 
-  /* 4. Woods */
+  /* 4. Woods. Equal columns of media and species list. */
   .about-woods__grid {
     display: grid;
     gap: clamp(36px, 5vw, 64px);
@@ -238,6 +246,7 @@
     }
   }
 
+  /* Shared display titles across woods, contact meet, and visit. */
   .about-woods__title,
   .contact-meet__title,
   .contact-visit__title {
@@ -285,13 +294,21 @@
     line-height: 1.2;
   }
 
-  .about-woods__note,
+  .about-woods__note {
+    margin: 12px 0 0;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-md);
+    line-height: 1.55;
+    color: var(--color-text-muted);
+  }
+
+  /* Match home FeatureRow / section description size (24px), not compact body. */
   .contact-visit__note,
   .contact-faq__answer {
     margin: 12px 0 0;
     font-family: var(--font-ui);
-    font-size: var(--font-size-sm);
-    line-height: 1.65;
+    font-size: var(--font-size-md);
+    line-height: 1.55;
     color: var(--color-text-muted);
   }
 
@@ -350,6 +367,7 @@
 
   /* Contact page (unique layout. Shared type and invite rules live with About). */
 
+  /* Stretch so media and channel list share the same row height. */
   .contact-meet__grid {
     display: grid;
     gap: clamp(32px, 5vw, 64px);
@@ -362,6 +380,7 @@
       gap: clamp(40px, 5vw, 72px);
     }
 
+    /* Reveal children become flex columns so nested media can fill height. */
     .contact-meet__grid > .scroll-reveal,
     .contact-visit__grid > .scroll-reveal {
       display: flex;
@@ -388,6 +407,7 @@
     list-style: none;
   }
 
+  /* Hairline dividers between channels and visit details. */
   .contact-meet__channel,
   .contact-visit__item {
     padding: 22px 0;
@@ -399,6 +419,7 @@
     border-bottom: 1px solid var(--color-border);
   }
 
+  /* Email and phone links. anywhere wrap prevents overflow on long addresses. */
   .contact-meet__channel-action {
     display: inline-block;
     margin-top: 10px;
@@ -427,6 +448,7 @@
       gap: clamp(48px, 6vw, 80px);
     }
 
+    /* When the map is omitted, keep copy readable at a prose width. */
     .contact-visit__grid--copy-only {
       grid-template-columns: minmax(0, 1fr);
       max-width: 40rem;
@@ -440,8 +462,10 @@
     min-height: 260px;
     overflow: hidden;
     background: var(--color-surface-alt);
+    border-radius: var(--radius-md);
   }
 
+  /* Desktop: map stretches to match the visit copy column height. */
   @media (min-width: 900px) {
     .contact-visit__map {
       flex: 1 1 auto;
@@ -451,17 +475,32 @@
     }
   }
 
+  /* Skeleton sits under the iframe until --ready fades the map in. */
+  .contact-visit__map-skeleton {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+  }
+
   .contact-visit__map iframe {
     display: block;
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
     border: 0;
+    opacity: 0;
+    transition: opacity 0.28s ease;
   }
 
-  @media (min-width: 900px) {
+  .contact-visit__map--ready iframe {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
     .contact-visit__map iframe {
-      position: absolute;
-      inset: 0;
+      transition: none;
     }
   }
 
@@ -490,6 +529,7 @@
     border-bottom: 1px solid var(--color-border);
   }
 
+  /* Desktop FAQ: question left, answer right on one row. */
   @media (min-width: 900px) {
     .contact-faq__item {
       display: grid;
@@ -506,6 +546,7 @@
     line-height: 1.25;
   }
 
+  /* Drop the top margin when answer sits beside the question. */
   @media (min-width: 900px) {
     .contact-faq__answer {
       margin: 0;

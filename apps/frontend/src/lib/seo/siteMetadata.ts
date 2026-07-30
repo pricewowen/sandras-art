@@ -2,7 +2,7 @@
 // Pages call publicPageMetadata. Artwork detail routes go through artworkDetailMetadata first.
 import type { Metadata, Viewport } from 'next'
 
-/** Public site origin for absolute metadata URLs. */
+// Public site origin for absolute metadata URLs in production shares.
 export const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL || 'https://sandraarmstrong.com'
 
@@ -13,7 +13,7 @@ export const SITE_NAME = 'Sandra Armstrong'
 export const DEFAULT_DESCRIPTION =
   'Handmade wood mosaic wall panels, tabletops, and custom installs by Sandra Armstrong in Calgary, Alberta. Shop available work or request a commission.'
 
-/** Default share image. Brand wordmark is landscape (~2.7:1), close to OG 1.91:1. */
+// Default share image. Brand wordmark is landscape (~2.7:1), close to OG 1.91:1.
 export const DEFAULT_OG_IMAGE = {
   url: '/images/brand/logo-v2.png',
   width: 1571,
@@ -33,22 +33,21 @@ export const siteViewport: Viewport = {
 }
 
 type PublicPageMetaInput = {
+  // Document and social title fragment. Root layout still appends the brand template.
   title: string
   description: string
-  /** Path only, for example `/shop` or `/about`. Used for canonical and og:url. */
+  // Path only, for example /shop or /about. Used for canonical and og:url.
   path: string
-  /** Open Graph type. Default website. About may pass profile. */
+  // Open Graph type. Default website. About may pass profile.
   ogType?: 'website' | 'profile' | 'article'
-  /** Optional share image override such as an artwork cover. */
+  // Optional share image override such as an artwork cover from artwork-service.
   image?: { url: string; alt?: string; width?: number; height?: number }
-  /** When true, search engines should not index auth, checkout, or account pages. */
+  // When true, search engines should not index auth, checkout, or account pages.
   noIndex?: boolean
 }
 
-/**
- * Full public-page metadata for a live site share preview.
- * Title template still applies from the root layout (%s | Sandra Armstrong).
- */
+// Full public-page metadata for a live site share preview.
+// Title template still applies from the root layout (%s | Sandra Armstrong).
 export function publicPageMetadata({
   title,
   description,

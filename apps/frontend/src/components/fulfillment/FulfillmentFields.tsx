@@ -32,6 +32,7 @@ export default function FulfillmentFields({
   onChange,
   hideAddressFields = false,
 }: FulfillmentFieldsProps) {
+  // Lift each field change into the parent form state. Parent later maps to API bodies.
   const change =
     (key: keyof FulfillmentFormData) =>
     (event: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>

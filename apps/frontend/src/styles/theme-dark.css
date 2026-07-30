@@ -1,5 +1,11 @@
+/*
+ * Dark theme token pairs. System preference applies unless data-theme forces light.
+ * Explicit data-theme='dark' repeats the same values so user choice wins over OS.
+ */
 @media (prefers-color-scheme: dark) {
+  /* Skip when the user explicitly chose light in the footer theme toggle. */
   :root:not([data-theme='light']) {
+    /* Near-black page and slightly lifted surfaces for cards. */
     --color-bg: #0c0a09;
     --color-text: #f2f2f2;
     --color-surface: #161210;
@@ -7,26 +13,32 @@
     --color-surface-warm: #211a14;
     --home-band-light: #12100e;
     --home-band-dark: var(--color-surface-alt);
+    /* Labels switch to ochre so eyebrows stay visible on dark bands. */
     --color-accent-label: var(--color-ochre);
+    /* Borders invert to light alpha so dividers still read. */
     --color-border: rgba(255, 255, 255, 0.14);
     --color-border-strong: rgba(255, 255, 255, 0.32);
+    /* Feedback tokens lighten for contrast on dark fills. */
     --color-error: #ff8a80;
     --color-error-bg: #3d1f1f;
     --color-success: #8fd4a8;
     --color-success-bg: #1a2e22;
     --color-disabled-bg: rgba(255, 255, 255, 0.08);
     --color-disabled-text: rgba(255, 255, 255, 0.4);
+    /* AI assist gold brightens, fill goes dark amber. */
     --color-ai: #e6c45a;
     --color-ai-bg: #3a3014;
     --color-ai-border: #e6c45a;
     --color-ai-hover-inner: #2a2410;
     --color-ai-hover-outer: #e6c45a;
+    /* Links stay blue family, lighter for dark backgrounds. */
     --color-link: #60a5fa;
     --color-link-hover: #93c5fd;
     --color-text-muted: #b8aea2;
     --color-text-subtle: #8f857a;
     --color-text-on-dark: #f5f1ea;
     --color-text-on-dark-muted: #c4b8a8;
+    /* Selection uses brand umber so it stays warm. */
     --color-selection-bg: #645036;
     --color-scrim: rgba(0, 0, 0, 0.72);
     --color-overlay-soft: rgba(0, 0, 0, 0.45);
@@ -36,6 +48,7 @@
     --color-error-border: #ff8a80;
     --color-error-soft-bg: #3d1f1f;
     --color-surface-warm-soft: #1a1510;
+    /* Primary and secondary swap so the brighter ochre leads in dark mode. */
     --btn-primary-bg: var(--color-ochre);
     --btn-primary-fg: var(--color-text-on-accent-soft);
     --btn-primary-border: var(--color-ochre);
@@ -105,6 +118,10 @@
   color-scheme: dark;
 }
 
+/*
+ * Explicit light preference. Restores light button pairing when OS is dark
+ * but the user forced light via the footer toggle.
+ */
 :root[data-theme='light'] {
   --btn-primary-bg: var(--color-umber);
   --btn-primary-fg: var(--color-text-on-accent);

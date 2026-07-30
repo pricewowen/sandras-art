@@ -1,3 +1,6 @@
+// Collapsible step section for multi-step studio forms.
+// Closed steps stay mounted so React state inside them is not lost between steps.
+// Parent wizard owns validation and API submit. This only toggles visibility.
 import type { ReactNode } from 'react'
 
 type FormStepRevealProps = {

@@ -1,3 +1,4 @@
+/* Shop artwork detail buy box, related strip, and mobile sticky CTA. */
 @layer components {
   /* Buy box */
   .browse-detail__title {
@@ -32,6 +33,7 @@
     }
   }
 
+  /* Spec rows (medium, size, year) under the price. */
   .browse-detail__meta {
     display: grid;
     gap: 8px;
@@ -69,6 +71,7 @@
     gap: 10px;
   }
 
+  /* Desktop sidebar: bump body type and keep CTAs tight to the sticky foot. */
   @media (min-width: 960px) {
     .browse-detail__sidebar .subheading {
       font-size: var(--font-size-sm);
@@ -91,6 +94,7 @@
     }
   }
 
+  /* Related artworks strip uses home-band padding, but tighter than homepage. */
   .browse-detail-related.home-band {
     padding-block: 28px;
   }
@@ -101,6 +105,10 @@
     }
   }
 
+  /*
+   * Mobile-only sticky purchase bar. Safe-area padding clears home indicators.
+   * Desktop hides it because the sidebar checkout stays in view.
+   */
   .browse-detail-sticky {
     position: fixed;
     inset-inline: 0;

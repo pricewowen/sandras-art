@@ -4,6 +4,7 @@
 // Middleware only decodes the HttpOnly jwt cookie on the Edge. It does not call auth-service.
 // This gate re-checks live session via GET /api/auth/session (BFF then gateway /auth/me).
 // Re-runs on mount, auth-change, and window focus so a cleared cookie still redirects.
+// Separate from AuthProvider. AuthGate owns redirect side effects. AuthProvider owns shared UI state.
 import { useCallback, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 

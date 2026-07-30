@@ -7,16 +7,21 @@ type IgMediaType = 'IMAGE' | 'VIDEO' | 'CAROUSEL_ALBUM'
 // One Graph media row before it becomes an InstagramPost for the grid.
 interface IgMediaItem {
   id: string
+  // Used as alt text after a short truncate.
   caption?: string
   media_type: IgMediaType
+  // Cover or image URL. Required for IMAGE and CAROUSEL_ALBUM tiles.
   media_url?: string
+  // Prefer this poster URL for VIDEO tiles.
   thumbnail_url?: string
+  // Opens the Instagram post in a new tab from the homepage grid.
   permalink: string
   timestamp: string
   like_count?: number
   comments_count?: number
 }
 
+// Public Instagram Graph host. Token still comes from auth-service Key Vault.
 const GRAPH_BASE = 'https://graph.instagram.com'
 
 // Discriminated result so the homepage can show posts or a friendly error state.
@@ -30,11 +35,9 @@ function asCount(value: unknown): number {
   return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0
 }
 
-/**
- * Fetches the latest posts from Instagram Graph API.
- * Missing token, network failure, or empty feed returns ok false so the caller can show an error notice.
- * Homepage shows cover thumbnails only (no carousel children or video playback).
- */
+// Fetches the latest posts from Instagram Graph API.
+// Missing token, network failure, or empty feed returns ok false so the caller can show an error notice.
+// Homepage shows cover thumbnails only (no carousel children or video playback).
 export async function fetchLiveInstagramPosts(limit = 4): Promise<LiveInstagramResult> {
   // Token from auth Key Vault only (Desk Studio settings). Soft-fail when missing.
   const token = await resolveInstagramAccessToken()

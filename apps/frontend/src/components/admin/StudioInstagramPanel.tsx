@@ -47,6 +47,7 @@ export default function StudioInstagramPanel({
   onSubmit,
   onExtend,
 }: StudioInstagramPanelProps) {
+  // Presentational only. Parent opens ConfirmDialog then POSTs through the BFF to Key Vault.
   return (
     <section className="studio-form-shell account-settings-card">
       <form className="studio-form" onSubmit={onSubmit} noValidate>
@@ -69,6 +70,7 @@ export default function StudioInstagramPanel({
             </p>
           </header>
 
+          {/* Status only. Secret value is never returned from getAdminInstagramSettings. */}
           <div className="studio-settings__status">
             <p className="account-settings__hint">
               {secretStatusLine(
@@ -84,6 +86,7 @@ export default function StudioInstagramPanel({
             ) : null}
           </div>
 
+          {/* Paste field. Submit goes to parent onSubmit then ConfirmDialog then BFF save. */}
           <fieldset className="studio-form__fields" disabled={igBusy || extendBusy}>
             <PasswordInput
               label="New Instagram token"
@@ -107,6 +110,7 @@ export default function StudioInstagramPanel({
               {igBusy ? 'Saving…' : 'Save Instagram token'}
             </Button>
             {igSettings?.configured ? (
+              // Renew asks Meta to extend the stored token without pasting a new secret.
               <Button
                 type="button"
                 variant="secondary"

@@ -43,12 +43,14 @@ export async function aiDescribeArtwork(
 // Short draft summary for the desk. Not stored on the commission row.
 type AICommissionSummaryResult = {
   summary: string | null
+  // true means advisory only. Desk must not persist this as the commission status note.
   draft: boolean
 }
 
 // Customer-facing accept/decline message draft. Admin must review before send.
 type AICommissionDraftReplyResult = {
   message: string | null
+  // true means advisory only. Desk must not email this without an admin click.
   draft: boolean
 }
 
@@ -57,12 +59,14 @@ export async function aiCommissionSummary(
   publicPath: string,
 ): Promise<ApiResponse<AICommissionSummaryResult>> {
   // publicPath is the commission public code or id segment from the desk URL.
+  // encodeURIComponent keeps public codes with slashes or spaces safe in the path.
   const res = await apiFetch(
     `${BASE}/admin/ai/commission-summary/${encodeURIComponent(publicPath)}`,
     {
       method: 'GET',
     },
   )
+  // 401 or 403 throw. Soft-fail empty lists are not used for AI helpers.
   throwIfAuthFailed(res)
   const json = await readJson<ApiResponse<AICommissionSummaryResult>>(res)
   throwIfHttpFailed(res, json, 'AI summary could not be generated. Try again.')

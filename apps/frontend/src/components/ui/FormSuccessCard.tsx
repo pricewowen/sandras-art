@@ -1,10 +1,12 @@
+// Green confirmation card shown after a successful form save or submit.
+// Presentational only. Parent forms own the API success path before mounting this card.
 import type { ReactNode } from 'react'
 
 type FormSuccessCardProps = {
   title: string
   // Rich body copy. Prefer children when the message needs more than one paragraph.
   children?: ReactNode
-  /** Optional extra line under the main copy. */
+  /** Optional extra line under the main copy when children are not used. */
   detail?: string
 }
 
@@ -21,7 +23,7 @@ export default function FormSuccessCard({ title, children, detail }: FormSuccess
         ✓
       </div>
       <h2 className="form-success-card__title font-display">{title}</h2>
-      {/* children can carry richer copy than a single detail string */}
+      {/* Children can carry richer copy than a single detail string. */}
       {children ? <div className="form-success-card__copy">{children}</div> : null}
       {detail ? <p className="form-success-card__copy">{detail}</p> : null}
     </div>

@@ -1,5 +1,7 @@
 'use client'
 
+import { userFacingError } from '@/lib/errors/userFacingMessage'
+
 // Shared confirm-then-delete flow for shop listings and portfolio works.
 // Data hop: ConfirmDialog then deleteArtwork through BFF /api/v1 with session cookie then redirect to catalog.
 // Soft delete removes the catalog row and blob images. Existing shop orders keep title and price.
@@ -67,9 +69,7 @@ export default function DeleteArtworkControl({
         return
       }
       const raw =
-        err instanceof Error && err.message
-          ? err.message.trim()
-          : `Could not delete this ${noun}. Try again.`
+        userFacingError(err, `Could not delete this ${noun}. Try again.`)
       setError(/[.!?)]$/.test(raw) ? raw : `${raw}.`)
     } finally {
       setDeleting(false)
@@ -78,6 +78,7 @@ export default function DeleteArtworkControl({
 
   return (
     <>
+      {/* Parent supplies the trigger. openConfirm opens the danger ConfirmDialog. */}
       {children({ openConfirm, deleting, disabled: deleting })}
       <ConfirmDialog
         open={open}
@@ -90,6 +91,7 @@ export default function DeleteArtworkControl({
           if (!deleting) setOpen(false)
         }}
         onConfirm={() => {
+          // Confirm then deleteArtwork through BFF with the admin JWT session cookie.
           if (!deleting) void onConfirm()
         }}
       >

@@ -11,6 +11,7 @@ export { isAdminRole, isSuperAdminRole }
 
 // Post-login redirects depend on the role from the session or login bridge response.
 export const ADMIN_POST_LOGIN_PATH = '/admin/dashboard'
+// Customers land on the public home after sign-in. Account settings is a separate nav choice.
 const CUSTOMER_POST_LOGIN_PATH = '/'
 export const CUSTOMER_ACCOUNT_SETTINGS_PATH = '/account'
 export const ADMIN_ACCOUNT_SETTINGS_PATH = '/admin/account'
@@ -25,6 +26,7 @@ export type AuthSession = {
 }
 
 // Soft-fail default when the browser call fails or there is no cookie.
+// Matches signed-out UI so nav and gates do not throw on a network blip.
 const emptySession: AuthSession = {
   authenticated: false,
   role: null,
@@ -64,6 +66,7 @@ export async function fetchAuthSession(): Promise<AuthSession> {
       // Never cache auth. Role and enabled status must stay current.
       cache: 'no-store',
     })
+    // Soft-fail. Non-OK becomes signed out rather than throwing into the UI shell.
     if (!res.ok) return emptySession
     const data = (await res.json()) as Partial<AuthSession>
     return {
@@ -93,6 +96,7 @@ export async function logoutSession(): Promise<void> {
   } catch {
     // Still notify UI so gates redirect even if the network blips.
   }
+  // Always fire so Header and AuthProvider refresh even when logout POST failed.
   notifyAuthChange()
 }
 
@@ -101,5 +105,7 @@ export async function logoutSession(): Promise<void> {
  * Does not read or write document.cookie. Fire-and-forget logoutSession, then notify listeners.
  */
 export function clearJwtToken(): void {
+  // Fire-and-forget. handleUnauthorizedError and logout buttons do not await this.
   void logoutSession()
 }
+

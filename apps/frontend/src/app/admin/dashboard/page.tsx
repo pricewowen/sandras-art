@@ -288,6 +288,7 @@ export default function AdminDashboardPage() {
 
           <div className="admin-dash__grid">
             <div className="admin-dash__main">
+              {/* Focus card uses needsReplyCount from the JWT-loaded commission list. */}
               <section className="admin-dash-card">
                 <p className="subheading">Welcome back</p>
                 <h2 className="admin-dash-card__title font-display">Today&apos;s focus</h2>
@@ -301,6 +302,7 @@ export default function AdminDashboardPage() {
                   </div>
                 </div>
 
+                {/* Newest three from getCommissions. Full desk filters live on /admin/commissions. */}
                 {recentRequests.length === 0 ? (
                   <div className="admin-dash-empty">
                     <p className="admin-dash-request__name">No requests yet.</p>
@@ -328,6 +330,7 @@ export default function AdminDashboardPage() {
                   </div>
                 </div>
 
+                {/* Newest three from getOrders. Paid status already set by Stripe webhook. */}
                 {recentOrders.length === 0 ? (
                   <div className="admin-dash-empty">
                     <p className="admin-dash-request__name">No orders yet.</p>

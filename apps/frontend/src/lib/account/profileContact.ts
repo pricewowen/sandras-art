@@ -6,7 +6,7 @@ import type { AuthMeProfile, UpdateProfilePayload } from '@/lib/api'
 import { formatPhoneNumber, hasPhoneNumber } from '@/lib/format'
 import { normalizePersonName } from '@/lib/validation/name'
 
-/** Which profile contact fields already had a value when the form loaded. */
+// Which profile contact fields already had a value when the form loaded.
 export type ProfileContactPresence = {
   // True means the account already had this field, so checkout must not overwrite it.
   firstName: boolean
@@ -71,10 +71,8 @@ export function hasMissingContactInputs(presence: ProfileContactPresence): boole
   )
 }
 
-/**
- * Build a PATCH payload with only fields that were blank on the profile
- * and now have a value on the form. Never overwrites existing profile data.
- */
+// Build a PATCH payload with only fields that were blank on the profile
+// and now have a value on the form. Never overwrites existing profile data.
 export function buildMissingProfileUpdate(
   presence: ProfileContactPresence,
   values: ProfileContactValues,

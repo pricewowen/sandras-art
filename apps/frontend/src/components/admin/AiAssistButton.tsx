@@ -3,13 +3,11 @@
 // Compact AI desk control. Yellow pill + sparkle icon so assist actions read as AI, not normal CTAs.
 // Parents own the draft flow. This button only triggers fetch or Apply. It never saves by itself.
 // AI drafts stay in local preview until the parent Apply handler copies them into form fields.
-// tone default is outline yellow. filled is solid AI primary used for Apply actions.
 import { ButtonHTMLAttributes } from 'react'
 
 type AiAssistButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   busy?: boolean
   busyLabel?: string
-  tone?: 'default' | 'filled'
   // Hide sparkle for secondary actions like Dismiss inside an AI card.
   showIcon?: boolean
 }
@@ -17,7 +15,6 @@ type AiAssistButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 export default function AiAssistButton({
   busy = false,
   busyLabel = 'AI thinking…',
-  tone = 'default',
   showIcon = true,
   children,
   className = '',
@@ -25,15 +22,16 @@ export default function AiAssistButton({
   type = 'button',
   ...props
 }: AiAssistButtonProps) {
-  const toneClass = tone === 'filled' ? ' btn-pill--ai-filled' : ''
+  // Presentational only. Parent wires onClick to draft endpoints or Apply handlers.
   return (
     <button
       type={type}
-      className={`btn-pill btn-pill--compact btn-pill--ai${toneClass}${className ? ` ${className}` : ''}`}
+      className={`btn-pill btn-pill--compact btn-pill--ai${className ? ` ${className}` : ''}`}
       disabled={disabled || busy}
       aria-busy={busy || undefined}
       {...props}
     >
+      {/* Sparkle mark. Hidden for secondary actions like Dismiss inside an AI card. */}
       {showIcon ? (
         <span className="btn-pill--ai__icon" aria-hidden>
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none">

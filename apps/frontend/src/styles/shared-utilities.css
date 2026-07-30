@@ -1,10 +1,13 @@
+/* Shared UI utilities: card chrome, loading skeletons, home mobile polish, scroll reveal. */
 @layer components {
+  /* Quiet bordered surface used by account cards and studio shells. */
   .card-border {
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
     background: var(--color-surface);
   }
 
+  /* Shimmer placeholder. Gradient slides via background-position animation. */
   .skeleton {
     background: linear-gradient(
       90deg,
@@ -25,6 +28,7 @@
     }
   }
 
+  /* Reduced motion: static muted fill, no shimmer. */
   @media (prefers-reduced-motion: reduce) {
     .skeleton {
       animation: none;
@@ -40,6 +44,7 @@
       margin-bottom: 28px;
     }
 
+    /* Left-align ledes on small screens so they do not look orphaned. */
     .home-page .section-header__description {
       margin-top: 10px;
       margin-inline: 0;
@@ -56,6 +61,7 @@
       margin-bottom: 4px;
     }
 
+    /* Expanded mobile search claims the full header bar width. */
     .header-bar--search-open {
       width: 100%;
       min-width: 0;
@@ -65,6 +71,7 @@
       min-width: 0;
     }
 
+    /* Hero copy sits lower under the fixed header on phones. */
     .video-hero {
       align-items: flex-end;
       padding: calc(var(--site-header-height) + 16px) var(--content-gutter)
@@ -90,6 +97,7 @@
       line-height: 1.5;
     }
 
+    /* Stack CTAs full-width so thumbs can hit them easily. */
     .video-hero__actions {
       flex-direction: column;
       align-items: stretch;
@@ -148,6 +156,7 @@
       margin-bottom: 16px;
     }
 
+    /* Follow button drops under the title on narrow home bands. */
     .instafeed-header {
       flex-direction: column;
       align-items: stretch;
@@ -177,6 +186,7 @@
       gap: 10px;
     }
 
+    /* Prevent reveal wrappers from forcing horizontal overflow. */
     .instafeed-grid > .scroll-reveal,
     .instafeed-card {
       min-width: 0;
@@ -224,12 +234,14 @@
       gap: 24px;
     }
 
+    /* Keep footer legal and theme controls at touch size. */
     .site-footer__legal-link,
     .site-footer__theme-toggle {
       min-height: 44px;
     }
   }
 
+  /* Phones: single-column collections, slightly shorter images. */
   @media (max-width: 639px) {
     .site-header .header-brand--favicon {
       width: 48px;
@@ -246,6 +258,7 @@
     }
   }
 
+  /* Tablet: two columns, last odd item spans full width for balance. */
   @media (min-width: 640px) and (max-width: 1023px) {
     .collection-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -256,6 +269,10 @@
     }
   }
 
+  /*
+   * ScrollReveal. Starts hidden, then .scroll-reveal--visible restores opacity
+   * and clears the enter transform. Delay is set per instance via custom property.
+   */
   .scroll-reveal {
     --scroll-reveal-delay: 0ms;
     opacity: 0;

@@ -1,5 +1,7 @@
 'use client'
 
+import { userFacingError } from '@/lib/errors/userFacingMessage'
+
 // Multipart create and edit form. BFF session cookie goes through /api/v1 to artwork gateway create and update.
 // Data hop: validate then optional sold ConfirmDialog then createArtwork or updateArtwork through gateway :8082.
 // CAD price uses CadPriceInput. Shop sold status hides the listing from the shop.
@@ -102,9 +104,9 @@ export default function ArtworkForm({
   const [formError, setFormError] = useState<string | undefined>()
   const [saveSuccess, setSaveSuccess] = useState(false)
   const [successTitle, setSuccessTitle] = useState('Saved')
-  /** After create, keep the new id so a further save updates instead of duplicating. */
+  // After create, keep the new id so a further save updates instead of duplicating.
   const [savedArtworkId, setSavedArtworkId] = useState(artworkId)
-  /** Snapshot after last successful save so edit dirty-check stays accurate without redirect. */
+  // Snapshot after last successful save so edit dirty-check stays accurate without redirect.
   const [committedValues, setCommittedValues] = useState(initialValues)
   // Image URL order after last successful BFF save. Gallery dirty compares against this.
   const [committedUrls, setCommittedUrls] = useState(initialExistingUrls)
@@ -224,7 +226,7 @@ export default function ArtworkForm({
       ) {
         return
       }
-      setAiError(err instanceof Error ? err.message : 'AI suggestion failed. Try again.')
+      setAiError(userFacingError(err, 'AI suggestion failed. Try again.'))
     } finally {
       setAiBusy(false)
     }
@@ -339,10 +341,7 @@ export default function ArtworkForm({
         setConfirmSold(false)
         return
       }
-      const raw =
-        err instanceof Error && err.message
-          ? err.message.trim()
-          : 'Could not save your artwork. Try again.'
+      const raw = userFacingError(err, 'Could not save your artwork. Try again.')
       setFormError(/[.!?)]$/.test(raw) ? raw : `${raw}.`)
       setConfirmSold(false)
     } finally {
@@ -357,6 +356,7 @@ export default function ArtworkForm({
       <>
     <div className="artwork-form-editor artwork-form-editor--stacked">
       <div className="studio-form-shell artwork-form-shell">
+        {/* Admin JWT multipart create or update. AI suggest is preview only until Apply. */}
         <form
           className="studio-form"
           onSubmit={submit}
@@ -423,6 +423,7 @@ export default function ArtworkForm({
           ) : null}
 
           <fieldset className="studio-form__fields" disabled={submitting}>
+            {/* Title and category. listingType is forced from the page listing prop on save. */}
             <div className="studio-form__grid studio-form__grid--2">
               <QuotedTitleInput
                 label="Title"
@@ -452,6 +453,7 @@ export default function ArtworkForm({
               />
             </div>
 
+            {/* Shape drives rectangle vs circle size inputs. Parent clears unused dims. */}
             <div className="studio-form__group">
               <Select
                 label="Shape"

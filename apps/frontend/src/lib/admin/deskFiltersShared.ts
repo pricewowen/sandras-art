@@ -1,9 +1,12 @@
 // Filter, sort, and date-range helpers shared by the commission, order, and user desk sidebars.
+// Desk lists already hold service DTOs. These helpers never call the gateway again.
 import { listedTime } from '@/lib/format'
 
 // One chip in a multi-select status filter panel.
 export type AdminListFilterOption<T extends string = string> = {
+  // Stored filter value compared against normalized status kinds.
   value: T
+  // Label shown on the chip in the sidebar.
   label: string
 }
 
@@ -35,6 +38,7 @@ export function inDateRange(
   const key = dateKey(value)
   // Missing or unparseable dates only pass when no range is set.
   if (!key) return !dateFrom && !dateTo
+  // String compare works because keys are zero-padded YYYY-MM-DD.
   if (dateFrom && key < dateFrom) return false
   if (dateTo && key > dateTo) return false
   return true
@@ -58,6 +62,7 @@ export function collectDeskDateBounds(
 
 // Add or remove one value from a multi-select status filter array.
 export function toggleValue<T extends string>(values: T[], value: T): T[] {
+  // Already selected chips remove on second click. Otherwise append.
   return values.includes(value)
     ? values.filter((item) => item !== value)
     : [...values, value]

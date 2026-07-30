@@ -12,6 +12,7 @@ import {
   type ThemePreference,
 } from '@/lib/ui'
 
+// Shown when the current theme is dark. Clicking switches back to light.
 function SunIcon() {
   return (
     <svg
@@ -29,6 +30,7 @@ function SunIcon() {
   )
 }
 
+// Shown when the current theme is light. Clicking switches to dark.
 function MoonIcon() {
   return (
     <svg
@@ -88,7 +90,7 @@ export default function ThemeToggle() {
     try {
       localStorage.setItem(THEME_STORAGE_KEY, next)
     } catch {
-      // ignore storage failures
+      // Private mode or quota errors. Theme still applies for this session.
     }
 
     applyTheme(next)

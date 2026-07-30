@@ -4,6 +4,7 @@
 // BFF session: load() calls same-origin /api/v1. HttpOnly cookie JWT is forwarded by the proxy.
 // Desk filters are client-side only. The full list loads once, then filterAndSort runs in memory.
 // Pagination slices the filtered rows locally. No filter query params are sent back to the gateway.
+// Studio desk lists stay small. Server-paged filters are reserved for shop and portfolio catalogs.
 // Optional headerActions render in the results toolbar like listings Add.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'

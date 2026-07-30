@@ -4,11 +4,17 @@
 import type { SearchResultType } from '@/lib/search/types'
 
 interface StaticSearchEntry {
+  // Stable id for React keys in the typeahead list.
   id: string
+  // Primary line shown in the dropdown row.
   title: string
+  // Secondary line under the title.
   subtitle: string
+  // Navigation target when the user picks this row.
   href: string
+  // Badge type shown beside the row (Shop, Portfolio, Commission, Page).
   type: SearchResultType
+  // Optional thumb from public explore or marketing images.
   image?: string
   // Extra lowercase tokens for keyword matching in searchSite.
   keywords: string
@@ -21,9 +27,11 @@ export const staticSearchEntries: StaticSearchEntry[] = [
     id: 'page-browse',
     title: 'Browse',
     subtitle: 'Portfolio and available originals',
+    // See all results from home and other routes also land on /shop by default.
     href: '/shop',
     type: 'Shop',
     image: '/images/explore/explore-shop.png',
+    // Keywords cover both shop purchase wording and portfolio gallery wording.
     keywords:
       'browse shop buy purchase available originals for sale portfolio gallery wall art tables',
   },

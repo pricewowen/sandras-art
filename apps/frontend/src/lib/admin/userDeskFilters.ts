@@ -1,5 +1,6 @@
 // Filter, sort, and match helpers for the admin users desk sidebar.
 // Users desk merges admin and customer rows from auth-service into one sidebar list.
+// Matching stays client-side after the list fetch. No second gateway hop here.
 import { sortDeskItems, toggleValue, type AdminListFilterOption, type DeskSort } from './deskFiltersShared'
 import { matchesDeskQuery, userDeskSearchParts } from '@/lib/search/deskSearchText'
 

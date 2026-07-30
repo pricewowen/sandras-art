@@ -2,6 +2,7 @@
 
 // Header search preview listbox with result rows and browse-all footer links.
 // Preview rows come from client search. View-all links write the same q into catalog URL filters.
+// Full browse pages then loadBrowseSeed (one page + facets). Later filter tweaks use soft replaceState.
 import SearchHighlight from '@/components/search/SearchHighlight'
 import SearchResultRow from '@/components/search/SearchResultRow'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
@@ -55,7 +56,7 @@ export default function SearchPreviewDropdown({
       aria-label="Search suggestions"
     >
       {hasActiveSearch ? (
-        loading ? (
+        loading && results.preview.length === 0 ? (
           <p className="header-search__dropdown-status">Searching…</p>
         ) : results.preview.length === 0 ? (
           // Empty state when the catalog hook returns no preview matches.

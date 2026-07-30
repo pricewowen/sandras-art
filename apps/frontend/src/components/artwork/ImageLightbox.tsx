@@ -28,7 +28,7 @@ const GALLERY_ZOOM = 2.5
 
 type Point = { x: number; y: number }
 
-export type ImageLightboxProps = {
+type ImageLightboxProps = {
   open: boolean
   onClose: () => void
   // Absolute or relative image URLs. Same shape as Artwork.images.

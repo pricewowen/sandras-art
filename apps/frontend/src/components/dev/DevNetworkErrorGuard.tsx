@@ -1,8 +1,8 @@
 'use client'
 
-// Dev-only guard that suppresses expected offline network errors from the Next overlay.
+// Soft-fail network guard that suppresses expected offline errors from the Next overlay.
 // Soft-fail fetches in softFetch still reject. This only keeps the red overlay from firing on those.
-// Mounted from root layout. Production builds still include the component but listeners are harmless.
+// Mounted from root layout in all environments. Listeners only act on known soft-fail messages.
 import { isNetworkFailureMessage } from '@/lib/http/softFetch'
 import { useEffect } from 'react'
 

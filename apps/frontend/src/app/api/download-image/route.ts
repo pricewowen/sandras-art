@@ -71,6 +71,7 @@ function safeBaseName(raw: string | null): string {
  * without CORS (blob storage does not expose Access-Control-Allow-Origin).
  * Streams the original bytes. No format conversion.
  * Data hop: UI download button, then this route, then allowlist check, then Azure blob, then attachment response.
+ * Query params: url (required blob HTTPS URL), filename (optional display title for Content-Disposition).
  */
 export async function GET(request: NextRequest) {
   // UI download buttons pass the blob URL and an optional display title.
@@ -118,6 +119,7 @@ export async function GET(request: NextRequest) {
       headers,
     })
   } catch {
+    // Network or unexpected fetch failures also become 502 for a consistent UI retry path.
     return NextResponse.json({ error: 'Download failed' }, { status: 502 })
   }
 }

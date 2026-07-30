@@ -3,7 +3,14 @@
 // Password field with show/hide toggle (default hidden) and shared form-field error styling.
 // Used by sign-in, sign-up, reset-password, and account password change.
 // Parent form owns validation and the auth or account API submit.
-import { InputHTMLAttributes, forwardRef, useState, type ReactNode } from 'react'
+// Trailing spaces are stripped on change so accidental trailing whitespace never ships.
+import {
+  InputHTMLAttributes,
+  forwardRef,
+  useState,
+  type ChangeEvent,
+  type ReactNode,
+} from 'react'
 
 interface PasswordInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
   label: string
@@ -60,13 +67,25 @@ function EyeIcon({ open }: { open: boolean }) {
  * Starts hidden. aria-pressed reflects the current visibility state.
  */
 export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
-  ({ label, error, invalid = false, required, id, className = '', children, ...props }, ref) => {
+  (
+    { label, error, invalid = false, required, id, className = '', children, onChange, ...props },
+    ref,
+  ) => {
     // Fall back to password when neither id nor name is provided.
     const inputId = id ?? props.name ?? 'password'
     const [visible, setVisible] = useState(false)
     const errorId = `${inputId}-error`
     // invalid can mark the field without rendering an error message row.
     const showInvalid = Boolean(error) || invalid
+
+    function handleChange(event: ChangeEvent<HTMLInputElement>) {
+      // Drop trailing spaces only. Spaces inside the password stay intact.
+      const trimmed = event.target.value.trimEnd()
+      if (trimmed !== event.target.value) {
+        event.target.value = trimmed
+      }
+      onChange?.(event)
+    }
 
     return (
       <div className="form-field">
@@ -89,6 +108,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
               showInvalid ? 'field-control--invalid' : ''
             } ${className}`}
             {...props}
+            onChange={handleChange}
           />
           <button
             type="button"
@@ -109,7 +129,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
             {error}
           </p>
         ) : null}
-        {/* Optional slot for strength hints or helper links under the field */}
+        {/* Optional slot for strength hints or helper links under the field. */}
         {children}
       </div>
     )

@@ -1,7 +1,5 @@
-/**
- * Relative day label used on the admin dashboard and desk lists
- * (Today, Yesterday, N days ago, and so on).
- */
+// Relative day label used on the admin dashboard and desk lists
+// (Today, Yesterday, N days ago, and so on).
 // Calendar-day distance from today drives Today / Yesterday / N days ago copy.
 // value is usually dateCreated or paidAt from order-service or commission-service.
 export function formatRelativeDay(value?: string | null): string {
@@ -17,6 +15,7 @@ export function formatRelativeDay(value?: string | null): string {
   startOfDate.setHours(0, 0, 0, 0)
 
   const dayMs = 24 * 60 * 60 * 1000
+  // Positive days means the event is in the past relative to today.
   const days = Math.round((startOfToday.getTime() - startOfDate.getTime()) / dayMs)
 
   // Future dates fall back to an absolute short date label.

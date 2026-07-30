@@ -8,7 +8,8 @@ import { notFound, redirect } from 'next/navigation'
 // Shared detail page for /shop/[id] and /portfolio/[id].
 // Data hop: route id then getArtworkById (api.ts, artwork-service) then mapArtworkToUi then BrowseDetailView.
 // listing prop is the URL context. Mapped listingType must match or we redirect.
-// Shop Available pieces expose Purchase, which hops to /shop/[id]/purchase then Stripe.
+// Shop Available pieces expose Purchase, which hops to /shop/[id]/purchase then Stripe Checkout.
+// Related strip soft-loads similar mapped UiArtwork[] and is not part of catalog URL facets.
 interface ArtworkListingDetailPageProps {
   // Artwork id from the dynamic route segment.
   id: string

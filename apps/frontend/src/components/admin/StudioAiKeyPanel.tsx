@@ -48,6 +48,7 @@ export default function StudioAiKeyPanel({
   aiBusy,
   onSubmit,
 }: StudioAiKeyPanelProps) {
+  // Presentational only. Parent gates SUPER_ADMIN, confirm, and BFF Key Vault save.
   return (
     <section className="studio-form-shell account-settings-card">
       <form className="studio-form" onSubmit={onSubmit} noValidate>
@@ -71,6 +72,7 @@ export default function StudioAiKeyPanel({
             </p>
           </header>
 
+          {/* Status only. Secret value is never returned from getAdminAiSettings. */}
           <p className="account-settings__hint">
             {secretStatusLine(
               'AI key',
@@ -81,6 +83,7 @@ export default function StudioAiKeyPanel({
 
           {canEditAiKey ? (
             <>
+              {/* Paste field. Submit goes to parent then ConfirmDialog then updateAdminAiSettings. */}
               <fieldset className="studio-form__fields" disabled={aiBusy}>
                 <PasswordInput
                   label="New AI key"
@@ -110,6 +113,7 @@ export default function StudioAiKeyPanel({
               ) : null}
             </>
           ) : (
+            // ADMIN JWT can view status. Only SUPER_ADMIN can replace the key.
             <p className="account-settings__hint">
               Only a super admin can replace the AI key.
             </p>

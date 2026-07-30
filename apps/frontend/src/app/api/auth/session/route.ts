@@ -62,6 +62,8 @@ export async function GET() {
     const upstream = await fetch(`${getInternalApiBase()}/auth/me`, {
       headers: { Authorization: `Bearer ${token}` },
       cache: 'no-store',
+      // Bound wait so a hung gateway cannot stall every header session refresh.
+      signal: AbortSignal.timeout(5_000),
     })
 
     if (upstream.status === 401) {

@@ -45,7 +45,7 @@ export default function CommissionProjectStep({
     (event: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
       onFieldChange(key, event.target.value)
 
-  // Conditional sections open when the user picks "other" or shape-specific options.
+  // Conditional sections open when the user picks other or shape-specific options.
   const pieceTypeOpen = form.pieceType === 'other'
   const rectangleOpen = form.shape === 'rectangle'
   const circleOpen = form.shape === 'circle'
@@ -53,6 +53,7 @@ export default function CommissionProjectStep({
 
   return (
     <>
+      {/* Piece type. Other reveals a free-text describe field. */}
       <div className="studio-form__group">
         <Select
           id="pieceType"
@@ -83,6 +84,7 @@ export default function CommissionProjectStep({
         </FormStepReveal>
       </div>
 
+      {/* Indoor or outdoor and mounting. Both become create body fields. */}
       <div className="studio-form__grid studio-form__grid--2">
         <Select
           id="environment"
@@ -110,6 +112,7 @@ export default function CommissionProjectStep({
         />
       </div>
 
+      {/* Shape drives which size inputs show. Parent clears the unused size fields. */}
       <div className="studio-form__group">
         <Select
           id="shape"
@@ -157,6 +160,7 @@ export default function CommissionProjectStep({
               step="any"
               maxLength={commissionFieldMaxLength.height}
             />
+            {/* Shared dimUnit. Same field name as the circle unit select below. */}
             <Select
               id="dimUnit"
               name="dimUnit"
@@ -200,6 +204,7 @@ export default function CommissionProjectStep({
         </FormStepReveal>
       </div>
 
+      {/* Timeline select. Specific date reveals the needed-by input. */}
       <div className="studio-form__group">
         <Select
           id="timeline"
