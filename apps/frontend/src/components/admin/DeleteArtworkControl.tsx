@@ -1,11 +1,11 @@
 'use client'
 
 // Shared confirm-then-delete flow for shop listings and portfolio works.
-// Data hop: ConfirmDialog then deleteArtwork with admin JWT then redirect to catalog.
+// Data hop: ConfirmDialog then deleteArtwork through BFF /api/v1 with session cookie then redirect to catalog.
+// Soft delete removes the catalog row and blob images. Existing shop orders keep title and price.
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import { deleteArtwork } from '@/lib/api'
-import { getJwtToken } from '@/lib/auth'
-import { handleUnauthorizedError } from '@/lib/authApiError'
+import { handleUnauthorizedError } from '@/lib/auth'
 import { useRouter } from 'next/navigation'
 import { useCallback, useState, type ReactNode } from 'react'
 
@@ -23,7 +23,7 @@ type DeleteArtworkControlProps = {
   }) => ReactNode
 }
 
-// ConfirmDialog then DELETE through artwork gateway with admin JWT.
+// ConfirmDialog then DELETE through artwork gateway with BFF session cookie.
 export default function DeleteArtworkControl({
   artworkId,
   artworkTitle,
@@ -48,23 +48,16 @@ export default function DeleteArtworkControl({
 
   // Gateway DELETE removes catalog row and stored images.
   async function onConfirm() {
-    const token = getJwtToken()
-    if (!token) {
-      setError('Please sign in again to delete.')
-      return
-    }
-
     setDeleting(true)
     setError(undefined)
     try {
-      // api.ts then gateway then artwork-service then DB and blob delete.
-      await deleteArtwork(token, artworkId)
+      await deleteArtwork(artworkId)
       setOpen(false)
       // Refresh server components so the list drops the removed row.
       router.push(redirectHref)
       router.refresh()
     } catch (err) {
-      // JWT 401 clears session then goes to unauthorized. Other errors stay in the dialog.
+      // BFF session 401 clears cookie then goes to unauthorized. Other errors stay in the dialog.
       if (
         handleUnauthorizedError(err, {
           clearSession: true,

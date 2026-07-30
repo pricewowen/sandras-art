@@ -1,6 +1,6 @@
 # Implementation status
 
-**Last aligned:** 2026-07-24 (Sprint 5 start) — update this file when wiring ships.
+**Last aligned:** 2026-07-29 — HttpOnly JWT BFF + server-side catalog pagination.
 
 Use this before saying a feature "works end-to-end."
 
@@ -10,9 +10,10 @@ Use this before saying a feature "works end-to-end."
 |---------|----|------------|------------------|
 | Home, about, contact | Done | — | N/A (static content; contact details in `contact.ts` are placeholders until client confirms) |
 | Home Available Now strip | Done | `getArtworks()` | **Yes** — `listing=shop`, `shopStatus=available` |
-| Portfolio gallery (`/portfolio`) | Done | `getArtworks()` | **Yes** — via gateway + `lib/mappers/artwork.ts` |
-| Shop gallery (`/shop`) | Done | `getArtworks()` | **Yes** — `listing=shop`, `shopStatus=available` |
+| Portfolio gallery (`/portfolio`) | Done | `getArtworks()` + `getArtworkFacets()` | **Yes** — URL filters/page hit gateway; RSC seeds first page |
+| Shop gallery (`/shop`) | Done | `getArtworks()` + `getArtworkFacets()` | **Yes** — same server pagination as portfolio |
 | Artwork detail (`/portfolio/[id]`, `/shop/[id]`) | Done | `getArtworkById()` | **Yes** |
+| Header site search | Done | `searchArtworks()` | **Yes** — `GET /artworks/search` (no full-catalog download) |
 | Shop checkout (`/shop/[id]/purchase`) | Done | `checkoutArtwork()` | **Yes** — Stripe when `STRIPE_SECRET_KEY` set; logging stub otherwise |
 | Commission form | Done | `submitCommission()` | **Yes** — multi-step UI; Terms + Privacy checkbox; `POST /commissions` (+ reference image upload) |
 | Sign-in (`/sign-in`) | Done | `login()` | **Yes** — shared admin + customer; JWT `role` → admin or customer destination |
@@ -23,7 +24,7 @@ Use this before saying a feature "works end-to-end."
 | Admin dashboard | Done | — | **Yes** — `/admin/dashboard` |
 | Admin commissions list | Done | `getCommissions()` | **Yes** — JWT; unwraps paginated `items` |
 | Admin commission detail | Done | `getCommissionById()` / `sendCommissionOffer()` / decline / AI summary + moderate | **Yes** — Send offer (CAD) + Decline; AI helpers when desk AI is on |)
-| Admin listings / works | Done | `getArtworks()` | **Yes** — `/admin/listings`, `/admin/works` |
+| Admin listings / works | Done | `getArtworks()` + `getArtworkFacets()` | **Yes** — `/admin/listings`, `/admin/works` (server page + facets) |
 | Admin artwork add / edit / delete | Done | `createArtwork()` / `updateArtwork()` / `deleteArtwork()` | **Yes** — multipart → gateway → Azure Blob; delete UI on edit form |
 | Admin orders | Done | `getOrders()` / status | **Yes** — list + detail |
 | Admin users (super admin) | Done | admin user APIs | **Yes** — `/admin/users` |
@@ -33,7 +34,7 @@ Use this before saying a feature "works end-to-end."
 | Instagram feed, category cards | Done | `fetchLiveInstagramPosts()` | **Yes** when Studio Instagram token is in Key Vault (cards use post `permalink`); error notice if missing/fail. Category cards still static. |
 | Auth modal / standalone cards | Done | — | Mobile: dialog body / card scroll when content exceeds viewport |
 
-**Auth:** **`/sign-in`** and **`/sign-up`** (also via auth modal). Login response and JWT include `role` (`ADMIN` | `SUPER_ADMIN` | `CUSTOMER`). Post-login: admin → `/admin/dashboard` (or commissions), customer → `/account`. `/admin/*` requires admin roles; `/account` requires customer (`src/middleware.ts` + API JWT). `/admin/login` redirects to `/sign-in`. Soft-disabled accounts fail subsequent API calls via live `enabled` checks. Emails normalized (trim + lowercase) on register/login.
+**Auth:** **`/sign-in`** and **`/sign-up`** (also via auth modal). JWT is **HttpOnly** via `/api/auth/*` BFF; browser uses same-origin `/api/v1` proxy. Session UI from `GET /api/auth/session`. Post-login: admin → `/admin/dashboard`, customer → `/` (`CUSTOMER_POST_LOGIN_PATH`). `/admin/*` requires admin roles; `/account` requires customer (`src/middleware.ts` + gateway authz). Soft-disabled accounts fail subsequent API calls via live `enabled` checks. Emails normalized (trim + lowercase) on register/login.
 
 **Artwork CMS notes:** Create/update require JWT. Image uploads need Azure Blob enabled on artwork-service (`azure.storage.enabled=true`); metadata-only saves without new files still work when storage is off. New files on edit **replace all** existing images.
 
@@ -41,7 +42,9 @@ Use this before saying a feature "works end-to-end."
 
 | Endpoint | Status |
 |----------|--------|
-| `GET /artworks`, `GET /artworks/:id` | Implemented |
+| `GET /artworks`, `GET /artworks/:id` | Implemented — list supports browse filters, sort, page size 12 |
+| `GET /artworks/facets` | Implemented — bounds + chip counts for browse sidebar |
+| `GET /artworks/search` | Implemented — short free-text hits for header search |
 | `POST/PUT/DELETE /artworks` | Implemented (multipart + Blob upload) |
 | `POST /commissions` | Implemented |
 | `POST /commissions/:id/images` | Implemented (multipart reference upload) |

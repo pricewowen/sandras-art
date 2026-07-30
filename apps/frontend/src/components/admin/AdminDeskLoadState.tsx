@@ -1,9 +1,10 @@
-// Shared desk load and soft-fail UI.
-// Soft-fail matches dashboard / public browse: muted lede, then blue link(s) below.
+// Shared desk load and soft-fail UI for admin and account list or detail pages.
+// Soft-fail matches dashboard and public browse: muted lede, then blue link(s) below.
 // Do not use form-field-error or brand buttons for page-load failures.
+// These components do not fetch. Parents own BFF session loads and retry handlers.
 import Link from 'next/link'
 
-/** Inline loading copy under a visible page-intro. Uses the ellipsis character (…). */
+// Inline loading copy under a visible page-intro. Uses the ellipsis character (…).
 export function AdminDeskLoading() {
   return (
     <p className="admin-empty" aria-live="polite">
@@ -12,10 +13,8 @@ export function AdminDeskLoading() {
   )
 }
 
-/**
- * Soft-fail load banner under page-intro.
- * Stacked layout: message, then Try again (same as dashboard browse-empty).
- */
+// Soft-fail load banner under page-intro after a BFF or gateway list fetch fails.
+// Stacked layout: message, then Try again (same as dashboard browse-empty).
 export function AdminDeskLoadError({
   message,
   onRetry,
@@ -35,10 +34,8 @@ export function AdminDeskLoadError({
   )
 }
 
-/**
- * Detail-page loading shell: keep title + Loading… in the lede + blue back link.
- * Matches Edit artwork / Edit user and AdminResourceEmpty spacing.
- */
+// Detail-page loading shell while getCommissionById or similar BFF fetch is in flight.
+// Keeps title, Loading… in the lede, and blue back link. Matches AdminResourceEmpty spacing.
 export function AdminResourceLoading({
   title,
   backHref,

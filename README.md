@@ -15,7 +15,7 @@ The team runs **three** Azure environments: **Dev**, **Staging**, and **Prod**.
 | Staging | `sandras-art-staging-frontend` | `sandras-art-staging-gateway` | `sandras-art-staging-*` | Push to `develop` (same JAR/build wave as Dev; frontend rebuilt for staging gateway) |
 | Prod | `sandras-art-prod-frontend` | `sandras-art-prod-gateway` | `sandras-art-prod-*` | Push to `main` |
 
-Public API base is always the **gateway** `…/api/v1` for that environment. Staging/prod frontend builds bake `NEXT_PUBLIC_API_URL` from GitHub Actions vars `STAGING_GATEWAY_API_URL` / `PROD_GATEWAY_API_URL` (see [prod deploy handoff](docs/ops/deploy-handoff.md)).
+Browser API traffic goes through the Next.js same-origin BFF (`/api/v1`); the BFF and RSC call the **gateway** `…/api/v1` via `INTERNAL_API_URL`. Staging/prod builds bake `NEXT_PUBLIC_API_URL=/api/v1` and set `INTERNAL_API_URL` from GitHub Actions gateway vars (see [httponly-bff.md](docs/ops/httponly-bff.md) and [prod deploy handoff](docs/ops/deploy-handoff.md)).
 
 **Ops docs:** [production env vars](docs/ops/env-production.md) · [prod deploy handoff](docs/ops/deploy-handoff.md) · [image delivery (Blob only)](docs/ops/image-delivery.md) · [docs index](docs/README.md)
 

@@ -1,7 +1,9 @@
 package com.sandrasart.artworkservice.controller;
 
 import com.sandrasart.common.ApiResponse;
+import com.sandrasart.artworkservice.dto.ArtworkBrowseCriteria;
 import com.sandrasart.artworkservice.dto.ArtworkCreateRequest;
+import com.sandrasart.artworkservice.dto.ArtworkFacetsResponse;
 import com.sandrasart.artworkservice.dto.CheckoutRequest;
 import com.sandrasart.artworkservice.dto.PagedResponse;
 import com.sandrasart.artworkservice.entity.Artwork;
@@ -17,6 +19,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.util.Collections;
+import java.util.List;
 
 // REST entry point for artwork reads, admin writes, and shop checkout.
 // Public GETs and checkout are open in SecurityConfig. Admin writes need JWT ADMIN or SUPER_ADMIN.
@@ -37,16 +41,70 @@ public class ArtworkController {
     // Public catalog read. No blob or payment hops.
     // listing=portfolio returns showcase pieces. listing=shop returns purchasable listings.
     // shopStatus further narrows shop rows (example: available) and is ignored when blank.
-    // category is an optional browse tag. Soft-deleted rows stay out of every result.
+    // category/medium accept a single value, comma-separated list, or repeated params.
+    // Soft-deleted rows stay out of every result (ArtworkSpecifications always adds that gate).
     @GetMapping
     public ApiResponse<PagedResponse<Artwork>> getAll(
-            @RequestParam(required = false) String category,
+            @RequestParam(required = false) List<String> category,
             @RequestParam(required = false) String listing,
             @RequestParam(required = false) String shopStatus,
+            @RequestParam(required = false) List<String> medium,
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) BigDecimal minPrice,
+            @RequestParam(required = false) BigDecimal maxPrice,
+            @RequestParam(required = false) String from,
+            @RequestParam(required = false) String to,
+            @RequestParam(required = false) String shape,
+            @RequestParam(required = false) Double w,
+            @RequestParam(required = false) Double h,
+            @RequestParam(required = false) Double d,
+            @RequestParam(required = false) String unit,
+            @RequestParam(required = false) String sort,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "12") int size) {
-        // Goes to ArtworkService.getAll, then ArtworkRepository filter methods, then image hydrate.
-        return ApiResponse.ok(artworkService.getAll(category, listing, shopStatus, page, size));
+        ArtworkBrowseCriteria criteria = ArtworkBrowseCriteria.of(
+                category, listing, shopStatus, medium, q, minPrice, maxPrice,
+                from, to, shape, w, h, d, unit, sort);
+        // Goes to ArtworkService.getAll, then ArtworkSpecifications + JpaSpecificationExecutor, then image hydrate.
+        return ApiResponse.ok(artworkService.getAll(criteria, page, size));
+    }
+
+    // Sidebar facet data (bounds + counts) for the current browse filters.
+    // Declared before /{id} so "facets" never gets swallowed by the id path variable.
+    @GetMapping("/facets")
+    public ApiResponse<ArtworkFacetsResponse> getFacets(
+            @RequestParam(required = false) List<String> category,
+            @RequestParam(required = false) String listing,
+            @RequestParam(required = false) String shopStatus,
+            @RequestParam(required = false) List<String> medium,
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) BigDecimal minPrice,
+            @RequestParam(required = false) BigDecimal maxPrice,
+            @RequestParam(required = false) String from,
+            @RequestParam(required = false) String to,
+            @RequestParam(required = false) String shape,
+            @RequestParam(required = false) Double w,
+            @RequestParam(required = false) Double h,
+            @RequestParam(required = false) Double d,
+            @RequestParam(required = false) String unit,
+            @RequestParam(required = false) String sort) {
+        ArtworkBrowseCriteria criteria = ArtworkBrowseCriteria.of(
+                category, listing, shopStatus, medium, q, minPrice, maxPrice,
+                from, to, shape, w, h, d, unit, sort);
+        return ApiResponse.ok(artworkService.getFacets(criteria));
+    }
+
+    // Header/browse free-text search. No listing filter, so both portfolio and shop pieces can match.
+    // Declared before /{id} for the same routing reason as /facets.
+    @GetMapping("/search")
+    public ApiResponse<List<Artwork>> search(
+            @RequestParam(required = false) String q,
+            @RequestParam(defaultValue = "10") int limit) {
+        if (q == null || q.isBlank()) {
+            return ApiResponse.ok(Collections.emptyList());
+        }
+        int cappedLimit = Math.max(1, Math.min(limit, 20));
+        return ApiResponse.ok(artworkService.search(q, cappedLimit));
     }
 
     // Public detail read. Loads artwork row plus image URL rows from DB.

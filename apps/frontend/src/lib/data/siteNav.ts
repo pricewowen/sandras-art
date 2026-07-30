@@ -43,6 +43,7 @@ export const customerAccountMenuLinks: readonly AccountMenuLink[] = [
   // Soft-fail commission and order lists load under these account routes.
   { href: '/account/commissions', label: 'Requests' },
   { href: '/account/orders', label: 'Orders' },
+  // exact so nested account routes do not keep settings highlighted.
   { href: '/account', label: 'Account settings', exact: true },
 ]
 
@@ -75,7 +76,7 @@ export const footerExploreLinks = [
   { href: '/sign-in', label: 'Sign in' },
 ] as const
 
-// Legal links shown in the site footer.
+// Legal links shown in the site footer. Pages are static marketing content.
 export const footerLegalLinks = [
   { href: '/privacy', label: 'Privacy Policy' },
   { href: '/terms', label: 'Terms of Use' },

@@ -214,7 +214,9 @@ API key is rotated from **Desk → Studio settings** (`GET/PATCH /admin/settings
 
 | Method | Endpoint | Access | Description | Status |
 |---|---|---|---|---|
-| GET | `/artworks` | Public | Get artwork list with category filter and pagination | ✅ |
+| GET | `/artworks` | Public | Paged artwork list with browse filters + sort | ✅ |
+| GET | `/artworks/facets` | Public | Price/date bounds + facet counts for browse sidebar | ✅ |
+| GET | `/artworks/search` | Public | Short free-text hit list for header search | ✅ |
 | GET | `/artworks/:id` | Public | Get single artwork with images | ✅ |
 | POST | `/artworks` | ADMIN / SUPER_ADMIN JWT | Create new artwork + upload images to Azure Blob | ✅ |
 | PUT | `/artworks/:id` | ADMIN / SUPER_ADMIN JWT | Update artwork metadata; optional new image | ✅ |
@@ -226,12 +228,41 @@ API key is rotated from **Desk → Studio settings** (`GET/PATCH /admin/settings
 
 | Param | Description |
 |---|---|
-| `category` | Filter by category (`wall-art`, `table`, …) |
 | `listing` | Filter by channel: `portfolio` or `shop` |
-| `shopStatus` | Filter shop inventory: `available` or `sold` |
-| `medium` | Filter by medium (e.g. Acrylic, Walnut) |
-| `page` | Page number (default 0) |
+| `category` | Exact category slug (`wall-art`, `table`). Repeatable or comma-separated |
+| `medium` | Substring match on medium (case-insensitive). Repeatable or comma-separated |
+| `shopStatus` | Shop inventory: `available` or `sold` |
+| `q` | Free-text tokens (AND) across title, description, medium, style |
+| `minPrice`, `maxPrice` | Inclusive CAD price bounds |
+| `from`, `to` | Inclusive `dateCreated` day bounds (`YYYY-MM-DD`) |
+| `shape` | `rectangle` or `circle` |
+| `w`, `h`, `d` | Max width / height / diameter in `unit` (piece must fit; rectangle may rotate) |
+| `unit` | Dimension unit: `in` (default), `cm`, or `ft` |
+| `sort` | `newest` (default), `oldest`, `price-asc`, `price-desc` |
+| `page` | Zero-based page index (default 0) |
 | `size` | Items per page (default 12) |
+
+Soft-deleted rows are always excluded. Shop lists sort available before sold, then the chosen `sort`.
+
+**GET `/artworks/facets` — Query Parameters**
+
+Same filter params as list (no `page` / `size`). Response `data`:
+
+| Field | Description |
+|---|---|
+| `priceMin`, `priceMax` | Bounds for the listing type alone (ignores price/date filters so sliders stay full-range) |
+| `dateMin`, `dateMax` | `YYYY-MM-DD` bounds for the listing type alone |
+| `totalMatches` | Rows matching the full current filter set |
+| `categoryCounts`, `mediumCounts`, `statusCounts` | Maps of value → count under the current filter set (`statusCounts` uses `shopStatus` when `listing=shop`) |
+
+**GET `/artworks/search` — Query Parameters**
+
+| Param | Description |
+|---|---|
+| `q` | Free-text query (blank → empty list) |
+| `limit` | Max hits (default 10, capped at 20) |
+
+Returns a list of artworks (both listings) matching `q`, newest first. No listing filter.
 
 ---
 

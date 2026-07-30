@@ -8,6 +8,7 @@ type LayoutProps = {
 
 // Tab title uses the public order number from the route segment.
 // SO hex ids become Order SO.... Numeric ids become Order #id.
+// AuthGate already required ADMIN in /admin/layout.tsx before this segment.
 export async function generateMetadata({ params }: LayoutProps): Promise<Metadata> {
   const { id } = await params
   // Public SO path or legacy numeric id both work as the browser tab title.
@@ -17,7 +18,7 @@ export async function generateMetadata({ params }: LayoutProps): Promise<Metadat
   return { title }
 }
 
-// Pass-through layout. Detail UI lives in page.tsx with claim and status PATCH hops.
+// Pass-through layout. Detail UI lives in page.tsx with claim and status PATCH hops via BFF.
 export default function AdminOrderDetailLayout({ children }: LayoutProps) {
   return children
 }

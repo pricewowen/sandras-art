@@ -1,0 +1,10 @@
+/* Unlayered so these win over layered utility backgrounds when both apply. */
+.home-band--light {
+  background-color: var(--home-band-light);
+  color: var(--color-text);
+}
+
+.home-band--dark {
+  background-color: var(--home-band-dark);
+  color: var(--color-text);
+}

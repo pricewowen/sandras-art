@@ -75,4 +75,96 @@ class ArtworkApiIntegrationTest {
         mockMvc.perform(get("/artworks/99999"))
                 .andExpect(status().isNotFound());
     }
+
+    // Phase 1 catalog server pagination: browse filter + sort smoke test.
+    @Test
+    void getArtworks_shopCategoryFilterSortsByPriceAscending() throws Exception {
+        MvcResult result = mockMvc.perform(get("/artworks")
+                        .param("listing", "shop")
+                        .param("category", "wall-art")
+                        .param("sort", "price-asc")
+                        .param("size", "50"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.items").isArray())
+                .andReturn();
+
+        JsonNode items = objectMapper.readTree(result.getResponse().getContentAsString())
+                .path("data").path("items");
+        org.assertj.core.api.Assertions.assertThat(items.size()).isGreaterThan(0);
+
+        // Shop pages sort available-before-sold first, then price ascending within each group.
+        double previousPrice = -1;
+        String previousStatus = null;
+        for (JsonNode item : items) {
+            org.assertj.core.api.Assertions.assertThat(item.path("listingType").asText())
+                    .isEqualToIgnoringCase("shop");
+            org.assertj.core.api.Assertions.assertThat(item.path("category").asText())
+                    .isEqualToIgnoringCase("wall-art");
+            String status = item.path("shopStatus").asText();
+            double price = item.path("price").asDouble();
+            if (!status.equals(previousStatus)) {
+                previousPrice = -1;
+                previousStatus = status;
+            }
+            org.assertj.core.api.Assertions.assertThat(price).isGreaterThanOrEqualTo(previousPrice);
+            previousPrice = price;
+        }
+    }
+
+    // Rectangle rotation and circle diameter size filters, ported from matchArtwork.ts.
+    @Test
+    void getArtworks_circleDiameterFilterExcludesLargerPieces() throws Exception {
+        MvcResult result = mockMvc.perform(get("/artworks")
+                        .param("shape", "circle")
+                        .param("d", "30")
+                        .param("unit", "in")
+                        .param("size", "50"))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        JsonNode items = objectMapper.readTree(result.getResponse().getContentAsString())
+                .path("data").path("items");
+
+        java.util.List<Double> diameters = new java.util.ArrayList<>();
+        for (JsonNode item : items) {
+            org.assertj.core.api.Assertions.assertThat(item.path("shape").asText())
+                    .isEqualToIgnoringCase("circle");
+            double diameter = item.path("diameter").asDouble();
+            org.assertj.core.api.Assertions.assertThat(diameter).isLessThanOrEqualTo(30.01);
+            diameters.add(diameter);
+        }
+        // Seeded catalog has round pieces both under and over the 30 in cutoff (V23 seed).
+        org.assertj.core.api.Assertions.assertThat(diameters).anyMatch(d -> d <= 25);
+    }
+
+    // Facets: bounds ignore non-listing filters, counts and totalMatches reflect the active filter set.
+    @Test
+    void getFacets_shopListing_returnsBoundsAndCounts() throws Exception {
+        MvcResult result = mockMvc.perform(get("/artworks/facets")
+                        .param("listing", "shop"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalMatches", greaterThan(0)))
+                .andExpect(jsonPath("$.data.priceMin").isNotEmpty())
+                .andExpect(jsonPath("$.data.priceMax").isNotEmpty())
+                .andExpect(jsonPath("$.data.categoryCounts").isNotEmpty())
+                .andExpect(jsonPath("$.data.statusCounts").isNotEmpty())
+                .andReturn();
+
+        JsonNode data = objectMapper.readTree(result.getResponse().getContentAsString()).path("data");
+        org.assertj.core.api.Assertions.assertThat(data.path("priceMin").asDouble())
+                .isLessThanOrEqualTo(data.path("priceMax").asDouble());
+        org.assertj.core.api.Assertions.assertThat(data.path("statusCounts").has("available")).isTrue();
+    }
+
+    // Header/browse free-text search across title, description, medium, and style.
+    @Test
+    void search_matchesFreeTextAcrossFields() throws Exception {
+        mockMvc.perform(get("/artworks/search")
+                        .param("q", "walnut")
+                        .param("limit", "5"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data").isArray())
+                .andExpect(jsonPath("$.data", hasSize(greaterThan(0))))
+                .andExpect(jsonPath("$.data", hasSize(lessThanOrEqualTo(5))));
+    }
 }

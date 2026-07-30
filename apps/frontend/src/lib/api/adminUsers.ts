@@ -1,5 +1,6 @@
 // SUPER_ADMIN desk reads and mutations for staff and customer account rows.
 // All hops go through the gateway BASE on :8082, then auth-service.
+// BFF reads HttpOnly jwt cookie. Browser never attaches a Bearer header itself.
 import type {
   Admin,
   AdminCustomer,
@@ -10,13 +11,10 @@ import type {
 } from '@/types'
 import { BASE, apiFetch, readJson, throwIfAuthFailed, throwIfHttpFailed, throwIfTimedOut } from './http'
 
-// Admin desk only. SUPER_ADMIN Bearer then gateway then auth-service admin user list.
-export async function getAdminUsers(token: string): Promise<ApiResponse<Admin[]>> {
+// Admin desk only. BFF forwards SUPER_ADMIN session then gateway then auth-service admin user list.
+export async function getAdminUsers(): Promise<ApiResponse<Admin[]>> {
   const res = await apiFetch(`${BASE}/admin/users`, {
-    headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
-    credentials: 'omit',
-    mode: 'cors',
   })
   // 401 clears session upstream. 403 means the viewer is not SUPER_ADMIN.
   throwIfAuthFailed(res)
@@ -26,16 +24,12 @@ export async function getAdminUsers(token: string): Promise<ApiResponse<Admin[]>
   return json
 }
 
-// SUPER_ADMIN detail by numeric id. Bearer then gateway then auth-service.
+// SUPER_ADMIN detail by numeric id. BFF session then gateway then auth-service.
 export async function getAdminUser(
-    token: string,
     id: number,
 ): Promise<ApiResponse<Admin>> {
   const res = await apiFetch(`${BASE}/admin/users/${encodeURIComponent(String(id))}`, {
-    headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
-    credentials: 'omit',
-    mode: 'cors',
   })
   throwIfAuthFailed(res)
   const json = await readJson<ApiResponse<Admin>>(res)
@@ -49,19 +43,13 @@ export async function getAdminUser(
 
 // Create-admin form then gateway then auth-service inserts a staff row in DB.
 export async function createAdminUser(
-    token: string,
     data: CreateAdminRequest
 ): Promise<ApiResponse<Admin>> {
   const res = await apiFetch(`${BASE}/admin/users`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
+    headers: { 'Content-Type': 'application/json' },
     // Role, name, email, and password come from the create-admin form.
     body: JSON.stringify(data),
-    credentials: 'omit',
-    mode: 'cors',
   })
   throwIfAuthFailed(res)
   const json = await readJson<ApiResponse<Admin>>(res)
@@ -75,20 +63,14 @@ export async function createAdminUser(
 
 // Enable, disable, profile, or reset password for an existing staff account.
 export async function updateAdminUser(
-    token: string,
     id: number,
     data: UpdateAdminRequest
 ): Promise<ApiResponse<Admin>> {
   const res = await apiFetch(`${BASE}/admin/users/${encodeURIComponent(String(id))}`, {
     method: 'PATCH',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
+    headers: { 'Content-Type': 'application/json' },
     // Partial body. Only the fields the form changed are sent.
     body: JSON.stringify(data),
-    credentials: 'omit',
-    mode: 'cors',
   })
   throwIfAuthFailed(res)
   const json = await readJson<ApiResponse<Admin>>(res)
@@ -97,15 +79,10 @@ export async function updateAdminUser(
   return json
 }
 
-// Admin users desk. SUPER_ADMIN Bearer then gateway then auth-service customer list.
-export async function getAdminCustomers(
-    token: string,
-): Promise<ApiResponse<AdminCustomer[]>> {
+// Admin users desk. BFF forwards SUPER_ADMIN session then gateway then auth-service customer list.
+export async function getAdminCustomers(): Promise<ApiResponse<AdminCustomer[]>> {
   const res = await apiFetch(`${BASE}/admin/customers`, {
-    headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
-    credentials: 'omit',
-    mode: 'cors',
   })
   throwIfAuthFailed(res)
   const json = await readJson<ApiResponse<AdminCustomer[]>>(res)
@@ -116,14 +93,10 @@ export async function getAdminCustomers(
 
 // Admin customer detail by numeric id from the users desk.
 export async function getAdminCustomer(
-    token: string,
     id: number,
 ): Promise<ApiResponse<AdminCustomer>> {
   const res = await apiFetch(`${BASE}/admin/customers/${encodeURIComponent(String(id))}`, {
-    headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
-    credentials: 'omit',
-    mode: 'cors',
   })
   throwIfAuthFailed(res)
   const json = await readJson<ApiResponse<AdminCustomer>>(res)
@@ -136,20 +109,14 @@ export async function getAdminCustomer(
 
 // Customer edit form then PATCH then gateway then auth-service then DB.
 export async function updateAdminCustomer(
-    token: string,
     id: number,
     data: UpdateAdminCustomerRequest,
 ): Promise<ApiResponse<AdminCustomer>> {
   const res = await apiFetch(`${BASE}/admin/customers/${encodeURIComponent(String(id))}`, {
     method: 'PATCH',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
+    headers: { 'Content-Type': 'application/json' },
     // Partial profile and enabled flag. Never sends a password here.
     body: JSON.stringify(data),
-    credentials: 'omit',
-    mode: 'cors',
   })
   throwIfAuthFailed(res)
   const json = await readJson<ApiResponse<AdminCustomer>>(res)

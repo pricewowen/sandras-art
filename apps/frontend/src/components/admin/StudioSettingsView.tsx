@@ -1,19 +1,20 @@
-﻿'use client'
+'use client'
 
 // Studio settings: OpenRouter AI key and Instagram token. SUPER_ADMIN only (nav + middleware + API).
-// Data hop: load status on mount then confirm dialog then update APIs then gateway then Key Vault.
-// Desk AI assist is always shown when a key exists — no enable toggle.
+// Data hop: BFF session cookie then /api/v1 then gateway then Key Vault or env status.
+// Load status on mount. Confirm dialog then updateAdminAiSettings or updateAdminInstagramSettings.
+// Desk AI assist shows whenever a key exists. There is no separate enable toggle.
+// Saving a key here does not auto-run desk AI drafts. Those stay preview only until Apply.
 import { FormEvent, useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 
-import { Button } from '@/components/ui/Button'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
-import FormSuccessCard from '@/components/ui/FormSuccessCard'
-import { PasswordInput } from '@/components/ui/PasswordInput'
 import {
   AdminDeskLoadError,
   AdminDeskLoading,
 } from '@/components/admin/AdminDeskLoadState'
+import StudioAiKeyPanel from '@/components/admin/StudioAiKeyPanel'
+import StudioInstagramPanel from '@/components/admin/StudioInstagramPanel'
 import {
   extendAdminInstagramToken,
   getAdminAiSettings,
@@ -23,30 +24,15 @@ import {
   type AdminAiSettings,
   type AdminInstagramSettings,
 } from '@/lib/api'
-import { handleUnauthorizedError } from '@/lib/authApiError'
-import { getJwtToken, getUserRole, isSuperAdminRole } from '@/lib/auth'
+import { useAuth } from '@/hooks/useAuth'
+import { handleUnauthorizedError, isSuperAdminRole } from '@/lib/auth'
 
 type ConfirmKind = 'openrouter' | 'instagram' | null
 
-const AI_MODEL_LABEL = 'openai/gpt-4o-mini'
-const AI_MODEL_PLAIN = 'GPT-4o mini'
-const OPENROUTER_KEYS_URL = 'https://openrouter.ai/keys'
-const INSTAGRAM_TOKEN_URL = 'https://developers.facebook.com'
-
-// Status line for vault/env secrets. Never shows the secret value.
-function secretStatusLine(
-  noun: string,
-  configured: boolean,
-  source: string | null | undefined,
-): string {
-  if (!configured) return `No ${noun} saved yet.`
-  if (source === 'env') return `Saved in local env.`
-  return `Saved in Key Vault.`
-}
-
 export default function StudioSettingsView() {
   const router = useRouter()
-  const canEditAiKey = isSuperAdminRole(getUserRole(getJwtToken()))
+  const { role } = useAuth()
+  const canEditAiKey = isSuperAdminRole(role)
 
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -69,21 +55,18 @@ export default function StudioSettingsView() {
   const [confirmKind, setConfirmKind] = useState<ConfirmKind>(null)
 
   const load = useCallback(async () => {
-    const token = getJwtToken()
-    if (!token) {
-      router.replace('/sign-in')
-      return
-    }
     setLoading(true)
     setLoadError('')
     try {
+      // Parallel BFF status reads. Secret values are never returned, only configured and source.
       const [aiRes, igRes] = await Promise.all([
-        getAdminAiSettings(token),
-        getAdminInstagramSettings(token),
+        getAdminAiSettings(),
+        getAdminInstagramSettings(),
       ])
       setAiSettings(aiRes.data)
       setIgSettings(igRes.data)
     } catch (err) {
+      // 401 clears the BFF session cookie then goes to sign-in.
       if (
         handleUnauthorizedError(err, {
           clearSession: true,
@@ -103,6 +86,18 @@ export default function StudioSettingsView() {
   useEffect(() => {
     void load()
   }, [load])
+
+  function handleOpenRouterKeyChange(value: string) {
+    setOpenRouterKey(value)
+    setAiError('')
+    setAiSuccess(null)
+  }
+
+  function handleInstagramTokenChange(value: string) {
+    setInstagramToken(value)
+    setIgError('')
+    setIgSuccess(null)
+  }
 
   function onOpenRouterSubmit(event: FormEvent) {
     event.preventDefault()
@@ -128,14 +123,14 @@ export default function StudioSettingsView() {
   }
 
   async function confirmSave() {
-    const token = getJwtToken()
-    if (!token || !confirmKind) return
+    if (!confirmKind) return
 
     if (confirmKind === 'openrouter') {
       setAiBusy(true)
       setAiError('')
       try {
-        const res = await updateAdminAiSettings(token, { apiKey: openRouterKey.trim() })
+        // Confirm then updateAdminAiSettings through BFF then gateway then Key Vault.
+        const res = await updateAdminAiSettings({ apiKey: openRouterKey.trim() })
         setAiSettings(res.data)
         setOpenRouterKey('')
         setAiSuccess('AI key saved.')
@@ -159,7 +154,8 @@ export default function StudioSettingsView() {
     setIgBusy(true)
     setIgError('')
     try {
-      const res = await updateAdminInstagramSettings(token, instagramToken.trim())
+      // Confirm then updateAdminInstagramSettings through BFF then gateway then Key Vault.
+      const res = await updateAdminInstagramSettings(instagramToken.trim())
       setIgSettings(res.data)
       setInstagramToken('')
       setIgSuccess('Instagram token saved.')
@@ -179,14 +175,13 @@ export default function StudioSettingsView() {
     }
   }
 
+  // Extend asks Meta to renew the long-lived token without pasting a new secret.
   async function onExtendInstagram() {
-    const token = getJwtToken()
-    if (!token) return
     setExtendBusy(true)
     setIgError('')
     setIgSuccess(null)
     try {
-      const res = await extendAdminInstagramToken(token)
+      const res = await extendAdminInstagramToken()
       setIgSettings(res.data)
       setIgSuccess('Instagram token renewed.')
     } catch (err) {
@@ -224,157 +219,28 @@ export default function StudioSettingsView() {
 
       {!loading && !loadError ? (
         <div className="studio-settings__grid">
-          <section className="studio-form-shell account-settings-card">
-            <form className="studio-form" onSubmit={onOpenRouterSubmit} noValidate>
-              <div className="account-settings-card__body">
-                <header className="studio-form__header">
-                  <p className="subheading">AI help</p>
-                  <h2 className="studio-form__title font-display">OpenRouter AI key</h2>
-                  <p className="studio-form__description">
-                    Powers listing and request suggestions on the desk through OpenRouter,
-                    using the {AI_MODEL_PLAIN} model ({AI_MODEL_LABEL}).
-                  </p>
-                  <p className="studio-form__description">
-                    <a
-                      href={OPENROUTER_KEYS_URL}
-                      className="sign-in-link"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Get an OpenRouter API key
-                    </a>
-                  </p>
-                </header>
+          <StudioAiKeyPanel
+            canEditAiKey={canEditAiKey}
+            aiSettings={aiSettings}
+            openRouterKey={openRouterKey}
+            onOpenRouterKeyChange={handleOpenRouterKeyChange}
+            aiError={aiError}
+            aiSuccess={aiSuccess}
+            aiBusy={aiBusy}
+            onSubmit={onOpenRouterSubmit}
+          />
 
-                <p className="account-settings__hint">
-                  {secretStatusLine(
-                    'AI key',
-                    Boolean(aiSettings?.configured),
-                    aiSettings?.source,
-                  )}
-                </p>
-
-                {canEditAiKey ? (
-                  <>
-                    <fieldset className="studio-form__fields" disabled={aiBusy}>
-                      <PasswordInput
-                        label="New AI key"
-                        name="openRouterKey"
-                        id="studio-openrouter-key"
-                        autoComplete="off"
-                        placeholder="Paste OpenRouter API key"
-                        value={openRouterKey}
-                        onChange={(e) => {
-                          setOpenRouterKey(e.target.value)
-                          setAiError('')
-                          setAiSuccess(null)
-                        }}
-                        error={aiError || undefined}
-                      />
-                    </fieldset>
-
-                    <div className="studio-form__actions studio-settings__actions">
-                      <Button
-                        type="submit"
-                        variant="primary"
-                        className="studio-form__submit"
-                        disabled={aiBusy || !openRouterKey.trim()}
-                      >
-                        {aiBusy ? 'Saving…' : 'Save AI key'}
-                      </Button>
-                    </div>
-
-                    {aiSuccess ? (
-                      <FormSuccessCard title="Saved">{aiSuccess}</FormSuccessCard>
-                    ) : null}
-                  </>
-                ) : (
-                  <p className="account-settings__hint">
-                    Only a super admin can replace the AI key.
-                  </p>
-                )}
-              </div>
-            </form>
-          </section>
-
-          <section className="studio-form-shell account-settings-card">
-            <form className="studio-form" onSubmit={onInstagramSubmit} noValidate>
-              <div className="account-settings-card__body">
-                <header className="studio-form__header">
-                  <p className="subheading">Homepage</p>
-                  <h2 className="studio-form__title font-display">Instagram token</h2>
-                  <p className="studio-form__description">
-                    Long-lived Graph token for the homepage Instagram strip.
-                  </p>
-                  <p className="studio-form__description">
-                    <a
-                      href={INSTAGRAM_TOKEN_URL}
-                      className="sign-in-link"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Open Meta developer tools
-                    </a>
-                  </p>
-                </header>
-
-                <div className="studio-settings__status">
-                  <p className="account-settings__hint">
-                    {secretStatusLine(
-                      'Instagram token',
-                      Boolean(igSettings?.configured),
-                      igSettings?.source,
-                    )}
-                  </p>
-                  {igSettings?.configured ? (
-                    <p className="account-settings__hint">
-                      Rotate every 60 days so the homepage feed keeps working.
-                    </p>
-                  ) : null}
-                </div>
-
-                <fieldset className="studio-form__fields" disabled={igBusy || extendBusy}>
-                  <PasswordInput
-                    label="New Instagram token"
-                    name="instagramToken"
-                    id="studio-instagram-token"
-                    autoComplete="off"
-                    placeholder="Paste Instagram Graph token"
-                    value={instagramToken}
-                    onChange={(e) => {
-                      setInstagramToken(e.target.value)
-                      setIgError('')
-                      setIgSuccess(null)
-                    }}
-                    error={igError || undefined}
-                  />
-                </fieldset>
-
-                <div className="studio-form__actions studio-settings__actions">
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    className="studio-form__submit"
-                    disabled={igBusy || !instagramToken.trim()}
-                  >
-                    {igBusy ? 'Saving…' : 'Save Instagram token'}
-                  </Button>
-                  {igSettings?.configured ? (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      disabled={extendBusy || igBusy}
-                      onClick={() => void onExtendInstagram()}
-                    >
-                      {extendBusy ? 'Renewing…' : 'Renew with Meta'}
-                    </Button>
-                  ) : null}
-                </div>
-
-                {igSuccess ? <FormSuccessCard title="Saved">{igSuccess}</FormSuccessCard> : null}
-              </div>
-            </form>
-          </section>
+          <StudioInstagramPanel
+            igSettings={igSettings}
+            instagramToken={instagramToken}
+            onInstagramTokenChange={handleInstagramTokenChange}
+            igError={igError}
+            igSuccess={igSuccess}
+            igBusy={igBusy}
+            extendBusy={extendBusy}
+            onSubmit={onInstagramSubmit}
+            onExtend={() => void onExtendInstagram()}
+          />
         </div>
       ) : null}
 

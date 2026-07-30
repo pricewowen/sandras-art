@@ -14,7 +14,7 @@ type FormSuccessCardProps = {
  * Presentational only. Parent forms own the API success path before mounting this card.
  */
 export default function FormSuccessCard({ title, children, detail }: FormSuccessCardProps) {
-  // role=status announces the confirmation without interrupting the current focus hard.
+  // role=status announces the confirmation politely without stealing focus.
   return (
     <div className="form-success-card" role="status" aria-live="polite">
       <div className="form-success-card__icon" aria-hidden>

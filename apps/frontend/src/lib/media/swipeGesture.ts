@@ -2,7 +2,6 @@ import type { MutableRefObject, PointerEvent as ReactPointerEvent } from 'react'
 
 // Gallery and lightbox swipe helpers. Touch and pen only so desktop clicks stay normal.
 
-// Not exported: only used internally by the gesture handlers below.
 /** Horizontal swipe must beat this distance before changing the active image. */
 const SWIPE_THRESHOLD_PX = 48
 /** Movement below this still counts as a tap (open lightbox / toggle zoom). */

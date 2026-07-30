@@ -2,6 +2,7 @@
 
 // Pickup or drop-off fields shared by commission and shop purchase forms.
 // Values travel with submitCommission or checkoutArtwork as fulfillment payload through the gateway.
+// Commission create stores them on the commission-service row. Shop checkout stores them on the order.
 import { type ChangeEvent } from 'react'
 
 import FormStepReveal from '@/components/ui/FormStepReveal'
@@ -49,6 +50,7 @@ export default function FulfillmentFields({
   return (
     <>
       <div className="studio-form__group">
+        {/* Required method. Parent validation clears address errors when the method changes. */}
         <Select
           id="fulfillmentMethod"
           name="fulfillmentMethod"
@@ -67,6 +69,7 @@ export default function FulfillmentFields({
           }
         />
 
+        {/* Street lines required for drop-off unless hideAddressFields fills them from the profile. */}
         <FormStepReveal open={showAddressInputs}>
           <div className="studio-form__grid studio-form__grid--2">
             <Input
@@ -96,7 +99,7 @@ export default function FulfillmentFields({
         </FormStepReveal>
       </div>
 
-      {/* Notes travel with commission submit or checkoutArtwork fulfillment payload. */}
+      {/* Notes travel with commission create or checkoutArtwork fulfillment payload. */}
       <Textarea
         id="fulfillmentNotes"
         name="fulfillmentNotes"

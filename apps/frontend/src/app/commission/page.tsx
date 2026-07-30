@@ -15,8 +15,9 @@ export const metadata: Metadata = publicPageMetadata({
 
 /**
  * Public commission request page.
- * Data hop: CommissionForm then validate then map then submitCommission then optional image upload.
- * Guest submitters later track or pay via /request/access/[token] email links.
+ * Data hop: CommissionForm, then validate, then map, then submitCommission create via gateway
+ * to commission-service, then optional image upload. Guests later track or pay via
+ * /request/access/[token] email links (opaque token, no JWT).
  */
 export default function CommissionPage() {
   // Light band matches other public marketing and form pages.

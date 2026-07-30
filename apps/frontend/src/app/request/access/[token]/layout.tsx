@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 /**
  * Layout for guest commission track/pay links from email.
  * Sets the document title only. Token load, offer pay, and Stripe live in page.tsx.
+ * Access control is the opaque path token, not a JWT session.
  */
 export const metadata: Metadata = {
   title: 'Request',

@@ -24,6 +24,7 @@ function syncPlayback(event: Event) {
 }
 
 function detachPlaybackListeners(video: HTMLVideoElement) {
+  // Remove before re-attach so registerHeroVideo never doubles listeners.
   video.removeEventListener('pause', syncPlayback)
   video.removeEventListener('play', syncPlayback)
   video.removeEventListener('playing', syncPlayback)
@@ -39,6 +40,7 @@ function attachPlaybackListeners(video: HTMLVideoElement) {
 }
 
 export function getHeroVideoElement() {
+  // Used by VideoHeroPause to call play or pause on the shared node.
   return heroVideoEl
 }
 
@@ -102,6 +104,7 @@ export function getHeroVideoDetachTimer() {
 }
 
 export function setHeroVideoDetachTimer(timer: ReturnType<typeof setTimeout> | null) {
+  // VideoHeroMedia stores or clears the delayed destroy timeout here.
   heroVideoDetachTimer = timer
 }
 

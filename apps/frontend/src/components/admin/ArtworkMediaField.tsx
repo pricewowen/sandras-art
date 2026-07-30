@@ -1,7 +1,8 @@
 'use client'
 
 // Drag reorder image picker for artwork CRUD and commission reference uploads.
-// Data hop: slot order becomes keepImageUrls plus new files in multipart FormData.
+// Data hop: slot order becomes keepImageUrls plus new files in multipart FormData on parent save.
+// Local slot edits never hit the gateway alone. Parent createArtwork or updateArtwork sends them.
 // Sold preview dims the grid. Delete still goes through ConfirmDialog first.
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'

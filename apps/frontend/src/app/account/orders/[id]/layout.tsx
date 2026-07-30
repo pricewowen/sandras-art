@@ -17,9 +17,10 @@ export async function generateMetadata({ params }: LayoutProps): Promise<Metadat
 
 /**
  * Passthrough layout for /account/orders/[id].
- * Detail page owns getMyOrderById and read-only fulfillment cards.
+ * Detail page owns getMyOrderById (HttpOnly cookie via BFF) and read-only fulfillment cards.
  */
 export default function AccountOrderDetailLayout({ children }: LayoutProps) {
-  // Parent account layout already enforced the customer JWT.
+  // Parent account layout already enforced the customer session via AuthGate.
   return children
 }
+

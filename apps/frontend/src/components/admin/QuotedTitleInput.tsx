@@ -2,13 +2,14 @@
 
 // Masked title input. Stored value is always wrapped in quote characters.
 // Typing stays between quotes. Blur rewraps through wrapArtworkTitleQuotes.
-// Parent form keeps the quoted string and later sends it in multipart FormData.
+// Parent form keeps the quoted string and later sends it in multipart FormData through the BFF.
+// This input only updates local form state. It does not save by itself.
 import { Input } from '@/components/ui/Input'
 import {
   clampQuotedTitleCaret,
   formatQuotedTitleMask,
   wrapArtworkTitleQuotes,
-} from '@/lib/formatArtworkTitle'
+} from '@/lib/format'
 import {
   useLayoutEffect,
   useRef,
@@ -22,8 +23,9 @@ type QuotedTitleInputProps = Omit<
   ComponentProps<typeof Input>,
   'value' | 'onChange' | 'onBlur'
 > & {
-  /** Stored title always kept as quoted text. */
+  // Stored title always kept as quoted text for catalog and FormData.
   value: string
+  // Parent ArtworkForm setField receives the quoted string. No BFF call here.
   onValueChange: (quotedTitle: string) => void
 }
 

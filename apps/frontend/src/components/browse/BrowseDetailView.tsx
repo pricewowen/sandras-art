@@ -1,16 +1,17 @@
+// Detail layout for one mapped UiArtwork from mapArtworkToUi.
+// Parent page loads via getArtworkById through the gateway, then maps, then mounts this view.
+// listingType drives shop purchase UI vs portfolio commission-only UI.
+// Shop purchase checkout hop: BrowseDetailShopCheckout, then /shop/[id]/purchase, then Stripe.
 import ArtworkImageGallery from '@/components/artwork/ArtworkImageGallery'
 import BrowseDetailShopCheckout from '@/components/browse/BrowseDetailShopCheckout'
 import ArtworkStrip from '@/components/home/ArtworkStrip'
 import FeatureRow from '@/components/home/FeatureRow'
 import { Button } from '@/components/ui/Button'
 import { homeSectionAttrs } from '@/components/home/homeBand'
-import { formatCreatedDate } from '@/lib/formatCreatedDate'
-import { formatPrice } from '@/lib/formatPrice'
+import { formatCreatedDate } from '@/lib/format'
+import { formatPrice } from '@/lib/format'
 import type { UiArtwork } from '@/types/artwork'
 
-// Detail layout for one mapped UiArtwork from mapArtworkToUi.
-// Parent page loads via getArtworkById through the gateway, then maps, then mounts this view.
-// listingType drives shop purchase UI vs portfolio commission-only UI.
 interface BrowseDetailViewProps {
   artwork: UiArtwork
   // Similar mapped pieces for the related strip below the fold.
@@ -24,7 +25,7 @@ export default function BrowseDetailView({
   const imageAlt = `${artwork.title}, ${artwork.medium}`
   const hasDescription = Boolean(artwork.description?.trim())
   const hasStyle = Boolean(artwork.style?.trim())
-  // Shop listings show price and Purchase; portfolio is commission-oriented.
+  // Shop listings show price and Purchase. Portfolio is commission-oriented.
   const isShopListing = artwork.listingType === 'shop'
   // Sold shop pieces hide purchase and show commission CTA instead.
   const isSold = isShopListing && artwork.status === 'Sold'
@@ -108,7 +109,7 @@ export default function BrowseDetailView({
               ) : null}
 
               {isShopListing && !isSold ? (
-                // Purchase CTA then /shop/[id]/purchase then checkoutArtwork (order-service).
+                // Purchase checkout hop: CTA, then /shop/[id]/purchase, then ShopPurchaseForm, then Stripe.
                 <BrowseDetailShopCheckout artwork={artwork} />
               ) : (
                 <div className="browse-detail__checkout">

@@ -1,4 +1,6 @@
 // Root App Router layout shared by every public and admin page.
+// Mounts ThemeScript in <head> before paint, then auth modal, header, #main, and footer.
+// Nested layouts only add route-group gates or document titles. They do not replace this shell.
 import type { Metadata } from 'next'
 import { Lora, Source_Sans_3 } from 'next/font/google'
 import { Suspense } from 'react'
@@ -33,6 +35,7 @@ const sourceSans = Source_Sans_3({
 // Mobile browser chrome + scaling. Exported separately from metadata (Next App Router).
 export const viewport = siteViewport
 
+// Default SEO for routes that do not export their own metadata.
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
@@ -88,15 +91,14 @@ export const metadata: Metadata = {
 
 /**
  * Root chrome for the whole App Router tree.
- * Theme script, auth modal, header, main landmark, and footer wrap every page.
- * Nested layouts only add route-group gates or titles. They do not replace this shell.
+ * ThemeScript runs in <head> before paint. Auth modal, header, main landmark, and footer wrap every page.
  */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     // suppressHydrationWarning avoids theme and extension attribute mismatches on <html> and <body>.
     <html lang="en" className={`${lora.variable} ${sourceSans.variable}`} suppressHydrationWarning>
       <head>
-        {/* Runs before paint so the first frame matches the stored or system theme */}
+        {/* ThemeScript must stay in <head> so data-theme is set before first paint */}
         <ThemeScript />
       </head>
       <body
@@ -105,7 +107,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       >
         {/* AuthModalRoot owns modal sign-in and shared auth UI state for the tree. */}
         <AuthModalRoot>
+          {/* Dev only soft-fail overlay guard. Renders null in production builds. */}
           <DevNetworkErrorGuard />
+          {/* Soft block on image and video context menu / drag. Not DRM. */}
           <ProtectMedia />
           <SkipLink />
           {/* Header uses searchParams so it sits inside Suspense with a header-shaped fallback */}

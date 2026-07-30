@@ -1,4 +1,6 @@
 // Labeled native select with optional placeholder row and hint spacer.
+// Shared with Input layout so paired fields align across commission and admin forms.
+// Parent owns options, value, and the API submit that consumes the selected value.
 import { ReactNode, SelectHTMLAttributes, forwardRef } from 'react'
 
 interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {

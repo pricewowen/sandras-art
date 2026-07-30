@@ -1,7 +1,9 @@
 'use client'
 
 // Compact AI desk control. Yellow pill + sparkle icon so assist actions read as AI, not normal CTAs.
-// tone: default = outline yellow; filled = solid AI primary (Apply).
+// Parents own the draft flow. This button only triggers fetch or Apply. It never saves by itself.
+// AI drafts stay in local preview until the parent Apply handler copies them into form fields.
+// tone default is outline yellow. filled is solid AI primary used for Apply actions.
 import { ButtonHTMLAttributes } from 'react'
 
 type AiAssistButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {

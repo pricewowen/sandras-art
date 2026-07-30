@@ -15,7 +15,8 @@ export type ArtworkCategory = 'Wall Art' | 'Tables' | 'Other'
 // Shop badge copy. API shopStatus uses lowercase available and sold.
 export type ArtworkStatus = 'Available' | 'Sold'
 
-/** UI catalog model after mapArtworkToUi (string id, display labels, resolved URLs). */
+// UI catalog model after mapArtworkToUi (string id, display labels, resolved URLs).
+// Browse pages, cards, and checkout read this shape, not the raw ApiArtwork DTO.
 export interface UiArtwork {
   // String id for React keys and routes. API returns a numeric id before mapping.
   id: string
@@ -24,6 +25,7 @@ export interface UiArtwork {
   category: ArtworkCategory
   // Formatted size string for cards. Built from width, height, diameter, and dimUnit when needed.
   dimensions: string
+  // Passed through from the API when structured dimensions exist.
   shape?: ArtworkShape | null
   width?: string | null
   height?: string | null
@@ -40,7 +42,7 @@ export interface UiArtwork {
   images: string[]
   // portfolio or shop. Controls which browse page shows the piece.
   listingType: ArtworkListing
-  // Optional freeform aesthetic label (Abstract, Contemporary, …).
+  // Optional freeform aesthetic label (Abstract, Contemporary, and similar).
   style: string
   description: string
   // Human-readable listed date for cards. API sends dateCreated on the DTO.

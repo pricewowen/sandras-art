@@ -31,7 +31,8 @@ Rules for working safely and usefully in this repo.
 ## Frontend rules
 
 - All API calls use `src/lib/api.ts` (extend it; do not scatter `fetch` URLs).
-- Base URL from `NEXT_PUBLIC_API_URL` — default gateway `:8082`.
+- Base URL: browser `/api/v1` BFF (`NEXT_PUBLIC_API_URL`); server `INTERNAL_API_URL` → gateway `:8082`.
+- JWT is HttpOnly; do not attach Bearer from `document.cookie`.
 - Mock types (`types/artwork.ts`) ≠ API DTOs (`types/index.ts`) — use a mapper layer.
 - Shop and portfolio use the same artwork service with different `listing` query params — not a shared catalog filter.
 - Admin routes `/admin/*` — login, artwork CMS (add/edit/delete), commissions list + detail, orders, users, Studio settings, and Admin AI helpers are wired.

@@ -109,4 +109,4 @@ Before claiming "done," confirm:
 - [ ] Postgres is up (`localhost:5433`)
 - [ ] Relevant Spring service(s) running
 - [ ] Gateway on `:8082` if testing from frontend or Postman public URL
-- [ ] `NEXT_PUBLIC_API_URL=http://localhost:8082/api/v1` in `apps/frontend/.env.local`
+- [ ] `NEXT_PUBLIC_API_URL=/api/v1` and `INTERNAL_API_URL=http://localhost:8082/api/v1` in `apps/frontend/.env.local`

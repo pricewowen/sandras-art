@@ -1,5 +1,6 @@
 // Static nav and commission prompts merged into live artwork search results.
-// No API hop. searchSite joins these with UiArtwork rows from the catalog cache.
+// No API hop. searchSite joins these with UiArtwork rows from searchArtworks.
+// Header typeahead only. Catalog browse still uses the URL plus server page and facets.
 import type { SearchResultType } from '@/lib/search/types'
 
 interface StaticSearchEntry {

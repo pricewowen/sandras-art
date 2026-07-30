@@ -1,15 +1,15 @@
 'use client'
 
 // Edit customer account. Any admin JWT can load and update customer details.
-// Data hop: getJwtToken then getAdminCustomer then AdminCustomerForm save through gateway.
+// Data hop: HttpOnly JWT cookie via /api/v1 BFF then getAdminCustomer then AdminCustomerForm save.
+// clearSession true on 401. Soft empty state for other load failures without wiping the cookie.
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
 import AdminCustomerForm from '@/components/admin/AdminCustomerForm'
 import { getAdminCustomer } from '@/lib/api'
-import { getJwtToken } from '@/lib/auth'
-import { handleUnauthorizedError } from '@/lib/authApiError'
+import { handleUnauthorizedError } from '@/lib/auth'
 import type { AdminCustomer } from '@/types'
 
 export default function EditCustomerUserPage() {
@@ -28,22 +28,19 @@ export default function EditCustomerUserPage() {
     setCustomer(undefined)
     setLoadError('')
 
-    const token = getJwtToken()
-    // Missing token or bad id cannot call the gateway. Show the empty state.
-    if (!token || !Number.isFinite(id)) {
+    if (!Number.isFinite(id)) {
       setCustomer(null)
       setLoadError('This customer did not load. Try again.')
       return
     }
 
-    // Detail GET goes through gateway to auth-service with the admin JWT.
-    getAdminCustomer(token, id)
+    getAdminCustomer(id)
       .then((res) => {
         if (!cancelled) setCustomer(res.data)
       })
       .catch((err) => {
         if (cancelled) return
-        // Expired or forbidden JWT clears the session then goes to unauthorized.
+        // Expired or forbidden JWT clears the session then goes to /unauthorized.
         if (
           handleUnauthorizedError(err, {
             clearSession: true,
@@ -106,7 +103,7 @@ export default function EditCustomerUserPage() {
         <p className="page-intro__lede">Update details for {name}.</p>
       </header>
 
-      {/* Form PATCH goes through gateway with the same admin JWT used to load. */}
+      {/* Form PATCH goes through BFF with the same admin JWT used to load. */}
       <AdminCustomerForm
         key={customer.id}
         customer={customer}

@@ -69,10 +69,13 @@ Services build the Blob client from **account name + account key**. There is no 
 
 | Variable | Local Value | Description |
 |---|---|---|
-| `NEXT_PUBLIC_API_URL` | `http://localhost:8082/api/v1` | API gateway URL for frontend |
+| `NEXT_PUBLIC_API_URL` | `/api/v1` | Same-origin BFF path for browser `apiFetch` (absolute gateway URLs are ignored client-side) |
+| `INTERNAL_API_URL` | `http://localhost:8082/api/v1` | **Server-only** gateway URL for RSC seeds and `/api/v1` + `/api/auth/*` Route Handlers |
 | `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` (optional) | **Frontend only**: absolute site URL for SEO (`sitemap.xml`, `robots.txt`, JSON-LD). Defaults to `https://sandraarmstrong.com` when unset |
 
 > Frontend `.env.example` is at `apps/frontend/.env.example`.
+>
+> **HttpOnly JWT BFF:** Login/logout/verify/email-confirm set an HttpOnly `jwt` cookie via Next Route Handlers. The catch-all `/api/v1/[...path]` proxy attaches `Authorization: Bearer` to the gateway. Do not put the JWT in `document.cookie`.
 >
 > **Site URL vs email base URL:** `NEXT_PUBLIC_SITE_URL` is Next.js (build-time). `FRONTEND_BASE_URL` is Spring (email link host). They often share the same value locally (`http://localhost:3000`) but are separate env vars — there is no shared `SITE_URL`.
 

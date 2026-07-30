@@ -1,15 +1,22 @@
 'use client'
 
-// Multipart create and edit form. JWT goes to artwork gateway create and update routes.
+// Multipart create and edit form. BFF session cookie goes through /api/v1 to artwork gateway create and update.
 // Data hop: validate then optional sold ConfirmDialog then createArtwork or updateArtwork through gateway :8082.
 // CAD price uses CadPriceInput. Shop sold status hides the listing from the shop.
 // Soft delete stays in ArtworkDeleteZone below the save form.
+// AI suggest drafts style and description into local preview only. They never auto-save. Apply then Save.
 import ArtworkDeleteZone from '@/components/admin/ArtworkDeleteZone'
 import ArtworkMediaField, {
   type ArtworkMediaSlot,
 } from '@/components/admin/ArtworkMediaField'
 import AiAssistButton from '@/components/admin/AiAssistButton'
 import QuotedTitleInput from '@/components/admin/QuotedTitleInput'
+import {
+  type ArtworkFormMode,
+  artworkFormEquals,
+  primaryLabel,
+  sectionCopy,
+} from '@/components/admin/artworkFormUtils'
 import { Button } from '@/components/ui/Button'
 import CadPriceInput from '@/components/ui/CadPriceInput'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
@@ -20,14 +27,13 @@ import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
 import { createArtwork, updateArtwork, aiDescribeArtwork } from '@/lib/api'
 import { Placeholders } from '@/lib/copy/placeholders'
-import { getJwtToken } from '@/lib/auth'
-import { handleUnauthorizedError } from '@/lib/authApiError'
+import { handleUnauthorizedError } from '@/lib/auth'
 import {
   buildArtworkFormData,
   mapArtworkToFormValues,
   resolveExistingImageUrls,
 } from '@/lib/mappers/artworkForm'
-import { wrapArtworkTitleQuotes } from '@/lib/formatArtworkTitle'
+import { wrapArtworkTitleQuotes } from '@/lib/format'
 import {
   type ArtworkFormErrors,
   type ArtworkFormValues,
@@ -44,8 +50,6 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { FormEvent, type ChangeEvent, useMemo, useState } from 'react'
 
-export type ArtworkFormMode = 'create' | 'edit'
-
 type ArtworkFormProps = {
   mode: ArtworkFormMode
   // shop or portfolio sets listingType on every save payload.
@@ -56,61 +60,6 @@ type ArtworkFormProps = {
   artworkId?: string
   // Catalog list path after successful save or delete.
   cancelHref: string
-}
-
-// Submit button label depends on create vs edit and shop vs portfolio.
-function primaryLabel(mode: ArtworkFormMode, listing: ArtworkListing): string {
-  if (mode === 'edit') return 'Save changes'
-  return listing === 'shop' ? 'Add listing' : 'Add work'
-}
-
-function sectionCopy(mode: ArtworkFormMode, listing: ArtworkListing) {
-  if (listing === 'shop') {
-    return {
-      title: mode === 'edit' ? 'Listing details' : 'New listing',
-      description:
-        mode === 'edit'
-          ? 'Update details and photos.'
-          : 'Add details and photos.',
-    }
-  }
-  return {
-    title: mode === 'edit' ? 'Work details' : 'New work',
-    description:
-      mode === 'edit'
-        ? 'Update details and photos.'
-        : 'Add details and photos.',
-  }
-}
-
-function normalizeArtworkValues(values: ArtworkFormValues): ArtworkFormValues {
-  // Trim text fields before dirty check and before FormData build.
-  return {
-    ...values,
-    title: wrapArtworkTitleQuotes(values.title),
-    style: values.style.trim(),
-    medium: values.medium.trim(),
-    description: values.description.trim(),
-    width: values.width.trim(),
-    height: values.height.trim(),
-    diameter: values.diameter.trim(),
-    price: values.price.trim(),
-    status: values.status.trim(),
-    listedAt: values.listedAt.trim(),
-    shopStatus: values.shopStatus,
-    type: values.type,
-    shape: values.shape,
-    dimUnit: values.dimUnit,
-    listingType: values.listingType,
-  }
-}
-
-function artworkFormEquals(a: ArtworkFormValues, b: ArtworkFormValues) {
-  // Field-by-field compare after normalization for edit dirty detection.
-  const left = normalizeArtworkValues(a)
-  const right = normalizeArtworkValues(b)
-  const keys = Object.keys(left) as (keyof ArtworkFormValues)[]
-  return keys.every((key) => left[key] === right[key])
 }
 
 export default function ArtworkForm({
@@ -133,6 +82,7 @@ export default function ArtworkForm({
   const [aiBusy, setAiBusy] = useState(false)
   const [aiError, setAiError] = useState<string | undefined>()
   // AI drafts stay in preview only until Apply. They never auto-save to the gateway.
+  // Apply copies into local form state. Save changes still runs the multipart POST or PUT.
   const [aiPreview, setAiPreview] = useState<{
     style: string | null
     description: string | null
@@ -156,6 +106,7 @@ export default function ArtworkForm({
   const [savedArtworkId, setSavedArtworkId] = useState(artworkId)
   /** Snapshot after last successful save so edit dirty-check stays accurate without redirect. */
   const [committedValues, setCommittedValues] = useState(initialValues)
+  // Image URL order after last successful BFF save. Gallery dirty compares against this.
   const [committedUrls, setCommittedUrls] = useState(initialExistingUrls)
 
   const fileSlots = useMemo(
@@ -229,18 +180,12 @@ export default function ArtworkForm({
     setSaveSuccess(false)
   }
 
-  // AI suggest drafts style and description. Results stay in aiPreview until Apply.
+  // AI suggest drafts style and description through the BFF. Results stay in aiPreview until Apply.
   const handleAiSuggest = async () => {
     if (!form.title.trim()) {
       setAiError('Add a title first so AI has something to work with.')
       return
     }
-    const token = getJwtToken()
-    if (!token) {
-      setAiError('Please sign in again to use AI suggestions.')
-      return
-    }
-
     setAiBusy(true)
     setAiError(undefined)
     setAiPreview(null)
@@ -251,8 +196,7 @@ export default function ArtworkForm({
             : `${form.width} x ${form.height} ${form.dimUnit}`
 
     try {
-      // Describe only. Category stays admin-chosen on the form.
-      const descRes = await aiDescribeArtwork(token, {
+      const descRes = await aiDescribeArtwork({
         title: form.title,
         medium: form.medium,
         dimensions: dims,
@@ -287,6 +231,7 @@ export default function ArtworkForm({
   }
 
   // Apply copies preview into local form state only. Save still requires the submit button.
+  // This does not call createArtwork or updateArtwork. AI drafts never auto-save.
   function applyAiPreview() {
     if (!aiPreview) return
     setForm((prev) => ({
@@ -330,14 +275,6 @@ export default function ArtworkForm({
   }
 
   const saveArtwork = async () => {
-    const token = getJwtToken()
-    if (!token) {
-      // Admin layout should gate this but cookie may expire mid edit.
-      setFormError('Please sign in again to save.')
-      setConfirmSold(false)
-      return
-    }
-
     const values = { ...form, listingType: listing }
     setSubmitting(true)
     setFormError(undefined)
@@ -359,8 +296,8 @@ export default function ArtworkForm({
       })
       const saved =
         effectiveMode === 'create'
-          ? await createArtwork(token, formData)
-          : await updateArtwork(token, savedArtworkId!, formData)
+          ? await createArtwork(formData)
+          : await updateArtwork(savedArtworkId!, formData)
 
       const artwork = saved.data
       if (artwork) {
@@ -392,7 +329,7 @@ export default function ArtworkForm({
       setConfirmSold(false)
       router.refresh()
     } catch (err) {
-      // JWT 401 clears session then unauthorized. Other errors soft-fail into formError.
+      // JWT 401 clears the BFF session then unauthorized. Other errors soft-fail into formError.
       if (
         handleUnauthorizedError(err, {
           clearSession: true,

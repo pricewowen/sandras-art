@@ -6,15 +6,15 @@
  * Callers in the api modules decide soft-fail empty lists versus throw on mutations.
  */
 
-/** Default wait when callers do not pass AbortSignal (keeps sign-up from spinning forever). */
+// Default wait when callers do not pass AbortSignal (keeps sign-up from spinning forever).
 const DEFAULT_TIMEOUT_MS = 20_000
 
-/** Synthetic body when the gateway or network is unreachable. */
+// Synthetic empty body when the gateway or network is unreachable.
 function unavailableResponse(): Response {
   return new Response(null, { status: 503, statusText: 'Service Unavailable' })
 }
 
-/** Synthetic JSON body when AbortSignal.timeout (or caller abort) fires. */
+// Synthetic JSON body when AbortSignal.timeout (or caller abort) fires.
 function timeoutResponse(): Response {
   return new Response(JSON.stringify({ message: 'Request timed out. Try again.' }), {
     status: 408,
@@ -23,14 +23,15 @@ function timeoutResponse(): Response {
   })
 }
 
-/** Prefer caller signal. Otherwise use AbortSignal.timeout when the runtime supports it. */
+// How long softFetch should wait when the caller did not supply its own AbortSignal.
 function resolveTimeoutMs(init?: RequestInit): number {
   // Caller already aborted. Skip attaching another timeout layer.
   if (init?.signal?.aborted) return 0
   return DEFAULT_TIMEOUT_MS
 }
 
-/** Never throws. Connection failures become HTTP 503 responses. Timeouts become 408. */
+// Never throws. Connection failures become HTTP 503 responses. Timeouts become 408.
+// Browser and RSC both use this path before lib/api decides soft-fail vs throw.
 export async function softFetch(input: string, init?: RequestInit): Promise<Response> {
   try {
     const timeoutMs = resolveTimeoutMs(init)
@@ -42,21 +43,23 @@ export async function softFetch(input: string, init?: RequestInit): Promise<Resp
         : undefined)
     return await fetch(input, { ...init, signal })
   } catch (error) {
-    // Abort/timeout from AbortSignal.timeout becomes 408 so UI can show distinct copy.
+    // Abort or timeout from AbortSignal.timeout becomes 408 so UI can show distinct copy.
     if (
       error instanceof Error
       && (error.name === 'AbortError' || error.name === 'TimeoutError')
     ) {
       return timeoutResponse()
     }
-    // DNS / connection refused / CORS network errors become soft 503 for api modules.
+    // DNS, connection refused, or CORS network errors become soft 503 for api modules.
     return unavailableResponse()
   }
 }
 
-/** UI copy helper. Matches messages from soft-fail reads and synthetic 503 responses. */
+// UI copy helper. Matches messages from soft-fail reads and synthetic 503 responses.
+// Used so empty-state banners can say the catalog is down instead of a generic error.
 export function isNetworkFailureMessage(value: unknown): boolean {
   if (value == null) return false
+  // Normalize string, Error, or { message } shapes from api soft-fail returns.
   const message =
     typeof value === 'string'
       ? value

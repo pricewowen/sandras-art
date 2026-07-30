@@ -87,7 +87,7 @@ Home → Contact → tap email (`mailto:`), phone (`tel:`), or Instagram (new ta
 
 ### Auth (MVP)
 
-- **Sign in:** header / footer → auth modal or `/sign-in` → JWT. **Admin** → `/admin/dashboard`. **Customer** → prior page or `/account`.
+- **Sign in:** header / footer → auth modal or `/sign-in` → JWT. **Admin** → `/admin/dashboard`. **Customer** → `/` (home). Account settings remain at `/account`.
 - **Sign up:** modal or `/sign-up` → name, email, password, **acceptedTerms** (Terms + Privacy) → customer account.
 - **Forgot password:** `/forgot-password` (or sign-in control) → email reset link → `/reset-password?token=…`.
 - Auth modal body scrolls on mobile / short viewports.

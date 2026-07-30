@@ -1,5 +1,5 @@
 // Chevron affordance on desk rows that link to detail pages.
-// Decorative only. The parent Link carries the accessible name.
+// Decorative only. The parent Link carries the accessible name and the navigation target.
 export default function AdminRowOpenArrow() {
   return (
     <span className="admin-desk-row__edit" aria-hidden>

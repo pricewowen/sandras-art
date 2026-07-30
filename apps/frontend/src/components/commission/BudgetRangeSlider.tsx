@@ -2,9 +2,10 @@
 
 // Dual-handle budget slider for the commission project step.
 // Parent keeps budgetMin and budgetMax as strings on CommissionFormData.
-// Those strings later go through validateCommissionForm then mapCommissionFormToApi into the API body.
-import { clamp } from '@/lib/clamp'
-import { formatPriceWhole } from '@/lib/formatPrice'
+// Those strings later go through validateCommissionForm, then mapCommissionFormToApi.
+// The mapped range becomes part of the create body for submitCommission to commission-service.
+import { clamp } from '@/lib/ui'
+import { formatPriceWhole } from '@/lib/format'
 import {
   COMMISSION_BUDGET_CEILING,
   COMMISSION_BUDGET_FLOOR,

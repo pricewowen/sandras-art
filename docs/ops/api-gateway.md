@@ -29,7 +29,7 @@ Public base URL: `http://localhost:8082/api/v1`
 | `/api/v1/auth/**` | `AUTH_SERVICE_URL` (default `http://localhost:8083`) |
 | `/api/v1/health` | artwork-service health |
 
-CORS is configured **only on the api-gateway** for local dev (`localhost` / `127.0.0.1` on port 3000). Microservices do not set CORS — browser traffic must use the gateway. The frontend uses `NEXT_PUBLIC_API_URL=http://localhost:8082/api/v1`.
+CORS is configured **only on the api-gateway** for local/dev when anything still calls the gateway from the browser. Microservices do not set CORS. After the HttpOnly BFF, the browser uses same-origin `/api/v1` on Next; Next talks to the gateway via `INTERNAL_API_URL` (see [httponly-bff.md](httponly-bff.md)).
 
 ## Security filters
 

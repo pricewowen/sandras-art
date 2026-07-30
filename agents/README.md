@@ -32,7 +32,7 @@ Sandra Armstrong is a capstone e-commerce/portfolio site for the independent woo
 | API contract | [`docs/api/contract.md`](../docs/api/contract.md) |
 | Milestones & sprints | [`docs/project/milestones.md`](../docs/project/milestones.md) |
 | Branching & commits | [`docs/ops/branching.md`](../docs/ops/branching.md) |
-| Frontend detail | [`docs/ops/frontend.md`](../docs/ops/frontend.md) |
+| Ops (HttpOnly BFF) | [`docs/ops/httponly-bff.md`](../docs/ops/httponly-bff.md) |
 
 Detailed Jira ticket specs and sprint guides live in the PM's workspace outside this repo — do not invent PROJ numbers; check Jira or ask Owen.
 

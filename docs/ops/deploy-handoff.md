@@ -69,17 +69,19 @@ Public browser traffic should hit the **gateway** only for APIs (`…/api/v1/…
 
 ## 3. Critical gaps to fix in CD (do these first)
 
-### 3.1 Prod frontend API URL (build-time)
+### 3.1 Frontend API URLs (BFF + gateway)
 
-`NEXT_PUBLIC_API_URL` is **build-time only**. Next inlines it during `npm run build`. Azure App Settings cannot fix a wrong build after the fact.
+`NEXT_PUBLIC_API_URL` is **build-time only** and should be **`/api/v1`** (same-origin BFF). Absolute gateway URLs must not be baked into the client bundle.
+
+`INTERNAL_API_URL` is the absolute gateway `…/api/v1` used by RSC and the BFF proxy. Pass it at **build** (standalone) and keep it as an Azure App Setting for **runtime**.
 
 The workflow now:
 
-1. Builds with the **dev** gateway URL (deployed on `develop`)
-2. Rebuilds with **`vars.STAGING_GATEWAY_API_URL`** (or the default staging gateway host) and deploys **`sandras-art-staging-frontend`**
-3. On `main`, builds again with **`vars.PROD_GATEWAY_API_URL`** then deploys that artifact to **`sandras-art-prod-frontend`**
+1. Builds with `NEXT_PUBLIC_API_URL=/api/v1` and `INTERNAL_API_URL=<dev gateway>` (deployed on `develop`)
+2. Rebuilds with staging gateway as `INTERNAL_API_URL` (`vars.STAGING_GATEWAY_API_URL` or default) for **`sandras-art-staging-frontend`**
+3. On `main`, builds with `INTERNAL_API_URL` from **`vars.PROD_GATEWAY_API_URL`** then deploys **`sandras-art-prod-frontend`**
 
-**Cloud must set** GitHub Actions repository variable **`PROD_GATEWAY_API_URL`** to `https://<prod-gateway-host>/api/v1` before merging to `main`. Optionally set **`PROD_SITE_URL`** for sitemap/robots and **`STAGING_GATEWAY_API_URL`** when the staging gateway hostname is not the default. The prod build step fails fast if `PROD_GATEWAY_API_URL` is empty.
+**Cloud must set** GitHub Actions repository variable **`PROD_GATEWAY_API_URL`** to `https://<prod-gateway-host>/api/v1` before merging to `main`. Optionally set **`PROD_SITE_URL`** and **`STAGING_GATEWAY_API_URL`**. The prod build fails fast if `PROD_GATEWAY_API_URL` is empty. See [httponly-bff.md](httponly-bff.md).
 
 ### 3.2 Install `libs/common-payment` in artwork and commission jobs
 

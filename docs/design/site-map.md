@@ -71,7 +71,7 @@ Footer links to both.
 
 ### Auth
 
-- Sign in (`/sign-in` + auth modal) — shared JWT; admin → dashboard; customer → account/prior page
+- Sign in (`/sign-in` + auth modal) — shared JWT; admin → dashboard; customer → home `/`
 - Sign up (`/sign-up` + auth modal) — **in MVP**; Terms + Privacy checkbox (`acceptedTerms`)
 - Forgot password — **done** (`/forgot-password` → email link → `/reset-password?token=…`; needs SMTP + `FRONTEND_BASE_URL`)
 

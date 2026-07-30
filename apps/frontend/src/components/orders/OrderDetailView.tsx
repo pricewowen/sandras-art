@@ -3,6 +3,7 @@
 // Shared presentational detail for a single shop order.
 // Used by the signed-in account page and the guest email access-token page.
 // Data loading and auth stay in the page. This component only renders.
+// Account loads with JWT. Guest loads via getGuestOrderByToken and an opaque email link token.
 // Order rows come from order-service via the gateway after Stripe checkout and webhook.
 import Link from 'next/link'
 
@@ -14,13 +15,13 @@ import AdminResourceDetail, {
 import { CustomerOrderStatusBadge } from '@/components/admin/AdminStatusBadge'
 import StudioContactCard from '@/components/admin/StudioContactCard'
 import { homeSectionAttrs } from '@/components/home/homeBand'
-import { meta, pieceTitle } from '@/lib/adminResourceMeta'
+import { meta, pieceTitle } from '@/lib/admin'
 import { contactInfo } from '@/lib/data/contact'
-import { formatPrice } from '@/lib/formatPrice'
-import { formatRelativeDay } from '@/lib/formatRelativeDay'
-import { orderStatusKind } from '@/lib/orderStatus'
-import { paymentActivityValue } from '@/lib/paymentStatus'
-import { orderNumberLabel } from '@/lib/publicRef'
+import { formatPrice } from '@/lib/format'
+import { formatRelativeDay } from '@/lib/format'
+import { orderStatusKind } from '@/lib/status'
+import { paymentActivityValue } from '@/lib/status'
+import { orderNumberLabel } from '@/lib/refs'
 import { fulfillmentMethodLabel } from '@/lib/validation/fulfillment'
 import type { ShopOrder } from '@/types'
 

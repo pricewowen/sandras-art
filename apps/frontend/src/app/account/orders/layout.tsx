@@ -6,8 +6,8 @@ export const metadata: Metadata = {
 }
 
 /**
- * Passthrough layout under the account JWT gate.
- * List page owns getMyOrders load, desk filters, and row links to detail.
+ * Passthrough layout under the account AuthGate.
+ * List page owns getMyOrders load (HttpOnly cookie via BFF), desk filters, and row links to detail.
  */
 export default function AccountOrdersLayout({
   children,
@@ -17,3 +17,4 @@ export default function AccountOrdersLayout({
   // Parent account/layout.tsx already redirected unauthenticated visitors to /sign-in.
   return children
 }
+

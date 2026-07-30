@@ -1,0 +1,721 @@
+@layer components {
+  /* Shop / portfolio artwork detail */
+  .browse-detail {
+    padding-bottom: 48px;
+  }
+
+  @media (max-width: 768px) {
+    .browse-detail {
+      padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+    }
+  }
+
+  .browse-detail__inner {
+    max-width: none;
+    width: 100%;
+  }
+
+  .browse-detail__main {
+    display: grid;
+    gap: 24px;
+    align-items: start;
+  }
+
+  @media (min-width: 960px) {
+    .browse-detail__main {
+      grid-template-columns: minmax(0, 1.4fr) minmax(280px, 420px);
+      gap: 40px;
+      align-items: stretch;
+    }
+  }
+
+  .browse-detail__gallery,
+  .browse-detail__sidebar {
+    min-width: 0;
+  }
+
+  .browse-detail__gallery--sold .browse-gallery__img,
+  .browse-detail__gallery--sold .browse-gallery__thumb img {
+    filter: grayscale(100%);
+  }
+
+  .browse-detail__sidebar {
+    max-width: 420px;
+  }
+
+  @media (min-width: 960px) {
+    .browse-detail__sidebar {
+      position: sticky;
+      top: calc(var(--site-header-height) + 16px);
+      display: flex;
+      flex-direction: column;
+      max-width: none;
+      align-self: start;
+      max-height: calc(100vh - var(--site-header-height) - 32px);
+    }
+
+    .browse-detail__checkout {
+      margin-top: auto;
+      padding-top: 28px;
+    }
+  }
+
+  /* Gallery. Left thumb rail and stage (boxed like admin media). */
+  .browse-gallery {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  @media (min-width: 768px) {
+    .browse-gallery--rail {
+      display: grid;
+      grid-template-columns: 104px minmax(0, 1fr);
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    /* Desktop: thumbs in left column, stage in right (DOM is stage then thumbs). */
+    .browse-gallery--rail .browse-gallery__stage-wrap {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .browse-gallery--rail .browse-gallery__thumbs {
+      grid-column: 1;
+      grid-row: 1;
+    }
+  }
+
+  .browse-gallery__thumbs {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .browse-gallery__thumbs > li {
+    display: flex;
+    flex-shrink: 0;
+  }
+
+  .browse-gallery__thumb {
+    position: relative;
+    width: 88px;
+    height: 88px;
+    flex-shrink: 0;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-warm);
+    cursor: pointer;
+  }
+
+  /* Mobile: thumbs below stage, equal full-width slots, hide scrollbar. */
+  @media (max-width: 767px) {
+    .browse-gallery__thumbs {
+      order: 2;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .browse-gallery__stage-wrap {
+      order: 1;
+    }
+
+    .browse-gallery__thumbs::-webkit-scrollbar {
+      display: none;
+    }
+
+    .browse-gallery__thumbs > li {
+      flex: 1 1 0;
+      min-width: 0;
+      width: auto;
+    }
+
+    .browse-gallery__thumb {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1 / 1;
+    }
+
+    .browse-gallery__nav {
+      display: none;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .browse-gallery__thumbs {
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-start;
+      overflow: visible;
+      height: auto;
+      gap: 12px;
+    }
+
+    /* Fixed square slots. Do not stretch to fill stage height. */
+    .browse-gallery__thumbs > li {
+      flex: 0 0 auto;
+      width: 100%;
+    }
+
+    .browse-gallery__thumb {
+      width: 100%;
+      height: auto;
+      min-height: 0;
+      aspect-ratio: 1 / 1;
+    }
+  }
+
+  .browse-gallery__thumb--empty {
+    cursor: default;
+    pointer-events: none;
+    background: var(--color-surface-alt);
+  }
+
+  .browse-gallery__thumb--active {
+    border-color: var(--color-focus-ring);
+    border-width: 4px;
+    box-shadow: inset 0 0 0 1px var(--color-focus-ring);
+  }
+
+  .browse-gallery__stage-wrap {
+    position: relative;
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  /* Fixed frame: fills the gallery column. Size does not follow each photo. */
+  .browse-gallery__stage {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: clamp(320px, 58vh, 560px);
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    isolation: isolate;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-warm);
+  }
+
+  .browse-gallery__stage--openable {
+    cursor: pointer;
+  }
+
+  .browse-gallery__stage--mobile {
+    touch-action: pan-y;
+  }
+
+  .browse-gallery__stage:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* eBay-style expand control (opens full Gallery modal). */
+  .browse-gallery__expand {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 4;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid var(--btn-primary-border);
+    border-radius: 9999px;
+    color: var(--btn-primary-fg);
+    background: var(--btn-primary-bg);
+    box-shadow: none;
+    cursor: pointer;
+  }
+
+  .browse-gallery__expand:hover,
+  .browse-gallery__expand:focus-visible {
+    background: var(--btn-primary-bg);
+    box-shadow:
+      0 0 0 2px var(--btn-primary-hover-inner),
+      0 0 0 4px var(--btn-primary-hover-outer);
+    transform: translateY(-1px);
+  }
+
+  @media (min-width: 960px) {
+    .browse-gallery__expand {
+      top: 16px;
+      right: 16px;
+      width: 44px;
+      height: 44px;
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Fullscreen gallery lightbox                                          */
+  /* Solid chrome rows + clipped zoom well (eBay-style origin follow).    */
+  /* ------------------------------------------------------------------ */
+  .browse-gallery-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 250;
+    width: 100%;
+    height: 100%;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+      env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    color: var(--color-gallery-text);
+    background: transparent;
+    animation: browse-gallery-modal-in 0.22s ease;
+  }
+
+  @keyframes browse-gallery-modal-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  .browse-gallery-modal__scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--color-overlay-strong);
+    cursor: zoom-out;
+  }
+
+  .browse-gallery-modal__shell {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    pointer-events: none;
+  }
+
+  .browse-gallery-modal__shell > * {
+    pointer-events: auto;
+  }
+
+  /* Reserved top chrome. Never overlaps the zoom well. */
+  .browse-gallery-modal__toolbar {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    background: var(--color-gallery-surface);
+  }
+
+  .browse-gallery-modal__toolbar-start {
+    min-width: 0;
+    padding-top: 2px;
+  }
+
+  .browse-gallery-modal__heading {
+    margin: 0;
+    max-width: min(58vw, 28rem);
+    overflow: hidden;
+    font-family: var(--font-display);
+    font-size: var(--font-size-title-sm);
+    font-weight: 400;
+    line-height: 1.25;
+    letter-spacing: 0.01em;
+    color: var(--color-gallery-text);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .browse-gallery-modal__index {
+    margin: 2px 0 0;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-2xs);
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    color: var(--color-text-on-dark-muted);
+  }
+
+  .browse-gallery-modal__toolbar-end {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .browse-gallery-modal__icon-btn {
+    position: static;
+    top: auto;
+    right: auto;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .browse-gallery-modal__icon-btn.browse-gallery__expand {
+    position: static;
+    top: auto;
+    right: auto;
+  }
+
+  .browse-gallery-modal__viewport {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+    justify-items: center;
+    min-width: 0;
+    min-height: 0;
+    padding: 8px 56px;
+    background: var(--color-gallery-surface);
+  }
+
+  .browse-gallery-modal__stage {
+    position: relative;
+    grid-area: 1 / 1;
+    width: min(100%, 1280px);
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    overflow: hidden;
+    isolation: isolate;
+    background: transparent;
+    cursor: default;
+  }
+
+  /* Hard clip layer. Zoomed pixels cannot escape this box. */
+  .browse-gallery-modal__zoom-well {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    contain: paint;
+    border-radius: var(--radius-md);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .browse-gallery-modal__stage {
+      cursor: zoom-in;
+    }
+
+    .browse-gallery-modal__stage.is-zooming {
+      cursor: zoom-out;
+    }
+  }
+
+  .browse-gallery-modal__stage--touch {
+    touch-action: pan-y;
+  }
+
+  .browse-gallery-modal__stage:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 4px;
+  }
+
+  .browse-gallery-modal__img {
+    object-fit: contain;
+    user-select: none;
+    pointer-events: none;
+    will-change: transform, transform-origin;
+    transition: transform 0.2s ease-out;
+  }
+
+  /* Origin tracks the cursor with no lag while zoomed (eBay-style). */
+  .browse-gallery-modal__stage.is-zooming .browse-gallery-modal__img {
+    transition: transform 0.18s ease-out;
+  }
+
+  .browse-gallery-modal__nav {
+    position: relative;
+    grid-area: 1 / 1;
+    align-self: center;
+    z-index: 3;
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    min-height: 48px;
+    margin-top: 0;
+  }
+
+  .browse-gallery-modal__nav--prev {
+    justify-self: start;
+    margin-left: 0;
+  }
+
+  .browse-gallery-modal__nav--next {
+    justify-self: end;
+    margin-right: 0;
+  }
+
+  @media (max-width: 767px) {
+    .browse-gallery-modal__nav {
+      display: none;
+    }
+  }
+
+  /* Reserved bottom chrome. Never overlaps the zoom well. */
+  .browse-gallery-modal__footer {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px 14px;
+    background: var(--color-gallery-surface);
+  }
+
+  .browse-gallery-modal__dots {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .browse-gallery-modal__dot {
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    border: 0;
+    border-radius: 9999px;
+    background: var(--color-text-on-dark-muted);
+    cursor: pointer;
+    transition:
+      background-color 0.15s ease,
+      width 0.15s ease;
+  }
+
+  .browse-gallery-modal__dot:hover,
+  .browse-gallery-modal__dot:focus-visible {
+    background: var(--color-text-on-dark-muted);
+  }
+
+  .browse-gallery-modal__dot.is-active {
+    width: 22px;
+    background: var(--color-gallery-text);
+  }
+
+  .browse-gallery-modal__hint {
+    margin: 0;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-2xs);
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--color-text-on-dark-muted);
+  }
+
+  @media (max-width: 767px) {
+    .browse-gallery-modal__toolbar {
+      padding: 10px 10px;
+    }
+
+    .browse-gallery-modal__heading {
+      max-width: 56vw;
+      font-size: var(--font-size-sm);
+    }
+
+    .browse-gallery-modal__icon-btn {
+      width: 40px;
+      height: 40px;
+      min-width: 40px;
+      min-height: 40px;
+    }
+
+    .browse-gallery-modal__viewport {
+      padding: 4px 8px;
+    }
+
+    .browse-gallery-modal__stage {
+      width: 100%;
+      max-width: none;
+      height: 100%;
+    }
+
+    .browse-gallery-modal__footer {
+      padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+    }
+  }
+
+  @media (min-width: 960px) {
+    .browse-gallery-modal__toolbar {
+      padding: 14px 20px;
+    }
+
+    .browse-gallery-modal__heading {
+      font-size: var(--font-size-md);
+      max-width: min(50vw, 36rem);
+    }
+
+    .browse-gallery-modal__index {
+      font-size: var(--font-size-sm);
+    }
+
+    .browse-gallery-modal__icon-btn {
+      width: 48px;
+      height: 48px;
+      min-width: 48px;
+      min-height: 48px;
+    }
+
+    .browse-gallery-modal__viewport {
+      padding: 10px 72px;
+    }
+
+    .browse-gallery-modal__nav {
+      width: 52px;
+      height: 52px;
+      min-width: 52px;
+      min-height: 52px;
+    }
+
+    .browse-gallery-modal__nav--prev {
+      justify-self: start;
+    }
+
+    .browse-gallery-modal__nav--next {
+      justify-self: end;
+    }
+
+    .browse-gallery-modal__stage {
+      max-width: min(100%, 1280px);
+    }
+
+    .browse-gallery-modal__footer {
+      gap: 10px;
+      padding: 14px 20px 18px;
+    }
+
+    .browse-gallery-modal__dot {
+      width: 10px;
+      height: 10px;
+    }
+
+    .browse-gallery-modal__dot.is-active {
+      width: 28px;
+    }
+
+    .browse-gallery-modal__hint {
+      font-size: var(--font-size-xs);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .browse-gallery-modal,
+    .browse-gallery-modal__img {
+      animation: none;
+      transition: none;
+    }
+
+    .browse-gallery-modal__icon-btn:hover,
+    .browse-gallery-modal__icon-btn:focus-visible,
+    .browse-gallery-modal__nav:hover,
+    .browse-gallery-modal__nav:focus-visible {
+      transform: none;
+    }
+  }
+
+  .browse-gallery__frame,
+  .browse-gallery__image {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .browse-gallery__frame {
+    z-index: 0;
+  }
+
+  .browse-gallery__img {
+    object-fit: contain;
+    user-select: none;
+    pointer-events: none;
+    animation: browse-gallery-img-in 0.28s ease;
+  }
+
+  @keyframes browse-gallery-img-in {
+    from {
+      opacity: 0.4;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .browse-gallery__img {
+      animation: none;
+    }
+  }
+
+  /* Positioning only. Color and shape match home ArtworkStrip ochre circles. */
+  .browse-gallery__nav {
+    position: absolute;
+    top: 50%;
+    z-index: 4;
+    margin-top: -22px;
+  }
+
+  .browse-gallery__nav--prev {
+    left: 12px;
+  }
+
+  .browse-gallery__nav--next {
+    right: 12px;
+  }
+
+  .browse-gallery__count {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 4;
+    margin: 0;
+    padding: 8px 16px;
+    border-radius: 9999px;
+    border: 0;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1.2;
+    text-transform: none;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-white);
+    background: var(--color-overlay-strong);
+    pointer-events: none;
+  }
+
+  @media (max-width: 720px) {
+    .browse-gallery__count {
+      top: 10px;
+      left: 10px;
+      padding: 6px 12px;
+      font-size: var(--font-size-2xs);
+      letter-spacing: 0.02em;
+    }
+  }
+
+}

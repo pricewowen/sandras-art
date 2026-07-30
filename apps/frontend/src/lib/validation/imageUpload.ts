@@ -1,9 +1,11 @@
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 
 // Accept string used by file inputs for PNG and JPEG uploads.
+// Keep in sync with the MIME and extension checks inside validateImageFiles.
 export const IMAGE_ACCEPT = '.png,.jpg,.jpeg,image/png,image/jpeg'
 
 // Central limits object so commission and artwork forms stay aligned.
+// All numeric caps come from FieldLimits so UI and API stay in sync.
 const imageUploadLimits = {
   maxFiles: FieldLimits.attachments,
   maxBytes: FieldLimits.imageMaxBytes,
@@ -19,6 +21,7 @@ export function imageSizeHint(): string {
 }
 
 // True when either orientation fits inside the max pixel box.
+// Landscape and portrait both pass if one side pairing fits the 1920 by 1080 box.
 function fitsMaxBox(width: number, height: number): boolean {
   return (
     (width <= imageUploadLimits.maxWidth && height <= imageUploadLimits.maxHeight) ||
@@ -27,6 +30,7 @@ function fitsMaxBox(width: number, height: number): boolean {
 }
 
 // True when either orientation meets the minimum pixel box.
+// Same swap logic as fitsMaxBox so rotated phone photos are not rejected wrongly.
 function meetsMinBox(width: number, height: number): boolean {
   return (
     (width >= imageUploadLimits.minWidth && height >= imageUploadLimits.minHeight) ||
@@ -35,6 +39,7 @@ function meetsMinBox(width: number, height: number): boolean {
 }
 
 // Read pixel dimensions from a File using createImageBitmap or Image fallback.
+// Returns null when decode fails so callers can soft-fail with a clear message.
 function readImageSize(
   file: File,
 ): Promise<{ width: number; height: number } | null> {
@@ -44,6 +49,7 @@ function readImageSize(
       createImageBitmap(file)
         .then((bitmap) => {
           const size = { width: bitmap.width, height: bitmap.height }
+          // Close the bitmap promptly to free GPU memory in long upload batches.
           bitmap.close()
           resolve(size)
         })
@@ -60,6 +66,7 @@ function readImageSize(
     }
     image.onerror = () => {
       URL.revokeObjectURL(url)
+      // Soft-fail. Caller turns null into a user-facing read error.
       resolve(null)
     }
     image.src = url
@@ -95,6 +102,7 @@ export async function validateImageFiles(
       file.type === 'image/jpg' ||
       /\.(png|jpe?g)$/.test(name)
     if (!typeOk) return 'Images must be PNG or JPEG.'
+    // Byte cap mirrors FieldLimits.imageMaxBytes (10 MB).
     if (file.size > imageUploadLimits.maxBytes) {
       return 'Each image must be 10 MB or smaller.'
     }

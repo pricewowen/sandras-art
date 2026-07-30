@@ -11,6 +11,7 @@ export const Placeholders = {
   phone: '(555) 123-4567',
   addressLine1: '123 Main Street',
   addressLine2: 'Unit 4',
+  // Fulfillment notes on shop checkout and similar forms.
   fulfillmentNotes: 'Buzzer code or preferred time',
 
   // Commission wizard text areas and dimension hints.

@@ -1,6 +1,7 @@
 // Shared two-column layout for commission and order detail pages.
 // Title row then main brief, optional actions column, and aside meta cards.
 // Claim or assignment cards usually sit in aside. Reply and fulfillment controls sit in actions.
+// Layout only. Parents own BFF session fetches and PATCH handlers for offer, decline, or status.
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 
@@ -19,18 +20,16 @@ type AdminResourceDetailProps = {
   lede?: ReactNode
   // Status badge sits beside the page title.
   badge?: ReactNode
-  // Action errors from JWT-backed PATCH calls show above the grid.
+  // Action errors from BFF-backed PATCH calls show above the grid.
   error?: string
   // Blue back link at the bottom of the page (above site footer).
   backHref?: string
   backLabel?: string
   // Primary column: project brief, order summary, etc.
   main: ReactNode
-  /**
-   * Optional action card(s) under main on desktop (same left column).
-   * On mobile these stack after the aside so customer/assignment context
-   * appears before reply or fulfillment controls.
-   */
+  // Optional action card(s) under main on desktop (same left column).
+  // On mobile these stack after the aside so customer or assignment context
+  // appears before reply or fulfillment controls.
   actions?: ReactNode
   // Sidebar holds customer contact and activity timestamps.
   aside: ReactNode
@@ -99,9 +98,9 @@ export default function AdminResourceDetail({
 export function AdminResourceCard({
   title,
   description,
-  // Right-aligned control on the title row (for example AI assist).
+  // Right-aligned control on the title row (for example AI assist). AI drafts never auto-save.
   headerAction,
-  // Content under the title/description (for example AI preview cards).
+  // Content under the title or description (for example AI preview cards before Apply).
   headerExtra,
   children,
   // Footer often holds Accept, Send reply, or Update status buttons.

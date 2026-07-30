@@ -4,6 +4,7 @@
  * Kept so home-specific metadata or chrome can land here later without moving page.tsx.
  */
 export default function HomeLayout({ children }: { children: React.ReactNode }) {
-  // VideoHeroMedia sets video.preload to auto. Avoid link as video which Chrome does not support.
+  // VideoHeroMedia sets video.preload to auto on the shared element.
+  // Do not add a <link rel="preload" as="video"> here. Chrome rejects that as type.
   return children
 }

@@ -35,6 +35,7 @@ export async function resolveInstagramAccessToken(): Promise<string | null> {
       const token = json.data?.accessToken?.trim()
       if (token) return token
     } else {
+      // Non-OK still soft-fails. Homepage shows unavailable or missing-token UI.
       console.warn('[instagram] auth internal token lookup failed', res.status)
     }
   } catch (err) {
@@ -42,5 +43,6 @@ export async function resolveInstagramAccessToken(): Promise<string | null> {
     console.warn('[instagram] auth internal token lookup error', err)
   }
 
+  // Caller treats null as missing_token or unavailable after Graph attempts.
   return null
 }

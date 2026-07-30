@@ -10,32 +10,41 @@ const LIMIT = 10
 const SECTION_TITLE = 'Studio originals'
 
 // Home page strip of available shop pieces.
-// Data hop: getArtworks (listing=shop, status=available) then mapArtworksToUi then ArtworkStrip.
+// Data hop: getArtworks (listing=shop, shopStatus=available) then mapArtworksToUi then ArtworkStrip.
+// Soft-fails to an empty notice when the gateway or artwork-service is down.
 export default async function AvailableNowSection({ band }: { band: HomeBand }) {
+  // Empty until the fetch succeeds. Soft-fail paths leave this array empty.
   let artworks: ReturnType<typeof mapArtworksToUi> = []
+  // Non-null means show the error notice instead of the strip or empty shop copy.
   let error: string | null = null
 
-  // listing 'shop' and status 'available' keep portfolio and sold pieces out of this strip.
+  // listing shop and shopStatus available keep portfolio and sold pieces out of this strip.
   try {
-    // Category All, page 0, LIMIT. Goes to artwork-service via api.ts.
-    const res = await getArtworks('All', 0, LIMIT, 'shop', 'available')
+    // Page 0, size LIMIT. Goes through the BFF then gateway then artwork-service.
+    const res = await getArtworks({
+      listing: 'shop',
+      shopStatus: 'available',
+      page: 0,
+      size: LIMIT,
+    })
     if (!res) {
-      // Soft null from api.ts without throwing.
+      // Soft null from api.ts without throwing. Same visitor-facing copy as catch.
       error = "We couldn't load the shop. Try again in a moment."
     } else {
       // Map API DTOs to UiArtwork objects for ArtworkStrip cards.
       artworks = mapArtworksToUi(res.data.items)
     }
   } catch {
-    // Network or server error. Soft fail with retry links.
+    // Network or server throw. Soft fail with retry links, never crash the home page.
     error = "We couldn't load the shop. Try again in a moment."
   }
 
   return (
+    // band picks the alternating light or dark home section background.
     <section {...homeSectionAttrs(band)}>
       <div className="container-page">
         {error ? (
-          // Soft fail when getArtworks fails.
+          // Soft fail when getArtworks returns null or throws.
           <div className="artwork-strip">
             <h2 className="artwork-strip__title font-display">{SECTION_TITLE}</h2>
             <div className="artwork-strip__notice browse-empty" role="alert">
@@ -62,6 +71,7 @@ export default async function AvailableNowSection({ band }: { band: HomeBand }) 
                 <Link href="/shop" className="browse-empty__action">
                   Shop originals
                 </Link>
+                {/* Commission CTA gives a next step when the shop is empty on purpose. */}
                 <Link href="/commission" className="browse-empty__action">
                   Request a commission
                 </Link>
@@ -78,7 +88,8 @@ export default async function AvailableNowSection({ band }: { band: HomeBand }) 
 }
 
 export function AvailableNowSectionFallback({ band }: { band: HomeBand }) {
-  // Suspense skeleton while getArtworks runs on the server.
+  // Suspense skeleton while getArtworks runs on the server inside AvailableNowSection.
+  // Uses the same band and title so the layout does not jump when content streams in.
   return (
     <section {...homeSectionAttrs(band)}>
       <div className="container-page">

@@ -14,6 +14,6 @@ export default function ResetPasswordLayout({
 }: {
   children: React.ReactNode
 }) {
-  // Public token page opened from the forgot-password email link.
+  // Public token page opened from the forgot-password email link. AuthGate does not wrap this.
   return children
 }

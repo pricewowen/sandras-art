@@ -1,11 +1,12 @@
 'use client'
 
 // Create artwork page. Wires empty form values into multipart ArtworkForm.
-// Data hop: listing query then emptyArtworkForm then createArtwork on submit.
-// Root /admin layout already gated the admin JWT before this client mounts.
+// Data hop: listing query then emptyArtworkForm then createArtwork through /api/v1 BFF.
+// Root /admin layout already gated ADMIN via middleware plus AuthGate before this mounts.
+// Create needs the HttpOnly JWT. There is no detail GET to soft-fail on this page.
 import Link from 'next/link'
 import ArtworkForm from '@/components/admin/ArtworkForm'
-import { adminCatalogPath } from '@/lib/adminCatalogPath'
+import { adminCatalogPath } from '@/lib/admin'
 import { emptyArtworkForm } from '@/lib/validation/artwork'
 import type { ArtworkListing } from '@/types'
 import { useSearchParams } from 'next/navigation'
@@ -42,7 +43,7 @@ export default function NewArtworkPage() {
         </p>
       </header>
 
-      {/* Create mode posts multipart fields through gateway to artwork-service. */}
+      {/* Create mode posts multipart fields through BFF to artwork-service with the admin JWT. */}
       <ArtworkForm
         mode="create"
         listing={listing}

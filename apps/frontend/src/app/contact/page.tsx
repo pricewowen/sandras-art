@@ -1,6 +1,7 @@
 // Contact page with channels, studio visit details, FAQ, and closing CTAs.
 // Static marketing content only. Contact values come from lib/data/contact helpers.
 // FAQ payment copy matches Stripe checkout (shop) and full-offer commission pay after approval.
+// Commission CTA goes to /commission (form, then validate, then create via gateway).
 import type { Metadata } from 'next'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import Link from 'next/link'

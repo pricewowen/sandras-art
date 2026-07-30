@@ -1,7 +1,9 @@
-import { clamp } from '@/lib/clamp'
+import { clamp } from '@/lib/ui'
 
 /** Shared mobile filter sheet constants and pure drag helpers. */
-// These helpers only move the sheet UI. Filter meaning lives in browseQuery and matchArtwork.
+// These helpers only move the sheet UI. They do not change filters.
+// Filter meaning lives in the catalog URL (browseQuery), then browseApiParams,
+// then artwork-service page and facets. Apply still writes the URL as source of truth.
 
 // Match the CSS breakpoint where the filter UI switches to a bottom sheet.
 export const MOBILE_QUERY = '(max-width: 899px)'
