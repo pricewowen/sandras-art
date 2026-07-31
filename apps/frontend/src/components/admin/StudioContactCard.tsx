@@ -1,8 +1,8 @@
 'use client'
 
 // Customer-facing studio contact when a request or order is claimed by an admin.
-// Reads assignedAdmin fields only. No gateway call from this card.
-// Claim/assignment is set when an admin updates the row. Unassign clears these fields again.
+// Reads assignedAdmin fields only. No BFF or gateway call from this card.
+// Claim or assignment is set when an admin updates the row. Unassign clears these fields again.
 import {
   AdminMetaList,
   AdminResourceCard,
@@ -12,7 +12,7 @@ import {
   assignedAdminName,
   isAssigned,
   type AssignedAdminFields,
-} from '@/lib/assignedAdmin'
+} from '@/lib/admin'
 
 type StudioContactCardProps = {
   // Commission or order row that may carry claim fields after an admin update.

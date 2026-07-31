@@ -1,0 +1,514 @@
+@layer components {
+  .about-page .home-band,
+  .contact-page .home-band {
+    padding-block: clamp(56px, 8vw, 104px);
+  }
+
+  .about-block-header,
+  .contact-block-header {
+    max-width: 720px;
+    margin-bottom: clamp(36px, 5vw, 56px);
+  }
+
+  .about-block-header__title,
+  .contact-block-header__title {
+    margin: 0;
+    font-size: var(--font-size-2xl);
+    line-height: 1.1;
+  }
+
+  .contact-block-header__lede {
+    margin: 20px 0 0;
+    width: max-content;
+    max-width: 100%;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-md);
+    line-height: 1.55;
+    color: var(--color-text-muted);
+  }
+
+  .about-meet__media-reveal,
+  .contact-meet__media-reveal,
+  .about-statement__media-reveal,
+  .about-woods__media-reveal,
+  .contact-visit__media-reveal,
+  .about-invite__media-reveal,
+  .contact-invite__media-reveal {
+    min-width: 0;
+  }
+
+  /* Mobile: copy and CTAs before tall media (desktop stays media | copy). */
+  @media (max-width: 899px) {
+    .about-meet__media-reveal,
+    .contact-meet__media-reveal,
+    .about-woods__media-reveal {
+      order: 2;
+    }
+  }
+
+  /* 1. Meet */
+  .about-meet__grid {
+    display: grid;
+    gap: clamp(32px, 5vw, 64px);
+    align-items: center;
+  }
+
+  @media (min-width: 900px) {
+    .about-meet__grid {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: clamp(40px, 5vw, 72px);
+    }
+  }
+
+  .about-meet__media,
+  .contact-meet__media {
+    position: relative;
+    width: 100%;
+    min-height: min(72vw, 420px);
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+  }
+
+  @media (min-width: 900px) {
+    .about-meet__media {
+      min-height: 560px;
+      aspect-ratio: auto;
+      height: min(78vh, 680px);
+    }
+  }
+
+  .about-meet__title {
+    margin: 0;
+    font-size: var(--font-size-2xl);
+    line-height: 1.05;
+  }
+
+  .about-meet__lead {
+    margin: 24px 0 0;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-md);
+    line-height: 1.5;
+    font-weight: 600;
+  }
+
+  .about-meet__body {
+    margin: 18px 0 0;
+    max-width: 36rem;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    line-height: 1.7;
+    color: var(--color-text-muted);
+  }
+
+  .about-meet__actions,
+  .about-invite__actions,
+  .contact-invite__actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 32px;
+  }
+
+  @media (min-width: 520px) {
+    .about-meet__actions,
+    .about-invite__actions,
+    .contact-invite__actions {
+      flex-direction: row;
+      flex-wrap: wrap;
+    }
+  }
+
+  /* 2. Statement */
+  .about-statement__grid {
+    display: grid;
+    gap: clamp(36px, 5vw, 64px);
+    align-items: center;
+  }
+
+  @media (min-width: 900px) {
+    .about-statement__grid {
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.9fr);
+      gap: clamp(48px, 6vw, 80px);
+    }
+  }
+
+  .about-statement__title {
+    margin: 0;
+    max-width: 16ch;
+    font-size: var(--font-size-2xl);
+    line-height: 1.12;
+  }
+
+  .about-statement__body {
+    margin: 22px 0 0;
+    max-width: 38rem;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    line-height: 1.7;
+    color: var(--color-text-muted);
+  }
+
+  .about-statement__media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+    overflow: hidden;
+  }
+
+  @media (min-width: 900px) {
+    .about-statement__media {
+      max-width: none;
+      height: min(62vh, 560px);
+      aspect-ratio: auto;
+    }
+  }
+
+  /* 3. Making. Static three-step grid. */
+  .about-making__steps {
+    display: grid;
+    gap: clamp(36px, 5vw, 40px);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  @media (min-width: 900px) {
+    .about-making__steps {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 28px;
+      align-items: start;
+    }
+  }
+
+  .about-making__step-media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    margin-bottom: 20px;
+    overflow: hidden;
+    background: var(--color-surface-warm);
+  }
+
+  .about-making__step-index {
+    margin: 0;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-text-subtle);
+  }
+
+  .about-making__step-copy {
+    margin: 12px 0 0;
+    max-width: 28rem;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    line-height: 1.65;
+    color: var(--color-text-muted);
+  }
+
+  /* 4. Woods */
+  .about-woods__grid {
+    display: grid;
+    gap: clamp(36px, 5vw, 64px);
+    align-items: center;
+  }
+
+  @media (min-width: 900px) {
+    .about-woods__grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: clamp(48px, 6vw, 80px);
+    }
+  }
+
+  .about-woods__media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+    min-height: 280px;
+    overflow: hidden;
+  }
+
+  @media (min-width: 900px) {
+    .about-woods__media {
+      min-height: 520px;
+      height: min(70vh, 640px);
+      aspect-ratio: auto;
+    }
+  }
+
+  .about-woods__title,
+  .contact-meet__title,
+  .contact-visit__title {
+    margin: 0;
+    font-size: var(--font-size-2xl);
+    line-height: 1.1;
+  }
+
+  .about-woods__lede,
+  .contact-meet__lede,
+  .contact-visit__lede {
+    margin: 20px 0 0;
+    width: max-content;
+    max-width: 100%;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-md);
+    line-height: 1.55;
+    color: var(--color-text-muted);
+  }
+
+  .about-woods__list {
+    display: grid;
+    gap: 28px;
+    margin: 36px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .about-woods__item {
+    padding-top: 24px;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .about-woods__name,
+  .contact-visit__name,
+  .contact-meet__channel-title {
+    margin: 0;
+    font-size: var(--font-size-md);
+    line-height: 1.2;
+  }
+
+  .about-making__step-title {
+    margin: 10px 0 0;
+    font-size: var(--font-size-md);
+    line-height: 1.2;
+  }
+
+  .about-woods__note,
+  .contact-visit__note,
+  .contact-faq__answer {
+    margin: 12px 0 0;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    line-height: 1.65;
+    color: var(--color-text-muted);
+  }
+
+  /* 5. Invite. Copy first on mobile (DOM order). Desktop stays copy | media. */
+  .about-invite__grid,
+  .contact-invite__grid {
+    display: grid;
+    gap: clamp(36px, 5vw, 64px);
+    align-items: center;
+  }
+
+  @media (min-width: 900px) {
+    .about-invite__grid,
+    .contact-invite__grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+      gap: clamp(48px, 6vw, 72px);
+    }
+  }
+
+  .about-invite__title,
+  .contact-invite__title {
+    margin: 0;
+    max-width: 14ch;
+    font-size: var(--font-size-2xl);
+    line-height: 1.08;
+  }
+
+  .about-invite__lede,
+  .contact-invite__lede {
+    margin: 22px 0 0;
+    width: max-content;
+    max-width: 100%;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-md);
+    line-height: 1.55;
+    color: var(--color-text-muted);
+  }
+
+  .about-invite__media,
+  .contact-invite__media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    min-height: 260px;
+    overflow: hidden;
+  }
+
+  @media (min-width: 900px) {
+    .about-invite__media,
+    .contact-invite__media {
+      min-height: 480px;
+      height: min(68vh, 600px);
+      aspect-ratio: auto;
+    }
+  }
+
+  /* Contact page (unique layout. Shared type and invite rules live with About). */
+
+  .contact-meet__grid {
+    display: grid;
+    gap: clamp(32px, 5vw, 64px);
+    align-items: stretch;
+  }
+
+  @media (min-width: 900px) {
+    .contact-meet__grid {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      gap: clamp(40px, 5vw, 72px);
+    }
+
+    .contact-meet__grid > .scroll-reveal,
+    .contact-visit__grid > .scroll-reveal {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      height: 100%;
+    }
+  }
+
+  @media (min-width: 900px) {
+    .contact-meet__media {
+      flex: 1 1 auto;
+      min-height: 0;
+      aspect-ratio: auto;
+      height: 100%;
+    }
+  }
+
+  .contact-meet__channels {
+    display: grid;
+    gap: 0;
+    margin: 36px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .contact-meet__channel,
+  .contact-visit__item {
+    padding: 22px 0;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .contact-meet__channel:last-child,
+  .contact-visit__item:last-child {
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .contact-meet__channel-action {
+    display: inline-block;
+    margin-top: 10px;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-md);
+    line-height: 1.35;
+    color: var(--color-link);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+    overflow-wrap: anywhere;
+  }
+
+  .contact-meet__channel-action:is(:hover, :focus-visible) {
+    color: var(--color-link-hover);
+  }
+
+  .contact-visit__grid {
+    display: grid;
+    gap: clamp(36px, 5vw, 64px);
+    align-items: stretch;
+  }
+
+  @media (min-width: 900px) {
+    .contact-visit__grid {
+      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+      gap: clamp(48px, 6vw, 80px);
+    }
+
+    .contact-visit__grid--copy-only {
+      grid-template-columns: minmax(0, 1fr);
+      max-width: 40rem;
+    }
+  }
+
+  .contact-visit__map {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    min-height: 260px;
+    overflow: hidden;
+    background: var(--color-surface-alt);
+  }
+
+  @media (min-width: 900px) {
+    .contact-visit__map {
+      flex: 1 1 auto;
+      min-height: 0;
+      aspect-ratio: auto;
+      height: 100%;
+    }
+  }
+
+  .contact-visit__map iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+
+  @media (min-width: 900px) {
+    .contact-visit__map iframe {
+      position: absolute;
+      inset: 0;
+    }
+  }
+
+  .contact-visit__list {
+    display: grid;
+    gap: 0;
+    margin: 28px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .contact-faq__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 0;
+  }
+
+  .contact-faq__item {
+    padding: 28px 0;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .contact-faq__list > li:last-child .contact-faq__item {
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  @media (min-width: 900px) {
+    .contact-faq__item {
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      gap: 24px 48px;
+      align-items: start;
+      padding: 32px 0;
+    }
+  }
+
+  .contact-faq__question {
+    margin: 0;
+    font-size: var(--font-size-md);
+    line-height: 1.25;
+  }
+
+  @media (min-width: 900px) {
+    .contact-faq__answer {
+      margin: 0;
+    }
+  }
+}

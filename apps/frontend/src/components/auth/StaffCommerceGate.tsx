@@ -1,9 +1,10 @@
 'use client'
 
 // Blocks ADMIN / SUPER_ADMIN from customer commerce pages with the unavailable empty state.
-// Cookie JWT goes to getUserRole, then isAdminRole decides allowed or blocked. No api.ts call here.
+// Session from GET /api/auth/session, then isAdminRole decides allowed or blocked.
+// Unlike AuthGate, guests are allowed through. Only signed-in staff are blocked.
 import ArtworkNotFound from '@/components/artwork/ArtworkNotFound'
-import { getJwtToken, getUserRole, isAdminRole } from '@/lib/auth'
+import { fetchAuthSession, isAdminRole } from '@/lib/auth'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 
 // title and secondary link copy come from the parent commerce page.
@@ -30,16 +31,16 @@ export default function StaffCommerceGate({
   // Starts loading so we do not flash commerce UI before the cookie is read.
   const [status, setStatus] = useState<GateStatus>('loading')
 
-  // Read cookie JWT, then role, then set allowed or blocked.
+  // Read BFF session via /api/auth/session, then role, then set allowed or blocked.
   const refresh = useCallback(() => {
-    const token = getJwtToken()
-    // Guests and customers without a cookie may browse commerce pages.
-    if (!token) {
-      setStatus('allowed')
-      return
-    }
-    // Admin roles become blocked. Everyone else becomes allowed.
-    setStatus(isAdminRole(getUserRole(token)) ? 'blocked' : 'allowed')
+    void fetchAuthSession().then((session) => {
+      // Guests and customers may shop. Only staff are redirected to the empty state.
+      if (!session.authenticated) {
+        setStatus('allowed')
+        return
+      }
+      setStatus(isAdminRole(session.role) ? 'blocked' : 'allowed')
+    })
   }, [])
 
   // Re-check on mount, auth-change events, and window focus (cookie may change elsewhere).

@@ -1,7 +1,8 @@
 'use client'
 
 // Drag reorder image picker for artwork CRUD and commission reference uploads.
-// Data hop: slot order becomes keepImageUrls plus new files in multipart FormData.
+// Data hop: slot order becomes keepImageUrls plus new files in multipart FormData on parent save.
+// Local slot edits never hit the gateway alone. Parent createArtwork or updateArtwork sends them.
 // Sold preview dims the grid. Delete still goes through ConfirmDialog first.
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
@@ -165,7 +166,7 @@ export default function ArtworkMediaField({
   const label = isReferences ? 'Reference photos' : 'Images'
   const lede = isReferences
     ? 'Optional photos that show the vision.'
-    : 'First image is the cover. Drag to reorder. New uploads are watermarked when saved.'
+    : 'At least one image is required. First image is the cover. Drag to reorder. New uploads are watermarked when saved.'
   const dropMeta = isReferences ? commissionImageSizeHint : artworkImageSizeHint
   const gridLabel = isReferences ? 'Selected reference photos' : 'Artwork images'
   const accept = isReferences ? commissionAttachmentAccept : artworkImageAccept

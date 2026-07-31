@@ -2,7 +2,8 @@
 
 // Admin aside card for claim status and unassign action.
 // Claim happens when an admin updates the commission or order. This card only shows and clears assignment.
-// Data hop: ConfirmDialog then parent onUnassign then unassignCommission or unassignOrder in api.ts then gateway then service then DB.
+// Data hop: ConfirmDialog then parent onUnassign then unassignCommission or unassignOrder through BFF then gateway then service then DB.
+// viewerEmail comes from the BFF session via useAuth. It decides Assigned to you vs another admin.
 import {
   AdminMetaList,
   AdminResourceCard,
@@ -15,13 +16,13 @@ import {
   isAssigned,
   isAssignedToEmail,
   type AssignedAdminFields,
-} from '@/lib/assignedAdmin'
+} from '@/lib/admin'
 import { useState } from 'react'
 
 type AdminAssignmentCardProps = {
   // Commission or order row that carries assignedAdmin fields.
   row: AssignedAdminFields
-  // JWT email used to decide Assigned to you vs another admin.
+  // JWT email from the BFF session used to decide Assigned to you vs another admin.
   viewerEmail: string | null
   // True when viewer owns the claim or is super admin.
   canUnassign: boolean
@@ -29,7 +30,7 @@ type AdminAssignmentCardProps = {
   resourceLabel: string
   // Disables the button while the parent PATCH is in flight.
   busy?: boolean
-  // Parent runs unassignCommission or unassignOrder then refreshes local state.
+  // Parent runs unassignCommission or unassignOrder through BFF then refreshes local state.
   onUnassign: () => void | Promise<void>
 }
 

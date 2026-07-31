@@ -1,7 +1,9 @@
 'use client'
 
-// Generic desk list shell. JWT load, filters, pagination for commissions and orders.
-// Data hop: getJwtToken then page load callback then in-memory filterAndSort then row render.
+// Generic desk list shell for commissions, orders, and users (and customer account lists).
+// BFF session: load() calls same-origin /api/v1. HttpOnly cookie JWT is forwarded by the proxy.
+// Desk filters are client-side only. The full list loads once, then filterAndSort runs in memory.
+// Pagination slices the filtered rows locally. No filter query params are sent back to the gateway.
 // Optional headerActions render in the results toolbar like listings Add.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
@@ -10,10 +12,9 @@ import CatalogPagination from '@/components/browse/CatalogPagination'
 import { formatResultsQuerySuffix } from '@/components/browse/BrowseResultsQuery'
 import { AdminDeskLoadError } from '@/components/admin/AdminDeskLoadState'
 import { CATALOG_PAGE_SIZE } from '@/lib/browse/catalogPagination'
-import { handleUnauthorizedError } from '@/lib/authApiError'
-import { getJwtToken } from '@/lib/auth'
-import { collectDeskDateBounds } from '@/lib/adminDeskFilters'
-import { scheduleScrollResultsUnderHeader } from '@/lib/scrollResultsUnderHeader'
+import { handleUnauthorizedError } from '@/lib/auth'
+import { collectDeskDateBounds } from '@/lib/admin'
+import { scheduleScrollResultsUnderHeader } from '@/lib/ui'
 
 type AdminDeskFiltersRenderProps<F> = {
   filters: F
@@ -37,17 +38,16 @@ type AdminDeskListPageProps<T extends { dateCreated?: string }, F> = {
   resultNounPlural?: string
   // Free-text query from sidebar filters for the Showing results for banner.
   getSearchQuery?: (filters: F) => string
-  // Page supplies gateway fetch. Usually getCommissions or getOrders with JWT.
-  load: (token: string) => Promise<T[]>
+  // Page supplies BFF-backed fetch. Usually getCommissions or getOrders with session cookie.
+  load: () => Promise<T[]>
   emptyFilters: () => F
   filtersActive: (filters: F) => boolean
+  // Pure client-side match and sort over the already loaded rows.
   filterAndSort: (items: T[], filters: F) => T[]
   renderFilters: (props: AdminDeskFiltersRenderProps<F> & { items: T[] }) => ReactNode
   renderRow: (item: T) => ReactNode
-  /**
-   * Admin desk defaults true (401 clears JWT).
-   * Account customer lists pass false so a resource 401 does not sign the user out.
-   */
+  // Admin desk defaults true so 401 clears the BFF session cookie.
+  // Account customer lists pass false so a resource 401 does not sign the user out.
   clearSessionOnUnauthorized?: boolean
 }
 
@@ -82,21 +82,17 @@ export default function AdminDeskListPage<T extends { dateCreated?: string }, F>
   // True after pagination so the results scroll under the sticky header.
   const shouldScrollRef = useRef(false)
 
-  // Cookie JWT unlocks the page load callback which fills the in-memory desk list.
+  // BFF session cookie unlocks load(), which fills the in-memory desk list once.
   // Soft-fail: load errors become error UI plus empty list. They do not throw into the page tree.
   const loadItems = useCallback(async () => {
-    const token = getJwtToken()
-    if (!token) return
-
     setLoading(true)
     setError('')
 
     try {
-      // Page supplies getCommissions, getOrders, or getUsers. Gateway then service then DB.
-      const next = await load(token)
+      const next = await load()
       setItems(next)
     } catch (err) {
-      // Admin desk clears JWT on 401. Account customer lists can keep the session.
+      // Admin desk clears the BFF session on 401. Account customer lists can keep the session.
       if (
         handleUnauthorizedError(err, {
           clearSession: clearSessionOnUnauthorized,
@@ -121,14 +117,14 @@ export default function AdminDeskListPage<T extends { dateCreated?: string }, F>
     void loadItems()
   }, [loadItems, retryCount])
 
-  // Filters and sort run on the full loaded list. Date bounds come from those rows.
+  // Client-side only: filters and sort run on the full loaded list. Date bounds come from those rows.
   const dateBounds = useMemo(() => collectDeskDateBounds(items), [items])
   const filtered = useMemo(
     () => filterAndSort(items, filters),
     [filterAndSort, filters, items],
   )
 
-  // Pagination windows the filtered rows so the sidebar count stays global.
+  // Client-side pagination windows the filtered rows so the sidebar count stays global.
   const totalPages = Math.max(1, Math.ceil(filtered.length / CATALOG_PAGE_SIZE))
   const safePage = Math.min(page, totalPages)
   const pageStart = (safePage - 1) * CATALOG_PAGE_SIZE

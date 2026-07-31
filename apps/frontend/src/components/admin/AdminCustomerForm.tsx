@@ -1,7 +1,8 @@
 'use client'
 
 // Edit form for customer accounts (ADMIN and SUPER_ADMIN).
-// Data hop: form fields then validate then updateAdminCustomer in api.ts then gateway then auth-service then DB.
+// Data hop: form fields then validate then updateAdminCustomer through BFF /api/v1 then gateway then auth-service then DB.
+// BFF session cookie carries the admin JWT. Browser never reads document.cookie for the token.
 // Email stays read-only here. Status Enabled or Disabled maps to the enabled flag on the user row.
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -12,11 +13,10 @@ import FormSuccessCard from '@/components/ui/FormSuccessCard'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { updateAdminCustomer } from '@/lib/api'
-import { getJwtToken } from '@/lib/auth'
-import { handleUnauthorizedError } from '@/lib/authApiError'
+import { handleUnauthorizedError } from '@/lib/auth'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import { validatePersonName, normalizePersonName } from '@/lib/validation/name'
-import { formatPhoneNumber, isCompletePhoneNumber } from '@/lib/formatPhoneNumber'
+import { formatPhoneNumber, isCompletePhoneNumber } from '@/lib/format'
 import type { AdminCustomer, UpdateAdminCustomerRequest } from '@/types'
 
 type CustomerFormValues = {
@@ -133,25 +133,17 @@ export default function AdminCustomerForm({
     if (saveSuccess) setSaveSuccess(false)
   }
 
-  // Validate then PATCH via updateAdminCustomer. JWT 401 clears session.
+  // Validate then PATCH via updateAdminCustomer. BFF session 401 clears the cookie.
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
     const nextErrors = validate(form)
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) return
 
-    const token = getJwtToken()
-    if (!token) {
-      // Cookie missing mid edit. Send them back to sign in.
-      router.replace('/sign-in')
-      return
-    }
-
     setSubmitting(true)
     setFormError('')
     try {
       const values = normalize(form)
-      // Payload matches UpdateAdminCustomerRequest. Email is not editable here.
       const payload: UpdateAdminCustomerRequest = {
         firstName: values.firstName,
         lastName: values.lastName,
@@ -160,11 +152,10 @@ export default function AdminCustomerForm({
         addressLine2: values.addressLine2,
         enabled: values.enabled,
       }
-      // api.ts then gateway then auth-service updates the customer row in DB.
-      await updateAdminCustomer(token, customer.id, payload)
+      await updateAdminCustomer(customer.id, payload)
       setSaveSuccess(true)
     } catch (err) {
-      // Expired or forbidden JWT clears session then goes to unauthorized.
+      // Expired or forbidden BFF session clears cookie then goes to unauthorized.
       if (
         handleUnauthorizedError(err, {
           clearSession: true,

@@ -1,16 +1,17 @@
 'use client'
 
-// Shop purchase form for a single artwork listing.
+// Shop purchase form for a single artwork listing (purchase checkout hop).
+// Reached from /shop/[id]/purchase after the detail Purchase CTA.
 // Data hop: contact and fulfillment fields then local validate then ConfirmDialog.
 // Then checkoutArtwork POSTs through the gateway :8082 to artwork-service, which starts Stripe.
 // Success returns checkoutUrl. The browser then goes to Stripe hosted checkout.
 // Paid status becomes true after the Stripe webhook, not when this form redirects.
 import SignedInContactSummary from '@/components/account/SignedInContactSummary'
+import ContactFieldsBlock from '@/components/forms/ContactFieldsBlock'
 import FulfillmentFields from '@/components/fulfillment/FulfillmentFields'
 import { Button } from '@/components/ui/Button'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import FormSuccessCard from '@/components/ui/FormSuccessCard'
-import { Input } from '@/components/ui/Input'
 import {
   checkoutArtwork,
   getAuthMe,
@@ -23,10 +24,9 @@ import {
   profileValuesFromAuthMe,
   type ProfileContactPresence,
 } from '@/lib/account/profileContact'
-import { getJwtEmail, getJwtToken, isAdminRole } from '@/lib/auth'
-import { formatPhoneNumber, hasPhoneNumber, isCompletePhoneNumber } from '@/lib/formatPhoneNumber'
-import { formatPrice } from '@/lib/formatPrice'
-import { Placeholders } from '@/lib/copy/placeholders'
+import { fetchAuthSession, isAdminRole } from '@/lib/auth'
+import { formatPhoneNumber, hasPhoneNumber, isCompletePhoneNumber } from '@/lib/format'
+import { formatPrice } from '@/lib/format'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import { isValidEmail } from '@/lib/validation/email'
 import { normalizePersonName, validatePersonName } from '@/lib/validation/name'
@@ -44,8 +44,10 @@ import { useRouter } from 'next/navigation'
 import { useFormStarted } from '@/hooks/useFormStarted'
 
 type ShopPurchaseFormProps = {
+  // Artwork id from the purchase route. Sent as the checkoutArtwork path param.
   artworkId: string
   artworkTitle: string
+  // Mapped price from the RSC page. Zero disables submit so Stripe never starts empty.
   artworkPrice: number
 }
 
@@ -90,20 +92,18 @@ export default function ShopPurchaseForm({
   })
   const { started, markStarted } = useFormStarted()
 
-  // Prefill from JWT email and getAuthMe when the customer is signed in.
+  // Prefill from session email and getAuthMe when the customer is signed in.
   useEffect(() => {
-    const token = getJwtToken()
-    const jwtEmail = getJwtEmail(token)
-    if (jwtEmail) {
-      setEmail(jwtEmail)
-      setEmailLocked(true)
-    }
-    if (!token) return
-
     let cancelled = false
     void (async () => {
+      const session = await fetchAuthSession()
+      if (cancelled || !session.authenticated) return
+      if (session.email) {
+        setEmail(session.email)
+        setEmailLocked(true)
+      }
       try {
-        const res = await getAuthMe(token)
+        const res = await getAuthMe()
         // Staff accounts should not place orders, and profile prefill is customer-only.
         if (cancelled || isAdminRole(res.data.role)) return
         const profile = res.data
@@ -152,6 +152,29 @@ export default function ShopPurchaseForm({
       (hasMissingContactInputs(profilePresence) || !profilePresence.addressLine1),
   )
 
+  // Dispatches ContactFieldsBlock edits to the matching field state and clears its error.
+  function updateContactField(key: 'firstName' | 'lastName' | 'email' | 'phone', value: string) {
+    setSubmitError(null)
+    switch (key) {
+      case 'firstName':
+        setFirstName(value)
+        setFirstNameError(undefined)
+        break
+      case 'lastName':
+        setLastName(value)
+        setLastNameError(undefined)
+        break
+      case 'email':
+        setEmail(value)
+        setEmailError(undefined)
+        break
+      case 'phone':
+        setPhone(formatPhoneNumber(value))
+        setPhoneError(undefined)
+        break
+    }
+  }
+
   function updateFulfillment(key: keyof FulfillmentFormData, value: string) {
     setFulfillment((previous) => ({ ...previous, [key]: value }))
     setSubmitError(null)
@@ -171,8 +194,8 @@ export default function ShopPurchaseForm({
   // Best-effort updateAuthMe for any profile fields filled in during checkout.
   async function syncMissingProfile() {
     if (!profilePresence) return
-    const token = getJwtToken()
-    if (!token) return
+    const session = await fetchAuthSession()
+    if (!session.authenticated) return
 
     const payload = buildMissingProfileUpdate(profilePresence, {
       firstName,
@@ -185,7 +208,7 @@ export default function ShopPurchaseForm({
     if (!payload) return
 
     try {
-      await updateAuthMe(token, payload)
+      await updateAuthMe(payload)
     } catch {
       // Checkout continues even if profile sync fails.
     }
@@ -327,88 +350,25 @@ export default function ShopPurchaseForm({
             />
           ) : null}
 
-          {/* Name fields hidden when already stored on the signed-in profile. */}
-          {(showFirstNameField || showLastNameField) && (
-            <div className="studio-form__grid studio-form__grid--2">
-              {showFirstNameField ? (
-                <Input
-                  id="purchase-firstName"
-                  name="firstName"
-                  label="First name"
-                  required
-                  value={firstName}
-                  onChange={(event) => {
-                    setFirstName(event.target.value)
-                    setFirstNameError(undefined)
-                    setSubmitError(null)
-                  }}
-                  error={firstNameError}
-                  autoComplete="given-name"
-                  placeholder={Placeholders.firstName}
-                  maxLength={FieldLimits.name}
-                />
-              ) : null}
-              {showLastNameField ? (
-                <Input
-                  id="purchase-lastName"
-                  name="lastName"
-                  label="Last name"
-                  required
-                  value={lastName}
-                  onChange={(event) => {
-                    setLastName(event.target.value)
-                    setLastNameError(undefined)
-                    setSubmitError(null)
-                  }}
-                  error={lastNameError}
-                  autoComplete="family-name"
-                  placeholder={Placeholders.lastName}
-                  maxLength={FieldLimits.name}
-                />
-              ) : null}
-            </div>
-          )}
-
-          {showEmailField ? (
-            <Input
-              id="purchase-email"
-              name="email"
-              type="email"
-              label="Email"
-              required
-              value={email}
-              onChange={(event) => {
-                setEmail(event.target.value)
-                setEmailError(undefined)
-                setSubmitError(null)
-              }}
-              error={emailError}
-              autoComplete="email"
-              inputMode="email"
-              placeholder={Placeholders.email}
-              maxLength={FieldLimits.email}
-              hint="Used for your receipt and order updates."
-            />
-          ) : null}
-
-          {showPhoneField ? (
-            <Input
-              id="purchase-phone"
-              name="phone"
-              type="tel"
-              label="Phone"
-              value={phone}
-              onChange={(event) => {
-                setPhone(formatPhoneNumber(event.target.value))
-                setPhoneError(undefined)
-                setSubmitError(null)
-              }}
-              error={phoneError}
-              autoComplete="tel"
-              placeholder={Placeholders.phone}
-              hint="Optional. Enter a complete number if provided."
-            />
-          ) : null}
+          {/* Locked fields are those already stored on the signed-in profile. */}
+          <ContactFieldsBlock
+            values={{ firstName, lastName, email, phone }}
+            errors={{
+              firstName: firstNameError,
+              lastName: lastNameError,
+              email: emailError,
+              phone: phoneError,
+            }}
+            showFirstName={showFirstNameField}
+            showLastName={showLastNameField}
+            showEmail={showEmailField}
+            showPhone={showPhoneField}
+            idPrefix="purchase-"
+            wrapSingleNameInGrid
+            emailHint="Used for your receipt and order updates."
+            phoneHint="Optional. Enter a complete number if provided."
+            onFieldChange={updateContactField}
+          />
 
           {/* Pickup or drop-off. Sent with checkoutArtwork as fulfillment payload. */}
           <FulfillmentFields
@@ -424,6 +384,7 @@ export default function ShopPurchaseForm({
             type="button"
             variant="secondary"
             disabled={busy}
+            // Leave the purchase hop and return to shop detail without starting Stripe.
             onClick={() => router.push(`/shop/${artworkId}`)}
           >
             Back to piece

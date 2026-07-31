@@ -2,8 +2,9 @@
 
 // Shared chrome for desk/catalog filter sidebars: desktop panel column plus the mobile
 // bottom sheet (backdrop, drag handle, scroll body, clear/apply footer).
-// Filter state, filter types, and the panel body stay owned by each caller
+// Filter state, URL commits, and the panel body stay owned by each caller
 // (BrowseFiltersSidebar, AdminDeskFiltersSidebar). This component only renders the shell.
+// Browse callers rewrite catalog URL filters on apply. This shell never talks to the API.
 import type { PointerEvent as ReactPointerEvent, ReactNode, RefObject } from 'react'
 
 interface FilterSidebarShellProps {
@@ -124,7 +125,7 @@ export default function FilterSidebarShell({
             <div className="browse-filter-sheet__body" id={bodyId}>
               {/* Same panel ReactNode as desktop, scrolled inside the sheet. */}
               <div className="browse-filter-sheet__scroll">{panel}</div>
-              {/* Clear resets draft filters. Apply commits them and usually collapses the sheet. */}
+              {/* Clear resets draft filters. Apply commits them to the URL and usually collapses. */}
               <div className="browse-filter-sheet__footer">
                 <button
                   type="button"

@@ -5,8 +5,8 @@ import { publicPageMetadata } from '@/lib/seo/siteMetadata'
 
 /**
  * Customer account settings at /account.
- * Data hop: AccountSettingsView then Bearer then profile GET/PATCH APIs in api.ts through gateway :8082.
- * Nested under account/layout.tsx so unauthenticated visitors redirect to /sign-in.
+ * Data hop: AccountSettingsView then HttpOnly cookie via BFF then getAuthMe and profile PATCH APIs in api.ts.
+ * Browser never attaches a Bearer header. Nested under account/layout.tsx so unauthenticated visitors redirect to /sign-in.
  * CUSTOMER role only. Admin accounts use /admin/account instead.
  */
 export const metadata: Metadata = publicPageMetadata({
@@ -22,3 +22,4 @@ export default function AccountPage() {
     <AccountSettingsView lede="Manage your profile, email, and password." />
   )
 }
+

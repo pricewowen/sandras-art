@@ -1,6 +1,6 @@
 // Small SVG status marks for commission, order, and listing desk rows.
 // Kind becomes incomplete circle, partial half fill, complete check, or cancelled X.
-// Parents map gateway status strings to kind before rendering. No API call here.
+// Parents map gateway status strings to kind before rendering. No BFF or API call here.
 export type AdminStatusPipKind =
   | 'incomplete'
   | 'partial'

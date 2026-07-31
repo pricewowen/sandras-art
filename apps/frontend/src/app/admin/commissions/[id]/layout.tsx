@@ -8,6 +8,7 @@ type LayoutProps = {
 
 // Tab title uses the public request number from the route segment.
 // SR hex ids become Request SR.... Numeric ids become Request #id.
+// AuthGate already required ADMIN in /admin/layout.tsx before this segment.
 export async function generateMetadata({ params }: LayoutProps): Promise<Metadata> {
   const { id } = await params
   // Public SR path or legacy numeric id both work as the browser tab title.
@@ -17,7 +18,7 @@ export async function generateMetadata({ params }: LayoutProps): Promise<Metadat
   return { title }
 }
 
-// Pass-through layout. Detail UI lives in page.tsx with offer, decline, and claim hops.
+// Pass-through layout. Detail UI lives in page.tsx with offer, decline, and claim hops via BFF.
 export default function AdminCommissionDetailLayout({ children }: LayoutProps) {
   return children
 }

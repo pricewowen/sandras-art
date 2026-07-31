@@ -1,11 +1,12 @@
 // Catalog grid card for shop and portfolio browse pages.
-// Receives one mapped UiArtwork from mapArtworkToUi or mapArtworksToUi.
+// Receives one mapped UiArtwork from the current server page (mapArtworkToUi / mapArtworksToUi).
 // listingType picks /shop vs /portfolio href and which meta block (price vs date) renders.
+// Shop Available cards lead into detail, then the purchase checkout hop when price is set.
 import Link from 'next/link'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import MediaHoverExplore from '@/components/ui/MediaHoverExplore'
-import { formatCreatedDate } from '@/lib/formatCreatedDate'
-import { formatPrice } from '@/lib/formatPrice'
+import { formatCreatedDate } from '@/lib/format'
+import { formatPrice } from '@/lib/format'
 import type { UiArtwork } from '@/types/artwork'
 
 interface ArtworkCardProps {
@@ -21,7 +22,7 @@ export default function ArtworkCard({ artwork, detailPath, onNavigate }: Artwork
   const isShopListing = artwork.listingType === 'shop'
   // Parent detailPath wins (home strip always /shop). Else follow mapped listingType.
   const resolvedDetailPath = detailPath ?? (isShopListing ? '/shop' : '/portfolio')
-  // Detail page then loads getArtworkById for this id.
+  // Detail page then loads getArtworkById for this id. Purchase lives one hop further on shop.
   const href = `${resolvedDetailPath}/${artwork.id}`
   const hoverLabel = isShopListing ? 'View Listing' : 'View Work'
   // Mapper sets image to the primary sorted image URL or a placeholder.

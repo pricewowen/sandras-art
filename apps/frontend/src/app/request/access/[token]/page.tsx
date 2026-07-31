@@ -1,8 +1,9 @@
 'use client'
 
 // Guest commission track/pay page. Opened from email access-token links (no JWT).
-// Data hop on load: access token then getGuestCommissionByToken then CommissionRequestDetailView.
-// Data hop on pay: ConfirmDialog then checkoutGuestCommission then Stripe then webhook.
+// Load hop: opaque path token, then getGuestCommissionByToken through the gateway to commission-service.
+// Pay hop: ConfirmDialog, then checkoutGuestCommission, then Stripe Hosted Checkout when configured.
+// Paid becomes true after the Stripe webhook. This page does not mark paid itself.
 import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 
@@ -14,12 +15,12 @@ import {
   checkoutGuestCommission,
   getGuestCommissionByToken,
 } from '@/lib/api'
-import { isNotFoundError } from '@/lib/authApiError'
+import { isNotFoundError } from '@/lib/auth'
 import type { Commission } from '@/types'
 
 export default function GuestCommissionAccessPage() {
   const params = useParams()
-  // Opaque token from the email link path segment.
+  // Opaque token from the email link path segment. Not a session cookie.
   const accessToken = String(params.token ?? '')
   const { className: bandClass } = homeSectionAttrs('light')
 
@@ -30,8 +31,7 @@ export default function GuestCommissionAccessPage() {
   const [paying, setPaying] = useState(false)
   const [confirmPay, setConfirmPay] = useState(false)
 
-  // Load via access token then getGuestCommissionByToken. No Bearer JWT.
-  // Email links open this page so guests can track or pay without signing in.
+  // Load via access token. No Bearer JWT. Expired or unknown tokens surface as not found.
   const loadCommission = useCallback(async (signal?: { cancelled: boolean }) => {
     if (!accessToken) return
     setLoading(true)
@@ -61,7 +61,7 @@ export default function GuestCommissionAccessPage() {
     }
   }, [loadCommission])
 
-  // Pay and accept. Token goes to checkoutGuestCommission, then Stripe when configured.
+  // Pay and accept. Token goes to checkoutGuestCommission on commission-service, then Stripe.
   async function onPayAndAccept() {
     if (!commission || !accessToken) return
     setPaying(true)
@@ -69,11 +69,11 @@ export default function GuestCommissionAccessPage() {
     try {
       const result = await checkoutGuestCommission(accessToken)
       if (result.checkoutUrl) {
-        // Hosted Checkout. Paid status becomes true after the Stripe webhook.
+        // Hosted Checkout. Soft success/cancel return pages do not finalize payment.
         window.location.assign(result.checkoutUrl)
         return
       }
-      // Stub path: paid immediately with no Stripe redirect.
+      // Stub path when Stripe is not configured. Paid immediately with no redirect.
       await loadCommission()
     } catch (err) {
       setPayError(
@@ -118,6 +118,7 @@ export default function GuestCommissionAccessPage() {
     )
   }
 
+  // Presentational detail only. Pay handlers stay here so guest checkout can use the path token.
   return (
     <CommissionRequestDetailView
       variant="guest"

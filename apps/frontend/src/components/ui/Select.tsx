@@ -1,11 +1,15 @@
 // Labeled native select with optional placeholder row and hint spacer.
-import { SelectHTMLAttributes, forwardRef } from 'react'
+// Shared with Input layout so paired fields align across commission and admin forms.
+// Parent owns options, value, and the API submit that consumes the selected value.
+import { ReactNode, SelectHTMLAttributes, forwardRef } from 'react'
 
 interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   label: string
   error?: string
   required?: boolean
   hint?: string
+  /** Optional control on the hint row (for example AI assist), right-aligned. */
+  hintAction?: ReactNode
   /** When true (default), always reserve one hint line so paired fields stay aligned. */
   reserveHint?: boolean
   // value and label pairs rendered as native option elements.
@@ -25,6 +29,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
       error,
       required,
       hint,
+      hintAction,
       reserveHint = false,
       id,
       options,
@@ -39,7 +44,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
     const errorId = selectId ? `${selectId}-error` : undefined
     const hintId = hint && selectId ? `${selectId}-hint` : undefined
     // reserveHint keeps a blank spacer line when paired columns need equal height.
-    const showHintSlot = Boolean(hint) || reserveHint
+    const showHintSlot = Boolean(hint) || Boolean(hintAction) || reserveHint
     // aria-describedby lists error then hint when both are present.
     const describedBy =
       [error ? errorId : null, hintId].filter(Boolean).join(' ') || undefined
@@ -55,14 +60,24 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           ) : null}
         </label>
         {showHintSlot ? (
-          // Empty hint uses a non-breaking space so the spacer still takes height.
-          <p
-            id={hintId}
-            className={`form-field__hint${hint ? '' : ' form-field__hint--spacer'}`}
-            aria-hidden={hint ? undefined : true}
-          >
-            {hint || '\u00A0'}
-          </p>
+          <div className="form-field__hint-row">
+            {hint || reserveHint ? (
+              <p
+                id={hintId}
+                className={`form-field__hint${hint ? '' : ' form-field__hint--spacer'}`}
+                aria-hidden={hint ? undefined : true}
+              >
+                {hint || '\u00A0'}
+              </p>
+            ) : (
+              <span className="form-field__hint form-field__hint--spacer" aria-hidden>
+                {'\u00A0'}
+              </span>
+            )}
+            {hintAction ? (
+              <div className="form-field__hint-action">{hintAction}</div>
+            ) : null}
+          </div>
         ) : null}
         <select
           ref={ref}

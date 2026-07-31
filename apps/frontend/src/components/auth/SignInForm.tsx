@@ -1,7 +1,9 @@
 'use client'
 
-// Sign-in form. Local state goes to validation, then login in api.ts, then auth-service.
-// On success the JWT is stored in the cookie, then the user is redirected by role.
+// Sign-in form used by AuthModal and the /sign-in standalone page.
+// Flow: local state, then validateSignInForm, then POST /api/auth/login.
+// The BFF sets an HttpOnly jwt cookie. Browser JS never reads document.cookie for the token.
+// Role comes back in the JSON body. Session UI later uses GET /api/auth/session.
 import { Button } from '@/components/ui/Button'
 import { Placeholders } from '@/lib/copy/placeholders'
 import { Input } from '@/components/ui/Input'
@@ -15,17 +17,16 @@ import {
 } from '@/lib/validation/signIn'
 import { login } from '@/lib/api'
 import {
-  getJwtToken,
+  fetchAuthSession,
   getPostLoginPath,
-  getUserRole,
-  setJwtToken,
+  notifyAuthChange,
 } from '@/lib/auth'
 import { useFormStarted } from '@/hooks/useFormStarted'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { FormEvent, useEffect, useState } from 'react'
 
-// Empty email and password before the user types.
+// Empty fields until the user types. Remember-me is separate state below.
 const initialForm: SignInFormData = {
   email: '',
   password: '',
@@ -35,15 +36,15 @@ type SignInFormProps = {
   // True inside AuthModal so the title uses h2 instead of h1.
   embedded?: boolean
   titleId?: string
-  // Called before redirect, used by the modal to close the overlay.
+  // Modal closes the overlay. Standalone pages usually omit this.
   onSuccess?: () => void
+  // Modal switches mode. Standalone pages pass router.push handlers instead.
   onSwitchToSignUp?: () => void
   onSwitchToForgotPassword?: () => void
-  /** Unverified account. Open the verify-pending card with this email. */
+  // Unverified login error hands the typed email to verify-pending.
   onSwitchToVerifyPending?: (email: string) => void
 }
 
-// Renders sign-in on a standalone page or inside the auth modal.
 export default function SignInForm({
   embedded = false,
   titleId,
@@ -53,28 +54,25 @@ export default function SignInForm({
   onSwitchToVerifyPending,
 }: SignInFormProps) {
   const router = useRouter()
-  // Controlled inputs for email and password.
   const [form, setForm] = useState<SignInFormData>(initialForm)
-  // Field-level validation errors shown under each input.
   const [errors, setErrors] = useState<SignInFormErrors>({})
-  // Passed to setJwtToken so the cookie lifetime matches user choice.
+  // Passed to /api/auth/login so the BFF can lengthen cookie max-age when supported.
   const [rememberMe, setRememberMe] = useState(false)
-  // True while login() is in flight, disables the form.
   const [loading, setLoading] = useState(false)
   // Submit stays disabled until the user has typed something.
   const { started, markStarted } = useFormStarted()
 
-  // Skip the form when a JWT cookie is already present.
+  // Skip the form when GET /api/auth/session already reports an authenticated cookie.
   useEffect(() => {
-    const token = getJwtToken()
-    if (token) {
+    void fetchAuthSession().then((session) => {
+      if (!session.authenticated) return
       onSuccess?.()
-      // Role from cookie goes to getPostLoginPath for the redirect target.
-      router.replace(getPostLoginPath(getUserRole(token)))
-    }
+      // Role from session decides /admin/dashboard vs home.
+      router.replace(getPostLoginPath(session.role))
+    })
   }, [router, onSuccess])
 
-  // Update one field and clear its error as the user edits.
+  // Keep field state in sync and clear that field's error as the user edits.
   function updateField(key: keyof SignInFormData, value: string) {
     setForm((previous) => ({ ...previous, [key]: value }))
     setErrors((previous) => {
@@ -85,15 +83,14 @@ export default function SignInForm({
     })
   }
 
-  // Form then validateSignInForm then login (api.ts) then setJwtToken then role redirect.
+  // Validate locally, then POST /api/auth/login, then redirect by role.
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
-    // Client validation first. Invalid fields never call auth-service.
     const validationErrors = validateSignInForm(form)
     if (hasSignInErrors(validationErrors)) {
       setErrors(validationErrors)
-      // Focus the first invalid field so the user can fix it without hunting.
+      // Focus the first invalid control so keyboard users land on the problem.
       const firstErrorField = Object.keys(validationErrors)[0]
       if (firstErrorField) document.getElementById(`sign-in-${firstErrorField}`)?.focus()
       return
@@ -102,31 +99,29 @@ export default function SignInForm({
     setLoading(true)
 
     try {
-      // api.ts POST /auth/login goes to auth-service, returns { token, role } on success.
-      const response = await login(form.email, form.password)
-      // Write JWT to cookie (session or persistent per rememberMe).
-      setJwtToken(response.data.token, rememberMe)
-      // Prefer role from the response body, then fall back to decoding the JWT payload.
-      const role = response.data.role ?? getUserRole(response.data.token)
-      // Modal closes here. Standalone pages may omit onSuccess.
+      // Same-origin BFF. Sets HttpOnly jwt cookie. Response body has role and email only.
+      const response = await login(form.email, form.password, rememberMe)
+      // Tell AuthGate, header, and other listeners the cookie just changed.
+      notifyAuthChange()
+      const role = response.data.role ?? null
+      // Dismiss AuthModal before navigating so overlay and redirect do not fight.
       onSuccess?.()
-      // Customers go to account. Admins go to the dashboard. See lib/auth.
       router.push(getPostLoginPath(role))
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Login failed'
-      // Unverified email. Switch to verify-pending instead of showing a JWT error.
+      // auth-service rejects unverified accounts. Hand email to verify-pending UI.
       if (/verify your email/i.test(message) && onSwitchToVerifyPending) {
         onSwitchToVerifyPending(form.email.trim().toLowerCase())
         return
       }
-      // Generic copy avoids leaking whether the email exists.
+      // Generic copy so callers cannot tell email-missing from wrong password.
       setErrors({ email: 'Invalid email or password.' })
     } finally {
       setLoading(false)
     }
   }
 
-  // h1 on standalone pages, h2 when embedded in the modal.
+  // h2 inside AuthModal so the page keeps a single h1. h1 on /sign-in.
   const TitleTag = embedded ? 'h2' : 'h1'
 
   return (
@@ -179,8 +174,8 @@ export default function SignInForm({
           </div>
 
           <div className="sign-in-form__actions">
-            {/* Remember me controls cookie lifetime. Forgot switches mode or route. */}
             <div className="sign-in-form__utilities">
+              {/* rememberMe is sent to /api/auth/login with the credentials. */}
               <label className="sign-in-remember field-control">
                 <input
                   type="checkbox"
@@ -191,6 +186,7 @@ export default function SignInForm({
                 />
                 <span>Remember me</span>
               </label>
+              {/* Modal uses switchMode. Standalone pages link to /forgot-password. */}
               {onSwitchToForgotPassword ? (
                 <button
                   type="button"
@@ -217,7 +213,7 @@ export default function SignInForm({
         </fieldset>
       </form>
 
-      {/* Modal uses a button. Standalone pages omit this footer and use /sign-up instead. */}
+      {/* Modal-only footer. Standalone /sign-in has no sign-up link here by design. */}
       {onSwitchToSignUp ? (
         <p className="sign-in-card__footer">
           Don&apos;t have an account?{' '}

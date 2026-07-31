@@ -84,4 +84,4 @@ cd libs/common-security && ./mvnw install -DskipTests && cd ../common-ai && ./mv
 ```
 ## Azure (deployed)
 
-App Services (frontend + gateway + artwork, commission, auth, order) and Postgres flexible server (**4 DBs**) in **Canada Central**, with Blob storage. CD via `azure-deploy.yml` on push to `develop`. See [`docs/ops/azure-resources.md`](../docs/ops/azure-resources.md) and README Project Links.
+App Services (frontend + gateway + artwork, commission, auth, order) and Postgres flexible server (**4 DBs**) in **Canada Central**, with Blob storage. CD via `azure-deploy.yml` on push to `develop`. Container alternative: ACR + AKS — see [`docs/ops/acr-aks-deploy.md`](../docs/ops/acr-aks-deploy.md). Also [`docs/ops/azure-resources.md`](../docs/ops/azure-resources.md) and README Project Links.

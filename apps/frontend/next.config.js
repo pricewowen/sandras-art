@@ -1,9 +1,9 @@
 // Storage account name drives the allowed image remote pattern. Falls back to
 // the dev account so local builds without the env var still work.
-// const AZURE_STORAGE_ACCOUNT_NAME =
-//  process.env.AZURE_STORAGE_ACCOUNT_NAME
-  //?? process.env.NEXT_PUBLIC_AZURE_STORAGE_ACCOUNT_NAME
- // ?? 'sandraartdevstorage' 
+const AZURE_STORAGE_ACCOUNT_NAME =
+  process.env.AZURE_STORAGE_ACCOUNT_NAME
+  ?? process.env.NEXT_PUBLIC_AZURE_STORAGE_ACCOUNT_NAME
+  ?? 'sandraartdevstorage'
 
 const nextConfig = {
   // Standalone bundle for container deploy. Matches the Docker image build in CI.
@@ -12,14 +12,9 @@ const nextConfig = {
     remotePatterns: [
       {
         protocol: 'https',
-        // Dev blob storage. Artwork catalog and commission reference images.
-        hostname: 'sandraartdevstorage.blob.core.windows.net',
-      },
-      {
-        protocol: 'https',
-        // Prod blob storage. Both hosts allowed so one build works on dev, staging, and prod.
-        // Blob only. No CDN hostname is allowed here.
-        hostname: 'sandraartprodstorage.blob.core.windows.net',
+        // Artwork catalog images come from Azure Blob only. No CDN hostname is allowed here.
+        hostname: `${AZURE_STORAGE_ACCOUNT_NAME}.blob.core.windows.net`,
+        pathname: '/artworks/**',
       },
       {
         protocol: 'https',

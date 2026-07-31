@@ -1,8 +1,8 @@
 'use client'
 
 // Signed-in customer shop order list. Same filters and pagination as the admin desk.
-// Data hop: AdminDeskListPage then Bearer then getMyOrders then client filter/sort then rows.
-// Nested under account/layout.tsx so missing JWT already redirected to /sign-in.
+// Data hop: AdminDeskListPage then getMyOrders then HttpOnly cookie via BFF then gateway then order-service.
+// Browser never attaches a Bearer header. Nested under account/layout.tsx so missing session already redirected to /sign-in.
 import Link from 'next/link'
 import { useCallback } from 'react'
 
@@ -18,13 +18,13 @@ import {
   orderDeskFiltersActive,
   sortDeskItems,
   type OrderDeskFilters,
-} from '@/lib/adminDeskFilters'
+} from '@/lib/admin'
 import { getMyOrders } from '@/lib/api'
-import { formatPrice } from '@/lib/formatPrice'
-import { formatRelativeDay } from '@/lib/formatRelativeDay'
-import { customerOrderStatusLabel } from '@/lib/orderStatus'
-import { paymentStatusLabel } from '@/lib/paymentStatus'
-import { orderNumberLabel, orderPublicPath } from '@/lib/publicRef'
+import { formatPrice } from '@/lib/format'
+import { formatRelativeDay } from '@/lib/format'
+import { customerOrderStatusLabel } from '@/lib/status'
+import { paymentStatusLabel } from '@/lib/status'
+import { orderNumberLabel, orderPublicPath } from '@/lib/refs'
 import { fulfillmentMethodLabel } from '@/lib/validation/fulfillment'
 import type { ShopOrder } from '@/types'
 
@@ -32,9 +32,10 @@ export default function CustomerOrdersPage() {
   // Same band + container frame as account settings and order detail.
   const { className: bandClass } = homeSectionAttrs('light')
 
-  // Token comes from AdminDeskListPage after the account layout JWT gate.
-  const load = useCallback(async (token: string) => {
-    const response = await getMyOrders(token)
+  // AdminDeskListPage calls this after mount. Session is the HttpOnly cookie via BFF.
+  const load = useCallback(async () => {
+    const response = await getMyOrders()
+    // Soft empty vs hard fail: success false becomes a thrown error for the desk banner.
     if (response.success === false) {
       throw new Error(response.message || 'Your orders did not load. Try again.')
     }
@@ -60,6 +61,7 @@ export default function CustomerOrdersPage() {
           emptyMessage="No orders yet."
           noMatchMessage="No orders match these filters."
           loadErrorMessage="Your orders did not load. Try again."
+          // Resource 401 keeps the customer session. Layout AuthGate already handles sign-out.
           clearSessionOnUnauthorized={false}
           load={load}
           emptyFilters={emptyOrderDeskFilters}
@@ -67,6 +69,7 @@ export default function CustomerOrdersPage() {
           filterAndSort={filterAndSort}
           getSearchQuery={(f) => f.query}
           renderFilters={({ filters, resultCount, dateBounds, onChange, onClear, items }) => {
+            // Recompute bounds from the current list so the price slider matches loaded data.
             const priceBounds = collectOrderPriceBounds(items)
             return (
               <AdminDeskFiltersSidebar
@@ -130,3 +133,4 @@ export default function CustomerOrdersPage() {
     </section>
   )
 }
+

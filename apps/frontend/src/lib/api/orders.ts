@@ -1,5 +1,6 @@
 // Shop order reads and admin mutations for customer, guest, and admin desk flows.
 // Creates happen after Stripe webhook on artwork-service. This module only reads and updates status.
+// Browser uses BFF /api/v1 with HttpOnly cookie. Guest token routes do not need a session.
 import type { ApiResponse, ShopOrder } from '@/types'
 import {
   BASE,
@@ -12,13 +13,10 @@ import {
 } from './http'
 
 // Customer order history. Same soft empty list pattern as getMyCommissions.
-export async function getMyOrders(token: string): Promise<ApiResponse<ShopOrder[]>> {
-  // Bearer then gateway then order-service returns owned shop purchases only.
+export async function getMyOrders(): Promise<ApiResponse<ShopOrder[]>> {
+  // BFF forwards session then gateway then order-service returns owned shop purchases only.
   const res = await apiFetch(`${BASE}/orders/my`, {
-    headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
-    credentials: 'omit',
-    mode: 'cors',
   })
   throwIfAuthFailed(res)
   const json = await readJson<ApiResponse<ShopOrder[]>>(res)
@@ -34,15 +32,12 @@ export async function getMyOrders(token: string): Promise<ApiResponse<ShopOrder[
 
 // Owned order detail for account desk deep links.
 export async function getMyOrderById(
-  token: string,
   id: string | number,
 ): Promise<ApiResponse<ShopOrder>> {
-  // Account UI then Bearer then gateway then order-service ownership check.
+  // Account UI then BFF session then gateway then order-service ownership check.
+  // Detail reads throw (not soft-fail) so the page can show retry vs not-found.
   const res = await apiFetch(`${BASE}/orders/my/${encodeURIComponent(String(id))}`, {
-    headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
-    credentials: 'omit',
-    mode: 'cors',
   })
   throwIfAuthFailed(res)
   const json = await readJson<ApiResponse<ShopOrder>>(res)
@@ -62,8 +57,6 @@ export async function getGuestOrderByToken(
     `${BASE}/orders/guest/${encodeURIComponent(accessToken)}`,
     {
       cache: 'no-store',
-      credentials: 'omit',
-      mode: 'cors',
     },
   )
   const json = await readJson<ApiResponse<ShopOrder>>(res)
@@ -77,15 +70,10 @@ export async function getGuestOrderByToken(
 }
 
 // Admin order inbox. Soft empty list when order-service is down so other dashboard panels can still fill.
-export async function getOrders(
-  token: string
-): Promise<ApiResponse<ShopOrder[]>> {
-  // Bearer then gateway then order-service for the full staff list. No paging loop on orders yet.
+export async function getOrders(): Promise<ApiResponse<ShopOrder[]>> {
+  // BFF forwards session then gateway then order-service for the full staff list. No paging loop on orders yet.
   const res = await apiFetch(`${BASE}/orders`, {
-    headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
-    credentials: 'omit',
-    mode: 'cors',
   })
   throwIfAuthFailed(res)
   const json = await readJson<ApiResponse<ShopOrder[]>>(res)
@@ -100,14 +88,11 @@ export async function getOrders(
 
 // Admin order detail by numeric id.
 export async function getOrderById(
-  token: string,
   id: string | number
 ): Promise<ApiResponse<ShopOrder>> {
+  // Desk detail throws on failure so the admin page can show not-found or retry copy.
   const res = await apiFetch(`${BASE}/orders/${encodeURIComponent(String(id))}`, {
-    headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
-    credentials: 'omit',
-    mode: 'cors',
   })
   throwIfAuthFailed(res)
   const json = await readJson<ApiResponse<ShopOrder>>(res)
@@ -120,17 +105,13 @@ export async function getOrderById(
 
 // Admin status form then PATCH then gateway then order-service then optional customer email.
 export async function updateOrderStatus(
-  token: string,
   id: string | number,
   status: string,
   admin: { firstName: string; lastName: string },
 ): Promise<ApiResponse<ShopOrder>> {
   const res = await apiFetch(`${BASE}/orders/${encodeURIComponent(String(id))}/status`, {
     method: 'PATCH',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
+    headers: { 'Content-Type': 'application/json' },
     // Admin name snapshot is stored on the order row when staff first touch it.
     body: JSON.stringify({
       status,
@@ -138,8 +119,6 @@ export async function updateOrderStatus(
       adminLastName: admin.lastName,
     }),
     cache: 'no-store',
-    credentials: 'omit',
-    mode: 'cors',
   })
   throwIfAuthFailed(res)
   const json = await readJson<ApiResponse<ShopOrder>>(res)
@@ -152,15 +131,11 @@ export async function updateOrderStatus(
 
 // Clears the staff claim so another admin can take the order.
 export async function unassignOrder(
-  token: string,
   id: string | number,
 ): Promise<ApiResponse<ShopOrder>> {
   const res = await apiFetch(`${BASE}/orders/${encodeURIComponent(String(id))}/unassign`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
-    credentials: 'omit',
-    mode: 'cors',
   })
   throwIfAuthFailed(res)
   const json = await readJson<ApiResponse<ShopOrder>>(res)

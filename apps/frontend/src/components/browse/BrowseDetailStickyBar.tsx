@@ -1,9 +1,10 @@
 'use client'
 
 // Mobile shop detail sticky purchase bar. Parent BrowseDetailShopCheckout sets the CTA id and onPurchase.
-// Data hop: scroll hides the in-page button, IntersectionObserver sets showBar, then the same onPurchase goes to /shop/[id]/purchase.
+// When the in-page CTA scrolls away, IntersectionObserver sets showBar.
+// The same onPurchase then goes to /shop/[id]/purchase (purchase checkout hop), not Stripe directly.
 import { Button } from '@/components/ui/Button'
-import { formatPrice } from '@/lib/formatPrice'
+import { formatPrice } from '@/lib/format'
 import type { UiArtwork } from '@/types/artwork'
 import { useEffect, useState } from 'react'
 
@@ -51,6 +52,7 @@ export default function BrowseDetailStickyBar({
           <p className="browse-detail-sticky__title">{artwork.medium}</p>
           <p className="browse-detail-sticky__price font-display">{formatPrice(artwork.price)}</p>
         </div>
+        {/* Same purchase hop as the main CTA. Parent may omit onPurchase when price is unset. */}
         <Button
           type="button"
           className="browse-detail-sticky__cta"

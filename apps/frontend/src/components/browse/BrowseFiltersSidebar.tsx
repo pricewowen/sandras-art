@@ -1,9 +1,12 @@
 'use client'
 
 // Filter sidebar for shop and portfolio catalog pages.
-// Receives mapped UiArtwork[] from the parent gallery hook (getArtworks then mapArtworksToUi).
-// mode picks shop vs portfolio facets. Draft or URL filters go to filterArtworks next.
-import { clampToStep } from '@/lib/clamp'
+// Committed filters live in the catalog URL query string (source of truth for browse).
+// Desktop onChange writes URL filters immediately. Mobile drafts locally until Show pieces.
+// Facet counts and bounds come from GET /artworks/facets (via useCatalogBrowse), not a full catalog.
+// Changing filters resets page to 1 in the parent so server pagination stays aligned.
+import { clampToStep } from '@/lib/ui'
+import { mediumFacetCount } from '@/lib/browse/browseApiParams'
 import {
   BROWSE_CATEGORY_OPTIONS,
   BROWSE_MEDIUM_OPTIONS,
@@ -20,50 +23,34 @@ import {
   type DimShapeFilter,
   type CatalogSort,
 } from '@/lib/browse/browseQuery'
-import {
-  MOBILE_QUERY,
-  SHEET_PEEK_HEIGHT,
-  measureSheetMax,
-  sheetDragMoved,
-  sheetDragOffset,
-  sheetShouldExpand,
-  type FilterSheetDrag,
-} from '@/lib/browse/filterSheet'
-import { countBrowseFacet } from '@/lib/browse/matchArtwork'
-import { acquireBodyScrollLock } from '@/lib/bodyScrollLock'
-import { formatPriceWhole } from '@/lib/formatPrice'
+import type { BrowseFacetCounts } from '@/hooks/useCatalogBrowse'
+import { formatPriceWhole } from '@/lib/format'
 import { Input } from '@/components/ui/Input'
 import FilterSidebarShell from '@/components/filters/FilterSidebarShell'
+import { useFilterSheet } from '@/hooks/useFilterSheet'
 import { searchQueryTokens } from '@/lib/search/artworkSearchText'
 import type { ArtworkDimUnit, ArtworkListing } from '@/types'
-import type { UiArtwork, ArtworkStatus } from '@/types/artwork'
-import {
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-  type PointerEvent as ReactPointerEvent,
-} from 'react'
+import type { ArtworkStatus } from '@/types/artwork'
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
 
 interface BrowseFiltersSidebarProps {
   // 'shop' shows price and availability. 'portfolio' shows date made instead.
   mode: ArtworkListing
   // Committed filters mirrored from the catalog URL query string.
   filters: BrowseFilters
-  // Full mapped catalog used for facet counts and price bounds.
-  catalog: UiArtwork[]
-  // Match count after filters apply. Shown in the sidebar header.
+  // Server total match count for the current URL filters. Shown in the sidebar header.
   resultCount: number
-  /** Live match count for draft filters inside the mobile sheet. */
-  previewCount?: (draft: BrowseFilters) => number
-  // Portfolio date inputs clamp to these bounds from the mapped catalog.
+  /** Chip counts for the committed URL filters from /artworks/facets. */
+  facetCounts: BrowseFacetCounts
+  /** Live match count for draft filters inside the mobile sheet (does not rewrite the URL yet). */
+  loadPreviewCount?: (draft: BrowseFilters) => Promise<number>
+  /** Chip counts while the mobile sheet edits a draft. */
+  loadDraftFacetCounts?: (draft: BrowseFilters) => Promise<BrowseFacetCounts>
+  // Portfolio date inputs clamp to these bounds from the facets API.
   dateBounds?: { min?: string; max?: string }
-  // Shop price slider floor and ceiling from mapped prices.
+  // Shop price slider floor and ceiling from facets API.
   priceBounds: { min: number; max: number }
-  // Writes filters into the URL (desktop) or after Show pieces (mobile).
+  // Writes filters into the URL (desktop) or after Show pieces (mobile). Parent refetches the server page.
   onChange: (next: BrowseFilters) => void
   // Desktop clear. Parent resets URL filters to empty defaults.
   onClear: () => void
@@ -138,34 +125,28 @@ function FacetOptionList<T extends string>({
 export default function BrowseFiltersSidebar({
   mode,
   filters,
-  catalog,
   resultCount,
-  previewCount,
+  facetCounts: committedFacetCounts,
+  loadPreviewCount,
+  loadDraftFacetCounts,
   dateBounds,
   priceBounds,
   onChange,
   onClear,
 }: BrowseFiltersSidebarProps) {
   const titleId = useId()
-  const [isMobile, setIsMobile] = useState(false)
-  const [expanded, setExpanded] = useState(false)
-  const [sheetOffset, setSheetOffset] = useState(800)
-  const [isDragging, setIsDragging] = useState(false)
   const [draft, setDraft] = useState<BrowseFilters>(() => cloneFilters(filters))
   const [rangeMin, setRangeMin] = useState(filters.minPrice ?? priceBounds.min)
   const [rangeMax, setRangeMax] = useState(filters.maxPrice ?? priceBounds.max)
   const [widthInput, setWidthInput] = useState(dimFieldValue(filters.dimWidth))
   const [heightInput, setHeightInput] = useState(dimFieldValue(filters.dimHeight))
   const [diameterInput, setDiameterInput] = useState(dimFieldValue(filters.dimDiameter))
+  const [sheetCount, setSheetCount] = useState(resultCount)
+  const [draftFacetCounts, setDraftFacetCounts] = useState<BrowseFacetCounts | null>(null)
   const commitTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const dimTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const previewTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const workingRef = useRef(filters)
-  const expandedRef = useRef(expanded)
-  expandedRef.current = expanded
-  const dialogRef = useRef<HTMLDivElement>(null)
-  const handleRef = useRef<HTMLButtonElement>(null)
-  const maxOffsetRef = useRef(400)
-  const dragRef = useRef<FilterSheetDrag | null>(null)
 
   const isShop = mode === 'shop'
   // Price and availability filters only apply to shop listings.
@@ -176,7 +157,46 @@ export default function BrowseFiltersSidebar({
   const sortOptions = catalogSortOptionsForMode(mode)
   const active = filtersHaveActive(filters, mode)
   const sheetActive = filtersHaveActive(draft, mode)
-  const sheetCount = previewCount ? previewCount(draft) : resultCount
+
+  // Mobile sheet mechanics (mobile detection, expand/collapse, drag) live in the shared hook.
+  // Draft cloning and commit logic here stay specific to browse filters.
+  const {
+    isMobile,
+    expanded,
+    setExpanded,
+    sheetOffset,
+    setSheetOffset,
+    isDragging,
+    dialogRef,
+    handleRef,
+    measureSheet,
+    collapseSheet,
+    onHandlePointerDown,
+    onHandlePointerMove,
+    onHandlePointerUp,
+  } = useFilterSheet({
+    onExpand: () => {
+      clearPendingCommits()
+      const next = cloneFilters(filters)
+      setDraft(next)
+      syncLocalFields(next)
+      workingRef.current = next
+    },
+    onCollapse: (apply) => {
+      if (apply) {
+        onChange(flushDraftFromLocalFields())
+      } else {
+        clearPendingCommits()
+        syncLocalFields(filters)
+      }
+    },
+    remeasureDeps: [sheetCount, draft, filters],
+  })
+  const expandedRef = useRef(expanded)
+  useEffect(() => {
+    expandedRef.current = expanded
+  }, [expanded])
+
   const rawSort = (expanded ? draft.sort : filters.sort) ?? 'newest'
   const workingSort: CatalogSort = sortOptions.some((option) => option.value === rawSort)
     ? rawSort
@@ -186,38 +206,65 @@ export default function BrowseFiltersSidebar({
     [filters, mode],
   )
 
-  // Mobile sheet edits draft filters until the user taps Show pieces.
-  const facetFilters = expanded ? draft : filters
-  // Count how many mapped artworks match each facet option.
+  // Committed URL facets from the parent. Draft facets while the mobile sheet is open.
+  const rawFacetCounts = expanded && draftFacetCounts ? draftFacetCounts : committedFacetCounts
   const facetCounts = useMemo(() => {
     const categories: Record<string, number> = {}
     const mediums: Record<string, number> = {}
     const statuses: Record<string, number> = {}
     for (const option of BROWSE_CATEGORY_OPTIONS) {
-      categories[option.value] = countBrowseFacet(
-        catalog,
-        facetFilters,
-        mode,
-        'category',
-        option.value,
-      )
+      categories[option.value] = rawFacetCounts.categories[option.value] ?? 0
     }
     for (const option of BROWSE_MEDIUM_OPTIONS) {
-      mediums[option.value] = countBrowseFacet(catalog, facetFilters, mode, 'medium', option.value)
+      mediums[option.value] = mediumFacetCount(rawFacetCounts.mediums, option.value)
     }
     if (mode === 'shop') {
       for (const option of BROWSE_STATUS_OPTIONS) {
-        statuses[option.value] = countBrowseFacet(
-          catalog,
-          facetFilters,
-          mode,
-          'status',
-          option.value,
-        )
+        statuses[option.value] = rawFacetCounts.statuses[option.value] ?? 0
       }
     }
     return { categories, mediums, statuses }
-  }, [catalog, facetFilters, mode])
+  }, [rawFacetCounts, mode])
+
+  // Debounced draft match count + chip counts for the mobile filter sheet.
+  useEffect(() => {
+    if (!expanded) {
+      setSheetCount(resultCount)
+      setDraftFacetCounts(null)
+      return
+    }
+    if (!loadPreviewCount && !loadDraftFacetCounts) {
+      setSheetCount(resultCount)
+      return
+    }
+    if (previewTimer.current) clearTimeout(previewTimer.current)
+    let cancelled = false
+    previewTimer.current = setTimeout(() => {
+      void (async () => {
+        try {
+          const [count, counts] = await Promise.all([
+            loadPreviewCount ? loadPreviewCount(draft) : Promise.resolve(resultCount),
+            loadDraftFacetCounts
+              ? loadDraftFacetCounts(draft)
+              : Promise.resolve(null as BrowseFacetCounts | null),
+          ])
+          if (cancelled) return
+          setSheetCount(count)
+          if (counts) setDraftFacetCounts(counts)
+        } catch {
+          if (!cancelled) setSheetCount(resultCount)
+        }
+      })()
+    }, 280)
+    return () => {
+      cancelled = true
+      if (previewTimer.current) clearTimeout(previewTimer.current)
+    }
+  }, [expanded, draft, loadPreviewCount, loadDraftFacetCounts, resultCount])
+
+  useEffect(() => {
+    if (!expanded) setSheetCount(resultCount)
+  }, [resultCount, expanded])
 
   // Reset slider and dimension inputs when URL filters change.
   function syncLocalFields(next: BrowseFilters) {
@@ -227,23 +274,6 @@ export default function BrowseFiltersSidebar({
     setHeightInput(dimFieldValue(next.dimHeight))
     setDiameterInput(dimFieldValue(next.dimDiameter))
   }
-
-  // How far the mobile sheet can slide before it is fully collapsed.
-  function measureSheet() {
-    const dialog = dialogRef.current
-    if (!dialog) return maxOffsetRef.current
-    const nextMax = measureSheetMax(dialog, handleRef.current, SHEET_PEEK_HEIGHT)
-    maxOffsetRef.current = nextMax
-    return nextMax
-  }
-
-  useEffect(() => {
-    const media = window.matchMedia(MOBILE_QUERY)
-    const sync = () => setIsMobile(media.matches)
-    sync()
-    media.addEventListener('change', sync)
-    return () => media.removeEventListener('change', sync)
-  }, [])
 
   // Sync local inputs from committed URL filters when the sheet is closed.
   useEffect(() => {
@@ -294,28 +324,6 @@ export default function BrowseFiltersSidebar({
     }
   }, [])
 
-  useEffect(() => {
-    if (!expanded) return
-    return acquireBodyScrollLock()
-  }, [expanded])
-
-  useLayoutEffect(() => {
-    if (!isMobile) return
-    const max = measureSheet()
-    if (!expanded && !isDragging) setSheetOffset(max)
-    if (expanded && !isDragging) setSheetOffset(0)
-  }, [isMobile, expanded, isDragging, sheetCount, draft, filters])
-
-  useEffect(() => {
-    if (!expanded) return
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== 'Escape') return
-      collapseSheet(false)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [expanded, filters])
-
   const working = expanded ? draft : filters
 
   useEffect(() => {
@@ -337,12 +345,13 @@ export default function BrowseFiltersSidebar({
     [rangeMax, priceFloor, priceCeiling],
   )
 
-  // Mobile sheet stores draft locally, desktop commits to URL immediately.
+  // Mobile sheet stores draft locally. Desktop commits to the catalog URL immediately.
   function commitWorking(next: BrowseFilters) {
     if (expandedRef.current) {
       setDraft(next)
       return
     }
+    // Parent commitFilters rewrites searchParams, clears stale ?page=, then refetches one server page.
     onChange(next)
   }
 
@@ -523,36 +532,6 @@ export default function BrowseFiltersSidebar({
     return next
   }
 
-  // Open mobile filter sheet with a copy of current URL filters.
-  function expandSheet() {
-    clearPendingCommits()
-    const next = cloneFilters(filters)
-    setDraft(next)
-    syncLocalFields(next)
-    workingRef.current = next
-    setExpanded(true)
-    setSheetOffset(0)
-  }
-
-  // Close mobile sheet, optionally committing draft filters to the URL.
-  function collapseSheet(apply: boolean) {
-    if (apply) {
-      onChange(flushDraftFromLocalFields())
-    } else {
-      if (commitTimer.current) {
-        clearTimeout(commitTimer.current)
-        commitTimer.current = null
-      }
-      if (dimTimer.current) {
-        clearTimeout(dimTimer.current)
-        dimTimer.current = null
-      }
-      syncLocalFields(filters)
-    }
-    setExpanded(false)
-    setSheetOffset(measureSheet())
-  }
-
   function clearPendingCommits() {
     if (commitTimer.current) {
       clearTimeout(commitTimer.current)
@@ -561,6 +540,10 @@ export default function BrowseFiltersSidebar({
     if (dimTimer.current) {
       clearTimeout(dimTimer.current)
       dimTimer.current = null
+    }
+    if (previewTimer.current) {
+      clearTimeout(previewTimer.current)
+      previewTimer.current = null
     }
   }
 
@@ -586,56 +569,7 @@ export default function BrowseFiltersSidebar({
     onClear()
   }
 
-  // Start drag on the mobile sheet grab handle.
-  function onHandlePointerDown(event: ReactPointerEvent<HTMLButtonElement>) {
-    if (event.button !== 0) return
-    const max = measureSheet()
-    dragRef.current = {
-      pointerId: event.pointerId,
-      startY: event.clientY,
-      startOffset: expanded ? 0 : max,
-      moved: false,
-    }
-    event.currentTarget.setPointerCapture(event.pointerId)
-    setIsDragging(true)
-  }
-
-  function onHandlePointerMove(event: ReactPointerEvent<HTMLButtonElement>) {
-    const drag = dragRef.current
-    if (!drag || drag.pointerId !== event.pointerId) return
-    const max = maxOffsetRef.current
-    const dy = event.clientY - drag.startY
-    if (sheetDragMoved(dy)) drag.moved = true
-    setSheetOffset(sheetDragOffset(drag.startOffset, event.clientY, drag.startY, max))
-  }
-
-  function onHandlePointerUp(event: ReactPointerEvent<HTMLButtonElement>) {
-    const drag = dragRef.current
-    if (!drag || drag.pointerId !== event.pointerId) return
-    const max = maxOffsetRef.current
-    const dy = event.clientY - drag.startY
-    const current = sheetDragOffset(drag.startOffset, event.clientY, drag.startY, max)
-    const moved = drag.moved
-    dragRef.current = null
-    setIsDragging(false)
-
-    if (!moved) {
-      if (expanded) collapseSheet(false)
-      else expandSheet()
-      return
-    }
-
-    if (sheetShouldExpand(current, max, dy)) {
-      if (!expanded) expandSheet()
-      else setSheetOffset(0)
-    } else if (expanded) {
-      collapseSheet(false)
-    } else {
-      setSheetOffset(max)
-    }
-  }
-
-  // Newest is the default so we omit it from the URL.
+  // Newest is the default so we omit it from the URL query string.
   function setSort(sort: CatalogSort) {
     commitWorking({
       ...working,
@@ -663,7 +597,7 @@ export default function BrowseFiltersSidebar({
           name="catalog-query"
           id="catalog-query"
           value={working.queries.join(' ')}
-          placeholder="Title, medium, or category"
+          placeholder="Title, materials, or category"
           onChange={(event) =>
             commitWorking({
               ...working,
@@ -728,7 +662,7 @@ export default function BrowseFiltersSidebar({
       ) : null}
 
       {isShop ? (
-        // Availability facet counts come from countBrowseFacet over the mapped catalog.
+        // Availability facet counts come from GET /artworks/facets statusCounts.
         <section className="browse-sidebar__section" aria-labelledby="browse-filter-status">
           <h3 id="browse-filter-status" className="browse-sidebar__heading">
             Availability

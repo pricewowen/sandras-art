@@ -12,6 +12,7 @@ export type FulfillmentFormData = {
   fulfillmentNotes: string
 }
 
+// Field key to message map for fulfillment-only validation.
 export type FulfillmentFormErrors = Partial<Record<keyof FulfillmentFormData, string>>
 
 // Radio options for pickup versus drop-off in Calgary.
@@ -21,6 +22,7 @@ export const fulfillmentMethodOptions: { value: FulfillmentMethod; label: string
 ]
 
 // maxLength map wired to address and notes inputs.
+// Caps mirror FieldLimits and commission or order API address columns.
 export const fulfillmentFieldMaxLength = {
   addressLine1: FieldLimits.addressLine,
   addressLine2: FieldLimits.addressLine,
@@ -45,6 +47,7 @@ function isFulfillmentMethod(value: string): value is FulfillmentMethod {
 export function validateFulfillmentForm(data: FulfillmentFormData): FulfillmentFormErrors {
   const errors: FulfillmentFormErrors = {}
 
+  // Method is always required. Unknown strings fail the same as empty.
   if (!data.fulfillmentMethod.trim()) {
     errors.fulfillmentMethod = 'Choose pickup or drop-off.'
   } else if (!isFulfillmentMethod(data.fulfillmentMethod)) {
@@ -58,11 +61,13 @@ export function validateFulfillmentForm(data: FulfillmentFormData): FulfillmentF
     } else if (data.addressLine1.trim().length > FieldLimits.addressLine) {
       errors.addressLine1 = `Address must be ${FieldLimits.addressLine} characters or fewer.`
     }
+    // Line 2 is optional but still capped when present.
     if (data.addressLine2.trim().length > FieldLimits.addressLine) {
       errors.addressLine2 = `Address must be ${FieldLimits.addressLine} characters or fewer.`
     }
   }
 
+  // Notes apply to both pickup and drop-off. Cap matches FieldLimits.fulfillmentNotes.
   if (data.fulfillmentNotes.trim().length > FieldLimits.fulfillmentNotes) {
     errors.fulfillmentNotes = `Notes must be ${FieldLimits.fulfillmentNotes} characters or fewer.`
   }
@@ -70,6 +75,7 @@ export function validateFulfillmentForm(data: FulfillmentFormData): FulfillmentF
   return errors
 }
 
+// True when the fulfillment error map still has at least one message.
 export function hasFulfillmentErrors(errors: FulfillmentFormErrors): boolean {
   return Object.keys(errors).length > 0
 }

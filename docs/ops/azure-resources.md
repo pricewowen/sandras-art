@@ -40,9 +40,13 @@ All resources follow `<project>-<environment>-<resource>` for clarity in the Azu
 
 ## Resources
 
+### Container path (ACR + AKS)
+
+Assignment / alternate deploy: images in **Azure Container Registry**, workloads on **AKS**. Dockerfiles live under `apps/*/Dockerfile`; manifests under `deploy/k8s/`. Step-by-step: [acr-aks-deploy.md](acr-aks-deploy.md). Day-to-day CD may still use App Service JAR deploy via `azure-deploy.yml`.
+
 ### Frontend
 
-- Azure App Service or Static Web App hosting the Next.js frontend
+- Azure App Service or Static Web App hosting the Next.js frontend (or AKS LoadBalancer via ACR image)
 
 ### Backend — 5 Spring Boot deployables
 

@@ -31,10 +31,12 @@ export async function generateMetadata({
 }
 
 /**
- * Shop purchase page.
- * Data hop: getArtworkById then mapArtworkToUi then redirects or ShopPurchaseForm.
- * Form submit goes to create order then Stripe. Success lands on /checkout/success.
- * Cancel lands on /checkout/cancel. Webhook marks the order paid on the server.
+ * Shop purchase page (purchase checkout hop).
+ * Reached from BrowseDetailShopCheckout after the detail Purchase CTA.
+ * Data hop: getArtworkById then mapArtworkToUi then gates or ShopPurchaseForm.
+ * Form confirm then checkoutArtwork (gateway, artwork-service) then Stripe Checkout URL.
+ * Success lands on /checkout/success. Cancel lands on /checkout/cancel.
+ * Paid status and sold mark happen later in the artwork-service webhook, not in this RSC.
  */
 export default async function ShopPurchasePage({ params }: ShopPurchasePageProps) {
   const { id } = await params
@@ -68,22 +70,21 @@ export default async function ShopPurchasePage({ params }: ShopPurchasePageProps
     )
   }
 
-  // Map API DTO to UiArtwork for price and status checks.
+  // Map API DTO to UiArtwork for price and status checks before mounting the form.
   const artwork = mapArtworkToUi(apiArtwork)
 
   if (artwork.listingType !== 'shop') {
-    // Portfolio piece linked from shop. Send to portfolio detail.
+    // Portfolio piece linked from shop. Send to portfolio detail (no purchase hop).
     redirect(`/portfolio/${id}`)
   }
 
   if (artwork.status !== 'Available' || artwork.price <= 0) {
-    // Sold or unpriced pieces cannot enter checkout.
+    // Sold or unpriced pieces cannot enter checkout. Bounce back to shop detail.
     redirect(`/shop/${id}`)
   }
 
   // Checkout form with Stripe and Calgary fulfillment options.
   // StaffCommerceGate swaps the form for an unavailable shell when an admin JWT is present.
-  // After Stripe pays, artwork-service webhook marks sold and creates the shop order.
   return (
     <StaffCommerceGate
       title="Staff accounts cannot place orders"
@@ -103,7 +104,7 @@ export default async function ShopPurchasePage({ params }: ShopPurchasePageProps
           </ScrollReveal>
 
           <ScrollReveal variant="fade-up" delay={80}>
-            {/* ShopPurchaseForm owns validation, order create, and Stripe redirect. */}
+            {/* ShopPurchaseForm owns validation, checkoutArtwork POST, and Stripe redirect. */}
             <ShopPurchaseForm
               artworkId={artwork.id}
               artworkTitle={artwork.title}

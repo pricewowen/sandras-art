@@ -1,6 +1,10 @@
 'use client'
 
 // Header combobox search with live preview dropdown and browse handoff.
+// Data hop for live preview: typed query, then useSiteSearch, then searchArtworks
+// (same-origin BFF /api/v1), then gateway, then artwork-service search, then
+// mapArtworksToUi, then searchSite merges static page entries for the dropdown.
+// Enter does not call the search API again. It navigates to shop or portfolio with ?q=.
 import SearchPreviewDropdown from '@/components/search/SearchPreviewDropdown'
 import { browseHrefFromQuery, listingModeFromPathname } from '@/lib/browse/browseQuery'
 import { useSiteSearch } from '@/lib/search/useSiteSearch'
@@ -10,7 +14,8 @@ import { Placeholders } from '@/lib/copy/placeholders'
 
 /**
  * Site header search field.
- * Live preview opens under the field. Enter hands the query to shop or portfolio browse.
+ * Live preview opens under the field via useSiteSearch and searchArtworks on the BFF.
+ * Enter hands the query to shop or portfolio browse instead of submitting to a form action.
  */
 export default function HeaderSearch({
   id = 'header-search',
@@ -27,13 +32,13 @@ export default function HeaderSearch({
 }) {
   const router = useRouter()
   const pathname = usePathname()
-  // listboxId ties the combobox input to the preview dropdown.
+  // listboxId ties the combobox input to the preview dropdown for aria-controls.
   const listboxId = useId()
   const rootRef = useRef<HTMLFormElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
-  // Typed query feeds the shared catalog hook which fills the preview dropdown.
+  // Debounced searchArtworks BFF call lives inside useSiteSearch. Soft-fail leaves results empty.
   const { results, loading } = useSiteSearch(query)
   // Pathname decides whether Enter opens shop or portfolio browse with the same q.
   const browseMode = listingModeFromPathname(pathname)
@@ -50,7 +55,7 @@ export default function HeaderSearch({
     setOpen(true)
   }, [autoFocus])
 
-  // Click outside closes the preview listbox.
+  // Click outside closes the preview listbox without clearing the typed query.
   useEffect(() => {
     function handlePointerDown(event: MouseEvent) {
       if (!rootRef.current?.contains(event.target as Node)) {
@@ -63,6 +68,7 @@ export default function HeaderSearch({
   }, [])
 
   // Empty Enter opens the current listing context. Non-empty Enter pushes ?q= then clears.
+  // Browse pages load the catalog grid themselves. This only hands off the query string.
   function goToBrowse() {
     if (!trimmed) {
       router.push(browseMode === 'portfolio' ? '/portfolio' : '/shop')
@@ -76,6 +82,7 @@ export default function HeaderSearch({
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    // Prevent a full document post. Client router handles the browse handoff.
     event.preventDefault()
     goToBrowse()
   }
@@ -113,12 +120,13 @@ export default function HeaderSearch({
             placeholder={Placeholders.search}
             value={query}
             onChange={(event) => {
+              // Each keystroke updates local query. useSiteSearch debounces the BFF call.
               setQuery(event.target.value)
               setOpen(true)
             }}
             onFocus={() => setOpen(true)}
             autoComplete="off"
-            // combobox wiring for the preview listbox below the field
+            // Combobox wiring for the preview listbox below the field.
             role="combobox"
             aria-expanded={showDropdown}
             aria-controls={showDropdown ? listboxId : undefined}
@@ -127,6 +135,7 @@ export default function HeaderSearch({
         </div>
 
         {showDropdown ? (
+          // Preview rows come from searchArtworks hits plus static page matches in searchSite.
           <SearchPreviewDropdown
             id={listboxId}
             query={query}
@@ -158,6 +167,7 @@ export default function HeaderSearch({
 }
 
 function SearchIcon() {
+  // Decorative magnifying glass when the clear button is not shown.
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"

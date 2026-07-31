@@ -7,6 +7,7 @@ export interface SignInFormData {
   email: string
   password: string
 }
+
 // Partial map of field keys to error strings shown under inputs.
 export type SignInFormErrors = Partial<Record<keyof SignInFormData, string>>
 
@@ -17,6 +18,7 @@ function validateSignInField(
 ): string | undefined {
   if (field === 'email') {
     // Required, length-capped, then shape-checked against the shared email helper.
+    // Length mirrors FieldLimits.email used by auth-service.
     if (!value.trim()) return 'Email is required.'
     if (value.trim().length > FieldLimits.email) {
       return `Email must be ${FieldLimits.email} characters or fewer.`

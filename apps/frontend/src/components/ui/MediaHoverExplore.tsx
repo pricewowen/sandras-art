@@ -2,6 +2,7 @@
 // Hidden from screen readers because the surrounding link already names the piece.
 // No navigation of its own. Parent Link or card owns the href to shop or portfolio detail.
 function ExploreArrow() {
+  // Small chevron drawn beside the explore label. Purely visual.
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"

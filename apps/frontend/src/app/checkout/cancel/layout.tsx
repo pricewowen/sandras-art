@@ -4,7 +4,8 @@ import { publicPageMetadata } from '@/lib/seo/siteMetadata'
 /**
  * Layout for Stripe cancel return at /checkout/cancel.
  * Result UI and query-string artwork id live in page.tsx.
- * No charge when the customer leaves Stripe. Order is not marked paid here.
+ * Soft cancel messaging only. No charge when the customer leaves Stripe.
+ * Order or commission is not marked paid here.
  */
 export const metadata: Metadata = publicPageMetadata({
   title: 'Checkout cancelled',

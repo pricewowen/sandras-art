@@ -15,6 +15,7 @@ export const metadata: Metadata = publicPageMetadata({
 /**
  * Server shell for the verify-pending client form.
  * Suspense is required because the client reads ?email= via useSearchParams.
+ * No AuthGate here. This page is for users who cannot get a JWT until they verify.
  */
 export default function VerifyPendingPage() {
   return (

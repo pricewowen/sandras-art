@@ -1,3 +1,7 @@
+// Client-side score over gateway search hits plus static site pages.
+// Input catalog is already mapped UiArtwork from searchArtworks (useSiteSearch).
+// This is header typeahead only. Live shop and portfolio grids use catalog.ts instead.
+// Score then sort API hits (plus static entries) and keep the top preview rows.
 import { staticSearchEntries } from '@/lib/search/staticEntries'
 import {
   artworkSearchHaystack,
@@ -5,11 +9,9 @@ import {
 } from '@/lib/search/artworkSearchText'
 import type { SearchResult, SearchResults } from '@/lib/search/types'
 import type { UiArtwork } from '@/types/artwork'
-import { formatPrice } from '@/lib/formatPrice'
-import { formatCreatedDate } from '@/lib/formatCreatedDate'
+import { formatPrice } from '@/lib/format'
+import { formatCreatedDate } from '@/lib/format'
 
-// Client-side search over cached UI artworks plus static site pages.
-// Catalog input is already mapped UiArtwork from loadSearchCatalog, not raw API DTOs.
 const PREVIEW_LIMIT = 5
 
 function normalize(value: string) {
@@ -125,7 +127,6 @@ function buildCatalog(catalog: UiArtwork[]): SearchResult[] {
   return deduped
 }
 
-// Score then sort the full catalog and keep only the top preview rows for the dropdown.
 export function searchSite(query: string, catalog: UiArtwork[]): SearchResults {
   const draft = query.trim()
   // Empty query clears the dropdown without scoring.

@@ -2,6 +2,7 @@
 
 // Global error boundary for uncaught segment failures outside nested error.tsx files.
 // No data fetch here. Only recovery actions: reset, home, or contact.
+// Nested routes may ship their own error.tsx (shop, portfolio). This catches the rest.
 import Link from 'next/link'
 import { useEffect } from 'react'
 

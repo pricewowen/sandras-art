@@ -1,4 +1,5 @@
 // Stroke Instagram glyph used in footer, Instagram feed follow CTA, and contact channels.
+// Decorative only. Parent link or button supplies the accessible name and href.
 interface InstagramIconProps {
   // Optional className lets callers size and color the mark via CSS.
   className?: string
