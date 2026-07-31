@@ -145,7 +145,7 @@ public class AuthController {
             // Disabled staff cannot sign in
             if (!admin.isEnabled()) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body(ApiResponse.error("Your account is disabled. Contact the studio for help."));
+                        .body(ApiResponse.error("This account is disabled. Contact us for help."));
             }
             // BCrypt compare plain password to stored hash
             if (!passwordEncoder.matches(req.getPassword(), admin.getPasswordHash())) {
@@ -167,7 +167,7 @@ public class AuthController {
             // Disabled customers cannot sign in
             if (!customer.isEnabled()) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body(ApiResponse.error("Your account is disabled. Contact the studio for help."));
+                        .body(ApiResponse.error("This account is disabled. Contact us for help."));
             }
             if (!passwordEncoder.matches(req.getPassword(), customer.getPasswordHash())) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
@@ -445,6 +445,51 @@ public class AuthController {
             customer.setUpdatedAt(LocalDateTime.now());
             customerRepository.save(customer);
             return ResponseEntity.ok(ApiResponse.ok(null, "Your password has been updated."));
+        }
+
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(ApiResponse.error("You do not have permission to do that. Sign in and try again."));
+    }
+
+    // Soft-disables the signed-in customer or ADMIN account (enabled=false).
+    // SUPER_ADMIN cannot self-disable. Row stays for audit; login and live checks fail after.
+    @DeleteMapping("/me")
+    public ResponseEntity<ApiResponse<Void>> disableMe(Authentication authentication) {
+        String email = authenticationEmail(authentication);
+        if (email == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(ApiResponse.error("You do not have permission to do that. Sign in and try again."));
+        }
+
+        Optional<Admin> adminOpt = adminRepository.findByEmail(email);
+        if (adminOpt.isPresent()) {
+            Admin admin = adminOpt.get();
+            if (!admin.isEnabled()) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(ApiResponse.error("Your account is disabled. Contact the studio for help."));
+            }
+            // Studio owner accounts stay managed outside self-service settings.
+            if (admin.getRole() != null && "SUPER_ADMIN".equalsIgnoreCase(admin.getRole().trim())) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(ApiResponse.error("Studio owner accounts cannot be disabled from settings."));
+            }
+            admin.setEnabled(false);
+            admin.setUpdatedAt(LocalDateTime.now());
+            adminRepository.save(admin);
+            return ResponseEntity.ok(ApiResponse.ok(null, "Your account has been disabled."));
+        }
+
+        Optional<Customer> customerOpt = customerRepository.findByEmail(email);
+        if (customerOpt.isPresent()) {
+            Customer customer = customerOpt.get();
+            if (!customer.isEnabled()) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(ApiResponse.error("Your account is disabled. Contact the studio for help."));
+            }
+            customer.setEnabled(false);
+            customer.setUpdatedAt(LocalDateTime.now());
+            customerRepository.save(customer);
+            return ResponseEntity.ok(ApiResponse.ok(null, "Your account has been disabled."));
         }
 
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)

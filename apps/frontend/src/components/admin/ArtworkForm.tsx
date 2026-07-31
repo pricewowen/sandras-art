@@ -433,7 +433,6 @@ export default function ArtworkForm({
                 required
                 maxLength={artworkFieldMaxLength.title}
                 error={errors.title}
-                reserveHint
                 hint='Enter the title between the quotes.'
                 onValueChange={(next) => setField('title', next)}
               />
@@ -443,7 +442,6 @@ export default function ArtworkForm({
                 id="artwork-type"
                 value={form.type}
                 required
-                reserveHint
                 error={errors.type}
                 options={artworkCategoryOptions}
                 placeholder={Placeholders.selectCategory}
@@ -580,7 +578,6 @@ export default function ArtworkForm({
                 required
                 maxLength={artworkFieldMaxLength.price}
                 error={errors.price}
-                reserveHint
                 onValueChange={(amount) => setField('price', amount)}
               />
             </div>

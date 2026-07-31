@@ -48,15 +48,14 @@ export const customerAccountMenuLinks: readonly AccountMenuLink[] = [
 
 // Admin Account menu on the desk. Studio settings is filtered to SUPER_ADMIN in Header.
 export const adminAccountMenuLinks: readonly AccountMenuLink[] = [
-  // Users desk needs SUPER_ADMIN for staff CRUD. Studio settings holds AI and Instagram.
-  { href: '/admin/users', label: 'Users' },
+  // Studio settings holds AI and Instagram. Account settings is the signed-in staff profile.
   { href: '/admin/settings', label: 'Studio settings', exact: true },
   { href: '/admin/account', label: 'Account settings', exact: true },
 ]
 
 export type AdminHeaderNavLink = HeaderNavLink
 
-// Admin desk primary. Hub plus day-to-day CMS (5 items, no utility clutter).
+// Admin desk primary. Hub plus day-to-day CMS and inbox management.
 // Public pages still use headerNavLinks when an admin is browsing the site.
 export const adminHeaderNavLinks: readonly AdminHeaderNavLink[] = [
   { href: '/admin/dashboard', label: 'Dashboard' },
@@ -65,6 +64,8 @@ export const adminHeaderNavLinks: readonly AdminHeaderNavLink[] = [
   { href: '/admin/works', label: 'Works' },
   { href: '/admin/commissions', label: 'Requests' },
   { href: '/admin/orders', label: 'Orders' },
+  // Customer and staff directory. Same management class as requests and orders.
+  { href: '/admin/users', label: 'Users' },
 ]
 
 // Footer Explore adds Sign in which Header opens via the auth modal instead.

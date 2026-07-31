@@ -19,6 +19,7 @@ import {
   ADMIN_POST_LOGIN_PATH,
   isAdminRole,
   isSuperAdminRole,
+  POST_LOGOUT_PATH,
 } from '@/lib/auth'
 import {
   adminAccountMenuLinks,
@@ -193,7 +194,7 @@ export function MobileAccountSection({ onNavigate }: { onNavigate?: () => void }
           signOut()
           onNavigate?.()
           // After sign out, always return to the public home page.
-          router.push('/')
+          router.replace(POST_LOGOUT_PATH)
         }}
       >
         <SignOutIcon />
@@ -311,7 +312,8 @@ export function HeaderAccountControl({
                 setMenuOpen(false)
                 signOut()
                 onNavigate?.()
-                router.push('/')
+                // After sign out, always return to the public home page.
+                router.replace(POST_LOGOUT_PATH)
               }}
             >
               <SignOutIcon />

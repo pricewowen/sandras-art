@@ -19,8 +19,8 @@ export default function NewAdminUserPage() {
         </p>
       </header>
 
-      {/* create mode posts new staff credentials via BFF. cancelHref returns to the users desk list. */}
-      <AdminStaffForm mode="create" cancelHref="/admin/users" />
+      {/* Create posts new staff credentials via BFF. cancelHref returns to the users desk list. */}
+      <AdminStaffForm cancelHref="/admin/users" />
 
       <Link href="/admin/users" className="admin-resource__back">
         Back to users

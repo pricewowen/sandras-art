@@ -113,6 +113,7 @@ export async function getAdminCustomer(
 }
 
 // Customer edit form then PATCH then gateway then auth-service then DB.
+// Desk UI only sends enabled for status toggles. Profile fields stay customer-owned.
 export async function updateAdminCustomer(
     id: number,
     data: UpdateAdminCustomerRequest,

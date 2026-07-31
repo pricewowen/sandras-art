@@ -50,8 +50,8 @@ public class JwtTokenService {
             builder.claim("role", role);
         }
 
-        // Sign with the shared secret and return the compact string.
-        // Compact form goes back in the login or register JSON response body.
-        return builder.signWith(key).compact();
+        // Sign with HS256 explicitly. jjwt signWith(key) alone picks HS384/HS512 by key length,
+        // which breaks Edge middleware that must whitelist HMAC algs with jose.
+        return builder.signWith(key, Jwts.SIG.HS256).compact();
     }
 }

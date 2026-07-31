@@ -120,6 +120,13 @@ export default function SignInForm({
         onSwitchToVerifyPending(form.email.trim().toLowerCase())
         return
       }
+      // Soft-disabled accounts get distinct copy (not the generic invalid credentials line).
+      if (/account is disabled/i.test(raw)) {
+        setErrors({
+          email: 'This account is disabled. Contact us for help.',
+        })
+        return
+      }
       // Generic copy so callers cannot tell email-missing from wrong password.
       setErrors({ email: 'Invalid email or password.' })
     } finally {

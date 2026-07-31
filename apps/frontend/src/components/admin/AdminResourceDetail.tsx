@@ -97,6 +97,8 @@ export default function AdminResourceDetail({
 // Card wrapper for project brief, reply, customer, or fulfillment sections.
 export function AdminResourceCard({
   title,
+  // Optional brand eyebrow above the card title (e.g. Users above Customer details).
+  subheading,
   description,
   // Right-aligned control on the title row (for example AI assist). AI drafts never auto-save.
   headerAction,
@@ -107,6 +109,7 @@ export function AdminResourceCard({
   footer,
 }: {
   title: string
+  subheading?: string
   description?: string
   headerAction?: ReactNode
   headerExtra?: ReactNode
@@ -116,6 +119,7 @@ export function AdminResourceCard({
   return (
     <section className="studio-form-shell admin-resource__card">
       <header className="admin-resource__card-header">
+        {subheading ? <p className="subheading">{subheading}</p> : null}
         <div className="admin-resource__card-title-row">
           <h2 className="admin-resource__card-title font-display">{title}</h2>
           {headerAction ? (

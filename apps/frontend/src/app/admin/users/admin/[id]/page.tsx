@@ -1,22 +1,23 @@
 'use client'
 
-// Edit staff account. SUPER_ADMIN enforced by middleware on /admin/users/admin/[id] before this page renders.
-// Data hop: HttpOnly JWT cookie via /api/v1 BFF then getAdminUser then AdminStaffForm save to auth-service.
+// Staff account detail. SUPER_ADMIN enforced by middleware on /admin/users/admin/[id] before this page renders.
+// Profile fields are read-only. Staff edit their own details in Account settings.
+// Data hop: HttpOnly JWT cookie via /api/v1 BFF then getAdminUser then status PATCH.
 // clearSession true on 401. Soft empty state for other load failures without wiping the cookie.
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
-import AdminStaffForm from '@/components/admin/AdminStaffForm'
+import AdminStaffDetailForm from '@/components/admin/AdminStaffDetailForm'
 import { getAdminUser } from '@/lib/api'
 import { handleUnauthorizedError } from '@/lib/auth'
 import type { Admin } from '@/types'
 
-export default function EditAdminUserPage() {
+export default function AdminUserDetailPage() {
   const params = useParams<{ id: string }>()
   const router = useRouter()
   const id = Number(params.id)
-  // undefined = loading. null = missing or failed. Admin = ready for AdminStaffForm.
+  // undefined = loading. null = missing or failed. Admin = ready for the view.
   const [admin, setAdmin] = useState<Admin | null | undefined>(undefined)
   const [loadError, setLoadError] = useState('')
 
@@ -47,7 +48,7 @@ export default function EditAdminUserPage() {
         ) {
           return
         }
-        // Soft empty state for other failures. Form stays unmounted.
+        // Soft empty state for other failures. Detail stays unmounted.
         setAdmin(null)
         setLoadError('This admin did not load. Try again.')
       })
@@ -64,7 +65,7 @@ export default function EditAdminUserPage() {
       <div className="artwork-editor-page">
         <header className="page-intro">
           <p className="subheading">Studio desk</p>
-          <h1 className="page-intro__title font-display">Edit admin</h1>
+          <h1 className="page-intro__title font-display">Admin</h1>
           <p className="page-intro__lede">Loading…</p>
         </header>
         <Link href="/admin/users" className="admin-resource__back">
@@ -74,13 +75,13 @@ export default function EditAdminUserPage() {
     )
   }
 
-  // Missing admin or load failure. No form mount.
+  // Missing admin or load failure. No detail mount.
   if (!admin) {
     return (
       <div className="artwork-editor-page">
         <header className="page-intro">
           <p className="subheading">Studio desk</p>
-          <h1 className="page-intro__title font-display">Edit admin</h1>
+          <h1 className="page-intro__title font-display">Admin</h1>
           <p className="page-intro__lede">{loadError || 'Admin not found.'}</p>
         </header>
         <Link href="/admin/users" className="admin-resource__back">
@@ -96,16 +97,14 @@ export default function EditAdminUserPage() {
     <div className="artwork-editor-page">
       <header className="page-intro">
         <p className="subheading">Studio desk</p>
-        <h1 className="page-intro__title font-display">Edit admin</h1>
-        <p className="page-intro__lede">Update details for {name}.</p>
+        <h1 className="page-intro__title font-display">Admin</h1>
+        <p className="page-intro__lede">View details for {name}.</p>
       </header>
 
-      {/* Form save goes through BFF with the same SUPER_ADMIN JWT used to load. */}
-      <AdminStaffForm
+      {/* Status PATCH goes through BFF with the same SUPER_ADMIN JWT used to load. */}
+      <AdminStaffDetailForm
         key={admin.id}
-        mode="edit"
-        initialAdmin={admin}
-        adminId={admin.id}
+        admin={admin}
         cancelHref="/admin/users"
       />
 

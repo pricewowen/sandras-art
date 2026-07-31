@@ -1,4 +1,4 @@
-// Labeled text input with optional hint spacer.
+// Labeled text input. Hint and error sit under the control so grid siblings stay aligned.
 // Shared form control for auth, commission, account, and admin forms.
 // Parent owns value, validation, and the API submit that consumes the field.
 import { InputHTMLAttributes, forwardRef } from 'react'
@@ -8,9 +8,12 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   // Inline error row under the control. Also sets aria-invalid.
   error?: string
   required?: boolean
-  // Helper copy under the label. Optional.
+  // Helper copy under the control (never between label and input).
   hint?: string
-  /** When true, always reserve one hint line so paired fields stay aligned. */
+  /**
+   * @deprecated No longer needed. Hints render under the control so paired fields align.
+   * Kept so existing call sites compile without churn.
+   */
   reserveHint?: boolean
 }
 
@@ -26,7 +29,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       error,
       required,
       hint,
-      reserveHint = false,
+      reserveHint: _reserveHint = false,
       id,
       className = '',
       ...props
@@ -37,11 +40,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     const inputId = id ?? props.name
     const errorId = inputId ? `${inputId}-error` : undefined
     const hintId = hint && inputId ? `${inputId}-hint` : undefined
-    // reserveHint keeps a blank spacer line when paired columns need equal height.
-    const showHintSlot = Boolean(hint) || reserveHint
-    // aria-describedby lists error then hint when both are present.
+    // aria-describedby lists hint then error when both are present.
     const describedBy =
-      [error ? errorId : null, hintId].filter(Boolean).join(' ') || undefined
+      [hintId, error ? errorId : null].filter(Boolean).join(' ') || undefined
 
     return (
       <div className="form-field">
@@ -53,16 +54,6 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             </span>
           ) : null}
         </label>
-        {showHintSlot ? (
-          // reserveHint keeps paired fields aligned when only one side has copy.
-          <p
-            id={hintId}
-            className={`form-field__hint${hint ? '' : ' form-field__hint--spacer'}`}
-            aria-hidden={hint ? undefined : true}
-          >
-            {hint || '\u00A0'}
-          </p>
-        ) : null}
         <input
           ref={ref}
           id={inputId}
@@ -73,6 +64,12 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           } ${className}`.trim()}
           {...props}
         />
+        {/* Hint under the control so a sibling field without a hint stays Y-aligned. */}
+        {hint ? (
+          <p id={hintId} className="form-field__hint">
+            {hint}
+          </p>
+        ) : null}
         {error ? (
           <p id={errorId} className="form-field-error" role="alert" aria-live="polite">
             <span className="form-field-error__icon" aria-hidden>

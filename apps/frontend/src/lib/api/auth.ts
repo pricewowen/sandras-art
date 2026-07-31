@@ -194,6 +194,25 @@ export async function changeAuthPassword(
   if (!res.ok) throw new Error(sanitizeApiMessage(json?.message, 'Your password could not be updated. Try again.'))
 }
 
+// Soft-disable own account (CUSTOMER / ADMIN). SUPER_ADMIN is rejected by auth-service.
+// Caller should clear the HttpOnly session and leave protected routes after success.
+export async function disableAuthMe(): Promise<void> {
+  const res = await apiFetch(`${BASE}/auth/me`, {
+    method: 'DELETE',
+  })
+  const json = await readJson<ApiResponse<null>>(res)
+  throwIfAuthFailed(res)
+  throwIfTimedOut(res, json)
+  if (res.status === 403) {
+    throw new Error(
+      sanitizeApiMessage(json?.message, 'Studio owner accounts cannot be disabled from settings.'),
+    )
+  }
+  if (!res.ok) {
+    throw new Error(sanitizeApiMessage(json?.message, 'Your account could not be disabled. Try again.'))
+  }
+}
+
 // Starts email change. auth-service sends a confirm link to the new inbox.
 export async function requestEmailChange(
   currentPassword: string,

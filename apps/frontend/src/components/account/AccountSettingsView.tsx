@@ -2,10 +2,11 @@
 
 import { userFacingError } from '@/lib/errors/userFacingMessage'
 
-// Account settings UI for profile, email change, and password.
+// Account settings UI for profile, email change, password, and optional self-disable.
 // Load path: getAuthMe then HttpOnly cookie via BFF then gateway then auth-service. Not browser Bearer.
 // Saves go to updateAuthMe, changeAuthPassword, or requestEmailChange on the same BFF session path.
-// Soft-fail load shows AdminDeskLoadError. Unauthorized clears session and sends the user to sign-in.
+// Soft-fail load shows AdminDeskLoadError. Unauthorized clears session and sends the user home.
+// Disable account (CUSTOMER / ADMIN only) reuses studio-danger-zone chrome like delete listing.
 import { FormEvent, useEffect, useState } from 'react'
 import { useFormStarted } from '@/hooks/useFormStarted'
 
@@ -16,6 +17,7 @@ import {
 import AccountEmailCard from '@/components/account/AccountEmailCard'
 import AccountPasswordCard from '@/components/account/AccountPasswordCard'
 import AccountProfileCard from '@/components/account/AccountProfileCard'
+import AccountDisableZone from '@/components/account/AccountDisableZone'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import {
   changeAuthPassword,
@@ -24,7 +26,7 @@ import {
   updateAuthMe,
   type AuthMeProfile,
 } from '@/lib/api'
-import { isAdminRole, type UserRole } from '@/lib/auth'
+import { isAdminRole, isSuperAdminRole, type UserRole } from '@/lib/auth'
 import { handleUnauthorizedError } from '@/lib/auth'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import { isValidEmail } from '@/lib/validation/email'
@@ -106,6 +108,8 @@ export default function AccountSettingsView({
   const [emailChangeSuccess, setEmailChangeSuccess] = useState<string | null>(null)
 
   const admin = isAdminRole(role)
+  // Studio owner (SUPER_ADMIN) cannot self-disable. Customers and desk ADMIN can.
+  const canDisableAccount = role === 'CUSTOMER' || (admin && !isSuperAdminRole(role))
 
   // Load current profile on mount and when Try again bumps retryCount.
   // getAuthMe uses HttpOnly cookie via BFF. Browser never attaches Bearer.
@@ -473,49 +477,58 @@ export default function AccountSettingsView({
 
       {/* Forms stay hidden until getAuthMe succeeds so fields are not empty-then-filled. */}
       {!loading && !loadError ? (
-        <div
-          className={`account-settings-grid${admin ? ' account-settings-grid--admin' : ' account-settings-grid--customer'}`}
-        >
-          <AccountProfileCard
-            admin={admin}
-            email={email}
-            firstName={firstName}
-            lastName={lastName}
-            phone={phone}
-            addressLine1={addressLine1}
-            addressLine2={addressLine2}
-            errors={profileErrors}
-            busy={profileBusy}
-            started={profileStarted}
-            successMessage={profileSuccess}
-            onMarkStarted={markProfileStarted}
-            onFieldChange={updateProfileField}
-            onSubmit={onSaveProfile}
-          />
+        <>
+          <div
+            className={`account-settings-grid${admin ? ' account-settings-grid--admin' : ' account-settings-grid--customer'}`}
+          >
+            <AccountProfileCard
+              admin={admin}
+              email={email}
+              firstName={firstName}
+              lastName={lastName}
+              phone={phone}
+              addressLine1={addressLine1}
+              addressLine2={addressLine2}
+              errors={profileErrors}
+              busy={profileBusy}
+              started={profileStarted}
+              successMessage={profileSuccess}
+              onMarkStarted={markProfileStarted}
+              onFieldChange={updateProfileField}
+              onSubmit={onSaveProfile}
+            />
 
-          <AccountEmailCard
-            emailChangePassword={emailChangePassword}
-            newEmail={newEmail}
-            errors={emailChangeErrors}
-            busy={emailChangeBusy}
-            dirty={emailChangeDirty}
-            successMessage={emailChangeSuccess}
-            onFieldChange={updateEmailChangeField}
-            onSubmit={onRequestEmailChange}
-          />
+            <AccountEmailCard
+              emailChangePassword={emailChangePassword}
+              newEmail={newEmail}
+              errors={emailChangeErrors}
+              busy={emailChangeBusy}
+              dirty={emailChangeDirty}
+              successMessage={emailChangeSuccess}
+              onFieldChange={updateEmailChangeField}
+              onSubmit={onRequestEmailChange}
+            />
 
-          <AccountPasswordCard
-            currentPassword={currentPassword}
-            newPassword={newPassword}
-            errors={passwordErrors}
-            busy={passwordBusy}
-            dirty={passwordDirty}
-            checked={passwordChecked}
-            successMessage={passwordSuccess}
-            onFieldChange={updatePasswordField}
-            onSubmit={onSavePassword}
-          />
-        </div>
+            <AccountPasswordCard
+              currentPassword={currentPassword}
+              newPassword={newPassword}
+              errors={passwordErrors}
+              busy={passwordBusy}
+              dirty={passwordDirty}
+              checked={passwordChecked}
+              successMessage={passwordSuccess}
+              onFieldChange={updatePasswordField}
+              onSubmit={onSavePassword}
+            />
+          </div>
+
+          {canDisableAccount ? (
+            // Soft disable uses the same JWT as profile saves but a separate DELETE call.
+            <AccountDisableZone
+              disabled={profileBusy || passwordBusy || emailChangeBusy}
+            />
+          ) : null}
+        </>
       ) : null}
     </div>
   )

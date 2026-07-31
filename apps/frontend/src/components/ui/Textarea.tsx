@@ -39,7 +39,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
     const hintId = hint && textareaId ? `${textareaId}-hint` : undefined
     // aria-describedby wires hint and error text to the control.
     const describedBy =
-      [error ? errorId : null, hintId].filter(Boolean).join(' ') || undefined
+      [hintId, error ? errorId : null].filter(Boolean).join(' ') || undefined
     // Count only tracks string values. Uncontrolled textareas show zero until typed.
     const currentLength = typeof value === 'string' ? value.length : 0
 
@@ -68,13 +68,6 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
         ) : (
           labelEl
         )}
-        {hint ? (
-          <div className="form-field__hint-row">
-            <p id={hintId} className="form-field__hint">
-              {hint}
-            </p>
-          </div>
-        ) : null}
         <textarea
           ref={ref}
           id={textareaId}
@@ -87,6 +80,12 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           } ${className}`}
           {...props}
         />
+        {/* Hint under the control so paired grid fields keep aligned inputs. */}
+        {hint ? (
+          <p id={hintId} className="form-field__hint">
+            {hint}
+          </p>
+        ) : null}
         {error ? (
           <p id={errorId} className="form-field-error" role="alert" aria-live="polite">
             <span className="form-field-error__icon" aria-hidden>

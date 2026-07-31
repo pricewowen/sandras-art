@@ -1,6 +1,6 @@
 /**
  * Pure JWT helpers safe for Edge middleware (no window or document).
- * Middleware verifies HS256 with JWT_SECRET before /account and /admin redirects.
+ * Middleware verifies HMAC (HS256/384/512) with JWT_SECRET before /account and /admin redirects.
  * Live enabled checks still go through GET /api/auth/session then gateway /auth/me.
  * Gateway still verifies Bearer on every authenticated API call.
  */
@@ -54,8 +54,9 @@ export function getRoleFromToken(token: string | undefined | null): UserRole | n
 }
 
 /**
- * HS256-verified role for Edge middleware routing.
+ * HMAC-verified role for Edge middleware routing (HS256, HS384, or HS512).
  * Same JWT_SECRET as auth-service (app.jwt.secret). Missing secret or bad signature becomes null.
+ * Allow all three HMAC algs: jjwt pickAlg follows key byte length (61-char secrets sign as HS384).
  */
 export async function getRoleFromVerifiedToken(
   token: string | undefined | null,
@@ -68,7 +69,8 @@ export async function getRoleFromVerifiedToken(
   try {
     const key = new TextEncoder().encode(secret)
     const { payload } = await jwtVerify(token, key, {
-      algorithms: ['HS256'],
+      // Match jjwt Keys.hmacShaKeyFor pickAlg (HS256/384/512 by secret length).
+      algorithms: ['HS256', 'HS384', 'HS512'],
       // Match the decode-only skew so nearly expired cookies redirect to sign-in early.
       clockTolerance: 5,
     })

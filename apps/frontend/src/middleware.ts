@@ -33,7 +33,8 @@ export async function middleware(request: NextRequest) {
       token = raw
     }
   }
-  // HS256 verify with JWT_SECRET. Tampered cookies cannot unlock /admin or /account chrome.
+  // HMAC verify with JWT_SECRET. Tampered cookies cannot unlock /admin or /account chrome.
+  // Secret length can make auth-service issue HS384; getRoleFromVerifiedToken accepts HMAC family.
   const role = await getRoleFromVerifiedToken(token)
 
   const isAccount = pathname === '/account' || pathname.startsWith('/account/')

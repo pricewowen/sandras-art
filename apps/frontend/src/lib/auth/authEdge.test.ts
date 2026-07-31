@@ -8,10 +8,10 @@ import {
 
 const SECRET = 'test-jwt-secret-at-least-32-characters-long'
 
-async function signRole(role: string, expOffsetSec = 3600) {
+async function signRole(role: string, expOffsetSec = 3600, alg: 'HS256' | 'HS384' | 'HS512' = 'HS256') {
   const key = new TextEncoder().encode(SECRET)
   return new SignJWT({ role })
-    .setProtectedHeader({ alg: 'HS256' })
+    .setProtectedHeader({ alg })
     .setExpirationTime(Math.floor(Date.now() / 1000) + expOffsetSec)
     .sign(key)
 }
@@ -21,6 +21,13 @@ describe('getRoleFromVerifiedToken', () => {
     process.env.JWT_SECRET = SECRET
     const token = await signRole('ADMIN')
     await expect(getRoleFromVerifiedToken(token)).resolves.toBe('ADMIN')
+  })
+
+  // jjwt may issue HS384 when JWT_SECRET is 48-63 bytes (local 61-char secrets).
+  it('accepts HS384 tokens signed with the same secret', async () => {
+    process.env.JWT_SECRET = SECRET
+    const token = await signRole('CUSTOMER', 3600, 'HS384')
+    await expect(getRoleFromVerifiedToken(token)).resolves.toBe('CUSTOMER')
   })
 
   it('rejects a tampered payload', async () => {

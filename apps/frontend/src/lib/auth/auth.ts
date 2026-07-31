@@ -13,6 +13,8 @@ export { isAdminRole, isSuperAdminRole }
 export const ADMIN_POST_LOGIN_PATH = '/admin/dashboard'
 // Customers land on the public home after sign-in. Account settings is a separate nav choice.
 const CUSTOMER_POST_LOGIN_PATH = '/'
+// Intentional sign-out (and AuthGate soft-fail) always return to the public home.
+export const POST_LOGOUT_PATH = '/'
 export const CUSTOMER_ACCOUNT_SETTINGS_PATH = '/account'
 export const ADMIN_ACCOUNT_SETTINGS_PATH = '/admin/account'
 

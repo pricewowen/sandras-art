@@ -76,7 +76,7 @@
     color: var(--color-error);
   }
 
-  /* Helper line under the control. min-height reserves space when empty. */
+  /* Helper line under the control. Never between label and input (keeps grid rows aligned). */
   .form-field__hint {
     margin: 0;
     min-height: calc(var(--font-size-sm) * 1.45);

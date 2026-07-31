@@ -8,7 +8,7 @@
 import { useCallback, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 
-import { fetchAuthSession, isAdminRole } from '@/lib/auth'
+import { fetchAuthSession, isAdminRole, POST_LOGOUT_PATH } from '@/lib/auth'
 
 type AuthGateProps = {
   children: React.ReactNode
@@ -22,19 +22,19 @@ export default function AuthGate({ children, require }: AuthGateProps) {
   // Live session check. Soft-fails to signed-out when /api/auth/session is unreachable.
   const refresh = useCallback(() => {
     void fetchAuthSession().then((session) => {
-      // No cookie or revoked session. Send them to the dedicated sign-in page.
+      // No cookie or revoked session. Home matches intentional sign-out (not /sign-in).
       if (!session.authenticated || !session.role) {
-        router.replace('/sign-in')
+        router.replace(POST_LOGOUT_PATH)
         return
       }
-      // Desk routes need ADMIN or SUPER_ADMIN. Customers get bounced to sign-in.
+      // Desk routes need ADMIN or SUPER_ADMIN. Customers get bounced home.
       if (require === 'ADMIN') {
-        if (!isAdminRole(session.role)) router.replace('/sign-in')
+        if (!isAdminRole(session.role)) router.replace(POST_LOGOUT_PATH)
         return
       }
       // Account routes need CUSTOMER. Staff logged in as admin cannot use /account here.
       if (session.role !== 'CUSTOMER') {
-        router.replace('/sign-in')
+        router.replace(POST_LOGOUT_PATH)
       }
     })
   }, [require, router])

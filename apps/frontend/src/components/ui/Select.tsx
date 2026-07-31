@@ -1,4 +1,4 @@
-// Labeled native select with optional placeholder row and hint spacer.
+// Labeled native select. Hint and error sit under the control so grid siblings stay aligned.
 // Shared with Input layout so paired fields align across commission and admin forms.
 // Parent owns options, value, and the API submit that consumes the selected value.
 import { SelectHTMLAttributes, forwardRef } from 'react'
@@ -7,8 +7,12 @@ interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   label: string
   error?: string
   required?: boolean
+  // Helper copy under the control (never between label and input).
   hint?: string
-  /** When true, always reserve one hint line so paired fields stay aligned. */
+  /**
+   * @deprecated No longer needed. Hints render under the control so paired fields align.
+   * Kept so existing call sites compile without churn.
+   */
   reserveHint?: boolean
   // value and label pairs rendered as native option elements.
   options: { value: string; label: string }[]
@@ -27,7 +31,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
       error,
       required,
       hint,
-      reserveHint = false,
+      reserveHint: _reserveHint = false,
       id,
       options,
       placeholder,
@@ -40,11 +44,9 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
     const selectId = id ?? props.name
     const errorId = selectId ? `${selectId}-error` : undefined
     const hintId = hint && selectId ? `${selectId}-hint` : undefined
-    // reserveHint keeps a blank spacer line when paired columns need equal height.
-    const showHintSlot = Boolean(hint) || reserveHint
-    // aria-describedby lists error then hint when both are present.
+    // aria-describedby lists hint then error when both are present.
     const describedBy =
-      [error ? errorId : null, hintId].filter(Boolean).join(' ') || undefined
+      [hintId, error ? errorId : null].filter(Boolean).join(' ') || undefined
 
     return (
       <div className="form-field">
@@ -56,23 +58,6 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             </span>
           ) : null}
         </label>
-        {showHintSlot ? (
-          <div className="form-field__hint-row">
-            {hint || reserveHint ? (
-              <p
-                id={hintId}
-                className={`form-field__hint${hint ? '' : ' form-field__hint--spacer'}`}
-                aria-hidden={hint ? undefined : true}
-              >
-                {hint || '\u00A0'}
-              </p>
-            ) : (
-              <span className="form-field__hint form-field__hint--spacer" aria-hidden>
-                {'\u00A0'}
-              </span>
-            )}
-          </div>
-        ) : null}
         <select
           ref={ref}
           id={selectId}
@@ -92,6 +77,12 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             </option>
           ))}
         </select>
+        {/* Hint under the control so a sibling field without a hint stays Y-aligned. */}
+        {hint ? (
+          <p id={hintId} className="form-field__hint">
+            {hint}
+          </p>
+        ) : null}
         {error ? (
           <p id={errorId} className="form-field-error" role="alert" aria-live="polite">
             <span className="form-field-error__icon" aria-hidden>

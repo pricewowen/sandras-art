@@ -136,7 +136,7 @@ export default function AdminUsersPage() {
       )}
       renderRow={(user) => {
         const name = `${user.firstName} ${user.lastName}`.trim() || user.email
-        // Customer and admin edit routes are separate. Staff edit is SUPER_ADMIN-gated.
+        // Customer detail is view + status. Staff edit stays SUPER_ADMIN-gated.
         const href =
           user.kind === 'customer'
             ? `/admin/users/customer/${user.id}`
@@ -155,12 +155,14 @@ export default function AdminUsersPage() {
           .filter(Boolean)
           .join(' · ')
 
+        const actionLabel = `View ${name}`
+
         return (
           <li key={`${user.kind}-${user.id}`}>
             <Link
               href={href}
               className="admin-desk-row admin-desk-row--plain"
-              aria-label={`Edit ${name}`}
+              aria-label={actionLabel}
             >
               <div className="admin-desk-row__meta">
                 <div className="admin-desk-row__primary">

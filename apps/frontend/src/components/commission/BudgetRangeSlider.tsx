@@ -66,9 +66,6 @@ export default function BudgetRangeSlider({
           *
         </span>
       </label>
-      <p id={hintId} className="form-field__hint">
-        Drag the handles to set your low and high budget.
-      </p>
       {/* Live summary shown above the slider track. */}
       <p className="browse-sidebar__price-current" aria-live="polite">
         {formatCommissionBudgetRange(rangeMin, rangeMax)}
@@ -120,6 +117,9 @@ export default function BudgetRangeSlider({
           onChange={(event) => onMaxChange(Number(event.target.value))}
         />
       </div>
+      <p id={hintId} className="form-field__hint">
+        Drag the handles to set your low and high budget.
+      </p>
       {error ? (
         <p id={errorId} className="form-field-error" role="alert" aria-live="polite">
           <span className="form-field-error__icon" aria-hidden>

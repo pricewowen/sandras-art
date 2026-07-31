@@ -111,6 +111,7 @@ All admin/protected endpoints return errors in the standard `ApiResponse` shape:
 | GET | `/auth/me` | JWT | Current customer or admin profile | ✅ |
 | PATCH | `/auth/me` | JWT | Update profile (customer/admin: first/last name; admin also phone). Email never changes here | ✅ |
 | PATCH | `/auth/me/password` | JWT | Change password (requires current password) | ✅ |
+| DELETE | `/auth/me` | JWT (CUSTOMER / ADMIN) | Soft-disable own account (`enabled=false`). SUPER_ADMIN rejected | ✅ |
 
 **POST `/auth/login` — Request Body**
 
