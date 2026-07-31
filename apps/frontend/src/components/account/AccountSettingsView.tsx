@@ -6,7 +6,7 @@ import { userFacingError } from '@/lib/errors/userFacingMessage'
 // Load path: getAuthMe then HttpOnly cookie via BFF then gateway then auth-service. Not browser Bearer.
 // Saves go to updateAuthMe, changeAuthPassword, or requestEmailChange on the same BFF session path.
 // Soft-fail load shows AdminDeskLoadError. Unauthorized clears session and sends the user home.
-// Disable account (CUSTOMER / ADMIN only) reuses studio-danger-zone chrome like delete listing.
+// Disable account: customers and desk ADMIN can disable. SUPER_ADMIN sees a locked gray zone.
 import { FormEvent, useEffect, useState } from 'react'
 import { useFormStarted } from '@/hooks/useFormStarted'
 
@@ -14,6 +14,9 @@ import {
   AdminDeskLoadError,
   AdminDeskLoading,
 } from '@/components/admin/AdminDeskLoadState'
+import AccountDetailsCard, {
+  type AccountDetailsSnapshot,
+} from '@/components/account/AccountDetailsCard'
 import AccountEmailCard from '@/components/account/AccountEmailCard'
 import AccountPasswordCard from '@/components/account/AccountPasswordCard'
 import AccountProfileCard from '@/components/account/AccountProfileCard'
@@ -53,7 +56,7 @@ type AccountSettingsViewProps = {
 }
 
 export default function AccountSettingsView({
-  eyebrow = 'Account',
+  eyebrow = 'Studio account',
   lede,
   withPageFrame = true,
 }: AccountSettingsViewProps) {
@@ -65,7 +68,7 @@ export default function AccountSettingsView({
   const [retryCount, setRetryCount] = useState(0)
   // Role decides admin vs customer field set after getAuthMe returns.
   const [role, setRole] = useState<UserRole | null>(null)
-  // Email is read-only on the profile card. Changes go through requestEmailChange.
+  // Email is read-only on the Details card. Changes go through requestEmailChange.
   const [email, setEmail] = useState('')
 
   // Profile form state mirrored from getAuthMe on mount.
@@ -74,6 +77,9 @@ export default function AccountSettingsView({
   const [phone, setPhone] = useState('')
   const [addressLine1, setAddressLine1] = useState('')
   const [addressLine2, setAddressLine2] = useState('')
+  // Last loaded or saved snapshot for the read-only Details card.
+  // Mid-edit Settings values do not update this until save succeeds.
+  const [details, setDetails] = useState<AccountDetailsSnapshot | null>(null)
 
   const [profileBusy, setProfileBusy] = useState(false)
   const [profileErrors, setProfileErrors] = useState<{
@@ -108,8 +114,15 @@ export default function AccountSettingsView({
   const [emailChangeSuccess, setEmailChangeSuccess] = useState<string | null>(null)
 
   const admin = isAdminRole(role)
-  // Studio owner (SUPER_ADMIN) cannot self-disable. Customers and desk ADMIN can.
-  const canDisableAccount = role === 'CUSTOMER' || (admin && !isSuperAdminRole(role))
+  // Studio owner (SUPER_ADMIN) sees a locked disable zone. Customers and desk ADMIN can disable.
+  const disableAccountLocked = isSuperAdminRole(role)
+
+  function accountTypeFromRole(nextRole: UserRole | null | undefined): string {
+    if (nextRole === 'SUPER_ADMIN') return 'Super admin'
+    if (nextRole === 'ADMIN') return 'Admin'
+    if (nextRole === 'CUSTOMER') return 'Customer'
+    return ''
+  }
 
   // Load current profile on mount and when Try again bumps retryCount.
   // getAuthMe uses HttpOnly cookie via BFF. Browser never attaches Bearer.
@@ -147,16 +160,37 @@ export default function AccountSettingsView({
     }
   }, [router, retryCount])
 
-  // Copy API profile into form state after load or save.
+  // Copy API profile into form state and Details snapshot after load or save.
   function applyProfile(profile: AuthMeProfile) {
-    setRole(profile.role)
-    setEmail(profile.email ?? '')
-    setFirstName(profile.firstName ?? '')
-    setLastName(profile.lastName ?? '')
+    const nextRole = profile.role
+    const nextAdmin = isAdminRole(nextRole)
+    const nextEmail = profile.email ?? ''
+    const nextFirstName = profile.firstName ?? ''
+    const nextLastName = profile.lastName ?? ''
     // Display format for the phone input. Raw digits go back on save when complete.
-    setPhone(profile.phone ? formatPhoneNumber(profile.phone) : '')
-    setAddressLine1(profile.addressLine1 ?? '')
-    setAddressLine2(profile.addressLine2 ?? '')
+    const nextPhone = profile.phone ? formatPhoneNumber(profile.phone) : ''
+    const nextAddressLine1 = profile.addressLine1 ?? ''
+    const nextAddressLine2 = profile.addressLine2 ?? ''
+
+    setRole(nextRole)
+    setEmail(nextEmail)
+    setFirstName(nextFirstName)
+    setLastName(nextLastName)
+    setPhone(nextPhone)
+    setAddressLine1(nextAddressLine1)
+    setAddressLine2(nextAddressLine2)
+    setDetails({
+      accountType: accountTypeFromRole(nextRole),
+      // Disabled accounts cannot load /auth/me, so a loaded session is enabled.
+      accountStatus: 'Enabled',
+      email: nextEmail,
+      firstName: nextFirstName,
+      lastName: nextLastName,
+      phone: nextPhone,
+      addressLine1: nextAddressLine1,
+      addressLine2: nextAddressLine2,
+      admin: nextAdmin,
+    })
   }
 
   const emailChangeDirty = Boolean(emailChangePassword.trim() || newEmail.trim())
@@ -445,10 +479,12 @@ export default function AccountSettingsView({
       const raw = error instanceof Error ? error.message : ''
       const message = userFacingError(
         error,
-        'Email change could not be started. Try again.',
+        'Your current password is incorrect. Try again.',
       )
-      // Heuristic: password-worded API errors attach to the current-password field.
-      const onPassword = /password/i.test(raw || message)
+      // Password-worded API errors attach to the current-password field.
+      const onPassword =
+        /password/i.test(raw || message)
+        || /incorrect/i.test(raw || message)
       setEmailChangeErrors(
         onPassword ? { emailChangePassword: message } : { newEmail: message },
       )
@@ -481,53 +517,58 @@ export default function AccountSettingsView({
           <div
             className={`account-settings-grid${admin ? ' account-settings-grid--admin' : ' account-settings-grid--customer'}`}
           >
-            <AccountProfileCard
-              admin={admin}
-              email={email}
-              firstName={firstName}
-              lastName={lastName}
-              phone={phone}
-              addressLine1={addressLine1}
-              addressLine2={addressLine2}
-              errors={profileErrors}
-              busy={profileBusy}
-              started={profileStarted}
-              successMessage={profileSuccess}
-              onMarkStarted={markProfileStarted}
-              onFieldChange={updateProfileField}
-              onSubmit={onSaveProfile}
-            />
+            {/* Columns stack independently so the gap under Details→Email matches Settings→Password. */}
+            <div className="account-settings-col account-settings-col--details">
+              {details ? <AccountDetailsCard details={details} /> : null}
 
-            <AccountEmailCard
-              emailChangePassword={emailChangePassword}
-              newEmail={newEmail}
-              errors={emailChangeErrors}
-              busy={emailChangeBusy}
-              dirty={emailChangeDirty}
-              successMessage={emailChangeSuccess}
-              onFieldChange={updateEmailChangeField}
-              onSubmit={onRequestEmailChange}
-            />
+              <AccountEmailCard
+                emailChangePassword={emailChangePassword}
+                newEmail={newEmail}
+                errors={emailChangeErrors}
+                busy={emailChangeBusy}
+                dirty={emailChangeDirty}
+                successMessage={emailChangeSuccess}
+                onFieldChange={updateEmailChangeField}
+                onSubmit={onRequestEmailChange}
+              />
+            </div>
 
-            <AccountPasswordCard
-              currentPassword={currentPassword}
-              newPassword={newPassword}
-              errors={passwordErrors}
-              busy={passwordBusy}
-              dirty={passwordDirty}
-              checked={passwordChecked}
-              successMessage={passwordSuccess}
-              onFieldChange={updatePasswordField}
-              onSubmit={onSavePassword}
-            />
+            <div className="account-settings-col account-settings-col--settings">
+              <AccountProfileCard
+                admin={admin}
+                firstName={firstName}
+                lastName={lastName}
+                phone={phone}
+                addressLine1={addressLine1}
+                addressLine2={addressLine2}
+                errors={profileErrors}
+                busy={profileBusy}
+                started={profileStarted}
+                successMessage={profileSuccess}
+                onMarkStarted={markProfileStarted}
+                onFieldChange={updateProfileField}
+                onSubmit={onSaveProfile}
+              />
+
+              <AccountPasswordCard
+                currentPassword={currentPassword}
+                newPassword={newPassword}
+                errors={passwordErrors}
+                busy={passwordBusy}
+                dirty={passwordDirty}
+                checked={passwordChecked}
+                successMessage={passwordSuccess}
+                onFieldChange={updatePasswordField}
+                onSubmit={onSavePassword}
+              />
+            </div>
           </div>
 
-          {canDisableAccount ? (
-            // Soft disable uses the same JWT as profile saves but a separate DELETE call.
-            <AccountDisableZone
-              disabled={profileBusy || passwordBusy || emailChangeBusy}
-            />
-          ) : null}
+          {/* Soft disable for customers and desk ADMIN. SUPER_ADMIN sees a locked gray zone. */}
+          <AccountDisableZone
+            locked={disableAccountLocked}
+            disabled={profileBusy || passwordBusy || emailChangeBusy}
+          />
         </>
       ) : null}
     </div>

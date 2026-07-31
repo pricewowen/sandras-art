@@ -1,4 +1,5 @@
 import { FieldLimits } from '@/lib/validation/fieldLimits'
+import { contactInfo } from '@/lib/data/contact'
 
 // Shared pickup / drop-off validation for commission and checkout before API normalize.
 // How the finished piece reaches the customer within Calgary.
@@ -140,4 +141,17 @@ export function fulfillmentMethodLabel(method: string | null | undefined): strin
   if (method === 'dropoff') return 'Drop-off in Calgary'
   // Unknown values pass through trimmed for legacy rows.
   return method?.trim() || ''
+}
+
+// Studio street address for Calgary pickup (forms, review, and detail cards).
+export function studioPickupAddress(): string {
+  return contactInfo.location.trim()
+}
+
+// Select hint when pickup is chosen. Empty/drop-off keep the Calgary-only line.
+export function fulfillmentMethodHint(method: FulfillmentMethod | ''): string {
+  if (method === 'pickup') {
+    return `Pickup at ${studioPickupAddress()}.`
+  }
+  return 'Calgary only. No shipping.'
 }

@@ -55,7 +55,7 @@ export default function CustomerCommissionsPage() {
     <section className={bandClass}>
       <div className="container-page">
         <AdminDeskListPage
-          subheading="Account"
+          subheading="Studio account"
           title="Your requests"
           lede="Commission requests and your initial studio reply."
           emptyMessage="No commission requests yet."
@@ -126,4 +126,4 @@ export default function CustomerCommissionsPage() {
     </section>
   )
 }
-
+

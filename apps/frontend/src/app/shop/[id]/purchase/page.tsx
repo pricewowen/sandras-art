@@ -99,17 +99,20 @@ export default async function ShopPurchasePage({ params }: ShopPurchasePageProps
               <p className="subheading">Shop</p>
               <h1 className="page-intro__title font-display">Complete your purchase</h1>
               <p className="page-intro__lede">
-                Confirm pickup or drop-off in Calgary, then pay securely with Stripe.
+                Review your details, then pay securely with Stripe.
               </p>
             </header>
           </ScrollReveal>
 
           <ScrollReveal variant="fade-up" delay={80}>
-            {/* ShopPurchaseForm owns validation, checkoutArtwork POST, and Stripe redirect. */}
+            {/* ShopPurchaseForm owns validation, review step, checkoutArtwork POST, and Stripe redirect. */}
             <ShopPurchaseForm
               artworkId={artwork.id}
               artworkTitle={artwork.title}
               artworkPrice={artwork.price}
+              artworkCategory={artwork.category}
+              artworkDimensions={artwork.dimensions}
+              artworkMedium={artwork.medium}
             />
           </ScrollReveal>
         </div>

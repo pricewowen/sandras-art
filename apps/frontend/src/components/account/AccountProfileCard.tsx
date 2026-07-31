@@ -1,6 +1,7 @@
-// Presentational profile card. Parent AccountSettingsView owns state and updateAuthMe.
+// Presentational profile settings card. Parent AccountSettingsView owns state and updateAuthMe.
 // Submit path: form then parent onSubmit then updateAuthMe in api.ts.
 // Auth goes as HttpOnly cookie via BFF, not a browser Bearer header.
+// Editable fields only. Account type and email live on AccountDetailsCard.
 // admin=true hides address lines and requires phone. Customer layout includes optional address.
 import { FormEvent } from 'react'
 
@@ -15,8 +16,6 @@ type ProfileFieldKey = 'firstName' | 'lastName' | 'phone' | 'addressLine1' | 'ad
 type AccountProfileCardProps = {
   // From getAuthMe role. Drives address visibility and phone requiredness.
   admin: boolean
-  // Read-only display. Email changes go through AccountEmailCard instead.
-  email: string
   firstName: string
   lastName: string
   phone: string
@@ -34,7 +33,6 @@ type AccountProfileCardProps = {
 
 export default function AccountProfileCard({
   admin,
-  email,
   firstName,
   lastName,
   phone,
@@ -49,8 +47,8 @@ export default function AccountProfileCard({
   onSubmit,
 }: AccountProfileCardProps) {
   return (
-    <div className="studio-form-shell account-settings-card account-settings-card--profile">
-      {/* Profile PATCH goes to auth-service. Email field here is display-only. */}
+    <div className="studio-form-shell account-settings-card account-settings-card--settings">
+      {/* Profile PATCH goes to auth-service. Email and role stay on the Details card. */}
       <form
         className="studio-form"
         onSubmit={onSubmit}
@@ -61,14 +59,10 @@ export default function AccountProfileCard({
       >
         <div className="account-settings-card__body">
           <header className="studio-form__header">
-            <p className="subheading">Details</p>
-            <h2 className="studio-form__title font-display">
-              {admin ? 'Account settings' : 'Edit profile'}
-            </h2>
+            <p className="subheading">Settings</p>
+            <h2 className="studio-form__title font-display">Your settings</h2>
             <p className="studio-form__description">
-              {admin
-                ? 'Update your name and phone.'
-                : 'Update your name, phone, and address.'}
+              Update your contact details.
             </p>
           </header>
 
@@ -99,33 +93,20 @@ export default function AccountProfileCard({
               />
             </div>
 
-            <div className="studio-form__grid studio-form__grid--2">
-              {/* Email is not editable here. Change flow uses requestEmailChange. */}
-              <Input
-                label="Email"
-                name="email"
-                id="account-email"
-                type="email"
-                value={email}
-                readOnly
-                disabled
-                autoComplete="email"
-              />
-              {/* Admin must supply a complete phone. Customers may leave it blank. */}
-              <Input
-                label="Phone"
-                name="phone"
-                type="tel"
-                value={phone}
-                maxLength={FieldLimits.phoneDisplay}
-                required={admin}
-                autoComplete="tel"
-                inputMode="tel"
-                placeholder={Placeholders.phone}
-                error={errors.phone}
-                onChange={(event) => onFieldChange('phone', event.target.value)}
-              />
-            </div>
+            {/* Admin must supply a complete phone. Customers may leave it blank. */}
+            <Input
+              label="Phone"
+              name="phone"
+              type="tel"
+              value={phone}
+              maxLength={FieldLimits.phoneDisplay}
+              required={admin}
+              autoComplete="tel"
+              inputMode="tel"
+              placeholder={Placeholders.phone}
+              error={errors.phone}
+              onChange={(event) => onFieldChange('phone', event.target.value)}
+            />
 
             {/* Address is customer-only. Admin updateAuthMe payload omits these keys. */}
             {!admin ? (
@@ -172,4 +153,3 @@ export default function AccountProfileCard({
     </div>
   )
 }
-

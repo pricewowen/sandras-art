@@ -536,7 +536,8 @@ public class AuthController {
                     .body(ApiResponse.error("Your account is disabled. Contact the studio for help."));
         }
         if (!passwordEncoder.matches(currentPassword, admin.getPasswordHash())) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+            // 400 not 401: wrong password while signed in must not clear the BFF session cookie.
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(ApiResponse.error("Your current password is incorrect. Try again."));
         }
         if (newEmail.equals(admin.getEmail())) {
@@ -575,7 +576,8 @@ public class AuthController {
                     .body(ApiResponse.error("Your account is disabled. Contact the studio for help."));
         }
         if (!passwordEncoder.matches(currentPassword, customer.getPasswordHash())) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+            // 400 not 401: wrong password while signed in must not clear the BFF session cookie.
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(ApiResponse.error("Your current password is incorrect. Try again."));
         }
         if (newEmail.equals(customer.getEmail())) {

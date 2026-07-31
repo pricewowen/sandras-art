@@ -15,14 +15,13 @@ import AdminResourceDetail, {
 import { CustomerOrderStatusBadge } from '@/components/admin/AdminStatusBadge'
 import StudioContactCard from '@/components/admin/StudioContactCard'
 import { homeSectionAttrs } from '@/components/home/homeBand'
-import { meta, pieceTitle } from '@/lib/admin'
-import { contactInfo } from '@/lib/data/contact'
+import { meta, pieceTitle, followUpEmail } from '@/lib/admin'
 import { formatPrice } from '@/lib/format'
 import { formatRelativeDay } from '@/lib/format'
 import { orderStatusKind } from '@/lib/status'
 import { paymentActivityValue } from '@/lib/status'
 import { orderNumberLabel } from '@/lib/refs'
-import { fulfillmentMethodLabel } from '@/lib/validation/fulfillment'
+import { fulfillmentMethodLabel, studioPickupAddress } from '@/lib/validation/fulfillment'
 import type { ShopOrder } from '@/types'
 
 type OrderDetailViewProps = {
@@ -48,6 +47,8 @@ export default function OrderDetailView({
 
   const title = orderNumberLabel(order)
   const piece = pieceTitle(order)
+  // Prefer assigned admin email when claimed; otherwise public studio inbox.
+  const studioEmail = followUpEmail(order)
 
   // Shop orders are created after Stripe pays. paidAt gates the confirmation card.
   const isPaid = Boolean(order.paidAt?.trim())
@@ -72,6 +73,9 @@ export default function OrderDetailView({
       },
       { label: 'Total', value: formatPrice(Number(order.totalAmount)) },
       meta('Fulfillment', fulfillmentMethodLabel(order.fulfillmentMethod)),
+      order.fulfillmentMethod === 'pickup'
+        ? meta('Pickup address', studioPickupAddress())
+        : null,
       meta('Address line 1', order.addressLine1),
       meta('Address line 2', order.addressLine2),
       meta('Notes', order.fulfillmentNotes),
@@ -112,7 +116,7 @@ export default function OrderDetailView({
               {isPaid && !isCancelled && paidAmount != null ? (
                 <AdminResourceCard
                   title="Order confirmed"
-                  description={`If you have any questions, email ${contactInfo.email}.`}
+                  description={`If you have any questions, email ${studioEmail}.`}
                 >
                   <p className="admin-resource__brief">
                     Paid: {formatPrice(paidAmount)}

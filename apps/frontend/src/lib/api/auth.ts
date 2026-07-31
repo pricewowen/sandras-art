@@ -229,9 +229,18 @@ export async function requestEmailChange(
   })
   const json = await readJson<ApiResponse<null>>(res)
   throwIfTimedOut(res, json)
-  // Wrong current password comes back as 401 with a form-friendly message.
-  if (res.status === 401) {
-    throw new Error(sanitizeApiMessage(json?.message, 'Your current password is incorrect. Try again.'))
+  // Wrong current password is 400 (not 401) so the BFF keeps the session cookie.
+  // Keep a 401 branch for older auth-service builds that still returned UNAUTHORIZED.
+  if (res.status === 400 || res.status === 401) {
+    const message = sanitizeApiMessage(
+      json?.message,
+      'Your current password is incorrect. Try again.',
+    )
+    // Session-expired 401 still uses the Unauthorized sentinel for handleUnauthorizedError.
+    if (res.status === 401 && /^unauthorized$/i.test(message)) {
+      throw new Error('Unauthorized')
+    }
+    throw new Error(message)
   }
   if (res.status === 403) throw new Error(sanitizeApiMessage(json?.message, 'You do not have permission to do that. Sign in and try again.'))
   if (res.status === 409) {

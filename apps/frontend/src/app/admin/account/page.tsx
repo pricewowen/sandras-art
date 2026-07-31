@@ -17,7 +17,6 @@ export default function AdminAccountSettingsPage() {
   // withPageFrame false because AdminShell already wraps the desk chrome.
   return (
     <AccountSettingsView
-      eyebrow="Desk profile"
       lede="Manage your desk profile, email, and password."
       withPageFrame={false}
     />

@@ -860,9 +860,11 @@
   }
 
   /* Three equal step columns for the commission wizard. */
+  /* Equal columns for 2–4 wizard steps (purchase and commission). */
   .commission-stepper__list {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     gap: 8px;
     margin: 0;
     padding: 0;
@@ -1263,6 +1265,28 @@
   .studio-danger-zone__action:hover:not(:disabled),
   .studio-danger-zone__action:focus-visible:not(:disabled) {
     background: var(--color-error-soft-bg);
+  }
+
+  /* Locked danger zone (e.g. SUPER_ADMIN cannot self-disable). Gray, not clickable. */
+  .studio-danger-zone--locked {
+    border-color: var(--color-border);
+    background: var(--color-disabled-bg);
+  }
+
+  .studio-danger-zone--locked .studio-danger-zone__title {
+    color: var(--color-disabled-text);
+  }
+
+  .studio-danger-zone--locked .studio-danger-zone__lede {
+    color: var(--color-disabled-text);
+  }
+
+  .studio-danger-zone--locked .studio-danger-zone__action,
+  .studio-danger-zone--locked .studio-danger-zone__action:disabled {
+    border-color: var(--color-border);
+    background: var(--color-disabled-bg);
+    color: var(--color-disabled-text);
+    cursor: not-allowed;
   }
 
   /* Post-submit success card. Soft success fill. */

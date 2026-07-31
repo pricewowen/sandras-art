@@ -17,16 +17,15 @@ import ReferenceImagesBlock from '@/components/artwork/ReferenceImagesBlock'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import { Button } from '@/components/ui/Button'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
-import { field, meta } from '@/lib/admin'
+import { field, followUpEmail, meta } from '@/lib/admin'
 import { parseReferenceFilenames } from '@/lib/refs'
 import { commissionStatusKind } from '@/lib/status'
-import { contactInfo } from '@/lib/data/contact'
 import { formatBudgetRangeLabel, formatPrice } from '@/lib/format'
 import { formatRelativeDay } from '@/lib/format'
 import { parseCommissionDescription } from '@/lib/mappers/commission'
 import { paymentActivityValue } from '@/lib/status'
 import { requestNumberLabel } from '@/lib/refs'
-import { fulfillmentMethodLabel } from '@/lib/validation/fulfillment'
+import { fulfillmentMethodLabel, studioPickupAddress } from '@/lib/validation/fulfillment'
 import type { Commission } from '@/types'
 
 const REFERENCE_SLOT_COUNT = 3
@@ -77,6 +76,8 @@ export default function CommissionRequestDetailView({
   // Structured brief fields parsed from the stored description blob.
   const parsed = parseCommissionDescription(commission.description)
   const studioReply = commission.adminReply?.trim()
+  // Prefer assigned admin email when claimed; otherwise public studio inbox.
+  const studioEmail = followUpEmail(commission)
 
   // Account shows uploaded reference images. Guest gets a shorter summary with no images.
   const referenceSlots = isAccount
@@ -122,6 +123,9 @@ export default function CommissionRequestDetailView({
     ? (
         [
           meta('Fulfillment', fulfillmentMethodLabel(commission.fulfillmentMethod)),
+          commission.fulfillmentMethod === 'pickup'
+            ? meta('Pickup address', studioPickupAddress())
+            : null,
           meta('Address line 1', commission.addressLine1),
           meta('Address line 2', commission.addressLine2),
           meta('Notes', commission.fulfillmentNotes, { pre: true }),
@@ -190,10 +194,10 @@ export default function CommissionRequestDetailView({
                 title={offerReady ? 'Offer ready' : inProgress ? 'Commission started' : 'Studio reply'}
                 description={
                   offerReady
-                    ? 'Pay the offer amount to accept and start. Follow-up details come by email from the studio contact address.'
+                    ? `Pay the offer amount to accept and start. Follow-up details come by email from ${studioEmail}.`
                     : inProgress
-                      ? `Payment received. Next steps continue by email from ${contactInfo.email}.`
-                      : `Initial studio reply appears here when ready. Follow-up is by email from ${contactInfo.email}.`
+                      ? `Payment received. Next steps continue by email from ${studioEmail}.`
+                      : `Initial studio reply appears here when ready. Follow-up is by email from ${studioEmail}.`
                 }
                 footer={offerFooter}
               >

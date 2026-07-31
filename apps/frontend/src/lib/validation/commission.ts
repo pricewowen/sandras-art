@@ -57,7 +57,7 @@ export interface CommissionFormData extends FulfillmentFormData {
 export type CommissionFormErrors = Partial<Record<keyof CommissionFormData, string>>
 
 // Wizard step ids used by progress UI and getStepIndexForField.
-type CommissionStepId = 'contact' | 'project' | 'brief'
+type CommissionStepId = 'contact' | 'project' | 'brief' | 'review'
 
 // One wizard step with title, helper copy, and the fields validated on Next.
 interface CommissionStep {
@@ -155,7 +155,7 @@ export async function validateCommissionAttachments(files: File[]): Promise<stri
   return validateImageFiles(files, 0, { maxFiles: commissionFieldMaxLength.attachments })
 }
 
-// Three-step wizard definition driving progress UI and per-step validation.
+// Four-step wizard: contact, project, brief, then read-only review before submit.
 export const commissionSteps: CommissionStep[] = [
   {
     id: 'contact',
@@ -198,6 +198,13 @@ export const commissionSteps: CommissionStep[] = [
     description: 'References, materials, and overall feel.',
     // acceptedTerms is client-only and never mapped into the API body.
     fields: ['inspiration', 'constraints', 'description', 'acceptedTerms'],
+  },
+  {
+    id: 'review',
+    title: 'Review',
+    description: 'Check everything below, then submit your request.',
+    // No editable fields. Validation already ran on earlier steps.
+    fields: [],
   },
 ]
 

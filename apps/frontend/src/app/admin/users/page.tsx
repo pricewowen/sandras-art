@@ -110,12 +110,23 @@ export default function AdminUsersPage() {
       noMatchMessage="No accounts match these filters."
       loadErrorMessage="Users did not load. Try again."
       headerActions={
-        // Add admin only for SUPER_ADMIN. Middleware also gates /admin/users/new.
+        // Middleware also gates /admin/users/new. Desk ADMIN sees a grayed control.
         canManageStaff ? (
           <Button href="/admin/users/new" variant="primary" size="compact">
             Add admin
           </Button>
-        ) : undefined
+        ) : (
+          <Button
+            type="button"
+            variant="primary"
+            size="compact"
+            disabled
+            aria-disabled="true"
+            title="Only a super admin can add admins."
+          >
+            Add admin
+          </Button>
+        )
       }
       resultNounPlural="accounts"
       getSearchQuery={(f) => f.query}

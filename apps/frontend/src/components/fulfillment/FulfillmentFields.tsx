@@ -11,6 +11,7 @@ import { Placeholders } from '@/lib/copy/placeholders'
 import { PROFILE_ADDRESS_IN_USE_HINT } from '@/lib/account/profileContact'
 import {
   fulfillmentFieldMaxLength,
+  fulfillmentMethodHint,
   fulfillmentMethodOptions,
   type FulfillmentFormData,
   type FulfillmentFormErrors,
@@ -67,7 +68,7 @@ export default function FulfillmentFields({
             // Signed-in drop-off with a saved address explains why the street inputs are hidden.
             dropoffOpen && hideAddressFields
               ? PROFILE_ADDRESS_IN_USE_HINT
-              : 'Calgary only. No shipping.'
+              : fulfillmentMethodHint(values.fulfillmentMethod)
           }
         />
 

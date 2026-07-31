@@ -1,5 +1,6 @@
 // Shared helpers for staff claim snapshots on orders and commission requests.
 // Claim fields come from order-service or commission-service after an admin takes ownership.
+import { contactInfo } from '@/lib/data/contact'
 
 // Claim fields stamped when an admin takes ownership of a desk row.
 export type AssignedAdminFields = {
@@ -39,4 +40,11 @@ export function assigneeListLabel(row: AssignedAdminFields): string {
   if (first) return first
   // Full name or email keeps the chip readable when first name is blank.
   return assignedAdminName(row) || 'Assigned'
+}
+
+// Customer follow-up mailto: assigned admin when claimed, else public studio inbox.
+export function followUpEmail(row: AssignedAdminFields): string {
+  const assigned = row.assignedAdminEmail?.trim()
+  if (assigned) return assigned
+  return contactInfo.email
 }

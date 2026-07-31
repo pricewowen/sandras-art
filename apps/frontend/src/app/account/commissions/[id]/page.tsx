@@ -103,7 +103,7 @@ export default function CustomerCommissionDetailPage() {
       <section className={bandClass}>
         <div className="container-page">
           <AdminResourceLoading
-            subheading="Account"
+            subheading="Studio account"
             title="Request"
             backHref="/account/commissions"
             backLabel="Back to requests"
@@ -118,7 +118,7 @@ export default function CustomerCommissionDetailPage() {
       <section className={bandClass}>
         <div className="container-page">
           <AdminResourceEmpty
-            subheading="Account"
+            subheading="Studio account"
             title="Request"
             message={error || 'Request not found.'}
             backHref="/account/commissions"
@@ -133,7 +133,7 @@ export default function CustomerCommissionDetailPage() {
     <CommissionRequestDetailView
       variant="account"
       commission={commission}
-      subheading="Account"
+      subheading="Studio account"
       lede="Your commission details and initial studio reply."
       backHref="/account/commissions"
       backLabel="Back to requests"

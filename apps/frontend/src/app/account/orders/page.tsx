@@ -55,7 +55,7 @@ export default function CustomerOrdersPage() {
     <section className={bandClass}>
       <div className="container-page">
         <AdminDeskListPage
-          subheading="Account"
+          subheading="Studio account"
           title="Your orders"
           lede="Shop purchases and fulfillment status."
           emptyMessage="No orders yet."
@@ -133,4 +133,4 @@ export default function CustomerOrdersPage() {
     </section>
   )
 }
-
+

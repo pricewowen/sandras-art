@@ -67,7 +67,7 @@ export default function CustomerOrderDetailPage() {
       <section className={bandClass}>
         <div className="container-page">
           <AdminResourceLoading
-            subheading="Account"
+            subheading="Studio account"
             title="Order"
             backHref="/account/orders"
             backLabel="Back to orders"
@@ -82,7 +82,7 @@ export default function CustomerOrderDetailPage() {
       <section className={bandClass}>
         <div className="container-page">
           <AdminResourceEmpty
-            subheading="Account"
+            subheading="Studio account"
             title="Order"
             message={error || 'Order not found.'}
             backHref="/account/orders"
@@ -97,11 +97,11 @@ export default function CustomerOrderDetailPage() {
     <OrderDetailView
       variant="account"
       order={order}
-      subheading="Account"
+      subheading="Studio account"
       lede="Purchase details and fulfillment status."
       backHref="/account/orders"
       backLabel="Back to orders"
     />
   )
 }
-
+

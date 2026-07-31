@@ -8,6 +8,7 @@
 import CommissionBriefStep from '@/components/commission/CommissionBriefStep'
 import CommissionContactStep from '@/components/commission/CommissionContactStep'
 import CommissionProjectStep from '@/components/commission/CommissionProjectStep'
+import CommissionReviewStep from '@/components/commission/CommissionReviewStep'
 import { Button } from '@/components/ui/Button'
 import FormSuccessCard from '@/components/ui/FormSuccessCard'
 import {
@@ -187,14 +188,15 @@ export default function CommissionForm() {
   // Date input min so timelineDate cannot pick a day in the past.
   const minTimelineDate = todayDateInputValue()
   // Enable Continue when the step is already valid (e.g. after Back) or after an edit.
+  // Review has no fields, so it is always satisfied once reached.
   // Re-picking the same fulfillment option does not fire onChange, so started alone is not enough.
   const stepErrors = validateCommissionStep(
     currentStep,
     // Drop-off may reuse a saved profile address hidden in the UI.
     withProfileAddressForDropoff(form, savedContact),
   )
-  const stepSatisfied = !hasErrors(stepErrors)
-  const canContinue = started || stepSatisfied
+  const stepSatisfied = activeStep.id === 'review' || !hasErrors(stepErrors)
+  const canContinue = activeStep.id === 'review' || started || stepSatisfied
 
   // Move screen reader focus to the step heading after navigation.
   function focusStepTitle() {
@@ -540,41 +542,48 @@ export default function CommissionForm() {
           </p>
         ) : null}
 
-        <fieldset className="studio-form__fields" disabled={loading}>
-          {/* Renders contact, project, or brief fields based on the active step. */}
-          {activeStep.id === 'contact' ? (
-            <CommissionContactStep
-              form={form}
-              errors={errors}
-              profilePresence={profilePresence}
-              savedContact={savedContact}
-              onFieldChange={updateField}
-            />
-          ) : null}
+        {activeStep.id !== 'review' ? (
+          <fieldset className="studio-form__fields" disabled={loading}>
+            {/* Renders contact, project, or brief fields based on the active step. */}
+            {activeStep.id === 'contact' ? (
+              <CommissionContactStep
+                form={form}
+                errors={errors}
+                profilePresence={profilePresence}
+                savedContact={savedContact}
+                onFieldChange={updateField}
+              />
+            ) : null}
 
-          {activeStep.id === 'project' ? (
-            <CommissionProjectStep
-              form={form}
-              errors={errors}
-              minTimelineDate={minTimelineDate}
-              onFieldChange={updateField}
-              onBudgetChange={updateBudgetRange}
-            />
-          ) : null}
+            {activeStep.id === 'project' ? (
+              <CommissionProjectStep
+                form={form}
+                errors={errors}
+                minTimelineDate={minTimelineDate}
+                onFieldChange={updateField}
+                onBudgetChange={updateBudgetRange}
+              />
+            ) : null}
 
-          {activeStep.id === 'brief' ? (
-            <CommissionBriefStep
-              form={form}
-              errors={errors}
-              attachmentError={attachmentError}
-              attachments={attachments}
-              attachmentsInputId={attachmentsInputId}
-              onFieldChange={updateField}
-              onAcceptedTermsChange={updateAcceptedTerms}
-              onAttachmentsChange={handleAttachmentsChange}
-            />
-          ) : null}
-        </fieldset>
+            {activeStep.id === 'brief' ? (
+              <CommissionBriefStep
+                form={form}
+                errors={errors}
+                attachmentError={attachmentError}
+                attachments={attachments}
+                attachmentsInputId={attachmentsInputId}
+                onFieldChange={updateField}
+                onAcceptedTermsChange={updateAcceptedTerms}
+                onAttachmentsChange={handleAttachmentsChange}
+              />
+            ) : null}
+          </fieldset>
+        ) : (
+          <CommissionReviewStep
+            form={withProfileAddressForDropoff(form, savedContact)}
+            attachments={attachments}
+          />
+        )}
         <CommissionFormActions
           currentStep={currentStep}
           isLastStep={isLastStep}
