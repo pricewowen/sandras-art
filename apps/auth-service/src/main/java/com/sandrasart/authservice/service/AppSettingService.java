@@ -62,9 +62,10 @@ public class AppSettingService {
     // Real OpenRouter key for internal callers (artwork-service, commission-service).
     // Returns null when Key Vault has no value. Never returned on admin desk GET.
     public String getActiveKey() {
+        // Optional.map drops null values, so filter only needs blank checks.
         return secretStore.getSecret(OPENROUTER_SECRET_NAME)
                 .map(StoredSecret::value)
-                .filter(v -> v != null && !v.isBlank())
+                .filter(v -> !v.isBlank())
                 .orElse(null);
     }
 
@@ -92,9 +93,10 @@ public class AppSettingService {
 
     // Real Instagram token for internal homepage fetch. Returns null when unset.
     public String getActiveInstagramToken() {
+        // Optional.map drops null values, so filter only needs blank checks.
         return secretStore.getSecret(INSTAGRAM_SECRET_NAME)
                 .map(StoredSecret::value)
-                .filter(v -> v != null && !v.isBlank())
+                .filter(v -> !v.isBlank())
                 .orElse(null);
     }
 

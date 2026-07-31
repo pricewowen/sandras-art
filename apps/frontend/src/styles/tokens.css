@@ -18,6 +18,8 @@
   --color-header-bg: var(--color-black);
   --color-header-text: var(--color-white);
   --color-header-border: rgba(255, 255, 255, 0.35);
+  /* Hairlines on always-dark chrome. Do not use --color-border (flips light in dark theme). */
+  --color-chrome-edge: rgba(0, 0, 0, 0.15);
 
   /* Body text hierarchy. Muted and subtle are explicit hex, not opacity. */
   --color-text: var(--color-black);

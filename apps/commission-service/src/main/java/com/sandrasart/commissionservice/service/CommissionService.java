@@ -33,7 +33,6 @@ import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -462,17 +461,16 @@ public class CommissionService {
         }
 
         int sortOrder = (int) existing;
-        List<CommissionImage> savedImages = new ArrayList<>();
         for (MultipartFile file : nonEmpty) {
-            // Size, type, and pixel bounds check before blob upload.
-            ReferenceImageConstraints.validate(file);
-            String blobName = ReferenceBlobPaths.newImagePath(commissionId, file.getOriginalFilename());
-            String contentType = normalizeContentType(file);
+            // Magic sniff plus ImageIO. Returned type sets Azure Content-Type and blob suffix.
+            ReferenceImageConstraints.DetectedImageType detected =
+                    ReferenceImageConstraints.validate(file);
+            String blobName = ReferenceBlobPaths.newImagePath(commissionId, detected.extension());
             String url;
             try {
                 // Blob hop into references container. Returns public URL for DB row.
                 url = blobStorageService.uploadReference(
-                        blobName, file.getInputStream(), file.getSize(), contentType);
+                        blobName, file.getInputStream(), file.getSize(), detected.contentType());
             } catch (IOException e) {
                 throw new UncheckedIOException("Failed to read uploaded image", e);
             }
@@ -482,7 +480,7 @@ public class CommissionService {
             image.setImageUrl(url);
             image.setOriginalFilename(truncateFilename(file.getOriginalFilename()));
             image.setSortOrder(sortOrder++);
-            savedImages.add(commissionImageRepository.save(image));
+            commissionImageRepository.save(image);
         }
 
         c.setImages(commissionImageRepository.findByCommissionIdOrderBySortOrderAscIdAsc(commissionId));
@@ -495,17 +493,6 @@ public class CommissionService {
             c.setImages(commissionImageRepository.findByCommissionIdOrderBySortOrderAscIdAsc(c.getId()));
         }
         return c;
-    }
-
-    // Falls back to filename extension when browser omits content type.
-    private static String normalizeContentType(MultipartFile file) {
-        String type = file.getContentType();
-        if (type != null && !type.isBlank()) {
-            return type.trim().toLowerCase(Locale.ROOT);
-        }
-        String name = file.getOriginalFilename() == null ? "" : file.getOriginalFilename().toLowerCase(Locale.ROOT);
-        if (name.endsWith(".png")) return "image/png";
-        return "image/jpeg";
     }
 
     // DB column max length for original filename.

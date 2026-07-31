@@ -41,10 +41,13 @@ export default function FulfillmentFields({
   // Address inputs only show for drop-off when the profile has no saved address.
   const showAddressInputs = dropoffOpen && !hideAddressFields
   // Hint copy switches between pickup and drop-off guidance.
+  // Empty method uses neutral copy so drop-off wording does not show before a choice.
   const notesHint =
     values.fulfillmentMethod === 'pickup'
       ? 'Optional. Preferred pickup time or other notes.'
-      : 'Optional. Buzzer, unit, access notes, or preferred window.'
+      : values.fulfillmentMethod === 'dropoff'
+        ? 'Optional. Buzzer, unit, access notes, or preferred window.'
+        : 'Optional. Add pickup or drop-off notes after you choose a method.'
 
   return (
     <>

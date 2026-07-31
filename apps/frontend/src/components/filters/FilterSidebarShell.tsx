@@ -92,8 +92,8 @@ export default function FilterSidebarShell({
             role="dialog"
             aria-modal={expanded}
             aria-labelledby={dialogTitleId}
-            // sheetOffset comes from the caller drag/expand state machine (px translateY).
-            style={{ transform: `translate3d(-50%, ${sheetOffset}px, 0)` }}
+            // sheetOffset is translateY only. X stays 0 so the full-bleed sheet does not need centering.
+            style={{ transform: `translate3d(0, ${sheetOffset}px, 0)` }}
           >
             {/* Drag handle: pointer events stay in the caller so both sidebars share one shell. */}
             <button

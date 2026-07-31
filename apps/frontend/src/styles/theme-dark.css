@@ -48,11 +48,12 @@
     --color-error-border: #ff8a80;
     --color-error-soft-bg: #3d1f1f;
     --color-surface-warm-soft: #1a1510;
-    /* Primary and secondary swap so the brighter ochre leads in dark mode. */
+    /* Primary and secondary swap so the brighter ochre leads in dark mode.
+       Hover rings keep a white inner gap like light mode (both variants). */
     --btn-primary-bg: var(--color-ochre);
     --btn-primary-fg: var(--color-text-on-accent-soft);
     --btn-primary-border: var(--color-ochre);
-    --btn-primary-hover-inner: var(--color-text-on-accent-soft);
+    --btn-primary-hover-inner: var(--color-white);
     --btn-primary-hover-outer: var(--color-ochre);
 
     --btn-secondary-bg: var(--color-umber);
@@ -103,10 +104,11 @@
   --color-error-border: #ff8a80;
   --color-error-soft-bg: #3d1f1f;
   --color-surface-warm-soft: #1a1510;
+  /* Same ochre/umber swap and white hover rings as the prefers-color-scheme block above. */
   --btn-primary-bg: var(--color-ochre);
   --btn-primary-fg: var(--color-text-on-accent-soft);
   --btn-primary-border: var(--color-ochre);
-  --btn-primary-hover-inner: var(--color-text-on-accent-soft);
+  --btn-primary-hover-inner: var(--color-white);
   --btn-primary-hover-outer: var(--color-ochre);
 
   --btn-secondary-bg: var(--color-umber);

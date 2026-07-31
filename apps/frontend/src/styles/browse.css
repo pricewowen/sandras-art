@@ -67,15 +67,16 @@
     pointer-events: auto;
   }
 
-  /* Panel starts translated below the viewport, then slides up. */
+  /* Panel starts translated below the viewport, then slides up. Full-bleed on mobile. */
   .browse-filter-sheet__dialog {
     position: absolute;
-    left: 50%;
+    left: 0;
+    right: 0;
     bottom: 0;
     z-index: 1;
     display: flex;
     flex-direction: column;
-    width: min(100%, 560px);
+    width: 100%;
     height: min(88dvh, 920px);
     margin: 0;
     border-radius: 18px 18px 0 0;
@@ -85,7 +86,7 @@
     box-shadow: 0 -16px 48px var(--color-overlay-soft);
     overflow: hidden;
     pointer-events: auto;
-    transform: translate3d(-50%, 100%, 0);
+    transform: translate3d(0, 100%, 0);
     transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
     will-change: transform;
   }

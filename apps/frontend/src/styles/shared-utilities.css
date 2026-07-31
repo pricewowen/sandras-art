@@ -86,7 +86,8 @@
     }
 
     .video-hero__logo {
-      width: min(300px, 100%);
+      /* Larger wordmark on phones. Desktop keeps min(92vw, 560px) from home.css. */
+      width: min(380px, 100%);
     }
 
     .video-hero__description {

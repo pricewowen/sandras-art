@@ -25,6 +25,7 @@ import com.sandrasart.authservice.repository.PasswordResetTokenRepository;
 import com.sandrasart.security.JwtTokenService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -81,7 +82,7 @@ public class AuthController {
     }
 
     // Registers a new customer account only (not admin). Returns 409 if email is taken.
-    @PostMapping("/register")
+    @PostMapping(path = "/register", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ApiResponse<Map<String, Object>>> register(
             @Valid @RequestBody RegisterRequest req) {
 
@@ -89,6 +90,7 @@ public class AuthController {
         String email = normalizeEmail(req.getEmail());
         if (email == null) {
             return ResponseEntity.badRequest()
+                    .contentType(MediaType.APPLICATION_JSON)
                     .body(ApiResponse.error("Enter your email."));
         }
 
@@ -96,6 +98,7 @@ public class AuthController {
         // Block emails already used by staff or another customer
         if (adminRepository.existsByEmail(email) || customerRepository.existsByEmail(email)) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .contentType(MediaType.APPLICATION_JSON)
                     .body(ApiResponse.error("An account already uses this email."));
         }
 
@@ -113,7 +116,11 @@ public class AuthController {
         // Email verification link, not a JWT yet
         issueSignupVerification(customer, false);
 
+        // Not XSS: JSON only (produces + Content-Type). Jackson escapes for JSON, not HTML.
+        // XSS needs raw HTML/JS in a browser page. Clients parse JSON; React escapes text.
+        // firstName also cannot hold tags — PersonNames.NAME_PATTERN.
         return ResponseEntity.status(HttpStatus.CREATED)
+                .contentType(MediaType.APPLICATION_JSON)
                 .body(ApiResponse.ok(
                         Map.of("email", customer.getEmail(), "firstName", customer.getFirstName()),
                         "Check your email to verify your account before signing in."

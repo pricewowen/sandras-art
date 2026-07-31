@@ -142,7 +142,7 @@ export default function CommissionForm() {
   const [savedContact, setSavedContact] = useState<ProfileContactValues | null>(null)
   const attachmentsInputId = useId()
   const stepTitleId = 'commission-step-title'
-  // Continue/Submit stays grayed out until the user edits a field on the active step.
+  // Continue/Submit stays grayed until an edit on this step, or the step is already valid.
   const { started, markStarted } = useFormStarted(currentStep)
 
   // Prefill contact fields from the signed-in customer profile when present.
@@ -186,6 +186,15 @@ export default function CommissionForm() {
   const progressPercent = ((currentStep + 1) / commissionSteps.length) * 100
   // Date input min so timelineDate cannot pick a day in the past.
   const minTimelineDate = todayDateInputValue()
+  // Enable Continue when the step is already valid (e.g. after Back) or after an edit.
+  // Re-picking the same fulfillment option does not fire onChange, so started alone is not enough.
+  const stepErrors = validateCommissionStep(
+    currentStep,
+    // Drop-off may reuse a saved profile address hidden in the UI.
+    withProfileAddressForDropoff(form, savedContact),
+  )
+  const stepSatisfied = !hasErrors(stepErrors)
+  const canContinue = started || stepSatisfied
 
   // Move screen reader focus to the step heading after navigation.
   function focusStepTitle() {
@@ -195,6 +204,7 @@ export default function CommissionForm() {
   }
 
   function updateField<K extends keyof CommissionFormData>(key: K, value: string) {
+    // Field onChange marks the step started. Form onInput would re-render before select change and wipe the first pick.
     markStarted()
     // Phone gets the display mask. Changing shape/timeline clears dependent size/date fields.
     const nextValue = key === 'phone' ? formatPhoneNumber(value) : value
@@ -286,7 +296,9 @@ export default function CommissionForm() {
 
   // Validate only the active step before Continue or final submit.
   async function validateCurrentStep(): Promise<boolean> {
-    const stepErrors = validateCommissionStep(currentStep, form)
+    // Same profile-address merge as the Continue gate so hidden drop-off lines validate.
+    const resolvedForm = withProfileAddressForDropoff(form, savedContact)
+    const stepErrors = validateCommissionStep(currentStep, resolvedForm)
     // Attachment checks run only on the brief step where the file picker lives.
     const briefAttachmentError =
       activeStep.id === 'brief' ? await validateCommissionAttachments(attachments) : undefined
@@ -500,7 +512,6 @@ export default function CommissionForm() {
 
       <form
         onSubmit={handleSubmit}
-        onInput={markStarted}
         onKeyDown={handleFormKeyDown}
         noValidate
         className="studio-form"
@@ -568,7 +579,7 @@ export default function CommissionForm() {
           currentStep={currentStep}
           isLastStep={isLastStep}
           loading={loading}
-          canContinue={started}
+          canContinue={canContinue}
           onBack={handleBack}
           onContinue={handleContinue}
           onSubmit={() => void handleFinalSubmit()}

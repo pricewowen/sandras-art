@@ -869,7 +869,8 @@
     box-sizing: border-box;
     background-color: var(--color-overlay-strong);
     color: var(--color-white);
-    border-bottom: 1px solid var(--color-border);
+    /* chrome-edge stays dark-alpha so dark theme does not draw a light hairline. */
+    border-bottom: 1px solid var(--color-chrome-edge);
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
   }
@@ -1082,9 +1083,9 @@
     flex-shrink: 0;
   }
 
-  /* Legal bar under a top hairline. */
+  /* Legal bar under a top hairline (chrome-edge stays dark on black footer). */
   .site-footer__bar {
-    border-top: 1px solid var(--color-border);
+    border-top: 1px solid var(--color-chrome-edge);
   }
 
   /* Copyright and legal links. Row from 769px. */

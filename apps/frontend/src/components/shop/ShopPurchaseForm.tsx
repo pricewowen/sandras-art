@@ -157,6 +157,8 @@ export default function ShopPurchaseForm({
 
   // Dispatches ContactFieldsBlock edits to the matching field state and clears its error.
   function updateContactField(key: 'firstName' | 'lastName' | 'email' | 'phone', value: string) {
+    // Mark started here instead of form onInput so controlled selects keep the first pick.
+    markStarted()
     setSubmitError(null)
     switch (key) {
       case 'firstName':
@@ -179,6 +181,8 @@ export default function ShopPurchaseForm({
   }
 
   function updateFulfillment(key: keyof FulfillmentFormData, value: string) {
+    // Same as contact fields. Field onChange unlocks Continue to payment without form onInput.
+    markStarted()
     setFulfillment((previous) => ({ ...previous, [key]: value }))
     setSubmitError(null)
     setFulfillmentErrors((previous) => {
@@ -326,7 +330,6 @@ export default function ShopPurchaseForm({
       <form
         className="studio-form"
         onSubmit={onSubmit}
-        onInput={markStarted}
         noValidate
         aria-busy={busy}
       >

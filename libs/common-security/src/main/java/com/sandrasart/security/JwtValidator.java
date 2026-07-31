@@ -53,7 +53,7 @@ public class JwtValidator {
     public boolean isEnabled(String token) {
         Boolean enabled = parseClaims(token).get("enabled", Boolean.class);
         // Old tokens without the claim still count as enabled at the claim layer.
-        return enabled == null || Boolean.TRUE.equals(enabled);
+        return enabled == null || enabled;
     }
 
     // Parses the JWT, verifies the HMAC signature, then returns the claim payload.
