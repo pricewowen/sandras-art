@@ -32,6 +32,7 @@ import {
 import { clampToStep } from '@/lib/ui'
 import { formatPriceWhole } from '@/lib/format'
 import { Input } from '@/components/ui/Input'
+import AdminDeskFilterSection from '@/components/admin/AdminDeskFilterSection'
 import FilterSidebarShell from '@/components/filters/FilterSidebarShell'
 import { useFilterSheet } from '@/hooks/useFilterSheet'
 import type { CommissionStatusKind } from '@/lib/status'
@@ -440,13 +441,10 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
         </select>
       </div>
 
-      <section
-        className="browse-sidebar__section"
-        aria-labelledby={`${idPrefix}-filter-status`}
+      <AdminDeskFilterSection
+        headingId={`${idPrefix}-filter-status`}
+        title="Status"
       >
-        <h3 id={`${idPrefix}-filter-status`} className="browse-sidebar__heading">
-          Status
-        </h3>
         <ul className="browse-sidebar__options">
           {isOrders
             ? orderStatusOptions.map((option) => (
@@ -487,15 +485,12 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
                 </li>
               ))}
         </ul>
-      </section>
+      </AdminDeskFilterSection>
 
-      <section
-        className="browse-sidebar__section"
-        aria-labelledby={`${idPrefix}-filter-date`}
+      <AdminDeskFilterSection
+        headingId={`${idPrefix}-filter-date`}
+        title={dateHeading}
       >
-        <h3 id={`${idPrefix}-filter-date`} className="browse-sidebar__heading">
-          {dateHeading}
-        </h3>
         <div className="browse-sidebar__date-range">
           <label
             className="browse-sidebar__date-field"
@@ -528,17 +523,14 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
             />
           </label>
         </div>
-      </section>
+      </AdminDeskFilterSection>
 
       {isOrders && !isCustomer ? (
         // Admin order desk only. CAD total range uses formatPriceWhole labels.
-        <section
-          className="browse-sidebar__section"
-          aria-labelledby={`${idPrefix}-filter-price`}
+        <AdminDeskFilterSection
+          headingId={`${idPrefix}-filter-price`}
+          title="Order total"
         >
-          <h3 id={`${idPrefix}-filter-price`} className="browse-sidebar__heading">
-            Order total
-          </h3>
           <p className="browse-sidebar__price-current">
             {formatPriceWhole(rangeMin)} to {formatPriceWhole(rangeMax)}
             {rangeMax >= priceCeiling ? '+' : ''}
@@ -599,7 +591,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
               }}
             />
           </div>
-        </section>
+        </AdminDeskFilterSection>
       ) : null}
 
       {!isMobile && active ? (

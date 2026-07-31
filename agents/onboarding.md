@@ -87,7 +87,7 @@ Defined in `apps/frontend/src/globals.css` `:root`. Cursor rule: `.cursor/rules/
 3. **Adding Postgres to IntelliJ run configs** — team runs `docker compose up -d postgres` in terminal first.
 4. **Using Java 25** — project targets **Java 21**.
 5. **Assuming artwork CRUD is missing** — POST/PUT/DELETE exist on backend; admin add/edit/delete UI is wired (delete on the edit form).
-6. **Assuming Stripe always charges for real** — UI and adapters are wired; live charges need `STRIPE_SECRET_KEY`. Without it, `LoggingPaymentAdapter` stubs (no real card charge).
+6. **Assuming Stripe always charges for real** — live charges need `STRIPE_SECRET_KEY`. Without it, set `APP_PAYMENTS_ALLOW_STUB=true` for local/CI `LoggingPaymentAdapter` (no real card charge). Leave stub off in Azure.
 7. **Treating Contact details as final** — `contact.ts` / contact page values are still placeholders until the client confirms.
 8. **Hardcoding absolute paths** (`C:\Users\...`) — use repo-relative paths only.
 9. **Committing `.env`** — secrets stay local; use `.env.example` as template.

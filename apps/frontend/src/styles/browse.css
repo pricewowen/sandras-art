@@ -792,18 +792,10 @@
     scroll-margin-top: calc(var(--site-header-height) + 16px);
   }
 
-  /* Soft refresh after first settle: keep sidebar + stale grid, dim results only. */
-  .browse-results--refreshing {
-    opacity: 0.56;
-    transition: opacity 160ms ease;
-    pointer-events: none;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .browse-results--refreshing {
-      transition: none;
-    }
-  }
+  /*
+   * Soft refresh after first settle keeps full opacity.
+   * Toolbar Loading copy and aria-busy signal refresh. Do not dim cards.
+   */
 
   /* Range text and clear link above the product grid. */
   .browse-results__toolbar {

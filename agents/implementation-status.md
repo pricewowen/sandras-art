@@ -64,7 +64,7 @@ Use this before saying a feature "works end-to-end."
 | `POST /orders/internal` | Implemented (artwork → order; gateway denied) |
 | Auth / commission / order email | **Gmail SMTP** (`GMAIL_*`); each service honors `EMAIL_ENABLED=false` |
 | Orders API (`order-service`) | Implemented (CRUD/status); shop orders via Stripe webhook when checkout live |
-| Stripe shop + commission checkout | **Live when `STRIPE_SECRET_KEY` set** — adapters in artwork-service and commission-service; `LoggingPaymentAdapter` stub otherwise (stub marks commission paid immediately). |
+| Stripe shop + commission checkout | **Live when `STRIPE_SECRET_KEY` set** — `libs/common-payment` adapters via artwork-service and commission-service. Stub only when `APP_PAYMENTS_ALLOW_STUB=true` (commission stub marks paid immediately). Azure leaves stub off. |
 | Admin AI (`/admin/ai/**`) | **Implemented** — OpenRouter via `libs/common-ai`; key + Instagram token from Key Vault (Studio settings). Frontend wires describe / summary / draft reply; categorize/moderate remain API-only |
 
 ## Infrastructure

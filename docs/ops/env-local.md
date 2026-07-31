@@ -27,7 +27,7 @@ All environment variables for local Spring + Docker are defined in `.env.example
 
 | Variable | Local Value | Description |
 |---|---|---|
-| `JWT_SECRET` | *(long random string)* | Secret key for signing JWT tokens — minimum 256 bits |
+| `JWT_SECRET` | *(long random string)* | Secret key for signing JWT tokens — minimum 256 bits. Same value must be in `apps/frontend/.env.local` so Edge middleware can verify the HttpOnly cookie. |
 
 >  Never use a short or guessable JWT secret in production. Store in Azure Key Vault.
 

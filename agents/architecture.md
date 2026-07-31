@@ -76,7 +76,7 @@ Browser CORS on api-gateway still exists for Postman or any client that hits `:8
 ## Payments
 
 - **Stripe** when `STRIPE_SECRET_KEY` / `stripe.secret-key` is set (`StripePaymentAdapter` in artwork-service and commission-service). Shop Purchase and commission offer checkout are wired.
-- Missing/blank key → **`LoggingPaymentAdapter`** stub (no real charge; commission stub marks paid immediately for local/demo).
+- Missing/blank key → **`LoggingPaymentAdapter`** only when `APP_PAYMENTS_ALLOW_STUB=true` (no real charge; commission stub marks paid immediately for local/demo). Azure must set `STRIPE_SECRET_KEY` and leave stub off.
 
 ## Build
 

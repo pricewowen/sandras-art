@@ -51,6 +51,14 @@ function browseSeedCacheKey(listing: ArtworkListing, searchKey: string) {
   return `${listing}::${searchKey}`
 }
 
+/** TTL cache peek for client browse. Null when missing or expired. */
+export function peekBrowseSeedCache(
+  listing: ArtworkListing,
+  searchKey: string,
+): BrowseSeedLoad | null {
+  return readBrowseSeedCache(listing, searchKey)
+}
+
 function readBrowseSeedCache(
   listing: ArtworkListing,
   searchKey: string,
@@ -66,6 +74,11 @@ function readBrowseSeedCache(
   browseSeedCache.delete(key)
   browseSeedCache.set(key, entry)
   return entry.seed
+}
+
+/** Store a successful page + facets seed for soft filter and next-page hops. */
+export function putBrowseSeedCache(listing: ArtworkListing, seed: BrowseSeedLoad) {
+  writeBrowseSeedCache(listing, seed)
 }
 
 function writeBrowseSeedCache(listing: ArtworkListing, seed: BrowseSeedLoad) {

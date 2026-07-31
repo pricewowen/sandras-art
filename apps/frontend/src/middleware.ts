@@ -1,6 +1,6 @@
 // Sole Edge route gate for /account and /admin.
-// Reads the HttpOnly jwt cookie role claim, then redirects before the page renders.
-// Does not call the gateway. This is a fast claim peek, not a live session recheck.
+// Reads the HttpOnly jwt cookie, verifies HS256 with JWT_SECRET, then redirects by role.
+// Does not call the gateway. This is a fast signed claim check, not a live enabled recheck.
 // Live enabled and profile data still go through GET /api/auth/session and /auth/me.
 // Authenticated API calls go through the same-origin BFF with Bearer from the cookie.
 // Client layouts no longer duplicate these role redirects.
@@ -8,7 +8,7 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
 import {
-  getRoleFromToken,
+  getRoleFromVerifiedToken,
   isAdminRole,
   isSuperAdminRole,
 } from '@/lib/auth'
@@ -19,7 +19,7 @@ const JWT_COOKIE = 'jwt'
 /** Staff home after login or account bounce. Keep in sync with auth.ADMIN_POST_LOGIN_PATH. */
 const ADMIN_HOME = '/admin/dashboard'
 
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
   // HttpOnly jwt cookie is set by /api/auth/* bridges. Middleware can still read it on Edge.
   const raw = request.cookies.get(JWT_COOKIE)?.value
@@ -29,12 +29,12 @@ export function middleware(request: NextRequest) {
       // Legacy percent-encoded cookie values from older clients.
       token = decodeURIComponent(raw)
     } catch {
-      // Keep the raw value when decode fails. getRoleFromToken will treat junk as signed out.
+      // Keep the raw value when decode fails. Verifier will treat junk as signed out.
       token = raw
     }
   }
-  // Decode-only role. Signature is not verified here. Gateway verifies on API calls.
-  const role = getRoleFromToken(token)
+  // HS256 verify with JWT_SECRET. Tampered cookies cannot unlock /admin or /account chrome.
+  const role = await getRoleFromVerifiedToken(token)
 
   const isAccount = pathname === '/account' || pathname.startsWith('/account/')
   const isAdmin = pathname === '/admin' || pathname.startsWith('/admin/')
@@ -48,7 +48,7 @@ export function middleware(request: NextRequest) {
   if (isAccount) {
     // Customer account area. Staff are sent to the desk instead of seeing customer pages.
     if (!role) {
-      // Missing or expired jwt claim. Sign-in, then customer returns here after login.
+      // Missing, expired, or invalid jwt. Sign-in, then customer returns here after login.
       // Clearing search avoids carrying desk query params onto the sign-in page.
       const url = request.nextUrl.clone()
       url.pathname = '/sign-in'
@@ -74,7 +74,7 @@ export function middleware(request: NextRequest) {
   if (isAdmin) {
     // Admin desk. Customers are sent to account. Missing jwt goes to sign in.
     if (!role) {
-      // No usable role claim. Sign-in before any desk page renders.
+      // No usable verified role. Sign-in before any desk page renders.
       const url = request.nextUrl.clone()
       url.pathname = '/sign-in'
       url.search = ''

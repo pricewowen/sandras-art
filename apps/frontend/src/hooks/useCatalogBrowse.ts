@@ -25,8 +25,10 @@ import { scheduleScrollResultsUnderHeader } from '@/lib/ui'
 import {
   ARTWORK_CATALOG_CHANGED_EVENT,
   loadBrowseFacets,
-  loadBrowseSeed,
+  loadBrowsePage,
+  peekBrowseSeedCache,
   prefetchBrowseNextPage,
+  putBrowseSeedCache,
   type BrowseSeedLoad,
 } from '@/lib/search/catalog'
 import { getArtworkFacets } from '@/lib/api'
@@ -219,25 +221,66 @@ export function useCatalogBrowse({
       setError(null)
 
       try {
-        // loadBrowseSeed calls getArtworks (one page) and getArtworkFacets in parallel via gateway.
-        const seed = await loadBrowseSeed(mode, filters, requestedPage, searchKey)
+        // TTL cache hit returns page and facets together without a gateway wait.
+        const cached = peekBrowseSeedCache(mode, searchKey)
+        if (cached) {
+          if (cancelled || myId !== requestId) return
+          setVisibleArtworks(cached.page.items)
+          setTotalItems(cached.page.totalItems)
+          setTotalPagesRaw(cached.page.totalPages)
+          setFacets(cached.facets)
+          setError(cached.unavailable ? errorMessage : null)
+          setLoading(false)
+          setHasSettled(true)
+          if (!cached.unavailable) {
+            prefetchBrowseNextPage(
+              mode,
+              filters,
+              requestedPage,
+              Math.max(1, cached.page.totalPages),
+              searchKey,
+              cached.facets,
+            )
+          }
+          return
+        }
+
+        // Page and facets run in parallel. Grid clears loading when the page settles.
+        // Facets may arrive later and only refresh sidebar counts.
+        const pagePromise = loadBrowsePage(mode, filters, requestedPage)
+        const facetsPromise = loadBrowseFacets(mode, filters)
+
+        const page = await pagePromise
         if (cancelled || myId !== requestId) return
         // Replace the visible slice only. Older pages are not kept in memory.
-        setVisibleArtworks(seed.page.items)
-        setTotalItems(seed.page.totalItems)
-        setTotalPagesRaw(seed.page.totalPages)
-        setFacets(seed.facets)
-        // unavailable is a soft fail from the catalog helper, not a thrown network error.
-        setError(seed.unavailable ? errorMessage : null)
-        if (!seed.unavailable) {
+        setVisibleArtworks(page.items)
+        setTotalItems(page.totalItems)
+        setTotalPagesRaw(page.totalPages)
+        setError(page.unavailable ? errorMessage : null)
+        // Cards stay full opacity. Toolbar Loading copy drops once the page is ready.
+        setLoading(false)
+        setHasSettled(true)
+
+        const facets = await facetsPromise
+        if (cancelled || myId !== requestId) return
+        setFacets(facets)
+
+        if (!page.unavailable) {
+          const seed: BrowseSeedLoad = {
+            page,
+            facets,
+            unavailable: false,
+            searchKey,
+          }
+          putBrowseSeedCache(mode, seed)
           // Warm page+1 into the seed cache during idle time (no UI).
           prefetchBrowseNextPage(
             mode,
             filters,
             requestedPage,
-            Math.max(1, seed.page.totalPages),
+            Math.max(1, page.totalPages),
             searchKey,
-            seed.facets,
+            facets,
           )
         }
       } catch {
@@ -248,11 +291,8 @@ export function useCatalogBrowse({
         setTotalPagesRaw(0)
         setFacets(null)
         setError(errorMessage)
-      } finally {
-        if (!cancelled && myId === requestId) {
-          setLoading(false)
-          setHasSettled(true)
-        }
+        setLoading(false)
+        setHasSettled(true)
       }
     }
 

@@ -3,14 +3,14 @@
 // Shared layout shell for shop, portfolio, and admin catalog grids.
 // Parent owns fetch, soft-fail error string, URL filters, and sidebar. This shell only switches chrome.
 // Full-layout skeleton only on the first load (before hasSettled, including RSC-seeded first paint).
-// Later filter or page soft-URL loads keep the sidebar mounted and dim results
-// (browse-results--refreshing) instead of swapping chrome.
+// Later filter or page soft-URL loads keep the sidebar and grid mounted at full opacity.
+// Toolbar Loading copy and aria-busy signal refresh instead of dimming cards.
 import type { ReactNode, Ref } from 'react'
 
 type CatalogBrowseShellProps = {
   /** Extra classes on the browse layout (e.g. admin-catalog). */
   className?: string
-  // True while the current URL page + facets are loading.
+  // True while the current URL page is loading (facets may still settle after).
   loading: boolean
   /**
    * False until the first catalog attempt finishes (or RSC seeded).
@@ -41,18 +41,16 @@ export default function CatalogBrowseShell({
   resultsTopRef,
   children,
 }: CatalogBrowseShellProps) {
-  // First paint only: skeleton until getArtworks and facets finish for the entry URL.
+  // First paint only: skeleton until getArtworks finishes for the entry URL.
   if (!hasSettled && loading) return <>{loadingUI}</>
   // First-load soft fail replaces the whole layout with retry actions from the parent.
   if (!hasSettled && error) return <>{errorUI}</>
-
-  const refreshing = hasSettled && loading
 
   return (
     <div className={className}>
       {sidebar}
       <div
-        className={`browse-results${refreshing ? ' browse-results--refreshing' : ''}`}
+        className="browse-results"
         ref={resultsTopRef}
         aria-busy={loading || undefined}
       >

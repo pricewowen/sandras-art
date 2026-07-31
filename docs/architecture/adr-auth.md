@@ -6,15 +6,15 @@
 **Date:** 2026-05-22  
 **PROJ:** PROJ-31
 
-> **Current implementation (2026-07):** Custom JWT remains the choice. The browser no longer stores a JS-readable token. Next.js `/api/auth/*` sets an HttpOnly `jwt` cookie; `/api/v1/*` attaches `Authorization: Bearer` when proxying to the gateway. Postman still uses the gateway Bearer flow. See [httponly-bff.md](../ops/httponly-bff.md).
+> **Current implementation (2026-07-30):** Custom JWT remains the choice. Roles are `CUSTOMER`, `ADMIN`, and `SUPER_ADMIN`. The browser never stores a JS-readable token. Next.js `/api/auth/*` sets an HttpOnly `jwt` cookie; `/api/v1/*` attaches `Authorization: Bearer` when proxying to the gateway. Edge middleware verifies HS256 with the same `JWT_SECRET` as auth-service before `/account` and `/admin` redirects. Live enabled checks still use `GET /api/auth/session` then gateway `/auth/me`. Postman still uses the gateway Bearer flow. See [httponly-bff.md](../ops/httponly-bff.md).
 
 ---
 
 ## Context
 
-Sandra Armstrong requires a simple admin panel for the sole administrator to manage artwork listings, view commission requests, and update site content. An authentication mechanism is needed to protect these admin routes.
+Sandra Armstrong requires an authenticated desk for staff to manage artwork listings, commission requests, orders, and studio settings, plus a customer account area for commissions and shop orders. Roles are `CUSTOMER`, `ADMIN`, and `SUPER_ADMIN`.
 
-The system is deployed on Azure using a Next.js frontend and Spring Boot microservices backend. Only one admin user exists — there is no requirement for multi-user roles, SSO, or enterprise identity management at this stage.
+The system is deployed on Azure using a Next.js frontend and Spring Boot microservices backend. JWT covers both staff and customers. Entra ID remains an optional upgrade path if enterprise identity is needed later.
 
 ---
 
@@ -123,7 +123,7 @@ The original ADR chose JWT for a single-admin MVP. The same JWT approach now cov
 | Super admin | `/admin/users` and `/admin/customers` CRUD/soft-delete — implemented |
 | Soft-disable enforcement | Soft-deleted / disabled accounts: `JwtAuthFilter` re-checks `enabled` via auth DB (auth-service) or `GET /auth/internal/account-status` (other services). Peer services cache account-status for ~30s, so a just-disabled account may still pass JWT checks briefly until the cache expires. |
 | Gateway | `DenyInternalPathsFilter` blocks public `/api/v1/auth/internal/**` and `/api/v1/orders/internal` |
-| Frontend | `src/middleware.ts` redirects unauthenticated `/account` and `/admin` (cookie + role) |
+| Frontend | `src/middleware.ts` verifies the HttpOnly cookie HS256 signature with `JWT_SECRET`, then redirects by role for `/account` and `/admin` |
 | Flyway | Auth migrations through current seed scripts (`auth_db`: `admin`, `customer`, `password_reset_tokens`) |
 | Default admin (dev) | `admin@sandrasart.ca` (password in Flyway seeds only — not documented in markdown) |
 
@@ -138,4 +138,4 @@ The original ADR chose JWT for a single-admin MVP. The same JWT approach now cov
 
 ---
 
-*ADR-001 · Last updated: 2026-07-23 · Author: Shiyun Li*
+*ADR-001 · Last updated: 2026-07-30 · Author: Shiyun Li*

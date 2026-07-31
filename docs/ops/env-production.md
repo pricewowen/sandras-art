@@ -117,6 +117,7 @@
 | `NEXT_PUBLIC_API_URL` | **Build-time only** (Next.js inlines it during `npm run build`). Use **`/api/v1`** (same-origin BFF). Not the absolute gateway URL. |
 | `INTERNAL_API_URL` | **Runtime App Setting** on the frontend App Service (and build env for standalone). Absolute gateway `…/api/v1` for RSC + BFF proxy. Dev/staging/prod gateway hostnames match prior `PROD_GATEWAY_API_URL` / staging vars. |
 | `NEXT_PUBLIC_SITE_URL` | **Build-time only** — absolute site URL for SEO (`sitemap.xml`, `robots.txt`). Distinct from backend `FRONTEND_BASE_URL` (email links). Optional on prod via **`vars.PROD_SITE_URL`**. |
+| `JWT_SECRET` | **Runtime** — same `jwt-secret` Key Vault value as auth-service. Edge middleware verifies the HttpOnly cookie HS256 signature for `/account` and `/admin` gates. |
 | `AUTH_SERVICE_URL` | Runtime — auth App Service URL for homepage Instagram token lookup |
 | `INTERNAL_SERVICE_SECRET` | Runtime — same as auth; required for `GET /auth/internal/instagram-settings` |
 
@@ -156,7 +157,7 @@ Typical names (see tables above for the full map):
 
 | Secret | Used by |
 |---|---|
-| `jwt-secret` | auth, artwork, commission, order |
+| `jwt-secret` | auth, artwork, commission, order, frontend (Edge middleware) |
 | `internal-service-secret` | auth, artwork, commission, order, frontend |
 | `*-db-url` / `*-db-username` / `*-db-password` | Per service (`artwork_db`, `commission_db`, `auth_db`, `order_db`) |
 | `blob-account-name` / `blob-account-key` | artwork, commission |
