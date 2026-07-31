@@ -56,7 +56,7 @@
     }
   }
 
-  /* Label, control, hint, and error stacked with 8px gaps. */
+  /* Label, hint, control, and error stacked with 8px gaps. */
   .form-field {
     display: flex;
     flex-direction: column;
@@ -76,7 +76,7 @@
     color: var(--color-error);
   }
 
-  /* Helper line under the control. Never between label and input (keeps grid rows aligned). */
+  /* Helper line under the label (before the control). Spacer keeps grid rows aligned. */
   .form-field__hint {
     margin: 0;
     min-height: calc(var(--font-size-sm) * 1.45);
@@ -108,8 +108,29 @@
 
   /* Invisible spacer keeps layout when the real hint is omitted. */
   .form-field__hint--spacer {
+    display: none;
     visibility: hidden;
     user-select: none;
+  }
+
+  /* Only reserve empty hint space inside multi-column field grids. */
+  .studio-form__grid--dims > .form-field > .form-field__hint--spacer,
+  .studio-form__grid--dims-circle > .form-field > .form-field__hint--spacer {
+    display: block;
+  }
+
+  @media (min-width: 640px) {
+    .studio-form__grid--2 > .form-field > .form-field__hint--spacer {
+      display: block;
+    }
+  }
+
+  /* Control + inline error. Keeps errors out of grid subgrid rows. */
+  .form-field__control {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
   }
 
   /* Label and character count on one baseline. */
@@ -1103,14 +1124,16 @@
   /* Three equal tracks for width, height, depth. */
   .studio-form__grid--dims {
     display: grid;
-    gap: 12px;
+    column-gap: 12px;
+    row-gap: 12px;
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   /* Circle works: diameter + unit only, two tracks. */
   .studio-form__grid--dims-circle {
     display: grid;
-    gap: 12px;
+    column-gap: 12px;
+    row-gap: 12px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 

@@ -1,4 +1,4 @@
-// Labeled native select. Hint and error sit under the control so grid siblings stay aligned.
+// Labeled native select. Hint sits under the label; error sits under the control.
 // Shared with Input layout so paired fields align across commission and admin forms.
 // Parent owns options, value, and the API submit that consumes the selected value.
 import { SelectHTMLAttributes, forwardRef } from 'react'
@@ -7,10 +7,10 @@ interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   label: string
   error?: string
   required?: boolean
-  // Helper copy under the control (never between label and input).
+  // Helper copy between the label and control.
   hint?: string
   /**
-   * @deprecated No longer needed. Hints render under the control so paired fields align.
+   * @deprecated Hint rows always reserve space so paired grid fields stay aligned.
    * Kept so existing call sites compile without churn.
    */
   reserveHint?: boolean
@@ -58,39 +58,45 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             </span>
           ) : null}
         </label>
-        <select
-          ref={ref}
-          id={selectId}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={describedBy}
-          className={`field-control form-field__input form-field__input--select ${
-            error ? 'field-control--invalid' : ''
-          } ${className}`}
-          {...props}
+        {/* Always reserve the hint row so grid siblings keep controls Y-aligned. */}
+        <p
+          id={hintId}
+          className={
+            hint ? 'form-field__hint' : 'form-field__hint form-field__hint--spacer'
+          }
+          aria-hidden={hint ? undefined : true}
         >
-          {/* Empty value placeholder sits above real options when provided. */}
-          {placeholder ? <option value="">{placeholder}</option> : null}
-          {/* Options map value and label pairs from the caller. */}
-          {options.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-        {/* Hint under the control so a sibling field without a hint stays Y-aligned. */}
-        {hint ? (
-          <p id={hintId} className="form-field__hint">
-            {hint}
-          </p>
-        ) : null}
-        {error ? (
-          <p id={errorId} className="form-field-error" role="alert" aria-live="polite">
-            <span className="form-field-error__icon" aria-hidden>
-              !
-            </span>
-            {error}
-          </p>
-        ) : null}
+          {hint ?? '\u00a0'}
+        </p>
+        <div className="form-field__control">
+          <select
+            ref={ref}
+            id={selectId}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={describedBy}
+            className={`field-control form-field__input form-field__input--select ${
+              error ? 'field-control--invalid' : ''
+            } ${className}`}
+            {...props}
+          >
+            {/* Empty value placeholder sits above real options when provided. */}
+            {placeholder ? <option value="">{placeholder}</option> : null}
+            {/* Options map value and label pairs from the caller. */}
+            {options.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          {error ? (
+            <p id={errorId} className="form-field-error" role="alert" aria-live="polite">
+              <span className="form-field-error__icon" aria-hidden>
+                !
+              </span>
+              {error}
+            </p>
+          ) : null}
+        </div>
       </div>
     )
   },

@@ -7,7 +7,13 @@ interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   label: string
   error?: string
   required?: boolean
+  // Helper copy between the label and control.
   hint?: string
+  /**
+   * @deprecated Hint rows always reserve space so paired grid fields stay aligned.
+   * Kept so existing call sites compile without churn.
+   */
+  reserveHint?: boolean
   // When true, shows currentLength and optional maxLength beside the label.
   showCount?: boolean
   maxLength?: number
@@ -24,6 +30,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
       error,
       required,
       hint,
+      reserveHint: _reserveHint = false,
       showCount,
       maxLength,
       id,
@@ -68,32 +75,38 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
         ) : (
           labelEl
         )}
-        <textarea
-          ref={ref}
-          id={textareaId}
-          value={value}
-          maxLength={maxLength}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={describedBy}
-          className={`field-control form-field__input form-field__input--textarea ${
-            error ? 'field-control--invalid' : ''
-          } ${className}`}
-          {...props}
-        />
-        {/* Hint under the control so paired grid fields keep aligned inputs. */}
-        {hint ? (
-          <p id={hintId} className="form-field__hint">
-            {hint}
-          </p>
-        ) : null}
-        {error ? (
-          <p id={errorId} className="form-field-error" role="alert" aria-live="polite">
-            <span className="form-field-error__icon" aria-hidden>
-              !
-            </span>
-            {error}
-          </p>
-        ) : null}
+        {/* Always reserve the hint row so paired grid fields keep controls aligned. */}
+        <p
+          id={hintId}
+          className={
+            hint ? 'form-field__hint' : 'form-field__hint form-field__hint--spacer'
+          }
+          aria-hidden={hint ? undefined : true}
+        >
+          {hint ?? '\u00a0'}
+        </p>
+        <div className="form-field__control">
+          <textarea
+            ref={ref}
+            id={textareaId}
+            value={value}
+            maxLength={maxLength}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={describedBy}
+            className={`field-control form-field__input form-field__input--textarea ${
+              error ? 'field-control--invalid' : ''
+            } ${className}`}
+            {...props}
+          />
+          {error ? (
+            <p id={errorId} className="form-field-error" role="alert" aria-live="polite">
+              <span className="form-field-error__icon" aria-hidden>
+                !
+              </span>
+              {error}
+            </p>
+          ) : null}
+        </div>
       </div>
     )
   },
