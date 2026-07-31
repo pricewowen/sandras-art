@@ -66,13 +66,15 @@ function artworkSearchParts(artwork: UiArtwork): string[] {
       ? [String(artwork.price), formatPrice(artwork.price)]
       : []
 
-  // Title, category, size, status, and dates all feed header search and browse ?q=.
+  // Title, category, size, status, style, and dates all feed header search and browse ?q=.
   // Fields come from UiArtwork after mapArtworkToUi, not raw API DTOs.
+  // Keep aligned with artwork-service freeTextMatch public columns (no soft-delete fields).
   // Normalize × so "24 x 8" tokens match stored dimension display strings.
   return [
     artwork.title,
     artwork.category,
     artwork.medium,
+    artwork.style,
     artwork.dimensions,
     artwork.description,
     artwork.status,

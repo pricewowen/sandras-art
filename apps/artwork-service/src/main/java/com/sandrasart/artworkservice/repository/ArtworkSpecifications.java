@@ -16,6 +16,7 @@ import java.util.List;
 
 // Builds the WHERE clause for GET /artworks, /artworks/facets, and /artworks/search
 // from an ArtworkBrowseCriteria. Every branch here also gates deletedAt IS NULL.
+// Free-text q= covers public catalog columns only (status, listing, price, dates, size).
 // Piece width/height/diameter are free-text columns, so size filtering casts them to
 // double only when they look numeric (Postgres textregexeq), skipping the row otherwise.
 public final class ArtworkSpecifications {
@@ -99,7 +100,8 @@ public final class ArtworkSpecifications {
     }
 
     // q= splits into whitespace tokens; every token must hit at least one searchable field (AND).
-    // Includes size fields so header/browse queries like "24" or "24 x 8" can match.
+    // Public catalog columns only (never deletedAt). Covers title/copy, size, listing/status,
+    // price, id, and dateCreated forms so header queries like "sold", "shop", or "2024" match.
     private static Predicate freeTextMatch(CriteriaBuilder cb, Root<Artwork> root, String q) {
         String normalized = q.trim().toLowerCase()
                 .replace('×', ' ')
@@ -116,6 +118,36 @@ public final class ArtworkSpecifications {
         Expression<String> width = cb.lower(cb.coalesce(root.get("width"), ""));
         Expression<String> height = cb.lower(cb.coalesce(root.get("height"), ""));
         Expression<String> diameter = cb.lower(cb.coalesce(root.get("diameter"), ""));
+        Expression<String> shape = cb.lower(root.get("shape"));
+        Expression<String> dimUnit = cb.lower(root.get("dimUnit"));
+        Expression<String> listingType = cb.lower(root.get("listingType"));
+        Expression<String> shopStatus = cb.lower(cb.coalesce(root.get("shopStatus"), ""));
+        Expression<String> status = cb.lower(root.get("status"));
+        // id and price are numeric columns; cast to text so LIKE can match typed digits.
+        Expression<String> idText = castToString(cb, root.get("id"));
+        Expression<String> priceText = castToString(cb, root.get("price"));
+        // dateCreated forms mirror frontend dateSearchTokens (ISO, year, month names, US dates).
+        Expression<?> dateCreated = root.get("dateCreated");
+        Expression<String> dateYmd = cb.function("to_char", String.class, dateCreated, cb.literal("YYYY-MM-DD"));
+        Expression<String> dateYear = cb.function("to_char", String.class, dateCreated, cb.literal("YYYY"));
+        Expression<String> dateMonthLong = cb.lower(
+                cb.function("to_char", String.class, dateCreated, cb.literal("FMMonth")));
+        Expression<String> dateMonthShort = cb.lower(
+                cb.function("to_char", String.class, dateCreated, cb.literal("Mon")));
+        Expression<String> dateDay = cb.function("to_char", String.class, dateCreated, cb.literal("FMDD"));
+        Expression<String> dateDayPad = cb.function("to_char", String.class, dateCreated, cb.literal("DD"));
+        Expression<String> dateUs = cb.function("to_char", String.class, dateCreated, cb.literal("FMMM/FMDD/YYYY"));
+        Expression<String> dateUsPad = cb.function("to_char", String.class, dateCreated, cb.literal("MM/DD/YYYY"));
+        Expression<String> dateLongLabel = cb.lower(
+                cb.function("to_char", String.class, dateCreated, cb.literal("FMMonth FMDD, YYYY")));
+        Expression<String> dateMonthYear = cb.lower(
+                cb.function("to_char", String.class, dateCreated, cb.literal("FMMonth YYYY")));
+        Expression<String> dateMonYear = cb.lower(
+                cb.function("to_char", String.class, dateCreated, cb.literal("Mon YYYY")));
+        Expression<String> dateMonthDay = cb.lower(
+                cb.function("to_char", String.class, dateCreated, cb.literal("FMMonth FMDD")));
+        Expression<String> dateMonDay = cb.lower(
+                cb.function("to_char", String.class, dateCreated, cb.literal("Mon FMDD")));
 
         List<Predicate> andTokens = new ArrayList<>();
         for (String token : tokens) {
@@ -132,13 +164,43 @@ public final class ArtworkSpecifications {
                     cb.like(dimensions, pattern),
                     cb.like(width, pattern),
                     cb.like(height, pattern),
-                    cb.like(diameter, pattern)));
+                    cb.like(diameter, pattern),
+                    cb.like(shape, pattern),
+                    cb.like(dimUnit, pattern),
+                    cb.like(listingType, pattern),
+                    cb.like(shopStatus, pattern),
+                    cb.like(status, pattern),
+                    cb.like(idText, pattern),
+                    cb.like(priceText, pattern),
+                    cb.like(dateYmd, pattern),
+                    cb.like(dateYear, pattern),
+                    cb.like(dateMonthLong, pattern),
+                    cb.like(dateMonthShort, pattern),
+                    cb.like(dateDay, pattern),
+                    cb.like(dateDayPad, pattern),
+                    cb.like(dateUs, pattern),
+                    cb.like(dateUsPad, pattern),
+                    cb.like(dateLongLabel, pattern),
+                    cb.like(dateMonthYear, pattern),
+                    cb.like(dateMonYear, pattern),
+                    cb.like(dateMonthDay, pattern),
+                    cb.like(dateMonDay, pattern)));
         }
         if (andTokens.isEmpty()) {
             // Query was only separators (e.g. "x"). Match nothing rather than return the full catalog.
             return cb.disjunction();
         }
         return cb.and(andTokens.toArray(new Predicate[0]));
+    }
+
+    // Expression.as() only relabels the Java type; HibernateCriteriaBuilder.cast emits a real CAST.
+    private static Expression<String> castToString(CriteriaBuilder cb, Path<?> column) {
+        if (cb instanceof HibernateCriteriaBuilder hibernateCb) {
+            @SuppressWarnings("unchecked")
+            JpaExpression<?> jpaColumn = (JpaExpression<?>) column;
+            return hibernateCb.cast(jpaColumn, String.class);
+        }
+        return column.as(String.class);
     }
 
     private static String likeEscape(String value) {

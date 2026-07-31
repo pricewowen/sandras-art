@@ -264,6 +264,7 @@ Same filter params as list (no `page` / `size`). Response `data`:
 | `limit` | Max hits (default 10, capped at 20) |
 
 Returns a list of artworks (both listings) matching `q`, newest first. No listing filter.
+Free-text tokens AND-match public catalog fields (title, description, medium, style, category, size columns, shape, dim unit, listing type, shop/status, id, price, `dateCreated` date forms). Soft-delete metadata is not searchable.
 
 ---
 

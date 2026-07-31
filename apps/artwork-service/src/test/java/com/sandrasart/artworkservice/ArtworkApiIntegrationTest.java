@@ -156,7 +156,7 @@ class ArtworkApiIntegrationTest {
         org.assertj.core.api.Assertions.assertThat(data.path("statusCounts").has("available")).isTrue();
     }
 
-    // Header/browse free-text search across title, description, medium, style, and size fields.
+    // Header/browse free-text search across public catalog fields (title through dates).
     @Test
     void search_matchesFreeTextAcrossFields() throws Exception {
         mockMvc.perform(get("/artworks/search")
@@ -183,5 +183,23 @@ class ArtworkApiIntegrationTest {
                         .param("limit", "5"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data").isArray());
+    }
+
+    // Status and listing tokens must hit shopStatus / listingType, not only title copy.
+    @Test
+    void search_matchesStatusAndListingTokens() throws Exception {
+        mockMvc.perform(get("/artworks/search")
+                        .param("q", "sold")
+                        .param("limit", "5"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data").isArray())
+                .andExpect(jsonPath("$.data", hasSize(greaterThan(0))));
+
+        mockMvc.perform(get("/artworks/search")
+                        .param("q", "shop")
+                        .param("limit", "5"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data").isArray())
+                .andExpect(jsonPath("$.data", hasSize(greaterThan(0))));
     }
 }
