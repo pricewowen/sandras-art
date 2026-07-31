@@ -8,7 +8,6 @@ import { SITE_URL } from '@/lib/seo/siteMetadata'
  * No artwork-service call here. Catalog detail SEO is handled per detail page metadata.
  */
 export default function sitemap(): MetadataRoute.Sitemap {
-  // SITE_URL comes from lib/seo/siteMetadata and matches metadataBase in root layout.
   const baseUrl = SITE_URL
   return [
     // Highest priority: marketing home.

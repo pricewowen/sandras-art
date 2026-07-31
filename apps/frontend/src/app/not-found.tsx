@@ -2,7 +2,6 @@ import Link from 'next/link'
 import type { Metadata } from 'next'
 
 // Document title when App Router cannot match a route.
-// No data fetch and no BFF call. Static recovery links only.
 export const metadata: Metadata = {
   title: 'Page not found',
 }

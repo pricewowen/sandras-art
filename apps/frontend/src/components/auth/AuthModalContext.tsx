@@ -1,8 +1,7 @@
 'use client'
 
 // Global modal state so any page can open sign-in without a route change.
-// open and switchMode only update React state. JWT hops live in SignInForm via /api/auth/login.
-// Session rechecks elsewhere use GET /api/auth/session. This context never reads the cookie.
+// open and switchMode only update React state. JWT and api.ts hops live in the child forms.
 import {
   createContext,
   useCallback,
@@ -28,11 +27,11 @@ type AuthModalContextValue = {
   isOpen: boolean
   // Which form body to show. Does not itself call auth-service.
   mode: AuthModalMode
-  // Prefill for verify-pending after a failed sign-in that needs email verification.
+  /** Prefill for verify-pending (from a failed sign-in). */
   pendingEmail: string | null
   // Open overlay on a mode. Optional email for verify-pending handoff.
   open: (mode: AuthModalMode, options?: SwitchModeOptions) => void
-  // Hide overlay. Child forms may already have written the HttpOnly jwt cookie.
+  // Hide overlay. Child forms may already have written the JWT cookie.
   close: () => void
   // Swap form body while staying open. Used for forgot and verify-pending hops.
   switchMode: (mode: AuthModalMode, options?: SwitchModeOptions) => void
@@ -49,7 +48,7 @@ export function AuthModalProvider({ children }: { children: ReactNode }) {
   // Carries email from failed sign-in into verify-pending form inside the modal.
   const [pendingEmail, setPendingEmail] = useState<string | null>(null)
 
-  // Update mode and optionally stash email for verify-pending (no /api/auth call here).
+  // Update mode and optionally stash email for verify-pending (no api.ts call here).
   const applyMode = useCallback((nextMode: AuthModalMode, options?: SwitchModeOptions) => {
     setMode(nextMode)
     if (nextMode === 'verify-pending') {

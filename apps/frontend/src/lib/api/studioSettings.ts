@@ -1,27 +1,38 @@
-// Studio settings vault panels: AI key and Instagram token.
+// Studio settings vault panels: AI key and Instagram token. Secrets stay masked client-side.
 // Full secrets live in auth-service vault. Homepage Instagram feed reads the token server-side.
-// BFF reads HttpOnly jwt cookie. Responses return status only, never the secret value.
 import type { ApiResponse } from '@/types'
 import { BASE, apiFetch, readJson, throwIfAuthFailed, throwIfHttpFailed, throwIfTimedOut } from './http'
 
-// Studio settings AI panel. Status only, never the secret value.
+// Studio settings AI panel. Key is masked. Full secret stays in vault via auth-service.
 export type AdminAiSettings = {
+  // True when a key is stored. Desk AI tools still respect enabled below.
   configured: boolean
-  // vault means Key Vault. env means process env fallback. none means not set.
-  source: 'vault' | 'env' | 'none' | string
+  maskedKey: string | null
+  source: 'vault' | 'none' | string
+  /** Desk AI help toggle from Studio settings. */
+  enabled: boolean
 }
 
-// Studio settings Instagram panel. Status only, never the secret value.
+// Studio settings Instagram panel. Token is masked. Homepage feed reads it server-side.
 export type AdminInstagramSettings = {
   configured: boolean
-  // vault means Key Vault. env means process env fallback. none means not set.
-  source: 'vault' | 'env' | 'none' | string
+  maskedToken: string | null
+  source: 'vault' | 'none' | string
+  // ISO expiry from Instagram. Null when no token is stored.
+  expiresAt: string | null
+  // True when Studio settings should nudge the admin to extend soon.
+  refreshRecommended: boolean
 }
 
-// Studio settings read. BFF forwards session then gateway then auth-service vault status.
-export async function getAdminAiSettings(): Promise<ApiResponse<AdminAiSettings>> {
+// Studio settings read. Bearer then gateway then auth-service vault status.
+export async function getAdminAiSettings(
+  token: string,
+): Promise<ApiResponse<AdminAiSettings>> {
   const res = await apiFetch(`${BASE}/admin/settings/ai`, {
     method: 'GET',
+    headers: { Authorization: `Bearer ${token}` },
+    credentials: 'omit',
+    mode: 'cors',
   })
   throwIfAuthFailed(res)
   const json = await readJson<ApiResponse<AdminAiSettings>>(res)
@@ -30,15 +41,17 @@ export async function getAdminAiSettings(): Promise<ApiResponse<AdminAiSettings>
   return json
 }
 
-// SUPER_ADMIN paste then PATCH then gateway then auth-service stores key in Key Vault.
+// Studio settings form then PATCH then gateway then auth-service stores key and enabled flag.
 export async function updateAdminAiSettings(
-  body: { apiKey: string },
+  token: string,
+  body: { apiKey?: string; enabled?: boolean },
 ): Promise<ApiResponse<AdminAiSettings>> {
-  // apiKey is sent once over HTTPS. Response only echoes configured and source.
   const res = await apiFetch(`${BASE}/admin/settings/ai`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify(body),
+    credentials: 'omit',
+    mode: 'cors',
   })
   throwIfAuthFailed(res)
   const json = await readJson<ApiResponse<AdminAiSettings>>(res)
@@ -50,10 +63,15 @@ export async function updateAdminAiSettings(
   return json
 }
 
-// Studio settings Instagram read.
-export async function getAdminInstagramSettings(): Promise<ApiResponse<AdminInstagramSettings>> {
+// Studio settings Instagram read. Masked token only. Full token stays in vault.
+export async function getAdminInstagramSettings(
+    token: string,
+): Promise<ApiResponse<AdminInstagramSettings>> {
   const res = await apiFetch(`${BASE}/admin/settings/instagram`, {
     method: 'GET',
+    headers: { Authorization: `Bearer ${token}` },
+    credentials: 'omit',
+    mode: 'cors',
   })
   throwIfAuthFailed(res)
   const json = await readJson<ApiResponse<AdminInstagramSettings>>(res)
@@ -64,12 +82,15 @@ export async function getAdminInstagramSettings(): Promise<ApiResponse<AdminInst
 
 // Paste token form then PATCH then gateway then auth-service vault. Homepage uses it next.
 export async function updateAdminInstagramSettings(
-  accessToken: string,
+    token: string,
+    accessToken: string,
 ): Promise<ApiResponse<AdminInstagramSettings>> {
   const res = await apiFetch(`${BASE}/admin/settings/instagram`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify({ accessToken }),
+    credentials: 'omit',
+    mode: 'cors',
   })
   throwIfAuthFailed(res)
   const json = await readJson<ApiResponse<AdminInstagramSettings>>(res)
@@ -82,10 +103,14 @@ export async function updateAdminInstagramSettings(
 }
 
 // Extend button then POST then gateway then auth-service asks Instagram to refresh expiry.
-export async function extendAdminInstagramToken(): Promise<ApiResponse<AdminInstagramSettings>> {
-  // No body. auth-service uses the stored vault token to call Instagram long-lived refresh.
+export async function extendAdminInstagramToken(
+    token: string,
+): Promise<ApiResponse<AdminInstagramSettings>> {
   const res = await apiFetch(`${BASE}/admin/settings/instagram/extend`, {
     method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    credentials: 'omit',
+    mode: 'cors',
   })
   throwIfAuthFailed(res)
   const json = await readJson<ApiResponse<AdminInstagramSettings>>(res)

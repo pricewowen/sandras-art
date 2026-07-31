@@ -2,10 +2,9 @@
 
 // Fullscreen image preview shared by shop gallery and admin/account reference thumbs.
 // Parent owns images and activeIndex. This shell only zooms, swipes, and downloads.
-// No catalog URL filters or purchase checkout hop here. Pure media chrome.
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
-import { acquireBodyScrollLock } from '@/lib/ui'
-import { clamp } from '@/lib/ui'
+import { acquireBodyScrollLock } from '@/lib/bodyScrollLock'
+import { clamp } from '@/lib/clamp'
 import {
   beginSwipeGesture,
   cancelSwipeGesture,
@@ -312,7 +311,6 @@ export default function ImageLightbox({
 
   if (!portalReady || !open || !activeImage) return null
 
-  // Portal to document.body so the dialog escapes browse layout overflow clipping.
   return createPortal(
     <div
       ref={dialogRef}

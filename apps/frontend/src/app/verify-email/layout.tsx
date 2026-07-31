@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 
 /**
  * Layout for /verify-email.
- * Sets the document title only. Token handling, /api/auth/verify-email, HttpOnly cookie, and redirect live in page.tsx.
+ * Sets the document title only. Token handling, api.ts verify, JWT storage, and redirect live in page.tsx.
  */
 export const metadata: Metadata = {
   title: 'Verify email',
@@ -14,6 +14,6 @@ export default function VerifyEmailLayout({
 }: {
   children: React.ReactNode
 }) {
-  // Public token page opened from the signup verification email. AuthGate does not wrap this.
+  // Public token page opened from the signup verification email.
   return children
 }

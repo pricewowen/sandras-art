@@ -1,8 +1,6 @@
 'use client'
 
 // Footer light and dark mode toggle backed by localStorage and data-theme.
-// ThemeScript in root <head> already stamped data-theme before paint.
-// This control syncs after hydration and persists the next choice for later visits.
 import { useEffect, useState } from 'react'
 import {
   THEME_STORAGE_KEY,
@@ -10,7 +8,7 @@ import {
   getStoredTheme,
   getSystemTheme,
   type ThemePreference,
-} from '@/lib/ui'
+} from '@/lib/theme'
 
 function SunIcon() {
   return (

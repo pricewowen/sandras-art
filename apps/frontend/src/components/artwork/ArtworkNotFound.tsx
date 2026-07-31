@@ -15,8 +15,7 @@ interface ArtworkNotFoundProps {
 }
 
 // Reusable empty state when an artwork fetch fails or the id is missing.
-// Used on shop purchase, browse detail soft-fail, nested not-found, and StaffCommerceGate.
-// Callers pass backHref so shop vs portfolio escape hatches stay correct.
+// Used on shop purchase, browse detail, and StaffCommerceGate with caller-specific copy.
 export default function ArtworkNotFound({
   title,
   message,

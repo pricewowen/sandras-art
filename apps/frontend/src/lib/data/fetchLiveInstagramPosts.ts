@@ -48,15 +48,12 @@ export async function fetchLiveInstagramPosts(limit = 4): Promise<LiveInstagramR
     const fields =
       'id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,like_count,comments_count'
     const [userRes, mediaRes] = await Promise.all([
-      // media_count for the "see all" style total on the homepage.
       fetch(`${GRAPH_BASE}/me?fields=media_count&access_token=${token}`, {
         cache: 'no-store',
-        signal: AbortSignal.timeout(8_000),
       }),
-      // Latest N posts. limit defaults to 4 for the homepage grid.
       fetch(
         `${GRAPH_BASE}/me/media?fields=${fields}&limit=${limit}&access_token=${token}`,
-        { cache: 'no-store', signal: AbortSignal.timeout(8_000) },
+        { cache: 'no-store' },
       ),
     ])
 
@@ -83,7 +80,6 @@ export async function fetchLiveInstagramPosts(limit = 4): Promise<LiveInstagramR
     }
 
     const items = mediaJson.data ?? []
-    // Empty feed is treated as unavailable rather than an empty success grid.
     if (items.length === 0) return { ok: false, reason: 'unavailable' }
 
     const posts: InstagramPost[] = []
@@ -92,7 +88,6 @@ export async function fetchLiveInstagramPosts(limit = 4): Promise<LiveInstagramR
       // Skip rows without a permalink the grid can link to.
       if (!item.permalink?.trim()) continue
 
-      // Caption is truncated for alt text so long posts do not bloat the DOM.
       const alt = item.caption?.slice(0, 120) || 'Studio Instagram post'
       const permalink = item.permalink.trim()
       const likeCount = asCount(item.like_count)
@@ -142,7 +137,6 @@ export async function fetchLiveInstagramPosts(limit = 4): Promise<LiveInstagramR
       })
     }
 
-    // Mapping can drop every row when media URLs are missing.
     if (posts.length === 0) return { ok: false, reason: 'unavailable' }
     // Prefer Graph media_count. Fall back to at least what we returned.
     return {

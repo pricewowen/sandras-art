@@ -1,16 +1,28 @@
-import AdminShell from '@/components/admin/AdminShell'
-import AuthGate from '@/components/auth/AuthGate'
+'use client'
 
-// Root admin layout (Server Component). Wraps every /admin/* segment below.
-// First paint: middleware.ts decodes the HttpOnly jwt cookie on the Edge only.
-// Live check: AuthGate require=ADMIN calls GET /api/auth/session (BFF then gateway /auth/me).
-// AuthGate soft-fails to signed-out when the session BFF is unreachable, then replaces to /sign-in.
-// Children still render during the live check. Middleware already allowed the first paint.
-// AdminShell is desk chrome only. It does not re-check JWT or call the BFF.
+// Root admin layout.
+// Initial route access is gated by middleware.ts only. This layout does not redirect on first paint.
+// AdminShell wraps desk nav. auth-change handles logout without a full reload.
+import { useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+
+import AdminShell from '@/components/admin/AdminShell'
+import { getJwtToken, isAdminRole, getUserRole } from '@/lib/auth'
+
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <AuthGate require="ADMIN">
-      <AdminShell>{children}</AdminShell>
-    </AuthGate>
-  )
+  const router = useRouter()
+
+  useEffect(() => {
+    const refresh = () => {
+      const token = getJwtToken()
+      // Fired after clearJwtToken or setJwtToken. Sends customers and signed-out users to sign in.
+      if (!token || !isAdminRole(getUserRole(token))) {
+        router.replace('/sign-in')
+      }
+    }
+    window.addEventListener('auth-change', refresh)
+    return () => window.removeEventListener('auth-change', refresh)
+  }, [router])
+
+  return <AdminShell>{children}</AdminShell>
 }

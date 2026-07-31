@@ -1,12 +1,11 @@
 'use client'
 
 // Danger zone section on the edit artwork page below the save form.
-// Wires DeleteArtworkControl so confirm then BFF DELETE share one UI block.
+// Wires DeleteArtworkControl so confirm then gateway DELETE share one UI block.
 // Delete is separate from Save. Soft delete removes catalog row and blob images.
-// Existing shop orders keep purchased title and price after listing delete.
 import DeleteArtworkControl from '@/components/admin/DeleteArtworkControl'
 import { Button } from '@/components/ui/Button'
-import { wrapArtworkTitleQuotes } from '@/lib/format'
+import { wrapArtworkTitleQuotes } from '@/lib/formatArtworkTitle'
 import type { ArtworkListing } from '@/types'
 
 type ArtworkDeleteZoneProps = {
@@ -51,7 +50,7 @@ export default function ArtworkDeleteZone({
         redirectHref={redirectHref}
       >
         {({ openConfirm, deleting, disabled: busy }) => (
-          // Button opens confirm dialog before BFF DELETE runs through deleteArtwork.
+          // Button opens confirm dialog before gateway DELETE runs.
           <Button
             type="button"
             variant="secondary"

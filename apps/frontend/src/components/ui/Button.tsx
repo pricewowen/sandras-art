@@ -1,5 +1,4 @@
 // Shared pill button. Renders as Link when href is set, otherwise a native button.
-// Presentational only. Parent forms own submit handlers and API calls.
 import Link from 'next/link'
 import { ButtonHTMLAttributes, forwardRef } from 'react'
 

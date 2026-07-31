@@ -1,7 +1,6 @@
 'use client'
 
 // Header search preview listbox with result rows and browse-all footer links.
-// Preview rows come from client search. View-all links write the same q into catalog URL filters.
 import SearchHighlight from '@/components/search/SearchHighlight'
 import SearchResultRow from '@/components/search/SearchResultRow'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
@@ -25,7 +24,6 @@ interface SearchPreviewDropdownProps {
 /**
  * Combobox listbox under the header search field.
  * Shows idle tips, loading, empty, or preview rows, then shop and portfolio view-all links.
- * Those links become catalog URL filters (q=) and load a server-paginated browse page.
  */
 export default function SearchPreviewDropdown({
   id,
@@ -37,7 +35,7 @@ export default function SearchPreviewDropdown({
   onSelect,
 }: SearchPreviewDropdownProps) {
   const trimmed = query.trim()
-  // Footer links reuse the same q term as catalog URL filters on full browse pages.
+  // Footer links reuse the same q term for full browse pages.
   const viewAllShopHref = browseHrefFromQuery(trimmed, 'shop')
   const viewAllPortfolioHref = browseHrefFromQuery(trimmed, 'portfolio')
 
@@ -66,7 +64,6 @@ export default function SearchPreviewDropdown({
           <ul className="header-search__results">
             {results.preview.map((result) => (
               <li key={result.id}>
-                {/* Direct detail href. Shop Available pieces can continue to purchase from detail. */}
                 <Link
                   href={result.href}
                   className={`header-search__result${result.sold ? ' header-search__result--sold' : ''}`}
@@ -105,7 +102,7 @@ export default function SearchPreviewDropdown({
 
       {hasActiveSearch ? (
         <div className="header-search__dropdown-footer">
-          {/* Opens /shop or /portfolio with the same q as a URL filter, then server pagination. */}
+          {/* Footer links open full shop or portfolio browse with the same q term */}
           <Link
             href={viewAllShopHref}
             className="header-search__view-all"

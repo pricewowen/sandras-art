@@ -1,6 +1,4 @@
 // Labeled text input with optional hint spacer.
-// Shared form control for auth, commission, account, and admin forms.
-// Parent owns value, validation, and the API submit that consumes the field.
 import { InputHTMLAttributes, forwardRef } from 'react'
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {

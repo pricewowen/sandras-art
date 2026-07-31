@@ -1,15 +1,11 @@
-import { getArtworks } from '@/lib/api'
-import { emptyBrowseFilters } from '@/lib/browse/browseQuery'
-import { mapArtworksToUi } from '@/lib/mappers/artwork'
+import { loadListingCatalog } from '@/lib/search/catalog'
 import type { UiArtwork } from '@/types/artwork'
 
-// Similar pieces on detail pages ranked from one page of available shop listings.
-// Avoids looping the full catalog. Similarity is scored client-side on the sample.
-// Hop: getArtworks (BFF then gateway then artwork-service), then mapArtworksToUi, then score.
+// Similar pieces on detail pages ranked from the live shop catalog cache.
+// Catalog items are UiArtwork rows from mapArtworksToUi after artwork-service pages load.
 /** Treat category + medium materials as matching tags. */
 function artworkTags(artwork: UiArtwork): Set<string> {
   const tags = new Set<string>()
-  // Category label from mapArtworkToUi (Wall Art, Tables, Other).
   const category = artwork.category.trim().toLowerCase()
   if (category) tags.add(category)
 
@@ -62,7 +58,6 @@ function dimensionArea(artwork: UiArtwork): number | null {
 
 /** Rank primarily by shared tags with price and size as light tie-breakers. */
 function similarityScore(seed: UiArtwork, candidate: UiArtwork): number {
-  // Tag overlap dominates. Price and size only nudge near ties.
   let score = sharedTagCount(seed, candidate) * 100
 
   if (seed.price > 0 && candidate.price > 0) {
@@ -88,19 +83,10 @@ function similarityScore(seed: UiArtwork, candidate: UiArtwork): number {
  */
 export async function getSimilarArtworks(seed: UiArtwork, size = 10): Promise<UiArtwork[]> {
   try {
-    // One gateway page of available shop works is enough for a related rail.
-    const res = await getArtworks({
-      listing: 'shop',
-      shopStatus: 'available',
-      filters: emptyBrowseFilters(),
-      page: 0,
-      size: 40,
-    })
-    // Soft-fail from the API helper yields an empty related rail.
-    if (!res) return []
-    // ApiArtwork page becomes UiArtwork rows before client-side ranking.
-    const catalog = mapArtworksToUi(res.data.items)
+    // Force refresh because RSC may hold a stale shop catalog from a prior request.
+    const { items: catalog } = await loadListingCatalog('shop', { force: true })
     return catalog
+      // Exclude the current piece and any sold shop listings.
       .filter((artwork) => artwork.id !== seed.id && artwork.status === 'Available')
       .map((artwork) => ({
         artwork,
@@ -109,6 +95,7 @@ export async function getSimilarArtworks(seed: UiArtwork, size = 10): Promise<Ui
       }))
       .sort(
         (a, b) =>
+          // Shared tags first, then composite score, then title for a stable order.
           b.shared - a.shared ||
           b.score - a.score ||
           a.artwork.title.localeCompare(b.artwork.title),
@@ -116,7 +103,7 @@ export async function getSimilarArtworks(seed: UiArtwork, size = 10): Promise<Ui
       .slice(0, size)
       .map(({ artwork }) => artwork)
   } catch {
-    // Unexpected throw still soft-fails so detail pages keep rendering.
+    // Soft-fail so a detail page still renders without related rails.
     return []
   }
 }

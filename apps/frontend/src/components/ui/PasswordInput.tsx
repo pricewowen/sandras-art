@@ -1,8 +1,6 @@
 'use client'
 
 // Password field with show/hide toggle (default hidden) and shared form-field error styling.
-// Used by sign-in, sign-up, reset-password, and account password change.
-// Parent form owns validation and the auth or account API submit.
 import { InputHTMLAttributes, forwardRef, useState, type ReactNode } from 'react'
 
 interface PasswordInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {

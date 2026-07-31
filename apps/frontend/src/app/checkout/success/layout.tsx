@@ -3,7 +3,7 @@ import { publicPageMetadata } from '@/lib/seo/siteMetadata'
 
 /**
  * Layout for Stripe success return at /checkout/success.
- * Soft confirming copy and order link live in page.tsx.
+ * Confirming copy and order link live in page.tsx.
  * Paid status is set by the Stripe webhook on the server, not by this layout.
  */
 export const metadata: Metadata = publicPageMetadata({

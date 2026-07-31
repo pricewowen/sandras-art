@@ -1,8 +1,7 @@
 'use client'
 
 // Shop detail purchase CTA and sticky bar for a mapped UiArtwork.
-// Purchase checkout hop: this CTA then /shop/[id]/purchase then ShopPurchaseForm then checkoutArtwork.
-// checkoutArtwork POSTs through the gateway to artwork-service, which starts Stripe Checkout.
+// Click goes to /shop/[id]/purchase, which loads ShopPurchaseForm then checkoutArtwork (order-service).
 // Portfolio detail never mounts this component. BrowseDetailView gates on listingType === 'shop'.
 import BrowseDetailStickyBar from '@/components/browse/BrowseDetailStickyBar'
 import { Button } from '@/components/ui/Button'
@@ -16,13 +15,13 @@ type BrowseDetailShopCheckoutProps = {
 
 export default function BrowseDetailShopCheckout({ artwork }: BrowseDetailShopCheckoutProps) {
   const router = useRouter()
-  // Purchase page path. Form validation and Stripe checkout live on that route, not here.
+  // Purchase page path. Form validation and Stripe checkout live on that route.
   const purchaseHref = `/shop/${artwork.id}/purchase`
   // Mapper sets price to 0 when admin has not listed a dollar amount.
   // Gate purchase so checkoutArtwork is never started without a real price.
   const canPurchase = artwork.price > 0
 
-  // Client navigate to the purchase hop only when the mapped price is valid.
+  // Navigate to checkout only when the mapped price is valid.
   // StaffCommerceGate on the purchase page still blocks ADMIN roles afterward.
   function goToPurchase() {
     if (!canPurchase) return

@@ -1,8 +1,7 @@
 'use client'
 
-// Shop order list. JWT getOrders through /api/v1 BFF then in-memory filters.
+// Shop order list. JWT getOrders through gateway then in-memory filters.
 // Row hop: orderPublicPath link then order detail for fulfillment status PATCH.
-// AdminDeskListPage defaults clearSessionOnUnauthorized true so a 401 wipes the HttpOnly JWT.
 import Link from 'next/link'
 import { useCallback } from 'react'
 
@@ -17,22 +16,22 @@ import {
   orderDeskFiltersActive,
   sortDeskItems,
   type OrderDeskFilters,
-} from '@/lib/admin'
+} from '@/lib/adminDeskFilters'
 import { getOrders } from '@/lib/api'
-import { assigneeListLabel } from '@/lib/admin'
-import { formatPrice } from '@/lib/format'
-import { orderStatusLabel } from '@/lib/status'
-import { paymentStatusLabel } from '@/lib/status'
-import { orderNumberLabel, orderPublicPath } from '@/lib/refs'
+import { assigneeListLabel } from '@/lib/assignedAdmin'
+import { formatPrice } from '@/lib/formatPrice'
+import { orderStatusLabel } from '@/lib/orderStatus'
+import { paymentStatusLabel } from '@/lib/paymentStatus'
+import { orderNumberLabel, orderPublicPath } from '@/lib/publicRef'
 import { fulfillmentMethodLabel } from '@/lib/validation/fulfillment'
 import type { ShopOrder } from '@/types'
 
 export default function AdminOrdersPage() {
   // Tokened list response becomes the desk's source rows.
   // Soft-fail throw: success false becomes an Error so AdminDeskListPage shows loadErrorMessage.
-  // That path does not clear the session. Only unauthorized from the shared loader does.
-  const load = useCallback(async () => {
-    const response = await getOrders()
+  const load = useCallback(async (token: string) => {
+    // getOrders sends the admin JWT through the gateway to order-service.
+    const response = await getOrders(token)
     if (response.success === false) {
       // Soft-fail throw. Shared list page catches this and shows the load error banner.
       throw new Error(response.message || 'Shop orders did not load. Try again.')
@@ -42,7 +41,7 @@ export default function AdminOrdersPage() {
   }, [])
 
   // Price bounds come from the list so the sidebar slider matches real totals.
-  // Filters match in memory then sort. No second BFF round trip.
+  // Filters match in memory then sort. No second gateway round trip.
   const filterAndSort = useCallback((items: ShopOrder[], filters: OrderDeskFilters) => {
     const priceBounds = collectOrderPriceBounds(items)
     const matched = items.filter((item) =>

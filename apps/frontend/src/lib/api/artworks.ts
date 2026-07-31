@@ -1,35 +1,53 @@
 // Artwork catalog reads and admin artwork mutations. All hops go through the gateway (BASE).
-// Browser BASE is same-origin BFF /api/v1. RSC BASE is gateway :8082/api/v1.
-import type { ApiArtwork, ApiResponse, ArtworkListing, PagedResponse } from '@/types'
-import {
-  artworkFacetsSearchParams,
-  artworkListSearchParams,
-  normalizeFacetCounts,
-  type ArtworkFacets,
-  type ArtworkListQuery,
-} from '@/lib/browse/browseApiParams'
-import type { BrowseFilters } from '@/lib/browse/browseQuery'
+import type { ApiArtwork, ApiResponse, ArtworkListing, PagedResponse, ShopStatus } from '@/types'
+import { getJwtToken } from '@/lib/auth'
 import { normalizePersonName } from '@/lib/validation/name'
 import { invalidateArtworkCatalogs } from '@/lib/search/catalog'
 import { BASE, apiFetch, readJson, throwIfAuthFailed, throwIfTimedOut } from './http'
 
-// Re-export browse query types so pages can import facets helpers from @/lib/api.
-export type { ArtworkFacets, ArtworkListQuery }
+// UI labels map to the slug values artwork-service expects on the query string.
+const CATEGORY_PARAM: Record<string, string> = {
+  'Wall Art': 'wall-art',
+  'Tables': 'table',
+}
 
-// Server-filtered list from artwork-service (query params, not a full-catalog client filter).
 // Returns null when artwork-service is down so pages show retry UI instead of an error page.
 export async function getArtworks(
-  options: ArtworkListQuery = {},
+  category?: string,
+  page: number = 0,
+  size: number = 9,
+  listing?: ArtworkListing,
+  shopStatus?: ShopStatus
 ): Promise<ApiResponse<PagedResponse<ApiArtwork>> | null> {
-  // Builds page, size, listing, q, and facet filters for the gateway query string.
-  const params = artworkListSearchParams(options)
+  const params = new URLSearchParams()
 
-  // Public read. BFF forwards to artwork-service without requiring a session.
+  // UI filter chips use display labels. Gateway expects slug query params.
+  if (category && category !== 'All') {
+    const param = CATEGORY_PARAM[category] ?? category.toLowerCase()
+    params.append('category', param)
+  }
+
+  if (listing) {
+    params.append('listing', listing)
+  }
+
+  if (shopStatus) {
+    params.append('shopStatus', shopStatus)
+  }
+
+  // Zero-based page index and page size match Spring-style paging on artwork-service.
+  params.append('page', page.toString())
+  params.append('size', size.toString())
+
+  // Public read. No jwt cookie sent. Gateway routes to artwork-service.
   const res = await apiFetch(`${BASE}/artworks?${params.toString()}`, {
     cache: 'no-store',
+    // Session lives in a first-party cookie. Bearer header is used for admin writes instead.
+    credentials: 'omit',
+    mode: 'cors',
   })
 
-  // Soft-fail: null means unavailable or a bad payload, never throw on list reads.
+  // Soft-fail: null means unavailable or a bad payload, never throw on reads.
   if (!res.ok) return null
 
   // ApiResponse wraps the paged DTO from types/index.ts. Pages map rows to UiArtwork separately.
@@ -38,85 +56,13 @@ export async function getArtworks(
   return json
 }
 
-// Raw facets payload before normalizeFacetCounts and number coercion.
-type ApiArtworkFacets = {
-  priceMin?: number | string | null
-  priceMax?: number | string | null
-  dateMin?: string | null
-  dateMax?: string | null
-  totalMatches?: number
-  categoryCounts?: Record<string, number> | null
-  mediumCounts?: Record<string, number> | null
-  statusCounts?: Record<string, number> | null
-}
-
-// Gateway may send price bounds as strings. Non-finite values become null for the sidebar.
-function toFiniteNumber(value: number | string | null | undefined): number | null {
-  if (value == null) return null
-  const n = typeof value === 'number' ? value : Number(value)
-  return Number.isFinite(n) ? n : null
-}
-
-// Sidebar bounds and chip counts for the current browse URL (or draft filters).
-// Soft-fail null when artwork-service is down, same pattern as getArtworks.
-export async function getArtworkFacets(
-  listing: ArtworkListing,
-  filters?: BrowseFilters,
-): Promise<ArtworkFacets | null> {
-  const params = artworkFacetsSearchParams(listing, filters)
-  const res = await apiFetch(`${BASE}/artworks/facets?${params.toString()}`, {
-    cache: 'no-store',
-  })
-  if (!res.ok) return null
-
-  const json = await readJson<ApiResponse<ApiArtworkFacets>>(res)
-  const data = json?.data
-  if (!data) return null
-
-  // Slug keys become display labels inside normalizeFacetCounts.
-  const counts = normalizeFacetCounts(data)
-  const priceMin = toFiniteNumber(data.priceMin)
-  const priceMax = toFiniteNumber(data.priceMax)
-
-  return {
-    priceMin,
-    priceMax,
-    dateMin: data.dateMin ?? undefined,
-    dateMax: data.dateMax ?? undefined,
-    totalMatches: Number.isFinite(data.totalMatches) ? Number(data.totalMatches) : 0,
-    ...counts,
-  }
-}
-
-// Header typeahead. Soft-fail empty list when gateway or artwork-service is down.
-export async function searchArtworks(
-  q: string,
-  limit: number = 10,
-): Promise<ApiArtwork[] | null> {
-  const trimmed = q.trim()
-  // Empty query short-circuits. Callers treat [] as no matches, null as unavailable.
-  if (!trimmed) return []
-
-  const params = new URLSearchParams()
-  params.set('q', trimmed)
-  // Clamp to 1..20 so a bad caller cannot request a huge payload.
-  params.set('limit', String(Math.max(1, Math.min(limit, 20))))
-
-  const res = await apiFetch(`${BASE}/artworks/search?${params.toString()}`, {
-    cache: 'no-store',
-  })
-  if (!res.ok) return null
-
-  const json = await readJson<ApiResponse<ApiArtwork[]>>(res)
-  if (!json || !Array.isArray(json.data)) return null
-  return json.data
-}
-
 // Missing artwork returns null so detail pages show not-found copy.
 // Gateway or network failure throws so detail pages show retry copy instead of a false 404.
 export async function getArtworkById(id: string): Promise<ApiArtwork | null> {
   const res = await apiFetch(`${BASE}/artworks/${encodeURIComponent(id)}`, {
     cache: 'no-store',
+    credentials: 'omit',
+    mode: 'cors',
   })
 
   // Sold, archived, or unknown id. ArtworkListingDetailPage treats null as piece not found.
@@ -142,7 +88,7 @@ function asFormErrorMessage(message: string): string {
 
 // Prefer the API message when present so the form can show a concrete reason.
 async function artworkMutationError(res: Response, fallback: string): Promise<Error> {
-  // 401 means expired or missing session. 403 means wrong role. 408 is a softFetch hang.
+  // 401 means expired or missing jwt. 403 means wrong role. 408 is a softFetch hang.
   if (res.status === 401) return new Error('Unauthorized')
   if (res.status === 403) return new Error('You do not have permission to do that.')
   if (res.status === 408) return new Error('Request timed out. Try again.')
@@ -157,12 +103,16 @@ async function artworkMutationError(res: Response, fallback: string): Promise<Er
 
 // Multipart create then drop in-memory catalogs so shop and portfolio refetch fresh rows.
 export async function createArtwork(
+  token: string,
   formData: FormData
 ): Promise<ApiResponse<ApiArtwork>> {
-  // BFF reads HttpOnly jwt cookie and forwards Bearer to artwork-service. Browser never sets Bearer.
+  // token comes from getJwtToken(). Gateway checks role before artwork-service accepts the upload.
   const res = await apiFetch(`${BASE}/artworks`, {
     method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
     body: formData,
+    credentials: 'omit',
+    mode: 'cors',
   })
   throwIfAuthFailed(res)
   if (!res.ok) throw await artworkMutationError(res, 'Artwork could not be created. Try again.')
@@ -174,13 +124,17 @@ export async function createArtwork(
 
 // Same multipart path as create. Cache invalidate keeps browse lists in sync.
 export async function updateArtwork(
+  token: string,
   id: string | number,
   formData: FormData
 ): Promise<ApiResponse<ApiArtwork>> {
   // PUT returns the updated API ApiArtwork DTO. Admin forms map it back to UI state if needed.
   const res = await apiFetch(`${BASE}/artworks/${encodeURIComponent(String(id))}`, {
     method: 'PUT',
+    headers: { Authorization: `Bearer ${token}` },
     body: formData,
+    credentials: 'omit',
+    mode: 'cors',
   })
   throwIfAuthFailed(res)
   if (!res.ok) throw await artworkMutationError(res, 'Artwork could not be updated. Try again.')
@@ -192,11 +146,15 @@ export async function updateArtwork(
 
 // Soft-delete hides the piece from catalogs. Past orders still keep their title snapshot.
 export async function deleteArtwork(
+  token: string,
   id: string | number,
 ): Promise<void> {
-  // BFF forwards session then gateway then artwork-service marks the row deleted without removing order history.
+  // Bearer then gateway then artwork-service marks the row deleted without removing order history.
   const res = await apiFetch(`${BASE}/artworks/${encodeURIComponent(String(id))}`, {
     method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+    credentials: 'omit',
+    mode: 'cors',
   })
   throwIfAuthFailed(res)
   if (!res.ok) throw await artworkMutationError(res, 'Artwork could not be deleted. Try again.')
@@ -250,19 +208,27 @@ export async function checkoutArtwork(
     }
   }
 
+  // Guests omit auth. Customers and staff send Bearer so the service can reject admin roles.
+  const token = getJwtToken()
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  if (token) headers.Authorization = `Bearer ${token}`
+
   // POST goes to gateway :8082, then artwork-service starts Stripe checkout.
   // On success the browser assigns checkoutUrl. Paid webhook later creates the shop order.
   const res = await apiFetch(
     `${BASE}/artworks/${encodeURIComponent(String(artworkId))}/checkout`,
     {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify(body),
+      credentials: 'omit',
+      mode: 'cors',
     },
   )
   const json = await readJson<ApiResponse<ArtworkCheckoutResult>>(res)
   throwIfTimedOut(res, json)
-  if (res.status === 401) throw new Error('Unauthorized')
+  // Signed-in buyers map 401 to the shared Unauthorized signal for session clear.
+  if (token && res.status === 401) throw new Error('Unauthorized')
   if (!res.ok) {
     // Prefer the gateway message, then map common status codes to shop-friendly copy.
     throw new Error(

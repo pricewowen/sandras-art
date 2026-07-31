@@ -1,7 +1,6 @@
 /**
  * Public studio contact used by the footer and contact page.
  * Phone/address/hours are placeholders until Sandra confirms public studio details.
- * Empty strings hide that block in the footer and contact page.
  */
 export const contactInfo = {
   // mailto target for the contact page and footer.
@@ -10,15 +9,13 @@ export const contactInfo = {
   phone: '+15551234567',
   // Human-readable phone shown next to the tel link.
   phoneDisplay: '(555) 123-4567',
-  // Profile URL used by footer and contact Instagram CTA.
   instagramUrl: 'https://instagram.com/sandraarmstrong_art',
-  // Handle label shown beside the Instagram link.
   instagramHandle: '@sandraarmstrong_art',
-  // Studio address string for the contact page and footer.
   location: '1428 9 Ave SE, Calgary, AB T2G 0T7',
-  // Public hours copy. Clear the string to hide the hours row.
   hours: 'Mon to Fri, 10 AM to 5 PM. By appointment.',
 }
+
+// Empty strings hide phone, Instagram, location, or hours in footer and contact.
 
 // True when both the tel link and display label are present.
 export function hasContactPhone(): boolean {

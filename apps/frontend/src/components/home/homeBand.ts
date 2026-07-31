@@ -1,4 +1,3 @@
-// Alternating section background token for home and other marketing chrome.
 export type HomeBand = 'light' | 'dark'
 
 // Alternating light and dark section backgrounds on the home page.
@@ -9,7 +8,6 @@ const BAND_BASE: Record<HomeBand, string> = {
 }
 
 function homeBandClass(band: HomeBand) {
-  // Resolve the CSS class pair for the requested band.
   return BAND_BASE[band]
 }
 

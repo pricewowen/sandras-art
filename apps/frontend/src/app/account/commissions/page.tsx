@@ -1,8 +1,8 @@
 'use client'
 
 // Signed-in customer commission list. Same filters and pagination as the admin desk.
-// Data hop: AdminDeskListPage then getMyCommissions then HttpOnly cookie via BFF then gateway then commission-service.
-// Browser never attaches a Bearer header. Nested under account/layout.tsx so missing session already redirected to /sign-in.
+// Data hop: AdminDeskListPage then Bearer then getMyCommissions then client filter/sort then rows.
+// Nested under account/layout.tsx so missing JWT already redirected to /sign-in.
 import Link from 'next/link'
 import { useCallback } from 'react'
 
@@ -17,23 +17,22 @@ import {
   matchesCommissionDeskFilters,
   sortDeskItems,
   type CommissionDeskFilters,
-} from '@/lib/admin'
+} from '@/lib/adminDeskFilters'
 import { getMyCommissions } from '@/lib/api'
-import { customerCommissionStatusLabel } from '@/lib/status'
-import { formatBudgetRangeLabel } from '@/lib/format'
-import { formatRelativeDay } from '@/lib/format'
-import { paymentStatusLabel } from '@/lib/status'
-import { requestNumberLabel, requestPublicPath } from '@/lib/refs'
+import { customerCommissionStatusLabel } from '@/lib/commissionStatus'
+import { formatBudgetRangeLabel } from '@/lib/formatPrice'
+import { formatRelativeDay } from '@/lib/formatRelativeDay'
+import { paymentStatusLabel } from '@/lib/paymentStatus'
+import { requestNumberLabel, requestPublicPath } from '@/lib/publicRef'
 import type { Commission } from '@/types'
 
 export default function CustomerCommissionsPage() {
   // Same band + container frame as account settings and request detail.
   const { className: bandClass } = homeSectionAttrs('light')
 
-  // AdminDeskListPage calls this after mount. Session is the HttpOnly cookie via BFF.
-  const load = useCallback(async () => {
-    const response = await getMyCommissions()
-    // Soft empty vs hard fail: success false becomes a thrown error for the desk banner.
+  // Token comes from AdminDeskListPage after the account layout JWT gate.
+  const load = useCallback(async (token: string) => {
+    const response = await getMyCommissions(token)
     if (response.success === false) {
       throw new Error(response.message || 'Your requests did not load. Try again.')
     }
@@ -61,7 +60,6 @@ export default function CustomerCommissionsPage() {
           emptyMessage="No commission requests yet."
           noMatchMessage="No requests match these filters."
           loadErrorMessage="Your requests did not load. Try again."
-          // Resource 401 keeps the customer session. Layout AuthGate already handles sign-out.
           clearSessionOnUnauthorized={false}
           load={load}
           emptyFilters={emptyCommissionDeskFilters}
@@ -75,7 +73,6 @@ export default function CustomerCommissionsPage() {
               filters={filters}
               resultCount={resultCount}
               dateBounds={dateBounds}
-              // Live preview count while the sheet draft filters change.
               previewCount={(draft) => filterAndSort(items, draft).length}
               onChange={onChange}
               onClear={onClear}
@@ -126,4 +123,3 @@ export default function CustomerCommissionsPage() {
     </section>
   )
 }
-

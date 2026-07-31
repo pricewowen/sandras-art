@@ -19,7 +19,7 @@ type ForgotPasswordFormProps = {
   onSwitchToSignIn?: () => void
 }
 
-// Sends a reset email. User completes flow on /reset-password?token= (separate page).
+// Sends a reset email. User completes flow on /reset-password?token=… (separate page).
 export default function ForgotPasswordForm({
   embedded = false,
   titleId,
@@ -53,7 +53,7 @@ export default function ForgotPasswordForm({
     setLoading(true)
     setError(null)
     try {
-      // Gateway POST /auth/forgot-password goes to auth-service.
+      // api.ts POST /auth/forgot-password goes to auth-service.
       // Response is always generic so callers cannot probe which emails exist.
       await requestPasswordReset(trimmed)
       // Swap the form for confirmation copy. Reset completes on /reset-password?token=.

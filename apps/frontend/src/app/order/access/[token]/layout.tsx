@@ -3,7 +3,6 @@ import type { Metadata } from 'next'
 /**
  * Layout for guest shop order status links from email.
  * Sets the document title only. Token load and cards live in page.tsx.
- * Access control is the opaque path token, not a JWT session.
  */
 export const metadata: Metadata = {
   title: 'Order',

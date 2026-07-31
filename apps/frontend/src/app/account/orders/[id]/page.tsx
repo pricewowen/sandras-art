@@ -1,8 +1,7 @@
 'use client'
 
 // Read-only customer order detail. Fulfillment and status only, no admin edits.
-// Load path: getMyOrderById then HttpOnly cookie via BFF then gateway then order-service. Not browser Bearer.
-// Paid status was already set by the Stripe webhook when the shop checkout completed.
+// Data hop: Bearer then getMyOrderById then meta cards. Paid status already set by the Stripe webhook.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 
@@ -11,7 +10,8 @@ import { AdminResourceEmpty } from '@/components/admin/AdminResourceDetail'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import OrderDetailView from '@/components/orders/OrderDetailView'
 import { getMyOrderById } from '@/lib/api'
-import { handleUnauthorizedError, isNotFoundError } from '@/lib/auth'
+import { handleUnauthorizedError, isNotFoundError } from '@/lib/authApiError'
+import { getJwtToken } from '@/lib/auth'
 import type { ShopOrder } from '@/types'
 
 export default function CustomerOrderDetailPage() {
@@ -28,15 +28,16 @@ export default function CustomerOrderDetailPage() {
   // Guards state updates from a stale load after the route id changes or unmount.
   const cancelledRef = useRef(false)
 
-  // Load via HttpOnly cookie via BFF then getMyOrderById. Resource 401 keeps the session.
+  // Load via Bearer token then getMyOrderById. Resource 401 keeps the session.
   const loadOrder = useCallback(async () => {
-    if (!id) return
+    const token = getJwtToken()
+    if (!token || !id) return
 
     setLoading(true)
     setError('')
 
     try {
-      const response = await getMyOrderById(id)
+      const response = await getMyOrderById(token, id)
       if (cancelledRef.current) return
       setOrder(response.data)
     } catch (err) {
@@ -104,4 +105,3 @@ export default function CustomerOrderDetailPage() {
     />
   )
 }
-

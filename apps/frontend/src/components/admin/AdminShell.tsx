@@ -4,10 +4,9 @@ interface AdminShellProps {
   children: React.ReactNode
 }
 
-// Page frame for all admin routes after BFF session admin gate passes in layout and middleware.
-// HttpOnly JWT cookie is checked server-side. The browser never reads document.cookie for the token.
+// Page frame for all admin routes after JWT admin gate passes in layout and middleware.
 // Light band matches public marketing sections. Site header carries admin nav.
-// No data fetch here. Children own BFF /api/v1 loads for desk lists and forms.
+// No data fetch here. Children own gateway loads for desk lists and forms.
 export default function AdminShell({ children }: AdminShellProps) {
   const { className: bandClass } = homeSectionAttrs('light')
 

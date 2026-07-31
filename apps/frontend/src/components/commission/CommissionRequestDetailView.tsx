@@ -4,7 +4,6 @@
 // Used by the signed-in account page and the guest email access-token page.
 // Data loading, auth, and pay handlers stay in the page. This component only renders.
 // Pay CTA opens ConfirmDialog, then the page calls checkoutCommission or checkoutGuestCommission.
-// Those checkout calls go through the gateway to commission-service, then Stripe when configured.
 // Full offer amount is charged (not a separate deposit percent). Paid becomes true after Stripe webhook.
 import Link from 'next/link'
 
@@ -19,15 +18,15 @@ import ReferenceImagesBlock from '@/components/artwork/ReferenceImagesBlock'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import { Button } from '@/components/ui/Button'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
-import { field, meta } from '@/lib/admin'
-import { parseReferenceFilenames } from '@/lib/refs'
-import { commissionStatusKind } from '@/lib/status'
+import { field, meta } from '@/lib/adminResourceMeta'
+import { parseReferenceFilenames } from '@/lib/commissionReferenceFiles'
+import { commissionStatusKind } from '@/lib/commissionStatus'
 import { contactInfo } from '@/lib/data/contact'
-import { formatBudgetRangeLabel, formatPrice } from '@/lib/format'
-import { formatRelativeDay } from '@/lib/format'
+import { formatBudgetRangeLabel, formatPrice } from '@/lib/formatPrice'
+import { formatRelativeDay } from '@/lib/formatRelativeDay'
 import { parseCommissionDescription } from '@/lib/mappers/commission'
-import { paymentActivityValue } from '@/lib/status'
-import { requestNumberLabel } from '@/lib/refs'
+import { paymentActivityValue } from '@/lib/paymentStatus'
+import { requestNumberLabel } from '@/lib/publicRef'
 import { fulfillmentMethodLabel } from '@/lib/validation/fulfillment'
 import type { Commission } from '@/types'
 
@@ -71,12 +70,10 @@ export default function CommissionRequestDetailView({
   const kind = commissionStatusKind(commission.status)
   const offerReady = kind === 'awaiting-payment'
   const inProgress = kind === 'in-progress'
-  // offerAmount comes from commission-service after admin sends an offer.
   const offerAmount =
     commission.offerAmount != null && Number.isFinite(Number(commission.offerAmount))
       ? Number(commission.offerAmount)
       : null
-  // Structured brief fields parsed from the stored description blob.
   const parsed = parseCommissionDescription(commission.description)
   const studioReply = commission.adminReply?.trim()
 
@@ -100,7 +97,6 @@ export default function CommissionRequestDetailView({
       })()
     : null
 
-  // Account project card is richer. Guest email-link view stays short.
   const projectItems: AdminMetaItem[] = isAccount
     ? [
         field('Piece type', commission.pieceType),
@@ -119,7 +115,6 @@ export default function CommissionRequestDetailView({
         field('Budget range', formatBudgetRangeLabel(commission.budgetRange)),
       ]
 
-  // Fulfillment aside is account-only. Guest track/pay focuses on offer and reply.
   const fulfillmentItems = isAccount
     ? (
         [
@@ -139,7 +134,6 @@ export default function CommissionRequestDetailView({
   ]
 
   // Pay button only when awaiting payment and a finite offer amount exists.
-  // Click opens ConfirmDialog. Actual checkout lives in the page handler.
   const offerFooter =
     offerReady && offerAmount != null ? (
       <div className="admin-resource__actions">

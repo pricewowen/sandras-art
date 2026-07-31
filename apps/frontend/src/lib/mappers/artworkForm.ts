@@ -1,10 +1,8 @@
 // API artwork maps to the admin edit form and multipart upload builder.
-// Load path: getArtworkById (BFF then gateway then artwork-service) then mapArtworkToFormValues.
-// Save path: validateArtworkForm then buildArtworkFormData then POST/PUT via BFF then gateway.
 import type { ArtworkFormValues, ArtworkCategoryValue } from '@/lib/validation/artwork'
 import { emptyArtworkForm } from '@/lib/validation/artwork'
-import { todayDateInputValue } from '@/lib/format'
-import { wrapArtworkTitleQuotes } from '@/lib/format'
+import { todayDateInputValue } from '@/lib/formatCreatedDate'
+import { wrapArtworkTitleQuotes } from '@/lib/formatArtworkTitle'
 import { sortArtworkImages } from '@/lib/mappers/artwork'
 import type {
   ApiArtwork,

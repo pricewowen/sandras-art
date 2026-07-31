@@ -1,9 +1,6 @@
-import { formatCreatedDate, toDateKey } from '@/lib/format'
-import { formatPrice } from '@/lib/format'
+import { formatCreatedDate, toDateKey } from '@/lib/formatCreatedDate'
+import { formatPrice } from '@/lib/formatPrice'
 import type { UiArtwork } from '@/types/artwork'
-
-// Shared free-text tokens for header searchSite and browse q= (server or legacy client).
-// Fields come from UiArtwork after mapArtworkToUi, not raw ApiArtwork DTOs.
 
 /** Date strings users might type into free-text search (year, month names, ISO, etc.). */
 function dateSearchTokens(isoDate: string): string[] {

@@ -1,15 +1,15 @@
 'use client'
 
 // Edit staff account. SUPER_ADMIN enforced by middleware on /admin/users/admin/[id] before this page renders.
-// Data hop: HttpOnly JWT cookie via /api/v1 BFF then getAdminUser then AdminStaffForm save to auth-service.
-// clearSession true on 401. Soft empty state for other load failures without wiping the cookie.
+// Data hop: getJwtToken then getAdminUser then AdminStaffForm save through gateway to auth-service.
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
 import AdminStaffForm from '@/components/admin/AdminStaffForm'
 import { getAdminUser } from '@/lib/api'
-import { handleUnauthorizedError } from '@/lib/auth'
+import { getJwtToken } from '@/lib/auth'
+import { handleUnauthorizedError } from '@/lib/authApiError'
 import type { Admin } from '@/types'
 
 export default function EditAdminUserPage() {
@@ -20,25 +20,25 @@ export default function EditAdminUserPage() {
   const [admin, setAdmin] = useState<Admin | null | undefined>(undefined)
   const [loadError, setLoadError] = useState('')
 
-  // Detail GET goes through BFF with SUPER_ADMIN JWT. Middleware already blocked other roles.
+  // Detail GET goes through gateway with SUPER_ADMIN JWT. Middleware already blocked other roles.
   useEffect(() => {
     let cancelled = false
     setAdmin(undefined)
     setLoadError('')
 
-    if (!Number.isFinite(id)) {
+    const token = getJwtToken()
+    if (!token || !Number.isFinite(id)) {
       setAdmin(null)
       setLoadError('This admin did not load. Try again.')
       return
     }
 
-    getAdminUser(id)
+    getAdminUser(token, id)
       .then((res) => {
         if (!cancelled) setAdmin(res.data)
       })
       .catch((err) => {
         if (cancelled) return
-        // Expired or forbidden JWT clears the session then goes to /unauthorized.
         if (
           handleUnauthorizedError(err, {
             clearSession: true,
@@ -47,18 +47,15 @@ export default function EditAdminUserPage() {
         ) {
           return
         }
-        // Soft empty state for other failures. Form stays unmounted.
         setAdmin(null)
         setLoadError('This admin did not load. Try again.')
       })
 
-    // Ignore stale responses when the route id changes before fetch completes.
     return () => {
       cancelled = true
     }
   }, [id, router])
 
-  // Loading placeholder while the staff GET is in flight.
   if (admin === undefined) {
     return (
       <div className="artwork-editor-page">
@@ -74,7 +71,6 @@ export default function EditAdminUserPage() {
     )
   }
 
-  // Missing admin or load failure. No form mount.
   if (!admin) {
     return (
       <div className="artwork-editor-page">
@@ -100,7 +96,6 @@ export default function EditAdminUserPage() {
         <p className="page-intro__lede">Update details for {name}.</p>
       </header>
 
-      {/* Form save goes through BFF with the same SUPER_ADMIN JWT used to load. */}
       <AdminStaffForm
         key={admin.id}
         mode="edit"

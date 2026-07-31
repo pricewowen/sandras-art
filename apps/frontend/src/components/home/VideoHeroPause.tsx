@@ -4,8 +4,6 @@
 // Local media only. No gateway. Icon state follows subscribeHeroVideoPlayback events.
 import { useCallback, useEffect, useState } from 'react'
 import { getHeroVideoElement, subscribeHeroVideoPlayback } from '@/components/home/videoHeroState'
-
-// Pause bars shown while the shared video is playing.
 function PauseIcon() {
   return (
     <svg
@@ -21,7 +19,6 @@ function PauseIcon() {
   )
 }
 
-// Play triangle shown while the shared video is paused.
 function PlayIcon() {
   return (
     <svg
@@ -44,7 +41,6 @@ export default function VideoHeroPause() {
   useEffect(() => subscribeHeroVideoPlayback(setPaused), [])
 
   const togglePlayback = useCallback(() => {
-    // Read the singleton video node. Null when the hero is not mounted.
     const video = getHeroVideoElement()
     if (!video) return
 
@@ -62,7 +58,6 @@ export default function VideoHeroPause() {
       className="video-hero__pause btn-pill btn-pill--secondary"
       onClick={togglePlayback}
       aria-label={paused ? 'Play background video' : 'Pause background video'}
-      // pressed means the video is currently playing.
       aria-pressed={!paused}
     >
       {paused ? <PlayIcon /> : <PauseIcon />}

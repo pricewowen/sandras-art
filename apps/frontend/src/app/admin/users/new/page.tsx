@@ -1,8 +1,7 @@
 'use client'
 
 // Create staff account. SUPER_ADMIN enforced by middleware on /admin/users/new before this page renders.
-// AuthGate in /admin/layout.tsx only requires any staff JWT. Middleware is the SUPER_ADMIN gate here.
-// Data hop: AdminStaffForm then POST through /api/v1 BFF then auth-service creates the desk row.
+// Data hop: AdminStaffForm then POST /admin/users through gateway :8082 then auth-service creates the desk row.
 // No load fetch here. Create mode starts with empty form fields.
 import Link from 'next/link'
 
@@ -19,7 +18,7 @@ export default function NewAdminUserPage() {
         </p>
       </header>
 
-      {/* create mode posts new staff credentials via BFF. cancelHref returns to the users desk list. */}
+      {/* create mode posts new staff credentials. cancelHref returns to the users desk list. */}
       <AdminStaffForm mode="create" cancelHref="/admin/users" />
 
       <Link href="/admin/users" className="admin-resource__back">

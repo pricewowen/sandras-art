@@ -1,9 +1,8 @@
 'use client'
 
 // Users desk list. Customers for all admins. Staff rows for SUPER_ADMIN only.
-// Data hop: HttpOnly JWT then getAdminCustomers (and getAdminUsers when SUPER) via /api/v1 BFF.
+// Data hop: JWT then getAdminCustomers (and getAdminUsers when SUPER) then desk filters.
 // Soft-fail: staff list catch still returns customers so a SUPER-only failure does not blank the desk.
-// AdminDeskListPage defaults clearSessionOnUnauthorized true so a customer-list 401 wipes the JWT.
 import Link from 'next/link'
 import { useCallback } from 'react'
 
@@ -19,11 +18,10 @@ import {
   userDeskFiltersActive,
   type DeskUser,
   type UserDeskFilters,
-} from '@/lib/admin'
-import { useAuth } from '@/hooks/useAuth'
+} from '@/lib/adminDeskFilters'
 import { getAdminCustomers, getAdminUsers } from '@/lib/api'
-import { isSuperAdminRole } from '@/lib/auth'
-import { formatRelativeDay } from '@/lib/format'
+import { getUserRole, isSuperAdminRole } from '@/lib/auth'
+import { formatRelativeDay } from '@/lib/formatRelativeDay'
 import type { Admin, AdminCustomer } from '@/types'
 
 // Map auth-service admin DTO into the shared desk row shape.
@@ -65,18 +63,20 @@ function UserKindBadge({ user }: { user: DeskUser }) {
 }
 
 export default function AdminUsersPage() {
-  const { role } = useAuth()
-  // Client hint only. Middleware already blocked non-SUPER on staff create and edit routes.
-  const canManageStaff = isSuperAdminRole(role)
+  // SUPER_ADMIN JWT unlocks staff rows, Add admin, and staff kind filters.
+  const canManageStaff = isSuperAdminRole(getUserRole())
 
+  // Tokened load builds the combined desk list. Customers always. Staff when SUPER.
   const load = useCallback(
-    async () => {
-      // Customer list is required for every admin. Throws bubble to AdminDeskListPage on hard fail.
-      const customersRes = await getAdminCustomers()
+    async (token: string) => {
+      // Customer list goes through gateway to auth-service with the admin JWT.
+      const customersRes = await getAdminCustomers(token)
       const customers = (customersRes.data ?? []).map(customerToDeskUser)
+      // Regular ADMIN stops here. Staff endpoints are SUPER_ADMIN-only.
       if (!canManageStaff) return customers
       try {
-        const adminsRes = await getAdminUsers()
+        // Staff list also goes through gateway. Requires SUPER_ADMIN JWT.
+        const adminsRes = await getAdminUsers(token)
         // Backend omits SUPER_ADMIN rows. Keep a client filter as a safety net.
         const admins = (adminsRes.data ?? [])
           .filter((admin) => admin.role !== 'SUPER_ADMIN')
@@ -85,7 +85,6 @@ export default function AdminUsersPage() {
         return [...admins, ...customers]
       } catch {
         // Soft-fail: staff list is SUPER_ADMIN-only. Still show customers if that call fails.
-        // Does not clearSession. Customer rows remain so the desk is not blank.
         return customers
       }
     },

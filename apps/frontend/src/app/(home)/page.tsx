@@ -20,7 +20,6 @@ export const metadata: Metadata = publicPageMetadata({
 
 export default function HomePage() {
   // Suspense streams the shop strip while the rest of the home page paints.
-  // Band colors alternate light, dark, light, dark across the sections below.
   return (
     <div className="home-page">
       {/* Local video hero. No artwork-service fetch. CTAs go to portfolio and shop. */}
@@ -57,7 +56,7 @@ export default function HomePage() {
       </FeatureRow>
 
       <Suspense fallback={<AvailableNowSectionFallback band="dark" />}>
-        {/* getArtworks then mapArtworksToUi then ArtworkStrip, with soft-fail empty states. */}
+        {/* getArtworks calls mapArtworksToUi, then ArtworkStrip renders with soft-fail empty states. */}
         <AvailableNowSection band="dark" />
       </Suspense>
 
@@ -106,7 +105,7 @@ export default function HomePage() {
         </p>
       </FeatureRow>
 
-      {/* fetchLiveInstagramPosts on the server with soft-fail error notice. */}
+      {/* fetchLiveInstagramPosts on the server with soft fail error notice. */}
       <InstagramFeed band="light" />
 
       {/* Static explore links only. No artwork-service fetch on this band. */}

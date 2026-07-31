@@ -11,13 +11,12 @@ export const Placeholders = {
   phone: '(555) 123-4567',
   addressLine1: '123 Main Street',
   addressLine2: 'Unit 4',
-  // Fulfillment notes on shop checkout and similar forms.
   fulfillmentNotes: 'Buzzer code or preferred time',
 
   // Commission wizard text areas and dimension hints.
   pieceTypeOther: 'Bench, shelf, or custom furniture',
-  inspiration: 'Contemporary, organic, calm living room',
-  constraints: 'Walnut, maple, clear epoxy',
+  inspiration: 'Warm wood tones for a calm living room',
+  constraints: 'Light maple with a soft clear epoxy river',
   commissionDescription: 'Living room wall piece with a quiet, natural feel',
 
   // Dimension example values shown in width, height, and diameter inputs.
@@ -26,18 +25,13 @@ export const Placeholders = {
   diameter: '48',
 
   // Admin artwork editor fields.
-  // medium API field = materials list on the form.
-  medium: 'walnut, maple, epoxy',
+  medium: 'Wood mosaic',
   price: '1200.00',
-  style: 'contemporary, organic, avant garde',
-  artworkDescription:
-    'Vertical wall panel with honey-toned tree rings flowing upward in warm amber and walnut tones.',
+  style: 'Abstract',
+  artworkDescription: 'Maple, walnut, and clear epoxy finish',
 
   // Admin offer / reply composer on commission detail.
-  adminReplyAccept:
-    'Happy to take this on for CA$2,449.99. Pay through your account to start.',
-  adminReplyDecline:
-    'Thank you for the inquiry. I am not able to take this on right now, but please reach out again for a future project.',
+  adminReply: 'Happy to take this on for CA$2,449.99. Pay through your account to start.',
 
   // Site search input in the header.
   search: 'Search shop, portfolio, and pages',

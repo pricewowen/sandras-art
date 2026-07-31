@@ -1,5 +1,5 @@
 // Read-only summary of saved profile fields on commission and shop forms.
-// Values come from getAuthMe (HttpOnly cookie via BFF, not browser Bearer) then profileValuesFromAuthMe in the parent.
+// Values come from getAuthMe then profileValuesFromAuthMe in the parent form.
 // This card never PATCHes. Edit account goes to AccountSettingsView for real saves.
 // After submit, parents may call updateAuthMe for missing fields, then show showSyncHint.
 import Link from 'next/link'
@@ -8,7 +8,7 @@ import {
   PROFILE_SYNC_HINT,
   type ProfileContactValues,
 } from '@/lib/account/profileContact'
-import { formatPhoneNumber, hasPhoneNumber } from '@/lib/format'
+import { formatPhoneNumber, hasPhoneNumber } from '@/lib/formatPhoneNumber'
 
 type SignedInContactSummaryProps = {
   // Values from getAuthMe or profileValuesFromAuthMe.
@@ -51,7 +51,6 @@ export default function SignedInContactSummary({
     <aside className="signed-in-contact" aria-label="Your account details">
       <div className="signed-in-contact__header">
         <p className="signed-in-contact__eyebrow">Saved details</p>
-        {/* Link target is /account for customers, or an admin account path when passed in. */}
         <Link href={accountHref} className="sign-in-link">
           Edit account
         </Link>
@@ -70,4 +69,3 @@ export default function SignedInContactSummary({
     </aside>
   )
 }
-

@@ -1,15 +1,8 @@
-// Shop catalog route for available and sold studio listings.
-// URL filters and ?page= are the source of truth for which server page loads.
-// Data hop: parse searchParams, then loadBrowseSeed (one page + facets), then CatalogBrowsePage.
-// Client filter or page changes rewrite the URL and refetch the same way via useCatalogBrowse.
 import type { Metadata } from 'next'
-
 import CatalogBrowsePage from '@/components/browse/CatalogBrowsePage'
-import { filtersFromBrowseSearchParams } from '@/lib/browse/browseQuery'
-import { pageFromSearchParams } from '@/lib/browse/catalogPagination'
-import { loadBrowseSeed } from '@/lib/search/catalog'
 import { publicPageMetadata } from '@/lib/seo/siteMetadata'
 
+// SEO for the public shop catalog. Detail and purchase routes own their own titles.
 export const metadata: Metadata = publicPageMetadata({
   title: 'Shop',
   description:
@@ -17,38 +10,18 @@ export const metadata: Metadata = publicPageMetadata({
   path: '/shop',
 })
 
-type ShopPageProps = {
-  // Next passes the current catalog URL query as a Promise in the App Router.
-  searchParams: Promise<Record<string, string | string[] | undefined>>
-}
-
-export default async function ShopPage({ searchParams }: ShopPageProps) {
-  const raw = await searchParams
-  // Flatten Next's string | string[] values into URLSearchParams for browse parsers.
-  const params = new URLSearchParams()
-  for (const [key, value] of Object.entries(raw)) {
-    if (Array.isArray(value)) {
-      for (const entry of value) params.append(key, entry)
-    } else if (value != null) {
-      params.set(key, value)
-    }
-  }
-  // Stable key so the client seed matches this exact query string.
-  const searchKey = params.toString()
-  // Mode-aware URL filters (q, category, price, status, sort, dims) for artwork-service.
-  const filters = filtersFromBrowseSearchParams(params, 'shop')
-  // 1-based ?page= from the URL. Becomes Spring page index inside loadBrowseSeed.
-  const page = pageFromSearchParams(params)
-  // Parallel getArtworks (this page only) + getArtworkFacets through the gateway.
-  const initialSeed = await loadBrowseSeed('shop', filters, page, searchKey)
-
+/**
+ * Shop catalog route.
+ * Data hop: CatalogBrowsePage then useCatalogBrowse then getArtworks then mapArtworksToUi then grid cards.
+ * Soft-fail empty states live in the browse hook when artwork-service is down.
+ */
+export default function ShopPage() {
   return (
     <CatalogBrowsePage
       mode="shop"
       subheading="Studio shop"
       title="Shop"
       lede="Original wood mosaics available to buy."
-      initialSeed={initialSeed}
     />
   )
 }

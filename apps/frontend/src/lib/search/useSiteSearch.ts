@@ -1,98 +1,113 @@
 'use client'
 
-// Header search hook: debounced gateway GET /artworks/search plus static page entries.
-// Not the live catalog browse path. Shop and portfolio grids use catalog.ts instead.
-// Hop: typed query, then searchArtworks (BFF), then gateway, then artwork-service,
-// then mapArtworksToUi, then searchSite merges static entries and scores rows.
-import { searchArtworks } from '@/lib/api'
-import { ARTWORK_CATALOG_CHANGED_EVENT } from '@/lib/search/catalog'
+// React hook: loads merged catalog cache and runs client-side header search.
+// Catalog rows are UiArtwork from loadSearchCatalog after mapArtworksToUi.
+import { ARTWORK_CATALOG_CHANGED_EVENT, loadSearchCatalog } from '@/lib/search/catalog'
 import { searchSite } from '@/lib/search/searchSite'
 import type { SearchResults } from '@/lib/search/types'
-import { mapArtworksToUi } from '@/lib/mappers/artwork'
 import type { UiArtwork } from '@/types/artwork'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 const emptyResults: SearchResults = { preview: [], totalCount: 0 }
-// Cap gateway hits so the typeahead stays small and fast.
-const SEARCH_LIMIT = 20
-// Wait for typing to settle before hitting the BFF.
-const DEBOUNCE_MS = 220
+// Retry empty catalog while microservices finish booting after deploy.
+const EMPTY_RETRY_MS = 2500
+const MAX_EMPTY_RETRIES = 4
 
 export function useSiteSearch(query: string) {
-  // Mapped UiArtwork hits from the latest successful searchArtworks response.
-  const [hits, setHits] = useState<UiArtwork[]>([])
-  const [loading, setLoading] = useState(false)
-  // False until the first successful API response for the current query.
-  const [catalogReady, setCatalogReady] = useState(false)
-  // Bumped when admin CMS invalidates catalogs so an open search refetches.
-  const [refreshToken, setRefreshToken] = useState(0)
-  // Monotonic id so older in-flight responses cannot overwrite newer ones.
-  const requestIdRef = useRef(0)
+  // Cached UI artworks for in-memory searchSite scoring.
+  const [catalog, setCatalog] = useState<UiArtwork[]>([])
+  const [loading, setLoading] = useState(true)
+  // Ref lets focus handler see latest length without re-subscribing listeners.
+  const catalogRef = useRef(catalog)
 
   useEffect(() => {
-    const trimmed = query.trim()
-    if (!trimmed) {
-      // Empty box clears hits without calling the gateway.
-      setHits([])
-      setLoading(false)
-      return
+    catalogRef.current = catalog
+  }, [catalog])
+
+  // Load artwork catalog on mount with retry on empty or error and refresh after auth or focus.
+  useEffect(() => {
+    let cancelled = false
+    let retryTimer: ReturnType<typeof setTimeout> | undefined
+    let emptyRetries = 0
+    // Monotonic id so an older load cannot overwrite a newer one.
+    let requestId = 0
+
+    async function load(force = false) {
+      const myId = ++requestId
+      // Ignore stale responses when a newer load or unmount wins the race.
+      if (!cancelled) setLoading(true)
+
+      try {
+        // force clears module caches then refetches via gateway and artwork-service.
+        const items = await loadSearchCatalog(force ? { force: true } : undefined)
+        if (cancelled || myId !== requestId) return
+
+        setCatalog(items)
+
+        // Services may still be starting so retry a few times then stop on a real empty catalog.
+        if (items.length === 0 && emptyRetries < MAX_EMPTY_RETRIES) {
+          emptyRetries += 1
+          retryTimer = setTimeout(() => {
+            void load(true)
+          }, EMPTY_RETRY_MS)
+        } else if (items.length > 0) {
+          emptyRetries = 0
+        }
+      } catch {
+        if (cancelled || myId !== requestId) return
+        setCatalog([])
+        if (emptyRetries < MAX_EMPTY_RETRIES) {
+          emptyRetries += 1
+          retryTimer = setTimeout(() => {
+            void load(true)
+          }, EMPTY_RETRY_MS)
+        }
+      } finally {
+        if (!cancelled && myId === requestId) setLoading(false)
+      }
     }
 
-    let cancelled = false
-    const debounceTimer = setTimeout(() => {
-      const myId = ++requestIdRef.current
-      setLoading(true)
+    void load()
 
-      void (async () => {
-        try {
-          // searchArtworks goes to the BFF then gateway then artwork-service search endpoint.
-          const apiHits = await searchArtworks(trimmed, SEARCH_LIMIT)
-          if (cancelled || myId !== requestIdRef.current) return
+    function refreshIfEmpty() {
+      // Tab focus only refetches when the user still sees an empty grid.
+      if (catalogRef.current.length === 0) {
+        emptyRetries = 0
+        void load(true)
+      }
+    }
 
-          if (apiHits == null) {
-            // Soft-fail from the API helper. Dropdown stays empty and not ready.
-            setHits([])
-            setCatalogReady(false)
-            setLoading(false)
-            return
-          }
+    // Login or logout can leave an empty cached miss behind in the module cache.
+    function onAuthChange() {
+      emptyRetries = 0
+      void load(true)
+    }
 
-          // ApiArtwork DTOs become UiArtwork before searchSite scores them.
-          setHits(mapArtworksToUi(apiHits))
-          setCatalogReady(true)
-          setLoading(false)
-        } catch {
-          if (cancelled || myId !== requestIdRef.current) return
-          // Unexpected throw still soft-fails the typeahead.
-          setHits([])
-          setCatalogReady(false)
-          setLoading(false)
-        }
-      })()
-    }, DEBOUNCE_MS)
+    // Admin create update or delete cleared the module cache so refetch into React state.
+    function onCatalogChanged() {
+      emptyRetries = 0
+      void load(true)
+    }
+
+    window.addEventListener('focus', refreshIfEmpty)
+    window.addEventListener('auth-change', onAuthChange)
+    window.addEventListener(ARTWORK_CATALOG_CHANGED_EVENT, onCatalogChanged)
 
     return () => {
       cancelled = true
-      clearTimeout(debounceTimer)
+      if (retryTimer) clearTimeout(retryTimer)
+      window.removeEventListener('focus', refreshIfEmpty)
+      window.removeEventListener('auth-change', onAuthChange)
+      window.removeEventListener(ARTWORK_CATALOG_CHANGED_EVENT, onCatalogChanged)
     }
-  }, [query, refreshToken])
-
-  useEffect(() => {
-    function onCatalogChanged() {
-      // Admin create/update/delete bumps refreshToken so the open query refetches.
-      setRefreshToken((token) => token + 1)
-    }
-
-    window.addEventListener(ARTWORK_CATALOG_CHANGED_EVENT, onCatalogChanged)
-    return () => window.removeEventListener(ARTWORK_CATALOG_CHANGED_EVENT, onCatalogChanged)
   }, [])
 
   const results = useMemo(() => {
+    // searchSite runs in memory over the cached UI artwork list.
     if (!query.trim()) return emptyResults
-    // Client-side score and merge with static pages. No second gateway hop here.
-    return searchSite(query, hits)
-  }, [hits, query])
+    return searchSite(query, catalog)
+  }, [catalog, query])
 
-  // catalogReady stays true once we have hits even if a later soft-fail flips the flag briefly.
-  return { results, loading, catalogReady: catalogReady || hits.length > 0 }
+  // catalogReady tells the header to show results only after at least one row loaded.
+  return { results, loading, catalogReady: catalog.length > 0 }
 }

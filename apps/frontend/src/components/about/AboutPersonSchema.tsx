@@ -2,7 +2,7 @@ import { contactInfo } from '@/lib/data/contact'
 import { SITE_URL } from '@/lib/seo/siteMetadata'
 
 // contactInfo plus site URL become JSON-LD for the about page head.
-// Crawlers read this script. No api.ts, auth, or commission-service hop here.
+// Crawlers read this script. No api.ts or auth hop here.
 const personSchema = {
   '@context': 'https://schema.org',
   '@type': 'Person',

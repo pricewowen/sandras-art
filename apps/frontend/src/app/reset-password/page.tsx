@@ -2,7 +2,7 @@
 
 // Reset-password page. Reads ?token= from the forgot-password email link.
 // New password goes to validation, then resetPasswordWithToken (api.ts), then auth-service.
-// No JWT is stored here. User signs in next via /api/auth/login for a fresh HttpOnly cookie.
+// No JWT is stored here. User signs in next for a fresh cookie.
 import PasswordRequirements from '@/components/auth/PasswordRequirements'
 import { Button } from '@/components/ui/Button'
 import { PasswordInput } from '@/components/ui/PasswordInput'
@@ -57,10 +57,10 @@ function ResetPasswordForm() {
     setLoading(true)
     setError(null)
     try {
-      // Gateway POST /auth/reset-password with token and new password (no JWT returned).
+      // api.ts POST /auth/reset-password with token and new password (no JWT returned).
       await resetPasswordWithToken(token, password)
       setDone(true)
-      // Send user to sign-in so they obtain a fresh HttpOnly cookie via /api/auth/login.
+      // Send user to sign-in so they obtain a fresh JWT cookie.
       window.setTimeout(() => router.push('/sign-in'), 1500)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not reset password.')
@@ -69,7 +69,6 @@ function ResetPasswordForm() {
     }
   }
 
-  // Red checklist state after submit when rules still fail.
   const passwordInvalid = passwordChecked && !passwordMeetsRequirements(password)
 
   return (

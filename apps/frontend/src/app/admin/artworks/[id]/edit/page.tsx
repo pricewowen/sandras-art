@@ -3,14 +3,13 @@ import { getArtworkById } from '@/lib/api'
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 
-// Next.js 16 async route props for dynamic id and optional listing query.
+// Next.js 15 async route props for dynamic id and optional listing query.
 type PageProps = {
   params: Promise<{ id: string }>
   searchParams: Promise<{ listing?: string }>
 }
 
-// Server metadata fetch uses public artwork GET (RSC hits gateway :8082, not the browser BFF).
-// AuthGate already required ADMIN in /admin/layout.tsx before this RSC renders.
+// Server metadata fetch uses public artwork GET for the document title.
 export async function generateMetadata({
   params,
   searchParams,
@@ -28,14 +27,14 @@ export async function generateMetadata({
       return { title: isShop ? `Edit listing · ${name}` : `Edit work · ${name}` }
     }
   } catch {
-    // Soft fallback title when artwork is missing or gateway is down. No session clear here.
+    // Keep fallback title when artwork is missing or gateway is down.
   }
 
   return { title: fallback }
 }
 
 export default function EditArtworkPage() {
-  // Client loads artwork by id via BFF then mounts multipart edit form.
+  // Client loads artwork by id then mounts multipart edit form.
   // Suspense wraps useSearchParams in the client child.
   return (
     <Suspense

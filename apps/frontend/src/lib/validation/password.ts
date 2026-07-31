@@ -4,11 +4,9 @@ import { FieldLimits } from '@/lib/validation/fieldLimits'
 /** New passwords: 8-72 chars, uppercase, digit, and symbol. */
 const HAS_UPPER = /[A-Z]/
 const HAS_DIGIT = /\d/
-// Any non-alphanumeric counts as a symbol for the checklist.
 const HAS_SYMBOL = /[^A-Za-z0-9]/
 
 // Each row drives one checklist item in the password requirements UI.
-// Length uses FieldLimits.passwordMin so the checklist stays tied to NIST bounds.
 export const passwordRequirements = [
   {
     id: 'length',
@@ -48,7 +46,6 @@ export function passwordMeetsRequirements(value: string): boolean {
  */
 export function validateNewPassword(value: string): string | undefined {
   // Over-max is the only prose error. Composition lives in the checklist UI.
-  // Cap mirrors auth-service @Size(max = 72) and FieldLimits.passwordMax.
   if (value.length > FieldLimits.passwordMax) {
     return `Password must be ${FieldLimits.passwordMax} characters or fewer.`
   }

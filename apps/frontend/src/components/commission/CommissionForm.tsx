@@ -1,15 +1,19 @@
 'use client'
 
 // Multi-step commission wizard for guests and signed-in customers.
-// Data hop: form fields, then validateCommissionStep or validateCommissionForm, then mapCommissionFormToApi.
-// Then submitCommission POSTs create through the BFF gateway to commission-service.
+// Data hop: form fields then validateCommissionStep or validateCommissionForm then mapCommissionFormToApi.
+// Then submitCommission hits the gateway, which routes to commission-service.
 // Then uploadCommissionImages uses the create response uploadToken. Then optional updateAuthMe.
-// Guests later track or pay via email links at /request/access/[token] (no JWT).
-import CommissionBriefStep from '@/components/commission/CommissionBriefStep'
-import CommissionContactStep from '@/components/commission/CommissionContactStep'
-import CommissionProjectStep from '@/components/commission/CommissionProjectStep'
+import BudgetRangeSlider from '@/components/commission/BudgetRangeSlider'
+import CommissionAttachmentField from '@/components/commission/CommissionAttachmentField'
+import SignedInContactSummary from '@/components/account/SignedInContactSummary'
+import FulfillmentFields from '@/components/fulfillment/FulfillmentFields'
 import { Button } from '@/components/ui/Button'
+import FormStepReveal from '@/components/ui/FormStepReveal'
 import FormSuccessCard from '@/components/ui/FormSuccessCard'
+import { Input } from '@/components/ui/Input'
+import { Select } from '@/components/ui/Select'
+import { Textarea } from '@/components/ui/Textarea'
 import {
   getAuthMe,
   submitCommission,
@@ -19,30 +23,40 @@ import {
 import {
   buildMissingProfileUpdate,
   buildProfileContactPresence,
+  hasMissingContactInputs,
   profileValuesFromAuthMe,
   type ProfileContactPresence,
   type ProfileContactValues,
 } from '@/lib/account/profileContact'
-import { fetchAuthSession, isAdminRole } from '@/lib/auth'
-import { formatPhoneNumber } from '@/lib/format'
-import { todayDateInputValue } from '@/lib/format'
+import { getJwtToken, isAdminRole } from '@/lib/auth'
+import { formatPhoneNumber } from '@/lib/formatPhoneNumber'
+import { todayDateInputValue } from '@/lib/formatCreatedDate'
 import { mapCommissionFormToApi } from '@/lib/mappers/commission'
+import { Placeholders } from '@/lib/copy/placeholders'
 import { withProfileAddressForDropoff } from '@/lib/validation/fulfillment'
 import {
   type CommissionFormData,
   type CommissionFormErrors,
   COMMISSION_BUDGET_DEFAULT_MAX,
   COMMISSION_BUDGET_DEFAULT_MIN,
+  commissionFieldMaxLength,
   commissionSteps,
+  dimUnitOptions,
   emptyFulfillmentForm,
+  environmentOptions,
   getStepIndexForField,
   hasErrors,
+  mountingOptions,
+  pieceTypeOptions,
+  shapeOptions,
+  timelineOptions,
   validateCommissionAttachments,
   validateCommissionForm,
   validateCommissionStep,
 } from '@/lib/validation/commission'
+import Link from 'next/link'
 import { useFormStarted } from '@/hooks/useFormStarted'
-import { FormEvent, type KeyboardEvent, useEffect, useId, useState } from 'react'
+import { FormEvent, type ChangeEvent, type KeyboardEvent, useEffect, useId, useState } from 'react'
 
 // Default field values for a new guest request.
 const initialForm: CommissionFormData = {
@@ -68,6 +82,451 @@ const initialForm: CommissionFormData = {
   constraints: '',
   description: '',
   acceptedTerms: false,
+}
+
+type CommissionStepId = (typeof commissionSteps)[number]['id']
+
+// Props for one wizard step. Parent owns form state and API callbacks.
+type CommissionStepFieldsProps = {
+  stepId: CommissionStepId
+  form: CommissionFormData
+  errors: CommissionFormErrors
+  attachmentError?: string
+  attachments: File[]
+  attachmentsInputId: string
+  minTimelineDate: string
+  profilePresence: ProfileContactPresence | null
+  savedContact: ProfileContactValues | null
+  onFieldChange: (key: keyof CommissionFormData, value: string) => void
+  onAcceptedTermsChange: (checked: boolean) => void
+  onBudgetChange: (budgetMin: string, budgetMax: string) => void
+  onAttachmentsChange: (files: File[]) => void
+}
+
+// Renders contact, project, or brief fields based on stepId.
+function CommissionStepFields({
+  stepId,
+  form,
+  errors,
+  attachmentError,
+  attachments,
+  attachmentsInputId,
+  minTimelineDate,
+  profilePresence,
+  savedContact,
+  onFieldChange,
+  onAcceptedTermsChange,
+  onBudgetChange,
+  onAttachmentsChange,
+}: CommissionStepFieldsProps) {
+  // Shared onChange helper for text inputs and selects.
+  const change = (key: keyof CommissionFormData) =>
+    (event: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
+      onFieldChange(key, event.target.value)
+
+  // Conditional sections open when the user picks "other" or shape-specific options.
+  const pieceTypeOpen = form.pieceType === 'other'
+  const rectangleOpen = form.shape === 'rectangle'
+  const circleOpen = form.shape === 'circle'
+  const timelineOpen = form.timeline === 'specific-date'
+
+  // Signed-in customers skip fields already stored on their profile.
+  const signedIn = profilePresence != null
+  const showFirstName = !signedIn || !profilePresence.firstName
+  const showLastName = !signedIn || !profilePresence.lastName
+  const showEmail = !signedIn || !profilePresence.email
+  const showPhone = !signedIn || !profilePresence.phone
+  const hideAddressFields = Boolean(signedIn && profilePresence.addressLine1)
+  const showNameRow = showFirstName || showLastName
+  // Hint when submit will also save missing profile fields via updateAuthMe.
+  const showSyncHint =
+    signedIn &&
+    (hasMissingContactInputs(profilePresence) || !profilePresence.addressLine1)
+
+  return (
+    <>
+      {/* Step 1: contact info and Calgary fulfillment method. */}
+      {stepId === 'contact' ? (
+        <>
+          {savedContact ? (
+            <SignedInContactSummary
+              values={savedContact}
+              showSyncHint={showSyncHint}
+            />
+          ) : null}
+
+          {showNameRow ? (
+            showFirstName && showLastName ? (
+              <div className="studio-form__grid studio-form__grid--2">
+                <Input
+                  id="firstName"
+                  name="firstName"
+                  label="First name"
+                  required
+                  value={form.firstName}
+                  onChange={change('firstName')}
+                  error={errors.firstName}
+                  autoComplete="given-name"
+                  placeholder={Placeholders.firstName}
+                  maxLength={commissionFieldMaxLength.firstName}
+                />
+                <Input
+                  id="lastName"
+                  name="lastName"
+                  label="Last name"
+                  required
+                  value={form.lastName}
+                  onChange={change('lastName')}
+                  error={errors.lastName}
+                  autoComplete="family-name"
+                  placeholder={Placeholders.lastName}
+                  maxLength={commissionFieldMaxLength.lastName}
+                />
+              </div>
+            ) : showFirstName ? (
+              <Input
+                id="firstName"
+                name="firstName"
+                label="First name"
+                required
+                value={form.firstName}
+                onChange={change('firstName')}
+                error={errors.firstName}
+                autoComplete="given-name"
+                placeholder={Placeholders.firstName}
+                maxLength={commissionFieldMaxLength.firstName}
+              />
+            ) : (
+              <Input
+                id="lastName"
+                name="lastName"
+                label="Last name"
+                required
+                value={form.lastName}
+                onChange={change('lastName')}
+                error={errors.lastName}
+                autoComplete="family-name"
+                placeholder={Placeholders.lastName}
+                maxLength={commissionFieldMaxLength.lastName}
+              />
+            )
+          ) : null}
+
+          {showEmail ? (
+            <Input
+              id="email"
+              name="email"
+              type="email"
+              label="Email"
+              required
+              value={form.email}
+              onChange={change('email')}
+              error={errors.email}
+              autoComplete="email"
+              inputMode="email"
+              placeholder={Placeholders.email}
+              maxLength={commissionFieldMaxLength.email}
+              hint="Used for quotes and project updates."
+            />
+          ) : null}
+
+          {showPhone ? (
+            <Input
+              id="phone"
+              name="phone"
+              type="tel"
+              label="Phone"
+              value={form.phone}
+              onChange={change('phone')}
+              error={errors.phone}
+              autoComplete="tel"
+              placeholder={Placeholders.phone}
+              maxLength={commissionFieldMaxLength.phone}
+              hint="Optional. Use phone for updates if you prefer."
+            />
+          ) : null}
+
+          <FulfillmentFields
+            values={form}
+            errors={errors}
+            hideAddressFields={hideAddressFields}
+            onChange={(key, value) => onFieldChange(key, value)}
+          />
+        </>
+      ) : null}
+
+      {/* Step 2: piece type, size, timeline, and budget range. */}
+      {stepId === 'project' ? (
+        <>
+          <div className="studio-form__group">
+            <Select
+              id="pieceType"
+              name="pieceType"
+              label="Type of piece"
+              required
+              value={form.pieceType}
+              onChange={change('pieceType')}
+              error={errors.pieceType}
+              placeholder={Placeholders.selectType}
+              options={pieceTypeOptions}
+              hint="Choose the closest match."
+            />
+
+            <FormStepReveal open={pieceTypeOpen}>
+              <Input
+                id="pieceTypeOther"
+                name="pieceTypeOther"
+                label="Describe the piece"
+                required
+                value={form.pieceTypeOther}
+                onChange={change('pieceTypeOther')}
+                error={errors.pieceTypeOther}
+                placeholder={Placeholders.pieceTypeOther}
+                maxLength={commissionFieldMaxLength.pieceTypeOther}
+              />
+            </FormStepReveal>
+          </div>
+
+          <div className="studio-form__grid studio-form__grid--2">
+            <Select
+              id="environment"
+              name="environment"
+              label="Environment"
+              required
+              value={form.environment}
+              onChange={change('environment')}
+              error={errors.environment}
+              placeholder={Placeholders.selectEnvironment}
+              options={environmentOptions}
+              hint="Indoor or outdoor use affects the materials."
+            />
+            <Select
+              id="mounting"
+              name="mounting"
+              label="Mounting"
+              required
+              value={form.mounting}
+              onChange={change('mounting')}
+              error={errors.mounting}
+              placeholder={Placeholders.selectMounting}
+              options={mountingOptions}
+              hint="How the piece will sit or hang."
+            />
+          </div>
+
+          <div className="studio-form__group">
+            <Select
+              id="shape"
+              name="shape"
+              label="Shape"
+              required
+              value={form.shape}
+              onChange={change('shape')}
+              error={errors.shape}
+              placeholder={Placeholders.selectShape}
+              options={shapeOptions}
+              hint="An approximate size is fine."
+            />
+
+            <FormStepReveal open={rectangleOpen}>
+              <div className="studio-form__grid studio-form__grid--dims">
+                <Input
+                  id="width"
+                  name="width"
+                  type="number"
+                  inputMode="decimal"
+                  label="Width"
+                  required
+                  value={form.width}
+                  onChange={change('width')}
+                  error={errors.width}
+                  placeholder={Placeholders.width}
+                  min={0}
+                  step="any"
+                  maxLength={commissionFieldMaxLength.width}
+                />
+                <Input
+                  id="height"
+                  name="height"
+                  type="number"
+                  inputMode="decimal"
+                  label="Height"
+                  required
+                  value={form.height}
+                  onChange={change('height')}
+                  error={errors.height}
+                  placeholder={Placeholders.height}
+                  min={0}
+                  step="any"
+                  maxLength={commissionFieldMaxLength.height}
+                />
+                <Select
+                  id="dimUnit"
+                  name="dimUnit"
+                  label="Unit"
+                  required
+                  value={form.dimUnit}
+                  onChange={change('dimUnit')}
+                  options={dimUnitOptions}
+                />
+              </div>
+            </FormStepReveal>
+
+            <FormStepReveal open={circleOpen}>
+              <div className="studio-form__grid studio-form__grid--dims-circle">
+                <Input
+                  id="diameter"
+                  name="diameter"
+                  type="number"
+                  inputMode="decimal"
+                  label="Diameter"
+                  required
+                  value={form.diameter}
+                  onChange={change('diameter')}
+                  error={errors.diameter}
+                  placeholder={Placeholders.diameter}
+                  min={0}
+                  step="any"
+                  maxLength={commissionFieldMaxLength.diameter}
+                />
+                <Select
+                  id="dimUnit-circle"
+                  name="dimUnit"
+                  label="Unit"
+                  required
+                  value={form.dimUnit}
+                  onChange={change('dimUnit')}
+                  options={dimUnitOptions}
+                />
+              </div>
+            </FormStepReveal>
+          </div>
+
+          <div className="studio-form__group">
+            <Select
+              id="timeline"
+              name="timeline"
+              label="Timeline"
+              required
+              value={form.timeline}
+              onChange={change('timeline')}
+              error={errors.timeline}
+              placeholder={Placeholders.selectTimeline}
+              options={timelineOptions}
+              hint="When you need the finished piece."
+            />
+
+            <FormStepReveal open={timelineOpen}>
+              <Input
+                id="timelineDate"
+                name="timelineDate"
+                type="date"
+                label="Needed by"
+                required
+                value={form.timelineDate}
+                min={minTimelineDate}
+                onChange={change('timelineDate')}
+                error={errors.timelineDate}
+                hint="The latest date that works for you."
+              />
+            </FormStepReveal>
+          </div>
+
+          <BudgetRangeSlider
+            budgetMin={form.budgetMin}
+            budgetMax={form.budgetMax}
+            error={errors.budgetMin ?? errors.budgetMax}
+            onChange={onBudgetChange}
+          />
+        </>
+      ) : null}
+
+      {/* Step 3: inspiration, reference photos, and project vision. */}
+      {stepId === 'brief' ? (
+        <>
+          <Textarea
+            id="inspiration"
+            name="inspiration"
+            label="Inspiration"
+            value={form.inspiration}
+            onChange={change('inspiration')}
+            error={errors.inspiration}
+            placeholder={Placeholders.inspiration}
+            maxLength={commissionFieldMaxLength.inspiration}
+            hint="Optional. Share moods, styles, or pieces you like."
+          />
+
+          <CommissionAttachmentField
+            inputId={attachmentsInputId}
+            files={attachments}
+            onFilesChange={onAttachmentsChange}
+            error={attachmentError}
+          />
+
+          <Textarea
+            id="constraints"
+            name="constraints"
+            label="Materials and colours"
+            value={form.constraints}
+            onChange={change('constraints')}
+            error={errors.constraints}
+            placeholder={Placeholders.constraints}
+            maxLength={commissionFieldMaxLength.constraints}
+            hint="Optional. Woods, epoxy colours, or finishes you prefer."
+          />
+          <Textarea
+            id="description"
+            name="description"
+            label="Project vision"
+            required
+            value={form.description}
+            onChange={change('description')}
+            error={errors.description}
+            placeholder={Placeholders.commissionDescription}
+            showCount
+            maxLength={commissionFieldMaxLength.description}
+            hint="Share the space, purpose, and feeling you want."
+          />
+
+          <div className="sign-up-terms">
+            <label className="sign-in-remember field-control" htmlFor="acceptedTerms">
+              <input
+                id="acceptedTerms"
+                type="checkbox"
+                name="acceptedTerms"
+                checked={form.acceptedTerms}
+                onChange={(event) => onAcceptedTermsChange(event.target.checked)}
+                className="sign-in-remember__checkbox"
+                aria-invalid={errors.acceptedTerms ? true : undefined}
+                aria-describedby={
+                  errors.acceptedTerms ? 'commission-acceptedTerms-error' : undefined
+                }
+              />
+              <span>
+                I agree to the{' '}
+                <Link href="/terms" className="sign-in-link" target="_blank" rel="noopener noreferrer">
+                  Terms of Use
+                </Link>{' '}
+                and{' '}
+                <Link href="/privacy" className="sign-in-link" target="_blank" rel="noopener noreferrer">
+                  Privacy Policy
+                </Link>
+                .
+              </span>
+            </label>
+            {errors.acceptedTerms ? (
+              <p id="commission-acceptedTerms-error" className="form-field-error" role="alert">
+                <span className="form-field-error__icon" aria-hidden>
+                  !
+                </span>
+                {errors.acceptedTerms}
+              </p>
+            ) : null}
+          </div>
+        </>
+      ) : null}
+    </>
+  )
 }
 
 // Back and Continue or Submit buttons for the wizard footer.
@@ -146,13 +605,15 @@ export default function CommissionForm() {
 
   // Prefill contact fields from the signed-in customer profile when present.
   useEffect(() => {
+    // JWT from local storage. No token means guest form stays blank.
+    const token = getJwtToken()
+    if (!token) return
+
     let cancelled = false
     void (async () => {
-      const session = await fetchAuthSession()
-      if (cancelled || !session.authenticated) return
-
       try {
-        const res = await getAuthMe()
+        // getAuthMe goes through the gateway to auth-service.
+        const res = await getAuthMe(token)
         // Staff should not submit commissions. Skip prefill for admin JWTs.
         if (cancelled || isAdminRole(res.data.role)) return
         const profile = res.data
@@ -361,7 +822,7 @@ export default function CommissionForm() {
     void handleFinalSubmit()
   }
 
-  // Full validate, then create via submitCommission, then photo upload, then optional profile sync.
+  // Full validate, then gateway POST via submitCommission, then photo upload, then optional profile sync.
   async function handleFinalSubmit() {
     if (!(await validateCurrentStep())) return
 
@@ -378,7 +839,6 @@ export default function CommissionForm() {
       setAttachmentError(attachmentsValidationError)
     }
 
-    // Jump back to the step that owns the first error before the create call.
     if (hasErrors(validationErrors) || attachmentsValidationError) {
       setErrors(validationErrors)
       const firstErrorField = Object.keys(validationErrors)[0] as keyof CommissionFormData
@@ -398,7 +858,7 @@ export default function CommissionForm() {
     setSubmitError(null)
 
     try {
-      // Mapper builds the JSON create body. submitCommission POSTs through the gateway to commission-service.
+      // mapCommissionFormToApi becomes the JSON body. submitCommission POSTs through the gateway to commission-service.
       const response = await submitCommission(mapCommissionFormToApi(resolvedForm, attachments))
       let photosFailed = false
       if (attachments.length > 0 && response.data?.id != null) {
@@ -411,26 +871,27 @@ export default function CommissionForm() {
           // Second hop. Multipart images go to commission-service references storage.
           await uploadCommissionImages(response.data.id, attachments, uploadToken)
         } catch {
-          // Create already saved in commission-service. Soft-fail photos only. Do not re-POST the form.
+          // Request already saved in commission-service. Do not re-submit the form body on retry.
           photosFailed = true
         }
       }
 
       // Best-effort profile fill-in for signed-in customers with missing fields.
       if (profilePresence) {
+        const token = getJwtToken()
         const payload = buildMissingProfileUpdate(profilePresence, form)
-        if (payload) {
+        if (token && payload) {
           try {
-            await updateAuthMe(payload)
+            // updateAuthMe goes through the gateway to auth-service. Soft-fail if it errors.
+            await updateAuthMe(token, payload)
           } catch {
-            // Commission already saved. Profile sync is best-effort and does not undo create.
+            // Commission already saved. Profile sync is best-effort.
           }
         }
       }
 
       setSuccess(true)
       if (photosFailed) {
-        // Soft messaging. The commission row exists even when references failed.
         setSubmitError(
           'Your request was received, but your photos did not upload. Email reference photos separately if needed.',
         )
@@ -438,7 +899,7 @@ export default function CommissionForm() {
     } catch (err) {
       const message = err instanceof Error ? err.message : ''
       if (/timed out/i.test(message)) {
-        // Soft timeout copy. The create may already exist in commission-service.
+        // Timeout soft copy. The create may already exist in commission-service.
         setSubmitError(
           'Request timed out. Check Requests or your email before trying again in case it already saved.',
         )
@@ -461,6 +922,11 @@ export default function CommissionForm() {
         {submitError ? <p>{submitError}</p> : null}
       </FormSuccessCard>
     )
+  }
+
+  const stepFieldsShared = {
+    stepId: activeStep.id,
+    minTimelineDate,
   }
 
   return (
@@ -526,39 +992,20 @@ export default function CommissionForm() {
         ) : null}
 
         <fieldset className="studio-form__fields" disabled={loading}>
-          {/* Renders contact, project, or brief fields based on the active step. */}
-          {activeStep.id === 'contact' ? (
-            <CommissionContactStep
-              form={form}
-              errors={errors}
-              profilePresence={profilePresence}
-              savedContact={savedContact}
-              onFieldChange={updateField}
-            />
-          ) : null}
-
-          {activeStep.id === 'project' ? (
-            <CommissionProjectStep
-              form={form}
-              errors={errors}
-              minTimelineDate={minTimelineDate}
-              onFieldChange={updateField}
-              onBudgetChange={updateBudgetRange}
-            />
-          ) : null}
-
-          {activeStep.id === 'brief' ? (
-            <CommissionBriefStep
-              form={form}
-              errors={errors}
-              attachmentError={attachmentError}
-              attachments={attachments}
-              attachmentsInputId={attachmentsInputId}
-              onFieldChange={updateField}
-              onAcceptedTermsChange={updateAcceptedTerms}
-              onAttachmentsChange={handleAttachmentsChange}
-            />
-          ) : null}
+          <CommissionStepFields
+            {...stepFieldsShared}
+            form={form}
+            errors={errors}
+            attachmentError={attachmentError}
+            attachments={attachments}
+            attachmentsInputId={attachmentsInputId}
+            profilePresence={profilePresence}
+            savedContact={savedContact}
+            onFieldChange={updateField}
+            onAcceptedTermsChange={updateAcceptedTerms}
+            onBudgetChange={updateBudgetRange}
+            onAttachmentsChange={handleAttachmentsChange}
+          />
         </fieldset>
         <CommissionFormActions
           currentStep={currentStep}

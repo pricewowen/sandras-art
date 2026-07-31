@@ -1,8 +1,8 @@
 'use client'
 
 // Customer commission detail. Pay full offer when status is Awaiting Payment.
-// Load path: getMyCommissionById then HttpOnly cookie via BFF then gateway then commission-service. Not browser Bearer.
-// Pay path: ConfirmDialog then checkoutCommission then Stripe then webhook marks paid.
+// Data hop on load: Bearer then getMyCommissionById then parse brief then cards.
+// Data hop on pay: ConfirmDialog then checkoutCommission then Stripe then webhook marks paid.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 
@@ -11,8 +11,9 @@ import { AdminResourceEmpty } from '@/components/admin/AdminResourceDetail'
 import CommissionRequestDetailView from '@/components/commission/CommissionRequestDetailView'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import { checkoutCommission, getMyCommissionById } from '@/lib/api'
-import { handleUnauthorizedError, isNotFoundError, NOT_FOUND_MESSAGE } from '@/lib/auth'
-import { requestPublicPath } from '@/lib/refs'
+import { handleUnauthorizedError, isNotFoundError, NOT_FOUND_MESSAGE } from '@/lib/authApiError'
+import { getJwtToken } from '@/lib/auth'
+import { requestPublicPath } from '@/lib/publicRef'
 import type { Commission } from '@/types'
 
 export default function CustomerCommissionDetailPage() {
@@ -33,20 +34,20 @@ export default function CustomerCommissionDetailPage() {
   // Guards state updates from a stale load after the route id changes or unmount.
   const cancelledRef = useRef(false)
 
-  // Load via HttpOnly cookie via BFF then getMyCommissionById. Resource 401 keeps the session.
+  // Load via Bearer token then getMyCommissionById. Resource 401 keeps the session.
   const loadCommission = useCallback(async () => {
-    if (!id) return
+    const token = getJwtToken()
+    if (!token || !id) return
 
     setLoading(true)
     setError('')
 
     try {
-      const response = await getMyCommissionById(id)
+      const response = await getMyCommissionById(token, id)
       if (cancelledRef.current) return
       setCommission(response.data)
     } catch (err) {
       if (cancelledRef.current) return
-      // clearSession false: a resource 401 must not wipe the customer cookie here.
       if (handleUnauthorizedError(err, { clearSession: false })) {
         setError('This request did not load. Try again.')
         setCommission(null)
@@ -68,15 +69,22 @@ export default function CustomerCommissionDetailPage() {
   }, [loadCommission])
 
   // Pay and accept. checkoutCommission returns checkoutUrl, then browser goes to Stripe.
-  // checkoutCommission also uses HttpOnly cookie via BFF, not a browser Bearer header.
   async function onPayAndAccept() {
     if (!commission) return
+    const token = getJwtToken()
+    if (!token) {
+      router.replace('/sign-in')
+      return
+    }
 
     setPaying(true)
     setPayError('')
     try {
-      // Prefer the public SR path so Stripe success URLs stay stable.
-      const result = await checkoutCommission(requestPublicPath(commission))
+      // Public path id goes to the API so checkout matches the email offer link shape.
+      const result = await checkoutCommission(
+        token,
+        requestPublicPath(commission),
+      )
       if (result.checkoutUrl) {
         // Hosted Checkout. Paid status becomes true after the Stripe webhook.
         window.location.assign(result.checkoutUrl)
@@ -145,4 +153,3 @@ export default function CustomerCommissionDetailPage() {
     />
   )
 }
-

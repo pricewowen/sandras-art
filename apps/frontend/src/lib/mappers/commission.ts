@@ -1,7 +1,5 @@
 // UI commission form maps to API CommissionRequest and back again for admin display.
 // Call mapCommissionFormToApi only after validateCommissionForm passes.
-// Submit hop: form then mapper then API client then BFF then gateway then commission-service.
-// Admin detail uses parseCommissionDescription to unpack the stored description preamble.
 import type { CommissionRequest } from '@/types'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import {
@@ -21,7 +19,7 @@ import { normalizePersonName } from '@/lib/validation/name'
 import {
   formatPhoneNumber,
   hasPhoneNumber,
-} from '@/lib/format'
+} from '@/lib/formatPhoneNumber'
 import { normalizeFulfillmentForApi } from '@/lib/validation/fulfillment'
 
 // Keep outbound strings within backend FieldLimits caps.

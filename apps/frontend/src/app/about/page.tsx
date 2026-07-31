@@ -1,6 +1,6 @@
 // About page with alternating bands, studio process steps, and JSON-LD schema.
 // Static marketing content only. No artwork-service or auth fetch on this route.
-// CTAs go to /commission (form, then validate, then create via gateway) and /portfolio or /shop.
+// CTAs go to /commission (form then gateway) and /portfolio or /shop (catalog browse).
 import type { Metadata } from 'next'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import Link from 'next/link'

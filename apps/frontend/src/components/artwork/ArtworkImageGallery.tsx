@@ -2,7 +2,6 @@
 
 // Detail page image gallery with inline stage and shared fullscreen ImageLightbox.
 // images come from mapped UiArtwork.images (sorted URLs from artwork-service via the mapper).
-// Presentational only. Listing type and purchase checkout hop live in BrowseDetailView.
 import ImageLightbox from '@/components/artwork/ImageLightbox'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import { MISSING_MEDIA_SRC } from '@/lib/media/placeholders'
@@ -144,10 +143,8 @@ export default function ArtworkImageGallery({
   }
 
   function onStageClick(event: ReactMouseEvent<HTMLDivElement>) {
-    // Placeholder-only stages are not openable. Nav buttons are ignored via closest('button').
     if (!hasRealImages) return
     if ((event.target as HTMLElement).closest('button')) return
-    // Swipe end sets this so the synthetic click does not also open the lightbox.
     if (suppressStageClickRef.current) {
       suppressStageClickRef.current = false
       return

@@ -7,7 +7,6 @@ import ScrollReveal from '@/components/ui/ScrollReveal'
 // Full-width looping video hero for the home page.
 // VideoHeroMedia owns the shared video node. VideoHeroPause toggles playback on that same node.
 interface VideoHeroCta {
-  // Public route for the pill link (for example /shop or /portfolio).
   href: string
   label: string
 }
@@ -44,7 +43,6 @@ export default function VideoHero({
       <div className="video-hero__content">
         <ScrollReveal variant="fade-up">
           {titleLogo ? (
-            // Brand mark replaces the text title. title string becomes the image alt.
             <TitleTag className="video-hero__title video-hero__title--logo">
               <Image
                 src="/images/brand/logo-v2.png"
@@ -74,7 +72,6 @@ export default function VideoHero({
                 {secondaryCta.label}
               </Link>
             ) : null}
-            {/* Primary CTA stays the outline pill so Shop can read as the stronger action. */}
             <Link href={primaryCta.href} className="btn-pill btn-pill--lg btn-pill--secondary video-hero__cta">
               {primaryCta.label}
             </Link>

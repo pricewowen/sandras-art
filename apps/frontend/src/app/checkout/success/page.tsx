@@ -1,8 +1,8 @@
 'use client'
 
 // Stripe success return URL. Browser lands here after Checkout completes.
-// Data hop: pay, then Stripe, then success_url here. Webhook marks paid on the server.
-// Soft confirming copy only. This page does not call the API or set paidAt.
+// Data hop: pay then Stripe then success_url here. Webhook marks paid on the server.
+// This page does not call the API. It only shows confirming copy and next-step links.
 import CheckoutResultShell from '@/components/checkout/CheckoutResultShell'
 import { useSearchParams } from 'next/navigation'
 import { Suspense } from 'react'
@@ -14,7 +14,7 @@ function CheckoutSuccessContent() {
   // Encode so the shop detail route receives a safe path segment.
   const pieceHref = id ? `/shop/${encodeURIComponent(id)}` : '/shop'
 
-  // Soft confirming messaging. Paid status becomes true after the Stripe webhook runs.
+  // Confirming copy. Paid status becomes true after the Stripe webhook runs.
   // Primary link goes to /account/orders. Guests without a JWT hit the account auth gate.
   return (
     <CheckoutResultShell

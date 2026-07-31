@@ -1,8 +1,8 @@
 'use client'
 
 // Stripe cancel return URL. No charge when the customer leaves hosted checkout.
-// Data hop: Stripe cancel_url lands here. Order or commission is not marked paid.
-// Soft messaging only. This page does not call the API or undo a webhook.
+// Data hop: Stripe cancel_url then this page. Order or commission is not marked paid.
+// This page does not call the API. It only shows cancel copy and return links.
 import CheckoutResultShell from '@/components/checkout/CheckoutResultShell'
 import { useSearchParams } from 'next/navigation'
 import { Suspense } from 'react'
@@ -14,7 +14,7 @@ function CheckoutCancelContent() {
   // Encode so the shop detail route receives a safe path segment.
   const pieceHref = id ? `/shop/${encodeURIComponent(id)}` : '/shop'
 
-  // Soft cancel copy. Primary returns to the piece when id is present.
+  // Primary returns to the piece when id is present. Otherwise falls back to the shop catalog.
   return (
     <CheckoutResultShell
       eyebrow="Checkout"

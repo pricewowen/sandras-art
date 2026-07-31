@@ -13,7 +13,6 @@ const collections = [
     title: 'Portfolio',
     eyebrow: 'Studio archive',
     description: 'Past commissions and installs',
-    // Shown inside MediaHoverExplore on image hover.
     hoverLabel: 'View Portfolio',
     href: '/portfolio',
     image: '/images/explore/explore-portfolio.png',
@@ -33,7 +32,6 @@ const collections = [
     eyebrow: 'Built with you',
     description: 'Custom work made to order',
     hoverLabel: 'Start Custom',
-    // Commission form is client-side. Gateway call happens only on submit there.
     href: '/commission',
     image: '/images/explore/explore-commissions.png',
     alt: 'Empty custom backing board on an easel ready for a commission',
@@ -42,7 +40,6 @@ const collections = [
 
 export default function CategoryCollections({ band }: { band: HomeBand }) {
   return (
-    // band spreads home-band light or dark classes onto this section.
     <section {...homeSectionAttrs(band)}>
       <div className="container-page">
         <ScrollReveal variant="fade-up">
@@ -61,7 +58,7 @@ export default function CategoryCollections({ band }: { band: HomeBand }) {
               <ScrollReveal variant="fade-up" delay={index * 120}>
                 <Link href={item.href} className="collection-item">
                   <div className="collection-item__image media-hover">
-                    {/* Public explore images, not API artwork blob URLs. */}
+                    {/* Public explore images, not API artwork URLs. */}
                     <ImageWithFallback
                       src={item.image}
                       alt={item.alt}
@@ -69,7 +66,6 @@ export default function CategoryCollections({ band }: { band: HomeBand }) {
                       className="object-cover"
                       sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
                     />
-                    {/* Hover label is marketing copy only. Click still uses href. */}
                     <MediaHoverExplore label={item.hoverLabel} />
                   </div>
                   <span className="collection-item__meta">

@@ -3,12 +3,11 @@ import BrowseDetailView from '@/components/browse/BrowseDetailView'
 import { getArtworkById } from '@/lib/api'
 import { getSimilarArtworks } from '@/lib/browse/relatedArtworks'
 import { mapArtworkToUi } from '@/lib/mappers/artwork'
-import { notFound, redirect } from 'next/navigation'
+import { redirect } from 'next/navigation'
 
 // Shared detail page for /shop/[id] and /portfolio/[id].
 // Data hop: route id then getArtworkById (api.ts, artwork-service) then mapArtworkToUi then BrowseDetailView.
 // listing prop is the URL context. Mapped listingType must match or we redirect.
-// Shop Available pieces expose Purchase, which hops to /shop/[id]/purchase then Stripe.
 interface ArtworkListingDetailPageProps {
   // Artwork id from the dynamic route segment.
   id: string
@@ -28,7 +27,7 @@ export default async function ArtworkListingDetailPage({
   let apiArtwork
 
   try {
-    // Route id goes to getArtworkById in api.ts, then artwork-service via the gateway.
+    // Route id goes to getArtworkById in api.ts, then artwork-service.
     // Soft fail shows retry copy instead of crashing the page.
     apiArtwork = await getArtworkById(id)
   } catch {
@@ -44,8 +43,15 @@ export default async function ArtworkListingDetailPage({
   }
 
   if (!apiArtwork) {
-    // Explicit 404 from getArtworkById. Triggers nested not-found.tsx for a real 404 status.
-    notFound()
+    // Explicit 404 / missing payload from getArtworkById.
+    return (
+      <ArtworkNotFound
+        title="Piece not found"
+        message="This piece may be sold, archived, or unavailable. Return to the collection to browse other work."
+        backHref={backHref}
+        backLabel={backLabel}
+      />
+    )
   }
 
   // API DTO becomes UiArtwork for gallery, price, and purchase UI.

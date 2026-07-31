@@ -17,10 +17,9 @@ export async function generateMetadata({ params }: LayoutProps): Promise<Metadat
 
 /**
  * Passthrough layout for /account/commissions/[id].
- * Detail page owns getMyCommissionById (HttpOnly cookie via BFF) and checkoutCommission then Stripe.
+ * Detail page owns getMyCommissionById and checkoutCommission then Stripe.
  */
 export default function AccountCommissionDetailLayout({ children }: LayoutProps) {
-  // Parent account layout already enforced the customer session via AuthGate.
+  // Parent account layout already enforced the customer JWT.
   return children
 }
-

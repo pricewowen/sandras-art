@@ -1,6 +1,6 @@
 // Commission request reads and mutations for customer, guest, and admin desk flows.
-// Browser uses BFF /api/v1 with HttpOnly cookie. Guest token routes do not need a session.
 import type { ApiResponse, Commission, CommissionRequest, PagedResponse } from '@/types'
+import { getJwtToken } from '@/lib/auth'
 import {
   BASE,
   apiFetch,
@@ -16,11 +16,17 @@ export async function submitCommission(
   data: CommissionRequest
 ): Promise<ApiResponse<Commission>> {
   // Public POST. Response may include uploadToken for a follow-up image hop.
-  // BFF forwards session when present so staff sessions are rejected server-side.
+  // Attach Bearer when present so staff JWTs are rejected server-side.
+  const token = getJwtToken()
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  if (token) headers.Authorization = `Bearer ${token}`
+
   const res = await apiFetch(`${BASE}/commissions`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify(data),
+    credentials: 'omit',
+    mode: 'cors',
   })
   const json = await readJson<ApiResponse<Commission>>(res)
   if (res.status === 403) {
@@ -59,6 +65,8 @@ export async function uploadCommissionImages(
       method: 'POST',
       headers: { 'X-Upload-Token': uploadToken },
       body: formData,
+      credentials: 'omit',
+      mode: 'cors',
     },
   )
   const json = await readJson<ApiResponse<{ id: number }>>(res)
@@ -72,10 +80,15 @@ export async function uploadCommissionImages(
 }
 
 // Customer inbox read. Soft-fails to an empty list when commission-service is down.
-export async function getMyCommissions(): Promise<ApiResponse<Commission[]>> {
-  // BFF forwards session then gateway then commission-service filters rows to the signed-in customer.
+export async function getMyCommissions(
+  token: string,
+): Promise<ApiResponse<Commission[]>> {
+  // Bearer then gateway then commission-service filters rows to the signed-in customer.
   const res = await apiFetch(`${BASE}/commissions/my`, {
+    headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
+    credentials: 'omit',
+    mode: 'cors',
   })
   throwIfAuthFailed(res)
   const json = await readJson<ApiResponse<Commission[]>>(res)
@@ -90,12 +103,15 @@ export async function getMyCommissions(): Promise<ApiResponse<Commission[]>> {
 
 // Owned commission detail for account desk deep links.
 export async function getMyCommissionById(
+  token: string,
   id: string | number,
 ): Promise<ApiResponse<Commission>> {
-  // Account UI then BFF session then gateway then commission-service ownership check.
-  // Detail reads throw so the page can show retry vs not-found.
+  // Account UI then Bearer then gateway then commission-service ownership check.
   const res = await apiFetch(`${BASE}/commissions/my/${encodeURIComponent(String(id))}`, {
+    headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
+    credentials: 'omit',
+    mode: 'cors',
   })
   throwIfAuthFailed(res)
   const json = await readJson<ApiResponse<Commission>>(res)
@@ -106,8 +122,10 @@ export async function getMyCommissionById(
   return json
 }
 
-// Admin inbox. Walks paginated pages so desk filters see the full list client-side.
-export async function getCommissions(): Promise<ApiResponse<Commission[]>> {
+export async function getCommissions(
+  token: string
+): Promise<ApiResponse<Commission[]>> {
+  // Walk paginated pages so admin desk filters see the full inbox.
   const size = 100
   const all: Commission[] = []
   let page = 0
@@ -119,9 +137,12 @@ export async function getCommissions(): Promise<ApiResponse<Commission[]>> {
       page: String(page),
       size: String(size),
     })
-    // BFF forwards admin session then gateway then commission-service.
+    // Admin Bearer token required. Gateway forwards to commission-service.
     const res = await apiFetch(`${BASE}/commissions?${params}`, {
+      headers: { Authorization: `Bearer ${token}` },
       cache: 'no-store',
+      credentials: 'omit',
+      mode: 'cors',
     })
     throwIfAuthFailed(res)
     // Soft empty list when commission-service is down so the dashboard can still load other stats.
@@ -153,12 +174,16 @@ export async function getCommissions(): Promise<ApiResponse<Commission[]>> {
   return { success: true, data: all, message: lastMessage }
 }
 
-// Admin desk detail. BFF session then gateway then commission-service by numeric id.
+// Admin desk detail. Bearer then gateway then commission-service by numeric id.
 export async function getCommissionById(
+  token: string,
   id: string | number
 ): Promise<ApiResponse<Commission>> {
   const res = await apiFetch(`${BASE}/commissions/${encodeURIComponent(String(id))}`, {
+    headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
+    credentials: 'omit',
+    mode: 'cors',
   })
   throwIfAuthFailed(res)
   const json = await readJson<ApiResponse<Commission>>(res)
@@ -171,6 +196,7 @@ export async function getCommissionById(
 
 // Admin reject action. Status form then PATCH then gateway then commission-service then email.
 export async function updateCommissionStatus(
+  token: string,
   id: string | number,
   action: 'Reject',
   message: string,
@@ -178,7 +204,10 @@ export async function updateCommissionStatus(
 ): Promise<ApiResponse<Commission>> {
   const res = await apiFetch(`${BASE}/commissions/${encodeURIComponent(String(id))}/status`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
     // Admin name snapshot is stored on the commission row for the audit trail.
     body: JSON.stringify({
       action,
@@ -187,6 +216,8 @@ export async function updateCommissionStatus(
       adminLastName: admin.lastName,
     }),
     cache: 'no-store',
+    credentials: 'omit',
+    mode: 'cors',
   })
   throwIfAuthFailed(res)
   const json = await readJson<ApiResponse<Commission>>(res)
@@ -199,6 +230,7 @@ export async function updateCommissionStatus(
 
 // Admin sends exact CAD offer. Customer pays full amount before work starts.
 export async function sendCommissionOffer(
+  token: string,
   id: string | number,
   amount: number,
   message: string,
@@ -207,7 +239,10 @@ export async function sendCommissionOffer(
   // Offer form then gateway then commission-service stores amount and emails the customer.
   const res = await apiFetch(`${BASE}/commissions/${encodeURIComponent(String(id))}/offer`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
     body: JSON.stringify({
       amount,
       message,
@@ -215,6 +250,8 @@ export async function sendCommissionOffer(
       adminLastName: admin.lastName,
     }),
     cache: 'no-store',
+    credentials: 'omit',
+    mode: 'cors',
   })
   throwIfAuthFailed(res)
   const json = await readJson<ApiResponse<Commission>>(res)
@@ -227,11 +264,15 @@ export async function sendCommissionOffer(
 
 // Clears the staff claim so another admin can take the request.
 export async function unassignCommission(
+  token: string,
   id: string | number,
 ): Promise<ApiResponse<Commission>> {
   const res = await apiFetch(`${BASE}/commissions/${encodeURIComponent(String(id))}/unassign`, {
     method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
+    credentials: 'omit',
+    mode: 'cors',
   })
   throwIfAuthFailed(res)
   const json = await readJson<ApiResponse<Commission>>(res)
@@ -245,19 +286,22 @@ export async function unassignCommission(
 // Stripe session result for a paid commission offer. Same shape as shop checkout.
 type CommissionCheckoutResult = {
   success: boolean
-  // Browser redirects here when Stripe is configured.
   checkoutUrl?: string | null
   message?: string | null
 }
 
 // Customer pays full offer. Stripe returns checkoutUrl when key is set. Stub marks paid.
 export async function checkoutCommission(
+  token: string,
   id: string | number,
 ): Promise<CommissionCheckoutResult> {
-  // Account pay button then BFF session then gateway then commission-service then Stripe.
+  // Account pay button then Bearer then gateway then commission-service then Stripe.
   const res = await apiFetch(`${BASE}/commissions/${encodeURIComponent(String(id))}/checkout`, {
     method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
+    credentials: 'omit',
+    mode: 'cors',
   })
   throwIfAuthFailed(res)
   const json = await readJson<ApiResponse<CommissionCheckoutResult>>(res)
@@ -267,7 +311,6 @@ export async function checkoutCommission(
   if (!json?.data) {
     throw new Error(json?.message?.trim() || 'Checkout could not start. Try again.')
   }
-  // Caller typically window.location.assigns checkoutUrl when present.
   return json.data
 }
 
@@ -280,6 +323,8 @@ export async function getGuestCommissionByToken(
     `${BASE}/commissions/guest/${encodeURIComponent(accessToken)}`,
     {
       cache: 'no-store',
+      credentials: 'omit',
+      mode: 'cors',
     },
   )
   const json = await readJson<ApiResponse<Commission>>(res)
@@ -302,6 +347,8 @@ export async function checkoutGuestCommission(
     {
       method: 'POST',
       cache: 'no-store',
+      credentials: 'omit',
+      mode: 'cors',
     },
   )
   const json = await readJson<ApiResponse<CommissionCheckoutResult>>(res)

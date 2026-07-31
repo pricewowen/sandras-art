@@ -1,22 +1,15 @@
 'use client'
 
-// Multipart create and edit form. BFF session cookie goes through /api/v1 to artwork gateway create and update.
+// Multipart create and edit form. JWT goes to artwork gateway create and update routes.
 // Data hop: validate then optional sold ConfirmDialog then createArtwork or updateArtwork through gateway :8082.
 // CAD price uses CadPriceInput. Shop sold status hides the listing from the shop.
 // Soft delete stays in ArtworkDeleteZone below the save form.
-// AI suggest drafts style and description into local preview only. They never auto-save. Apply then Save.
 import ArtworkDeleteZone from '@/components/admin/ArtworkDeleteZone'
 import ArtworkMediaField, {
   type ArtworkMediaSlot,
 } from '@/components/admin/ArtworkMediaField'
 import AiAssistButton from '@/components/admin/AiAssistButton'
 import QuotedTitleInput from '@/components/admin/QuotedTitleInput'
-import {
-  type ArtworkFormMode,
-  artworkFormEquals,
-  primaryLabel,
-  sectionCopy,
-} from '@/components/admin/artworkFormUtils'
 import { Button } from '@/components/ui/Button'
 import CadPriceInput from '@/components/ui/CadPriceInput'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
@@ -25,15 +18,17 @@ import FormSuccessCard from '@/components/ui/FormSuccessCard'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
-import { createArtwork, updateArtwork, aiDescribeArtwork } from '@/lib/api'
+import { createArtwork, updateArtwork, aiCategorizeArtwork, aiDescribeArtwork } from '@/lib/api'
 import { Placeholders } from '@/lib/copy/placeholders'
-import { handleUnauthorizedError } from '@/lib/auth'
+import { getJwtToken } from '@/lib/auth'
+import { handleUnauthorizedError } from '@/lib/authApiError'
 import {
   buildArtworkFormData,
   mapArtworkToFormValues,
   resolveExistingImageUrls,
 } from '@/lib/mappers/artworkForm'
-import { wrapArtworkTitleQuotes } from '@/lib/format'
+import { wrapArtworkTitleQuotes } from '@/lib/formatArtworkTitle'
+import { useAdminAiEnabled } from '@/hooks/useAdminAiEnabled'
 import {
   type ArtworkFormErrors,
   type ArtworkFormValues,
@@ -50,6 +45,8 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { FormEvent, type ChangeEvent, useMemo, useState } from 'react'
 
+export type ArtworkFormMode = 'create' | 'edit'
+
 type ArtworkFormProps = {
   mode: ArtworkFormMode
   // shop or portfolio sets listingType on every save payload.
@@ -62,6 +59,61 @@ type ArtworkFormProps = {
   cancelHref: string
 }
 
+// Submit button label depends on create vs edit and shop vs portfolio.
+function primaryLabel(mode: ArtworkFormMode, listing: ArtworkListing): string {
+  if (mode === 'edit') return 'Save changes'
+  return listing === 'shop' ? 'Add listing' : 'Add work'
+}
+
+function sectionCopy(mode: ArtworkFormMode, listing: ArtworkListing) {
+  if (listing === 'shop') {
+    return {
+      title: mode === 'edit' ? 'Listing details' : 'New listing',
+      description:
+        mode === 'edit'
+          ? 'Update details and photos.'
+          : 'Add details and photos.',
+    }
+  }
+  return {
+    title: mode === 'edit' ? 'Work details' : 'New work',
+    description:
+      mode === 'edit'
+        ? 'Update details and photos.'
+        : 'Add details and photos.',
+  }
+}
+
+function normalizeArtworkValues(values: ArtworkFormValues): ArtworkFormValues {
+  // Trim text fields before dirty check and before FormData build.
+  return {
+    ...values,
+    title: wrapArtworkTitleQuotes(values.title),
+    style: values.style.trim(),
+    medium: values.medium.trim(),
+    description: values.description.trim(),
+    width: values.width.trim(),
+    height: values.height.trim(),
+    diameter: values.diameter.trim(),
+    price: values.price.trim(),
+    status: values.status.trim(),
+    listedAt: values.listedAt.trim(),
+    shopStatus: values.shopStatus,
+    type: values.type,
+    shape: values.shape,
+    dimUnit: values.dimUnit,
+    listingType: values.listingType,
+  }
+}
+
+function artworkFormEquals(a: ArtworkFormValues, b: ArtworkFormValues) {
+  // Field-by-field compare after normalization for edit dirty detection.
+  const left = normalizeArtworkValues(a)
+  const right = normalizeArtworkValues(b)
+  const keys = Object.keys(left) as (keyof ArtworkFormValues)[]
+  return keys.every((key) => left[key] === right[key])
+}
+
 export default function ArtworkForm({
   mode,
   listing,
@@ -71,6 +123,7 @@ export default function ArtworkForm({
   cancelHref,
 }: ArtworkFormProps) {
   const router = useRouter()
+  const { enabled: aiEnabled, loading: aiSettingsLoading } = useAdminAiEnabled()
   // Existing gateway image URLs become reorderable slots in edit mode.
   const initialExistingUrls = useMemo(
     () => resolveExistingImageUrls(initialArtwork),
@@ -82,8 +135,8 @@ export default function ArtworkForm({
   const [aiBusy, setAiBusy] = useState(false)
   const [aiError, setAiError] = useState<string | undefined>()
   // AI drafts stay in preview only until Apply. They never auto-save to the gateway.
-  // Apply copies into local form state. Save changes still runs the multipart POST or PUT.
   const [aiPreview, setAiPreview] = useState<{
+    category: 'wall-art' | 'table' | null
     style: string | null
     description: string | null
   } | null>(null)
@@ -106,7 +159,6 @@ export default function ArtworkForm({
   const [savedArtworkId, setSavedArtworkId] = useState(artworkId)
   /** Snapshot after last successful save so edit dirty-check stays accurate without redirect. */
   const [committedValues, setCommittedValues] = useState(initialValues)
-  // Image URL order after last successful BFF save. Gallery dirty compares against this.
   const [committedUrls, setCommittedUrls] = useState(initialExistingUrls)
 
   const fileSlots = useMemo(
@@ -180,12 +232,18 @@ export default function ArtworkForm({
     setSaveSuccess(false)
   }
 
-  // AI suggest drafts style and description through the BFF. Results stay in aiPreview until Apply.
+  // AI suggest drafts category, style, and description. Results stay in aiPreview until Apply.
   const handleAiSuggest = async () => {
     if (!form.title.trim()) {
       setAiError('Add a title first so AI has something to work with.')
       return
     }
+    const token = getJwtToken()
+    if (!token) {
+      setAiError('Please sign in again to use AI suggestions.')
+      return
+    }
+
     setAiBusy(true)
     setAiError(undefined)
     setAiPreview(null)
@@ -196,24 +254,35 @@ export default function ArtworkForm({
             : `${form.width} x ${form.height} ${form.dimUnit}`
 
     try {
-      const descRes = await aiDescribeArtwork({
+      // First hop: categorize via api.ts then gateway then AI helper.
+      const catRes = await aiCategorizeArtwork(token, {
         title: form.title,
         medium: form.medium,
         dimensions: dims,
-        category: form.type || undefined,
-        listingType: listing,
+      })
+      const rawCategory = catRes.data.category
+      const category =
+        rawCategory === 'wall-art' || rawCategory === 'table' ? rawCategory : null
+
+      // Second hop: describe using the suggested category when present.
+      const descRes = await aiDescribeArtwork(token, {
+        title: form.title,
+        medium: form.medium,
+        dimensions: dims,
+        category: category ?? form.type,
       })
 
-      const style = descRes.data.style?.trim() || null
+      const style =
+        catRes.data.tags.length > 0 ? catRes.data.tags.join(', ') : null
       const description = descRes.data.description?.trim() || null
 
-      if (!style && !description) {
+      if (!category && !style && !description) {
         setAiError('AI returned no suggestions. Try again or fill the fields manually.')
         return
       }
 
       // Preview only. Form fields and gateway save wait for Apply then Save changes.
-      setAiPreview({ style, description })
+      setAiPreview({ category, style, description })
     } catch (err) {
       // Soft-fail AI into aiError. Do not clear the rest of the form.
       if (
@@ -231,17 +300,22 @@ export default function ArtworkForm({
   }
 
   // Apply copies preview into local form state only. Save still requires the submit button.
-  // This does not call createArtwork or updateArtwork. AI drafts never auto-save.
   function applyAiPreview() {
     if (!aiPreview) return
     setForm((prev) => ({
       ...prev,
+      type: aiPreview.category ?? prev.type,
       style: aiPreview.style ?? prev.style,
       description: aiPreview.description ?? prev.description,
     }))
     setAiPreview(null)
     setFormError(undefined)
     setSaveSuccess(false)
+  }
+
+  // Dismiss drops the draft without touching form fields or the gateway.
+  function dismissAiPreview() {
+    setAiPreview(null)
   }
 
   const submit = async (event: FormEvent) => {
@@ -275,6 +349,14 @@ export default function ArtworkForm({
   }
 
   const saveArtwork = async () => {
+    const token = getJwtToken()
+    if (!token) {
+      // Admin layout should gate this but cookie may expire mid edit.
+      setFormError('Please sign in again to save.')
+      setConfirmSold(false)
+      return
+    }
+
     const values = { ...form, listingType: listing }
     setSubmitting(true)
     setFormError(undefined)
@@ -296,8 +378,8 @@ export default function ArtworkForm({
       })
       const saved =
         effectiveMode === 'create'
-          ? await createArtwork(formData)
-          : await updateArtwork(savedArtworkId!, formData)
+          ? await createArtwork(token, formData)
+          : await updateArtwork(token, savedArtworkId!, formData)
 
       const artwork = saved.data
       if (artwork) {
@@ -329,7 +411,7 @@ export default function ArtworkForm({
       setConfirmSold(false)
       router.refresh()
     } catch (err) {
-      // JWT 401 clears the BFF session then unauthorized. Other errors soft-fail into formError.
+      // JWT 401 clears session then unauthorized. Other errors soft-fail into formError.
       if (
         handleUnauthorizedError(err, {
           clearSession: true,
@@ -365,52 +447,8 @@ export default function ArtworkForm({
         >
           <header className="studio-form__header">
             <p className="subheading">Catalog</p>
-            <div className="studio-form__title-row">
-              <h2 className="studio-form__title font-display">{copy.title}</h2>
-              <div className="studio-form__title-action">
-                <AiAssistButton
-                  busy={aiBusy}
-                  busyLabel="AI thinking…"
-                  disabled={submitting}
-                  onClick={() => void handleAiSuggest()}
-                >
-                  AI suggest style & description
-                </AiAssistButton>
-              </div>
-            </div>
+            <h2 className="studio-form__title font-display">{copy.title}</h2>
             <p className="studio-form__description">{copy.description}</p>
-            {aiError || aiPreview ? (
-              <div className="ai-assist ai-assist--header">
-                {aiError ? (
-                  <p className="form-field-error" role="alert">
-                    <span className="form-field-error__icon" aria-hidden>
-                      !
-                    </span>
-                    <span>{aiError}</span>
-                  </p>
-                ) : null}
-                {aiPreview ? (
-                  <div className="ai-assist__preview" role="region" aria-label="AI suggestions">
-                    <p className="ai-assist__title">AI suggestions</p>
-                    {aiPreview.style ? (
-                      <p className="ai-assist__lede">
-                        <strong>Style:</strong> {aiPreview.style}
-                      </p>
-                    ) : null}
-                    {aiPreview.description ? (
-                      <p className="ai-assist__lede">
-                        <strong>Description:</strong> {aiPreview.description}
-                      </p>
-                    ) : null}
-                    <div className="ai-assist__actions">
-                      <AiAssistButton type="button" showIcon={false} onClick={applyAiPreview}>
-                        Apply AI suggestions
-                      </AiAssistButton>
-                    </div>
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
           </header>
 
           {formError ? (
@@ -555,7 +593,7 @@ export default function ArtworkForm({
 
             <div className="studio-form__grid studio-form__grid--2">
               <Input
-                label="Materials"
+                label="Medium"
                 name="medium"
                 id="artwork-medium"
                 value={form.medium}
@@ -563,7 +601,6 @@ export default function ArtworkForm({
                 required
                 maxLength={artworkFieldMaxLength.medium}
                 error={errors.medium}
-                hint="Woods, epoxy, and finishes used in the piece."
                 onChange={(e: ChangeEvent<HTMLInputElement>) =>
                   setField('medium', e.target.value)
                 }
@@ -578,7 +615,6 @@ export default function ArtworkForm({
                 required
                 maxLength={artworkFieldMaxLength.price}
                 error={errors.price}
-                reserveHint
                 onValueChange={(amount) => setField('price', amount)}
               />
             </div>
@@ -591,7 +627,7 @@ export default function ArtworkForm({
               placeholder={Placeholders.style}
               maxLength={artworkFieldMaxLength.style}
               error={errors.style}
-              hint="Optional. Aesthetic keywords for search and filters."
+              hint="Optional. Used for search and filters."
               onChange={(e: ChangeEvent<HTMLInputElement>) =>
                 setField('style', e.target.value)
               }
@@ -641,13 +677,65 @@ export default function ArtworkForm({
               placeholder={Placeholders.artworkDescription}
               maxLength={artworkFieldMaxLength.description}
               showCount
-              hint="Optional. Short note about the piece, materials look, or care."
+              hint="Optional. Add materials, care, or other notes."
+              hintAction={
+                !aiSettingsLoading && aiEnabled ? (
+                  <AiAssistButton
+                    busy={aiBusy}
+                    busyLabel="AI thinking…"
+                    disabled={submitting}
+                    onClick={() => void handleAiSuggest()}
+                  >
+                    AI suggest category, style & description
+                  </AiAssistButton>
+                ) : undefined
+              }
               error={errors.description}
               rows={5}
               onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
                 setField('description', e.target.value)
               }
             />
+
+            {!aiSettingsLoading && aiEnabled ? (
+              // AI drafts stay off the field until Apply. They never auto-save.
+              <div className="ai-assist">
+                {aiError ? (
+                  <p className="form-field-error" role="alert">
+                    <span className="form-field-error__icon" aria-hidden>
+                      !
+                    </span>
+                    <span>{aiError}</span>
+                  </p>
+                ) : null}
+                {aiPreview ? (
+                  <div className="ai-assist__preview" role="region" aria-label="AI suggestions">
+                    <p className="admin-resource__brief">
+                      <strong>Review AI suggestions</strong>. Apply only what you want.
+                    </p>
+                    {aiPreview.category ? (
+                      <p className="admin-resource__muted">
+                        Category: {aiPreview.category === 'wall-art' ? 'Wall Art' : 'Tables'}
+                      </p>
+                    ) : null}
+                    {aiPreview.style ? (
+                      <p className="admin-resource__muted">Style: {aiPreview.style}</p>
+                    ) : null}
+                    {aiPreview.description ? (
+                      <p className="admin-resource__brief">{aiPreview.description}</p>
+                    ) : null}
+                    <div className="studio-form__actions">
+                      <Button type="button" variant="primary" onClick={applyAiPreview}>
+                        Apply AI suggestions
+                      </Button>
+                      <Button type="button" variant="secondary" onClick={dismissAiPreview}>
+                        Dismiss AI suggestions
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
 
             <ArtworkMediaField
               slots={slots}

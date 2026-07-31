@@ -3,7 +3,6 @@ import type { SearchResult } from '@/lib/search/types'
 
 interface SearchResultRowProps {
   result: SearchResult
-  // Highlight term. Same string later becomes catalog URL q when using view-all.
   query: string
 }
 
@@ -25,7 +24,7 @@ export default function SearchResultRow({ result, query }: SearchResultRowProps)
         <span className="header-search__result-name header-search__result-name--primary">
           <SearchHighlight text={result.title} query={query} />
         </span>
-        {/* Spec row shows medium and dimensions for catalog artwork hits. */}
+        {/* Spec row shows medium and dimensions for catalog artwork hits */}
         <div className="header-search__result-specs">
           {result.medium ? (
             <span className="header-search__result-spec header-search__result-spec--truncate">
@@ -42,7 +41,7 @@ export default function SearchResultRow({ result, query }: SearchResultRowProps)
           ) : null}
         </div>
         <div className="header-search__result-summary">
-          {/* Shop sold badge takes priority over a price label. */}
+          {/* Shop sold badge takes priority over a price label */}
           {isShopArtwork && result.sold ? (
             <>
               <span className="header-search__result-price header-search__result-price--sold">

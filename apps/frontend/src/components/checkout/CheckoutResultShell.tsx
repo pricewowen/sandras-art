@@ -1,6 +1,5 @@
 // Shared layout for Stripe checkout success and cancel return pages.
-// ShopPurchaseForm or commission checkout redirects to Stripe Hosted Checkout.
-// Stripe then returns here via success_url or cancel_url with soft confirming or cancel copy.
+// ShopPurchaseForm redirects to Stripe. Stripe then returns here with success or cancel copy.
 // These pages do not call the API. Paid status is set by the Stripe webhook on the server.
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import Link from 'next/link'
@@ -9,7 +8,6 @@ import type { ReactNode } from 'react'
 type CheckoutResultShellProps = {
   eyebrow: string
   title: string
-  // Soft messaging. Success says confirming. Cancel says no charge was made.
   lede: string
   // Optional extra body under the lede, such as a receipt tip.
   children?: ReactNode
@@ -22,7 +20,7 @@ type CheckoutResultShellProps = {
 
 /**
  * Left-aligned intro plus text-link actions after a Stripe redirect.
- * Success and cancel routes pass different soft copy and primary destinations.
+ * Success and cancel routes pass different copy and primary destinations.
  */
 export default function CheckoutResultShell({
   eyebrow,

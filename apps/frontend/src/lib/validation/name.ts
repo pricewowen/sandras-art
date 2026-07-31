@@ -13,7 +13,6 @@ const APOSTROPHE_LIKE = /[\u2018\u2019\u02BC\u00B4\u0060]/g
 // Clean user input before validation and before sending to the API.
 /** Trim, collapse spaces, normalize apostrophe-like characters to ASCII `'`. */
 export function normalizePersonName(value: string): string {
-  // Order matters. Normalize apostrophes first, then trim and collapse spaces.
   return value
     .replace(APOSTROPHE_LIKE, "'")
     .trim()
@@ -28,12 +27,10 @@ export function validatePersonName(
 ): string | undefined {
   const normalized = normalizePersonName(value)
   if (!normalized) return `${label} is required.`
-  // Cap matches FieldLimits.name and auth-service or commission name columns.
   if (normalized.length > FieldLimits.name) {
     return `${label} must be ${FieldLimits.name} characters or fewer.`
   }
   // Reject digits and punctuation outside hyphen and apostrophe.
-  // Pattern matches PersonNames on the Java side so FE and API agree.
   if (!NAME_PATTERN.test(normalized)) {
     return `${label} can only include letters, spaces, hyphens, and apostrophes.`
   }

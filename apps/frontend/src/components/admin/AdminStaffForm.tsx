@@ -1,8 +1,7 @@
 'use client'
 
 // Shared create and edit form for desk staff accounts (SUPER_ADMIN only routes).
-// Data hop: form then validate then createAdminUser or updateAdminUser through BFF /api/v1 then gateway then auth-service then DB.
-// BFF session cookie carries the super-admin JWT. Browser never reads document.cookie for the token.
+// Data hop: form then validate then createAdminUser or updateAdminUser in api.ts then gateway then auth-service then DB.
 // Create sets an initial password. Edits never change passwords (use Account settings or reset email).
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -15,12 +14,13 @@ import { Input } from '@/components/ui/Input'
 import { PasswordInput } from '@/components/ui/PasswordInput'
 import { Select } from '@/components/ui/Select'
 import { createAdminUser, updateAdminUser } from '@/lib/api'
-import { handleUnauthorizedError } from '@/lib/auth'
+import { getJwtToken } from '@/lib/auth'
+import { handleUnauthorizedError } from '@/lib/authApiError'
 import { Placeholders } from '@/lib/copy/placeholders'
 import { isValidEmail } from '@/lib/validation/email'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import { validatePersonName, normalizePersonName } from '@/lib/validation/name'
-import { formatPhoneNumber, isCompletePhoneNumber } from '@/lib/format'
+import { formatPhoneNumber, isCompletePhoneNumber } from '@/lib/formatPhoneNumber'
 import {
   passwordMeetsRequirements,
   validateNewPassword,
@@ -172,7 +172,7 @@ export default function AdminStaffForm({
     if (saveSuccess) setSaveSuccess(false)
   }
 
-  // Validate then createAdminUser or updateAdminUser. BFF session 401 clears the cookie.
+  // Validate then createAdminUser or updateAdminUser. JWT 401 clears session.
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
     if (mode === 'create') setPasswordChecked(true)
@@ -182,11 +182,18 @@ export default function AdminStaffForm({
     // Extra gate so checklist failures block even when string errors are empty.
     if (mode === 'create' && !passwordMeetsRequirements(form.password)) return
 
+    const token = getJwtToken()
+    if (!token) {
+      router.replace('/sign-in')
+      return
+    }
+
     setSubmitting(true)
     setFormError('')
     try {
       const values = normalize(form)
       if (mode === 'create') {
+        // New desk staff always get ADMIN role. SUPER_ADMIN is seeded separately.
         const payload: CreateAdminRequest = {
           firstName: values.firstName,
           lastName: values.lastName,
@@ -195,7 +202,8 @@ export default function AdminStaffForm({
           phone: values.phone,
           role: 'ADMIN',
         }
-        const res = await createAdminUser(payload)
+        // api.ts then gateway then auth-service inserts the admin user in DB.
+        const res = await createAdminUser(token, payload)
         setSaveSuccess(true)
         // After create, open the new edit page so the super admin can review.
         router.push(`/admin/users/admin/${res.data.id}`)
@@ -210,10 +218,10 @@ export default function AdminStaffForm({
         phone: values.phone,
         enabled: values.enabled,
       }
-      await updateAdminUser(adminId, payload)
+      await updateAdminUser(token, adminId, payload)
       setSaveSuccess(true)
     } catch (err) {
-      // Expired BFF session or missing SUPER_ADMIN role clears cookie then unauthorized.
+      // Expired JWT or missing SUPER_ADMIN role clears session then unauthorized.
       if (
         handleUnauthorizedError(err, {
           clearSession: true,

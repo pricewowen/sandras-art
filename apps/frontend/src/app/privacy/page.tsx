@@ -1,7 +1,6 @@
 // Privacy policy route. Body copy is static JSX inside LegalPageShell.
 // No API fetch. Optional phone and address lines come from contact helpers.
-// Sign-up, commission form, and checkout flows link here.
-// acceptedTerms on sign-up and commission is client-only consent before create.
+// Sign-up and checkout flows link here. acceptedTerms on sign-up is client-only consent.
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import LegalPageShell from '@/components/legal/LegalPageShell'

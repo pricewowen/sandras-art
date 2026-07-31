@@ -1,8 +1,6 @@
 'use client'
 
 // Masked CAD price input. Display is always CA$…, parent value stays numeric-only.
-// Used on admin listing and quote forms. Parent onValueChange receives the bare amount
-// which later goes into create/update artwork or commission quote API bodies.
 import { Input } from '@/components/ui/Input'
 import {
   CAD_PRICE_PREFIX,
@@ -10,7 +8,7 @@ import {
   formatCadPriceMask,
   stripCadPricePrefix,
   wrapCadPricePrefix,
-} from '@/lib/format'
+} from '@/lib/formatCadPrice'
 import {
   useLayoutEffect,
   useRef,

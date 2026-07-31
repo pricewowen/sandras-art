@@ -1,21 +1,19 @@
 // Free-text search haystacks for admin and account desk lists (orders, requests, users).
 // Token AND matching reuses searchQueryTokens from catalog search.
-// Parts stay client-side. Filtering never calls the gateway again after the list loads.
-// Desk list hop: page fetch (BFF then gateway then order/commission/auth service),
-// then these haystacks filter rows in the browser.
+// Parts stay client-side. Filtering never calls the gateway again.
 import {
   assignedAdminName,
   assigneeListLabel,
   isAssigned,
   type AssignedAdminFields,
-} from '@/lib/admin'
+} from '@/lib/assignedAdmin'
 import {
   commissionStatusLabel,
   customerCommissionStatusLabel,
-} from '@/lib/status'
-import { formatBudgetRangeLabel, formatPrice } from '@/lib/format'
-import { orderStatusLabel } from '@/lib/status'
-import { orderNumberLabel, requestNumberLabel } from '@/lib/refs'
+} from '@/lib/commissionStatus'
+import { formatBudgetRangeLabel, formatPrice } from '@/lib/formatPrice'
+import { orderStatusLabel } from '@/lib/orderStatus'
+import { orderNumberLabel, requestNumberLabel } from '@/lib/publicRef'
 import { searchQueryTokens } from '@/lib/search/artworkSearchText'
 import { fulfillmentMethodLabel } from '@/lib/validation/fulfillment'
 import type { Commission, ShopOrder } from '@/types'

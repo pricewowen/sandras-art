@@ -20,6 +20,5 @@ export function useFormStarted(resetKey?: string | number) {
   }, [])
 
   // Attach to form onInput equals markStarted. Covers typing, paste, select, and file picks.
-  // Callers gate the primary button with started, then still run schema checks on submit.
   return { started, markStarted }
 }

@@ -2,11 +2,10 @@
 
 // Client shell for the admin artwork edit page.
 // Loads the record by route id then maps it into the multipart ArtworkForm.
-// Data hop: getArtworkById via /api/v1 BFF then mapArtworkToFormValues then updateArtwork on save.
-// Root AuthGate already required ADMIN. Public GET soft-fails empty. Save still needs the JWT.
+// Data hop: getArtworkById then mapArtworkToFormValues then updateArtwork on save.
 import Link from 'next/link'
 import ArtworkForm from '@/components/admin/ArtworkForm'
-import { adminCatalogPath } from '@/lib/admin'
+import { adminCatalogPath } from '@/lib/adminCatalogPath'
 import { getArtworkById } from '@/lib/api'
 import { mapArtworkToFormValues } from '@/lib/mappers/artworkForm'
 import type { ApiArtwork, ArtworkListing } from '@/types'
@@ -49,9 +48,8 @@ export default function EditArtworkClient() {
     setArtwork(undefined)
     setLoadError(undefined)
 
-    // Route id loads artwork from BFF then maps into form values below.
-    // Public getArtworkById does not need an admin JWT. Soft empty on miss. No clearSession here.
-    // Save still sends the HttpOnly JWT through ArtworkForm multipart update.
+    // Route id loads artwork from gateway then maps into form values below.
+    // Public getArtworkById does not need an admin JWT. Save still does via ArtworkForm.
     getArtworkById(id)
       .then((data) => {
         if (!cancelled) setArtwork(data)
@@ -123,7 +121,6 @@ export default function EditArtworkClient() {
         </p>
       </header>
 
-      {/* Edit mode PATCHes multipart through BFF to artwork-service with the admin JWT. */}
       <ArtworkForm
         key={`${artwork.id}-${listing}`}
         mode="edit"

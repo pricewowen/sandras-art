@@ -1,6 +1,5 @@
 // Shared shapes for header search dropdown rows and grouped results.
-// SearchResult rows are built from UiArtwork (via searchSite after mapArtworksToUi)
-// or from staticSearchEntries. Catalog browse does not use these types.
+// SearchResult rows are built from UiArtwork (via searchSite) or staticSearchEntries.
 export type SearchResultType = 'Portfolio' | 'Shop' | 'Commission' | 'Page'
 
 export interface SearchResult {
@@ -35,6 +34,6 @@ export interface SearchResults {
   // Top matches shown in the typeahead list.
   preview: SearchResult[]
   // All scored matches including rows not shown in preview.
-  // totalCount drives the See all results link onto /shop or /portfolio with q= tokens.
+  // totalCount drives the See all results link on the catalog with q= tokens.
   totalCount: number
 }

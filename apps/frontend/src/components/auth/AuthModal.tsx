@@ -2,14 +2,13 @@
 
 // In-app auth overlay. Same forms as standalone pages. Closes after JWT is set on sign-in.
 // Child forms own form then validation then api.ts then auth-service. This shell only hosts them.
-// Sign-in uses POST /api/auth/login (HttpOnly cookie). Session UI uses GET /api/auth/session.
 import { useEffect, useId, useRef, useState, type AnimationEvent } from 'react'
 import SignInForm from '@/components/auth/SignInForm'
 import SignUpForm from '@/components/auth/SignUpForm'
 import ForgotPasswordForm from '@/components/auth/ForgotPasswordForm'
 import VerifyPendingForm from '@/components/auth/VerifyPendingForm'
 import { useAuthModal } from '@/components/auth/AuthModalContext'
-import { acquireBodyScrollLock } from '@/lib/ui'
+import { acquireBodyScrollLock } from '@/lib/bodyScrollLock'
 
 // Renders sign-in / sign-up / forgot / verify-pending without leaving the current page.
 export default function AuthModal() {
@@ -166,7 +165,7 @@ export default function AuthModal() {
             <SignInForm
               embedded
               titleId={titleId}
-              // SignInForm posts /api/auth/login then router.push. close() dismisses overlay first.
+              // SignInForm sets JWT then router.push. close() dismisses overlay first.
               onSuccess={close}
               onSwitchToSignUp={() => switchMode('sign-up')}
               onSwitchToForgotPassword={() => switchMode('forgot-password')}
@@ -175,7 +174,7 @@ export default function AuthModal() {
               }
             />
           ) : mode === 'sign-up' ? (
-            // Register then check-email UI. No JWT until /verify-email. Terms checkbox required.
+            // Register then check-email UI. No JWT until /verify-email.
             <SignUpForm
               embedded
               titleId={titleId}

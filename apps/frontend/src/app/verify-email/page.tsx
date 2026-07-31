@@ -1,12 +1,11 @@
 'use client'
 
 // Verify-email page. Reads ?token= from the signup email link.
-// Token goes to POST /api/auth/verify-email, then auth-service, then HttpOnly jwt cookie, then role redirect.
-// Middleware is separate. Later live checks use GET /api/auth/session and AuthGate.
+// Token goes to verifySignupEmail (api.ts) then auth-service, then JWT cookie, then role redirect.
 import { Button } from '@/components/ui/Button'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import { verifySignupEmail } from '@/lib/api'
-import { getPostLoginPath, notifyAuthChange } from '@/lib/auth'
+import { getPostLoginPath, setJwtToken } from '@/lib/auth'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { FormEvent, Suspense, useRef, useState } from 'react'
@@ -20,12 +19,12 @@ function VerifyEmailForm() {
 
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  // True after HttpOnly cookie is set, triggers success message then redirect.
+  // True after JWT is stored, triggers success message then redirect.
   const [done, setDone] = useState(false)
   // Prevents duplicate verifySignupEmail calls before loading state updates.
   const submittingRef = useRef(false)
 
-  // Button submit then /api/auth/verify-email BFF then HttpOnly cookie then getPostLoginPath.
+  // Button submit then api.ts verify then setJwtToken then getPostLoginPath redirect.
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     if (!token) {
@@ -39,10 +38,10 @@ function VerifyEmailForm() {
     setLoading(true)
     setError(null)
     try {
-      // Same-origin BFF. Sets HttpOnly jwt cookie. Response body has role for redirect only.
+      // api.ts POST /auth/verify-email goes to auth-service, returns { token, role } on success.
       const result = await verifySignupEmail(token)
-      // Tell AuthGate and header the cookie just changed.
-      notifyAuthChange()
+      // Persist JWT (default session cookie) then redirect like sign-in.
+      setJwtToken(result.token)
       setDone(true)
       // Short delay so the success copy is readable before navigation.
       window.setTimeout(() => router.replace(getPostLoginPath(result.role)), 1500)
@@ -75,7 +74,7 @@ function VerifyEmailForm() {
           .
         </p>
       ) : done ? (
-        // HttpOnly jwt cookie is set. Brief message before getPostLoginPath redirect.
+        // JWT cookie is set. Brief message before getPostLoginPath redirect.
         <p className="sign-in-card__footer" role="status">
           Email verified. Signing you in…
         </p>

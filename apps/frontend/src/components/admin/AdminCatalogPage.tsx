@@ -1,7 +1,7 @@
 // Server shell for shop listings and portfolio works admin catalog pages.
 // Suspense wraps client gallery while URL browse params hydrate.
 // listing becomes the artwork API listingType filter inside AdminCatalogGallery.
-// Data hop continues in AdminCatalogGallery: BFF session cookie then /api/v1 then gateway :8082.
+// Data hop continues in AdminCatalogGallery: admin JWT then getArtworks through gateway :8082.
 import { Suspense } from 'react'
 import AdminCatalogGallery from '@/components/admin/AdminCatalogGallery'
 import BrowseGalleryFallback from '@/components/browse/BrowseGalleryFallback'
@@ -34,7 +34,7 @@ export default function AdminCatalogPage({
       </header>
 
       <Suspense fallback={<BrowseGalleryFallback />}>
-        {/* Client gallery loads catalog via BFF session then gateway. */}
+        {/* Client gallery loads catalog via gateway with admin JWT context. */}
         <AdminCatalogGallery
           listing={listing}
           addLabel={addLabel}

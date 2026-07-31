@@ -1,9 +1,7 @@
 'use client'
 
-// Catalog browse hook for shop, portfolio, and admin listing grids.
-// URL search params are the source of truth for filters and page.
-// Each navigation loads one server page plus facets from the gateway.
-// This does not hold or filter a full client-side catalog array.
+// Catalog browse hook. Loads API data once then filters and paginates in the browser.
+// Pipeline: artwork-service pages become UiArtwork via catalog cache, then BrowseFilters match, then page slice.
 import {
   browseQueriesEqual,
   browseQueryStringFromFilters,
@@ -12,203 +10,145 @@ import {
   type BrowseFilters,
 } from '@/lib/browse/browseQuery'
 import {
-  steppedPriceBounds,
-  type ArtworkFacets,
-} from '@/lib/browse/browseApiParams'
-import {
   CATALOG_PAGE_SIZE as PAGE_SIZE,
   hrefWithPage,
   pageFromSearchParams,
 } from '@/lib/browse/catalogPagination'
+import { collectCreatedDateBounds, collectPriceBounds, filterArtworks } from '@/lib/browse/matchArtwork'
 import { restoreCatalogScroll } from '@/lib/browse/catalogScrollRestore'
-import { scheduleScrollResultsUnderHeader } from '@/lib/ui'
-import {
-  ARTWORK_CATALOG_CHANGED_EVENT,
-  loadBrowseFacets,
-  loadBrowseSeed,
-  type BrowseSeedLoad,
-} from '@/lib/search/catalog'
-import { getArtworkFacets } from '@/lib/api'
+import { listedTime } from '@/lib/listedTime'
+import { scheduleScrollResultsUnderHeader } from '@/lib/scrollResultsUnderHeader'
+import { loadListingCatalog, ARTWORK_CATALOG_CHANGED_EVENT } from '@/lib/search/catalog'
 import type { UiArtwork } from '@/types/artwork'
 import type { ArtworkListing } from '@/types'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 export type UseCatalogBrowseOptions = {
-  // shop vs portfolio vs admin listing. Changes which gateway query params go out.
+  // Which listing mode to fetch from the API, for example public shop vs admin inventory.
   mode: ArtworkListing
-  // Shown when the page or facets soft-fail. Callers pick shop vs portfolio copy.
+  // Banner copy when the listing request fails or returns unavailable.
   errorMessage: string
-  /** Force refetch on mount (admin lists after cover edits). */
+  /** Sort matched pieces by listedAt using filters.sort (admin catalogs). */
+  applyListedSort?: boolean
+  /** Bypass in-memory catalog cache (admin lists after cover/gallery edits). */
   forceRefresh?: boolean
-  /**
-   * RSC-seeded first page + facets for public shop/portfolio.
-   * When searchKey matches the current URL, the mount fetch is skipped.
-   */
-  initialSeed?: BrowseSeedLoad
 }
 
-// Chip counts for the filter sidebar. Keys are facet values, values are match totals.
-export type BrowseFacetCounts = {
-  categories: Record<string, number>
-  mediums: Record<string, number>
-  statuses: Record<string, number>
-}
-
-// Copy facet maps from the API shape into plain records the sidebar can read.
-function facetCountsFromApi(facets: ArtworkFacets | null): BrowseFacetCounts {
-  if (!facets) {
-    return { categories: {}, mediums: {}, statuses: {} }
-  }
-  return {
-    categories: { ...facets.categoryCounts },
-    mediums: { ...facets.mediumCounts },
-    statuses: { ...facets.statusCounts },
-  }
-}
-
-// True when the RSC seed was built for this exact URL, so we can skip a duplicate client fetch.
-function seedMatchesUrl(seed: BrowseSeedLoad | undefined, searchKey: string): boolean {
-  if (!seed) return false
-  return seed.searchKey === searchKey
-}
-
+// Owns URL filters, one catalog fetch, client match, then page slice for the grid.
 export function useCatalogBrowse({
   mode,
   errorMessage,
+  applyListedSort = false,
   forceRefresh = false,
-  initialSeed,
 }: UseCatalogBrowseOptions) {
+  // Router writes filter and page changes back into the address bar.
   const router = useRouter()
+  // Pathname plus query become the href targets for replace calls.
   const pathname = usePathname()
-  // Live query string from Next. Filter commits and page clicks rewrite this, then we refetch.
+  // URL search params are the source of truth for filters and page number.
   const searchParams = useSearchParams()
-  // Stable string key for effects. Empty string means the default (unfiltered) catalog view.
+  // String key so memos and effects re-run when any query value changes.
   const searchKey = searchParams.toString()
-  // Anchor for scroll-into-view after pagination so results sit under the sticky header.
+  // Anchor for scrolling results into view after page changes.
   const resultsTopRef = useRef<HTMLDivElement>(null)
-  // Set true by goToPage. Cleared after the next non-loading paint scrolls to results.
+  // Set true in goToPage so the scroll effect runs after the new page paints.
   const shouldScrollToResultsRef = useRef(false)
 
-  // Rebuild URLSearchParams from the string key so memoized filter parsers stay pure.
+  // Stable URLSearchParams object derived from the current query string.
   const searchParamsObj = useMemo(() => new URLSearchParams(searchKey), [searchKey])
-  // Parse mode-aware filters from the URL. Becomes the body of getArtworks / getArtworkFacets.
+  // Parse q, price, dates, and sort from the URL into BrowseFilters for this mode.
   const filters = useMemo(
     () => filtersFromBrowseSearchParams(searchParamsObj, mode),
     [searchParamsObj, mode],
   )
-  // 1-based page from ?page=. Clamped later against totalPages from the server.
+  // Page number from the URL, before clamp against filtered totalPages.
   const requestedPage = useMemo(() => pageFromSearchParams(searchParamsObj), [searchParamsObj])
 
-  const seeded = seedMatchesUrl(initialSeed, searchKey)
-  // Current server page of UiArtwork rows only. Not the full catalog.
-  const [visibleArtworks, setVisibleArtworks] = useState<UiArtwork[]>(() =>
-    seeded ? (initialSeed?.page.items ?? []) : [],
-  )
-  // Server totalMatches for the active URL filters. Powers "N works" and pagination math.
-  const [totalItems, setTotalItems] = useState(() =>
-    seeded ? (initialSeed?.page.totalItems ?? 0) : 0,
-  )
-  // Raw page count from the API. Normalized to at least 1 for the pager UI.
-  const [totalPagesRaw, setTotalPagesRaw] = useState(() =>
-    seeded ? (initialSeed?.page.totalPages ?? 0) : 0,
-  )
-  // Price, date, and chip counts for the current filter set (server facets, not client tally).
-  const [facets, setFacets] = useState<ArtworkFacets | null>(() =>
-    seeded ? (initialSeed?.facets ?? null) : null,
-  )
-  // True until the first page+facets load finishes, unless RSC already seeded this URL.
-  const [loading, setLoading] = useState(() => !seeded)
-  // Soft-fail message when seed or fetch marks the catalog unavailable.
-  const [error, setError] = useState<string | null>(() =>
-    seeded && initialSeed?.unavailable ? errorMessage : null,
-  )
-  // Bumped by retry() so the load effect runs again without changing the URL.
+  // Full catalog snapshot returned from the API before client-side filtering.
+  const [catalog, setCatalog] = useState<UiArtwork[]>([])
+  // True while the listing request is in flight.
+  const [loading, setLoading] = useState(true)
+  // Soft-fail message for the banner when fetch fails or marks unavailable.
+  const [error, setError] = useState<string | null>(null)
+  // Bump retryCount to re-run the load effect after a failed fetch.
   const [retryCount, setRetryCount] = useState(0)
-  // Skip the first client fetch when RSC seed already matches this URL.
-  const skipFetchForKeyRef = useRef<string | null>(seeded ? searchKey : null)
 
-  // Write filters into the URL. Page resets to 1. The load effect then hits the gateway.
+  // Write filter changes back to the URL without a full navigation reload.
   const commitFilters = useCallback(
     (next: BrowseFilters) => {
+      // Serialize BrowseFilters into the mode-specific query string.
       const nextQuery = browseQueryStringFromFilters(next, mode)
-      // Compare without page so filter-only equality still clears a stale ?page=2.
+      // Drop page so a new filter set always starts on page one.
       const currentParams = new URLSearchParams(searchKey)
       currentParams.delete('page')
       const currentQuery = currentParams.toString() ? `?${currentParams.toString()}` : ''
+      // Skip replace when filters unchanged except to reset page back to one.
       if (browseQueriesEqual(nextQuery, currentQuery, mode)) {
-        // Same filters, but URL still has page > 1. Drop back to page 1 without a full replace noop.
         if (requestedPage > 1) {
           router.replace(`${pathname}${nextQuery}`, { scroll: false })
         }
         return
       }
-      // New filter set. replace keeps history clean while searchKey change triggers load.
+      // Filters changed. Replace URL then memos below recompute the matched list.
       router.replace(`${pathname}${nextQuery}`, { scroll: false })
     },
     [mode, pathname, requestedPage, router, searchKey],
   )
 
-  // Pagination only. Keeps current filters and asks the server for that page slice.
+  // Pagination updates only the page param then scrolls results after paint.
   const goToPage = useCallback(
     (page: number) => {
+      // Build href with the same filters and the requested page number.
       const nextHref = hrefWithPage(pathname, filters, mode, page)
       const currentHref = `${pathname}${searchKey ? `?${searchKey}` : ''}`
+      // No-op when already on that page so we avoid a useless replace.
       if (nextHref === currentHref) return
-      // Mark so the post-load effect scrolls results under the header, not the window top.
+      // Flag the scroll effect. Replace keeps scroll false so we control it.
       shouldScrollToResultsRef.current = true
       router.replace(nextHref, { scroll: false })
     },
     [filters, mode, pathname, router, searchKey],
   )
 
+  // Fetch catalog from API. Filter and paginate happen in memos below, not here.
   useEffect(() => {
+    // Unmount or dependency change cancels applying late responses.
     let cancelled = false
-    // Ignore stale responses when searchKey changes mid-flight.
+    // Ignore stale responses when mode or retry changes mid-flight.
     let requestId = 0
 
-    async function load() {
-      // One-shot skip when initialSeed already filled state for this exact URL.
-      if (skipFetchForKeyRef.current === searchKey && !forceRefresh && retryCount === 0) {
-        skipFetchForKeyRef.current = null
-        return
-      }
-      skipFetchForKeyRef.current = null
-
+    async function load(force = forceRefresh) {
       const myId = ++requestId
       setLoading(true)
       setError(null)
 
       try {
-        // loadBrowseSeed calls getArtworks (one page) and getArtworkFacets in parallel via gateway.
-        const seed = await loadBrowseSeed(mode, filters, requestedPage, searchKey)
+        // One API call loads the full listing set for this mode.
+        const result = await loadListingCatalog(mode, {
+          force,
+        })
         if (cancelled || myId !== requestId) return
-        // Replace the visible slice only. Older pages are not kept in memory.
-        setVisibleArtworks(seed.page.items)
-        setTotalItems(seed.page.totalItems)
-        setTotalPagesRaw(seed.page.totalPages)
-        setFacets(seed.facets)
-        // unavailable is a soft fail from the catalog helper, not a thrown network error.
-        setError(seed.unavailable ? errorMessage : null)
+        // Store raw items. filtered memo applies URL filters next.
+        setCatalog(result.items)
+        // Unavailable listing becomes the caller-supplied banner message.
+        setError(result.unavailable ? errorMessage : null)
       } catch {
-        // Hard fail: clear the grid so we never show a previous URL's rows under a new filter set.
+        // Soft fail keeps the page usable with an empty list and error banner.
         if (cancelled || myId !== requestId) return
-        setVisibleArtworks([])
-        setTotalItems(0)
-        setTotalPagesRaw(0)
-        setFacets(null)
+        setCatalog([])
         setError(errorMessage)
       } finally {
+        // Only the latest in-flight request may clear the loading flag.
         if (!cancelled && myId === requestId) setLoading(false)
       }
     }
 
     void load()
 
-    // Admin CMS mutations dispatch this so open browse tabs refetch without a hard reload.
+    // Admin edits dispatch this so lists pick up cover or gallery changes.
     function onCatalogChanged() {
-      skipFetchForKeyRef.current = null
-      void load()
+      void load(true)
     }
 
     window.addEventListener(ARTWORK_CATALOG_CHANGED_EVENT, onCatalogChanged)
@@ -217,99 +157,81 @@ export function useCatalogBrowse({
       cancelled = true
       window.removeEventListener(ARTWORK_CATALOG_CHANGED_EVENT, onCatalogChanged)
     }
-  }, [mode, errorMessage, forceRefresh, retryCount, searchKey, filters, requestedPage])
+  }, [mode, errorMessage, forceRefresh, retryCount])
 
-  // Year slider bounds from server facets for the current listing mode.
-  const dateBounds = useMemo(
-    () => ({ min: facets?.dateMin, max: facets?.dateMax }),
-    [facets],
-  )
-  // Price slider snaps to stepped ticks derived from facet min/max CAD.
-  const priceBounds = useMemo(
-    () => steppedPriceBounds(facets?.priceMin, facets?.priceMax),
-    [facets],
-  )
-  const facetCounts = useMemo(() => facetCountsFromApi(facets), [facets])
+  // Pipeline step two. catalog plus URL filters become the matched artwork list.
+  const filtered = useMemo(() => {
+    const matched = filterArtworks(catalog, filters, mode)
+    // Public shop skips listedAt sort and keeps filterArtworks order.
+    if (!applyListedSort) return matched
+    // Price sort is handled inside filterArtworks. Skip listedAt sort in that case.
+    if (filters.sort === 'price-asc' || filters.sort === 'price-desc') return matched
+    // oldest sort becomes ascending listedAt. Otherwise newest listed first.
+    const newestFirst = filters.sort !== 'oldest'
+    return [...matched].sort((a, b) => {
+      const delta = listedTime(a.listedAt) - listedTime(b.listedAt)
+      return newestFirst ? -delta : delta
+    })
+  }, [applyListedSort, catalog, filters, mode])
 
-  // Never expose 0 pages to the pager when the API returns an empty totalPages.
-  const totalPages = Math.max(1, totalPagesRaw || (totalItems > 0 ? 1 : 1))
-  // Clamp a deep-linked ?page= that sits past the last server page.
+  // Slider min and max come from the full catalog, not the filtered subset.
+  const dateBounds = useMemo(() => collectCreatedDateBounds(catalog), [catalog])
+  const priceBounds = useMemo(() => collectPriceBounds(catalog), [catalog])
+  // Pipeline step three. Slice filtered list into fixed-size pages for the grid.
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  // Clamp requested page so an old URL cannot point past the last page.
   const page = Math.min(requestedPage, totalPages)
-  // 0-based index of the first item on this page for "Showing X-Y" labels.
-  const pageStart = totalItems === 0 ? 0 : (page - 1) * PAGE_SIZE
+  const pageStart = (page - 1) * PAGE_SIZE
+  // Current page slice becomes the grid items the page renders.
+  const visibleArtworks = filtered.slice(pageStart, pageStart + PAGE_SIZE)
 
   useEffect(() => {
-    // After load, if URL page was past the end, rewrite to the last valid page.
+    // When filters shrink results, clamp an out-of-range page param in the URL.
     if (loading) return
-    if (totalItems === 0) return
     if (requestedPage === page) return
     router.replace(hrefWithPage(pathname, filters, mode, page), { scroll: false })
-  }, [totalItems, filters, loading, mode, page, pathname, requestedPage, router])
+  }, [filtered.length, filters, loading, mode, page, pathname, requestedPage, router])
 
   useEffect(() => {
-    // Restore scroll after back/forward when the catalog session stored a position.
+    // Restore scroll position when returning to the same catalog URL.
     if (loading) return
     restoreCatalogScroll(pathname, searchKey)
   }, [loading, pathname, searchKey])
 
   useEffect(() => {
-    // Pagination-driven scroll only. Filter commits leave the viewport alone.
+    // After goToPage, scroll the results block below the site header.
     if (!shouldScrollToResultsRef.current || loading) return
     shouldScrollToResultsRef.current = false
     return scheduleScrollResultsUnderHeader(resultsTopRef.current)
   }, [loading, page, pageStart])
 
-  // Clears the skip ref and bumps retryCount so load() runs again for the same URL.
+  // Retry bumps retryCount so the load effect runs again with a fresh request.
   const retry = useCallback(() => {
-    skipFetchForKeyRef.current = null
     setRetryCount((count) => count + 1)
   }, [])
 
-  // Reset URL filters to defaults for this mode. Goes through commitFilters.
+  // Clear writes empty BrowseFilters into the URL via commitFilters.
   const clearFilters = useCallback(() => {
     commitFilters(emptyBrowseFilters())
   }, [commitFilters])
 
-  /** Mobile sheet: match count for draft filters via facets totalMatches. */
-  const loadPreviewCount = useCallback(
-    async (draft: BrowseFilters) => {
-      // Draft only. Does not rewrite the URL or the visible page until the user applies.
-      const next = await getArtworkFacets(mode, draft)
-      return next?.totalMatches ?? 0
-    },
-    [mode],
-  )
-
-  /** Draft facet chip counts (debounced by the sidebar). */
-  const loadDraftFacetCounts = useCallback(
-    async (draft: BrowseFilters): Promise<BrowseFacetCounts> => {
-      // Same gateway facets endpoint, but for in-sheet draft filters before Apply.
-      const next = await loadBrowseFacets(mode, draft)
-      return facetCountsFromApi(next)
-    },
-    [mode],
-  )
-
+  // Expose raw catalog, filtered totals, current page slice, and URL helpers to UI.
   return {
     filters,
+    catalog,
     loading,
     error,
     retry,
     commitFilters,
     clearFilters,
     goToPage,
-    /** Match total for the current URL (not a client-filtered array). */
-    filteredCount: totalItems,
+    filtered,
     dateBounds,
     priceBounds,
-    facetCounts,
-    loadPreviewCount,
-    loadDraftFacetCounts,
     totalPages,
     page,
     pageStart,
     pageSize: PAGE_SIZE,
-    // Only the current server page of artworks for the grid.
     visibleArtworks,
     resultsTopRef,
     pathname,

@@ -21,11 +21,9 @@ export async function resolveInstagramAccessToken(): Promise<string | null> {
 
   try {
     // Internal GET. X-Internal-Secret then auth-service then Key Vault token value.
-    // Short timeout so a down auth-service does not stall the whole homepage SSR.
     const res = await fetch(`${authBase}/api/v1/auth/internal/instagram-settings`, {
       headers: { 'X-Internal-Secret': secret },
       cache: 'no-store',
-      signal: AbortSignal.timeout(5_000),
     })
     if (res.ok) {
       const json = (await res.json()) as {
@@ -35,7 +33,6 @@ export async function resolveInstagramAccessToken(): Promise<string | null> {
       const token = json.data?.accessToken?.trim()
       if (token) return token
     } else {
-      // Non-OK still soft-fails. Homepage shows unavailable or missing-token UI.
       console.warn('[instagram] auth internal token lookup failed', res.status)
     }
   } catch (err) {
@@ -43,6 +40,5 @@ export async function resolveInstagramAccessToken(): Promise<string | null> {
     console.warn('[instagram] auth internal token lookup error', err)
   }
 
-  // Caller treats null as missing_token or unavailable after Graph attempts.
   return null
 }

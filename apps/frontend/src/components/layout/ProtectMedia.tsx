@@ -1,8 +1,6 @@
 'use client'
 
 // Site-wide guard that blocks drag and right-click save on images and videos.
-// Mounted once from root layout. Complements the /api/download-image allowlist proxy
-// used by intentional Save As buttons. This does not replace that allowlist.
 import { useEffect } from 'react'
 
 // Only direct img and video nodes are protected. Parent links still navigate.

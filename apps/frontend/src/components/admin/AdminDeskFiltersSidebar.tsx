@@ -1,11 +1,18 @@
 'use client'
 
 // Sidebar filters for commission and order desk list pages.
-// Matching is client-side only. Parent AdminDeskListPage already holds the full gateway list.
-// This sidebar only commits filter drafts via onChange. It never re-fetches the desk list.
 // Mobile uses the same bottom filter sheet as shop/portfolio.
 // Desktop commits on change. Mobile drafts locally then Show applies to the parent list.
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+} from 'react'
 
 import {
   COMMISSION_STATUS_FILTER_OPTIONS,
@@ -28,14 +35,23 @@ import {
   type CommissionDeskFilters,
   type DeskSort,
   type OrderDeskFilters,
-} from '@/lib/admin'
-import { clampToStep } from '@/lib/ui'
-import { formatPriceWhole } from '@/lib/format'
+} from '@/lib/adminDeskFilters'
+import { acquireBodyScrollLock } from '@/lib/bodyScrollLock'
+import {
+  MOBILE_QUERY,
+  SHEET_PEEK_HEIGHT,
+  measureSheetMax,
+  sheetDragMoved,
+  sheetDragOffset,
+  sheetShouldExpand,
+  type FilterSheetDrag,
+} from '@/lib/browse/filterSheet'
+import { clampToStep } from '@/lib/clamp'
+import { formatPriceWhole } from '@/lib/formatPrice'
 import { Input } from '@/components/ui/Input'
 import FilterSidebarShell from '@/components/filters/FilterSidebarShell'
-import { useFilterSheet } from '@/hooks/useFilterSheet'
-import type { CommissionStatusKind } from '@/lib/status'
-import type { OrderStatusKind } from '@/lib/status'
+import type { CommissionStatusKind } from '@/lib/commissionStatus'
+import type { OrderStatusKind } from '@/lib/orderStatus'
 
 type CommissionSidebarProps = {
   mode: 'commissions'
@@ -48,7 +64,7 @@ type CommissionSidebarProps = {
   audience?: 'admin' | 'customer'
   // Live match count for draft filters inside the mobile sheet.
   previewCount?: (draft: CommissionDeskFilters) => number
-  // Parent list page owns filter state and client-side in-memory matching.
+  // Parent list page owns filter state and in-memory matching.
   onChange: (next: CommissionDeskFilters) => void
   onClear: () => void
 }
@@ -89,6 +105,10 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
   // Customer account pages hide admin-only price slider and use customer status labels.
   const isCustomer = props.audience === 'customer'
   const titleId = useId()
+  const [isMobile, setIsMobile] = useState(false)
+  const [expanded, setExpanded] = useState(false)
+  const [sheetOffset, setSheetOffset] = useState(800)
+  const [isDragging, setIsDragging] = useState(false)
   // Mobile sheet drafts. Desktop writes straight through props.onChange.
   const [commissionDraft, setCommissionDraft] = useState<CommissionDeskFilters>(() =>
     cloneCommissionFilters(
@@ -116,10 +136,17 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
   // Debounce desktop price commits so URL or list updates are not per pixel.
   const commitTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const workingRef = useRef(props.filters)
+  const expandedRef = useRef(expanded)
+  expandedRef.current = expanded
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const handleRef = useRef<HTMLButtonElement>(null)
+  const maxOffsetRef = useRef(400)
+  const dragRef = useRef<FilterSheetDrag | null>(null)
 
   const committedFilters = props.filters
   // Expanded sheet edits draft. Collapsed desktop edits committed filters.
   const draftFilters = isOrders ? orderDraft : commissionDraft
+  const working = expanded ? draftFilters : committedFilters
 
   const active = isOrders
     ? orderDeskFiltersActive(committedFilters as OrderDeskFilters)
@@ -134,59 +161,6 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
     if (isOrders) return props.previewCount(orderDraft)
     return props.previewCount(commissionDraft)
   })()
-
-  // Mobile sheet mechanics (mobile detection, expand/collapse, drag) live in the shared hook.
-  // Draft cloning and commit logic here stay specific to the commission/order desk filters.
-  const {
-    isMobile,
-    expanded,
-    setExpanded,
-    sheetOffset,
-    setSheetOffset,
-    isDragging,
-    dialogRef,
-    handleRef,
-    measureSheet,
-    collapseSheet,
-    onHandlePointerDown,
-    onHandlePointerMove,
-    onHandlePointerUp,
-  } = useFilterSheet({
-    onExpand: () => {
-      if (commitTimer.current) {
-        clearTimeout(commitTimer.current)
-        commitTimer.current = null
-      }
-      if (isOrders) {
-        const next = cloneOrderFilters(props.filters)
-        setOrderDraft(next)
-        syncLocalFields(next)
-        workingRef.current = next
-      } else {
-        const next = cloneCommissionFilters(props.filters)
-        setCommissionDraft(next)
-        workingRef.current = next
-      }
-    },
-    onCollapse: (apply) => {
-      if (apply) {
-        props.onChange(flushDraftFromLocalFields() as never)
-      } else {
-        if (commitTimer.current) {
-          clearTimeout(commitTimer.current)
-          commitTimer.current = null
-        }
-        syncLocalFields(committedFilters)
-      }
-    },
-    remeasureDeps: [sheetCount, draftFilters, committedFilters],
-  })
-  const expandedRef = useRef(expanded)
-  useEffect(() => {
-    expandedRef.current = expanded
-  }, [expanded])
-
-  const working = expanded ? draftFilters : committedFilters
 
   const panelCount = expanded ? sheetCount : props.resultCount
   const nounSingular = isOrders ? 'order' : 'request'
@@ -215,6 +189,23 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
     setRangeMax(orderNext.maxPrice ?? priceCeiling)
   }
 
+  // Measure how far the sheet can travel before it is fully collapsed.
+  function measureSheet() {
+    const dialog = dialogRef.current
+    if (!dialog) return maxOffsetRef.current
+    const nextMax = measureSheetMax(dialog, handleRef.current, SHEET_PEEK_HEIGHT)
+    maxOffsetRef.current = nextMax
+    return nextMax
+  }
+
+  useEffect(() => {
+    const media = window.matchMedia(MOBILE_QUERY)
+    const sync = () => setIsMobile(media.matches)
+    sync()
+    media.addEventListener('change', sync)
+    return () => media.removeEventListener('change', sync)
+  }, [])
+
   useEffect(() => {
     workingRef.current = working
   }, [working])
@@ -238,6 +229,30 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
     }
   }, [])
 
+  // Lock body scroll while the mobile sheet is expanded.
+  useEffect(() => {
+    if (!expanded) return
+    return acquireBodyScrollLock()
+  }, [expanded])
+
+  useLayoutEffect(() => {
+    if (!isMobile) return
+    const max = measureSheet()
+    if (!expanded && !isDragging) setSheetOffset(max)
+    if (expanded && !isDragging) setSheetOffset(0)
+  }, [isMobile, expanded, isDragging, sheetCount, draftFilters, committedFilters])
+
+  useEffect(() => {
+    if (!expanded) return
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return
+      // Escape discards draft and collapses without applying.
+      collapseSheet(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [expanded, committedFilters])
+
   const minPercent = useMemo(
     () =>
       priceCeiling <= priceFloor
@@ -253,7 +268,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
     [rangeMax, priceFloor, priceCeiling],
   )
 
-  // Sheet mode writes draft only. Desktop mode calls parent onChange immediately (still client-side).
+  // Sheet mode writes draft. Desktop mode calls parent onChange immediately.
   function commitWorking(next: CommissionDeskFilters | OrderDeskFilters) {
     if (expandedRef.current) {
       if (isOrders) {
@@ -334,6 +349,41 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
     return next
   }
 
+  // Open sheet by cloning committed filters into draft.
+  function expandSheet() {
+    if (commitTimer.current) {
+      clearTimeout(commitTimer.current)
+      commitTimer.current = null
+    }
+    if (isOrders) {
+      const next = cloneOrderFilters(props.filters)
+      setOrderDraft(next)
+      syncLocalFields(next)
+      workingRef.current = next
+    } else {
+      const next = cloneCommissionFilters(props.filters)
+      setCommissionDraft(next)
+      workingRef.current = next
+    }
+    setExpanded(true)
+    setSheetOffset(0)
+  }
+
+  // apply true commits draft to parent. apply false discards and restores local fields.
+  function collapseSheet(apply: boolean) {
+    if (apply) {
+      props.onChange(flushDraftFromLocalFields() as never)
+    } else {
+      if (commitTimer.current) {
+        clearTimeout(commitTimer.current)
+        commitTimer.current = null
+      }
+      syncLocalFields(committedFilters)
+    }
+    setExpanded(false)
+    setSheetOffset(measureSheet())
+  }
+
   // Clear resets draft and parent filters then collapses the sheet.
   function clearSheet() {
     if (commitTimer.current) {
@@ -367,6 +417,55 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
     }
     workingRef.current = cleared
     props.onClear()
+  }
+
+  // Pointer drag on the handle expands, collapses, or toggles on tap.
+  function onHandlePointerDown(event: ReactPointerEvent<HTMLButtonElement>) {
+    if (event.button !== 0) return
+    const max = measureSheet()
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startY: event.clientY,
+      startOffset: expanded ? 0 : max,
+      moved: false,
+    }
+    event.currentTarget.setPointerCapture(event.pointerId)
+    setIsDragging(true)
+  }
+
+  function onHandlePointerMove(event: ReactPointerEvent<HTMLButtonElement>) {
+    const drag = dragRef.current
+    if (!drag || drag.pointerId !== event.pointerId) return
+    const max = maxOffsetRef.current
+    const dy = event.clientY - drag.startY
+    if (sheetDragMoved(dy)) drag.moved = true
+    setSheetOffset(sheetDragOffset(drag.startOffset, event.clientY, drag.startY, max))
+  }
+
+  function onHandlePointerUp(event: ReactPointerEvent<HTMLButtonElement>) {
+    const drag = dragRef.current
+    if (!drag || drag.pointerId !== event.pointerId) return
+    const max = maxOffsetRef.current
+    const dy = event.clientY - drag.startY
+    const current = sheetDragOffset(drag.startOffset, event.clientY, drag.startY, max)
+    const moved = drag.moved
+    dragRef.current = null
+    setIsDragging(false)
+
+    if (!moved) {
+      if (expanded) collapseSheet(false)
+      else expandSheet()
+      return
+    }
+
+    if (sheetShouldExpand(current, max, dy)) {
+      if (!expanded) expandSheet()
+      else setSheetOffset(0)
+    } else if (expanded) {
+      collapseSheet(false)
+    } else {
+      setSheetOffset(max)
+    }
   }
 
   const currentSort: DeskSort = working.sort === 'oldest' ? 'oldest' : 'newest'

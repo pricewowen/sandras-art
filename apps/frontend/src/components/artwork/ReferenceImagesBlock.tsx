@@ -2,7 +2,6 @@
 
 // Clickable reference image grid with shop-style hover and shared ImageLightbox.
 // Used on admin and account commission or order detail views for uploaded reference URLs.
-// Not part of catalog browse URL filters or the shop purchase checkout hop.
 import ImageLightbox from '@/components/artwork/ImageLightbox'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import { useMemo, useState } from 'react'

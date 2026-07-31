@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 
 /**
  * Layout for /confirm-email-change.
- * Sets the document title only. Token handling, /api/auth/confirm-email-change, HttpOnly cookie, and redirect live in page.tsx.
+ * Sets the document title only. Token handling, api.ts confirm, JWT refresh, and redirect live in page.tsx.
  */
 export const metadata: Metadata = {
   title: 'Confirm email change',
@@ -14,6 +14,6 @@ export default function ConfirmEmailChangeLayout({
 }: {
   children: React.ReactNode
 }) {
-  // Public token page. Account layout and AuthGate do not wrap this route.
+  // Public token page. Account layout does not wrap this route.
   return children
 }

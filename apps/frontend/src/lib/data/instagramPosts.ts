@@ -2,11 +2,9 @@
 // Built in fetchLiveInstagramPosts after auth-service returns the Graph token.
 export type InstagramPost = {
   id: string
-  // Drives badge or icon treatment on the homepage tile.
   type: 'image' | 'carousel' | 'video'
   /** Cover thumbnail (first image, or video poster). */
   image: string
-  // Used as the image alt attribute on the grid tile.
   alt: string
   // Opens the Instagram post in a new tab from the homepage grid.
   permalink: string

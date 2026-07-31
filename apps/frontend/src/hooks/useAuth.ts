@@ -1,55 +1,70 @@
 'use client'
 
-// Shared auth state for nav, headers, and role-aware UI.
-// Session comes from GET /api/auth/session. The JWT stays in an HttpOnly cookie.
-// The browser never reads document.cookie for the token. The BFF session route does.
+// Shared JWT auth state for nav, headers, and role-aware UI outside route gates.
 import { useCallback, useEffect, useState } from 'react'
 
-import {
-  fetchAuthSession,
-  logoutSession,
-  type UserRole,
-} from '@/lib/auth'
+import { getAuthMe } from '@/lib/api'
+import { clearJwtToken, getJwtToken, getUserRole, type UserRole } from '@/lib/auth'
 
+// Reads the jwt cookie and exposes authenticated plus role to any client component.
 export function useAuth() {
-  // False until /api/auth/session resolves. Header starts signed-out, then updates.
+  // True when a non-expired jwt cookie exists in the browser.
   const [authenticated, setAuthenticated] = useState(false)
-  // ADMIN vs CUSTOMER (or null when signed out). Drives admin links and gates.
+  // Role claim from the jwt payload, or null when signed out or expired.
   const [role, setRole] = useState<UserRole | null>(null)
-  // Display name for the account menu. Null when anonymous or profile has none.
+  // Display name for the header Account control. Null until /auth/me loads.
   const [firstName, setFirstName] = useState<string | null>(null)
-  // Email from the session payload. Used in account summaries, not for the JWT itself.
-  const [email, setEmail] = useState<string | null>(null)
 
-  // Re-read HttpOnly session via fetchAuthSession (same-origin /api/auth/session).
+  // Re-read cookie state so login, logout, and tab focus stay in sync without reload.
   const refresh = useCallback(() => {
-    void fetchAuthSession().then((session) => {
-      // Soft-fail path lives inside fetchAuthSession. Here we just mirror fields into state.
-      setAuthenticated(session.authenticated)
-      setRole(session.role)
-      setFirstName(session.firstName)
-      setEmail(session.email)
-    })
+    // Cookie read is the single source for signed-in vs guest in this hook.
+    const token = getJwtToken()
+    // Any present token counts as signed in until getUserRole rejects expiry.
+    setAuthenticated(token !== null)
+    // Role comes from the jwt middle segment via lib/auth helpers.
+    setRole(getUserRole(token))
+
+    // Signed-out path clears the nav label then exits before calling /auth/me.
+    if (!token) {
+      setFirstName(null)
+      return
+    }
+
+    // Profile name is not in the JWT. Load it for the nav label.
+    void getAuthMe(token)
+      .then((res) => {
+        // Ignore stale responses after sign-out or token rotation.
+        if (getJwtToken() !== token) return
+        // Trim empty strings so the Account control can fall back to a generic label.
+        const name = res.data.firstName?.trim() || null
+        setFirstName(name)
+      })
+      .catch(() => {
+        // Keep prior name on transient failures. Clear only when signed out above.
+      })
   }, [])
 
   useEffect(() => {
-    // First paint: load session once so nav reflects cookie state without a full remount.
+    // Initial read on mount before any auth-change event fires.
     refresh()
-    // Login/logout dispatch auth-change so every useAuth consumer updates without polling.
+
+    // Login and logout dispatch auth-change from setJwtToken and clearJwtToken.
     window.addEventListener('auth-change', refresh)
-    // Tab focus re-checks in case another tab signed in or out against the same cookie.
+    // Tab focus catches cookie changes from another tab or external sign-in.
     window.addEventListener('focus', refresh)
+
+    // Drop listeners on unmount so refresh does not run against a dead tree.
     return () => {
       window.removeEventListener('auth-change', refresh)
       window.removeEventListener('focus', refresh)
     }
   }, [refresh])
 
-  // Clears the HttpOnly cookie through /api/auth/logout, then callers hear auth-change.
+  // Clears the jwt cookie and notifies listeners so gates and nav update together.
   function signOut() {
-    void logoutSession()
+    clearJwtToken()
   }
 
-  // Consumers only need these fields. Token material never leaves the BFF cookie jar.
-  return { authenticated, role, firstName, email, signOut }
+  // Consumers use role for admin, customer, or super-admin UI without parsing jwt.
+  return { authenticated, role, firstName, signOut }
 }

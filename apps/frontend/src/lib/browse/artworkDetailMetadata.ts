@@ -4,7 +4,6 @@ import type { Metadata } from 'next'
 
 // Next.js metadata helper for shop and portfolio detail routes.
 // Builds title, description, Open Graph, Twitter, and canonical from artwork-service data.
-// RSC hop: route param then getArtworkById (INTERNAL_API_URL / BFF) then gateway then artwork-service.
 export async function generateArtworkDetailMetadata(
   id: string,
   fallbackTitle: string,

@@ -1,7 +1,6 @@
 /**
  * Boundary mapper from artwork-service API model to the UI catalog model.
- * After GET /artworks (BFF then gateway then artwork-service), ApiArtwork DTOs
- * become UiArtwork for browse grids, header search, related rails, and detail.
+ * API DTO (ApiArtwork) becomes UiArtwork for browse grids, search, and detail.
  * Import API types from @/types and UI types from @/types/artwork. Do not mix them.
  */
 import type { ApiArtwork, ArtworkImage as ApiArtworkImage } from '@/types'
@@ -56,7 +55,7 @@ export function sortArtworkImages(images: ApiArtworkImage[]): ApiArtworkImage[] 
   })
 }
 
-// One API artwork DTO becomes one UiArtwork for catalog pages, search hits, and related rails.
+// One API artwork DTO becomes one UiArtwork for catalog caches and browse matching.
 export function mapArtworkToUi(api: ApiArtwork): UiArtwork {
   // Sorted image URLs feed the cover image and the detail gallery.
   const imageUrls =
@@ -89,14 +88,13 @@ export function mapArtworkToUi(api: ApiArtwork): UiArtwork {
     images: imageUrls,
     // Missing listingType defaults to portfolio so browse mode filters stay safe.
     listingType: api.listingType ?? 'portfolio',
-    style: api.style?.trim() ?? '',
     description: api.description ?? '',
     listedAt: mapListedAt(api.dateCreated),
   }
 }
 
-// Batch helper used by catalog loaders and search after each API response.
+// Batch helper used by catalog loaders after each API page.
 export function mapArtworksToUi(items: ApiArtwork[]): UiArtwork[] {
-  // Each API page from getArtworks or searchArtworks becomes UI rows for cards and typeahead.
+  // Each API page from getArtworks becomes UI rows for browse and search caches.
   return items.map(mapArtworkToUi)
 }

@@ -1,8 +1,7 @@
 'use client'
 
 // Standalone auth routes (/sign-in, /sign-up, etc.) render one form and navigate between them.
-// Unlike the modal, mode changes use router.push. Successful sign-in still goes through
-// POST /api/auth/login, then HttpOnly cookie, then role redirect.
+// Unlike the modal, mode changes use router.push. Successful sign-in still goes through api then JWT then redirect.
 import ForgotPasswordForm from '@/components/auth/ForgotPasswordForm'
 import SignInForm from '@/components/auth/SignInForm'
 import SignUpForm from '@/components/auth/SignUpForm'
@@ -11,7 +10,7 @@ import { homeSectionAttrs } from '@/components/home/homeBand'
 import type { AuthModalMode } from '@/components/auth/AuthModalContext'
 import { useRouter } from 'next/navigation'
 
-// Dedicated auth pages: card only, no dimmed overlay.
+/** Dedicated auth pages: card only, no dimmed overlay. */
 // Unlike the modal, successful sign-in here uses router.push instead of close().
 // mode comes from the route page (/sign-in, /sign-up, /forgot-password, /verify-pending).
 export default function AuthStandalonePage({
@@ -30,7 +29,7 @@ export default function AuthStandalonePage({
     <section className={`${bandClass} auth-page`}>
       <div className="container-page auth-page__inner">
         {mode === 'sign-in' ? (
-          // Form then validateSignInForm then POST /api/auth/login then HttpOnly cookie then role redirect.
+          // Form then validateSignInForm then login (api.ts) then JWT cookie then role redirect.
           <SignInForm
             // Route changes replace modal switchMode for forgot / sign-up / verify-pending.
             onSwitchToSignUp={() => router.push('/sign-up')}
@@ -41,7 +40,7 @@ export default function AuthStandalonePage({
             }
           />
         ) : mode === 'sign-up' ? (
-          // Register then verify-email link. Terms checkbox required. No JWT until verify completes.
+          // Register then verify-email link. No JWT until verify completes.
           <SignUpForm onSwitchToSignIn={() => router.push('/sign-in')} />
         ) : mode === 'forgot-password' ? (
           // Request reset email. Token page is /reset-password.

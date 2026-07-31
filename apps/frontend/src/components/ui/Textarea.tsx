@@ -1,6 +1,4 @@
 // Labeled textarea with optional hint, character count, and inline error row.
-// Used for commission briefs, artwork descriptions, and similar long fields.
-// Parent owns value and the API body field this text becomes on submit.
 import { ReactNode, TextareaHTMLAttributes, forwardRef } from 'react'
 
 interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
