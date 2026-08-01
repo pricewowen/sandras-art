@@ -23,7 +23,7 @@ export default function HomePage() {
   // Band colors alternate light, dark, light, dark across the sections below.
   return (
     <div className="home-page">
-      {/* Local video hero. No artwork-service fetch. CTAs go to portfolio and shop. */}
+      {/* Local video hero. No artwork-service fetch. CTAs go to the portfolio and shop. */}
       <VideoHero
         videoSrc="/videos/hero/hero-home-loop-v3.mp4"
         title="Handcrafted wood mosaic art"
