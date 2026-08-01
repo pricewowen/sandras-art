@@ -86,10 +86,10 @@ export function hasFulfillmentErrors(errors: FulfillmentFormErrors): boolean {
  * When drop-off uses a saved account address (fields hidden), ensure line 1/2
  * from the profile are present before validate / API normalize.
  */
-export function withProfileAddressForDropoff(
-  data: FulfillmentFormData,
+export function withProfileAddressForDropoff<T extends FulfillmentFormData>(
+  data: T,
   profile?: { addressLine1?: string; addressLine2?: string } | null,
-): FulfillmentFormData {
+): T {
   // Pickup and missing profiles leave the form untouched.
   if (data.fulfillmentMethod !== 'dropoff' || !profile) {
     return data
