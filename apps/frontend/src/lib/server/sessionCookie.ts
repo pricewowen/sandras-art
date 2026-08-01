@@ -12,7 +12,7 @@ import { JWT_COOKIE_NAME } from './apiBase'
  */
 function sessionCookieOptions(maxAge?: number) {
   return {
-    // Token stays off document.cookie. Only the BFF and Edge middleware read it.
+    // Token stays off document.cookie. Only the BFF and proxy read it.
     httpOnly: true,
     // Secure cookies in production so the jwt never travels over plain HTTP.
     secure: process.env.NODE_ENV === 'production',

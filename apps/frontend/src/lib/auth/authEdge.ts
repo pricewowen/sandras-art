@@ -1,6 +1,6 @@
 /**
- * Pure JWT helpers safe for Edge middleware (no window or document).
- * Middleware verifies HMAC (HS256/384/512) with JWT_SECRET before /account and /admin redirects.
+ * Pure JWT helpers safe for Node proxy and tests (no window or document).
+ * Proxy verifies HMAC (HS256/384/512) with JWT_SECRET before /account and /admin redirects.
  * Live enabled checks still go through GET /api/auth/session then gateway /auth/me.
  * Gateway still verifies Bearer on every authenticated API call.
  */
@@ -43,7 +43,7 @@ function isJwtExpired(payload: Record<string, unknown> | null): boolean {
 }
 
 /**
- * Decode-only role peek (no HMAC). Prefer getRoleFromVerifiedToken on Edge gates.
+ * Decode-only role peek (no HMAC). Prefer getRoleFromVerifiedToken on proxy gates.
  * Session route may use this before calling gateway /auth/me.
  */
 export function getRoleFromToken(token: string | undefined | null): UserRole | null {
@@ -54,7 +54,7 @@ export function getRoleFromToken(token: string | undefined | null): UserRole | n
 }
 
 /**
- * HMAC-verified role for Edge middleware routing (HS256, HS384, or HS512).
+ * HMAC-verified role for proxy routing (HS256, HS384, or HS512).
  * Same JWT_SECRET as auth-service (app.jwt.secret). Missing secret or bad signature becomes null.
  * Allow all three HMAC algs: jjwt pickAlg follows key byte length (61-char secrets sign as HS384).
  */
@@ -81,7 +81,7 @@ export async function getRoleFromVerifiedToken(
   }
 }
 
-/** ADMIN and SUPER_ADMIN unlock the desk (/admin tree via middleware). */
+/** ADMIN and SUPER_ADMIN unlock the desk (/admin tree via proxy). */
 export function isAdminRole(role: UserRole | null): boolean {
   return role === 'ADMIN' || role === 'SUPER_ADMIN'
 }

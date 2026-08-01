@@ -22,7 +22,7 @@ export function getInternalApiBase(): string {
 }
 
 // Cookie name shared by auth bridges, BFF proxy, middleware, and session route.
-// Must match the name middleware.ts reads and gatewayProxy clears on upstream 401.
+// Must match the name proxy.ts reads and gatewayProxy clears on upstream 401.
 export const JWT_COOKIE_NAME = 'jwt'
 
 /** Matches auth-service JWT lifetime (24h). Used when Remember me sets maxAge. */

@@ -3,7 +3,7 @@ import 'server-only'
 // Same-origin BFF hop: browser /api/v1/*, then this proxy, then Spring gateway INTERNAL_API_URL.
 // CSRF runs first on mutating methods. Then the HttpOnly jwt becomes Authorization Bearer.
 // Multipart bodies stream through without rewriting Content-Type.
-// Upstream 401 with a Bearer present clears the Next session cookie so middleware matches signed out.
+// Upstream 401 with a Bearer present clears the Next session cookie so proxy matches signed out.
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 
@@ -133,7 +133,7 @@ export async function proxyToGateway(
   })
 
   if (upstream.status === 401 && bearer) {
-    // Gateway rejected the Bearer. Drop the HttpOnly jwt so middleware matches signed out.
+    // Gateway rejected the Bearer. Drop the HttpOnly jwt so proxy matches signed out.
     // Public 401s without a cookie leave the session alone.
     clearSessionCookie(response)
   }

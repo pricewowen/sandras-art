@@ -1,4 +1,4 @@
-// Marketing home at /. Public route with no JWT or a role gate.
+// Marketing home at /. Public route with no JWT or role gate.
 // Shop strip soft-fails via AvailableNowSection. Instagram soft-fails via InstagramFeed.
 // Other bands are static marketing only. No gateway call for hero, FeatureRow, or explore tiles.
 import type { Metadata } from 'next'

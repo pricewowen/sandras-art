@@ -1,5 +1,6 @@
-// Sole Edge route gate for /account and /admin.
+// Sole Node route gate for /account and /admin (Next.js 16 proxy; not Edge middleware).
 // Reads the HttpOnly jwt cookie, verifies HS256 with JWT_SECRET, then redirects by role.
+// Node runtime reads JWT_SECRET from App Settings / .env at request time (Edge could not).
 // Does not call the gateway. This is a fast signed claim check, not a live enabled recheck.
 // Live enabled and profile data still go through GET /api/auth/session and /auth/me.
 // Authenticated API calls go through the same-origin BFF with Bearer from the cookie.
@@ -13,15 +14,15 @@ import {
   isSuperAdminRole,
 } from '@/lib/auth'
 
-// Must match lib/server/apiBase JWT_COOKIE_NAME. Edge cannot import that server-only module.
+// Must match lib/server/apiBase JWT_COOKIE_NAME. Keep local to avoid pulling server-only modules.
 const JWT_COOKIE = 'jwt'
 
 /** Staff home after login or account bounce. Keep in sync with auth.ADMIN_POST_LOGIN_PATH. */
 const ADMIN_HOME = '/admin/dashboard'
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
-  // HttpOnly jwt cookie is set by /api/auth/* bridges. Middleware can still read it on Edge.
+  // HttpOnly jwt cookie is set by /api/auth/* bridges. Proxy can still read it on Node.
   const raw = request.cookies.get(JWT_COOKIE)?.value
   let token = raw
   if (raw) {
@@ -102,6 +103,6 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  // Only /account and /admin trees are gated. Public shop, commission, and guest token pages skip middleware.
+  // Only /account and /admin trees are gated. Public shop, commission, and guest token pages skip proxy.
   matcher: ['/account/:path*', '/admin/:path*'],
 }

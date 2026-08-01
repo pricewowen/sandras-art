@@ -2,7 +2,7 @@ import AdminShell from '@/components/admin/AdminShell'
 import AuthGate from '@/components/auth/AuthGate'
 
 // Root admin layout (Server Component). Wraps every /admin/* segment below.
-// First paint: middleware.ts decodes the HttpOnly jwt cookie on the Edge only.
+// First paint: proxy.ts verifies the HttpOnly jwt cookie on Node with JWT_SECRET.
 // Live check: AuthGate require=ADMIN calls GET /api/auth/session (BFF then gateway /auth/me).
 // AuthGate soft-fails to signed-out when the session BFF is unreachable, then replaces to home.
 // Children still render during the live check. Middleware already allowed the first paint.

@@ -26,7 +26,7 @@ function decodeCookieToken(raw: string): string {
  * GET /api/auth/session
  * Live session recheck for the browser UI (nav, AuthGate, account headers).
  * Reads the HttpOnly jwt cookie, then calls gateway /auth/me via INTERNAL_API_URL.
- * Middleware only peeks at the role claim on Edge. This route is the source of truth for enabled users.
+ * Proxy verifies the cookie with JWT_SECRET. This route is the source of truth for enabled users.
  */
 export async function GET() {
   const cookieStore = await cookies()
@@ -45,7 +45,7 @@ export async function GET() {
   const token = decodeCookieToken(raw)
   const roleFromToken = getRoleFromToken(token)
   if (!roleFromToken) {
-    // Expired or malformed claim. Clear the cookie so Edge middleware matches.
+    // Expired or malformed claim. Clear the cookie so proxy matches.
     const response = NextResponse.json({
       authenticated: false,
       role: null,
