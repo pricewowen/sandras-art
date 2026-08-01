@@ -1,7 +1,7 @@
 'use client'
 
 // Client gate for /admin and /account after proxy already allowed the first paint.
-// Proxy verifies the HttpOnly jwt cookie with JWT_SECRET. It does not call auth-service.
+// Proxy only peeks the jwt role claim for redirects. It does not call auth-service.
 // This gate re-checks live session via GET /api/auth/session (BFF then gateway /auth/me).
 // Re-runs on mount, auth-change, and window focus so a cleared cookie still redirects.
 // Separate from AuthProvider. AuthGate owns redirect side effects. AuthProvider owns shared UI state.

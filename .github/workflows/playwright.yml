@@ -23,6 +23,13 @@ jobs:
       E2E_ADMIN_EMAIL: ${{ secrets.E2E_ADMIN_EMAIL }}
       E2E_ADMIN_PASSWORD: ${{ secrets.E2E_ADMIN_PASSWORD }}
       CI: true
+      # Same-origin BFF in the browser; standalone server proxies to the gateway.
+      NEXT_PUBLIC_API_URL: /api/v1
+      INTERNAL_API_URL: ${{ vars.PROD_GATEWAY_API_URL }}
+      # Optional; Instagram soft-fails without these. Keeps webServer logs quieter.
+      INTERNAL_SERVICE_SECRET: ${{ secrets.INTERNAL_SERVICE_SECRET }}
+      JWT_SECRET: ${{ secrets.JWT_SECRET }}
+      AUTH_SERVICE_URL: ${{ vars.PROD_AUTH_SERVICE_URL }}
 
     steps:
       - uses: actions/checkout@v4
@@ -33,20 +40,34 @@ jobs:
           cache: "npm"
           cache-dependency-path: apps/frontend/package-lock.json
 
+      - name: Require gateway URL for BFF
+        shell: pwsh
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:INTERNAL_API_URL)) {
+            Write-Error "PROD_GATEWAY_API_URL Actions variable is required for Playwright (BFF INTERNAL_API_URL)."
+            exit 1
+          }
+
       - name: Install dependencies
         run: npm ci
 
       - name: Build frontend
         run: npm run build
-        env:
-          NEXT_PUBLIC_API_URL: ${{ vars.PROD_GATEWAY_API_URL }}
-  
+
+      - name: Prepare standalone for Playwright
+        run: |
+          New-Item -ItemType Directory -Force -Path .next\standalone\.next | Out-Null
+          Copy-Item -Recurse -Force .next\static .next\standalone\.next\static
+          Copy-Item -Recurse -Force public .next\standalone\public
 
       - name: Install Playwright Browsers
         run: npx playwright install
 
       - name: Run Playwright tests
         run: npx playwright test
+        env:
+          PORT: "3000"
+          HOSTNAME: "0.0.0.0"
 
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}

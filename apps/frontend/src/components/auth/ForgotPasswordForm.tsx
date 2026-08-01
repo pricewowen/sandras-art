@@ -88,7 +88,6 @@ export default function ForgotPasswordForm({
       ) : (
         <form
           onSubmit={handleSubmit}
-          onInput={markStarted}
           className="sign-in-form"
           noValidate
           aria-busy={loading}
@@ -101,7 +100,10 @@ export default function ForgotPasswordForm({
               label="Email"
               required
               value={email}
-              onChange={(event) => setEmail(event.target.value)}
+              onChange={(event) => {
+                markStarted()
+                setEmail(event.target.value)
+              }}
               error={error ?? undefined}
               autoComplete="email"
               inputMode="email"

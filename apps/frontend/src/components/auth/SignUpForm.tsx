@@ -56,7 +56,9 @@ export default function SignUpForm({
   const { started, markStarted } = useFormStarted()
 
   // Sync input changes into form state and clear related errors.
+  // markStarted here (not form onInput) so Playwright fill enables submit.
   function updateField(key: keyof SignUpFormData, value: string | boolean) {
+    markStarted()
     setForm((previous) => ({ ...previous, [key]: value }))
     setFormError('')
     // Editing password clears the failure highlight until the next submit.
@@ -179,7 +181,6 @@ export default function SignUpForm({
       ) : (
       <form
         onSubmit={handleSubmit}
-        onInput={markStarted}
         className="sign-in-form"
         noValidate
         aria-busy={loading}

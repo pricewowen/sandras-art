@@ -72,7 +72,9 @@ export default function SignInForm({
   }, [router, onSuccess])
 
   // Keep field state in sync and clear that field's error as the user edits.
+  // markStarted here (not form onInput) so Playwright fill and controlled inputs enable submit.
   function updateField(key: keyof SignInFormData, value: string) {
+    markStarted()
     setForm((previous) => ({ ...previous, [key]: value }))
     setErrors((previous) => {
       if (!previous[key]) return previous
@@ -151,7 +153,6 @@ export default function SignInForm({
 
       <form
         onSubmit={handleSubmit}
-        onInput={markStarted}
         className="sign-in-form"
         noValidate
         aria-busy={loading}

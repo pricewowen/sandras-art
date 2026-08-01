@@ -1,7 +1,7 @@
 import AuthGate from '@/components/auth/AuthGate'
 
 // Shared shell for /account/* (Server Component).
-// Proxy already allowed the first paint from the HttpOnly jwt cookie (HMAC-verified).
+// Proxy already allowed the first paint from the HttpOnly jwt role claim (UX gate).
 // AuthGate re-checks live session via /api/auth/session (BFF, not browser Bearer) and handles logout without a full reload.
 // CUSTOMER role only. Soft-fail and intentional sign-out land on home (POST_LOGOUT_PATH).
 export default function AccountLayout({ children }: { children: React.ReactNode }) {

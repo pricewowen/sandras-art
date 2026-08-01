@@ -1,15 +1,14 @@
-// Sole Node route gate for /account and /admin (Next.js 16 proxy; not Edge middleware).
-// Reads the HttpOnly jwt cookie, verifies HS256 with JWT_SECRET, then redirects by role.
-// Node runtime reads JWT_SECRET from App Settings / .env at request time (Edge could not).
-// Does not call the gateway. This is a fast signed claim check, not a live enabled recheck.
-// Live enabled and profile data still go through GET /api/auth/session and /auth/me.
-// Authenticated API calls go through the same-origin BFF with Bearer from the cookie.
-// Client layouts no longer duplicate these role redirects.
+// Sole Node route gate for /account and /admin (Next.js 16 proxy).
+// Reads the HttpOnly jwt cookie and peeks the role claim for redirects only.
+// This is a UX gate — not cryptographic auth. Do not require frontend JWT_SECRET here:
+// a missing/mismatched App Setting previously bounced signed-in users to /sign-in while
+// login + /api/auth/session still worked (auth-service signs; session uses decode + /auth/me).
+// Real enforcement: gateway Bearer verify, AuthGate live session, and BFF 401 cookie clear.
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
 import {
-  getRoleFromVerifiedToken,
+  getRoleFromToken,
   isAdminRole,
   isSuperAdminRole,
 } from '@/lib/auth'
@@ -30,13 +29,13 @@ export async function proxy(request: NextRequest) {
       // Legacy percent-encoded cookie values from older clients.
       token = decodeURIComponent(raw)
     } catch {
-      // Keep the raw value when decode fails. Verifier will treat junk as signed out.
+      // Keep the raw value when decode fails. Role peek treats junk as signed out.
       token = raw
     }
   }
-  // HMAC verify with JWT_SECRET. Tampered cookies cannot unlock /admin or /account chrome.
-  // Secret length can make auth-service issue HS384; getRoleFromVerifiedToken accepts HMAC family.
-  const role = await getRoleFromVerifiedToken(token)
+  // Decode-only role for redirects (same peek as /api/auth/session before /auth/me).
+  // Expired or malformed cookies still look signed out.
+  const role = getRoleFromToken(token)
 
   const isAccount = pathname === '/account' || pathname.startsWith('/account/')
   const isAdmin = pathname === '/admin' || pathname.startsWith('/admin/')

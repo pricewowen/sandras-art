@@ -23,18 +23,21 @@ test.describe('Admin login flow', () => {
         await page.locator('#sign-in-email').fill(ADMIN_EMAIL);
         await page.locator('#sign-in-password').fill(ADMIN_PASSWORD);
 
-        await page.locator('.sign-in-form__submit').click();
+        const submit = page.locator('.sign-in-form__submit');
+        await expect(submit).toBeEnabled({ timeout: 10_000 });
+        await submit.click();
 
 
         // getPostLoginPath() sends both ADMIN and SUPER_ADMIN to /admin/dashboard
         await page.waitForURL('**/admin/dashboard', { timeout: 10_000 });
         await expect(page).toHaveURL(/\/admin\/dashboard$/);
 
-        // JWT is stored as a plain (non-httpOnly) cookie named "jwt". See lib/auth.ts.
+        // JWT is HttpOnly (set by /api/auth/login). Playwright context can still read it.
         const cookies = await context.cookies();
         const jwtCookie = cookies.find((c) => c.name === 'jwt');
         expect(jwtCookie, 'expected a "jwt" cookie to be set after login').toBeTruthy();
         expect(jwtCookie?.value).toBeTruthy();
+        expect(jwtCookie?.httpOnly).toBe(true);
 
         // Confirm the cookie is actually being sent on subsequent requests:
         // reload the dashboard and make sure we're not bounced back to /sign-in,
@@ -49,7 +52,9 @@ test.describe('Admin login flow', () => {
         await page.locator('#sign-in-email').fill(ADMIN_EMAIL || 'nonexistent@sandrasart.ca');
         await page.locator('#sign-in-password').fill('definitely-wrong-password');
 
-        await page.locator('.sign-in-form__submit').click();
+        const submit = page.locator('.sign-in-form__submit');
+        await expect(submit).toBeEnabled({ timeout: 10_000 });
+        await submit.click();
 
         // SignInForm.tsx sets errors.email = 'Invalid email or password.' on failure
         await expect(page.getByText('Invalid email or password.')).toBeVisible();
