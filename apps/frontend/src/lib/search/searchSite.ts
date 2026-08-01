@@ -1,3 +1,7 @@
+// Client-side score over gateway search hits plus static site pages.
+// Input catalog is already mapped UiArtwork from searchArtworks (useSiteSearch).
+// This is header typeahead only. Live shop and portfolio grids use catalog.ts instead.
+// Score then sort API hits (plus static entries) and keep the top preview rows.
 import { staticSearchEntries } from '@/lib/search/staticEntries'
 import {
   artworkSearchHaystack,
@@ -5,11 +9,10 @@ import {
 } from '@/lib/search/artworkSearchText'
 import type { SearchResult, SearchResults } from '@/lib/search/types'
 import type { UiArtwork } from '@/types/artwork'
-import { formatPrice } from '@/lib/formatPrice'
-import { formatCreatedDate } from '@/lib/formatCreatedDate'
+import { formatPrice } from '@/lib/format'
+import { formatCreatedDate } from '@/lib/format'
 
-// Client-side search over cached UI artworks plus static site pages.
-// Catalog input is already mapped UiArtwork from loadSearchCatalog, not raw API DTOs.
+// Header dropdown only shows this many rows. totalCount still counts every scored hit.
 const PREVIEW_LIMIT = 5
 
 function normalize(value: string) {
@@ -22,6 +25,7 @@ function scoreField(field: string, query: string): number {
   const haystack = normalize(field)
   const needle = normalize(query)
   if (!needle || !haystack) return 0
+  // Exact match wins. Prefix is next. Contains is the weakest positive score.
   if (haystack === needle) return 100
   if (haystack.startsWith(needle)) return 80
   if (haystack.includes(needle)) return 60
@@ -34,7 +38,7 @@ function scoreText(fields: string[], query: string): number {
 }
 
 function artworkToResult(artwork: UiArtwork): SearchResult {
-  // UI artwork from the catalog cache becomes one typeahead row.
+  // UI artwork from searchArtworks becomes one typeahead row after mapArtworksToUi.
   const isShop = artwork.listingType === 'shop'
   const sold = isShop && artwork.status === 'Sold'
 
@@ -42,18 +46,21 @@ function artworkToResult(artwork: UiArtwork): SearchResult {
     id: `artwork-${artwork.id}`,
     title: artwork.title,
     subtitle: artwork.category,
-    // Shop and portfolio detail routes share the same numeric id.
+    // Shop and portfolio detail routes share the same numeric id string.
     href: isShop ? `/shop/${artwork.id}` : `/portfolio/${artwork.id}`,
     type: isShop ? 'Shop' : 'Portfolio',
+    // Cover URL already resolved by mapArtworkToUi.
     image: artwork.image,
     // Score fills in later during scoreResult.
     score: 0,
     medium: artwork.medium,
     category: artwork.category,
     dimensions: artwork.dimensions,
+    // Shop price label feeds ranking and the typeahead meta line.
     priceLabel: isShop && artwork.price > 0 ? formatPrice(artwork.price) : undefined,
     sold,
     statusLabel: isShop ? artwork.status : undefined,
+    // Portfolio rows show the long listed date instead of a price.
     listedAtLabel: !isShop ? formatCreatedDate(artwork.listedAt) : undefined,
     // Haystack comes from artworkSearchText so browse and header stay aligned.
     matchText: artworkSearchHaystack(artwork),
@@ -125,7 +132,6 @@ function buildCatalog(catalog: UiArtwork[]): SearchResult[] {
   return deduped
 }
 
-// Score then sort the full catalog and keep only the top preview rows for the dropdown.
 export function searchSite(query: string, catalog: UiArtwork[]): SearchResults {
   const draft = query.trim()
   // Empty query clears the dropdown without scoring.
@@ -135,19 +141,23 @@ export function searchSite(query: string, catalog: UiArtwork[]): SearchResults {
 
   const results = buildCatalog(catalog)
     .map((result) => ({ ...result, score: scoreResult(result, draft) }))
+    // Zero score means at least one AND token missed the matchText.
     .filter((result) => result.score > 0)
     .sort((a, b) => {
       // Sold shop rows sink below available and static matches.
       const aSold = a.sold ? 1 : 0
       const bSold = b.sold ? 1 : 0
       if (aSold !== bSold) return aSold - bSold
+      // Higher score sorts earlier within the same sold band.
       if (b.score !== a.score) return b.score - a.score
+      // Title tie-break keeps the list stable across re-renders.
       return a.title.localeCompare(b.title)
     })
 
   return {
     // Header typeahead only shows the top PREVIEW_LIMIT rows.
     preview: results.slice(0, PREVIEW_LIMIT),
+    // Full hit count drives the See all results link onto /shop or /portfolio with q=.
     totalCount: results.length,
   }
 }

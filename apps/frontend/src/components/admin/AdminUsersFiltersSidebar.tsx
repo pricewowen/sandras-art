@@ -1,7 +1,6 @@
-'use client'
-
 // Sidebar filters for the Users desk (account kind, status, verified, search, sort).
-// Parent list owns filter state and in-memory matching. This sidebar only commits drafts via onChange.
+// Matching is client-side only. Parent already loaded the full users list through the BFF session.
+// This sidebar only commits drafts via onChange. It never re-fetches auth-service rows.
 // showStaffKinds false hides Admin and Super admin chips when the viewer is a regular admin.
 import {
   USER_KIND_FILTER_OPTIONS,
@@ -15,7 +14,7 @@ import {
   type UserAccountKind,
   type UserDeskFilters,
   type UserDeskSort,
-} from '@/lib/adminDeskFilters'
+} from '@/lib/admin'
 import { Input } from '@/components/ui/Input'
 
 type AdminUsersFiltersSidebarProps = {
@@ -26,7 +25,7 @@ type AdminUsersFiltersSidebarProps = {
   showStaffKinds: boolean
   // Reserved for a future mobile sheet preview. Desktop commits immediately.
   previewCount?: (draft: UserDeskFilters) => number
-  // Parent Users desk page owns filter state and re-filters the loaded list.
+  // Parent Users desk page owns filter state and re-filters the loaded list client-side.
   onChange: (next: UserDeskFilters) => void
   onClear: () => void
 }
@@ -64,7 +63,7 @@ export default function AdminUsersFiltersSidebar({
             name="userQuery"
             id="users-query-filter"
             value={filters.query}
-            placeholder="Name, email, phone, or role"
+            placeholder="Name or email"
             onChange={(e) => onChange({ ...filters, query: e.target.value })}
           />
         </div>

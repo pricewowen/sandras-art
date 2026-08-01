@@ -6,11 +6,12 @@ import { homeSectionAttrs } from '@/components/home/homeBand'
 import ScrollReveal from '@/components/ui/ScrollReveal'
 
 // Two-column promo block with image and CTA used on home and detail pages.
+// Presentation only. Parents pass public image paths and routes. No API fetch here.
 interface FeatureRowProps {
+  // Brand-colored eyebrow above the title (for example "Commissions").
   subheading: string
   title: string
-  // Home hero-style rows can use h1. Nested sections stay h2.
-  titleAs?: 'h1' | 'h2'
+  // Public path under /images, not an artwork-service blob URL.
   image: string
   imageAlt: string
   // Optional link wrapping the image so the whole tile navigates.
@@ -20,16 +21,17 @@ interface FeatureRowProps {
   // Primary CTA destination under the copy column.
   href: string
   ctaLabel: string
+  // left keeps image first in DOM. right adds feature-row--image-right for CSS order.
   imagePosition?: 'left' | 'right'
   // Alternating home band background from homeSectionAttrs.
   band: HomeBand
+  // Rich text paragraphs composed by the parent page.
   children: React.ReactNode
 }
 
 export default function FeatureRow({
   subheading,
   title,
-  titleAs: TitleTag = 'h2',
   image,
   imageAlt,
   imageHref,
@@ -54,10 +56,12 @@ export default function FeatureRow({
                 className="object-cover"
                 sizes="(min-width: 769px) 50vw, 100vw"
               />
+              {/* hoverLabel is optional. Linked images without it still navigate via imageHref. */}
               {hoverLabel ? <MediaHoverExplore label={hoverLabel} /> : null}
             </div>
           </Link>
         ) : (
+          // Unlinked image path used when the row is decorative only.
           <div className="relative aspect-square w-full overflow-hidden">
             <ImageWithFallback
               src={image}
@@ -76,9 +80,10 @@ export default function FeatureRow({
   const textBlock = (
     <div className="feature-row__text text-left">
       <p className="subheading">{subheading}</p>
-      <TitleTag className="feature-row__title font-display">{title}</TitleTag>
+      <h2 className="feature-row__title font-display">{title}</h2>
       <div className="rte">{children}</div>
       <div className="feature-row__cta">
+        {/* Text CTA uses href. Image may use a separate imageHref when both are set. */}
         <Link href={href} className="btn-pill btn-pill--lg btn-pill--primary feature-row__cta-btn">
           {ctaLabel}
         </Link>

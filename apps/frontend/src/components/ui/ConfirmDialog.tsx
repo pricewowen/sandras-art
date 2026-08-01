@@ -1,10 +1,10 @@
-'use client'
-
 // Modal confirm dialog with backdrop dismiss, Escape, and body scroll lock.
 // Portaled to document.body so fixed overlay is never clipped by ancestor transforms
 // such as ScrollReveal, and always covers header plus footer.
+// Presentational confirm shell. Parent onConfirm owns the destructive API call
+// (for example delete artwork through the BFF) and busy state while it runs.
 import { Button } from '@/components/ui/Button'
-import { acquireBodyScrollLock } from '@/lib/bodyScrollLock'
+import { acquireBodyScrollLock } from '@/lib/ui'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
@@ -74,7 +74,7 @@ export default function ConfirmDialog({
 
   return createPortal(
     <div className="studio-confirm" role="presentation">
-      {/* Backdrop click cancels unless an async confirm is in flight */}
+      {/* Backdrop click cancels unless an async confirm is in flight. */}
       <button
         type="button"
         className="studio-confirm__backdrop"
@@ -106,7 +106,7 @@ export default function ConfirmDialog({
             >
               {cancelLabel}
             </Button>
-            {/* danger adds the red confirm class for delete style actions */}
+            {/* Danger adds the red confirm class for delete style actions. */}
             <Button
               type="button"
               variant="primary"

@@ -28,6 +28,7 @@ function EngagementOverlay({ post }: { post: InstagramPost }) {
     <span className="instafeed-card__overlay" aria-hidden>
       <span className="instafeed-card__stat">
         <InstagramLikeIcon />
+        {/* formatInstagramCount shortens large numbers for the compact overlay. */}
         <span>{formatInstagramCount(post.likeCount)}</span>
       </span>
       <span className="instafeed-card__stat">
@@ -59,6 +60,7 @@ export default async function InstagramFeed({ band }: { band: HomeBand }) {
               We couldn&apos;t load Instagram posts. Try again in a moment.
             </p>
             <div className="browse-empty__actions">
+              {/* contactInfo.instagramUrl comes from static studio contact data, not Graph. */}
               {contactInfo.instagramUrl ? (
                 <a
                   href={contactInfo.instagramUrl}
@@ -90,6 +92,7 @@ export default async function InstagramFeed({ band }: { band: HomeBand }) {
             <div className="instafeed-header__text">
               <h2 className="instafeed-header__title font-display">{SECTION_TITLE}</h2>
               <p className="instafeed-header__meta">
+                {/* posts.length is the home slice. mediaCount is the full account total from Graph. */}
                 {posts.length} of {mediaCount} posts ·{' '}
                 <a
                   href={contactInfo.instagramUrl}
@@ -122,6 +125,7 @@ export default async function InstagramFeed({ band }: { band: HomeBand }) {
             <li key={post.id}>
               {/* Staggered reveal so the grid does not pop in all at once. */}
               <ScrollReveal variant="scale" delay={index * 70}>
+                {/* permalink is the Instagram deep link from the Graph payload. */}
                 <a
                   href={post.permalink}
                   target="_blank"

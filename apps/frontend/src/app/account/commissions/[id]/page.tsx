@@ -1,8 +1,8 @@
 'use client'
 
 // Customer commission detail. Pay full offer when status is Awaiting Payment.
-// Data hop on load: Bearer then getMyCommissionById then parse brief then cards.
-// Data hop on pay: ConfirmDialog then checkoutCommission then Stripe then webhook marks paid.
+// Load path: getMyCommissionById then HttpOnly cookie via BFF then gateway then commission-service. Not browser Bearer.
+// Pay path: ConfirmDialog then checkoutCommission then Stripe then webhook marks paid.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 
@@ -11,9 +11,9 @@ import { AdminResourceEmpty } from '@/components/admin/AdminResourceDetail'
 import CommissionRequestDetailView from '@/components/commission/CommissionRequestDetailView'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import { checkoutCommission, getMyCommissionById } from '@/lib/api'
-import { handleUnauthorizedError, isNotFoundError, NOT_FOUND_MESSAGE } from '@/lib/authApiError'
-import { getJwtToken } from '@/lib/auth'
-import { requestPublicPath } from '@/lib/publicRef'
+import { handleUnauthorizedError, isNotFoundError, NOT_FOUND_MESSAGE } from '@/lib/auth'
+import { userFacingError } from '@/lib/errors/userFacingMessage'
+import { requestPublicPath } from '@/lib/refs'
 import type { Commission } from '@/types'
 
 export default function CustomerCommissionDetailPage() {
@@ -34,20 +34,20 @@ export default function CustomerCommissionDetailPage() {
   // Guards state updates from a stale load after the route id changes or unmount.
   const cancelledRef = useRef(false)
 
-  // Load via Bearer token then getMyCommissionById. Resource 401 keeps the session.
+  // Load via HttpOnly cookie via BFF then getMyCommissionById. Resource 401 keeps the session.
   const loadCommission = useCallback(async () => {
-    const token = getJwtToken()
-    if (!token || !id) return
+    if (!id) return
 
     setLoading(true)
     setError('')
 
     try {
-      const response = await getMyCommissionById(token, id)
+      const response = await getMyCommissionById(id)
       if (cancelledRef.current) return
       setCommission(response.data)
     } catch (err) {
       if (cancelledRef.current) return
+      // clearSession false: a resource 401 must not wipe the customer cookie here.
       if (handleUnauthorizedError(err, { clearSession: false })) {
         setError('This request did not load. Try again.')
         setCommission(null)
@@ -69,22 +69,15 @@ export default function CustomerCommissionDetailPage() {
   }, [loadCommission])
 
   // Pay and accept. checkoutCommission returns checkoutUrl, then browser goes to Stripe.
+  // checkoutCommission also uses HttpOnly cookie via BFF, not a browser Bearer header.
   async function onPayAndAccept() {
     if (!commission) return
-    const token = getJwtToken()
-    if (!token) {
-      router.replace('/sign-in')
-      return
-    }
 
     setPaying(true)
     setPayError('')
     try {
-      // Public path id goes to the API so checkout matches the email offer link shape.
-      const result = await checkoutCommission(
-        token,
-        requestPublicPath(commission),
-      )
+      // Prefer the public SR path so Stripe success URLs stay stable.
+      const result = await checkoutCommission(requestPublicPath(commission))
       if (result.checkoutUrl) {
         // Hosted Checkout. Paid status becomes true after the Stripe webhook.
         window.location.assign(result.checkoutUrl)
@@ -97,8 +90,8 @@ export default function CustomerCommissionDetailPage() {
         setPayError('Payment could not start. Try again.')
         return
       }
-      const message = err instanceof Error ? err.message : ''
-      setPayError(message || 'Payment could not start. Try again.')
+      const message = userFacingError(err, 'Payment could not start. Try again.')
+      setPayError(message)
     } finally {
       setPaying(false)
       setConfirmPay(false)
@@ -110,7 +103,7 @@ export default function CustomerCommissionDetailPage() {
       <section className={bandClass}>
         <div className="container-page">
           <AdminResourceLoading
-            subheading="Account"
+            subheading="Studio account"
             title="Request"
             backHref="/account/commissions"
             backLabel="Back to requests"
@@ -125,7 +118,7 @@ export default function CustomerCommissionDetailPage() {
       <section className={bandClass}>
         <div className="container-page">
           <AdminResourceEmpty
-            subheading="Account"
+            subheading="Studio account"
             title="Request"
             message={error || 'Request not found.'}
             backHref="/account/commissions"
@@ -140,7 +133,7 @@ export default function CustomerCommissionDetailPage() {
     <CommissionRequestDetailView
       variant="account"
       commission={commission}
-      subheading="Account"
+      subheading="Studio account"
       lede="Your commission details and initial studio reply."
       backHref="/account/commissions"
       backLabel="Back to requests"
@@ -153,3 +146,4 @@ export default function CustomerCommissionDetailPage() {
     />
   )
 }
+

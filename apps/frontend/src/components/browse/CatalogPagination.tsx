@@ -1,13 +1,18 @@
 'use client'
 
-import { clamp } from '@/lib/clamp'
+// Page number controls for the server-paginated artwork grid.
+// Parent owns page in the catalog URL via useCatalogBrowse goToPage.
+// Changing page soft-writes ?page= with history.replaceState, then the hook fetches that slice.
+// Facets stay tied to the current filters. Only the artwork page slice changes on page clicks.
+// This UI never slices a full in-memory catalog. Only one server page is shown at a time.
+import { clamp } from '@/lib/ui'
 
-// Page number controls for the mapped artwork grid.
-// Parent owns page state in the URL via useCatalogBrowse goToPage.
-// Changing page updates the query string, then the gallery re-slices visibleArtworks.
 interface CatalogPaginationProps {
+  // 1-based page mirrored from the URL after clamp against totalPages.
   page: number
+  // Server totalPages from getArtworks. Normalized to at least 1 upstream.
   totalPages: number
+  // Writes the chosen page into the URL. Parent refetches. Does not mutate local arrays.
   onPageChange: (page: number) => void
 }
 
@@ -56,7 +61,7 @@ export default function CatalogPagination({
   totalPages,
   onPageChange,
 }: CatalogPaginationProps) {
-  // Clamp against bad URL or stale totals so buttons stay safe.
+  // Clamp against a bad URL page or stale totals so buttons stay safe.
   const safeTotal = Math.max(1, totalPages)
   const safePage = clamp(page, 1, safeTotal)
   const pages = pageWindow(safePage, safeTotal)
@@ -70,6 +75,7 @@ export default function CatalogPagination({
         className="catalog-pagination__arrow artwork-strip__btn btn-pill btn-pill--secondary"
         disabled={atFirst}
         aria-label="Previous page"
+        // Asks the parent for the previous server page via URL rewrite.
         onClick={() => onPageChange(safePage - 1)}
       >
         <ChevronLeftIcon />
@@ -91,6 +97,7 @@ export default function CatalogPagination({
                 className={`catalog-pagination__page${current ? ' catalog-pagination__page--current' : ''}`}
                 aria-label={`Page ${pageNumber}`}
                 aria-current={current ? 'page' : undefined}
+                // Jump to that server page. Filters in the URL stay as they are.
                 onClick={() => onPageChange(pageNumber)}
               >
                 {pageNumber}
@@ -111,6 +118,7 @@ export default function CatalogPagination({
         className="catalog-pagination__arrow artwork-strip__btn btn-pill btn-pill--secondary"
         disabled={atLast}
         aria-label="Next page"
+        // Asks the parent for the next server page via URL rewrite.
         onClick={() => onPageChange(safePage + 1)}
       >
         <ChevronRightIcon />

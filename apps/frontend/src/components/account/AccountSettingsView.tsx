@@ -1,9 +1,12 @@
 'use client'
 
-// Account settings UI. Loads profile via getAuthMe and saves via updateAuthMe and related auth APIs.
-// Data hop: getAuthMe on mount through gateway :8082 to auth-service.
-// Saves go to updateAuthMe, changeAuthPassword, or requestEmailChange.
-// Soft-fail load shows AdminDeskLoadError. Unauthorized clears session for admin embeds.
+import { userFacingError } from '@/lib/errors/userFacingMessage'
+
+// Account settings UI for profile, email change, password, and optional self-disable.
+// Load path: getAuthMe then HttpOnly cookie via BFF then gateway then auth-service. Not browser Bearer.
+// Saves go to updateAuthMe, changeAuthPassword, or requestEmailChange on the same BFF session path.
+// Soft-fail load shows AdminDeskLoadError. Unauthorized clears session and sends the user home.
+// Disable account: customers and desk ADMIN can disable. SUPER_ADMIN sees a locked gray zone.
 import { FormEvent, useEffect, useState } from 'react'
 import { useFormStarted } from '@/hooks/useFormStarted'
 
@@ -11,10 +14,13 @@ import {
   AdminDeskLoadError,
   AdminDeskLoading,
 } from '@/components/admin/AdminDeskLoadState'
-import { Button } from '@/components/ui/Button'
-import FormSuccessCard from '@/components/ui/FormSuccessCard'
-import { Input } from '@/components/ui/Input'
-import { PasswordInput } from '@/components/ui/PasswordInput'
+import AccountDetailsCard, {
+  type AccountDetailsSnapshot,
+} from '@/components/account/AccountDetailsCard'
+import AccountEmailCard from '@/components/account/AccountEmailCard'
+import AccountPasswordCard from '@/components/account/AccountPasswordCard'
+import AccountProfileCard from '@/components/account/AccountProfileCard'
+import AccountDisableZone from '@/components/account/AccountDisableZone'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import {
   changeAuthPassword,
@@ -23,21 +29,20 @@ import {
   updateAuthMe,
   type AuthMeProfile,
 } from '@/lib/api'
-import { getJwtToken, isAdminRole, type UserRole } from '@/lib/auth'
-import { handleUnauthorizedError } from '@/lib/authApiError'
+import { isAdminRole, isSuperAdminRole, type UserRole } from '@/lib/auth'
+import { handleUnauthorizedError } from '@/lib/auth'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import { isValidEmail } from '@/lib/validation/email'
 import { validatePersonName, normalizePersonName } from '@/lib/validation/name'
 import {
   passwordMeetsRequirements,
+  trimPassword,
   validateNewPassword,
 } from '@/lib/validation/password'
-import PasswordRequirements from '@/components/auth/PasswordRequirements'
 import {
   formatPhoneNumber,
   isCompletePhoneNumber,
-} from '@/lib/formatPhoneNumber'
-import { Placeholders } from '@/lib/copy/placeholders'
+} from '@/lib/format'
 import { useRouter } from 'next/navigation'
 
 type AccountSettingsViewProps = {
@@ -45,13 +50,13 @@ type AccountSettingsViewProps = {
   lede: string
   /**
    * When false, parent already provides page frame (admin AdminShell).
-   * Customer pages keep the default band + container.
+   * Customer pages keep the default band and container.
    */
   withPageFrame?: boolean
 }
 
 export default function AccountSettingsView({
-  eyebrow = 'Account',
+  eyebrow = 'Studio account',
   lede,
   withPageFrame = true,
 }: AccountSettingsViewProps) {
@@ -63,7 +68,7 @@ export default function AccountSettingsView({
   const [retryCount, setRetryCount] = useState(0)
   // Role decides admin vs customer field set after getAuthMe returns.
   const [role, setRole] = useState<UserRole | null>(null)
-  // Email is read-only here. Changes go through requestEmailChange.
+  // Email is read-only on the Details card. Changes go through requestEmailChange.
   const [email, setEmail] = useState('')
 
   // Profile form state mirrored from getAuthMe on mount.
@@ -72,6 +77,9 @@ export default function AccountSettingsView({
   const [phone, setPhone] = useState('')
   const [addressLine1, setAddressLine1] = useState('')
   const [addressLine2, setAddressLine2] = useState('')
+  // Last loaded or saved snapshot for the read-only Details card.
+  // Mid-edit Settings values do not update this until save succeeds.
+  const [details, setDetails] = useState<AccountDetailsSnapshot | null>(null)
 
   const [profileBusy, setProfileBusy] = useState(false)
   const [profileErrors, setProfileErrors] = useState<{
@@ -106,24 +114,26 @@ export default function AccountSettingsView({
   const [emailChangeSuccess, setEmailChangeSuccess] = useState<string | null>(null)
 
   const admin = isAdminRole(role)
+  // Studio owner (SUPER_ADMIN) sees a locked disable zone. Customers and desk ADMIN can disable.
+  const disableAccountLocked = isSuperAdminRole(role)
 
-  // Load current profile from getAuthMe on mount and when Try again bumps retryCount.
-  // JWT 401 clears the session and sends the user to sign-in.
+  function accountTypeFromRole(nextRole: UserRole | null | undefined): string {
+    if (nextRole === 'SUPER_ADMIN') return 'Super admin'
+    if (nextRole === 'ADMIN') return 'Admin'
+    if (nextRole === 'CUSTOMER') return 'Customer'
+    return ''
+  }
+
+  // Load current profile on mount and when Try again bumps retryCount.
+  // getAuthMe uses HttpOnly cookie via BFF. Browser never attaches Bearer.
+  // Session 401 clears the cookie path and sends the user to sign-in.
   useEffect(() => {
-    const token = getJwtToken()
-    if (!token) {
-      setLoadError('Your session ended. Sign in again.')
-      setLoading(false)
-      return
-    }
-
     let cancelled = false
     setLoading(true)
     setLoadError(null)
     void (async () => {
       try {
-        // api.ts then gateway then auth-service then DB for the signed-in profile.
-        const res = await getAuthMe(token)
+        const res = await getAuthMe()
         if (cancelled) return
         applyProfile(res.data)
         setLoadError(null)
@@ -138,7 +148,7 @@ export default function AccountSettingsView({
           return
         }
         // Soft-fail load into the desk-style banner. Do not use form-field-error here.
-        const message = error instanceof Error ? error.message : 'Your account did not load. Try again.'
+        const message = userFacingError(error, 'Your account did not load. Try again.')
         setLoadError(message)
       } finally {
         if (!cancelled) setLoading(false)
@@ -150,15 +160,37 @@ export default function AccountSettingsView({
     }
   }, [router, retryCount])
 
-  // Copy API profile into form state after load or save.
+  // Copy API profile into form state and Details snapshot after load or save.
   function applyProfile(profile: AuthMeProfile) {
-    setRole(profile.role)
-    setEmail(profile.email ?? '')
-    setFirstName(profile.firstName ?? '')
-    setLastName(profile.lastName ?? '')
-    setPhone(profile.phone ? formatPhoneNumber(profile.phone) : '')
-    setAddressLine1(profile.addressLine1 ?? '')
-    setAddressLine2(profile.addressLine2 ?? '')
+    const nextRole = profile.role
+    const nextAdmin = isAdminRole(nextRole)
+    const nextEmail = profile.email ?? ''
+    const nextFirstName = profile.firstName ?? ''
+    const nextLastName = profile.lastName ?? ''
+    // Display format for the phone input. Raw digits go back on save when complete.
+    const nextPhone = profile.phone ? formatPhoneNumber(profile.phone) : ''
+    const nextAddressLine1 = profile.addressLine1 ?? ''
+    const nextAddressLine2 = profile.addressLine2 ?? ''
+
+    setRole(nextRole)
+    setEmail(nextEmail)
+    setFirstName(nextFirstName)
+    setLastName(nextLastName)
+    setPhone(nextPhone)
+    setAddressLine1(nextAddressLine1)
+    setAddressLine2(nextAddressLine2)
+    setDetails({
+      accountType: accountTypeFromRole(nextRole),
+      // Disabled accounts cannot load /auth/me, so a loaded session is enabled.
+      accountStatus: 'Enabled',
+      email: nextEmail,
+      firstName: nextFirstName,
+      lastName: nextLastName,
+      phone: nextPhone,
+      addressLine1: nextAddressLine1,
+      addressLine2: nextAddressLine2,
+      admin: nextAdmin,
+    })
   }
 
   const emailChangeDirty = Boolean(emailChangePassword.trim() || newEmail.trim())
@@ -200,16 +232,56 @@ export default function AccountSettingsView({
     })
   }
 
+  // Dispatches AccountProfileCard edits to the matching field state and clears its error.
+  function updateProfileField(key: ProfileErrorKey, value: string) {
+    switch (key) {
+      case 'firstName':
+        setFirstName(value)
+        break
+      case 'lastName':
+        setLastName(value)
+        break
+      case 'phone':
+        // Live format while typing so the 10-digit check matches the display value.
+        setPhone(formatPhoneNumber(value))
+        break
+      case 'addressLine1':
+        setAddressLine1(value)
+        break
+      case 'addressLine2':
+        setAddressLine2(value)
+        break
+    }
+    clearProfileError(key)
+  }
+
+  // Dispatches AccountEmailCard edits to the matching field state and clears its error.
+  function updateEmailChangeField(key: 'emailChangePassword' | 'newEmail', value: string) {
+    if (key === 'emailChangePassword') {
+      setEmailChangePassword(value)
+    } else {
+      setNewEmail(value)
+    }
+    clearEmailChangeError(key)
+  }
+
+  // Dispatches AccountPasswordCard edits to the matching field state and clears its error.
+  function updatePasswordField(key: 'currentPassword' | 'newPassword', value: string) {
+    if (key === 'currentPassword') {
+      setCurrentPassword(value)
+    } else {
+      setNewPassword(value)
+      // Reset checked so rule failures hide until the next submit attempt.
+      setPasswordChecked(false)
+    }
+    clearPasswordError(key)
+  }
+
   // Validate profile fields then PATCH via updateAuthMe.
-  // Data hop: validate then updateAuthMe in api.ts then gateway then auth-service then DB.
+  // Data hop: validate then updateAuthMe then HttpOnly cookie via BFF then gateway then auth-service then DB.
   async function onSaveProfile(event: FormEvent) {
     event.preventDefault()
     if (profileBusy) return
-    const token = getJwtToken()
-    if (!token) {
-      setProfileErrors({ firstName: 'Your session ended. Sign in again.' })
-      return
-    }
 
     setProfileBusy(true)
     setProfileErrors({})
@@ -267,7 +339,7 @@ export default function AccountSettingsView({
             addressLine2: addressLine2.trim(),
           }
 
-      const res = await updateAuthMe(token, payload)
+      const res = await updateAuthMe(payload)
       applyProfile(res.data)
       setProfileSuccess(res.message?.trim() || 'Profile updated')
       // Refresh header account label when first name changes.
@@ -281,11 +353,12 @@ export default function AccountSettingsView({
       ) {
         return
       }
+      // Surface API failures on firstName so the profile card shows one banner slot.
       setProfileErrors({
-        firstName:
-          error instanceof Error
-            ? error.message
-            : 'Your profile could not be updated. Try again.',
+        firstName: userFacingError(
+          error,
+          'Your profile could not be updated. Try again.',
+        ),
       })
     } finally {
       setProfileBusy(false)
@@ -293,15 +366,10 @@ export default function AccountSettingsView({
   }
 
   // Validate and POST new password via changeAuthPassword.
-  // Data hop: validate then changeAuthPassword in api.ts then gateway then auth-service then DB.
+  // Data hop: validate then changeAuthPassword then HttpOnly cookie via BFF then gateway then auth-service then DB.
   async function onSavePassword(event: FormEvent) {
     event.preventDefault()
     if (!passwordDirty || passwordBusy) return
-    const token = getJwtToken()
-    if (!token) {
-      setPasswordErrors({ currentPassword: 'Your session ended. Sign in again.' })
-      return
-    }
 
     setPasswordBusy(true)
     setPasswordErrors({})
@@ -309,17 +377,24 @@ export default function AccountSettingsView({
     setPasswordChecked(true)
 
     try {
+      // Leading and trailing spaces never ship. Trim only on submit, not while typing.
+      const nextCurrent = trimPassword(currentPassword)
+      const nextNew = trimPassword(newPassword)
+      if (nextCurrent !== currentPassword) setCurrentPassword(nextCurrent)
+      if (nextNew !== newPassword) setNewPassword(nextNew)
+
       const nextErrors: typeof passwordErrors = {}
-      if (!currentPassword) nextErrors.currentPassword = 'Current password is required'
-      const pwdErr = validateNewPassword(newPassword)
+      if (!nextCurrent) nextErrors.currentPassword = 'Current password is required'
+      const pwdErr = validateNewPassword(nextNew)
       if (pwdErr) nextErrors.newPassword = pwdErr
 
-      if (Object.keys(nextErrors).length > 0 || !passwordMeetsRequirements(newPassword)) {
+      // Block the API call when client rules fail, even if nextErrors is empty.
+      if (Object.keys(nextErrors).length > 0 || !passwordMeetsRequirements(nextNew)) {
         setPasswordErrors(nextErrors)
         return
       }
 
-      await changeAuthPassword(token, currentPassword, newPassword)
+      await changeAuthPassword(nextCurrent, nextNew)
       setCurrentPassword('')
       setNewPassword('')
       setPasswordChecked(false)
@@ -333,12 +408,16 @@ export default function AccountSettingsView({
       ) {
         return
       }
-      const message =
-        error instanceof Error
-          ? error.message
-          : 'Your password could not be updated. Try again.'
+      const raw = error instanceof Error ? error.message : ''
+      const message = userFacingError(
+        error,
+        'Your password could not be updated. Try again.',
+      )
+      // Heuristic: password-worded API errors attach to the current-password field.
       const onCurrent =
-        /current password|incorrect password|wrong password|invalid password/i.test(message)
+        /current password|incorrect password|wrong password|invalid password/i.test(
+          raw || message,
+        )
       setPasswordErrors(
         onCurrent ? { currentPassword: message } : { newPassword: message },
       )
@@ -348,23 +427,24 @@ export default function AccountSettingsView({
   }
 
   // Validate and POST email change request via requestEmailChange.
-  // Data hop: validate then requestEmailChange in api.ts then gateway then auth-service then email confirmation.
+  // Data hop: validate then requestEmailChange then HttpOnly cookie via BFF then gateway then auth-service then email.
   async function onRequestEmailChange(event: FormEvent) {
     event.preventDefault()
     if (!emailChangeDirty || emailChangeBusy) return
-    const token = getJwtToken()
-    if (!token) {
-      setEmailChangeErrors({ emailChangePassword: 'Your session ended. Sign in again.' })
-      return
-    }
 
     setEmailChangeBusy(true)
     setEmailChangeErrors({})
     setEmailChangeSuccess(null)
 
     try {
+      // Leading and trailing spaces never ship. Trim only on submit, not while typing.
+      const nextPassword = trimPassword(emailChangePassword)
+      if (nextPassword !== emailChangePassword) {
+        setEmailChangePassword(nextPassword)
+      }
+
       const nextErrors: typeof emailChangeErrors = {}
-      if (!emailChangePassword) {
+      if (!nextPassword) {
         nextErrors.emailChangePassword = 'Current password is required'
       }
       const trimmedNew = newEmail.trim().toLowerCase()
@@ -382,9 +462,10 @@ export default function AccountSettingsView({
         return
       }
 
-      const message = await requestEmailChange(token, emailChangePassword, trimmedNew)
+      const message = await requestEmailChange(nextPassword, trimmedNew)
       setEmailChangePassword('')
       setNewEmail('')
+      // Profile email stays until the user confirms via the emailed link.
       setEmailChangeSuccess(message)
     } catch (error) {
       if (
@@ -395,11 +476,15 @@ export default function AccountSettingsView({
       ) {
         return
       }
-      const message =
-        error instanceof Error
-          ? error.message
-          : 'Email change could not be started. Try again.'
-      const onPassword = /password/i.test(message)
+      const raw = error instanceof Error ? error.message : ''
+      const message = userFacingError(
+        error,
+        'Your current password is incorrect. Try again.',
+      )
+      // Password-worded API errors attach to the current-password field.
+      const onPassword =
+        /password/i.test(raw || message)
+        || /incorrect/i.test(raw || message)
       setEmailChangeErrors(
         onPassword ? { emailChangePassword: message } : { newEmail: message },
       )
@@ -426,285 +511,65 @@ export default function AccountSettingsView({
         />
       ) : null}
 
+      {/* Forms stay hidden until getAuthMe succeeds so fields are not empty-then-filled. */}
       {!loading && !loadError ? (
-        <div
-          className={`account-settings-grid${admin ? ' account-settings-grid--admin' : ' account-settings-grid--customer'}`}
-        >
-          <div className="studio-form-shell account-settings-card account-settings-card--profile">
-            {/* Profile card. Saves name, phone, and address via updateAuthMe. */}
-            <form
-              className="studio-form"
-              onSubmit={onSaveProfile}
-              onInput={markProfileStarted}
-              noValidate
-              aria-busy={profileBusy}
-            >
-              <div className="account-settings-card__body">
-                <header className="studio-form__header">
-                  <p className="subheading">Details</p>
-                  <h2 className="studio-form__title font-display">
-                    {admin ? 'Account settings' : 'Edit profile'}
-                  </h2>
-                  <p className="studio-form__description">
-                    {admin
-                      ? 'Update your name and phone.'
-                      : 'Update your name, phone, and address.'}
-                  </p>
-                </header>
+        <>
+          <div
+            className={`account-settings-grid${admin ? ' account-settings-grid--admin' : ' account-settings-grid--customer'}`}
+          >
+            {/* Columns stack independently so the gap under Details→Email matches Settings→Password. */}
+            <div className="account-settings-col account-settings-col--details">
+              {details ? <AccountDetailsCard details={details} /> : null}
 
-                <fieldset className="studio-form__fields" disabled={profileBusy}>
-                  <div className="studio-form__grid studio-form__grid--2">
-                    <Input
-                      label="First name"
-                      name="firstName"
-                      value={firstName}
-                      maxLength={FieldLimits.name}
-                      required
-                      autoComplete="given-name"
-                      placeholder={Placeholders.firstName}
-                      error={profileErrors.firstName}
-                      onChange={(event) => {
-                        setFirstName(event.target.value)
-                        clearProfileError('firstName')
-                      }}
-                    />
-                    <Input
-                      label="Last name"
-                      name="lastName"
-                      value={lastName}
-                      maxLength={FieldLimits.name}
-                      required
-                      autoComplete="family-name"
-                      placeholder={Placeholders.lastName}
-                      error={profileErrors.lastName}
-                      onChange={(event) => {
-                        setLastName(event.target.value)
-                        clearProfileError('lastName')
-                      }}
-                    />
-                  </div>
+              <AccountEmailCard
+                emailChangePassword={emailChangePassword}
+                newEmail={newEmail}
+                errors={emailChangeErrors}
+                busy={emailChangeBusy}
+                dirty={emailChangeDirty}
+                successMessage={emailChangeSuccess}
+                onFieldChange={updateEmailChangeField}
+                onSubmit={onRequestEmailChange}
+              />
+            </div>
 
-                  <div className="studio-form__grid studio-form__grid--2">
-                    <Input
-                      label="Email"
-                      name="email"
-                      id="account-email"
-                      type="email"
-                      value={email}
-                      readOnly
-                      disabled
-                      autoComplete="email"
-                    />
-                    <Input
-                      label="Phone"
-                      name="phone"
-                      type="tel"
-                      value={phone}
-                      maxLength={FieldLimits.phoneDisplay}
-                      required={admin}
-                      autoComplete="tel"
-                      inputMode="tel"
-                      placeholder={Placeholders.phone}
-                      error={profileErrors.phone}
-                      onChange={(event) => {
-                        setPhone(formatPhoneNumber(event.target.value))
-                        clearProfileError('phone')
-                      }}
-                    />
-                  </div>
+            <div className="account-settings-col account-settings-col--settings">
+              <AccountProfileCard
+                admin={admin}
+                firstName={firstName}
+                lastName={lastName}
+                phone={phone}
+                addressLine1={addressLine1}
+                addressLine2={addressLine2}
+                errors={profileErrors}
+                busy={profileBusy}
+                started={profileStarted}
+                successMessage={profileSuccess}
+                onMarkStarted={markProfileStarted}
+                onFieldChange={updateProfileField}
+                onSubmit={onSaveProfile}
+              />
 
-                  {!admin ? (
-                    <div className="studio-form__grid studio-form__grid--2">
-                      <Input
-                        label="Address line 1"
-                        name="addressLine1"
-                        value={addressLine1}
-                        maxLength={FieldLimits.addressLine}
-                        autoComplete="address-line1"
-                        placeholder={Placeholders.addressLine1}
-                        error={profileErrors.addressLine1}
-                        onChange={(event) => {
-                          setAddressLine1(event.target.value)
-                          clearProfileError('addressLine1')
-                        }}
-                      />
-                      <Input
-                        label="Address line 2"
-                        name="addressLine2"
-                        value={addressLine2}
-                        maxLength={FieldLimits.addressLine}
-                        autoComplete="address-line2"
-                        placeholder={Placeholders.addressLine2}
-                        error={profileErrors.addressLine2}
-                        onChange={(event) => {
-                          setAddressLine2(event.target.value)
-                          clearProfileError('addressLine2')
-                        }}
-                      />
-                    </div>
-                  ) : null}
-                </fieldset>
-
-                <div className="studio-form__actions studio-form__actions--end">
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    disabled={profileBusy || !profileStarted}
-                    className="studio-form__submit"
-                  >
-                    {profileBusy ? 'Saving…' : 'Save profile'}
-                  </Button>
-                </div>
-
-                {profileSuccess ? (
-                  <FormSuccessCard title={profileSuccess} />
-                ) : null}
-              </div>
-            </form>
+              <AccountPasswordCard
+                currentPassword={currentPassword}
+                newPassword={newPassword}
+                errors={passwordErrors}
+                busy={passwordBusy}
+                dirty={passwordDirty}
+                checked={passwordChecked}
+                successMessage={passwordSuccess}
+                onFieldChange={updatePasswordField}
+                onSubmit={onSavePassword}
+              />
+            </div>
           </div>
 
-          <div className="studio-form-shell account-settings-card account-settings-card--email">
-            {/* Email card. Sends confirmation link via requestEmailChange. */}
-            <form
-              className="studio-form"
-              onSubmit={onRequestEmailChange}
-              noValidate
-              aria-busy={emailChangeBusy}
-            >
-              <div className="account-settings-card__body">
-                <header className="studio-form__header">
-                  <p className="subheading">Email</p>
-                  <h2 className="studio-form__title font-display">Change email</h2>
-                  <p className="studio-form__description">
-                    Confirm with your password. We&apos;ll email a link to the new address.
-                  </p>
-                </header>
-
-                <fieldset className="studio-form__fields" disabled={emailChangeBusy}>
-                  <PasswordInput
-                    label="Current password"
-                    name="emailChangePassword"
-                    value={emailChangePassword}
-                    autoComplete="current-password"
-                    required
-                    maxLength={FieldLimits.passwordMax}
-                    error={emailChangeErrors.emailChangePassword}
-                    onChange={(event) => {
-                      setEmailChangePassword(event.target.value)
-                      clearEmailChangeError('emailChangePassword')
-                    }}
-                  />
-                  <Input
-                    label="New email"
-                    name="newEmail"
-                    type="email"
-                    value={newEmail}
-                    maxLength={FieldLimits.email}
-                    required
-                    autoComplete="email"
-                    inputMode="email"
-                    placeholder={Placeholders.email}
-                    error={emailChangeErrors.newEmail}
-                    onChange={(event) => {
-                      setNewEmail(event.target.value)
-                      clearEmailChangeError('newEmail')
-                    }}
-                  />
-                </fieldset>
-
-                <div className="studio-form__actions studio-form__actions--end">
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    disabled={emailChangeBusy || !emailChangeDirty}
-                    className="studio-form__submit"
-                  >
-                    {emailChangeBusy ? 'Sending…' : 'Send confirmation'}
-                  </Button>
-                </div>
-
-                {emailChangeSuccess ? (
-                  <FormSuccessCard title="Confirmation sent" detail={emailChangeSuccess} />
-                ) : null}
-              </div>
-            </form>
-          </div>
-
-          <div className="studio-form-shell account-settings-card account-settings-card--password">
-            {/* Password card. Updates credentials via changeAuthPassword. */}
-            <form
-              className="studio-form"
-              onSubmit={onSavePassword}
-              noValidate
-              aria-busy={passwordBusy}
-            >
-              <div className="account-settings-card__body">
-                <header className="studio-form__header">
-                  <p className="subheading">Password</p>
-                  <h2 className="studio-form__title font-display">Change password</h2>
-                  <p className="studio-form__description">
-                    Confirm with your current password, then choose a new one.
-                  </p>
-                </header>
-
-                <fieldset className="studio-form__fields" disabled={passwordBusy}>
-                  <PasswordInput
-                    label="Current password"
-                    name="currentPassword"
-                    value={currentPassword}
-                    autoComplete="current-password"
-                    required
-                    maxLength={FieldLimits.passwordMax}
-                    error={passwordErrors.currentPassword}
-                    onChange={(event) => {
-                      setCurrentPassword(event.target.value)
-                      clearPasswordError('currentPassword')
-                    }}
-                  />
-                  <PasswordInput
-                    label="New password"
-                    name="newPassword"
-                    value={newPassword}
-                    autoComplete="new-password"
-                    required
-                    maxLength={FieldLimits.passwordMax}
-                    error={passwordErrors.newPassword}
-                    invalid={
-                      !passwordErrors.newPassword
-                      && passwordChecked
-                      && !passwordMeetsRequirements(newPassword)
-                    }
-                    onChange={(event) => {
-                      setNewPassword(event.target.value)
-                      setPasswordChecked(false)
-                      clearPasswordError('newPassword')
-                    }}
-                  >
-                    <PasswordRequirements
-                      password={newPassword}
-                      showFailures={passwordChecked && !passwordMeetsRequirements(newPassword)}
-                    />
-                  </PasswordInput>
-                </fieldset>
-
-                <div className="studio-form__actions studio-form__actions--end">
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    disabled={passwordBusy || !passwordDirty}
-                    className="studio-form__submit"
-                  >
-                    {passwordBusy ? 'Updating…' : 'Update password'}
-                  </Button>
-                </div>
-
-                {passwordSuccess ? (
-                  <FormSuccessCard title={passwordSuccess} />
-                ) : null}
-              </div>
-            </form>
-          </div>
-        </div>
+          {/* Soft disable for customers and desk ADMIN. SUPER_ADMIN sees a locked gray zone. */}
+          <AccountDisableZone
+            locked={disableAccountLocked}
+            disabled={profileBusy || passwordBusy || emailChangeBusy}
+          />
+        </>
       ) : null}
     </div>
   )
@@ -718,3 +583,4 @@ export default function AccountSettingsView({
     </section>
   )
 }
+

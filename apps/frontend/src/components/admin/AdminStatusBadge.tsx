@@ -1,6 +1,6 @@
 // Shared label plus pip badge for desk rows and detail headers.
 // Admin variants use desk wording. Customer variants use account-facing labels.
-// Status strings come from commission-service or order-service via the gateway DTO.
+// Status strings come from commission-service or order-service via the BFF and gateway DTO.
 // This component only maps those strings to pip kind and display label. No API call.
 import {
   AdminStatusPip,
@@ -10,17 +10,18 @@ import {
   commissionStatusLabel,
   commissionStatusPip,
   customerCommissionStatusLabel,
-} from '@/lib/commissionStatus'
+} from '@/lib/status'
 import {
   customerOrderStatusLabel,
   orderStatusLabel,
   orderStatusPip,
-} from '@/lib/orderStatus'
+} from '@/lib/status'
 
 type AdminStatusBadgeProps = {
   label: string
   // Pip kind maps gateway status strings to desk visual language.
   pip: AdminStatusPipKind
+  // Large variant for detail page title rows.
   large?: boolean
   className?: string
 }
@@ -68,7 +69,7 @@ export function CommissionStatusBadge({
   )
 }
 
-/** Account desk badge with customer-facing commission labels. */
+// Account desk badge with customer-facing commission labels.
 export function CustomerCommissionStatusBadge({
   status,
   large,
@@ -109,7 +110,7 @@ export function OrderStatusBadge({
   )
 }
 
-/** Account desk badge with customer-facing order labels. */
+// Account desk badge with customer-facing order labels.
 export function CustomerOrderStatusBadge({
   status,
   large,

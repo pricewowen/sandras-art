@@ -55,16 +55,18 @@ public class AIAssistanceController {
             return ApiResponse.ok(new AICategorizeResponse(null, List.of()), "AI assistance is disabled.");
         }
 
-        // Prompt constrains category to wall-art or table so shop filters stay consistent.
-        String systemPrompt = "You are an assistant helping categorize handcrafted wood mosaic "
-                + "artwork for an online store. Given a title, medium, and dimensions, respond with "
-                + "a JSON object with exactly two fields: \"category\" (one of: wall-art, table only — "
-                + "never sculpture or other) and \"tags\" (an array of up to 5 short style tags). "
-                + "Respond with JSON only, no other text.";
+        // Catalog filters only. No sales or marketing language.
+        String systemPrompt = "You help label Sandra Armstrong wood mosaic pieces for a studio catalog. "
+                + "Given a title, medium, and dimensions, respond with a JSON object with exactly two fields: "
+                + "\"category\" (one of: wall-art, table only — never sculpture or other) and "
+                + "\"tags\" (an array of up to 5 short factual style tags such as materials, form, or motif — "
+                + "not marketing words like luxury, stunning, elegant, or centerpiece). "
+                + "If the input is hate speech, violent, or unrelated to wood mosaic art or furniture, "
+                + "return \"category\": null and an empty tags array. Respond with JSON only, no other text.";
 
         // User prompt is built from the admin form fields already filled in.
         String userPrompt = String.format(
-                "Title: %s%nMedium: %s%nDimensions: %s",
+                "Title: %s%nMaterials: %s%nDimensions: %s",
                 req.getTitle(),
                 req.getMedium() == null ? "unknown" : req.getMedium(),
                 req.getDimensions() == null ? "unknown" : req.getDimensions());
@@ -107,43 +109,114 @@ public class AIAssistanceController {
     @PostMapping("/describe")
     public ApiResponse<AIDescribeResponse> describe(@Valid @RequestBody AIDescribeRequest req) {
         if (!aiSettingsClient.isEnabled()) {
-            return ApiResponse.ok(new AIDescribeResponse(null, List.of()), "AI assistance is disabled.");
+            return ApiResponse.ok(new AIDescribeResponse(null, (String) null), "AI assistance is disabled.");
         }
 
-        String systemPrompt = "You are an assistant helping write draft product descriptions for "
-                + "handcrafted wood mosaic artwork on an online store. Given a title, medium, "
-                + "dimensions, and category, respond with a JSON object with exactly two fields: "
-                + "\"description\" (a warm, concise 2-3 sentence description) and \"tags\" (an array "
-                + "of up to 5 short style tags). Respond with JSON only, no other text.";
+        String listingType = req.getListingType() == null ? "" : req.getListingType().trim().toLowerCase();
+        boolean portfolio = listingType.equals("portfolio");
+
+        // Match seed catalog voice: one factual sentence about form, materials, and look.
+        // Never sales pitch, CTA, or "buy this" language. Portfolio is showcase only.
+        String listingGuidance = portfolio
+                ? "This is a portfolio showcase piece, not for sale. Describe the work only. "
+                        + "Do not mention buying, price, shop, gift, investment, or transforming a room. "
+                : "This may appear in the shop catalog. Still write a factual piece note, not an ad. "
+                        + "Do not use sales pitch, CTA, or room-makeover language. ";
+
+        // Style is one or more freeform aesthetic keywords (catalog Style field).
+        // Not materials, not category (wall-art / table).
+        String systemPrompt = "You write short catalog notes for Sandra Armstrong wood mosaic art, "
+                + "matching this studio voice: one or two plain sentences about what the piece is, "
+                + "how it is made or arranged, materials, and visual detail. "
+                + "Good examples: "
+                + "\"Vertical wall panel with honey-toned tree rings flowing upward in warm amber and walnut tones.\" "
+                + "\"Tall cascade of pine and ash cookies stepping down the panel with cool epoxy seams.\" "
+                + "\"Compact round side table with radial tree-ring mosaic top and sturdy hardwood base.\" "
+                + listingGuidance
+                + "Avoid: business pitch, hype adjectives (stunning, elegant, luxurious, captivating), "
+                + "\"transform your space\", centerpiece claims, lifestyle marketing, or asking the reader to buy. "
+                + "Respond with a JSON object with exactly two fields: "
+                + "\"description\" (1–2 sentences in that voice) and "
+                + "\"style\" (one to three short aesthetic keywords for the Style field, comma-separated — "
+                + "examples: contemporary, organic, avant garde or abstract, minimalist. "
+                + "Never use materials, wood names, epoxy, colors, wall-art, table, or category values as style). "
+                + "If the input is hate speech, violent, or unrelated to wood mosaic art or furniture, "
+                + "return an empty description and empty style. Respond with JSON only, no other text.";
 
         String userPrompt = String.format(
-                "Title: %s%nMedium: %s%nDimensions: %s%nCategory: %s",
+                "Title: %s%nMaterials: %s%nDimensions: %s%nCategory: %s%nListing type: %s",
                 req.getTitle(),
                 req.getMedium() == null ? "unknown" : req.getMedium(),
                 req.getDimensions() == null ? "unknown" : req.getDimensions(),
-                req.getCategory() == null ? "unknown" : req.getCategory());
+                req.getCategory() == null ? "unknown" : req.getCategory(),
+                portfolio ? "portfolio (showcase, not for sale)"
+                        : listingType.isBlank() ? "shop catalog" : listingType + " catalog");
 
         OpenRouterResult result = openRouterClient.complete(systemPrompt, userPrompt);
         if (!result.isOk()) {
             log.warn("[AI DESCRIBE] status={} detail={}", result.status(), result.detail());
-            return ApiResponse.ok(new AIDescribeResponse(null, List.of()),
+            return ApiResponse.ok(new AIDescribeResponse(null, (String) null),
                     "AI suggestion unavailable right now — try again later.");
         }
 
         try {
             JsonNode node = objectMapper.readTree(result.content());
             String description = node.has("description") ? node.get("description").asText() : null;
-            List<String> tags = new ArrayList<>();
-            if (node.has("tags") && node.get("tags").isArray()) {
-                node.get("tags").forEach(t -> tags.add(t.asText()));
+            String style = null;
+            if (node.has("style") && !node.get("style").isNull()) {
+                style = node.get("style").asText();
+                if (style != null) {
+                    style = style.trim();
+                    if (style.isEmpty()) {
+                        style = null;
+                    }
+                }
+            }
+            // Reject category / material bleed into style.
+            if (style != null && isInvalidStyleLabel(style)) {
+                style = null;
             }
             // Draft only. Admin edits before saving the artwork row.
-            return ApiResponse.ok(new AIDescribeResponse(description, tags),
+            return ApiResponse.ok(new AIDescribeResponse(description, style),
                     "Draft description — review and edit before saving.");
         } catch (Exception e) {
             log.warn("[AI DESCRIBE] Failed to parse OpenRouter response: {}", e.getMessage());
-            return ApiResponse.ok(new AIDescribeResponse(null, List.of()),
+            return ApiResponse.ok(new AIDescribeResponse(null, (String) null),
                     "AI suggestion unavailable right now — try again later.");
         }
+    }
+
+    // Style must be aesthetic keywords, not category alone or a materials dump.
+    private static boolean isInvalidStyleLabel(String style) {
+        String normalized = style.trim().toLowerCase();
+        if (normalized.equals("wall-art")
+                || normalized.equals("wall art")
+                || normalized.equals("table")
+                || normalized.equals("tables")
+                || normalized.equals("shop")
+                || normalized.equals("portfolio")) {
+            return true;
+        }
+        // Reject when every token looks like a material rather than an aesthetic word.
+        String[] parts = normalized.split("\\s*,\\s*");
+        int materialHits = 0;
+        for (String part : parts) {
+            if (part.isEmpty()) continue;
+            if (part.contains("walnut")
+                    || part.contains("maple")
+                    || part.contains("oak")
+                    || part.contains("epoxy")
+                    || part.contains("resin")
+                    || part.contains("birch")
+                    || part.contains("cedar")
+                    || part.contains("cherry")
+                    || part.contains("ash")
+                    || part.contains("pine")
+                    || part.equals("wood")
+                    || part.equals("hardwood")) {
+                materialHits++;
+            }
+        }
+        return parts.length > 0 && materialHits == parts.length;
     }
 }

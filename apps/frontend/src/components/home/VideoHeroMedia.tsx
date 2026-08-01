@@ -19,6 +19,7 @@ import {
 import { MISSING_MEDIA_ALT, MISSING_MEDIA_SRC } from '@/lib/media/placeholders'
 
 interface VideoHeroMediaProps {
+  // Relative path under public, resolved against window.location.origin.
   src: string
 }
 
@@ -30,12 +31,14 @@ function applyVideoAttributes(video: HTMLVideoElement, src: string) {
     video.classList.add('video-hero__video--ready', 'video-hero__video--ready-instant')
   }
 
+  // Compare absolute URLs so a relative src rewrite does not restart a playing loop.
   const resolvedSrc = new URL(src, window.location.origin).href
   if (video.src !== resolvedSrc) {
     // Only rewrite src when the absolute URL changed, to avoid restarting playback.
     video.src = src
   }
 
+  // Muted autoplay is required for browsers to allow looping without a user gesture.
   video.muted = true
   video.loop = true
   video.playsInline = true
@@ -44,6 +47,7 @@ function applyVideoAttributes(video: HTMLVideoElement, src: string) {
   video.controls = false
   video.disablePictureInPicture = true
   video.setAttribute('controlsList', 'nodownload noplaybackrate noremoteplayback nofullscreen')
+  // Block the context menu so visitors cannot easily download the hero file.
   video.oncontextmenu = (event) => event.preventDefault()
 }
 
@@ -63,6 +67,7 @@ function revealVideo(video: HTMLVideoElement) {
 }
 
 function scheduleReveal(video: HTMLVideoElement) {
+  // Skip if already shown or another reveal is already waiting on a frame.
   if (getHeroVideoRevealed() || getHeroVideoRevealPending()) return
 
   setHeroVideoRevealPending(true)
@@ -81,6 +86,7 @@ function scheduleReveal(video: HTMLVideoElement) {
 
 function attachRevealHandler(video: HTMLVideoElement) {
   if (getHeroVideoRevealed()) {
+    // Already revealed on a prior visit. Snap to ready without waiting for playing.
     video.classList.add('video-hero__video--ready', 'video-hero__video--ready-instant')
     return () => {}
   }
@@ -89,6 +95,7 @@ function attachRevealHandler(video: HTMLVideoElement) {
   video.addEventListener('playing', onPlaying)
 
   if (!video.paused && video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
+    // Already buffering enough frames. Reveal without waiting for another event.
     scheduleReveal(video)
   } else {
     // Autoplay may reject. Reveal still runs when a later playing event fires.
@@ -101,6 +108,7 @@ function attachRevealHandler(video: HTMLVideoElement) {
 }
 
 export default function VideoHeroMedia({ src }: VideoHeroMediaProps) {
+  // Host div receives the shared video node via insertBefore, not React children.
   const hostRef = useRef<HTMLDivElement>(null)
   // Empty src shows the placeholder immediately without mounting a video.
   const [failed, setFailed] = useState(!src.trim())
@@ -127,6 +135,7 @@ export default function VideoHeroMedia({ src }: VideoHeroMediaProps) {
 
     const video = getOrCreateHeroVideoElement()
     applyVideoAttributes(video, src)
+    // Clear the parked hide styles from the previous unmount.
     video.style.cssText = ''
     // Wire play and pause events so VideoHeroPause stays in sync.
     registerHeroVideo(video)
@@ -136,6 +145,7 @@ export default function VideoHeroMedia({ src }: VideoHeroMediaProps) {
       host.insertBefore(video, host.firstChild)
     }
 
+    // Media error (404 or decode failure) swaps to the static missing placeholder.
     const onError = () => setFailed(true)
     video.addEventListener('error', onError)
     const detachReveal = attachRevealHandler(video)

@@ -1,5 +1,7 @@
 // Terms of use route. Body copy is static JSX inside LegalPageShell.
 // No API fetch. Optional phone and address lines come from contact helpers.
+// Commission form acceptedTerms checkbox links here before submitCommission create.
+// Listed in sitemap.ts. robots.txt allows crawlers on this public path.
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import LegalPageShell from '@/components/legal/LegalPageShell'
@@ -10,6 +12,7 @@ import {
   hasContactPhone,
 } from '@/lib/data/contact'
 
+// SEO title, description, and canonical for /terms via shared public helper.
 export const metadata: Metadata = publicPageMetadata({
   title: 'Terms of Use',
   description:
@@ -17,6 +20,7 @@ export const metadata: Metadata = publicPageMetadata({
   path: '/terms',
 })
 
+// Shown in LegalPageShell as "Effective {date}". Update when the terms text changes.
 const EFFECTIVE_DATE = 'July 20, 2026'
 
 // Terms of use page content rendered inside LegalPageShell.
@@ -41,6 +45,7 @@ export default function TermsPage() {
         These terms work together with our <Link href="/privacy">Privacy Policy</Link>.
       </p>
 
+      {/* Studio identity block. addressLine falls back to city when env location is empty. */}
       <h2 className="legal-page__h2 font-display">1. About the studio</h2>
       <p>
         This site is operated by Sandra Armstrong in Calgary, Alberta, Canada. Business address:{' '}
@@ -74,6 +79,7 @@ export default function TermsPage() {
         if a piece sells or is removed.
       </p>
 
+      {/* CAD and Stripe match shop checkout and order-service money handling. */}
       <h2 className="legal-page__h2 font-display">5. Pricing and payment</h2>
       <p>
         Prices are in Canadian dollars (CAD) unless stated otherwise. Taxes are shown before you
@@ -86,6 +92,7 @@ export default function TermsPage() {
         directly with the studio.
       </p>
 
+      {/* Fulfillment is pickup or drop-off only. Matches FulfillmentFields on shop and commission. */}
       <h2 className="legal-page__h2 font-display">6. Orders, pickup, and drop-off</h2>
       <p>
         Before you complete an online purchase, you will see the item description, price, taxes,
@@ -116,7 +123,7 @@ export default function TermsPage() {
       </p>
 
       <h2 className="legal-page__h2 font-display">8. Commissions</h2>
-      {/* Product charges the full studio offer after acceptance, not a percent deposit at submit. */}
+      {/* Form submit is an inquiry only. Product charges the full studio offer after acceptance, not a percent deposit at submit. */}
       <p>
         A commission request on this site is an inquiry, not a finished purchase. The studio may
         accept, decline, or suggest changes. After acceptance, deposit, scope, timeline, and
@@ -154,6 +161,7 @@ export default function TermsPage() {
         terms for future use.
       </p>
 
+      {/* Escape hatch to contact page. phoneLine is omitted when contact helpers have no phone. */}
       <h2 className="legal-page__h2 font-display">13. Contact</h2>
       <p>
         Questions about these terms can be sent to{' '}

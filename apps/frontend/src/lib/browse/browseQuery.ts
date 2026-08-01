@@ -1,11 +1,15 @@
 /**
- * Catalog URLs:
+ * Catalog URL parse and serialize. The shareable query string is the source of truth.
+ * Examples:
  *   /shop?medium=walnut&minPrice=1500&maxPrice=2500&shape=rectangle&w=24&h=36&unit=in
  *   /shop?shape=circle&d=48&unit=in
  *   /portfolio?from=2023-01-01&to=2024-12-31&sort=oldest&category=wall-art
  *   /admin/listings?status=available  (admin listings availability filter)
  *
- * Query params become BrowseFilters, then matchArtwork filters the UiArtwork catalog in the browser.
+ * Query params become BrowseFilters. Live matching and paging run on artwork-service
+ * via GET /artworks and GET /artworks/facets (see browseApiParams.ts and catalog.ts).
+ * Browse filters live in the URL. Server page and facets own matching.
+ * Client-side full-catalog match helpers were removed from this path.
  */
 
 import type { ArtworkDimUnit, ArtworkListing, ArtworkShape } from '@/types'
@@ -19,15 +23,15 @@ export type DimShapeFilter = ArtworkShape
 export interface BrowseFilters {
   // Category chip values such as wall art and tables.
   categories: string[]
-  // Medium chip values such as walnut. Substring match in matchArtwork.
+  // Medium chip values such as walnut. Substring match on the gateway medium filter.
   mediums: string[]
-  /** Rectangle or circle drives which size inputs apply. */
+  // Rectangle or circle drives which size inputs apply in the filter sheet.
   dimShape?: DimShapeFilter
-  /** Max width in the selected unit. Piece must fit within the typed size. */
+  // Max width in the selected unit. Piece must fit within the typed size.
   dimWidth?: number
-  /** Max height in the selected unit. Piece must fit within the typed size. */
+  // Max height in the selected unit. Piece must fit within the typed size.
   dimHeight?: number
-  /** Max diameter for circular pieces. */
+  // Max diameter for circular pieces.
   dimDiameter?: number
   // Unit for w, h, and d. Default inches stays off the shareable URL.
   dimUnit: ArtworkDimUnit
@@ -35,18 +39,15 @@ export interface BrowseFilters {
   minPrice?: number
   // Inclusive CAD price ceiling for shop catalogs.
   maxPrice?: number
-  /** Portfolio listed-on or after date as YYYY-MM-DD. */
+  // Portfolio listed-on or after date as YYYY-MM-DD.
   dateFrom?: string
-  /** Portfolio listed-on or before date as YYYY-MM-DD. */
+  // Portfolio listed-on or before date as YYYY-MM-DD.
   dateTo?: string
-  /** Sort key. Newest is the default and stays off the URL. */
+  // Sort key. Newest is the default and stays off the URL.
   sort?: CatalogSort
   // Free-text tokens from q= after searchQueryTokens split.
   queries: string[]
-  /**
-   * Shop availability: Available or Sold.
-   * Empty or both selected means show all. A single value filters to that status.
-   */
+  // Shop availability. Empty or both selected means show all. Exactly one value filters.
   statuses: ArtworkStatus[]
 }
 
@@ -56,7 +57,7 @@ export const BROWSE_CATEGORY_OPTIONS: { value: string; label: string }[] = [
   { value: 'tables', label: 'Tables' },
 ]
 
-// Medium chips. Substring match in matchArtwork so blends still hit.
+// Medium chips. Substring match on the gateway so blends still hit.
 export const BROWSE_MEDIUM_OPTIONS: { value: string; label: string }[] = [
   { value: 'walnut', label: 'Walnut' },
   { value: 'oak', label: 'Oak' },
@@ -117,13 +118,7 @@ function parseCatalogSort(
 }
 
 // Typed size inputs become inches so matching can compare pieces in one unit.
-export function dimValueToInches(value: number, unit: ArtworkDimUnit): number {
-  if (unit === 'cm') return value / 2.54
-  if (unit === 'ft') return value * 12
-  return value
-}
-
-export function hasDimensionFilter(filters: BrowseFilters): boolean {
+function hasDimensionFilter(filters: BrowseFilters): boolean {
   // Any shape or size field counts as an active size filter for badges and URL unit.
   return (
     filters.dimShape != null ||
@@ -242,6 +237,7 @@ function catalogBasePath(mode: ArtworkListing): string {
 }
 
 // Turns a catalog query string into BrowseFilters. Shop keeps price and status. Portfolio keeps date range.
+// Called from RSC catalog pages and useCatalogBrowse whenever the URL search string changes.
 export function filtersFromBrowseSearchParams(
   params: URLSearchParams,
   mode: ArtworkListing = 'shop',
@@ -293,6 +289,7 @@ export function filtersFromBrowseSearchParams(
 }
 
 // Turns BrowseFilters into a shareable query string. Defaults like newest sort and inches stay off the URL.
+// Result goes back onto /shop or /portfolio so the next loadBrowseSeed sees the same filters.
 export function browseQueryStringFromFilters(
   filters: BrowseFilters,
   mode: ArtworkListing = 'shop',
@@ -359,7 +356,7 @@ function normalizeBrowseQueryString(query: string, mode: ArtworkListing = 'shop'
 }
 
 export function browseQueriesEqual(a: string, b: string, mode: ArtworkListing = 'shop'): boolean {
-  // Used when deciding whether router.replace would be a no-op.
+  // Used when deciding whether a soft URL replace would be a no-op.
   return normalizeBrowseQueryString(a, mode) === normalizeBrowseQueryString(b, mode)
 }
 

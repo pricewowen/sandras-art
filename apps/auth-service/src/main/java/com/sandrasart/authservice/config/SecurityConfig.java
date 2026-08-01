@@ -124,8 +124,9 @@ public class SecurityConfig {
                     auth.requestMatchers("/admin/users", "/admin/users/**").hasRole("SUPER_ADMIN");
                     auth.requestMatchers("/admin/customers", "/admin/customers/**")
                             .hasAnyRole("ADMIN", "SUPER_ADMIN");
-                    // Studio settings (OpenRouter / Instagram) for any admin tier.
-                    auth.requestMatchers("/admin/settings/**").hasAnyRole("ADMIN", "SUPER_ADMIN");
+                    // Studio settings (AI + Instagram) is SUPER_ADMIN only.
+                    auth.requestMatchers("/admin/settings", "/admin/settings/**")
+                            .hasRole("SUPER_ADMIN");
                     // Everything else needs a valid JWT (for example /auth/me and password change).
                     auth.anyRequest().authenticated();
                 })

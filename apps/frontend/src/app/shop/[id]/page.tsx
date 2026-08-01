@@ -19,10 +19,11 @@ export async function generateMetadata({
 /**
  * Shop detail route.
  * Data hop: ArtworkListingDetailPage then getArtworkById then mapArtworkToUi then BrowseDetailView.
- * listing="shop" drives price display, purchase CTA, and shop-specific copy.
- * Purchase CTA goes to /shop/[id]/purchase when the piece is Available.
+ * listing="shop" drives price display and the Purchase CTA.
+ * Purchase checkout hop: detail CTA then /shop/[id]/purchase then ShopPurchaseForm then Stripe.
  */
 export default async function ShopDetailPage({ params }: ShopDetailPageProps) {
   const { id } = await params
+  // Shared detail loader. Redirects portfolio-only pieces away from /shop/[id].
   return <ArtworkListingDetailPage id={id} listing="shop" />
 }

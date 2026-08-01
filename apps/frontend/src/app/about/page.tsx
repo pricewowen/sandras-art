@@ -1,6 +1,6 @@
 // About page with alternating bands, studio process steps, and JSON-LD schema.
 // Static marketing content only. No artwork-service or auth fetch on this route.
-// CTAs go to /commission (form then gateway) and /portfolio or /shop (catalog browse).
+// CTAs go to /commission (form, then validate, then create via gateway) and /portfolio or /shop.
 import type { Metadata } from 'next'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import Link from 'next/link'
@@ -9,6 +9,7 @@ import { homeSectionAttrs } from '@/components/home/homeBand'
 import ScrollReveal from '@/components/ui/ScrollReveal'
 import { publicPageMetadata } from '@/lib/seo/siteMetadata'
 
+// Open Graph profile metadata for search and social previews.
 export const metadata: Metadata = publicPageMetadata({
   title: 'About',
   description:
@@ -65,12 +66,14 @@ export default function AboutPage() {
 
   return (
     <div className="about-page">
+      {/* JSON-LD Person schema for SEO. Rendered once in the document head path. */}
       <AboutPersonSchema />
 
-      {/* Hero band with portrait and primary CTAs */}
+      {/* Hero band with portrait and primary CTAs. */}
       <section className={`${light} about-meet`} aria-labelledby="about-meet-heading">
         <div className="container-page about-meet__grid">
           <ScrollReveal variant="slide-left" className="about-meet__media-reveal">
+            {/* Priority image so LCP paints the studio portrait first. */}
             <div className="about-meet__media">
               <ImageWithFallback
                 src="/images/about/about-meet.png"
@@ -99,6 +102,7 @@ export default function AboutPage() {
                 work. You can see where the wood comes from, how a mosaic is
                 made, and what it feels like to commission for a real room.
               </p>
+              {/* Commission CTA goes to the public form. Portfolio opens browse only. */}
               <div className="about-meet__actions">
                 <Link
                   href="/commission"
@@ -118,7 +122,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Dark band with artist statement and ring detail photo */}
+      {/* Dark band with artist statement and ring detail photo. */}
       <section className={`${dark} about-statement`} aria-labelledby="about-statement-heading">
         <div className="container-page about-statement__grid">
           <ScrollReveal variant="fade-up">
@@ -154,7 +158,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Ordered steps with progress photography */}
+      {/* Ordered steps with progress photography from makingStages. */}
       <section className={`${light} about-making`} aria-labelledby="about-making-heading">
         <div className="container-page">
           <ScrollReveal variant="fade-up">
@@ -169,6 +173,7 @@ export default function AboutPage() {
           <ol className="about-making__steps">
             {makingStages.map((stage, index) => (
               <li key={stage.title} className="about-making__step">
+                {/* Staggered reveal. once keeps the step visible after scroll past. */}
                 <ScrollReveal variant="fade-up" delay={index * 80} once>
                   <div className="about-making__step-media">
                     <ImageWithFallback
@@ -189,7 +194,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Materials list beside studio shelf photography */}
+      {/* Materials list beside studio shelf photography. */}
       <section className={`${dark} about-woods`} aria-labelledby="about-woods-heading">
         <div className="container-page about-woods__grid">
           <ScrollReveal variant="slide-left" className="about-woods__media-reveal">
@@ -214,6 +219,7 @@ export default function AboutPage() {
                 Grain leads the design. Finishes stay quiet so the wood stays
                 the focus.
               </p>
+              {/* Static woods copy. Not loaded from artwork-service. */}
               <ul className="about-woods__list">
                 {woods.map((wood) => (
                   <li key={wood.name} className="about-woods__item">
@@ -227,7 +233,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Closing CTA band mirroring the hero actions */}
+      {/* Closing CTA band. Commission create and shop browse. */}
       <section className={`${light} about-invite`} aria-labelledby="about-invite-heading">
         <div className="container-page about-invite__grid">
           <ScrollReveal variant="fade-up">

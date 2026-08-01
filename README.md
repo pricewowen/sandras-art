@@ -7,14 +7,15 @@ A full-stack web application for Sandra Armstrong, a Calgary-based wood mosaic a
 
 ### Environments (Azure App Services)
 
-The team runs **two** Azure environments: **Dev** and **Prod**. There is no active Staging environment.
+The team runs **three** Azure environments: **Dev**, **Staging**, and **Prod**.
 
 | Env | Frontend | Gateway | Other services | Git trigger |
 |---|---|---|---|---|
 | Dev | `sandras-art-dev-frontend` | `sandras-art-dev-gateway` | `sandras-art-dev-{artwork,commission,auth,order}` | Push to `develop` |
+| Staging | `sandras-art-staging-frontend` | `sandras-art-staging-gateway` | `sandras-art-staging-*` | Push to `develop` (same JAR/build wave as Dev; frontend rebuilt for staging gateway) |
 | Prod | `sandras-art-prod-frontend` | `sandras-art-prod-gateway` | `sandras-art-prod-*` | Push to `main` |
 
-Public API base is always the **gateway** `…/api/v1` for that environment. Prod frontend builds bake `NEXT_PUBLIC_API_URL` from GitHub Actions var `PROD_GATEWAY_API_URL` (see [prod deploy handoff](docs/ops/deploy-handoff.md)).
+Browser API traffic goes through the Next.js same-origin BFF (`/api/v1`); the BFF and RSC call the **gateway** `…/api/v1` via `INTERNAL_API_URL`. Staging/prod builds bake `NEXT_PUBLIC_API_URL=/api/v1` and set `INTERNAL_API_URL` from GitHub Actions gateway vars (see [httponly-bff.md](docs/ops/httponly-bff.md) and [prod deploy handoff](docs/ops/deploy-handoff.md)).
 
 **Ops docs:** [production env vars](docs/ops/env-production.md) · [prod deploy handoff](docs/ops/deploy-handoff.md) · [image delivery (Blob only)](docs/ops/image-delivery.md) · [docs index](docs/README.md)
 
@@ -201,14 +202,15 @@ On Windows, use `mvnw.cmd` if you start a service from a terminal instead of Int
 |-------|----------------|
 | **Docker** | You start Postgres manually: `docker compose up -d postgres` from repo root — port **5433**; init scripts create `artwork_db`, `commission_db`, `auth_db`, `order_db` on first volume create |
 | **Spring Boot** | IntelliJ run configs start each service; **Flyway** applies migrations from `db/migration/` on startup |
-| **Frontend** | Next.js dev server on port **3000**; API calls go to the gateway at `http://localhost:8082/api/v1` |
+| **Frontend** | Next.js dev server on port **3000**; browser API calls go to same-origin BFF `http://localhost:3000/api/v1` (upstream gateway via `INTERNAL_API_URL`) |
 
 ### URLs
 
 | What | URL |
 |------|-----|
 | Website | http://localhost:3000 |
-| Public API (frontend + Postman) | http://localhost:8082/api/v1 |
+| Browser API (Next BFF) | http://localhost:3000/api/v1 |
+| Public API (gateway / Postman / RSC upstream) | http://localhost:8082/api/v1 |
 | Gateway health (direct) | http://localhost:8082/actuator/health |
 | API health via gateway | http://localhost:8082/api/v1/health |
 | Artwork Swagger (direct) | http://localhost:8080/api/v1/swagger-ui.html — requires `APP_SWAGGER_ENABLED=true` |
@@ -270,7 +272,7 @@ Local Flyway seeds create these logins. **Passwords are not documented in markdo
 
 ## API Documentation
 
-All endpoints are accessed via the API gateway (`http://localhost:8082/api/v1`).
+All **gateway** endpoints are at `http://localhost:8082/api/v1` (Postman, RSC, BFF upstream). The browser uses same-origin `http://localhost:3000/api/v1` (see [httponly-bff.md](docs/ops/httponly-bff.md)).
 
 See [docs/api/contract.md](docs/api/contract.md) for the full API contract (v2.0.0).
 

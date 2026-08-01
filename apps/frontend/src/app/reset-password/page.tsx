@@ -1,8 +1,10 @@
 'use client'
 
+import { userFacingError } from '@/lib/errors/userFacingMessage'
+
 // Reset-password page. Reads ?token= from the forgot-password email link.
 // New password goes to validation, then resetPasswordWithToken (api.ts), then auth-service.
-// No JWT is stored here. User signs in next for a fresh cookie.
+// No JWT is stored here. User signs in next via /api/auth/login for a fresh HttpOnly cookie.
 import PasswordRequirements from '@/components/auth/PasswordRequirements'
 import { Button } from '@/components/ui/Button'
 import { PasswordInput } from '@/components/ui/PasswordInput'
@@ -11,6 +13,7 @@ import { resetPasswordWithToken } from '@/lib/api'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import {
   passwordMeetsRequirements,
+  trimPassword,
   validateNewPassword,
 } from '@/lib/validation/password'
 import Link from 'next/link'
@@ -43,13 +46,18 @@ function ResetPasswordForm() {
       return
     }
     setPasswordChecked(true)
-    const pwdErr = validateNewPassword(password)
+    // Leading and trailing spaces never ship. Trim only on submit, not while typing.
+    const nextPassword = trimPassword(password)
+    if (nextPassword !== password) {
+      setPassword(nextPassword)
+    }
+    const pwdErr = validateNewPassword(nextPassword)
     if (pwdErr) {
       setError(pwdErr)
       return
     }
     // Checklist failed. Keep error cleared so field invalid state drives the UI.
-    if (!passwordMeetsRequirements(password)) {
+    if (!passwordMeetsRequirements(nextPassword)) {
       setError(null)
       return
     }
@@ -57,18 +65,19 @@ function ResetPasswordForm() {
     setLoading(true)
     setError(null)
     try {
-      // api.ts POST /auth/reset-password with token and new password (no JWT returned).
-      await resetPasswordWithToken(token, password)
+      // Gateway POST /auth/reset-password with token and new password (no JWT returned).
+      await resetPasswordWithToken(token, nextPassword)
       setDone(true)
-      // Send user to sign-in so they obtain a fresh JWT cookie.
+      // Send user to sign-in so they obtain a fresh HttpOnly cookie via /api/auth/login.
       window.setTimeout(() => router.push('/sign-in'), 1500)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not reset password.')
+      setError(userFacingError(err, 'Could not reset password.'))
     } finally {
       setLoading(false)
     }
   }
 
+  // Red checklist state after submit when rules still fail.
   const passwordInvalid = passwordChecked && !passwordMeetsRequirements(password)
 
   return (

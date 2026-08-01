@@ -2,7 +2,6 @@ import type { MutableRefObject, PointerEvent as ReactPointerEvent } from 'react'
 
 // Gallery and lightbox swipe helpers. Touch and pen only so desktop clicks stay normal.
 
-// Not exported: only used internally by the gesture handlers below.
 /** Horizontal swipe must beat this distance before changing the active image. */
 const SWIPE_THRESHOLD_PX = 48
 /** Movement below this still counts as a tap (open lightbox / toggle zoom). */
@@ -18,7 +17,7 @@ export type SwipeGesture = {
   moved: boolean
 }
 
-/** Start a touch swipe. Mouse is ignored so desktop keeps click handlers. */
+// Start a touch swipe. Mouse is ignored so desktop keeps click handlers.
 export function beginSwipeGesture(
   event: ReactPointerEvent<HTMLElement>,
   gestureRef: MutableRefObject<SwipeGesture | null>,
@@ -100,7 +99,7 @@ export function endSwipeGesture(
   }
 }
 
-// Pointer cancel clears capture and drops the in-flight gesture.
+// Pointer cancel clears capture and drops the in-flight gesture without committing a swipe.
 export function cancelSwipeGesture(
   event: ReactPointerEvent<HTMLElement>,
   gestureRef: MutableRefObject<SwipeGesture | null>,

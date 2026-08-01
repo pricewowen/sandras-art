@@ -5,7 +5,8 @@ AI assistants: **start at [`agents/README.md`](agents/README.md)** for onboardin
 ## Non-negotiables
 
 - **Integration branch:** `develop` (not direct commits to `main`)
-- **Public API:** browser and frontend use gateway only — `http://localhost:8082/api/v1` (`NEXT_PUBLIC_API_URL`)
+- **Public API:** browser uses same-origin BFF `/api/v1` (`NEXT_PUBLIC_API_URL`); RSC and the BFF proxy use gateway via `INTERNAL_API_URL` (default `http://localhost:8082/api/v1`)
+- **Auth:** JWT is HttpOnly (set by `/api/auth/*`); browser never reads `document.cookie` for the token
 - **Postgres:** start manually from repo root — `docker compose up -d postgres` (IntelliJ `.run/` configs do not start Docker)
 - **Java 21** — not Java 25
 - **Frontend:** catalog, commission form, sign-in/sign-up (`/sign-in`, `/sign-up`, shared admin + customer), and legal pages (`/privacy`, `/terms`) use the **real API** where applicable; sign-up requires a Terms + Privacy checkbox (`acceptedTerms`, client-only); admin artwork CMS, commission inbox (list + detail), listings/works (`/admin/listings`, `/admin/works`), orders, and users are wired — check [`agents/implementation-status.md`](agents/implementation-status.md) before assuming a feature works end-to-end

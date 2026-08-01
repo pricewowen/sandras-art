@@ -1,11 +1,13 @@
 // Contact page with channels, studio visit details, FAQ, and closing CTAs.
 // Static marketing content only. Contact values come from lib/data/contact helpers.
 // FAQ payment copy matches Stripe checkout (shop) and full-offer commission pay after approval.
+// Commission CTA goes to /commission (form, then validate, then create via gateway).
 import type { Metadata } from 'next'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import Link from 'next/link'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import ScrollReveal from '@/components/ui/ScrollReveal'
+import StudioMapEmbed from '@/components/contact/StudioMapEmbed'
 import { publicPageMetadata } from '@/lib/seo/siteMetadata'
 import {
   contactInfo,
@@ -13,8 +15,10 @@ import {
   hasContactInstagram,
   hasContactLocation,
   hasContactPhone,
+  studioMapCoords,
 } from '@/lib/data/contact'
 
+// Public SEO metadata for the contact route.
 export const metadata: Metadata = publicPageMetadata({
   title: 'Contact',
   description:
@@ -92,14 +96,15 @@ export default function ContactPage() {
   ]
 
   const showMap = hasContactLocation()
-  // Google Maps embed uses the configured studio location as the query.
+  // Pin by lat/lng so Google cannot prefer a conflicting postal over the street address.
+  // Full Maps embed is heavy. StudioMapEmbed shows a skeleton until the iframe fires onLoad.
   const mapEmbedSrc = showMap
-    ? `https://maps.google.com/maps?q=${encodeURIComponent(contactInfo.location!)}&z=15&output=embed`
+    ? `https://maps.google.com/maps?q=${studioMapCoords.lat},${studioMapCoords.lng}&z=${studioMapCoords.zoom}&output=embed`
     : null
 
   return (
     <div className="contact-page">
-      {/* Hero with direct contact channels */}
+      {/* Hero with direct contact channels from contactInfo helpers. */}
       <section className={`${light} contact-meet`} aria-labelledby="contact-meet-heading">
         <div className="container-page contact-meet__grid">
           <ScrollReveal variant="slide-left" className="contact-meet__media-reveal">
@@ -126,6 +131,7 @@ export default function ContactPage() {
                 reply within one to three business days.
               </p>
 
+              {/* mailto, tel, or external Instagram. Built from optional helpers above. */}
               <ul className="contact-meet__channels">
                 {contactWays.map((way) => (
                   <li key={way.title} className="contact-meet__channel">
@@ -147,7 +153,7 @@ export default function ContactPage() {
         </div>
       </section>
 
-      {/* Studio visit details and optional map embed */}
+      {/* Studio visit details and optional map embed. */}
       <section className={`${dark} contact-visit`} aria-labelledby="contact-visit-heading">
         <div
           className={`container-page contact-visit__grid${showMap ? '' : ' contact-visit__grid--copy-only'}`}
@@ -173,23 +179,19 @@ export default function ContactPage() {
             </div>
           </ScrollReveal>
 
+          {/* Lazy Google Maps iframe. Omitted when location helper is empty. */}
           {showMap && mapEmbedSrc ? (
             <ScrollReveal variant="slide-left" className="contact-visit__media-reveal">
-              <div className="contact-visit__map">
-                <iframe
-                  title={`Studio map: ${contactInfo.location}`}
-                  src={mapEmbedSrc}
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                  allowFullScreen
-                />
-              </div>
+              <StudioMapEmbed
+                title={`Studio map: ${contactInfo.location}`}
+                src={mapEmbedSrc}
+              />
             </ScrollReveal>
           ) : null}
         </div>
       </section>
 
-      {/* Static FAQ list before the closing CTA band */}
+      {/* Static FAQ list. Stripe and commission pay timing match live checkout copy. */}
       <section className={`${light} contact-faq`} aria-labelledby="contact-faq-heading">
         <div className="container-page">
           <ScrollReveal variant="fade-up">
@@ -219,6 +221,7 @@ export default function ContactPage() {
         </div>
       </section>
 
+      {/* Closing CTA. Commission create via gateway, or shop browse. */}
       <section className={`${dark} contact-invite`} aria-labelledby="contact-invite-heading">
         <div className="container-page contact-invite__grid">
           <ScrollReveal variant="fade-up">

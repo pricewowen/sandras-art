@@ -1,7 +1,15 @@
 'use client'
 
 // Password field with show/hide toggle (default hidden) and shared form-field error styling.
-import { InputHTMLAttributes, forwardRef, useState, type ReactNode } from 'react'
+// Used by sign-in, sign-up, reset-password, and account password change.
+// Parent form owns validation and the auth or account API submit.
+// Leading and trailing spaces are trimmed on submit via trimPassword, not while typing.
+import {
+  InputHTMLAttributes,
+  forwardRef,
+  useState,
+  type ReactNode,
+} from 'react'
 
 interface PasswordInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
   label: string
@@ -58,7 +66,10 @@ function EyeIcon({ open }: { open: boolean }) {
  * Starts hidden. aria-pressed reflects the current visibility state.
  */
 export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
-  ({ label, error, invalid = false, required, id, className = '', children, ...props }, ref) => {
+  (
+    { label, error, invalid = false, required, id, className = '', children, ...props },
+    ref,
+  ) => {
     // Fall back to password when neither id nor name is provided.
     const inputId = id ?? props.name ?? 'password'
     const [visible, setVisible] = useState(false)
@@ -107,7 +118,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
             {error}
           </p>
         ) : null}
-        {/* Optional slot for strength hints or helper links under the field */}
+        {/* Optional slot for strength hints or helper links under the field. */}
         {children}
       </div>
     )

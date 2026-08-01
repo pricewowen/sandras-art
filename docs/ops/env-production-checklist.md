@@ -28,7 +28,7 @@ Use this checklist on **first production deploy** (and when auditing prod App Se
 - [ ] GitHub Actions variable **`PROD_GATEWAY_API_URL`** set to `https://<prod-gateway>/api/v1` (required before `main` frontend build)
 - [ ] Optional: **`PROD_SITE_URL`** for sitemap/robots
 - [ ] No real secrets in the repo; only `.env.example` templates committed
-- [ ] CD installs `libs/common-payment` for artwork + commission jobs (if not already fixed)
+- [x] CD installs `libs/common-payment` for artwork + commission jobs
 
 ---
 
@@ -104,12 +104,14 @@ Map per service using [env-production.md](env-production.md). Plain (non-secret)
 
 ### Frontend (runtime App Settings)
 
+- [ ] `INTERNAL_API_URL` = absolute prod gateway `…/api/v1` (also baked at build; keep as App Setting for runtime)
 - [ ] `AUTH_SERVICE_URL` = auth App Service URL (Instagram token hop)
 - [ ] `INTERNAL_SERVICE_SECRET` = same shared secret as Spring services (KV ref preferred)
 
-### Frontend (build-time — GitHub Actions, not App Settings)
+### Frontend (build-time — GitHub Actions)
 
-- [ ] `NEXT_PUBLIC_API_URL` baked via `PROD_GATEWAY_API_URL` on `main`
+- [ ] `NEXT_PUBLIC_API_URL=/api/v1` baked on `main`
+- [ ] `INTERNAL_API_URL` from `PROD_GATEWAY_API_URL` during the prod frontend build
 - [ ] Optional `NEXT_PUBLIC_SITE_URL` via `PROD_SITE_URL`
 
 ---
@@ -128,9 +130,9 @@ Map per service using [env-production.md](env-production.md). Plain (non-secret)
 ## 6. First-deploy verification
 
 - [ ] Each App Service starts (no crash loop); check Log stream for datasource / JWT / Stripe stub refusals
-- [ ] Public API via **gateway** only: `GET https://<prod-gateway>/api/v1/...` (e.g. artworks list)
-- [ ] Frontend loads against prod gateway (`NEXT_PUBLIC_API_URL` correct — rebuild if wrong)
-- [ ] Admin sign-in works (real prod admin account, not seed docs)
+- [ ] Public API via **gateway** (from Next server / BFF): `GET https://<prod-gateway>/api/v1/...`
+- [ ] Frontend browser uses same-origin `/api/v1` BFF (`NEXT_PUBLIC_API_URL=/api/v1`); `INTERNAL_API_URL` App Setting points at prod gateway
+- [ ] Admin sign-in works (HttpOnly cookie; real prod admin account, not seed docs)
 - [ ] Artwork or commission image upload to Blob succeeds
 - [ ] Desk → **Studio settings**: load and save OpenRouter / Instagram (no soft-fail 502/503)
 - [ ] Stripe Dashboard: shop + commission webhook endpoints on **prod gateway** return **2xx** after a test pay

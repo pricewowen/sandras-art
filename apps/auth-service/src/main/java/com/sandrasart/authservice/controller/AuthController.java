@@ -25,6 +25,7 @@ import com.sandrasart.authservice.repository.PasswordResetTokenRepository;
 import com.sandrasart.security.JwtTokenService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -81,7 +82,7 @@ public class AuthController {
     }
 
     // Registers a new customer account only (not admin). Returns 409 if email is taken.
-    @PostMapping("/register")
+    @PostMapping(path = "/register", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ApiResponse<Map<String, Object>>> register(
             @Valid @RequestBody RegisterRequest req) {
 
@@ -89,6 +90,7 @@ public class AuthController {
         String email = normalizeEmail(req.getEmail());
         if (email == null) {
             return ResponseEntity.badRequest()
+                    .contentType(MediaType.APPLICATION_JSON)
                     .body(ApiResponse.error("Enter your email."));
         }
 
@@ -96,6 +98,7 @@ public class AuthController {
         // Block emails already used by staff or another customer
         if (adminRepository.existsByEmail(email) || customerRepository.existsByEmail(email)) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .contentType(MediaType.APPLICATION_JSON)
                     .body(ApiResponse.error("An account already uses this email."));
         }
 
@@ -113,7 +116,11 @@ public class AuthController {
         // Email verification link, not a JWT yet
         issueSignupVerification(customer, false);
 
+        // Not XSS: JSON only (produces + Content-Type). Jackson escapes for JSON, not HTML.
+        // XSS needs raw HTML/JS in a browser page. Clients parse JSON; React escapes text.
+        // firstName also cannot hold tags — PersonNames.NAME_PATTERN.
         return ResponseEntity.status(HttpStatus.CREATED)
+                .contentType(MediaType.APPLICATION_JSON)
                 .body(ApiResponse.ok(
                         Map.of("email", customer.getEmail(), "firstName", customer.getFirstName()),
                         "Check your email to verify your account before signing in."
@@ -138,7 +145,7 @@ public class AuthController {
             // Disabled staff cannot sign in
             if (!admin.isEnabled()) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body(ApiResponse.error("Your account is disabled. Contact the studio for help."));
+                        .body(ApiResponse.error("This account is disabled. Contact us for help."));
             }
             // BCrypt compare plain password to stored hash
             if (!passwordEncoder.matches(req.getPassword(), admin.getPasswordHash())) {
@@ -160,7 +167,7 @@ public class AuthController {
             // Disabled customers cannot sign in
             if (!customer.isEnabled()) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body(ApiResponse.error("Your account is disabled. Contact the studio for help."));
+                        .body(ApiResponse.error("This account is disabled. Contact us for help."));
             }
             if (!passwordEncoder.matches(req.getPassword(), customer.getPasswordHash())) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
@@ -444,6 +451,51 @@ public class AuthController {
                 .body(ApiResponse.error("You do not have permission to do that. Sign in and try again."));
     }
 
+    // Soft-disables the signed-in customer or ADMIN account (enabled=false).
+    // SUPER_ADMIN cannot self-disable. Row stays for audit; login and live checks fail after.
+    @DeleteMapping("/me")
+    public ResponseEntity<ApiResponse<Void>> disableMe(Authentication authentication) {
+        String email = authenticationEmail(authentication);
+        if (email == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(ApiResponse.error("You do not have permission to do that. Sign in and try again."));
+        }
+
+        Optional<Admin> adminOpt = adminRepository.findByEmail(email);
+        if (adminOpt.isPresent()) {
+            Admin admin = adminOpt.get();
+            if (!admin.isEnabled()) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(ApiResponse.error("Your account is disabled. Contact the studio for help."));
+            }
+            // Studio owner accounts stay managed outside self-service settings.
+            if (admin.getRole() != null && "SUPER_ADMIN".equalsIgnoreCase(admin.getRole().trim())) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(ApiResponse.error("Studio owner accounts cannot be disabled from settings."));
+            }
+            admin.setEnabled(false);
+            admin.setUpdatedAt(LocalDateTime.now());
+            adminRepository.save(admin);
+            return ResponseEntity.ok(ApiResponse.ok(null, "Your account has been disabled."));
+        }
+
+        Optional<Customer> customerOpt = customerRepository.findByEmail(email);
+        if (customerOpt.isPresent()) {
+            Customer customer = customerOpt.get();
+            if (!customer.isEnabled()) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(ApiResponse.error("Your account is disabled. Contact the studio for help."));
+            }
+            customer.setEnabled(false);
+            customer.setUpdatedAt(LocalDateTime.now());
+            customerRepository.save(customer);
+            return ResponseEntity.ok(ApiResponse.ok(null, "Your account has been disabled."));
+        }
+
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(ApiResponse.error("You do not have permission to do that. Sign in and try again."));
+    }
+
     // Starts email change for signed-in admin or customer
     // Requires current password, sends confirm link to new inbox, one hour, one-time
     @PostMapping("/me/email-change")
@@ -484,7 +536,8 @@ public class AuthController {
                     .body(ApiResponse.error("Your account is disabled. Contact the studio for help."));
         }
         if (!passwordEncoder.matches(currentPassword, admin.getPasswordHash())) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+            // 400 not 401: wrong password while signed in must not clear the BFF session cookie.
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(ApiResponse.error("Your current password is incorrect. Try again."));
         }
         if (newEmail.equals(admin.getEmail())) {
@@ -523,7 +576,8 @@ public class AuthController {
                     .body(ApiResponse.error("Your account is disabled. Contact the studio for help."));
         }
         if (!passwordEncoder.matches(currentPassword, customer.getPasswordHash())) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+            // 400 not 401: wrong password while signed in must not clear the BFF session cookie.
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(ApiResponse.error("Your current password is incorrect. Try again."));
         }
         if (newEmail.equals(customer.getEmail())) {

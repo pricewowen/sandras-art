@@ -27,7 +27,7 @@ All environment variables for local Spring + Docker are defined in `.env.example
 
 | Variable | Local Value | Description |
 |---|---|---|
-| `JWT_SECRET` | *(long random string)* | Secret key for signing JWT tokens — minimum 256 bits |
+| `JWT_SECRET` | *(long random string)* | Secret key for signing JWT tokens — minimum 256 bits. Same value must be in `apps/frontend/.env.local` so Edge middleware can verify the HttpOnly cookie. |
 
 >  Never use a short or guessable JWT secret in production. Store in Azure Key Vault.
 
@@ -69,10 +69,15 @@ Services build the Blob client from **account name + account key**. There is no 
 
 | Variable | Local Value | Description |
 |---|---|---|
-| `NEXT_PUBLIC_API_URL` | `http://localhost:8082/api/v1` | API gateway URL for frontend |
+| `NEXT_PUBLIC_API_URL` | `/api/v1` | Same-origin BFF path for browser `apiFetch` (absolute gateway URLs are ignored client-side) |
+| `INTERNAL_API_URL` | `http://localhost:8082/api/v1` | **Server-only** gateway URL for RSC seeds and `/api/v1` + `/api/auth/*` Route Handlers |
 | `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` (optional) | **Frontend only**: absolute site URL for SEO (`sitemap.xml`, `robots.txt`, JSON-LD). Defaults to `https://sandraarmstrong.com` when unset |
+| `AUTH_SERVICE_URL` | `http://localhost:8083` | **Server-only** auth base for homepage Instagram token hop |
+| `INTERNAL_SERVICE_SECRET` | (match root `.env`) | Shared secret for the Instagram token hop |
 
 > Frontend `.env.example` is at `apps/frontend/.env.example`.
+>
+> **HttpOnly JWT BFF:** Login/logout/verify/email-confirm set an HttpOnly `jwt` cookie via Next Route Handlers. The catch-all `/api/v1/[...path]` proxy attaches `Authorization: Bearer` to the gateway. Do not put the JWT in `document.cookie`.
 >
 > **Site URL vs email base URL:** `NEXT_PUBLIC_SITE_URL` is Next.js (build-time). `FRONTEND_BASE_URL` is Spring (email link host). They often share the same value locally (`http://localhost:3000`) but are separate env vars — there is no shared `SITE_URL`.
 
@@ -142,8 +147,9 @@ Azure App Service reads secrets directly from Key Vault using managed identity �
 | `STRIPE_WEBHOOK_SECRET` | *(optional)* | Stripe webhook signing secret (`whsec_…`) for artwork-service |
 | `INTERNAL_SERVICE_SECRET` | *(required for live webhook→order and JWT enabled checks)* | Shared secret: artwork → order `POST /orders/internal`; order/commission/artwork → auth `GET /auth/internal/account-status` and `/auth/internal/ai-settings`; Next → auth `/auth/internal/instagram-settings` |
 | `AUTH_ACCOUNT_STATUS_URL` | `http://localhost:8083/api/v1/auth/internal/account-status` | Live JWT enabled check URL (order, commission, artwork) |
-| `AZURE_KEY_VAULT_URI` | *(required for Studio AI/Instagram secrets)* | Key Vault URL (e.g. `https://….vault.azure.net/`). OpenRouter + Instagram live here; rotate via Desk → Studio settings. Local: `az login` + RBAC. |
-| `AI_ADMIN_ASSISTANCE_ENABLED` | `true` (default when Studio toggle unset) | Boot default for desk AI help; once saved in Desk → Studio settings, that toggle is SoT |
+| `AZURE_KEY_VAULT_URI` | *(optional locally)* | Key Vault URL for Studio AI/Instagram. Azure: required. Local: optional if you set the env fallbacks below |
+| `OPENROUTER_API_KEY` | *(optional, local only)* | Fallback OpenRouter key when Key Vault is blank or missing `openrouter-api-key`. **Do not set in Azure** |
+| `INSTAGRAM_ACCESS_TOKEN` | *(optional, local only)* | Fallback Instagram token when Key Vault is blank or missing `instagram-access-token`. **Do not set in Azure** |
 | `AI_OPENROUTER_MODEL` | `openai/gpt-4o-mini` (default) | OpenRouter model id used by `libs/common-ai` |
 | `APP_SWAGGER_ENABLED` | unset/`false` (default **off**) | Gates Springdoc UI and `/api-docs` on all services — set `true` locally to enable |
 

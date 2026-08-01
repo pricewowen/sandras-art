@@ -1,10 +1,10 @@
+// Same-origin Next route that proxies Azure Blob artwork bytes for Save As downloads.
+// Browser download buttons cannot fetch blob URLs directly (no CORS on storage).
+// Allowlist is strict: HTTPS, our storage hostname only, and /artworks/ path prefix.
 import { NextRequest, NextResponse } from 'next/server'
 
-// Storage account name drives the blob host allowlist. Falls back to the dev
-// account so local setups without the env var still work.
-
-
-// Only our Azure blob host may be fetched. Blocks open redirects and arbitrary upstream hops.
+// Allowlist of hostnames this proxy will fetch. Dev + prod blob accounts.
+// Rejects any other host so this route cannot be used as an open proxy.
 // Do not add a CDN host. This project serves images from Blob only.
 const ALLOWED_HOSTS = new Set([
   'sandraartdevstorage.blob.core.windows.net',
@@ -16,8 +16,9 @@ function isAllowedImageUrl(raw: string): URL | null {
     const url = new URL(raw)
     // HTTPS only so we never proxy cleartext upstream.
     if (url.protocol !== 'https:') return null
+    // Hostname must be in ALLOWED_HOSTS. Arbitrary blob or third-party hosts are rejected.
     if (!ALLOWED_HOSTS.has(url.hostname)) return null
-    // Artwork images live under /artworks/ in blob storage.
+    // Artwork images live under /artworks/ in blob storage. Other containers stay blocked.
     if (!url.pathname.startsWith('/artworks/')) return null
     return url
   } catch {
@@ -64,7 +65,8 @@ function safeBaseName(raw: string | null): string {
  * Same-origin download proxy so the browser can save Azure Blob images
  * without CORS (blob storage does not expose Access-Control-Allow-Origin).
  * Streams the original bytes. No format conversion.
- * Data hop: UI download button then this route then Azure blob then attachment response.
+ * Data hop: UI download button, then this route, then allowlist check, then Azure blob, then attachment response.
+ * Query params: url (required blob HTTPS URL), filename (optional display title for Content-Disposition).
  */
 export async function GET(request: NextRequest) {
   // UI download buttons pass the blob URL and an optional display title.
@@ -75,6 +77,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Missing url' }, { status: 400 })
   }
 
+  // Fail closed when the url query fails host, path, or protocol allowlist checks.
   const allowed = isAllowedImageUrl(imageUrl)
   if (!allowed) {
     return NextResponse.json({ error: 'URL not allowed' }, { status: 400 })
@@ -111,6 +114,7 @@ export async function GET(request: NextRequest) {
       headers,
     })
   } catch {
+    // Network or unexpected fetch failures also become 502 for a consistent UI retry path.
     return NextResponse.json({ error: 'Download failed' }, { status: 502 })
   }
 }

@@ -1,34 +1,27 @@
 'use client'
 
-// Edit form for customer accounts (ADMIN and SUPER_ADMIN).
-// Data hop: form fields then validate then updateAdminCustomer in api.ts then gateway then auth-service then DB.
-// Email stays read-only here. Status Enabled or Disabled maps to the enabled flag on the user row.
+import { userFacingError } from '@/lib/errors/userFacingMessage'
+
+// Customer account detail for ADMIN and SUPER_ADMIN.
+// Profile fields are read-only. Customers edit their own details in Account settings.
+// Only account status (enabled / disabled) can be changed here via updateAdminCustomer.
+// Data hop: Select then PATCH through BFF /api/v1 then gateway then auth-service then DB.
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { FormEvent, useMemo, useState, type ChangeEvent } from 'react'
 
+import {
+  AdminMetaList,
+  AdminResourceCard,
+  type AdminMetaItem,
+} from '@/components/admin/AdminResourceDetail'
 import { Button } from '@/components/ui/Button'
 import FormSuccessCard from '@/components/ui/FormSuccessCard'
-import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { updateAdminCustomer } from '@/lib/api'
-import { getJwtToken } from '@/lib/auth'
-import { handleUnauthorizedError } from '@/lib/authApiError'
-import { FieldLimits } from '@/lib/validation/fieldLimits'
-import { validatePersonName, normalizePersonName } from '@/lib/validation/name'
-import { formatPhoneNumber, isCompletePhoneNumber } from '@/lib/formatPhoneNumber'
-import type { AdminCustomer, UpdateAdminCustomerRequest } from '@/types'
-
-type CustomerFormValues = {
-  firstName: string
-  lastName: string
-  phone: string
-  addressLine1: string
-  addressLine2: string
-  enabled: boolean
-}
-
-type FieldErrors = Partial<Record<keyof CustomerFormValues, string>>
+import { handleUnauthorizedError } from '@/lib/auth'
+import { formatPhoneNumber } from '@/lib/format'
+import type { AdminCustomer } from '@/types'
 
 type AdminCustomerFormProps = {
   // Loaded customer row from the users detail page (gateway GET).
@@ -42,52 +35,9 @@ const STATUS_OPTIONS = [
   { value: 'false', label: 'Disabled' },
 ] as const
 
-// Seed editable fields from the loaded AdminCustomer DTO.
-function fromCustomer(customer: AdminCustomer): CustomerFormValues {
-  return {
-    firstName: customer.firstName ?? '',
-    lastName: customer.lastName ?? '',
-    phone: customer.phone ? formatPhoneNumber(customer.phone) : '',
-    addressLine1: customer.addressLine1 ?? '',
-    addressLine2: customer.addressLine2 ?? '',
-    enabled: customer.enabled,
-  }
-}
-
-// Trim and normalize names before dirty check and before the PATCH payload.
-function normalize(values: CustomerFormValues): CustomerFormValues {
-  return {
-    ...values,
-    firstName: normalizePersonName(values.firstName),
-    lastName: normalizePersonName(values.lastName),
-    phone: values.phone.trim(),
-    addressLine1: values.addressLine1.trim(),
-    addressLine2: values.addressLine2.trim(),
-  }
-}
-
-// Client validation only. Gateway and auth-service re-check on save.
-function validate(values: CustomerFormValues): FieldErrors {
-  const errors: FieldErrors = {}
-  const firstName = validatePersonName(values.firstName, 'First name')
-  if (firstName) errors.firstName = firstName
-  const lastName = validatePersonName(values.lastName, 'Last name')
-  if (lastName) errors.lastName = lastName
-  // Phone is optional for customers, but a partial number is rejected.
-  if (values.phone.trim()) {
-    if (!isCompletePhoneNumber(values.phone)) {
-      errors.phone = 'Enter a 10-digit phone number.'
-    } else if (values.phone.trim().length > FieldLimits.phone) {
-      errors.phone = `Phone must be ${FieldLimits.phone} characters or fewer.`
-    }
-  }
-  if (values.addressLine1.trim().length > FieldLimits.addressLine) {
-    errors.addressLine1 = `Address must be ${FieldLimits.addressLine} characters or fewer.`
-  }
-  if (values.addressLine2.trim().length > FieldLimits.addressLine) {
-    errors.addressLine2 = `Address must be ${FieldLimits.addressLine} characters or fewer.`
-  }
-  return errors
+function displayOrDash(value: string | null | undefined): string {
+  const trimmed = value?.trim() ?? ''
+  return trimmed || '—'
 }
 
 export default function AdminCustomerForm({
@@ -95,76 +45,51 @@ export default function AdminCustomerForm({
   cancelHref = '/admin/users',
 }: AdminCustomerFormProps) {
   const router = useRouter()
-  // Baseline is the last loaded server snapshot used for dirty detection.
-  const baseline = useMemo(() => fromCustomer(customer), [customer])
-  const [form, setForm] = useState<CustomerFormValues>(baseline)
-  const [errors, setErrors] = useState<FieldErrors>({})
+  // Baseline enabled flag. Updates after a successful status PATCH.
+  const [baselineEnabled, setBaselineEnabled] = useState(customer.enabled)
+  const [enabled, setEnabled] = useState(customer.enabled)
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [saveSuccess, setSaveSuccess] = useState(false)
 
-  // Save stays disabled until a normalized field differs from baseline.
-  const isDirty = useMemo(() => {
-    const left = normalize(form)
-    const right = normalize(baseline)
-    return (
-      left.firstName !== right.firstName ||
-      left.lastName !== right.lastName ||
-      left.phone !== right.phone ||
-      left.addressLine1 !== right.addressLine1 ||
-      left.addressLine2 !== right.addressLine2 ||
-      left.enabled !== right.enabled
-    )
-  }, [baseline, form])
+  // Save stays disabled until status differs from the last saved value.
+  const isDirty = enabled !== baselineEnabled
 
-  // Update one field and clear its field error plus any form-level banner.
-  function setField<K extends keyof CustomerFormValues>(
-    key: K,
-    value: CustomerFormValues[K],
-  ) {
-    setForm((prev) => ({ ...prev, [key]: value }))
-    setErrors((prev) => {
-      if (!prev[key]) return prev
-      const next = { ...prev }
-      delete next[key]
-      return next
-    })
-    if (formError) setFormError('')
-    if (saveSuccess) setSaveSuccess(false)
-  }
+  // Read-only identity and contact for fulfillment context. No profile PATCH here.
+  const detailItems: AdminMetaItem[] = useMemo(
+    () => [
+      { label: 'First name', value: displayOrDash(customer.firstName) },
+      { label: 'Last name', value: displayOrDash(customer.lastName) },
+      { label: 'Email', value: displayOrDash(customer.email) },
+      {
+        label: 'Email status',
+        value: customer.emailVerified ? 'Verified' : 'Unverified',
+      },
+      {
+        label: 'Phone',
+        value: customer.phone?.trim()
+          ? formatPhoneNumber(customer.phone)
+          : '—',
+      },
+      { label: 'Address line 1', value: displayOrDash(customer.addressLine1) },
+      { label: 'Address line 2', value: displayOrDash(customer.addressLine2) },
+    ],
+    [customer],
+  )
 
-  // Validate then PATCH via updateAdminCustomer. JWT 401 clears session.
+  // PATCH only the enabled flag. Profile stays customer-owned in Account settings.
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
-    const nextErrors = validate(form)
-    setErrors(nextErrors)
-    if (Object.keys(nextErrors).length > 0) return
-
-    const token = getJwtToken()
-    if (!token) {
-      // Cookie missing mid edit. Send them back to sign in.
-      router.replace('/sign-in')
-      return
-    }
+    if (!isDirty) return
 
     setSubmitting(true)
     setFormError('')
     try {
-      const values = normalize(form)
-      // Payload matches UpdateAdminCustomerRequest. Email is not editable here.
-      const payload: UpdateAdminCustomerRequest = {
-        firstName: values.firstName,
-        lastName: values.lastName,
-        phone: values.phone,
-        addressLine1: values.addressLine1,
-        addressLine2: values.addressLine2,
-        enabled: values.enabled,
-      }
-      // api.ts then gateway then auth-service updates the customer row in DB.
-      await updateAdminCustomer(token, customer.id, payload)
+      await updateAdminCustomer(customer.id, { enabled })
+      setBaselineEnabled(enabled)
       setSaveSuccess(true)
     } catch (err) {
-      // Expired or forbidden JWT clears session then goes to unauthorized.
+      // Expired or forbidden BFF session clears cookie then goes to unauthorized.
       if (
         handleUnauthorizedError(err, {
           clearSession: true,
@@ -173,9 +98,7 @@ export default function AdminCustomerForm({
       ) {
         return
       }
-      setFormError(
-        err instanceof Error ? err.message : 'Could not save this customer.',
-      )
+      setFormError(userFacingError(err, 'Could not update this account status.'))
     } finally {
       setSubmitting(false)
     }
@@ -183,7 +106,16 @@ export default function AdminCustomerForm({
 
   return (
     <div className="artwork-form-editor artwork-form-editor--stacked">
+      <AdminResourceCard
+        subheading="Details"
+        title="Customer details"
+        description="These details come from the customer’s account. They can update them in Account settings."
+      >
+        <AdminMetaList items={detailItems} />
+      </AdminResourceCard>
+
       <div className="studio-form-shell artwork-form-shell">
+        {/* Status is the only writable field on this page. */}
         <form
           className="studio-form"
           onSubmit={onSubmit}
@@ -191,10 +123,10 @@ export default function AdminCustomerForm({
           aria-busy={submitting}
         >
           <header className="studio-form__header">
-            <p className="subheading">Users</p>
-            <h2 className="studio-form__title font-display">Customer details</h2>
+            <p className="subheading">Status</p>
+            <h2 className="studio-form__title font-display">Account status</h2>
             <p className="studio-form__description">
-              Update contact details and account status for this customer.
+              Disabled accounts cannot sign in. Contact details stay on file.
             </p>
           </header>
 
@@ -208,81 +140,18 @@ export default function AdminCustomerForm({
           ) : null}
 
           <fieldset className="studio-form__fields" disabled={submitting}>
-            <div className="studio-form__grid studio-form__grid--2">
-              <Input
-                label="First name"
-                name="firstName"
-                id="customer-first-name"
-                value={form.firstName}
-                required
-                maxLength={FieldLimits.name}
-                error={errors.firstName}
-                onChange={(e) => setField('firstName', e.target.value)}
-              />
-              <Input
-                label="Last name"
-                name="lastName"
-                id="customer-last-name"
-                value={form.lastName}
-                required
-                maxLength={FieldLimits.name}
-                error={errors.lastName}
-                onChange={(e) => setField('lastName', e.target.value)}
-              />
-            </div>
-
-            <div className="studio-form__grid studio-form__grid--2">
-              {/* Email is identity. Changes go through the customer email-change flow. */}
-              <Input
-                label="Email"
-                name="email"
-                id="customer-email"
-                type="email"
-                value={customer.email}
-                disabled
-                hint={customer.emailVerified ? 'Verified' : 'Unverified'}
-              />
-              <Input
-                label="Phone"
-                name="phone"
-                id="customer-phone"
-                value={form.phone}
-                maxLength={FieldLimits.phoneDisplay}
-                error={errors.phone}
-                onChange={(e) => setField('phone', formatPhoneNumber(e.target.value))}
-              />
-            </div>
-
-            <Input
-              label="Address line 1"
-              name="addressLine1"
-              id="customer-address-1"
-              value={form.addressLine1}
-              maxLength={FieldLimits.addressLine}
-              error={errors.addressLine1}
-              onChange={(e) => setField('addressLine1', e.target.value)}
-            />
-            <Input
-              label="Address line 2"
-              name="addressLine2"
-              id="customer-address-2"
-              value={form.addressLine2}
-              maxLength={FieldLimits.addressLine}
-              error={errors.addressLine2}
-              onChange={(e) => setField('addressLine2', e.target.value)}
-            />
-
-            {/* Disabled accounts cannot sign in. Value becomes enabled on the user row. */}
             <Select
               label="Status"
               name="enabled"
               id="customer-enabled"
-              value={form.enabled ? 'true' : 'false'}
+              value={enabled ? 'true' : 'false'}
               required
               options={[...STATUS_OPTIONS]}
-              onChange={(e: ChangeEvent<HTMLSelectElement>) =>
-                setField('enabled', e.target.value === 'true')
-              }
+              onChange={(e: ChangeEvent<HTMLSelectElement>) => {
+                setEnabled(e.target.value === 'true')
+                if (formError) setFormError('')
+                if (saveSuccess) setSaveSuccess(false)
+              }}
             />
           </fieldset>
 
@@ -293,7 +162,7 @@ export default function AdminCustomerForm({
               href={cancelHref}
               className="studio-form__back"
             >
-              Cancel
+              Back
             </Button>
             <Button
               type="submit"
@@ -301,12 +170,12 @@ export default function AdminCustomerForm({
               disabled={submitting || !isDirty}
               className="studio-form__submit"
             >
-              {submitting ? 'Saving…' : 'Save changes'}
+              {submitting ? 'Saving…' : 'Save status'}
             </Button>
           </div>
 
           {saveSuccess ? (
-            <FormSuccessCard title="Customer saved">
+            <FormSuccessCard title="Status updated">
               <p>
                 <Link href={cancelHref}>Back to users</Link>
               </p>

@@ -1,4 +1,6 @@
 // Auth-service reads and mutations: login, signup, password reset, and account settings.
+// Session JWT is HttpOnly. Browser never reads document.cookie for the token and never sets Bearer.
+import { sanitizeApiMessage } from '@/lib/errors/userFacingMessage'
 import type { ApiResponse } from '@/types'
 import type { UserRole } from '@/lib/auth'
 import { normalizePersonName } from '@/lib/validation/name'
@@ -11,33 +13,34 @@ import {
   throwIfTimedOut,
 } from './http'
 
-// Login body from auth-service. The token is stored in the jwt cookie by the login page.
+// Login body from auth BFF. HttpOnly cookie is set by the route handler, not returned here.
 interface LoginResponse {
-  token: string
-  expiresIn: string
-  role?: UserRole
+  role: UserRole | null
+  email: string
+  firstName?: string | null
+  lastName?: string | null
 }
 
-// Returns a fresh JWT. The login form writes it into the jwt cookie via setJwtToken.
+// Same-origin BFF login. Route handler sets the HttpOnly jwt cookie on success.
+// Does not use BASE. Stays on /api/auth/* so the cookie is written for this origin.
 export async function login(
   email: string,
-  password: string
+  password: string,
+  rememberMe?: boolean,
 ): Promise<ApiResponse<LoginResponse>> {
-  // Login form then gateway then auth-service. Token becomes the jwt cookie next.
-  const res = await apiFetch(`${BASE}/auth/login`, {
+  // Login form then /api/auth/login BFF then auth-service. Cookie is written server-side.
+  // rememberMe lengthens cookie max-age when the BFF supports it.
+  const res = await apiFetch('/api/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
-    credentials: 'omit',
-    mode: 'cors',
+    body: JSON.stringify({ email, password, rememberMe }),
   })
   const json = await readJson<ApiResponse<LoginResponse>>(res)
   throwIfTimedOut(res, json)
   if (!res.ok) {
-    throw new Error(json?.message?.trim() || 'Your email or password is incorrect. Try again.')
+    throw new Error(sanitizeApiMessage(json?.message, 'Your email or password is incorrect. Try again.'))
   }
-  // Missing token means a bad payload even when HTTP looked fine.
-  if (!json?.data?.token) throw new Error('Your email or password is incorrect. Try again.')
+  if (!json?.data?.email) throw new Error('Your email or password is incorrect. Try again.')
   return json
 }
 
@@ -49,7 +52,7 @@ type RegisterCustomerPayload = {
   password: string
 }
 
-// Narrow create response. Full JWT comes later after email verification.
+// Narrow create response. Full session comes later after email verification.
 type RegisterCustomerResponse = {
   email: string
   firstName: string
@@ -70,23 +73,21 @@ export async function registerCustomer(
       email: payload.email.trim().toLowerCase(),
       password: payload.password,
     }),
-    credentials: 'omit',
-    mode: 'cors',
   })
 
   const json = await readJson<ApiResponse<RegisterCustomerResponse>>(res)
 
   // 409 means that email already exists in auth-service.
   if (res.status === 409) {
-    throw new Error(json?.message?.trim() || 'An account already uses this email.')
+    throw new Error(sanitizeApiMessage(json?.message, 'An account already uses this email.'))
   }
   throwIfTimedOut(res, json)
   // 400 and 422 are validation failures from the controller.
   if (res.status === 400 || res.status === 422) {
-    throw new Error(json?.message?.trim() || 'Please check your details and try again.')
+    throw new Error(sanitizeApiMessage(json?.message, 'Please check your details and try again.'))
   }
   if (!res.ok) {
-    throw new Error(json?.message?.trim() || 'Could not create your account. Try again in a moment.')
+    throw new Error(sanitizeApiMessage(json?.message, 'Could not create your account. Try again in a moment.'))
   }
   if (!json?.data) {
     throw new Error('Could not create your account. Try again in a moment.')
@@ -100,8 +101,6 @@ export async function requestPasswordReset(email: string): Promise<void> {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email: email.trim().toLowerCase() }),
-    credentials: 'omit',
-    mode: 'cors',
   })
   // Always treat as success to avoid email enumeration. Backend also returns 200.
   throwIfTimedOut(res, null)
@@ -119,13 +118,11 @@ export async function resetPasswordWithToken(
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ token, newPassword }),
-    credentials: 'omit',
-    mode: 'cors',
   })
   const json = await readJson<ApiResponse<null>>(res)
   throwIfTimedOut(res, json)
   if (!res.ok) {
-    throw new Error(json?.message?.trim() || 'This password reset link is invalid or expired. Request a new one.')
+    throw new Error(sanitizeApiMessage(json?.message, 'This password reset link is invalid or expired. Request a new one.'))
   }
 }
 
@@ -150,13 +147,10 @@ export type UpdateProfilePayload = {
 }
 
 // Profile read for account settings and admin desk name seeding on detail pages.
-export async function getAuthMe(token: string): Promise<ApiResponse<AuthMeProfile>> {
-  // Bearer goes to gateway then auth-service. Role claim is re-checked server-side.
+export async function getAuthMe(): Promise<ApiResponse<AuthMeProfile>> {
+  // BFF reads HttpOnly cookie then gateway then auth-service. Role claim is re-checked server-side.
   const res = await apiFetch(`${BASE}/auth/me`, {
-    headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
-    credentials: 'omit',
-    mode: 'cors',
   })
   throwIfAuthFailed(res)
   const json = await readJson<ApiResponse<AuthMeProfile>>(res)
@@ -167,143 +161,150 @@ export async function getAuthMe(token: string): Promise<ApiResponse<AuthMeProfil
 
 // Account settings form then PATCH then gateway then auth-service then DB.
 export async function updateAuthMe(
-  token: string,
   payload: UpdateProfilePayload,
 ): Promise<ApiResponse<AuthMeProfile>> {
   const res = await apiFetch(`${BASE}/auth/me`, {
     method: 'PATCH',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
-    credentials: 'omit',
-    mode: 'cors',
   })
   const json = await readJson<ApiResponse<AuthMeProfile>>(res)
   throwIfAuthFailed(res)
   throwIfTimedOut(res, json)
-  if (res.status === 409) throw new Error(json?.message?.trim() || 'An account already uses this email.')
-  if (!res.ok) throw new Error(json?.message?.trim() || 'Your profile could not be updated. Try again.')
+  // 409 can appear if a concurrent email change races. Prefer the gateway message.
+  if (res.status === 409) throw new Error(sanitizeApiMessage(json?.message, 'An account already uses this email.'))
+  if (!res.ok) throw new Error(sanitizeApiMessage(json?.message, 'Your profile could not be updated. Try again.'))
   if (!json?.data) throw new Error('Your profile could not be updated. Try again.')
   return json
 }
 
-// Current password check then new hash write in auth-service. JWT cookie stays the same.
+// Current password check then new hash write in auth-service. HttpOnly session cookie stays the same.
 export async function changeAuthPassword(
-  token: string,
   currentPassword: string,
   newPassword: string,
 ): Promise<void> {
   const res = await apiFetch(`${BASE}/auth/me/password`, {
     method: 'PATCH',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ currentPassword, newPassword }),
-    credentials: 'omit',
-    mode: 'cors',
   })
   const json = await readJson<ApiResponse<null>>(res)
   throwIfAuthFailed(res)
   throwIfTimedOut(res, json)
-  if (!res.ok) throw new Error(json?.message?.trim() || 'Your password could not be updated. Try again.')
+  if (!res.ok) throw new Error(sanitizeApiMessage(json?.message, 'Your password could not be updated. Try again.'))
+}
+
+// Soft-disable own account (CUSTOMER / ADMIN). SUPER_ADMIN is rejected by auth-service.
+// Caller should clear the HttpOnly session and leave protected routes after success.
+export async function disableAuthMe(): Promise<void> {
+  const res = await apiFetch(`${BASE}/auth/me`, {
+    method: 'DELETE',
+  })
+  const json = await readJson<ApiResponse<null>>(res)
+  throwIfAuthFailed(res)
+  throwIfTimedOut(res, json)
+  if (res.status === 403) {
+    throw new Error(
+      sanitizeApiMessage(json?.message, 'Studio owner accounts cannot be disabled from settings.'),
+    )
+  }
+  if (!res.ok) {
+    throw new Error(sanitizeApiMessage(json?.message, 'Your account could not be disabled. Try again.'))
+  }
 }
 
 // Starts email change. auth-service sends a confirm link to the new inbox.
 export async function requestEmailChange(
-  token: string,
   currentPassword: string,
   newEmail: string,
 ): Promise<string> {
   const res = await apiFetch(`${BASE}/auth/me/email-change`, {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       currentPassword,
       // Lowercase matches register and login email rules in auth-service.
       newEmail: newEmail.trim().toLowerCase(),
     }),
-    credentials: 'omit',
-    mode: 'cors',
   })
   const json = await readJson<ApiResponse<null>>(res)
   throwIfTimedOut(res, json)
-  // Wrong current password comes back as 401 with a form-friendly message.
-  if (res.status === 401) {
-    throw new Error(json?.message?.trim() || 'Your current password is incorrect. Try again.')
+  // Wrong current password is 400 (not 401) so the BFF keeps the session cookie.
+  // Keep a 401 branch for older auth-service builds that still returned UNAUTHORIZED.
+  if (res.status === 400 || res.status === 401) {
+    const message = sanitizeApiMessage(
+      json?.message,
+      'Your current password is incorrect. Try again.',
+    )
+    // Session-expired 401 still uses the Unauthorized sentinel for handleUnauthorizedError.
+    if (res.status === 401 && /^unauthorized$/i.test(message)) {
+      throw new Error('Unauthorized')
+    }
+    throw new Error(message)
   }
-  if (res.status === 403) throw new Error(json?.message?.trim() || 'You do not have permission to do that. Sign in and try again.')
+  if (res.status === 403) throw new Error(sanitizeApiMessage(json?.message, 'You do not have permission to do that. Sign in and try again.'))
   if (res.status === 409) {
-    throw new Error(json?.message?.trim() || 'An account already uses this email.')
+    throw new Error(sanitizeApiMessage(json?.message, 'An account already uses this email.'))
   }
   if (!res.ok) {
-    throw new Error(json?.message?.trim() || 'Your email change could not be started. Try again.')
+    throw new Error(sanitizeApiMessage(json?.message, 'Your email change could not be started. Try again.'))
   }
   // Returned string is shown as success copy on the settings form.
-  return (
-    json?.message?.trim() ||
-    'Check your new inbox for a confirmation link.'
+  return sanitizeApiMessage(
+    json?.message,
+    'Check your new inbox for a confirmation link.',
   )
 }
 
-// Fresh session after email confirm or signup verify. Callers write token into the jwt cookie.
+// Profile snapshot after email confirm or signup verify. BFF sets HttpOnly cookie when applicable.
 type ConfirmEmailChangeResult = {
-  token: string
   role: UserRole
   email: string
   firstName?: string
   lastName?: string
 }
 
-// Email change confirmation returns a new JWT. Callers replace the jwt cookie with it.
+// Email change confirmation. BFF sets the HttpOnly jwt cookie on success.
 export async function confirmEmailChange(
   confirmToken: string,
 ): Promise<ConfirmEmailChangeResult> {
-  // Link token from email then gateway then auth-service then new JWT for the browser cookie.
-  const res = await apiFetch(`${BASE}/auth/confirm-email-change`, {
+  // Link token from email then /api/auth/confirm-email-change BFF then auth-service.
+  // Same-origin /api/auth path so the cookie can be written for this origin.
+  const res = await apiFetch('/api/auth/confirm-email-change', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ token: confirmToken }),
-    credentials: 'omit',
-    mode: 'cors',
   })
   const json = await readJson<ApiResponse<ConfirmEmailChangeResult>>(res)
   throwIfTimedOut(res, json)
   if (res.status === 409) {
-    throw new Error(json?.message?.trim() || 'An account already uses this email.')
+    throw new Error(sanitizeApiMessage(json?.message, 'An account already uses this email.'))
   }
   if (!res.ok) {
-    throw new Error(json?.message?.trim() || 'This confirmation link is invalid or expired. Request a new one.')
+    throw new Error(sanitizeApiMessage(json?.message, 'This confirmation link is invalid or expired. Request a new one.'))
   }
-  if (!json?.data?.token) {
+  if (!json?.data?.email) {
     throw new Error('Your email change could not be confirmed. Try again.')
   }
   return json.data
 }
 
-// Signup verification also returns a JWT so the user can sign in without a second login hop.
+// Signup verification. BFF sets HttpOnly cookie so the user can continue without a second login hop.
 export async function verifySignupEmail(
   verifyToken: string,
 ): Promise<ConfirmEmailChangeResult> {
-  // Email link token then gateway then auth-service marks the account verified and issues JWT.
-  const res = await apiFetch(`${BASE}/auth/verify-email`, {
+  // Email link token then /api/auth/verify-email BFF then auth-service marks the account verified.
+  const res = await apiFetch('/api/auth/verify-email', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ token: verifyToken }),
-    credentials: 'omit',
-    mode: 'cors',
   })
   const json = await readJson<ApiResponse<ConfirmEmailChangeResult>>(res)
   throwIfTimedOut(res, json)
   if (!res.ok) {
-    throw new Error(json?.message?.trim() || 'This verification link is invalid or expired. Request a new one.')
+    throw new Error(sanitizeApiMessage(json?.message, 'This verification link is invalid or expired. Request a new one.'))
   }
-  if (!json?.data?.token) {
+  if (!json?.data?.email) {
     throw new Error('Your email could not be verified. Try again.')
   }
   return json.data
@@ -315,17 +316,15 @@ export async function resendSignupVerification(email: string): Promise<string> {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email: email.trim().toLowerCase() }),
-    credentials: 'omit',
-    mode: 'cors',
   })
   const json = await readJson<ApiResponse<null>>(res)
   throwIfTimedOut(res, json)
   if (!res.ok) {
-    throw new Error(json?.message?.trim() || 'Your verification email could not be sent. Try again.')
+    throw new Error(sanitizeApiMessage(json?.message, 'Your verification email could not be sent. Try again.'))
   }
   // Vague success copy avoids revealing whether the email exists unverified.
-  return (
-    json?.message?.trim() ||
-    'If an unverified account exists with this email, a new link has been sent.'
+  return sanitizeApiMessage(
+    json?.message,
+    'If an unverified account exists with this email, a new link has been sent.',
   )
 }

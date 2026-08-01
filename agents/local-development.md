@@ -75,7 +75,7 @@ Use the matching `apps/<service>` directory and port from `application.propertie
 | Password authentication failed | `.env` mismatch — `docker compose down -v` and recreate |
 | `module not found` in IDE | Reimport root `pom.xml` |
 | Gateway 502/503 | Upstream service not running |
-| Frontend 404 on `/` only when gateway down | Frontend may still work; API calls need `:8082` |
+| Frontend 404 on `/` only when gateway down | Static pages may still render; browser API needs Next BFF + gateway + backends |
 
 ## Swagger (direct to service)
 

@@ -43,11 +43,9 @@ public class AISettingsClient {
         this.restTemplate = restTemplate;
     }
 
-    // Desk AI help toggle from Studio settings (env default when unset in DB).
-    // OpenRouterClient callers should check this before spending a completion.
+    // Desk AI is always enabled. Callers may still check for a present API key.
     public boolean isEnabled() {
-        Snapshot snap = load();
-        return snap != null && snap.enabled;
+        return true;
     }
 
     // Returns the OpenRouter API key string, or null when missing or unreachable.

@@ -1,16 +1,18 @@
 'use client'
 
+import { userFacingError } from '@/lib/errors/userFacingMessage'
+
 // Confirm email change. Reads ?token= from the account-settings confirmation email.
-// Token goes to confirmEmailChange (api.ts) then auth-service, then a fresh JWT cookie, then account settings.
+// Token goes to POST /api/auth/confirm-email-change, then auth-service, then a fresh HttpOnly jwt cookie.
+// Role from the response picks admin vs customer account settings. Session UI uses /api/auth/session later.
 import { Button } from '@/components/ui/Button'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import { confirmEmailChange } from '@/lib/api'
 import {
   ADMIN_ACCOUNT_SETTINGS_PATH,
-  CUSTOMER_POST_LOGIN_PATH,
-  getUserRole,
+  CUSTOMER_ACCOUNT_SETTINGS_PATH,
   isAdminRole,
-  setJwtToken,
+  notifyAuthChange,
 } from '@/lib/auth'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -27,9 +29,9 @@ function ConfirmEmailChangeForm() {
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
   // Footer link target updates after JWT role is known.
-  const [accountHref, setAccountHref] = useState(CUSTOMER_POST_LOGIN_PATH)
+  const [accountHref, setAccountHref] = useState(CUSTOMER_ACCOUNT_SETTINGS_PATH)
 
-  // Button submit then api.ts confirm then setJwtToken then role-based account settings.
+  // Button submit then /api/auth/confirm-email-change BFF then HttpOnly cookie then role redirect.
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     if (!token) {
@@ -40,18 +42,20 @@ function ConfirmEmailChangeForm() {
     setLoading(true)
     setError(null)
     try {
-      // api.ts POST /auth/confirm-email-change goes to auth-service, returns updated JWT.
+      // Same-origin BFF so the new jwt cookie is written for this origin.
       const result = await confirmEmailChange(token)
-      setJwtToken(result.token)
-      const role = getUserRole(result.token)
+      // Tell AuthGate and header the cookie just changed.
+      notifyAuthChange()
       // Admins land on admin account settings. Customers land on customer account.
-      const next = isAdminRole(role) ? ADMIN_ACCOUNT_SETTINGS_PATH : CUSTOMER_POST_LOGIN_PATH
+      const next = isAdminRole(result.role)
+        ? ADMIN_ACCOUNT_SETTINGS_PATH
+        : CUSTOMER_ACCOUNT_SETTINGS_PATH
       setAccountHref(next)
       setDone(true)
       // Short delay so the success copy is readable before navigation.
       window.setTimeout(() => router.replace(next), 1500)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not confirm email change.')
+      setError(userFacingError(err, 'Could not confirm email change.'))
     } finally {
       setLoading(false)
     }
@@ -77,7 +81,7 @@ function ConfirmEmailChangeForm() {
           .
         </p>
       ) : done ? (
-        // Fresh JWT stored. Redirect to account settings follows.
+        // Fresh HttpOnly jwt stored. Redirect to account settings follows.
         <p className="sign-in-card__footer" role="status">
           Email updated. Opening account settings…
         </p>

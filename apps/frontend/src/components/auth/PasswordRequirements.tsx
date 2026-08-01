@@ -46,10 +46,11 @@ export default function PasswordRequirements({
   password,
   showFailures = false,
 }: {
+  // Live password string from the parent form field.
   password: string
+  // After a failed submit, paint unmet rules red so the user sees what is left.
   showFailures?: boolean
 }) {
-  // Live password string drives which checklist icons show as met or failed.
   return (
     <ul className="password-requirements" aria-label="Password requirements">
       {passwordRequirements.map((requirement) => {
@@ -65,6 +66,7 @@ export default function PasswordRequirements({
             }`}
           >
             <RequirementIcon met={met} showFailure={failed} />
+            {/* Label text comes from shared passwordRequirements in validation. */}
             <span>{requirement.label}</span>
           </li>
         )

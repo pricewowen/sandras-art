@@ -3,6 +3,7 @@
 // Shared presentational detail for a single shop order.
 // Used by the signed-in account page and the guest email access-token page.
 // Data loading and auth stay in the page. This component only renders.
+// Account loads with JWT. Guest loads via getGuestOrderByToken and an opaque email link token.
 // Order rows come from order-service via the gateway after Stripe checkout and webhook.
 import Link from 'next/link'
 
@@ -14,18 +15,17 @@ import AdminResourceDetail, {
 import { CustomerOrderStatusBadge } from '@/components/admin/AdminStatusBadge'
 import StudioContactCard from '@/components/admin/StudioContactCard'
 import { homeSectionAttrs } from '@/components/home/homeBand'
-import { meta, pieceTitle } from '@/lib/adminResourceMeta'
-import { contactInfo } from '@/lib/data/contact'
-import { formatPrice } from '@/lib/formatPrice'
-import { formatRelativeDay } from '@/lib/formatRelativeDay'
-import { orderStatusKind } from '@/lib/orderStatus'
-import { paymentActivityValue } from '@/lib/paymentStatus'
-import { orderNumberLabel } from '@/lib/publicRef'
-import { fulfillmentMethodLabel } from '@/lib/validation/fulfillment'
+import { meta, pieceTitle, followUpEmail } from '@/lib/admin'
+import { formatPrice } from '@/lib/format'
+import { formatRelativeDay } from '@/lib/format'
+import { orderStatusKind } from '@/lib/status'
+import { paymentActivityValue } from '@/lib/status'
+import { orderNumberLabel } from '@/lib/refs'
+import { fulfillmentMethodLabel, studioPickupAddress } from '@/lib/validation/fulfillment'
 import type { ShopOrder } from '@/types'
 
-export type OrderDetailViewProps = {
-  /** account: signed-in customer detail page. guest: email access-token track page. */
+type OrderDetailViewProps = {
+  // account: signed-in customer detail page. guest: email access-token track page.
   variant: 'account' | 'guest'
   order: ShopOrder
   subheading: string
@@ -47,6 +47,8 @@ export default function OrderDetailView({
 
   const title = orderNumberLabel(order)
   const piece = pieceTitle(order)
+  // Prefer assigned admin email when claimed; otherwise public studio inbox.
+  const studioEmail = followUpEmail(order)
 
   // Shop orders are created after Stripe pays. paidAt gates the confirmation card.
   const isPaid = Boolean(order.paidAt?.trim())
@@ -71,6 +73,9 @@ export default function OrderDetailView({
       },
       { label: 'Total', value: formatPrice(Number(order.totalAmount)) },
       meta('Fulfillment', fulfillmentMethodLabel(order.fulfillmentMethod)),
+      order.fulfillmentMethod === 'pickup'
+        ? meta('Pickup address', studioPickupAddress())
+        : null,
       meta('Address line 1', order.addressLine1),
       meta('Address line 2', order.addressLine2),
       meta('Notes', order.fulfillmentNotes),
@@ -111,7 +116,7 @@ export default function OrderDetailView({
               {isPaid && !isCancelled && paidAmount != null ? (
                 <AdminResourceCard
                   title="Order confirmed"
-                  description={`If you have any questions, email ${contactInfo.email}.`}
+                  description={`If you have any questions, email ${studioEmail}.`}
                 >
                   <p className="admin-resource__brief">
                     Paid: {formatPrice(paidAmount)}

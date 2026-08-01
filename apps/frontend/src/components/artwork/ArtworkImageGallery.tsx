@@ -2,6 +2,7 @@
 
 // Detail page image gallery with inline stage and shared fullscreen ImageLightbox.
 // images come from mapped UiArtwork.images (sorted URLs from artwork-service via the mapper).
+// Presentational only. Listing type and purchase checkout hop live in BrowseDetailView.
 import ImageLightbox from '@/components/artwork/ImageLightbox'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import { MISSING_MEDIA_SRC } from '@/lib/media/placeholders'
@@ -26,8 +27,6 @@ interface ArtworkImageGalleryProps {
   alt: string
   /** Artwork title for fullscreen gallery chrome. */
   previewTitle?: string
-  /** 1-based index + total of real images (0 / 0 when only the placeholder). */
-  onActiveChange?: (index: number, total: number) => void
 }
 
 /** Fixed left-rail slots on shop/portfolio detail (matches media upload max). */
@@ -71,7 +70,6 @@ export default function ArtworkImageGallery({
   images,
   alt,
   previewTitle,
-  onActiveChange,
 }: ArtworkImageGalleryProps) {
   const [activeIndex, setActiveIndex] = useState(0)
   const [isMobile, setIsMobile] = useState(false)
@@ -110,14 +108,6 @@ export default function ArtworkImageGallery({
     setGalleryOpen(false)
   }, [imagesKey, hasRealImages, galleryImages.length])
 
-  useEffect(() => {
-    // Parents can mirror the 1-based counter without owning gallery state.
-    onActiveChange?.(
-      hasRealImages ? safeIndex + 1 : 0,
-      hasRealImages ? galleryImages.length : 0,
-    )
-  }, [safeIndex, galleryImages.length, hasRealImages, onActiveChange])
-
   const step = useCallback(
     (delta: number) => {
       // Wrap around so last then first stays seamless.
@@ -143,8 +133,10 @@ export default function ArtworkImageGallery({
   }
 
   function onStageClick(event: ReactMouseEvent<HTMLDivElement>) {
+    // Placeholder-only stages are not openable. Nav buttons are ignored via closest('button').
     if (!hasRealImages) return
     if ((event.target as HTMLElement).closest('button')) return
+    // Swipe end sets this so the synthetic click does not also open the lightbox.
     if (suppressStageClickRef.current) {
       suppressStageClickRef.current = false
       return

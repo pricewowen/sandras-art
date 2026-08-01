@@ -8,6 +8,11 @@
 const nextConfig = {
   // Standalone bundle for container deploy. Matches the Docker image build in CI.
   output: 'standalone',
+  // Monorepo has lockfiles at repo root and apps/frontend. Pin Turbopack to this app
+  // so it resolves next/ from local node_modules instead of the wrong workspace root.
+  turbopack: {
+    root: __dirname,
+  },
   images: {
     remotePatterns: [
       {

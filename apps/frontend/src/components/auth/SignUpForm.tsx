@@ -1,7 +1,8 @@
-'use client'
-
-// Sign-up form. Local state goes to validation, then registerCustomer in api.ts, then auth-service.
+// Sign-up form used by AuthModal and the /sign-up standalone page.
+// Local state goes to validation, then registerCustomer in api.ts, then auth-service.
 // auth-service sends a verify-email link. No JWT is issued until that link is opened.
+// acceptedTerms is client-only consent (Terms + Privacy). It is not sent to the API body.
+import { userFacingError } from '@/lib/errors/userFacingMessage'
 import Link from 'next/link'
 import PasswordRequirements from '@/components/auth/PasswordRequirements'
 import { Button } from '@/components/ui/Button'
@@ -9,7 +10,7 @@ import { Placeholders } from '@/lib/copy/placeholders'
 import { Input } from '@/components/ui/Input'
 import { PasswordInput } from '@/components/ui/PasswordInput'
 import { registerCustomer } from '@/lib/api'
-import { passwordMeetsRequirements } from '@/lib/validation/password'
+import { passwordMeetsRequirements, trimPassword } from '@/lib/validation/password'
 import {
   type SignUpFormData,
   type SignUpFormErrors,
@@ -20,7 +21,7 @@ import {
 import { FormEvent, useState } from 'react'
 import { useFormStarted } from '@/hooks/useFormStarted'
 
-// All sign-up fields start empty, terms unchecked.
+// All sign-up fields start empty. Terms checkbox starts unchecked and must be ticked to submit.
 const initialForm: SignUpFormData = {
   firstName: '',
   lastName: '',
@@ -33,7 +34,6 @@ type SignUpFormProps = {
   // True inside AuthModal so the title uses h2 instead of h1.
   embedded?: boolean
   titleId?: string
-  onSuccess?: () => void
   onSwitchToSignIn?: () => void
 }
 
@@ -71,17 +71,25 @@ export default function SignUpForm({
     })
   }
 
-  // Form then validateSignUpForm then registerCustomer (api.ts) then check-email UI. No redirect.
+  // Form then validateSignUpForm (includes Terms) then registerCustomer. No JWT cookie yet.
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setFormError('')
     // First submit attempt unlocks red failure icons on PasswordRequirements.
     setPasswordChecked(true)
 
-    const validationErrors = validateSignUpForm(form)
+    // Leading and trailing spaces never ship. Trim only on submit, not while typing.
+    const password = trimPassword(form.password)
+    const payload = { ...form, password }
+    if (password !== form.password) {
+      setForm(payload)
+    }
+
+    const validationErrors = validateSignUpForm(payload)
     setErrors(validationErrors)
 
-    if (!isSignUpFormValid(form)) {
+    // Rejects empty fields, weak password, and unchecked acceptedTerms.
+    if (!isSignUpFormValid(payload)) {
       // Focus first invalid field, defaulting to password when the map is empty.
       const firstErrorField =
         (Object.keys(validationErrors)[0] as keyof SignUpFormData | undefined) ?? 'password'
@@ -92,27 +100,29 @@ export default function SignUpForm({
     setLoading(true)
 
     try {
-      // api.ts POST /auth/register goes to auth-service, sends verification email, no JWT.
+      // Gateway POST /auth/register then auth-service. Verification email only, no JWT.
       // Create customer only (auth-service rejects admin emails and never creates ADMIN).
+      // acceptedTerms stays client-side. It is not included in this payload.
       const response = await registerCustomer({
-        firstName: form.firstName,
-        lastName: form.lastName,
-        email: form.email,
-        password: form.password,
+        firstName: payload.firstName,
+        lastName: payload.lastName,
+        email: payload.email,
+        password,
       })
-      // User must open /verify-email?token=… to get JWT and redirect.
+      // User must open /verify-email?token= to get the HttpOnly cookie via /api/auth/verify-email.
       // Prefer the normalized email returned by auth-service when present.
       setRegisteredEmail(
-        response.data?.email ?? form.email.trim().toLowerCase(),
+        response.data?.email ?? payload.email.trim().toLowerCase(),
       )
     } catch (error) {
-      const message =
-        error instanceof Error && error.message.trim()
-          ? error.message.trim()
-          : 'Could not create your account. Try again in a moment.'
+      const raw = error instanceof Error ? error.message : ''
+      const message = userFacingError(
+        error,
+        'Could not create your account. Try again in a moment.',
+      )
 
       // Duplicate email becomes a field error under the email input.
-      if (/email already registered/i.test(message)) {
+      if (/email already registered/i.test(raw || message)) {
         setErrors({ email: 'An account with this email already exists.' })
         document.getElementById('sign-up-email')?.focus()
       } else {
@@ -126,6 +136,7 @@ export default function SignUpForm({
   // Checklist plus red field state gate submit until password rules pass.
   const passwordInvalid = passwordChecked && !passwordMeetsRequirements(form.password)
 
+  // h2 inside AuthModal so the page keeps a single h1. h1 on /sign-up.
   const TitleTag = embedded ? 'h2' : 'h1'
 
   return (
@@ -238,11 +249,11 @@ export default function SignUpForm({
               autoComplete="new-password"
               maxLength={signUpFieldMaxLength.password}
             >
-              {/* Live rules run in the browser before api.ts is called. */}
+              {/* Live rules run in the browser before registerCustomer is called. */}
               <PasswordRequirements password={form.password} showFailures={passwordInvalid} />
             </PasswordInput>
 
-            {/* Terms must be checked. validateSignUpForm rejects unchecked. */}
+            {/* Terms + Privacy checkbox. Client-only. validateSignUpForm rejects unchecked. */}
             <div className="sign-up-terms">
               <label className="sign-in-remember field-control" htmlFor="sign-up-acceptedTerms">
                 <input
@@ -291,7 +302,7 @@ export default function SignUpForm({
       </form>
       )}
 
-      {/* Modal-only switcher while the form is still shown. */}
+      {/* Switcher shown whenever onSwitchToSignIn is passed (modal and /sign-up). */}
       {!registeredEmail && onSwitchToSignIn ? (
         <p className="sign-in-card__footer">
           Already have an account?{' '}

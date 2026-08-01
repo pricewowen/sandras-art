@@ -1,7 +1,6 @@
-'use client'
-
 // Drag reorder image picker for artwork CRUD and commission reference uploads.
-// Data hop: slot order becomes keepImageUrls plus new files in multipart FormData.
+// Data hop: slot order becomes keepImageUrls plus new files in multipart FormData on parent save.
+// Local slot edits never hit the gateway alone. Parent createArtwork or updateArtwork sends them.
 // Sold preview dims the grid. Delete still goes through ConfirmDialog first.
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
@@ -162,15 +161,17 @@ export default function ArtworkMediaField({
   }
 
   const describedBy = [hintId, error ? errorId : null].filter(Boolean).join(' ') || undefined
+  // Copy and accept lists switch between artwork CRUD and commission references.
   const label = isReferences ? 'Reference photos' : 'Images'
   const lede = isReferences
     ? 'Optional photos that show the vision.'
-    : 'First image is the cover. Drag to reorder. New uploads are watermarked when saved.'
+    : 'At least one image is required. First image is the cover. Drag to reorder. New uploads are watermarked when saved.'
   const dropMeta = isReferences ? commissionImageSizeHint : artworkImageSizeHint
   const gridLabel = isReferences ? 'Selected reference photos' : 'Artwork images'
   const accept = isReferences ? commissionAttachmentAccept : artworkImageAccept
 
   function renderCard(slot: ArtworkMediaSlot, index: number) {
+    // Blob URL for new files. Existing gateway URL for saved images.
     const src = objectUrls[index]
     const fileLabel = slot.kind === 'file' ? slot.file.name : `Image ${index + 1}`
     // Commission references are append only. Artwork slots support reorder.
@@ -195,6 +196,7 @@ export default function ArtworkMediaField({
             ? (event) => {
                 event.preventDefault()
                 if (dragIndex == null) return
+                // Drop target index becomes the new cover when index 0 changes.
                 reorder(dragIndex, index)
                 setDragIndex(null)
               }
@@ -209,6 +211,7 @@ export default function ArtworkMediaField({
             className="object-cover"
             sizes={isReferences ? undefined : '200px'}
           />
+          {/* First artwork slot is the cover photo sent as keepImageUrls[0]. */}
           {!isReferences && index === 0 ? (
             <span className="browse-gallery__count" aria-hidden>
               Cover
@@ -219,6 +222,7 @@ export default function ArtworkMediaField({
         <div className="artwork-media__actions">
           {!isReferences ? (
             <>
+              {/* Keyboard reorder. Same order becomes multipart FormData sequence on save. */}
               <button
                 type="button"
                 className="artwork-media__action field-control"
@@ -239,6 +243,7 @@ export default function ArtworkMediaField({
               </button>
             </>
           ) : null}
+          {/* Opens ConfirmDialog. Existing slots warn about storage removal on save. */}
           <button
             type="button"
             className="artwork-media__action artwork-media__action--danger field-control"
@@ -284,6 +289,7 @@ export default function ArtworkMediaField({
         </p>
       </header>
 
+      {/* Hidden file input. Dropzone button clicks it when browse is used. */}
       <input
         ref={inputRef}
         id={inputId}
@@ -298,6 +304,7 @@ export default function ArtworkMediaField({
         className="artwork-media__input"
       />
 
+      {/* Dropzone accepts image MIME types only. Files stay local until parent save. */}
       <button
         type="button"
         className={`artwork-media__dropzone field-control${

@@ -1,6 +1,18 @@
-import { formatCreatedDate, toDateKey } from '@/lib/formatCreatedDate'
-import { formatPrice } from '@/lib/formatPrice'
+import { formatCreatedDate, toDateKey } from '@/lib/format'
+import { formatPrice } from '@/lib/format'
 import type { UiArtwork } from '@/types/artwork'
+
+// Shared free-text tokens for header searchSite and browse q= (server or legacy client).
+// Fields come from UiArtwork after mapArtworkToUi, not raw ApiArtwork DTOs.
+
+/** Unify dimension separators so typed "24 x 8" matches stored "24 × 8". */
+function normalizeSearchText(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[×✕✖⨯]/g, ' x ')
+    .replace(/\s+/g, ' ')
+}
 
 /** Date strings users might type into free-text search (year, month names, ISO, etc.). */
 function dateSearchTokens(isoDate: string): string[] {
@@ -54,12 +66,15 @@ function artworkSearchParts(artwork: UiArtwork): string[] {
       ? [String(artwork.price), formatPrice(artwork.price)]
       : []
 
-  // Title, category, size, status, and dates all feed header search and browse ?q=.
+  // Title, category, size, status, style, and dates all feed header search and browse ?q=.
   // Fields come from UiArtwork after mapArtworkToUi, not raw API DTOs.
+  // Keep aligned with artwork-service freeTextMatch public columns (no soft-delete fields).
+  // Normalize × so "24 x 8" tokens match stored dimension display strings.
   return [
     artwork.title,
     artwork.category,
     artwork.medium,
+    artwork.style,
     artwork.dimensions,
     artwork.description,
     artwork.status,
@@ -80,15 +95,15 @@ function artworkSearchParts(artwork: UiArtwork): string[] {
 /** Lowercase haystack used for contains / token matching. */
 export function artworkSearchHaystack(artwork: UiArtwork): string {
   // One lowercase string goes to searchSite scoring and browse filter AND checks.
-  return artworkSearchParts(artwork).join(' ').toLowerCase()
+  return normalizeSearchText(artworkSearchParts(artwork).join(' '))
 }
 
 /** Split a free-text query into lowercase tokens (AND semantics). */
 export function searchQueryTokens(query: string): string[] {
-  // Spaces split into tokens. Every token must match for a hit.
-  return query
-    .trim()
-    .toLowerCase()
+  // Spaces split into tokens. Every remaining token must match for a hit.
+  // Lone "x" / "by" are dimension separators ("24 x 8", "24 by 8"), not required needles.
+  return normalizeSearchText(query)
     .split(/\s+/)
     .filter(Boolean)
+    .filter((token) => token !== 'x' && token !== 'by')
 }

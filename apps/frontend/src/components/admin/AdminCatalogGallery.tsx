@@ -1,8 +1,11 @@
 'use client'
 
-// Client catalog grid. Loads artworks through the gateway with admin JWT context.
-// Filters and pagination reuse browse helpers. Rows open multipart edit forms.
+// Client catalog grid for shop listings and portfolio works on the studio desk.
+// BFF session: browser calls same-origin /api/v1. HttpOnly cookie JWT is attached by the BFF proxy.
+// Then gateway :8082 then artwork-service. Filters and facets reuse public browse helpers.
+// Rows open the multipart edit form. Add links go to create with listing query context.
 import AdminArtworkRow from '@/components/admin/AdminArtworkRow'
+import AdminCatalogGalleryFallback from '@/components/admin/AdminCatalogGalleryFallback'
 import { AdminDeskLoadError } from '@/components/admin/AdminDeskLoadState'
 import BrowseFiltersSidebar from '@/components/browse/BrowseFiltersSidebar'
 import { formatResultsQuerySuffix } from '@/components/browse/BrowseResultsQuery'
@@ -11,10 +14,8 @@ import CatalogPagination from '@/components/browse/CatalogPagination'
 import { Button } from '@/components/ui/Button'
 import { useCatalogBrowse } from '@/hooks/useCatalogBrowse'
 import { filtersHaveActive } from '@/lib/browse/browseQuery'
-import { filterArtworks } from '@/lib/browse/matchArtwork'
 import type { ArtworkListing } from '@/types'
 import Link from 'next/link'
-import { useCallback } from 'react'
 
 type AdminCatalogGalleryProps = {
   listing: ArtworkListing
@@ -31,20 +32,22 @@ export default function AdminCatalogGallery({
   const nounPlural = isShop ? 'listings' : 'works'
   const nounSingular = isShop ? 'listing' : 'work'
 
-  // Shared browse hook hits artwork API and syncs URL filters plus pagination.
-  // Soft-fail: catalog errors become error UI with retry. They do not throw into the page tree.
+  // Shared browse hook hits artwork page + facets through the BFF session, then syncs URL filters.
   const {
     filters,
-    catalog,
     loading,
+    hasSettled,
     error,
     retry,
     commitFilters,
     clearFilters,
     goToPage,
-    filtered,
+    filteredCount,
     dateBounds,
     priceBounds,
+    facetCounts,
+    loadPreviewCount,
+    loadDraftFacetCounts,
     totalPages,
     page,
     pageStart,
@@ -54,74 +57,48 @@ export default function AdminCatalogGallery({
   } = useCatalogBrowse({
     mode: listing,
     errorMessage: `Your ${nounPlural} did not load. Try again.`,
-    applyListedSort: true,
-    // List refetches after multipart create, update, or delete via custom event.
   })
 
-  // Sidebar shows how many rows would match draft filters before commit.
-  const previewCount = useCallback(
-    (draft: typeof filters) => filterArtworks(catalog, draft, listing).length,
-    [catalog, listing],
-  )
-
   const filtersActive = filtersHaveActive(filters, listing)
-  const catalogEmpty = !loading && catalog.length === 0
-  const filtersEmpty = !loading && catalog.length > 0 && filtered.length === 0
+  // Empty catalog vs filters-no-match drive different empty UI and CTAs.
+  const catalogEmpty = !loading && filteredCount === 0 && !filtersActive
+  const filtersEmpty = !loading && filteredCount === 0 && filtersActive
 
-  // Three empty states. No catalog, no filter match, or normal row list.
   return (
     <CatalogBrowseShell
       className="browse-layout admin-catalog"
       loading={loading}
+      hasSettled={hasSettled}
       error={error}
       resultsTopRef={resultsTopRef}
-      loadingUI={
-        // Skeleton mirrors desk row layout while artwork catalog loads.
-        <div className="browse-layout admin-catalog">
-          <div className="browse-sidebar" aria-hidden>
-            <div className="skeleton h-64 w-full rounded-md" />
-          </div>
-          <div className="browse-results">
-            <ul className="admin-desk-list" aria-hidden>
-              {[1, 2, 3, 4, 5].map((key) => (
-                <li key={key} className="admin-desk-row admin-desk-row--skel">
-                  <div className="skeleton admin-desk-row__thumb" />
-                  <div className="admin-desk-row__meta">
-                    <div>
-                      <div className="skeleton admin-dash-skel admin-dash-skel--line" />
-                      <div className="skeleton admin-dash-skel admin-dash-skel--line-sm" />
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      }
-      errorUI={
-        // Gateway or network failure with retry that re-runs useCatalogBrowse.
-        <AdminDeskLoadError message={error ?? ''} onRetry={retry} />
-      }
+      loadingUI={<AdminCatalogGalleryFallback />}
+      errorUI={<AdminDeskLoadError message={error ?? ''} onRetry={retry} />}
       sidebar={
+        // Same browse facet sidebar as public shop or portfolio, committed through useCatalogBrowse.
         <BrowseFiltersSidebar
           mode={listing}
           filters={filters}
-          catalog={catalog}
-          resultCount={filtered.length}
-          previewCount={previewCount}
+          resultCount={filteredCount}
+          facetCounts={facetCounts}
+          loadPreviewCount={loadPreviewCount}
+          loadDraftFacetCounts={loadDraftFacetCounts}
           dateBounds={dateBounds}
           priceBounds={priceBounds}
           onChange={commitFilters}
           onClear={clearFilters}
+          catalogUnavailable={Boolean(error)}
         />
       }
     >
+      {/* Range line and Add CTA. Clear all resets URL filters without leaving the desk. */}
       <div className="browse-results__toolbar admin-catalog__toolbar">
         <p className="admin-catalog__range" aria-live="polite">
-          {(filtered.length === 0
-            ? `0 ${nounPlural}`
-            : `Showing ${pageStart + 1} to ${Math.min(pageStart + pageSize, filtered.length)} of ${filtered.length}`) +
-            formatResultsQuerySuffix(filters.queries)}
+          {loading
+            ? 'Loading…'
+            : (filteredCount === 0
+                ? `0 ${nounPlural}`
+                : `Showing ${pageStart + 1} to ${Math.min(pageStart + pageSize, filteredCount)} of ${filteredCount}`) +
+              formatResultsQuerySuffix(filters.queries)}
         </p>
         <div className="admin-catalog__toolbar-actions">
           {filtersActive ? (
@@ -136,7 +113,6 @@ export default function AdminCatalogGallery({
       </div>
 
       {catalogEmpty ? (
-        // No rows yet for this listing type. CTA goes to multipart create form.
         <div className="browse-empty">
           <p className="browse-empty__title">No {nounPlural} yet</p>
           <p className="browse-empty__lede">
@@ -149,7 +125,6 @@ export default function AdminCatalogGallery({
           </div>
         </div>
       ) : filtersEmpty ? (
-        // Catalog has items but active URL filters exclude every row.
         <div className="browse-empty">
           <p className="browse-empty__title">No {nounPlural} match these filters</p>
           <p className="browse-empty__lede">
@@ -174,11 +149,13 @@ export default function AdminCatalogGallery({
           <ul className="admin-desk-list">
             {visibleArtworks.map((artwork) => (
               <li key={artwork.id}>
+                {/* Row opens edit with listing query so shop vs portfolio context is preserved. */}
                 <AdminArtworkRow artwork={artwork} listing={listing} />
               </li>
             ))}
           </ul>
 
+          {/* Soft URL page change. useCatalogBrowse loads that gateway slice next. */}
           <CatalogPagination page={page} totalPages={totalPages} onPageChange={goToPage} />
         </>
       )}

@@ -49,7 +49,8 @@ public class InternalAISettingsController {
         String key = appSettingService.getActiveKey();
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("apiKey", key == null ? "" : key);
-        data.put("enabled", appSettingService.isAiAssistanceEnabled());
+        // Desk AI is always on when a key is present.
+        data.put("enabled", true);
         return ResponseEntity.ok(ApiResponse.ok(data));
     }
 

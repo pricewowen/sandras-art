@@ -34,6 +34,6 @@ public final class PersonNames {
                 // Collapse multiple spaces into one so "Mary  Jane" becomes "Mary Jane".
                 .replaceAll("\\s+", " ");
         // Empty after trim stays empty. Callers decide whether that fails validation.
-        return cleaned.isEmpty() ? cleaned : cleaned;
+        return cleaned;
     }
 }

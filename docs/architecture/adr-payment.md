@@ -2,7 +2,7 @@
 
 **Status:** Accepted  
 **Date:** 2026-07-19  
-**Updated:** 2026-07-23 — Commission acceptance payment (full offer) in commission-service; shop checkout unchanged  
+**Updated:** 2026-07-30 — Shared `libs/common-payment`; fail-closed stub via `APP_PAYMENTS_ALLOW_STUB`  
 **Deciders:** Shiyun Li, Price Owen, Team  
 **Related:** PROJ-236, PROJ-261  
 
@@ -18,7 +18,8 @@ Sandra Armstrong requires online payment for:
 Constraints:
 
 - Adapter pattern so local/CI can run without live charges
-- MVP: stub when no Stripe key; Stripe Checkout when `STRIPE_SECRET_KEY` is set
+- Explicit stub only when allowed: `APP_PAYMENTS_ALLOW_STUB=true` and no `STRIPE_SECRET_KEY`
+- Stripe Checkout when `STRIPE_SECRET_KEY` is set
 - Keep card data off our servers (hosted Checkout)
 - Commission “deposit” in product language means this **acceptance payment** (full quote), not a partial % hold
 
@@ -30,23 +31,27 @@ Constraints:
 
 - Backend creates a Checkout Session and returns `checkoutUrl`
 - Browser redirects to Stripe; success/cancel return to `/checkout/success` and `/checkout/cancel`
-- Non-blank `STRIPE_SECRET_KEY` → `StripePaymentAdapter`
-- Missing/blank key → `LoggingPaymentAdapter` (no charge)
+- Non-blank `STRIPE_SECRET_KEY` → `StripePaymentAdapter` (from `libs/common-payment`)
+- Missing/blank key **and** `APP_PAYMENTS_ALLOW_STUB=true` → `LoggingPaymentAdapter` (no charge)
   - Shop: logs only
   - Commission: service marks `paid_at` and status `In Progress` immediately (no webhook needed for local demo)
+- Missing/blank key **and** stub not allowed → service fails closed at startup (Azure must set `STRIPE_SECRET_KEY`)
 
 Helcim was previously considered and is **not** used in this codebase.
 
-Payment adapters are duplicated in artwork-service and commission-service (same env vars). No shared payment library for MVP.
+Checkout session creation and related payment types live in **`libs/common-payment`**. Each service still has a thin `PaymentConfig` / `PaymentPort` wiring bean. Do not duplicate Stripe SDK setup per service.
 
 ---
 
 ## Adapter layout
 
 ```
-PaymentPort  (wired in PaymentConfig per service)
-  ├── LoggingPaymentAdapter   ← stripe.secret-key blank / unset
-  └── StripePaymentAdapter    ← stripe.secret-key set
+libs/common-payment
+  PaymentPort
+    ├── LoggingPaymentAdapter   ← APP_PAYMENTS_ALLOW_STUB=true and stripe key blank
+    └── StripePaymentAdapter    ← stripe.secret-key set
+
+artwork-service / commission-service PaymentConfig wires the bean
 ```
 
 Commission webhook: `POST /commissions/payments/webhook` (Stripe signature).  
@@ -58,7 +63,8 @@ Shop webhook: artwork-service payments path (unchanged).
 
 | Variable | Notes |
 |---|---|
-| `STRIPE_SECRET_KEY` | When set, enables Stripe Checkout; when unset, logging stub |
+| `STRIPE_SECRET_KEY` | When set, enables Stripe Checkout. Required in Azure when stub is off. |
+| `APP_PAYMENTS_ALLOW_STUB` | Local/CI only. Set `true` to allow `LoggingPaymentAdapter` without a Stripe key. Leave unset/`false` in Azure. |
 | `STRIPE_SUCCESS_URL` | Default `http://localhost:3000/checkout/success` |
 | `STRIPE_CANCEL_URL` | Default `http://localhost:3000/checkout/cancel` |
 | `STRIPE_WEBHOOK_SECRET` | Verifies Stripe webhook signatures |
@@ -72,7 +78,8 @@ Shop webhook: artwork-service payments path (unchanged).
 - Fast to test with Stripe test keys
 - Hosted Checkout keeps PCI scope on Stripe
 - Simple frontend: redirect on `checkoutUrl`
-- No separate `PAYMENT_MODE` flag
+- Shared payment library avoids drift between shop and commission
+- Fail-closed Azure config prevents silent “paid” stubs in prod
 - Commission work starts only after payment
 
 **Risks / follow-ups**
@@ -87,5 +94,6 @@ Shop webhook: artwork-service payments path (unchanged).
 
 - [Stripe Checkout docs](https://stripe.com/docs/payments/checkout)
 - Local checklist: [stripe-local.md](../ops/stripe-local.md)
+- Shared lib: `libs/common-payment`
 - Artwork checkout: `ArtworkController` + `PaymentConfig`
 - Commission offer/checkout: `CommissionController` + commission-service `PaymentConfig`

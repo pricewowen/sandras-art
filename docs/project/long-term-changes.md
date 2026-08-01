@@ -25,8 +25,8 @@ Architecture restructure (database-per-service, auth-service, API gateway) is **
 | Legal pages | `/privacy`, `/terms` (Alberta PIPA); footer links |
 | Azure App Services (Canada Central) | CD via `azure-deploy.yml` on `develop` |
 | Stripe shop + commission checkout | `StripePaymentAdapter` when `STRIPE_SECRET_KEY` set; `LoggingPaymentAdapter` otherwise |
-| Admin AI assist | `/admin/ai/**` (categorize, describe, commission summary/check, moderate) via `libs/common-ai` + OpenRouter |
-| Studio settings | `/admin/settings` — OpenRouter + Instagram Key Vault secrets; desk AI toggle |
+| Admin AI assist | `/admin/ai/**` (describe, commission summary, draft reply wired in UI; categorize/moderate remain on backend) via `libs/common-ai` + OpenRouter |
+| Studio settings | `/admin/settings` — OpenRouter + Instagram Key Vault secrets |
 
 ---
 

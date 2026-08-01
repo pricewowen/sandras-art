@@ -1,6 +1,7 @@
 // Shared two-column layout for commission and order detail pages.
 // Title row then main brief, optional actions column, and aside meta cards.
 // Claim or assignment cards usually sit in aside. Reply and fulfillment controls sit in actions.
+// Layout only. Parents own BFF session fetches and PATCH handlers for offer, decline, or status.
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 
@@ -19,18 +20,16 @@ type AdminResourceDetailProps = {
   lede?: ReactNode
   // Status badge sits beside the page title.
   badge?: ReactNode
-  // Action errors from JWT-backed PATCH calls show above the grid.
+  // Action errors from BFF-backed PATCH calls show above the grid.
   error?: string
   // Blue back link at the bottom of the page (above site footer).
   backHref?: string
   backLabel?: string
   // Primary column: project brief, order summary, etc.
   main: ReactNode
-  /**
-   * Optional action card(s) under main on desktop (same left column).
-   * On mobile these stack after the aside so customer/assignment context
-   * appears before reply or fulfillment controls.
-   */
+  // Optional action card(s) under main on desktop (same left column).
+  // On mobile these stack after the aside so customer or assignment context
+  // appears before reply or fulfillment controls.
   actions?: ReactNode
   // Sidebar holds customer contact and activity timestamps.
   aside: ReactNode
@@ -98,22 +97,40 @@ export default function AdminResourceDetail({
 // Card wrapper for project brief, reply, customer, or fulfillment sections.
 export function AdminResourceCard({
   title,
+  // Optional brand eyebrow above the card title (e.g. Users above Customer details).
+  subheading,
   description,
+  // Right-aligned control on the title row (for example AI assist). AI drafts never auto-save.
+  headerAction,
+  // Content under the title or description (for example AI preview cards before Apply).
+  headerExtra,
   children,
   // Footer often holds Accept, Send reply, or Update status buttons.
   footer,
 }: {
   title: string
+  subheading?: string
   description?: string
+  headerAction?: ReactNode
+  headerExtra?: ReactNode
   children: ReactNode
   footer?: ReactNode
 }) {
   return (
     <section className="studio-form-shell admin-resource__card">
       <header className="admin-resource__card-header">
-        <h2 className="admin-resource__card-title font-display">{title}</h2>
+        {subheading ? <p className="subheading">{subheading}</p> : null}
+        <div className="admin-resource__card-title-row">
+          <h2 className="admin-resource__card-title font-display">{title}</h2>
+          {headerAction ? (
+            <div className="admin-resource__card-title-action">{headerAction}</div>
+          ) : null}
+        </div>
         {description ? (
           <p className="admin-resource__card-desc">{description}</p>
+        ) : null}
+        {headerExtra ? (
+          <div className="admin-resource__card-header-extra">{headerExtra}</div>
         ) : null}
       </header>
       <div className="admin-resource__card-body">{children}</div>

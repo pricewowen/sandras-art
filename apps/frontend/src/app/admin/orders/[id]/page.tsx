@@ -1,8 +1,11 @@
 'use client'
 
-// Order detail. Fulfillment status select PATCH through updateOrderStatus with JWT.
+import { userFacingError } from '@/lib/errors/userFacingMessage'
+
+// Order detail. Fulfillment status select PATCH through updateOrderStatus with JWT via BFF.
 // Data hop: status select then ConfirmDialog then updateOrderStatus then customer email.
 // Claim hop: first successful status update assigns the viewer. Unassign clears the claim.
+// AuthGate already required ADMIN. handleAdminUnauthorized clears the HttpOnly JWT on 401.
 import { FormEvent, useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
@@ -25,16 +28,16 @@ import {
   unassignOrder,
   updateOrderStatus,
 } from '@/lib/api'
-import { adminNameFromAuthMe, getAdminClaimState, handleAdminUnauthorized } from '@/lib/adminClaim'
-import { meta } from '@/lib/adminResourceMeta'
-import { isNotFoundError } from '@/lib/authApiError'
-import { getJwtToken } from '@/lib/auth'
-import { formatPhoneNumber } from '@/lib/formatPhoneNumber'
-import { formatPrice } from '@/lib/formatPrice'
-import { formatRelativeDay } from '@/lib/formatRelativeDay'
-import { orderStatusLabel } from '@/lib/orderStatus'
-import { paymentActivityValue } from '@/lib/paymentStatus'
-import { orderNumberLabel, orderPublicPath } from '@/lib/publicRef'
+import { useAuth } from '@/hooks/useAuth'
+import { adminNameFromAuthMe, getAdminClaimState, handleAdminUnauthorized } from '@/lib/admin'
+import { meta } from '@/lib/admin'
+import { isNotFoundError } from '@/lib/auth'
+import { formatPhoneNumber } from '@/lib/format'
+import { formatPrice } from '@/lib/format'
+import { formatRelativeDay } from '@/lib/format'
+import { orderStatusLabel } from '@/lib/status'
+import { paymentActivityValue } from '@/lib/status'
+import { orderNumberLabel, orderPublicPath } from '@/lib/refs'
 import type { ShopOrder } from '@/types'
 
 // Allowed fulfillment statuses stored on the shop order record.
@@ -56,6 +59,7 @@ export default function AdminOrderDetailPage() {
   const router = useRouter()
   const params = useParams()
   const id = String(params.id ?? '')
+  const { email: viewerAuthEmail, role: viewerRole } = useAuth()
 
   const [order, setOrder] = useState<ShopOrder | null>(null)
   const [loading, setLoading] = useState(true)
@@ -72,18 +76,17 @@ export default function AdminOrderDetailPage() {
   const [adminFirstName, setAdminFirstName] = useState('')
   const [adminLastName, setAdminLastName] = useState('')
 
-  // Detail fetch also seeds fulfillment status select from gateway record.
+  // Parallel BFF loads: order detail plus getAuthMe for the PATCH name stamp.
   const loadOrder = useCallback(async (signal?: { cancelled: boolean }) => {
-    const token = getJwtToken()
-    if (!token || !id) return
+    if (!id) return
 
     setLoading(true)
     setError('')
 
     try {
       const [orderResponse, meResponse] = await Promise.all([
-        getOrderById(token, id),
-        getAuthMe(token),
+        getOrderById(id),
+        getAuthMe(),
       ])
       if (signal?.cancelled) return
       setOrder(orderResponse.data)
@@ -93,6 +96,7 @@ export default function AdminOrderDetailPage() {
       setAdminLastName(adminName.lastName)
     } catch (err) {
       if (signal?.cancelled) return
+      // 401 clears session then /sign-in. Soft empty for not-found or other failures.
       if (handleAdminUnauthorized(err, router)) {
         return
       }
@@ -115,13 +119,11 @@ export default function AdminOrderDetailPage() {
     }
   }, [loadOrder])
 
-  // Status PATCH refreshes local order state from gateway response body.
+  // Status PATCH refreshes local order state from BFF response body.
   // First successful update also claims the order for the viewer when unassigned.
   // Claim hop: updateOrderStatus then order-service assigns viewer email on first write.
   async function applyStatus(status: string) {
-    const token = getJwtToken()
-    if (!token || !order) return
-    // Profile name from getAuthMe is required on every status PATCH.
+    if (!order) return
     if (!adminFirstName || !adminLastName) {
       setActionError('Your profile name is required before updating. Check Account settings.')
       return
@@ -130,8 +132,8 @@ export default function AdminOrderDetailPage() {
     setStatusBusy(true)
     setActionError('')
     try {
-      // Public SO path goes through gateway. Customer is emailed after a successful status change.
-      const response = await updateOrderStatus(token, orderPublicPath(order), status, {
+      // Public SO path goes through /api/v1 BFF. Customer is emailed after a successful status change.
+      const response = await updateOrderStatus(orderPublicPath(order), status, {
         firstName: adminFirstName,
         lastName: adminLastName,
       })
@@ -140,11 +142,12 @@ export default function AdminOrderDetailPage() {
       setNextStatus(response.data.status)
       setConfirmStatus(null)
     } catch (err) {
+      // Expired JWT clears session. Other errors stay soft in actionError.
       if (handleAdminUnauthorized(err, router)) {
         return
       }
       setActionError(
-        err instanceof Error ? err.message : 'Status could not be updated. Try again.',
+        userFacingError(err, 'Status could not be updated. Try again.'),
       )
       setConfirmStatus(null)
     } finally {
@@ -155,19 +158,19 @@ export default function AdminOrderDetailPage() {
   // Unassign clears the claim so another admin can update fulfillment.
   // SUPER_ADMIN can unassign any claim. Assignee can release their own.
   async function onUnassign() {
-    const token = getJwtToken()
-    if (!token || !order) return
+    if (!order) return
     setUnassignBusy(true)
     setActionError('')
     try {
-      const response = await unassignOrder(token, orderPublicPath(order))
+      const response = await unassignOrder(orderPublicPath(order))
       setOrder(response.data)
     } catch (err) {
+      // Same clear-session rule as status PATCH on unauthorized.
       if (handleAdminUnauthorized(err, router)) {
         return
       }
       setActionError(
-        err instanceof Error ? err.message : 'Order could not be unassigned. Try again.',
+        userFacingError(err, 'Order could not be unassigned. Try again.'),
       )
     } finally {
       setUnassignBusy(false)
@@ -208,7 +211,11 @@ export default function AdminOrderDetailPage() {
 
   const name = `${order.firstName} ${order.lastName}`.trim()
   // Viewer claim state: lockedOut blocks status updates, canUnassign gates the assignment card.
-  const { viewerEmail, lockedOut, canUnassign } = getAdminClaimState(order)
+  // Role from useAuth JWT. SUPER_ADMIN can unassign any claim.
+  const { viewerEmail, lockedOut, canUnassign } = getAdminClaimState(order, {
+    email: viewerAuthEmail,
+    role: viewerRole,
+  })
 
   // Line items and fulfillment details for the main order card.
   const orderItems = (

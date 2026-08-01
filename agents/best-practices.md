@@ -30,8 +30,9 @@ Rules for working safely and usefully in this repo.
 
 ## Frontend rules
 
-- All API calls use `src/lib/api.ts` (extend it; do not scatter `fetch` URLs).
-- Base URL from `NEXT_PUBLIC_API_URL` — default gateway `:8082`.
+- All API calls use `src/lib/api/` (extend the barrel; do not scatter `fetch` URLs).
+- Base URL: browser `/api/v1` BFF (`NEXT_PUBLIC_API_URL`); server `INTERNAL_API_URL` → gateway `:8082`.
+- JWT is HttpOnly; do not attach Bearer from `document.cookie`.
 - Mock types (`types/artwork.ts`) ≠ API DTOs (`types/index.ts`) — use a mapper layer.
 - Shop and portfolio use the same artwork service with different `listing` query params — not a shared catalog filter.
 - Admin routes `/admin/*` — login, artwork CMS (add/edit/delete), commissions list + detail, orders, users, Studio settings, and Admin AI helpers are wired.
@@ -60,7 +61,8 @@ Rules for working safely and usefully in this repo.
 ## Secrets and config
 
 - Root `.env` — Docker + Spring Boot (gitignored).
-- `apps/frontend/.env.local` — `NEXT_PUBLIC_API_URL` only (gitignored).
+- `apps/frontend/.env.local` — at least `NEXT_PUBLIC_API_URL=/api/v1` and `INTERNAL_API_URL=http://localhost:8082/api/v1` (gitignored). See `apps/frontend/.env.example` for Instagram hop vars.
+- Browser API modules live under `src/lib/api/` (barrel), not a single `api.ts`.
 - `JWT_SECRET` must match across auth-service and validating services.
 - Never paste real Azure keys or passwords into committed files.
 

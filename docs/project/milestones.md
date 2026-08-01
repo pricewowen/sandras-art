@@ -199,7 +199,7 @@ Goal: Complete admin panel, RFP public-site requirements, SEO, branding, social 
 | Production Azure + Blob + CI/CD | PROJ-349 | Nikitha | App live on Azure (Canada Central; includes order-service). Images via Blob only — no CDN. |
 | Production PostgreSQL | PROJ-331 | Jasmeen | DB migrated to production (**4 DBs**) |
 | **Customer register + login** | PROJ-364–366 | Shiyun / Owen | **Done** — register/login wired; sign-up Terms+Privacy checkbox; forgot/reset password end-to-end (`/forgot-password` → email → `/reset-password`) |
-| Admin AI assist | PROJ-394–399 | Anagha / Owen | **Done** — `/admin/ai/**` + Studio settings (OpenRouter / Instagram / desk AI toggle) |
+| Admin AI assist | PROJ-394–399 | Anagha / Owen | **Done** — `/admin/ai/**` + Studio settings (OpenRouter / Instagram); UI wires describe / summary / draft reply |
 | **Commission history** | PROJ-373 | Owen | Customer account — list + detail |
 | Production content load with client | PROJ-262 | Owen | Portfolio with initial content |
 | Legal pages + footer links | — | Team | `/privacy`, `/terms` (Alberta PIPA); identity Sandra Armstrong |

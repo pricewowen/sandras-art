@@ -1,0 +1,331 @@
+/* Shared UI utilities: card chrome, loading skeletons, home mobile polish, scroll reveal. */
+@layer components {
+  /* Quiet bordered surface used by account cards and studio shells. */
+  .card-border {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+
+  /* Shimmer placeholder. Gradient slides via background-position animation. */
+  .skeleton {
+    background: linear-gradient(
+      90deg,
+      var(--color-border) 0%,
+      var(--color-border-strong) 50%,
+      var(--color-border) 100%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.2s ease-in-out infinite;
+  }
+
+  @keyframes shimmer {
+    0% {
+      background-position: 200% 0;
+    }
+    100% {
+      background-position: -200% 0;
+    }
+  }
+
+  /* Reduced motion: static muted fill, no shimmer. */
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton {
+      animation: none;
+      background: var(--color-border);
+    }
+  }
+
+  /*
+   * Home mobile polish (≤1023px / ≤639px). Desktop ≥1024 unchanged.
+   */
+  @media (max-width: 1023px) {
+    .home-page .section-header {
+      margin-bottom: 28px;
+    }
+
+    /* Left-align ledes on small screens so they do not look orphaned. */
+    .home-page .section-header__description {
+      margin-top: 10px;
+      margin-inline: 0;
+      width: max-content;
+      max-width: 100%;
+      font-size: var(--font-size-body-lg);
+      line-height: 1.5;
+      text-align: left;
+      white-space: normal;
+    }
+
+    .home-page .subheading {
+      letter-spacing: 0.16em;
+      margin-bottom: 4px;
+    }
+
+    /* Expanded mobile search claims the full header bar width. */
+    .header-bar--search-open {
+      width: 100%;
+      min-width: 0;
+    }
+
+    .header-bar--search-open .header-search {
+      min-width: 0;
+    }
+
+    /* Hero copy sits lower under the fixed header on phones. */
+    .video-hero {
+      align-items: flex-end;
+      padding: calc(var(--site-header-height) + 16px) var(--content-gutter)
+        clamp(28px, 6vh, 48px);
+    }
+
+    .video-hero__content {
+      width: 100%;
+      max-width: 100%;
+      padding-inline: 0;
+      box-sizing: border-box;
+    }
+
+    .video-hero__logo {
+      /* Larger wordmark on phones. Desktop keeps min(92vw, 560px) from home.css. */
+      width: min(380px, 100%);
+    }
+
+    .video-hero__description {
+      margin-top: 20px;
+      width: max-content;
+      max-width: 100%;
+      font-size: var(--font-size-title-sm);
+      line-height: 1.5;
+    }
+
+    /* Stack CTAs full-width so thumbs can hit them easily. */
+    .video-hero__actions {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 12px;
+      width: 100%;
+      max-width: 360px;
+      margin-top: 28px;
+      margin-inline: auto;
+    }
+
+    .video-hero__cta {
+      width: 100%;
+      min-height: 52px;
+      padding: 14px 24px;
+      font-size: var(--font-size-body-lg);
+      box-sizing: border-box;
+    }
+
+    .feature-row {
+      gap: 20px;
+    }
+
+    .feature-row__title {
+      font-size: var(--font-size-display-sm);
+    }
+
+    .feature-row .rte {
+      margin-top: 12px;
+      font-size: var(--font-size-body-lg);
+      line-height: 1.5;
+    }
+
+    .feature-row .rte p {
+      margin-bottom: 10px;
+    }
+
+    .feature-row__cta {
+      margin-top: 18px;
+    }
+
+    .feature-row__cta-btn {
+      display: flex;
+      width: 100%;
+      max-width: 100%;
+      min-height: 48px;
+      padding: 12px 20px;
+      font-size: var(--font-size-sm);
+      box-sizing: border-box;
+    }
+
+    .artwork-strip__title {
+      font-size: var(--font-size-display-sm);
+    }
+
+    .artwork-strip__header {
+      margin-bottom: 16px;
+    }
+
+    /* Follow button drops under the title on narrow home bands. */
+    .instafeed-header {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .instafeed-header__title {
+      font-size: var(--font-size-display-sm);
+    }
+
+    .instafeed-header__meta {
+      margin-top: 6px;
+      font-size: var(--font-size-sm);
+    }
+
+    .instafeed-follow-btn {
+      width: 100%;
+      justify-content: center;
+      min-height: 48px;
+      padding: 12px 18px;
+      font-size: var(--font-size-sm);
+      box-sizing: border-box;
+    }
+
+    .instafeed-grid {
+      gap: 10px;
+    }
+
+    /* Prevent reveal wrappers from forcing horizontal overflow. */
+    .instafeed-grid > .scroll-reveal,
+    .instafeed-card {
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .instafeed-card__badge {
+      top: 10px;
+      right: 10px;
+    }
+
+    .instafeed-card__badge-icon {
+      width: 24px;
+      height: 24px;
+    }
+
+    .instafeed-card__overlay {
+      gap: 20px;
+    }
+
+    .instafeed-card__stat {
+      gap: 6px;
+      font-size: var(--font-size-sm);
+    }
+
+    .instafeed-card__stat svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .collection-item__description {
+      font-size: var(--font-size-sm);
+      white-space: normal;
+    }
+
+    .collection-item__title {
+      font-size: var(--font-size-display-sm);
+    }
+
+    .site-footer__main {
+      padding-block: 32px 24px;
+    }
+
+    .site-footer__grid {
+      gap: 24px;
+    }
+
+    /* Keep footer legal and theme controls at touch size. */
+    .site-footer__legal-link,
+    .site-footer__theme-toggle {
+      min-height: 44px;
+    }
+  }
+
+  /* Phones: single-column collections, slightly shorter images. */
+  @media (max-width: 639px) {
+    .site-header .header-brand--favicon {
+      width: 48px;
+      height: 48px;
+    }
+
+    .collection-grid {
+      grid-template-columns: 1fr;
+      gap: 28px;
+    }
+
+    .collection-item__image {
+      aspect-ratio: 4 / 3;
+    }
+  }
+
+  /* Tablet: two columns, last odd item spans full width for balance. */
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .collection-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .collection-grid > :last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /*
+   * ScrollReveal. Starts hidden, then .scroll-reveal--visible restores opacity
+   * and clears the enter transform. Delay is set per instance via custom property.
+   */
+  .scroll-reveal {
+    --scroll-reveal-delay: 0ms;
+    opacity: 0;
+    transition:
+      opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: var(--scroll-reveal-delay);
+    will-change: opacity, transform;
+  }
+
+  .scroll-reveal--fade-up {
+    transform: translateY(40px);
+  }
+
+  .scroll-reveal--slide-left {
+    transform: translateX(-44px);
+  }
+
+  .scroll-reveal--slide-right {
+    transform: translateX(44px);
+  }
+
+  .scroll-reveal--scale {
+    transform: scale(0.94);
+  }
+
+  .scroll-reveal--visible {
+    opacity: 1;
+    transform: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .scroll-reveal {
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
+  }
+
+  /* Soften enter transforms on mobile so they cannot create X-scroll. */
+  @media (max-width: 1023px) {
+    .scroll-reveal--fade-up {
+      transform: translateY(12px);
+    }
+
+    .scroll-reveal--slide-left,
+    .scroll-reveal--slide-right {
+      transform: translateX(0);
+    }
+
+    .scroll-reveal--scale {
+      transform: scale(0.98);
+    }
+  }
+}

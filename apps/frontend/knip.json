@@ -1,6 +1,7 @@
-{
-  "$schema": "https://unpkg.com/knip@5/schema.json",
-  "entry": ["src/app/**/*.{ts,tsx}", "src/middleware.ts"],
-  "project": ["src/**/*.{ts,tsx}"],
-  "exclude": ["types"]
-}
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": ["src/app/**/*.{ts,tsx}"],
+  "project": ["src/**/*.{ts,tsx}"],
+  "exclude": ["types"],
+  "ignoreDependencies": ["server-only"]
+}

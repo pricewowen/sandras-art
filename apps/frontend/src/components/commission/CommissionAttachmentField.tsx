@@ -1,8 +1,7 @@
-'use client'
-
 // Reference photo picker for the commission brief step.
-// Data hop: File[] stay in parent state. After submitCommission returns id and uploadToken,
-// uploadCommissionImages POSTs multipart through the gateway to commission-service.
+// Data hop: File[] stay in parent state until after create.
+// After submitCommission returns id and uploadToken, uploadCommissionImages POSTs multipart
+// through the BFF gateway to commission-service references storage.
 import ArtworkMediaField, {
   type ArtworkMediaSlot,
 } from '@/components/admin/ArtworkMediaField'

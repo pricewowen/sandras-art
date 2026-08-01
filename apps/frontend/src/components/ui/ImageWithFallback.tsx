@@ -1,6 +1,8 @@
 'use client'
 
 // next/image wrapper that falls back to the site placeholder on missing or broken src.
+// Used across shop, portfolio, admin gallery, and home strips. Soft-fails to MISSING_MEDIA_SRC.
+// Does not call the download-image proxy. That route is only for intentional Save As actions.
 import { MISSING_MEDIA_ALT, MISSING_MEDIA_SRC } from '@/lib/media/placeholders'
 import Image, { type ImageProps } from 'next/image'
 import { useEffect, useState, type SyntheticEvent } from 'react'

@@ -1,6 +1,8 @@
 'use client'
 
 // Footer light and dark mode toggle backed by localStorage and data-theme.
+// ThemeScript in root <head> already stamped data-theme before paint.
+// This control syncs after hydration and persists the next choice for later visits.
 import { useEffect, useState } from 'react'
 import {
   THEME_STORAGE_KEY,
@@ -8,8 +10,9 @@ import {
   getStoredTheme,
   getSystemTheme,
   type ThemePreference,
-} from '@/lib/theme'
+} from '@/lib/ui'
 
+// Shown when the current theme is dark. Clicking switches back to light.
 function SunIcon() {
   return (
     <svg
@@ -27,6 +30,7 @@ function SunIcon() {
   )
 }
 
+// Shown when the current theme is light. Clicking switches to dark.
 function MoonIcon() {
   return (
     <svg
@@ -86,7 +90,7 @@ export default function ThemeToggle() {
     try {
       localStorage.setItem(THEME_STORAGE_KEY, next)
     } catch {
-      // ignore storage failures
+      // Private mode or quota errors. Theme still applies for this session.
     }
 
     applyTheme(next)

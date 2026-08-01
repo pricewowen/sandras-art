@@ -1,6 +1,7 @@
 'use client'
 
 // IntersectionObserver wrapper that adds scroll-in animation classes to children.
+// Marketing bands on home and similar pages. No data fetch. Pure presentation.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
 type ScrollRevealVariant =

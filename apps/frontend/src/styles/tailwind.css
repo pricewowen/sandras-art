@@ -1,0 +1,4 @@
+/* Tailwind layer entry. Directives only, no custom rules. */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

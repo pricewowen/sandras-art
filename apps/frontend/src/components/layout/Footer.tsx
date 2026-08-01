@@ -3,6 +3,7 @@
 // Site footer with explore links, studio contact, theme toggle, and legal bar.
 // Contact values come from lib/data/contact helpers (env-backed). No gateway call.
 // Sign-in explore link opens AuthModal instead of navigating to /sign-in.
+// ThemeToggle here pairs with ThemeScript in root <head> for before-paint theme.
 import Image from 'next/image'
 import Link from 'next/link'
 import ThemeToggle from '@/components/theme/ThemeToggle'
@@ -29,6 +30,7 @@ function FooterExploreLink({ href, label }: { href: string; label: string }) {
     )
   }
 
+  // All other explore hrefs are plain Next Links from footerExploreLinks.
   return (
     <Link href={href} className="site-footer__link">
       {label}
@@ -116,7 +118,7 @@ export default function Footer() {
             <h2 className="site-footer__heading">Connect</h2>
             {showInstagram ? (
               <>
-                {/* Instagram block when a handle and URL are configured */}
+                {/* Instagram block when a handle and URL are configured. */}
                 <p className="site-footer__connect-copy">
                   Follow studio updates on Instagram. Contact Sandra with commission or shop
                   questions.
@@ -133,7 +135,7 @@ export default function Footer() {
               </>
             ) : (
               <>
-                {/* Fallback CTA when Instagram is not configured */}
+                {/* Fallback CTA when Instagram is not configured. */}
                 <p className="site-footer__connect-copy">
                   Questions about a commission or shop piece? Contact Sandra.
                 </p>
@@ -152,7 +154,7 @@ export default function Footer() {
             © {year} Sandra Armstrong. All rights reserved.
           </p>
           <div className="site-footer__bar-actions">
-            {/* Theme toggle lives in the footer bar beside legal links */}
+            {/* Theme toggle lives in the footer bar beside legal links. */}
             <ThemeToggle />
             <nav className="site-footer__legal" aria-label="Legal">
               <ul className="site-footer__legal-list">

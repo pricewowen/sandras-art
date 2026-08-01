@@ -1,7 +1,7 @@
-'use client'
-
 // Verify-pending UI after sign-in fails because email is not verified yet.
+// Used by AuthModal (pendingEmail from context) and /verify-pending (email from ?email=).
 // Resend goes to resendSignupVerification in api.ts, then auth-service. No JWT until the email link is opened.
+import { userFacingError } from '@/lib/errors/userFacingMessage'
 import { Button } from '@/components/ui/Button'
 import { resendSignupVerification } from '@/lib/api'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
@@ -11,12 +11,13 @@ import { useState } from 'react'
 type VerifyPendingFormProps = {
   // Email from sign-in error handler or /verify-pending?email= query param.
   email: string
+  // True inside AuthModal so the title uses h2 instead of h1.
   embedded?: boolean
   titleId?: string
   onSwitchToSignIn?: () => void
 }
 
-/** Shown after sign-in fails because the account is not email-verified yet. */
+// Shown after sign-in fails because the account is not email-verified yet.
 // Email comes from sign-in error handler or /verify-pending?email= query param.
 export default function VerifyPendingForm({
   email,
@@ -41,12 +42,12 @@ export default function VerifyPendingForm({
     setError(null)
     setMessage(null)
     try {
-      // api.ts POST /auth/resend-verification. Still no JWT until /verify-email completes.
+      // Gateway resend. Still no JWT until /verify-email completes via /api/auth/verify-email.
       const result = await resendSignupVerification(trimmedEmail)
       // Success string from api.ts becomes the status paragraph under the lede.
       setMessage(result)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not resend verification email.')
+      setError(userFacingError(err, 'Could not resend verification email.'))
     } finally {
       setLoading(false)
     }
@@ -93,6 +94,7 @@ export default function VerifyPendingForm({
 
       <div className="sign-in-form">
         <div className="sign-in-form__actions">
+          {/* Disabled when email was never handed off from sign-in. */}
           <Button
             type="button"
             disabled={loading || !trimmedEmail}

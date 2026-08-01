@@ -1,7 +1,6 @@
-'use client'
-
 // Pickup or drop-off fields shared by commission and shop purchase forms.
 // Values travel with submitCommission or checkoutArtwork as fulfillment payload through the gateway.
+// Commission create stores them on the commission-service row. Shop checkout stores them on the order.
 import { type ChangeEvent } from 'react'
 
 import FormStepReveal from '@/components/ui/FormStepReveal'
@@ -12,6 +11,7 @@ import { Placeholders } from '@/lib/copy/placeholders'
 import { PROFILE_ADDRESS_IN_USE_HINT } from '@/lib/account/profileContact'
 import {
   fulfillmentFieldMaxLength,
+  fulfillmentMethodHint,
   fulfillmentMethodOptions,
   type FulfillmentFormData,
   type FulfillmentFormErrors,
@@ -31,6 +31,7 @@ export default function FulfillmentFields({
   onChange,
   hideAddressFields = false,
 }: FulfillmentFieldsProps) {
+  // Lift each field change into the parent form state. Parent later maps to API bodies.
   const change =
     (key: keyof FulfillmentFormData) =>
     (event: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
@@ -41,14 +42,18 @@ export default function FulfillmentFields({
   // Address inputs only show for drop-off when the profile has no saved address.
   const showAddressInputs = dropoffOpen && !hideAddressFields
   // Hint copy switches between pickup and drop-off guidance.
+  // Empty method uses neutral copy so drop-off wording does not show before a choice.
   const notesHint =
     values.fulfillmentMethod === 'pickup'
       ? 'Optional. Preferred pickup time or other notes.'
-      : 'Optional. Buzzer, unit, access notes, or preferred window.'
+      : values.fulfillmentMethod === 'dropoff'
+        ? 'Optional. Buzzer, unit, access notes, or preferred window.'
+        : 'Optional. Add pickup or drop-off notes after you choose a method.'
 
   return (
     <>
       <div className="studio-form__group">
+        {/* Required method. Parent validation clears address errors when the method changes. */}
         <Select
           id="fulfillmentMethod"
           name="fulfillmentMethod"
@@ -63,10 +68,11 @@ export default function FulfillmentFields({
             // Signed-in drop-off with a saved address explains why the street inputs are hidden.
             dropoffOpen && hideAddressFields
               ? PROFILE_ADDRESS_IN_USE_HINT
-              : 'Calgary only. No shipping.'
+              : fulfillmentMethodHint(values.fulfillmentMethod)
           }
         />
 
+        {/* Street lines required for drop-off unless hideAddressFields fills them from the profile. */}
         <FormStepReveal open={showAddressInputs}>
           <div className="studio-form__grid studio-form__grid--2">
             <Input
@@ -96,7 +102,7 @@ export default function FulfillmentFields({
         </FormStepReveal>
       </div>
 
-      {/* Notes travel with commission submit or checkoutArtwork fulfillment payload. */}
+      {/* Notes travel with commission create or checkoutArtwork fulfillment payload. */}
       <Textarea
         id="fulfillmentNotes"
         name="fulfillmentNotes"

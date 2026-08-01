@@ -24,7 +24,8 @@ STRIPE_SECRET_KEY=sk_test_...
 In `apps/frontend/.env.local`:
 
 ```bash
-NEXT_PUBLIC_API_URL=http://localhost:8082/api/v1
+NEXT_PUBLIC_API_URL=/api/v1
+INTERNAL_API_URL=http://localhost:8082/api/v1
 ```
 
 Restart **artwork-service** and **order-service** after changing Stripe / internal secrets (adapters and shared secret are read at startup).
@@ -36,16 +37,16 @@ Also run **order-service** (port 8084) so the webhook can create a `ShopOrder` v
 
 | Process | Port (typical) |
 |---|---|
-| Postgres (`docker compose up -d postgres`) | 5432 |
-| auth-service | 8081 |
-| artwork-service | 8083 |
+| Postgres (`docker compose up -d postgres`) | 5433 (host) |
+| artwork-service | 8080 |
+| commission-service | 8081 |
 | api-gateway | 8082 |
+| auth-service | 8083 |
+| order-service | 8084 |
 | frontend (`npm run dev` in `apps/frontend`) | 3000 |
 
-Order-service is not required for Checkout redirect alone (sold/order creation still needs webhooks later).
-
+Order-service is required for shop order creation after Stripe webhooks (Checkout redirect alone does not prove the order row exists).
 ---
-
 ## 3 — Happy path
 
 1. Open a **shop** piece that is available and has **price > 0** (e.g. `/shop/<id>`).
@@ -66,10 +67,10 @@ Order-service is not required for Checkout redirect alone (sold/order creation s
 
 ## 5 — Quick checks if Purchase fails
 
-- Gateway `NEXT_PUBLIC_API_URL` points at `:8082/api/v1`
+- Frontend BFF: `NEXT_PUBLIC_API_URL=/api/v1` and `INTERNAL_API_URL` pointing at `:8082/api/v1`
 - Piece is shop + available + price &gt; 0
 - artwork-service logs show `[STRIPE]` or `[PAYMENT STUB]`
-- CORS / auth: checkout is public; email is optional from JWT if logged in
+- Checkout is public; email is optional from the session cookie if logged in
 
 ---
 

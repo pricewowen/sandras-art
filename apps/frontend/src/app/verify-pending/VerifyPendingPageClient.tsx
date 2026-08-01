@@ -4,6 +4,7 @@
  * Client boundary for /verify-pending.
  * Reads ?email= then hands it to AuthStandalonePage verify-pending mode.
  * Resend calls go through that form into api.ts, then auth-service. No JWT yet.
+ * Cookie and session start only after /verify-email (POST /api/auth/verify-email).
  */
 import AuthStandalonePage from '@/components/auth/AuthStandalonePage'
 import { useSearchParams } from 'next/navigation'

@@ -20,6 +20,7 @@ export const metadata: Metadata = publicPageMetadata({
 
 export default function HomePage() {
   // Suspense streams the shop strip while the rest of the home page paints.
+  // Band colors alternate light, dark, light, dark across the sections below.
   return (
     <div className="home-page">
       {/* Local video hero. No artwork-service fetch. CTAs go to portfolio and shop. */}
@@ -29,7 +30,6 @@ export default function HomePage() {
         subtitle="Handmade wood mosaic wall panels and custom installs in Calgary. Shop originals or request a piece for your space."
         primaryCta={{ href: '/portfolio', label: 'View portfolio' }}
         secondaryCta={{ href: '/shop', label: 'Shop originals' }}
-        titleAs="h1"
         titleLogo
       />
 
@@ -56,7 +56,7 @@ export default function HomePage() {
       </FeatureRow>
 
       <Suspense fallback={<AvailableNowSectionFallback band="dark" />}>
-        {/* getArtworks calls mapArtworksToUi, then ArtworkStrip renders with soft-fail empty states. */}
+        {/* getArtworks then mapArtworksToUi then ArtworkStrip, with soft-fail empty states. */}
         <AvailableNowSection band="dark" />
       </Suspense>
 
@@ -105,7 +105,7 @@ export default function HomePage() {
         </p>
       </FeatureRow>
 
-      {/* fetchLiveInstagramPosts on the server with soft fail error notice. */}
+      {/* fetchLiveInstagramPosts on the server with soft-fail error notice. */}
       <InstagramFeed band="light" />
 
       {/* Static explore links only. No artwork-service fetch on this band. */}

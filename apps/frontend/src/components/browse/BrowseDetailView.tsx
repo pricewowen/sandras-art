@@ -1,16 +1,17 @@
+// Detail layout for one mapped UiArtwork from mapArtworkToUi.
+// Parent page loads via getArtworkById through the gateway, then maps, then mounts this view.
+// listingType drives shop purchase UI vs portfolio commission-only UI.
+// Shop purchase checkout hop: BrowseDetailShopCheckout, then /shop/[id]/purchase, then Stripe.
 import ArtworkImageGallery from '@/components/artwork/ArtworkImageGallery'
 import BrowseDetailShopCheckout from '@/components/browse/BrowseDetailShopCheckout'
 import ArtworkStrip from '@/components/home/ArtworkStrip'
 import FeatureRow from '@/components/home/FeatureRow'
 import { Button } from '@/components/ui/Button'
 import { homeSectionAttrs } from '@/components/home/homeBand'
-import { formatCreatedDate } from '@/lib/formatCreatedDate'
-import { formatPrice } from '@/lib/formatPrice'
+import { formatCreatedDate } from '@/lib/format'
+import { formatPrice } from '@/lib/format'
 import type { UiArtwork } from '@/types/artwork'
 
-// Detail layout for one mapped UiArtwork from mapArtworkToUi.
-// Parent page loads via getArtworkById through the gateway, then maps, then mounts this view.
-// listingType drives shop purchase UI vs portfolio commission-only UI.
 interface BrowseDetailViewProps {
   artwork: UiArtwork
   // Similar mapped pieces for the related strip below the fold.
@@ -23,11 +24,12 @@ export default function BrowseDetailView({
 }: BrowseDetailViewProps) {
   const imageAlt = `${artwork.title}, ${artwork.medium}`
   const hasDescription = Boolean(artwork.description?.trim())
-  // Shop listings show price and Purchase. Portfolio listings swap title and medium.
+  const hasStyle = Boolean(artwork.style?.trim())
+  // Shop listings show price and Purchase. Portfolio is commission-oriented.
   const isShopListing = artwork.listingType === 'shop'
   // Sold shop pieces hide purchase and show commission CTA instead.
   const isSold = isShopListing && artwork.status === 'Sold'
-  // UI artwork fields to display labels. Shop shows price and purchase. Portfolio swaps title and medium.
+  // Meta rows: materials, dimensions, listed/date made, style when present.
   const createdLabel = formatCreatedDate(artwork.listedAt) ?? null
   const dimensionsLabel = artwork.dimensions?.trim() || null
   const hasRelated = relatedArtworks.length > 0
@@ -60,10 +62,7 @@ export default function BrowseDetailView({
 
             <aside className="browse-detail__sidebar">
               <p className="subheading">{artwork.category}</p>
-              {/* Shop cards lead with medium. Portfolio cards lead with title. */}
-              <h1 className="browse-detail__title font-display">
-                {isShopListing ? artwork.medium : artwork.title}
-              </h1>
+              <h1 className="browse-detail__title font-display">{artwork.title}</h1>
 
               {isShopListing && !isSold ? (
                 // Mapped price from API. Purchase stays hidden for sold or portfolio.
@@ -77,18 +76,12 @@ export default function BrowseDetailView({
                   <span className="browse-detail__meta-label">Availability</span>
                   <span>{availabilityValue}</span>
                 </p>
-                {isShopListing ? (
-                  // Shop shows formal title under medium. Portfolio shows medium under title.
+                {artwork.medium?.trim() ? (
                   <p className="browse-detail__meta-row">
-                    <span className="browse-detail__meta-label">Title</span>
-                    <span>{artwork.title}</span>
-                  </p>
-                ) : (
-                  <p className="browse-detail__meta-row">
-                    <span className="browse-detail__meta-label">Medium</span>
+                    <span className="browse-detail__meta-label">Materials</span>
                     <span>{artwork.medium}</span>
                   </p>
-                )}
+                ) : null}
                 {dimensionsLabel ? (
                   <p className="browse-detail__meta-row">
                     <span className="browse-detail__meta-label">Dimensions</span>
@@ -103,6 +96,12 @@ export default function BrowseDetailView({
                     <span>{createdLabel}</span>
                   </p>
                 ) : null}
+                {hasStyle ? (
+                  <p className="browse-detail__meta-row">
+                    <span className="browse-detail__meta-label">Style</span>
+                    <span>{artwork.style}</span>
+                  </p>
+                ) : null}
               </div>
 
               {hasDescription ? (
@@ -110,7 +109,7 @@ export default function BrowseDetailView({
               ) : null}
 
               {isShopListing && !isSold ? (
-                // Purchase CTA then /shop/[id]/purchase then checkoutArtwork (order-service).
+                // Purchase checkout hop: CTA, then /shop/[id]/purchase, then ShopPurchaseForm, then Stripe.
                 <BrowseDetailShopCheckout artwork={artwork} />
               ) : (
                 <div className="browse-detail__checkout">

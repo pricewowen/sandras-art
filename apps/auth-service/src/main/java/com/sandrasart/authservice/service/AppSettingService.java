@@ -4,13 +4,11 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sandrasart.authservice.dto.AISettingsResponse;
 import com.sandrasart.authservice.dto.InstagramSettingsResponse;
-import com.sandrasart.authservice.entity.AppSetting;
-import com.sandrasart.authservice.repository.AppSettingRepository;
 import com.sandrasart.authservice.secrets.SecretStore;
 import com.sandrasart.authservice.secrets.StoredSecret;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -23,14 +21,12 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
-import java.time.temporal.ChronoUnit;
 
 // Admin-rotatable OpenRouter and Instagram secrets via Azure Key Vault (single source of truth).
-// Desk AI enable toggle lives in app_settings as non-secret metadata.
-// Desk routes return masked views. Internal routes return real secrets to peer services.
+// Desk AI help is always on when a key is present — no Studio enable toggle.
+// Desk routes return configured + source. Internal routes return real secrets to peer services.
 @Service
 public class AppSettingService {
 
@@ -40,114 +36,76 @@ public class AppSettingService {
     static final String OPENROUTER_SECRET_NAME = "openrouter-api-key";
     // Key Vault secret name for the Instagram Graph long-lived access token.
     static final String INSTAGRAM_SECRET_NAME = "instagram-access-token";
-    // app_settings key for the desk AI help on/off toggle.
-    static final String AI_ASSISTANCE_ENABLED_KEY = "ai_assistance_enabled";
-    // Desk shows refreshRecommended when expiry is within this many days.
-    private static final long REFRESH_RECOMMENDED_DAYS = 7L;
     private static final Duration HTTP_CONNECT_TIMEOUT = Duration.ofSeconds(10);
     private static final Duration HTTP_REQUEST_TIMEOUT = Duration.ofSeconds(30);
 
     // Azure Key Vault client wrapper. Holds OpenRouter and Instagram secret values.
     private final SecretStore secretStore;
-    // auth_db app_settings rows for non-secret toggles like AI assistance enabled.
-    private final AppSettingRepository appSettingRepository;
+    // Root .env / process env — used only to label desk source as env vs vault.
+    private final Environment environment;
     // Parses Meta refresh_access_token JSON when extending Instagram tokens.
     private final ObjectMapper objectMapper;
-    // Fallback when no ai_assistance_enabled row exists yet (from ai.admin-assistance.enabled).
-    private final boolean aiAssistanceEnabledDefault;
     // Shared HTTP client for Meta Graph refresh calls.
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(HTTP_CONNECT_TIMEOUT)
             .build();
 
-    // Wires Key Vault, app_settings, JSON parsing, and the AI toggle default from config.
     public AppSettingService(
             SecretStore secretStore,
-            AppSettingRepository appSettingRepository,
-            ObjectMapper objectMapper,
-            @Value("${ai.admin-assistance.enabled:true}") boolean aiAssistanceEnabledDefault) {
+            Environment environment,
+            ObjectMapper objectMapper) {
         this.secretStore = secretStore;
-        this.appSettingRepository = appSettingRepository;
+        this.environment = environment;
         this.objectMapper = objectMapper;
-        this.aiAssistanceEnabledDefault = aiAssistanceEnabledDefault;
     }
 
     // Real OpenRouter key for internal callers (artwork-service, commission-service).
     // Returns null when Key Vault has no value. Never returned on admin desk GET.
     public String getActiveKey() {
+        // Optional.map drops null values, so filter only needs blank checks.
         return secretStore.getSecret(OPENROUTER_SECRET_NAME)
                 .map(StoredSecret::value)
-                .filter(v -> v != null && !v.isBlank())
+                .filter(v -> !v.isBlank())
                 .orElse(null);
     }
 
-    // Studio row wins when set. Otherwise uses AI_ADMIN_ASSISTANCE_ENABLED or the property default.
+    // Desk AI is always available when a key exists. Kept for internal AI settings payload.
     public boolean isAiAssistanceEnabled() {
-        return appSettingRepository.findBySettingKey(AI_ASSISTANCE_ENABLED_KEY)
-                .map(AppSetting::getSettingValue)
-                .filter(v -> v != null && !v.isBlank())
-                .map(v -> Boolean.parseBoolean(v.trim()))
-                .orElse(aiAssistanceEnabledDefault);
-    }
-
-    // Upserts ai_assistance_enabled in app_settings. Internal AI clients read this next.
-    public void setAiAssistanceEnabled(boolean enabled) {
-        AppSetting row = appSettingRepository.findBySettingKey(AI_ASSISTANCE_ENABLED_KEY)
-                .orElseGet(() -> {
-                    AppSetting created = new AppSetting();
-                    created.setSettingKey(AI_ASSISTANCE_ENABLED_KEY);
-                    return created;
-                });
-        row.setSettingValue(enabled ? "true" : "false");
-        row.setUpdatedAt(LocalDateTime.now());
-        appSettingRepository.save(row);
+        return true;
     }
 
     // Masked desk view for GET /admin/settings/ai. Never includes real key characters.
     public AISettingsResponse getMaskedSettings() {
-        boolean enabled = isAiAssistanceEnabled();
         return secretStore.getSecret(OPENROUTER_SECRET_NAME)
                 .filter(s -> s.value() != null && !s.value().isBlank())
-                .map(s -> new AISettingsResponse(true, maskSecret(), "vault", enabled))
-                .orElseGet(() -> new AISettingsResponse(false, null, "none", enabled));
+                .map(s -> new AISettingsResponse(true, resolveSource(OPENROUTER_SECRET_NAME)))
+                .orElseGet(() -> new AISettingsResponse(false, "none"));
     }
 
-    // PATCH desk AI settings. Rotates Key Vault key and/or updates the enable toggle.
-    // At least one of apiKey or enabled must be present.
-    public AISettingsResponse updateAiSettings(String apiKey, Boolean enabled) {
-        boolean hasKey = apiKey != null && !apiKey.isBlank();
-        boolean hasEnabled = enabled != null;
-        if (!hasKey && !hasEnabled) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Provide an AI key and/or enabled flag.");
+    // PATCH desk AI settings. Rotates Key Vault OpenRouter key (SUPER_ADMIN).
+    public AISettingsResponse updateAiSettings(String apiKey) {
+        if (apiKey == null || apiKey.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Provide an AI key.");
         }
-        if (hasEnabled) {
-            setAiAssistanceEnabled(enabled);
-        }
-        if (hasKey) {
-            // New key goes to Key Vault. Peer services pick it up on their next internal fetch.
-            secretStore.setSecret(OPENROUTER_SECRET_NAME, apiKey.trim());
-        }
+        secretStore.setSecret(OPENROUTER_SECRET_NAME, apiKey.trim());
         return getMaskedSettings();
     }
 
     // Real Instagram token for internal homepage fetch. Returns null when unset.
     public String getActiveInstagramToken() {
+        // Optional.map drops null values, so filter only needs blank checks.
         return secretStore.getSecret(INSTAGRAM_SECRET_NAME)
                 .map(StoredSecret::value)
-                .filter(v -> v != null && !v.isBlank())
+                .filter(v -> !v.isBlank())
                 .orElse(null);
     }
 
-    // Masked desk view for GET /admin/settings/instagram. Includes expiry and refresh hint.
+    // Masked desk view for GET /admin/settings/instagram.
     public InstagramSettingsResponse getMaskedInstagramSettings() {
         return secretStore.getSecret(INSTAGRAM_SECRET_NAME)
                 .filter(s -> s.value() != null && !s.value().isBlank())
-                .map(s -> {
-                    String expiresAt = s.expiresOn() != null ? s.expiresOn().toInstant().toString() : null;
-                    return buildInstagramResponse(true, maskSecret(), "vault", expiresAt);
-                })
-                .orElseGet(() -> buildInstagramResponse(false, null, "none", null));
+                .map(s -> new InstagramSettingsResponse(true, resolveSource(INSTAGRAM_SECRET_NAME)))
+                .orElseGet(() -> new InstagramSettingsResponse(false, "none"));
     }
 
     // Fresh paste from Studio. Clears expiry until Extend sets Meta expires_in.
@@ -211,34 +169,19 @@ public class AppSettingService {
         }
     }
 
-    // Builds the desk DTO and computes refreshRecommended from expiry.
-    private InstagramSettingsResponse buildInstagramResponse(
-            boolean configured, String masked, String source, String expiresAt) {
-        return new InstagramSettingsResponse(
-                configured,
-                masked,
-                source,
-                expiresAt,
-                isRefreshRecommended(configured, expiresAt));
-    }
-
-    // True when configured but expiry is missing, past, or within REFRESH_RECOMMENDED_DAYS.
-    private static boolean isRefreshRecommended(boolean configured, String expiresAt) {
-        if (!configured) return false;
-        // Fresh paste with no Meta expiry should prompt the admin to Extend soon.
-        if (expiresAt == null || expiresAt.isBlank()) return true;
-        try {
-            Instant expiry = Instant.parse(expiresAt.trim());
-            Instant threshold = Instant.now().plus(REFRESH_RECOMMENDED_DAYS, ChronoUnit.DAYS);
-            return !expiry.isAfter(threshold);
-        } catch (Exception e) {
-            // Unparseable expiry becomes a refresh recommendation.
-            return true;
+    // Env wins when set (same rule as KeyVaultSecretStore). Otherwise vault.
+    private String resolveSource(String secretName) {
+        String envKey = switch (secretName) {
+            case OPENROUTER_SECRET_NAME -> "OPENROUTER_API_KEY";
+            case INSTAGRAM_SECRET_NAME -> "INSTAGRAM_ACCESS_TOKEN";
+            default -> null;
+        };
+        if (envKey != null) {
+            String value = environment.getProperty(envKey);
+            if (value != null && !value.isBlank()) {
+                return "env";
+            }
         }
-    }
-
-    // Never expose any characters of the secret to the desk UI.
-    private static String maskSecret() {
-        return "••••••••••••••••";
+        return "vault";
     }
 }

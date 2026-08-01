@@ -1,8 +1,11 @@
 'use client'
 
 // Main shop and portfolio grid.
-// Data hop: useCatalogBrowse then getArtworks (api.ts, artwork-service) then mapArtworksToUi then filter then page.
-// mode becomes the listing query param so shop and portfolio load different catalog sets.
+// URL search params are the source of truth for filters and page.
+// Data hop: useCatalogBrowse then getArtworks + getArtworkFacets (gateway) then one server page of UiArtwork.
+// RSC may seed the first page via initialSeed so public routes skip a duplicate mount fetch.
+// commitFilters and goToPage soft-write the URL with history.replaceState, then refetch page + facets.
+// Facet chip counts feed BrowseFiltersSidebar. They come from getArtworkFacets, not a full catalog dump.
 import ArtworkCard from '@/components/artwork/ArtworkCard'
 import BrowseFiltersSidebar from '@/components/browse/BrowseFiltersSidebar'
 import BrowseGalleryFallback from '@/components/browse/BrowseGalleryFallback'
@@ -10,36 +13,40 @@ import { formatResultsQuerySuffix } from '@/components/browse/BrowseResultsQuery
 import CatalogBrowseShell from '@/components/browse/CatalogBrowseShell'
 import CatalogPagination from '@/components/browse/CatalogPagination'
 import { useCatalogBrowse } from '@/hooks/useCatalogBrowse'
-import {
-  catalogHref,
-  filtersHaveActive,
-} from '@/lib/browse/browseQuery'
+import { catalogHref, filtersHaveActive } from '@/lib/browse/browseQuery'
 import { rememberCatalogScroll } from '@/lib/browse/catalogScrollRestore'
-import { filterArtworks } from '@/lib/browse/matchArtwork'
+import type { BrowseSeedLoad } from '@/lib/search/catalog'
 import type { ArtworkListing } from '@/types'
 import Link from 'next/link'
 import { useCallback } from 'react'
 
 type BrowseGalleryProps = {
-  // 'shop' or 'portfolio'. Passed into getArtworks as listing and into client-side filters.
+  // 'shop' or 'portfolio'. Controls listing filter sent to artwork-service.
   mode: ArtworkListing
+  /** Optional RSC-seeded page + facets so public pages skip the client mount fetch. */
+  initialSeed?: BrowseSeedLoad
 }
 
-export default function BrowseGallery({ mode }: BrowseGalleryProps) {
-  // Hook loads API catalog, maps to UiArtwork[], filters, paginates, and handles errors.
-  // URL search params become BrowseFilters, then filterArtworks runs on the mapped list.
+const PRIORITY_CARD_COUNT = 4
+
+export default function BrowseGallery({ mode, initialSeed }: BrowseGalleryProps) {
+  const isShop = mode === 'shop'
+  // Hook owns URL filter parse, soft replaceState writes, server page fetch, facets, and pagination.
   const {
     filters,
-    catalog,
     loading,
+    hasSettled,
     error,
     retry,
     commitFilters,
     clearFilters,
     goToPage,
-    filtered,
+    filteredCount,
     dateBounds,
     priceBounds,
+    facetCounts,
+    loadPreviewCount,
+    loadDraftFacetCounts,
     totalPages,
     page,
     pageStart,
@@ -50,40 +57,30 @@ export default function BrowseGallery({ mode }: BrowseGalleryProps) {
     searchKey,
   } = useCatalogBrowse({
     mode,
-    // Soft fail message when getArtworks throws or returns null.
-    errorMessage: 'These pieces did not load. Try again in a moment.',
+    errorMessage: isShop
+      ? "We couldn't load the shop. Try again in a moment."
+      : "We couldn't load the portfolio. Try again in a moment.",
+    initialSeed,
   })
 
-  // Mobile filter sheet preview count before filters are committed to the URL.
-  // Draft filters stay local until Show pieces writes them into the query string.
-  const previewCount = useCallback(
-    (draft: typeof filters) => filterArtworks(catalog, draft, mode).length,
-    [catalog, mode],
-  )
-
-  // Remember scroll position when navigating to a detail page.
-  // Back from /shop/[id] or /portfolio/[id] can then restore this catalog spot.
   const onCardNavigate = useCallback(() => {
     rememberCatalogScroll(pathname, searchKey)
   }, [pathname, searchKey])
 
   const hasActiveFilters = filtersHaveActive(filters, mode)
-  // Range label uses the filtered list length after URL filters apply.
   const rangeLabel =
-    filtered.length === 0
+    filteredCount === 0
       ? '0 pieces'
-      : `Showing ${pageStart + 1} to ${Math.min(pageStart + pageSize, filtered.length)} of ${filtered.length}`
-  // Appends active search tokens so the toolbar mirrors the query filter.
+      : `Showing ${pageStart + 1} to ${Math.min(pageStart + pageSize, filteredCount)} of ${filteredCount}`
   const rangeWithQuery = `${rangeLabel}${formatResultsQuerySuffix(filters.queries)}`
 
   return (
     <CatalogBrowseShell
       loading={loading}
+      hasSettled={hasSettled}
       error={error}
       resultsTopRef={resultsTopRef}
-      // Skeleton while getArtworks is in flight.
       loadingUI={<BrowseGalleryFallback />}
-      // Soft fail when the catalog fetch fails.
       errorUI={
         <div className="browse-empty" role="alert">
           <p className="browse-empty__lede">{error}</p>
@@ -98,35 +95,33 @@ export default function BrowseGallery({ mode }: BrowseGalleryProps) {
         </div>
       }
       sidebar={
-        // Filter sidebar receives the full mapped catalog for facet counts.
-        // Shop mode shows price and availability. Portfolio mode shows date made instead.
         <BrowseFiltersSidebar
           mode={mode}
           filters={filters}
-          catalog={catalog}
-          resultCount={filtered.length}
-          previewCount={previewCount}
+          resultCount={filteredCount}
+          facetCounts={facetCounts}
+          loadPreviewCount={loadPreviewCount}
+          loadDraftFacetCounts={loadDraftFacetCounts}
           dateBounds={dateBounds}
           priceBounds={priceBounds}
           onChange={commitFilters}
           onClear={clearFilters}
+          catalogUnavailable={Boolean(error)}
         />
       }
     >
       <div className="browse-results__toolbar">
         <p className="browse-results__range" aria-live="polite">
-          {loading ? 'Loading pieces…' : rangeWithQuery}
+          {loading ? 'Loading…' : rangeWithQuery}
         </p>
         {hasActiveFilters ? (
-          // Clears URL filters. Catalog refetch is not needed because filtering is client-side.
           <button type="button" className="browse-results__clear" onClick={clearFilters}>
             Clear all
           </button>
         ) : null}
       </div>
 
-      {filtered.length === 0 ? (
-        // Empty state after a successful fetch with no matching mapped artworks.
+      {filteredCount === 0 ? (
         <div className="browse-empty">
           <p className="browse-empty__title">No matching pieces</p>
           <p className="browse-empty__lede">
@@ -149,15 +144,17 @@ export default function BrowseGallery({ mode }: BrowseGalleryProps) {
       ) : (
         <div className="browse-grid-wrap">
           <ul className="product-grid">
-            {/* Each card receives one mapped UiArtwork. listingType picks shop vs portfolio meta. */}
-            {visibleArtworks.map((artwork) => (
+            {visibleArtworks.map((artwork, index) => (
               <li key={artwork.id}>
-                <ArtworkCard artwork={artwork} onNavigate={onCardNavigate} />
+                <ArtworkCard
+                  artwork={artwork}
+                  onNavigate={onCardNavigate}
+                  priority={index < PRIORITY_CARD_COUNT}
+                />
               </li>
             ))}
           </ul>
 
-          {/* Page index goes back into URL params via goToPage in useCatalogBrowse. */}
           <CatalogPagination page={page} totalPages={totalPages} onPageChange={goToPage} />
         </div>
       )}

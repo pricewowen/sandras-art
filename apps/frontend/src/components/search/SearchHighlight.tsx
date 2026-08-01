@@ -1,5 +1,6 @@
 interface SearchHighlightProps {
   text: string
+  // Same trimmed query the header search field or browse q filter is using.
   query?: string
 }
 
@@ -13,6 +14,8 @@ function uniqueTerms(query: string | undefined): string[] {
  * Splits display text so matching query slices render as mark spans.
  * Used in header search preview rows and view-all footer links.
  * Presentational only. Matching already happened in the search helper before this renders.
+ * View-all links reuse this query as the catalog URL q filter on shop or portfolio.
+ * That q then becomes part of loadBrowseSeed filters and later soft replaceState filter updates.
  */
 export default function SearchHighlight({ text, query }: SearchHighlightProps) {
   const highlights = uniqueTerms(query)

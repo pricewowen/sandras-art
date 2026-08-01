@@ -1,8 +1,8 @@
 // Admin artwork create/edit form validation and default values.
 // Runs as a gate before buildArtworkFormData and the artwork-service create/update call.
 import { FieldLimits } from '@/lib/validation/fieldLimits'
-import { stripArtworkTitleQuotes, wrapArtworkTitleQuotes } from '@/lib/formatArtworkTitle'
-import { todayDateInputValue } from '@/lib/formatCreatedDate'
+import { stripArtworkTitleQuotes, wrapArtworkTitleQuotes } from '@/lib/format'
+import { todayDateInputValue } from '@/lib/format'
 import type { ArtworkDimUnit, ArtworkListing, ArtworkShape, ShopStatus } from '@/types'
 import {
   dimUnitOptions,
@@ -16,6 +16,7 @@ import {
   validateImageFiles,
 } from '@/lib/validation/imageUpload'
 
+// Slug values stored on artwork.category. Must match artwork-service enums.
 export type ArtworkCategoryValue = 'wall-art' | 'table'
 
 // Controlled form state for the admin artwork editor.
@@ -23,6 +24,7 @@ export interface ArtworkFormValues {
   title: string
   type: ArtworkCategoryValue | ''
   shape: ArtworkShape
+  // Rectangle uses width and height. Circle uses diameter only.
   width: string
   height: string
   diameter: string
@@ -30,14 +32,17 @@ export interface ArtworkFormValues {
   style: string
   medium: string
   description: string
+  // CAD amount string. Mapper turns this into the API price field.
   price: string
   listingType: ArtworkListing
+  // Only meaningful when listingType is shop.
   shopStatus: ShopStatus | ''
   status: string
   /** Catalog / portfolio date as yyyy-MM-dd (API dateCreated). */
   listedAt: string
 }
 
+// Field key to message map shown under inputs. Includes images for uploads.
 export type ArtworkFormErrors = Partial<
   Record<keyof ArtworkFormValues | 'images', string>
 >
@@ -51,6 +56,7 @@ export const artworkCategoryOptions: { value: ArtworkCategoryValue; label: strin
 // Re-use shared dimension option lists from the validation module.
 export const artworkShapeOptions = shapeOptions
 
+// Same unit list as commission so both forms stay aligned with artwork-service.
 export const artworkDimUnitOptions = dimUnitOptions
 
 // Available / Sold options for shop listings only.
@@ -60,6 +66,7 @@ export const artworkShopStatusOptions: { value: ShopStatus; label: string }[] = 
 ]
 
 // maxLength map for every text input in the artwork form.
+// Values mirror FieldLimits and artwork-service column or @Size bounds.
 export const artworkFieldMaxLength = {
   title: FieldLimits.artworkTitle,
   type: FieldLimits.artworkCategory,
@@ -74,17 +81,21 @@ export const artworkFieldMaxLength = {
   status: FieldLimits.artworkStatus,
   listingType: FieldLimits.artworkListingType,
   shopStatus: FieldLimits.artworkShopStatus,
+  // HTML date inputs are always ten chars as yyyy-MM-dd.
   listedAt: 10,
+  // Digits plus optional period and two fraction digits, with headroom for large CAD amounts.
   price: 11,
   images: FieldLimits.attachments,
 } as const
 
+// Same accept string as commission uploads so both hit the shared image rules.
 export const artworkImageAccept = IMAGE_ACCEPT
 
 // Hint string under the image upload control in the artwork editor.
 export const artworkImageSizeHint = imageSizeHint()
 
 // Shop price must be a non-negative decimal with up to two fraction digits.
+// Keeps the string compatible with artwork-service BigDecimal parsing.
 function validatePrice(value: string): string | undefined {
   const trimmed = value.trim()
   if (!trimmed) return 'Price is required.'
@@ -113,6 +124,7 @@ function validateArtworkField(
   switch (field) {
     case 'title': {
       // Strip display quotes, require inner text, then measure the stored quoted length.
+      // Stored length must fit artwork_title VARCHAR and FieldLimits.artworkTitle.
       const inner = stripArtworkTitleQuotes(value).trim()
       if (!inner) return 'Title is required.'
       const stored = wrapArtworkTitleQuotes(inner)
@@ -129,6 +141,7 @@ function validateArtworkField(
       }
       return undefined
     case 'shape':
+      // Rectangle versus circle decides which dimension columns the mapper fills.
       if (!value.trim()) return 'Shape is required.'
       if (value !== 'rectangle' && value !== 'circle') {
         return 'Choose Rectangle or Round.'
@@ -143,6 +156,7 @@ function validateArtworkField(
       // Circle requires diameter. Rectangle leaves diameter blank.
       return validateDimPart(value, 'diameter', data.shape === 'circle')
     case 'dimUnit':
+      // Must match ArtworkDimUnit and artwork-service dim_unit column values.
       if (!value.trim()) return 'Unit is required.'
       if (value !== 'in' && value !== 'cm' && value !== 'ft') {
         return 'Choose a unit.'
@@ -155,12 +169,14 @@ function validateArtworkField(
       }
       return undefined
     case 'medium':
-      if (!value.trim()) return 'Medium is required.'
+      // Materials map to artwork.medium. Required by the CMS and the API.
+      if (!value.trim()) return 'Materials are required.'
       if (value.trim().length > FieldLimits.artworkMedium) {
-        return `Medium must be ${FieldLimits.artworkMedium} characters or fewer.`
+        return `Materials must be ${FieldLimits.artworkMedium} characters or fewer.`
       }
       return undefined
     case 'description':
+      // Optional long text. Cap matches FieldLimits.textLong and VARCHAR(2000).
       if (value.trim().length > FieldLimits.textLong) {
         return `Description must be ${FieldLimits.textLong} characters or fewer.`
       }
@@ -172,6 +188,7 @@ function validateArtworkField(
       // yyyy-MM-dd becomes dateCreated on the multipart create or update body.
       return validateIsoDate(value, 'Date')
     case 'listingType':
+      // portfolio versus shop controls public catalog routes and shopStatus rules.
       if (value !== 'portfolio' && value !== 'shop') {
         return 'Listing type is invalid.'
       }
@@ -186,6 +203,7 @@ function validateArtworkField(
       }
       return undefined
     case 'status':
+      // Free-text studio status. Still capped to the DB column width.
       if (value.trim().length > FieldLimits.artworkStatus) {
         return `Status must be ${FieldLimits.artworkStatus} characters or fewer.`
       }
@@ -228,7 +246,11 @@ export async function validateArtworkForm(
   }
 
   // Image pixel and type checks run last. Failures land under the images key.
-  const imageError = await validateImageFiles(images, existingImageCount)
+  // Shop listings and portfolio works need at least one image (create and edit).
+  // existingImageCount covers keep-existing edits so we do not force a re-upload.
+  const imageError = await validateImageFiles(images, existingImageCount, {
+    minFiles: 1,
+  })
   if (imageError) errors.images = imageError
 
   return errors
@@ -246,18 +268,22 @@ export function emptyArtworkForm(listing: ArtworkListing): ArtworkFormValues {
     // Quoted title mask starts as empty quotes so the caret sits inside.
     title: '""',
     type: '',
+    // Default to rectangle so width and height show first.
     shape: 'rectangle',
     width: '',
     height: '',
     diameter: '',
+    // Inches match the most common studio measurement unit.
     dimUnit: 'in',
     style: '',
     medium: '',
     description: '',
     price: '',
     listingType: listing,
+    // Shop create starts Available. Portfolio leaves shopStatus empty.
     shopStatus: listing === 'shop' ? 'available' : '',
     status: 'Available',
+    // Today becomes the initial dateCreated until the admin changes it.
     listedAt: todayDateInputValue(),
   }
 }

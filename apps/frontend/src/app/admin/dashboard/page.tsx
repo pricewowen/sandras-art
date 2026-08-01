@@ -1,31 +1,27 @@
 'use client'
 
-// Desk home. Parallel gateway loads for catalog counts, commissions, and orders.
-// Data hop: JWT then getArtworks counts plus getCommissions and getOrders then metrics.
+// Desk home. Parallel browser BFF loads for catalog counts, commissions, and orders.
+// Data hop: HttpOnly JWT cookie then /api/v1 getArtworks counts plus getCommissions and getOrders.
+// AuthGate already required ADMIN. This page still clears session on commission or order 401.
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 
 import {
-  CommissionStatusBadge,
-  OrderStatusBadge,
-} from '@/components/admin/AdminStatusBadge'
-import { AdminDeskLoadError } from '@/components/admin/AdminDeskLoadState'
+  AdminQuickSiteLinks,
+  CommissionRow,
+  ListSectionFoot,
+  OrderRow,
+} from '@/components/admin/AdminDashboardRows'
+import {
+  AdminDeskLoadError,
+  AdminDeskLoading,
+} from '@/components/admin/AdminDeskLoadState'
 import { AdminStatusPip } from '@/components/admin/AdminStatusPip'
 import { getArtworks, getCommissions, getOrders } from '@/lib/api'
-import { handleUnauthorizedError } from '@/lib/authApiError'
-import { getJwtToken } from '@/lib/auth'
-import { isActiveCommissionStatus, commissionStatusKind, commissionStatusLabel } from '@/lib/commissionStatus'
-import { formatBudgetRangeLabel, formatPrice } from '@/lib/formatPrice'
-import { formatRelativeDay } from '@/lib/formatRelativeDay'
-import { isOpenOrderStatus, orderStatusLabel } from '@/lib/orderStatus'
-import {
-  orderNumberLabel,
-  orderPublicPath,
-  requestNumberLabel,
-  requestPublicPath,
-} from '@/lib/publicRef'
-import { fulfillmentMethodLabel } from '@/lib/validation/fulfillment'
+import { handleUnauthorizedError } from '@/lib/auth'
+import { isActiveCommissionStatus, commissionStatusKind } from '@/lib/status'
+import { isOpenOrderStatus } from '@/lib/status'
 import type { Commission, ShopOrder } from '@/types'
 
 const LIST_LIMIT = 3
@@ -35,159 +31,6 @@ function sortByNewest(a: { dateCreated?: string }, b: { dateCreated?: string }):
   const aTime = a.dateCreated ? new Date(a.dateCreated).getTime() : 0
   const bTime = b.dateCreated ? new Date(b.dateCreated).getTime() : 0
   return bTime - aTime
-}
-
-function CommissionRow({ commission }: { commission: Commission }) {
-  const status = commission.status?.trim() || 'New'
-  const piece = commission.pieceType?.trim() || 'Commission inquiry'
-  // Fulfillment, budget, and timeline come from commission gateway record.
-  const details = [
-    fulfillmentMethodLabel(commission.fulfillmentMethod),
-    formatBudgetRangeLabel(commission.budgetRange),
-    commission.timeline,
-  ]
-    .map((value) => value?.trim())
-    .filter((value): value is string => Boolean(value))
-  const name = `${commission.firstName} ${commission.lastName}`.trim() || 'Request'
-
-  return (
-    <li>
-      <Link
-        href={`/admin/commissions/${requestPublicPath(commission)}`}
-        className="admin-dash-request"
-        aria-label={`View ${requestNumberLabel(commission)} from ${name}, ${commissionStatusLabel(status)}`}
-      >
-        <div className="admin-dash-request__content">
-          <p className="admin-dash-request__name">{requestNumberLabel(commission)}</p>
-          <p className="admin-dash-request__meta">
-            <span className="admin-dash-request__piece">{name}</span>
-            <span className="admin-dash-request__detail">
-              <span className="admin-dash-request__sep" aria-hidden>
-                ·
-              </span>
-              {piece}
-            </span>
-            {details.map((detail) => (
-              <span key={detail} className="admin-dash-request__detail">
-                <span className="admin-dash-request__sep" aria-hidden>
-                  ·
-                </span>
-                {detail}
-              </span>
-            ))}
-          </p>
-        </div>
-        <div className="admin-dash-request__aside">
-          <CommissionStatusBadge status={status} />
-          <span className="admin-dash-request__time">
-            {formatRelativeDay(commission.dateCreated)}
-          </span>
-        </div>
-      </Link>
-    </li>
-  )
-}
-
-function OrderRow({ order }: { order: ShopOrder }) {
-  const status = order.status?.trim() || 'Pending'
-  const piece = order.artworkTitle?.trim() || 'Shop piece'
-  // Fulfillment method and CAD total from order gateway record.
-  const details = [
-    fulfillmentMethodLabel(order.fulfillmentMethod),
-    formatPrice(Number(order.totalAmount)),
-  ]
-    .map((value) => value?.trim())
-    .filter((value): value is string => Boolean(value))
-  const name = `${order.firstName} ${order.lastName}`.trim() || 'Customer'
-
-  return (
-    <li>
-      <Link
-        href={`/admin/orders/${orderPublicPath(order)}`}
-        className="admin-dash-request"
-        aria-label={`View ${orderNumberLabel(order)} from ${name}, ${orderStatusLabel(status)}`}
-      >
-        <div className="admin-dash-request__content">
-          <p className="admin-dash-request__name">{orderNumberLabel(order)}</p>
-          <p className="admin-dash-request__meta">
-            <span className="admin-dash-request__piece">{name}</span>
-            <span className="admin-dash-request__detail">
-              <span className="admin-dash-request__sep" aria-hidden>
-                ·
-              </span>
-              {piece}
-            </span>
-            {details.map((detail) => (
-              <span key={detail} className="admin-dash-request__detail">
-                <span className="admin-dash-request__sep" aria-hidden>
-                  ·
-                </span>
-                {detail}
-              </span>
-            ))}
-          </p>
-        </div>
-        <div className="admin-dash-request__aside">
-          <OrderStatusBadge status={status} />
-          <span className="admin-dash-request__time">
-            {formatRelativeDay(order.dateCreated)}
-          </span>
-        </div>
-      </Link>
-    </li>
-  )
-}
-
-function CommissionRowsSkeleton({ count = LIST_LIMIT }: { count?: number }) {
-  return (
-    <ul className="admin-dash-requests" aria-hidden>
-      {Array.from({ length: count }, (_, index) => (
-        <li key={index} className="admin-dash-request admin-dash-request--skel">
-          <div className="admin-dash-request__content">
-            <div className="skeleton admin-dash-skel admin-dash-skel--line" />
-            <div className="skeleton admin-dash-skel admin-dash-skel--line-sm" />
-          </div>
-          <div className="admin-dash-request__aside">
-            <div className="skeleton admin-dash-skel admin-dash-skel--line-sm" />
-            <div className="skeleton admin-dash-skel admin-dash-skel--line-sm" />
-          </div>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-function ListSectionFoot({
-  loading,
-  shown,
-  total,
-  href,
-  noun,
-}: {
-  loading: boolean
-  shown: number
-  total: number
-  href: string
-  noun: string
-}) {
-  // Footer under recent lists links to full commission or order desk.
-  const rangeLabel =
-    total === 0 ? `No ${noun} yet` : `Showing ${shown} of ${total}`
-
-  return (
-    <div className="admin-dash-list-foot">
-      {loading ? (
-        <div className="skeleton admin-dash-skel admin-dash-skel--line-sm" aria-hidden />
-      ) : (
-        <p className="admin-dash-list-foot__range">{rangeLabel}</p>
-      )}
-      {loading ? null : (
-        <Link href={href} className="sign-in-link">
-          {`View all ${noun}`}
-        </Link>
-      )}
-    </div>
-  )
 }
 
 export default function AdminDashboardPage() {
@@ -200,29 +43,28 @@ export default function AdminDashboardPage() {
   const [orders, setOrders] = useState<ShopOrder[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // Hard fail hides the card grid (same pattern as Studio settings).
+  const [loadFailed, setLoadFailed] = useState(false)
   // Bumping retryCount re-runs loadDashboard after a partial failure.
   const [retryCount, setRetryCount] = useState(0)
 
-  // Four parallel loads fill counts and the recent request and order previews.
+  // Four parallel BFF loads fill counts and the recent request and order previews.
   const loadDashboard = useCallback(async () => {
-    const token = getJwtToken()
-    if (!token) return
-
     setLoading(true)
     setError(null)
+    setLoadFailed(false)
 
     try {
+      // Catalog GETs are public. Commission and order lists need the admin JWT via BFF.
       const [shopResult, portfolioResult, commissionsResult, ordersResult] =
         await Promise.allSettled([
-          // Public artwork list endpoints only need totalItems for counts.
-          getArtworks('All', 0, 1, 'shop'),
-          getArtworks('All', 0, 1, 'portfolio'),
-          // Commission and order lists require admin JWT through gateway.
-          getCommissions(token),
-          getOrders(token),
+          getArtworks({ listing: 'shop', page: 0, size: 1 }),
+          getArtworks({ listing: 'portfolio', page: 0, size: 1 }),
+          getCommissions(),
+          getOrders(),
         ])
 
-      // Only commissions and orders require auth. Reject them and session is cleared.
+      // Clear session only for auth-required desk lists. Catalog rejects stay soft.
       for (const result of [
         commissionsResult,
         ordersResult,
@@ -238,6 +80,7 @@ export default function AdminDashboardPage() {
         }
       }
 
+      // Settled failures become null. Soft catalog misses still leave room for list data.
       const shopRes = shopResult.status === 'fulfilled' ? shopResult.value : null
       const portfolioRes =
         portfolioResult.status === 'fulfilled' ? portfolioResult.value : null
@@ -251,22 +94,28 @@ export default function AdminDashboardPage() {
       setCommissions(commissionsRes?.data ?? [])
       setOrders(ordersRes?.data ?? [])
 
-      const anyUnavailable =
-        !shopRes ||
-        !portfolioRes ||
+      // Hard fail when either JWT list never arrived or returned success false.
+      const coreFailed =
         commissionsResult.status !== 'fulfilled' ||
         commissionsRes?.success === false ||
         ordersResult.status !== 'fulfilled' ||
         ordersRes?.success === false
 
-      if (anyUnavailable) {
-        // Soft fail. Keep partial counts and lists instead of wiping the desk.
+      if (coreFailed) {
+        // Hide empty card shells when request or order lists never arrived.
+        setError('Dashboard did not load. Try again.')
+        setLoadFailed(true)
+        return
+      }
+
+      if (!shopRes || !portfolioRes) {
+        // Soft fail. Keep commission and order lists. Catalog counts may be incomplete.
         setError(
-          "Some desk data did not load. Counts and lists may be incomplete.",
+          'Some desk data did not load. Counts and lists may be incomplete.',
         )
       }
     } catch (err) {
-      // Hard failure path. Clear metrics so the UI does not show stale numbers.
+      // Unexpected throw. Clear session on 401, otherwise hard-fail the card grid.
       if (
         handleUnauthorizedError(err, {
           clearSession: true,
@@ -276,6 +125,7 @@ export default function AdminDashboardPage() {
         return
       }
       setError("Dashboard did not load. Try again.")
+      setLoadFailed(true)
       setShopCount(0)
       setPortfolioCount(0)
       setCommissions([])
@@ -417,200 +267,149 @@ export default function AdminDashboardPage() {
         <p className="page-intro__lede">Requests, orders, and listings.</p>
       </header>
 
-      {error ? (
-        // Soft-fail banner. Retry bumps retryCount then loadDashboard runs again.
+      {loading ? <AdminDeskLoading /> : null}
+
+      {!loading && loadFailed && error ? (
         <AdminDeskLoadError
           message={error}
           onRetry={() => setRetryCount((count) => count + 1)}
         />
       ) : null}
 
-      <div className="admin-dash__grid">
-        <div className="admin-dash__main">
-          <section className="admin-dash-card">
-            <p className="subheading">Welcome back</p>
-            {loading ? (
-              <>
-                <div className="skeleton admin-dash-skel admin-dash-skel--title" />
-                <div className="skeleton admin-dash-skel admin-dash-skel--line" />
-              </>
-            ) : (
-              <>
+      {!loading && !loadFailed ? (
+        <>
+          {error ? (
+            // Soft-fail banner. Retry bumps retryCount then loadDashboard runs again.
+            <AdminDeskLoadError
+              message={error}
+              onRetry={() => setRetryCount((count) => count + 1)}
+            />
+          ) : null}
+
+          <div className="admin-dash__grid">
+            <div className="admin-dash__main">
+              {/* Focus card uses needsReplyCount from the JWT-loaded commission list. */}
+              <section className="admin-dash-card">
+                <p className="subheading">Welcome back</p>
                 <h2 className="admin-dash-card__title font-display">Today&apos;s focus</h2>
                 <p className="admin-dash-card__focus">{focusLine}</p>
-              </>
-            )}
-          </section>
+              </section>
 
-          <section className="admin-dash-card admin-dash-card--list">
-            <div className="admin-dash-card__header">
-              <div>
-                <h2 className="admin-dash-card__title font-display">Recent requests</h2>
-              </div>
-            </div>
-
-            {loading ? (
-              <CommissionRowsSkeleton />
-            ) : recentRequests.length === 0 ? (
-              <div className="admin-dash-empty">
-                <p className="admin-dash-request__name">No requests yet.</p>
-              </div>
-            ) : (
-              <ul className="admin-dash-requests">
-                {recentRequests.map((request) => (
-                  <CommissionRow key={request.id} commission={request} />
-                ))}
-              </ul>
-            )}
-
-            <ListSectionFoot
-              loading={loading}
-              shown={recentRequests.length}
-              total={commissions.length}
-              href="/admin/commissions"
-              noun="requests"
-            />
-          </section>
-
-          <section className="admin-dash-card admin-dash-card--list">
-            <div className="admin-dash-card__header">
-              <div>
-                <h2 className="admin-dash-card__title font-display">Recent orders</h2>
-              </div>
-            </div>
-
-            {loading ? (
-              <CommissionRowsSkeleton />
-            ) : recentOrders.length === 0 ? (
-              <div className="admin-dash-empty">
-                <p className="admin-dash-request__name">No orders yet.</p>
-              </div>
-            ) : (
-              <ul className="admin-dash-requests">
-                {recentOrders.map((order) => (
-                  <OrderRow key={order.id} order={order} />
-                ))}
-              </ul>
-            )}
-
-            <ListSectionFoot
-              loading={loading}
-              shown={recentOrders.length}
-              total={orders.length}
-              href="/admin/orders"
-              noun="orders"
-            />
-          </section>
-        </div>
-
-        <aside className="admin-dash__side">
-          <section className="admin-dash-card">
-            <h2 className="admin-dash-card__title font-display">At a glance</h2>
-            {loading ? (
-              <div className="admin-dash-metrics">
-                {[1, 2, 3, 4].map((key) => (
-                  <div key={key} className="admin-dash-metric">
-                    <div className="skeleton admin-dash-skel admin-dash-skel--line-sm" />
-                    <div className="skeleton admin-dash-skel admin-dash-skel--stat" />
+              <section className="admin-dash-card admin-dash-card--list">
+                <div className="admin-dash-card__header">
+                  <div>
+                    <h2 className="admin-dash-card__title font-display">Recent requests</h2>
                   </div>
-                ))}
-              </div>
-            ) : (
-              <div className="admin-dash-metrics">
-                <Link href="/admin/orders" className="admin-dash-metric">
-                  {/* Open = not completed or cancelled. Derived client-side from getOrders. */}
-                  <p className="admin-dash-metric__label">Open orders</p>
-                  <p className="admin-dash-metric__value font-display">{openOrderCount}</p>
-                </Link>
-                <Link href="/admin/commissions" className="admin-dash-metric">
-                  {/* Active commission statuses from getCommissions via gateway. */}
-                  <p className="admin-dash-metric__label">Open requests</p>
-                  <p className="admin-dash-metric__value font-display">{pendingCount}</p>
-                </Link>
-                <Link href="/admin/listings" className="admin-dash-metric">
-                  {/* Public shop catalog totalItems. No admin JWT required for this count. */}
-                  <p className="admin-dash-metric__label">Shop listings</p>
-                  <p className="admin-dash-metric__value font-display">{shopCount}</p>
-                </Link>
-                <Link href="/admin/works" className="admin-dash-metric">
-                  {/* Public portfolio catalog totalItems. Soft-fails to 0 when unavailable. */}
-                  <p className="admin-dash-metric__label">Portfolio works</p>
-                  <p className="admin-dash-metric__value font-display">{portfolioCount}</p>
-                </Link>
-              </div>
-            )}
-          </section>
+                </div>
 
-          <section className="admin-dash-card">
-            <h2 className="admin-dash-card__title font-display">Next steps</h2>
-            {loading ? (
-              <ul className="admin-dash-checklist">
-                {[1, 2, 3].map((key) => (
-                  <li key={key} className="admin-dash-check">
-                    <div className="skeleton admin-dash-skel admin-dash-skel--check" />
-                    <div className="admin-dash-check__copy">
-                      <div className="skeleton admin-dash-skel admin-dash-skel--line" />
-                      <div className="skeleton admin-dash-skel admin-dash-skel--line-sm" />
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <ul className="admin-dash-checklist">
-                {nextSteps.map((step) => (
-                  <li key={step.id}>
-                    <Link href={step.href} className="admin-dash-check">
-                      <span
-                        className={`admin-dash-check__mark${
-                          step.done ? ' admin-dash-check__mark--done' : ''
-                        }`}
-                        aria-hidden
-                      >
-                        <AdminStatusPip
-                          kind={step.done ? 'complete' : 'incomplete'}
-                        />
-                      </span>
-                      <span className="admin-dash-check__copy">
-                        <span className="admin-dash-check__label">{step.label}</span>
-                        <span className="admin-dash-check__detail">{step.detail}</span>
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+                {/* Newest three from getCommissions. Full desk filters live on /admin/commissions. */}
+                {recentRequests.length === 0 ? (
+                  <div className="admin-dash-empty">
+                    <p className="admin-dash-request__name">No requests yet.</p>
+                  </div>
+                ) : (
+                  <ul className="admin-dash-requests">
+                    {recentRequests.map((request) => (
+                      <CommissionRow key={request.id} commission={request} />
+                    ))}
+                  </ul>
+                )}
 
-          <AdminQuickSiteLinks />
-        </aside>
-      </div>
+                <ListSectionFoot
+                  shown={recentRequests.length}
+                  total={commissions.length}
+                  href="/admin/commissions"
+                  noun="requests"
+                />
+              </section>
+
+              <section className="admin-dash-card admin-dash-card--list">
+                <div className="admin-dash-card__header">
+                  <div>
+                    <h2 className="admin-dash-card__title font-display">Recent orders</h2>
+                  </div>
+                </div>
+
+                {/* Newest three from getOrders. Paid status already set by Stripe webhook. */}
+                {recentOrders.length === 0 ? (
+                  <div className="admin-dash-empty">
+                    <p className="admin-dash-request__name">No orders yet.</p>
+                  </div>
+                ) : (
+                  <ul className="admin-dash-requests">
+                    {recentOrders.map((order) => (
+                      <OrderRow key={order.id} order={order} />
+                    ))}
+                  </ul>
+                )}
+
+                <ListSectionFoot
+                  shown={recentOrders.length}
+                  total={orders.length}
+                  href="/admin/orders"
+                  noun="orders"
+                />
+              </section>
+            </div>
+
+            <aside className="admin-dash__side">
+              <section className="admin-dash-card">
+                <h2 className="admin-dash-card__title font-display">At a glance</h2>
+                <div className="admin-dash-metrics">
+                  <Link href="/admin/orders" className="admin-dash-metric">
+                    {/* Open = not completed or cancelled. Derived client-side from getOrders. */}
+                    <p className="admin-dash-metric__label">Open orders</p>
+                    <p className="admin-dash-metric__value font-display">{openOrderCount}</p>
+                  </Link>
+                  <Link href="/admin/commissions" className="admin-dash-metric">
+                    {/* Active commission statuses from getCommissions via gateway. */}
+                    <p className="admin-dash-metric__label">Open requests</p>
+                    <p className="admin-dash-metric__value font-display">{pendingCount}</p>
+                  </Link>
+                  <Link href="/admin/listings" className="admin-dash-metric">
+                    {/* Public shop catalog totalItems. No admin JWT required for this count. */}
+                    <p className="admin-dash-metric__label">Shop listings</p>
+                    <p className="admin-dash-metric__value font-display">{shopCount}</p>
+                  </Link>
+                  <Link href="/admin/works" className="admin-dash-metric">
+                    {/* Public portfolio catalog totalItems. Soft-fails to 0 when unavailable. */}
+                    <p className="admin-dash-metric__label">Portfolio works</p>
+                    <p className="admin-dash-metric__value font-display">{portfolioCount}</p>
+                  </Link>
+                </div>
+              </section>
+
+              <section className="admin-dash-card">
+                <h2 className="admin-dash-card__title font-display">Next steps</h2>
+                <ul className="admin-dash-checklist">
+                  {nextSteps.map((step) => (
+                    <li key={step.id}>
+                      <Link href={step.href} className="admin-dash-check">
+                        <span
+                          className={`admin-dash-check__mark${
+                            step.done ? ' admin-dash-check__mark--done' : ''
+                          }`}
+                          aria-hidden
+                        >
+                          <AdminStatusPip
+                            kind={step.done ? 'complete' : 'incomplete'}
+                          />
+                        </span>
+                        <span className="admin-dash-check__copy">
+                          <span className="admin-dash-check__label">{step.label}</span>
+                          <span className="admin-dash-check__detail">{step.detail}</span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+
+              <AdminQuickSiteLinks />
+            </aside>
+          </div>
+        </>
+      ) : null}
     </div>
-  )
-}
-
-function AdminQuickSiteLinks() {
-  // Shortcuts to public site pages for spot checking customer view.
-  return (
-    <section className="admin-dash-card">
-      <div className="admin-dash-card__header">
-        <div>
-          <h2 className="admin-dash-card__title font-display">Site</h2>
-        </div>
-      </div>
-      <div className="admin-dash-actions admin-dash-actions--grid">
-        <Link href="/" className="btn-pill btn-pill--primary admin-dash-actions__btn">
-          Home
-        </Link>
-        <Link href="/shop" className="btn-pill btn-pill--secondary admin-dash-actions__btn">
-          Shop
-        </Link>
-        <Link href="/portfolio" className="btn-pill btn-pill--secondary admin-dash-actions__btn">
-          Portfolio
-        </Link>
-        <Link href="/commission" className="btn-pill btn-pill--primary admin-dash-actions__btn">
-          Commission
-        </Link>
-      </div>
-    </section>
   )
 }

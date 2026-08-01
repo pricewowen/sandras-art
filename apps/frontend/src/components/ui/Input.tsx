@@ -1,4 +1,6 @@
-// Labeled text input with optional hint spacer.
+// Labeled text input. Hint sits under the label; error sits under the control.
+// Shared form control for auth, commission, account, and admin forms.
+// Parent owns value, validation, and the API submit that consumes the field.
 import { InputHTMLAttributes, forwardRef } from 'react'
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -6,9 +8,12 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   // Inline error row under the control. Also sets aria-invalid.
   error?: string
   required?: boolean
-  // Helper copy under the label. Optional.
+  // Helper copy between the label and control.
   hint?: string
-  /** When true, always reserve one hint line so paired fields stay aligned. */
+  /**
+   * @deprecated Hint rows always reserve space so paired grid fields stay aligned.
+   * Kept so existing call sites compile without churn.
+   */
   reserveHint?: boolean
 }
 
@@ -24,7 +29,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       error,
       required,
       hint,
-      reserveHint = false,
+      reserveHint: _reserveHint = false,
       id,
       className = '',
       ...props
@@ -35,11 +40,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     const inputId = id ?? props.name
     const errorId = inputId ? `${inputId}-error` : undefined
     const hintId = hint && inputId ? `${inputId}-hint` : undefined
-    // reserveHint keeps a blank spacer line when paired columns need equal height.
-    const showHintSlot = Boolean(hint) || reserveHint
-    // aria-describedby lists error then hint when both are present.
+    // aria-describedby lists hint then error when both are present.
     const describedBy =
-      [error ? errorId : null, hintId].filter(Boolean).join(' ') || undefined
+      [hintId, error ? errorId : null].filter(Boolean).join(' ') || undefined
 
     return (
       <div className="form-field">
@@ -51,34 +54,36 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             </span>
           ) : null}
         </label>
-        {showHintSlot ? (
-          // reserveHint keeps paired fields aligned when only one side has copy.
-          <p
-            id={hintId}
-            className={`form-field__hint${hint ? '' : ' form-field__hint--spacer'}`}
-            aria-hidden={hint ? undefined : true}
-          >
-            {hint || '\u00A0'}
-          </p>
-        ) : null}
-        <input
-          ref={ref}
-          id={inputId}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={describedBy}
-          className={`field-control form-field__input ${
-            error ? 'field-control--invalid' : ''
-          } ${className}`.trim()}
-          {...props}
-        />
-        {error ? (
-          <p id={errorId} className="form-field-error" role="alert" aria-live="polite">
-            <span className="form-field-error__icon" aria-hidden>
-              !
-            </span>
-            {error}
-          </p>
-        ) : null}
+        {/* Always reserve the hint row so grid siblings keep inputs Y-aligned. */}
+        <p
+          id={hintId}
+          className={
+            hint ? 'form-field__hint' : 'form-field__hint form-field__hint--spacer'
+          }
+          aria-hidden={hint ? undefined : true}
+        >
+          {hint ?? '\u00a0'}
+        </p>
+        <div className="form-field__control">
+          <input
+            ref={ref}
+            id={inputId}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={describedBy}
+            className={`field-control form-field__input ${
+              error ? 'field-control--invalid' : ''
+            } ${className}`.trim()}
+            {...props}
+          />
+          {error ? (
+            <p id={errorId} className="form-field-error" role="alert" aria-live="polite">
+              <span className="form-field-error__icon" aria-hidden>
+                !
+              </span>
+              {error}
+            </p>
+          ) : null}
+        </div>
       </div>
     )
   },

@@ -13,9 +13,11 @@ export const FieldLimits = {
   /** North American display mask `(403) 555-1122`. */
   phoneDisplay: 14,
   // Commission piece type select and free-text other value.
+  // pieceType is the select slug. pieceTypeOther is the free-text overflow.
   pieceType: 100,
   pieceTypeOther: 80,
   // Legacy combined dimensions string on older records.
+  // New forms use structured dimPart fields instead.
   dimensions: 100,
   /** Shared width/height/diameter digit string. Commission + artwork. */
   dimPart: 10,
@@ -31,6 +33,7 @@ export const FieldLimits = {
   /** Optional fulfillment notes (buzzer, unit, window, preferred time). */
   fulfillmentNotes: 500,
   // Artwork catalog metadata columns.
+  // Keep each cap aligned with artwork-service Flyway column widths.
   artworkTitle: 150,
   artworkMedium: 100,
   artworkCategory: 100,
@@ -41,13 +44,17 @@ export const FieldLimits = {
   artworkShape: 20,
   artworkDimUnit: 10,
   /** NIST / bcrypt plaintext password bounds. */
+  // passwordMin drives sign-up checklist. passwordMax mirrors auth-service @Size.
   passwordMin: 8,
   passwordMax: 72,
   // Max image attachments per commission or artwork record.
+  // Commission wizard may choose a lower per-form cap on top of this.
   attachments: 5,
   /** Shared image upload constraints (commission + artwork). */
+  // 10 MB matches the soft limit enforced before multipart upload.
   imageMaxBytes: 10 * 1024 * 1024,
   // Minimum and maximum pixel boxes. Orientation may swap width and height.
+  // Matches artwork-service image constraints used at upload time.
   imageMinWidth: 800,
   imageMinHeight: 600,
   imageMaxWidth: 1920,

@@ -1,3 +1,6 @@
+// Sign-up validation gate before the auth-service register request.
+// All fields collected on the public sign-up form.
+// validateSignUpForm collects the first error per key. isSignUpFormValid also requires the password checklist.
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import { isValidEmail } from '@/lib/validation/email'
 import { validatePersonName } from '@/lib/validation/name'
@@ -6,13 +9,12 @@ import {
   validateNewPassword,
 } from '@/lib/validation/password'
 
-// Sign-up validation gate before the auth-service register request.
-// All fields collected on the public sign-up form.
 export interface SignUpFormData {
   firstName: string
   lastName: string
   email: string
   password: string
+  // Client-only checkbox. Required for submit, not sent in the register body.
   acceptedTerms: boolean
 }
 
@@ -32,6 +34,7 @@ function validateSignUpField(
   value: string | boolean,
 ): string | undefined {
   if (field === 'firstName') {
+    // Same PersonNames rules as commission contact and common-security.
     return validatePersonName(typeof value === 'string' ? value : '', 'First name')
   }
 
@@ -51,6 +54,7 @@ function validateSignUpField(
 
   if (field === 'password') {
     // Empty or weak passwords rely on the checklist. No required prose here.
+    // Over-max still returns a field message via validateNewPassword.
     return validateNewPassword(typeof value === 'string' ? value : '')
   }
 
@@ -84,6 +88,7 @@ function hasSignUpErrors(errors: SignUpFormErrors): boolean {
 }
 
 // Submit guard also requires full password composition, not just field errors.
+// Checklist pass plus empty error map is what unlocks the register API call.
 export function isSignUpFormValid(data: SignUpFormData): boolean {
   if (!passwordMeetsRequirements(data.password)) return false
   return !hasSignUpErrors(validateSignUpForm(data))

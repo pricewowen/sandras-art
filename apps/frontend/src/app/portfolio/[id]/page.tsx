@@ -19,7 +19,8 @@ export async function generateMetadata({
 /**
  * Portfolio detail route.
  * Data hop: ArtworkListingDetailPage then getArtworkById then mapArtworkToUi then BrowseDetailView.
- * listing="portfolio" drives copy, CTAs, and availability rules in the shared component.
+ * listing="portfolio" hides price and the purchase checkout hop. Commission CTA only.
+ * Shop listings deep-linked here redirect to /shop/[id].
  */
 export default async function PortfolioDetailPage({ params }: PortfolioDetailPageProps) {
   const { id } = await params

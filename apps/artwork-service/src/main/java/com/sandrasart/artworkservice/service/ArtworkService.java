@@ -1,12 +1,17 @@
 package com.sandrasart.artworkservice.service;
 
+import com.sandrasart.artworkservice.dto.ArtworkBrowseCriteria;
+import com.sandrasart.artworkservice.dto.ArtworkFacetsResponse;
 import com.sandrasart.artworkservice.dto.PagedResponse;
 import com.sandrasart.artworkservice.entity.Artwork;
 import com.sandrasart.artworkservice.entity.ArtworkImage;
 import com.sandrasart.artworkservice.repository.ArtworkImageRepository;
 import com.sandrasart.artworkservice.repository.ArtworkRepository;
+import com.sandrasart.artworkservice.repository.ArtworkSpecifications;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.sandrasart.artworkservice.dto.ArtworkCreateRequest;
@@ -19,9 +24,14 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 
 // Core artwork logic. Upload path is multipart, watermark, blob, DB image row.
 // Controllers call this for catalog reads, admin writes, and checkout availability checks.
@@ -46,61 +56,104 @@ public class ArtworkService {
     }
 
     // Read path. DB artwork rows plus joined image URL rows per item.
-    // listing chooses portfolio vs shop. shopStatus is mainly for shop browse (available, sold).
-    public PagedResponse<Artwork> getAll(String category, String listing, String shopStatus,
-                                         int page, int size) {
-        PageRequest pageRequest = PageRequest.of(page, size);
-        // queryPage picks the repository method that matches the filter combo.
-        Page<Artwork> result = queryPage(category, listing, shopStatus, pageRequest);
+    // criteria carries every optional browse filter; ArtworkSpecifications turns it into a WHERE clause.
+    public PagedResponse<Artwork> getAll(ArtworkBrowseCriteria criteria, int page, int size) {
+        PageRequest pageRequest = PageRequest.of(page, size, buildSort(criteria));
+        Specification<Artwork> spec = ArtworkSpecifications.matching(criteria);
+        Page<Artwork> result = artworkRepository.findAll(spec, pageRequest);
 
         List<Artwork> artworks = result.getContent();
-        // Hydrate gallery from artwork_images table. URLs point at Azure blobs.
-        artworks.forEach(a -> a.setImages(
-                artworkImageRepository.findByArtworkIdOrderBySortOrderAscIdAsc(a.getId())));
+        hydrateImages(artworks);
 
         return new PagedResponse<>(artworks, page, size, result.getTotalElements());
     }
 
-    // Picks the repository query from whichever filters the client sent.
-    // Soft-deleted rows stay out of every branch via DeletedAtIsNull methods.
-    // Shop pages usually send listing=shop plus shopStatus=available.
-    // Portfolio pages usually send listing=portfolio and leave shopStatus blank.
-    private Page<Artwork> queryPage(String category, String listing, String shopStatus,
-                                    PageRequest pageRequest) {
-        boolean hasCategory = category != null && !category.isBlank();
-        boolean hasListing = listing != null && !listing.isBlank();
-        boolean hasShopStatus = shopStatus != null && !shopStatus.isBlank();
+    // Facet sidebar data for the same criteria used by getAll, minus paging.
+    // Bounds (price/date) only apply the listing filter so sliders keep their full range;
+    // counts and totalMatches reflect every currently active filter.
+    public ArtworkFacetsResponse getFacets(ArtworkBrowseCriteria criteria) {
+        List<Artwork> matches = artworkRepository.findAll(ArtworkSpecifications.matching(criteria));
 
-        // Most specific filter combination first, then fall through to fewer filters.
-        if (hasListing && hasShopStatus && hasCategory) {
-            return artworkRepository.findByListingTypeAndCategoryAndShopStatusAndDeletedAtIsNull(
-                    listing, category, shopStatus, pageRequest);
+        Map<String, Long> categoryCounts = countBy(matches, Artwork::getCategory);
+        Map<String, Long> mediumCounts = countBy(matches, Artwork::getMedium);
+        Map<String, Long> statusCounts = "shop".equalsIgnoreCase(criteria.getListing())
+                ? countBy(matches, Artwork::getShopStatus)
+                : countBy(matches, Artwork::getStatus);
+
+        ArtworkBrowseCriteria boundsCriteria = new ArtworkBrowseCriteria();
+        boundsCriteria.setListing(criteria.getListing());
+        List<Artwork> boundsRows = artworkRepository.findAll(ArtworkSpecifications.matching(boundsCriteria));
+
+        BigDecimal priceMin = null;
+        BigDecimal priceMax = null;
+        LocalDate dateMin = null;
+        LocalDate dateMax = null;
+        for (Artwork artwork : boundsRows) {
+            if (artwork.getPrice() != null) {
+                if (priceMin == null || artwork.getPrice().compareTo(priceMin) < 0) priceMin = artwork.getPrice();
+                if (priceMax == null || artwork.getPrice().compareTo(priceMax) > 0) priceMax = artwork.getPrice();
+            }
+            if (artwork.getDateCreated() != null) {
+                LocalDate day = artwork.getDateCreated().toLocalDate();
+                if (dateMin == null || day.isBefore(dateMin)) dateMin = day;
+                if (dateMax == null || day.isAfter(dateMax)) dateMax = day;
+            }
         }
-        if (hasListing && hasShopStatus) {
-            // Typical shop browse: listing=shop and shopStatus=available.
-            return artworkRepository.findByListingTypeAndShopStatusAndDeletedAtIsNull(
-                    listing, shopStatus, pageRequest);
+
+        return new ArtworkFacetsResponse(
+                priceMin,
+                priceMax,
+                dateMin == null ? null : dateMin.toString(),
+                dateMax == null ? null : dateMax.toString(),
+                matches.size(),
+                categoryCounts,
+                mediumCounts,
+                statusCounts);
+    }
+
+    // Header/browse search box. No listing filter so both portfolio and shop pieces can match.
+    public List<Artwork> search(String q, int limit) {
+        ArtworkBrowseCriteria criteria = new ArtworkBrowseCriteria();
+        criteria.setQ(q);
+        Specification<Artwork> spec = ArtworkSpecifications.matching(criteria);
+        PageRequest pageRequest = PageRequest.of(0, limit, Sort.by(Sort.Direction.DESC, "dateCreated"));
+        List<Artwork> artworks = artworkRepository.findAll(spec, pageRequest).getContent();
+        hydrateImages(artworks);
+        return artworks;
+    }
+
+    // Gallery hydrate hop shared by getAll and search. URLs point at Azure blobs.
+    private void hydrateImages(List<Artwork> artworks) {
+        artworks.forEach(a -> a.setImages(
+                artworkImageRepository.findByArtworkIdOrderBySortOrderAscIdAsc(a.getId())));
+    }
+
+    // newest (default) and oldest sort on dateCreated; price sorts are shop-only by convention.
+    // Shop pages get an extra leading order by shopStatus, so "available" sorts before "sold"
+    // (alphabetically first). Postgres ASC already puts NULLs last, matching non-shop rows.
+    private Sort buildSort(ArtworkBrowseCriteria criteria) {
+        List<Sort.Order> orders = new ArrayList<>();
+        if (criteria != null && "shop".equalsIgnoreCase(criteria.getListing())) {
+            orders.add(Sort.Order.asc("shopStatus"));
         }
-        if (hasListing && hasCategory) {
-            return artworkRepository.findByListingTypeAndCategoryAndDeletedAtIsNull(
-                    listing, category, pageRequest);
+        String sort = criteria == null || criteria.getSort() == null ? "newest" : criteria.getSort();
+        switch (sort) {
+            case "oldest" -> orders.add(Sort.Order.asc("dateCreated"));
+            case "price-asc" -> orders.add(Sort.Order.asc("price"));
+            case "price-desc" -> orders.add(Sort.Order.desc("price"));
+            default -> orders.add(Sort.Order.desc("dateCreated"));
         }
-        if (hasListing) {
-            // listing alone covers portfolio showcase or full shop list without status filter.
-            return artworkRepository.findByListingTypeAndDeletedAtIsNull(listing, pageRequest);
-        }
-        if (hasShopStatus && hasCategory) {
-            return artworkRepository.findByCategoryAndShopStatusAndDeletedAtIsNull(
-                    category, shopStatus, pageRequest);
-        }
-        if (hasShopStatus) {
-            return artworkRepository.findByShopStatusAndDeletedAtIsNull(shopStatus, pageRequest);
-        }
-        if (hasCategory) {
-            return artworkRepository.findByCategoryAndDeletedAtIsNull(category, pageRequest);
-        }
-        // Unfiltered public catalog page.
-        return artworkRepository.findByDeletedAtIsNull(pageRequest);
+        return Sort.by(orders);
+    }
+
+    // Groups non-blank field values into counts, used for facet categoryCounts/mediumCounts/statusCounts.
+    private Map<String, Long> countBy(List<Artwork> artworks, Function<Artwork, String> keyFn) {
+        Map<String, Long> counts = new LinkedHashMap<>();
+        artworks.stream()
+                .map(keyFn)
+                .filter(value -> value != null && !value.isBlank())
+                .forEach(value -> counts.merge(value, 1L, Long::sum));
+        return counts;
     }
 
     // Single artwork read with gallery URLs loaded from DB.
@@ -115,8 +168,25 @@ public class ArtworkService {
 
     // Create hop step 1: save artwork metadata row, then upload each multipart file.
     // Cap is max 5 images. Each file runs validate, watermark, blob upload, then DB image row.
+    // At least one image is required for shop listings and portfolio works.
     @Transactional
     public Artwork create(ArtworkCreateRequest request) {
+        int nonEmpty = 0;
+        if (request.getImages() != null) {
+            for (MultipartFile file : request.getImages()) {
+                if (file != null && !file.isEmpty()) nonEmpty++;
+            }
+        }
+        if (nonEmpty < 1) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "At least one image is required.");
+        }
+        if (nonEmpty > ArtworkImageConstraints.MAX_FILES) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "You can upload up to " + ArtworkImageConstraints.MAX_FILES + " images.");
+        }
+
         Artwork artwork = new Artwork();
         applyRequest(artwork, request, true);
         // Persist artwork first so we have an id for blob paths and image rows.
@@ -124,22 +194,11 @@ public class ArtworkService {
 
         List<ArtworkImage> savedImages = new ArrayList<>();
         int sortOrder = 0;
-        if (request.getImages() != null) {
-            int nonEmpty = 0;
-            for (MultipartFile file : request.getImages()) {
-                if (file != null && !file.isEmpty()) nonEmpty++;
-            }
-            if (nonEmpty > ArtworkImageConstraints.MAX_FILES) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "You can upload up to " + ArtworkImageConstraints.MAX_FILES + " images.");
-            }
-            for (MultipartFile file : request.getImages()) {
-                if (file == null || file.isEmpty()) continue;
-                // Each file runs validate, watermark, blob upload, DB image row.
-                savedImages.add(saveUploadedImage(
-                        saved.getId(), saved.getListingType(), file, sortOrder++));
-            }
+        for (MultipartFile file : request.getImages()) {
+            if (file == null || file.isEmpty()) continue;
+            // Each file runs validate, watermark, blob upload, DB image row.
+            savedImages.add(saveUploadedImage(
+                    saved.getId(), saved.getListingType(), file, sortOrder++));
         }
 
         // Attach gallery on the returned entity for the API response.
@@ -168,7 +227,13 @@ public class ArtworkService {
             saved.setImages(rebuildGallery(saved, request));
         } else {
             // Metadata-only update still returns current image rows.
-            saved.setImages(artworkImageRepository.findByArtworkIdOrderBySortOrderAscIdAsc(id));
+            List<ArtworkImage> current =
+                    artworkImageRepository.findByArtworkIdOrderBySortOrderAscIdAsc(id);
+            if (current.isEmpty()) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, "At least one image is required.");
+            }
+            saved.setImages(current);
         }
 
         return Optional.of(saved);
@@ -235,6 +300,10 @@ public class ArtworkService {
             for (MultipartFile file : request.getImages()) {
                 if (file != null && !file.isEmpty()) newFiles.add(file);
             }
+        }
+        if (keepUrls.isEmpty() && newFiles.isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "At least one image is required.");
         }
         if (keepUrls.size() + newFiles.size() > ArtworkImageConstraints.MAX_FILES) {
             throw new ResponseStatusException(

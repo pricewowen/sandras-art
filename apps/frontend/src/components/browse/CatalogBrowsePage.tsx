@@ -1,18 +1,24 @@
+// Page wrapper for /shop and /portfolio catalog routes.
+// Parent RSC parses URL filters and ?page=, then loadBrowseSeed for one server page + facets.
+// That seed becomes initialSeed here so BrowseGallery can paint without a blank first fetch.
+// Later filter or page changes soft-update the query string via history.replaceState in useCatalogBrowse.
+// Soft replace keeps this RSC mounted. The hook then refetches one server page + facets only.
 import { Suspense } from 'react'
+
 import BrowseGallery from '@/components/browse/BrowseGallery'
-import BrowseGalleryFallback from '@/components/browse/BrowseGalleryFallback'
+import { BrowseGalleryResultsFallback } from '@/components/browse/BrowseGalleryFallback'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import ScrollReveal from '@/components/ui/ScrollReveal'
+import type { BrowseSeedLoad } from '@/lib/search/catalog'
 import type { ArtworkListing } from '@/types'
 
-// Page wrapper for /shop and /portfolio catalog routes.
-// Data hop: mode then BrowseGallery then useCatalogBrowse then getArtworks (gateway :8082) then mapArtworksToUi.
-// Soft-fail empty states live in BrowseGallery when artwork-service is down.
 type CatalogBrowsePageProps = {
   mode: ArtworkListing
   subheading: string
   title: string
   lede: string
+  /** Server-fetched first page + facets for the current searchParams. */
+  initialSeed: BrowseSeedLoad
 }
 
 export default function CatalogBrowsePage({
@@ -20,8 +26,8 @@ export default function CatalogBrowsePage({
   subheading,
   title,
   lede,
+  initialSeed,
 }: CatalogBrowsePageProps) {
-  // Reuse home band light chrome so catalog pages match the public site.
   const { className: bandClass } = homeSectionAttrs('light')
 
   return (
@@ -35,9 +41,9 @@ export default function CatalogBrowsePage({
           </header>
         </ScrollReveal>
 
-        <Suspense fallback={<BrowseGalleryFallback />}>
-          {/* BrowseGallery fetches via useCatalogBrowse and renders the mapped grid. */}
-          <BrowseGallery mode={mode} />
+        {/* Suspense covers useSearchParams hydration. Results-only skeleton (intro already above). */}
+        <Suspense fallback={<BrowseGalleryResultsFallback />}>
+          <BrowseGallery mode={mode} initialSeed={initialSeed} />
         </Suspense>
       </div>
     </section>

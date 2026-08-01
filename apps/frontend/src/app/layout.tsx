@@ -1,4 +1,7 @@
 // Root App Router layout shared by every public and admin page.
+// Mounts ThemeScript in <head> before paint, then auth modal, header, #main, and footer.
+// Nested layouts only add route-group gates or document titles. They do not replace this shell.
+// Data hop for pages under this tree: RSC or client page, then optional BFF /api/v1, then gateway.
 import type { Metadata } from 'next'
 import { Lora, Source_Sans_3 } from 'next/font/google'
 import { Suspense } from 'react'
@@ -21,7 +24,9 @@ import '../globals.css'
 /** Site-wide max: two faces only. Lora (display) + Source Sans 3 (UI). Do not add a third. */
 const lora = Lora({
   subsets: ['latin'],
+  // CSS variable so marketing headlines can opt into display without a third import.
   variable: '--font-display',
+  // swap avoids invisible text while the webfont loads.
   display: 'swap',
 })
 const sourceSans = Source_Sans_3({
@@ -33,9 +38,13 @@ const sourceSans = Source_Sans_3({
 // Mobile browser chrome + scaling. Exported separately from metadata (Next App Router).
 export const viewport = siteViewport
 
+// Default SEO for routes that do not export their own metadata.
+// Child pages override title and description via publicPageMetadata or local exports.
 export const metadata: Metadata = {
+  // Absolute URL base for Open Graph and canonical resolution.
   metadataBase: new URL(SITE_URL),
   title: {
+    // Home uses this default. Nested routes fill %s via their own title export.
     default: `Home | ${SITE_NAME}`,
     template: `%s | ${SITE_NAME}`,
   },
@@ -45,6 +54,7 @@ export const metadata: Metadata = {
   creator: SITE_NAME,
   publisher: SITE_NAME,
   category: 'art',
+  // Studio discovery terms for search engines. Not shown in the page UI.
   keywords: [
     'Sandra Armstrong',
     'wood mosaic',
@@ -69,6 +79,7 @@ export const metadata: Metadata = {
     description: DEFAULT_DESCRIPTION,
     url: '/',
     siteName: SITE_NAME,
+    // en_CA matches Alberta studio locale used across SEO helpers.
     locale: 'en_CA',
     type: 'website',
     images: [{ ...DEFAULT_OG_IMAGE }],
@@ -79,6 +90,7 @@ export const metadata: Metadata = {
     description: DEFAULT_DESCRIPTION,
     images: [DEFAULT_OG_IMAGE.url],
   },
+  // Stops mobile browsers from auto-linking phone, address, and email in plain text.
   formatDetection: {
     telephone: false,
     address: false,
@@ -88,15 +100,14 @@ export const metadata: Metadata = {
 
 /**
  * Root chrome for the whole App Router tree.
- * Theme script, auth modal, header, main landmark, and footer wrap every page.
- * Nested layouts only add route-group gates or titles. They do not replace this shell.
+ * ThemeScript runs in <head> before paint. Auth modal, header, main landmark, and footer wrap every page.
  */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     // suppressHydrationWarning avoids theme and extension attribute mismatches on <html> and <body>.
     <html lang="en" className={`${lora.variable} ${sourceSans.variable}`} suppressHydrationWarning>
       <head>
-        {/* Runs before paint so the first frame matches the stored or system theme */}
+        {/* ThemeScript must stay in <head> so data-theme is set before first paint */}
         <ThemeScript />
       </head>
       <body
@@ -105,8 +116,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       >
         {/* AuthModalRoot owns modal sign-in and shared auth UI state for the tree. */}
         <AuthModalRoot>
+          {/* Dev only soft-fail overlay guard. Renders null in production builds. */}
           <DevNetworkErrorGuard />
+          {/* Soft block on image and video context menu / drag. Not DRM. */}
           <ProtectMedia />
+          {/* SkipLink jumps keyboard users straight to #main below. */}
           <SkipLink />
           {/* Header uses searchParams so it sits inside Suspense with a header-shaped fallback */}
           <Suspense fallback={<header className="site-header" aria-label="Site header" />}>
@@ -116,6 +130,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <main id="main" className="main-content flex-1">
             {children}
           </main>
+          {/* Site-wide footer with legal and studio links. */}
           <Footer />
         </AuthModalRoot>
       </body>

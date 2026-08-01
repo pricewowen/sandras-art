@@ -5,12 +5,12 @@
 **Author:** Shiyun Li  
 **Version:** 2.0.0  
 **Stack:** Spring Boot 3.5 · Java 21 · PostgreSQL · Flyway · Azure Blob Storage · Gmail SMTP · Stripe  
-**Last updated:** 2026-07-27  
+**Last updated:** 2026-07-30  
 **Postman Collection:** [`docs/postman/collection.json`](../postman/collection.json)
 
 ---
 
-> **Document status:** Handover contract aligned with current code. Gateway-only public API. Database-per-service (**4 DBs**: artwork, commission, auth, order). Payments are **Stripe Checkout** (not Helcim). Public reviews are **not** in MVP.
+> **Document status:** Handover contract aligned with current code. **Gateway** is the public Spring entry (`…/api/v1`). The Next.js browser uses a same-origin BFF (`/api/v1` + `/api/auth/*`) that proxies to the gateway with an HttpOnly JWT (see [httponly-bff.md](../ops/httponly-bff.md)). Database-per-service (**4 DBs**: artwork, commission, auth, order). Payments are **Stripe Checkout** (not Helcim). Public reviews are **not** in MVP.
 >
 > Postman uses collection variable `{{baseUrl}}` (default local gateway). Point it at Azure Dev / Staging / Prod gateway `…/api/v1` when testing those environments.
 
@@ -18,12 +18,14 @@
 
 ## Base URL
 
-All browser and client traffic goes through the **API gateway**. Internal services are not called directly from the frontend.
+All **Postman / service / BFF-upstream** traffic goes through the **API gateway**. The browser does not call microservices or the gateway host directly; it uses the Next BFF. Internal services are not called directly from the frontend.
 
 | Environment | URL |
 |---|---|
-| Local Dev | `http://localhost:8082/api/v1` |
+| Local Dev (gateway) | `http://localhost:8082/api/v1` |
+| Local Dev (browser BFF) | `http://localhost:3000/api/v1` |
 | Azure Dev (Canada Central) | `https://sandras-art-dev-gateway-d7aqgrg2f2awhwfn.canadacentral-01.azurewebsites.net/api/v1` |
+| Azure Staging | App Service `sandras-art-staging-gateway` — `…/api/v1` (set Postman `{{baseUrl}}` / Actions `STAGING_GATEWAY_API_URL`) |
 | Azure Prod | App Service `sandras-art-prod-gateway` — `…/api/v1` (set Postman `{{baseUrl}}` / Actions `PROD_GATEWAY_API_URL`) |
 
 ### Gateway routing (local)
@@ -109,6 +111,7 @@ All admin/protected endpoints return errors in the standard `ApiResponse` shape:
 | GET | `/auth/me` | JWT | Current customer or admin profile | ✅ |
 | PATCH | `/auth/me` | JWT | Update profile (customer/admin: first/last name; admin also phone). Email never changes here | ✅ |
 | PATCH | `/auth/me/password` | JWT | Change password (requires current password) | ✅ |
+| DELETE | `/auth/me` | JWT (CUSTOMER / ADMIN) | Soft-disable own account (`enabled=false`). SUPER_ADMIN rejected | ✅ |
 
 **POST `/auth/login` — Request Body**
 
@@ -193,18 +196,19 @@ API key is rotated from **Desk → Studio settings** (`GET/PATCH /admin/settings
 
 | Method | Endpoint | Access | Description | Status |
 |---|---|---|---|---|
-| GET | `/admin/settings/ai` | ADMIN / SUPER_ADMIN | Masked OpenRouter key status (`configured`, `maskedKey`, `source`, `enabled`) | ✅ |
-| PATCH | `/admin/settings/ai` | ADMIN / SUPER_ADMIN | Rotate OpenRouter key and/or set desk AI `enabled` toggle | ✅ |
-| GET | `/admin/settings/instagram` | ADMIN / SUPER_ADMIN | Masked Instagram token status + expiry / refresh hint | ✅ |
+| GET | `/admin/settings/ai` | ADMIN / SUPER_ADMIN | OpenRouter key status (`configured`, `source`) | ✅ |
+| PATCH | `/admin/settings/ai` | SUPER_ADMIN | Rotate OpenRouter key in Key Vault | ✅ |
+| GET | `/admin/settings/instagram` | ADMIN / SUPER_ADMIN | Instagram token status (`configured`, `source`) | ✅ |
 | PATCH | `/admin/settings/instagram` | ADMIN / SUPER_ADMIN | Rotate Instagram Graph token in Key Vault | ✅ |
-| POST | `/admin/settings/instagram/extend` | ADMIN / SUPER_ADMIN | Meta `refresh_access_token` then save token + expiry to Key Vault | ✅ |
+| POST | `/admin/settings/instagram/extend` | ADMIN / SUPER_ADMIN | Meta `refresh_access_token` then save token to Key Vault | ✅ |
 | POST | `/admin/ai/categorize` | ADMIN / SUPER_ADMIN | Suggest artwork category (`wall-art` \| `table`) and style tags | ✅ |
 | POST | `/admin/ai/describe` | ADMIN / SUPER_ADMIN | Generate draft artwork description and tags | ✅ |
 | POST | `/admin/ai/commission-check/:publicPath` | ADMIN / SUPER_ADMIN | Detect missing commission details | ✅ |
 | GET | `/admin/ai/commission-summary/:publicPath` | ADMIN / SUPER_ADMIN | Summarize commission request | ✅ |
+| POST | `/admin/ai/commission-draft-reply/:publicPath` | ADMIN / SUPER_ADMIN | Draft accept/decline customer message (`decision`, optional `offerAmount`) | ✅ |
 | POST | `/admin/ai/moderate` | ADMIN / SUPER_ADMIN | Soft-check reply text (advisory, not blocking) | ✅ |
 
-> Gated by Studio settings `enabled` (boot default `AI_ADMIN_ASSISTANCE_ENABLED`). Internal fetch: `GET /auth/internal/ai-settings` → `{ apiKey, enabled }` with `X-Internal-Secret` (gateway returns 404 for `/internal/**`).
+> Desk AI assist is always available when a key is present (no enable toggle). Internal fetch: `GET /auth/internal/ai-settings` → `{ apiKey, enabled: true }` with `X-Internal-Secret` (gateway returns 404 for `/internal/**`).
 
 ---
 
@@ -212,7 +216,9 @@ API key is rotated from **Desk → Studio settings** (`GET/PATCH /admin/settings
 
 | Method | Endpoint | Access | Description | Status |
 |---|---|---|---|---|
-| GET | `/artworks` | Public | Get artwork list with category filter and pagination | ✅ |
+| GET | `/artworks` | Public | Paged artwork list with browse filters + sort | ✅ |
+| GET | `/artworks/facets` | Public | Price/date bounds + facet counts for browse sidebar | ✅ |
+| GET | `/artworks/search` | Public | Short free-text hit list for header search | ✅ |
 | GET | `/artworks/:id` | Public | Get single artwork with images | ✅ |
 | POST | `/artworks` | ADMIN / SUPER_ADMIN JWT | Create new artwork + upload images to Azure Blob | ✅ |
 | PUT | `/artworks/:id` | ADMIN / SUPER_ADMIN JWT | Update artwork metadata; optional new image | ✅ |
@@ -224,12 +230,42 @@ API key is rotated from **Desk → Studio settings** (`GET/PATCH /admin/settings
 
 | Param | Description |
 |---|---|
-| `category` | Filter by category (`wall-art`, `table`, …) |
 | `listing` | Filter by channel: `portfolio` or `shop` |
-| `shopStatus` | Filter shop inventory: `available` or `sold` |
-| `medium` | Filter by medium (e.g. Acrylic, Walnut) |
-| `page` | Page number (default 0) |
+| `category` | Exact category slug (`wall-art`, `table`). Repeatable or comma-separated |
+| `medium` | Substring match on medium (case-insensitive). Repeatable or comma-separated |
+| `shopStatus` | Shop inventory: `available` or `sold` |
+| `q` | Free-text tokens (AND) across title, description, medium, style |
+| `minPrice`, `maxPrice` | Inclusive CAD price bounds |
+| `from`, `to` | Inclusive `dateCreated` day bounds (`YYYY-MM-DD`) |
+| `shape` | `rectangle` or `circle` |
+| `w`, `h`, `d` | Max width / height / diameter in `unit` (piece must fit; rectangle may rotate) |
+| `unit` | Dimension unit: `in` (default), `cm`, or `ft` |
+| `sort` | `newest` (default), `oldest`, `price-asc`, `price-desc` |
+| `page` | Zero-based page index (default 0) |
 | `size` | Items per page (default 12) |
+
+Soft-deleted rows are always excluded. Shop lists sort available before sold, then the chosen `sort`.
+
+**GET `/artworks/facets` — Query Parameters**
+
+Same filter params as list (no `page` / `size`). Response `data`:
+
+| Field | Description |
+|---|---|
+| `priceMin`, `priceMax` | Bounds for the listing type alone (ignores price/date filters so sliders stay full-range) |
+| `dateMin`, `dateMax` | `YYYY-MM-DD` bounds for the listing type alone |
+| `totalMatches` | Rows matching the full current filter set |
+| `categoryCounts`, `mediumCounts`, `statusCounts` | Maps of value → count under the current filter set (`statusCounts` uses `shopStatus` when `listing=shop`) |
+
+**GET `/artworks/search` — Query Parameters**
+
+| Param | Description |
+|---|---|
+| `q` | Free-text query (blank → empty list) |
+| `limit` | Max hits (default 10, capped at 20) |
+
+Returns a list of artworks (both listings) matching `q`, newest first. No listing filter.
+Free-text tokens AND-match public catalog fields (title, description, medium, style, category, size columns, shape, dim unit, listing type, shop/status, id, price, `dateCreated` date forms). Soft-delete metadata is not searchable.
 
 ---
 

@@ -1,23 +1,24 @@
 'use client'
 
-// Edit customer account. Any admin JWT can load and update customer details.
-// Data hop: getJwtToken then getAdminCustomer then AdminCustomerForm save through gateway.
+// Customer account detail. Any admin JWT can load and toggle enabled status.
+// Profile fields are read-only. Customers edit their own details in Account settings.
+// Data hop: HttpOnly JWT cookie via /api/v1 BFF then getAdminCustomer then status PATCH.
+// clearSession true on 401. Soft empty state for other load failures without wiping the cookie.
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
 import AdminCustomerForm from '@/components/admin/AdminCustomerForm'
 import { getAdminCustomer } from '@/lib/api'
-import { getJwtToken } from '@/lib/auth'
-import { handleUnauthorizedError } from '@/lib/authApiError'
+import { handleUnauthorizedError } from '@/lib/auth'
 import type { AdminCustomer } from '@/types'
 
-export default function EditCustomerUserPage() {
+export default function CustomerUserDetailPage() {
   const params = useParams<{ id: string }>()
   const router = useRouter()
   // Route id becomes the auth-service customer id for the detail GET.
   const id = Number(params.id)
-  // undefined = loading. null = missing or failed. AdminCustomer = ready for the form.
+  // undefined = loading. null = missing or failed. AdminCustomer = ready for the view.
   const [customer, setCustomer] = useState<AdminCustomer | null | undefined>(
     undefined,
   )
@@ -28,22 +29,19 @@ export default function EditCustomerUserPage() {
     setCustomer(undefined)
     setLoadError('')
 
-    const token = getJwtToken()
-    // Missing token or bad id cannot call the gateway. Show the empty state.
-    if (!token || !Number.isFinite(id)) {
+    if (!Number.isFinite(id)) {
       setCustomer(null)
       setLoadError('This customer did not load. Try again.')
       return
     }
 
-    // Detail GET goes through gateway to auth-service with the admin JWT.
-    getAdminCustomer(token, id)
+    getAdminCustomer(id)
       .then((res) => {
         if (!cancelled) setCustomer(res.data)
       })
       .catch((err) => {
         if (cancelled) return
-        // Expired or forbidden JWT clears the session then goes to unauthorized.
+        // Expired or forbidden JWT clears the session then goes to /unauthorized.
         if (
           handleUnauthorizedError(err, {
             clearSession: true,
@@ -52,7 +50,7 @@ export default function EditCustomerUserPage() {
         ) {
           return
         }
-        // Soft empty state for other failures. Form stays unmounted.
+        // Soft empty state for other failures. Detail stays unmounted.
         setCustomer(null)
         setLoadError('This customer did not load. Try again.')
       })
@@ -69,7 +67,7 @@ export default function EditCustomerUserPage() {
       <div className="artwork-editor-page">
         <header className="page-intro">
           <p className="subheading">Studio desk</p>
-          <h1 className="page-intro__title font-display">Edit customer</h1>
+          <h1 className="page-intro__title font-display">Customer</h1>
           <p className="page-intro__lede">Loading…</p>
         </header>
         <Link href="/admin/users" className="admin-resource__back">
@@ -79,13 +77,13 @@ export default function EditCustomerUserPage() {
     )
   }
 
-  // Missing customer or load failure. No form mount.
+  // Missing customer or load failure. No detail mount.
   if (!customer) {
     return (
       <div className="artwork-editor-page">
         <header className="page-intro">
           <p className="subheading">Studio desk</p>
-          <h1 className="page-intro__title font-display">Edit customer</h1>
+          <h1 className="page-intro__title font-display">Customer</h1>
           <p className="page-intro__lede">{loadError || 'Customer not found.'}</p>
         </header>
         <Link href="/admin/users" className="admin-resource__back">
@@ -102,11 +100,11 @@ export default function EditCustomerUserPage() {
     <div className="artwork-editor-page">
       <header className="page-intro">
         <p className="subheading">Studio desk</p>
-        <h1 className="page-intro__title font-display">Edit customer</h1>
-        <p className="page-intro__lede">Update details for {name}.</p>
+        <h1 className="page-intro__title font-display">Customer</h1>
+        <p className="page-intro__lede">View details for {name}.</p>
       </header>
 
-      {/* Form PATCH goes through gateway with the same admin JWT used to load. */}
+      {/* Status PATCH goes through BFF with the same admin JWT used to load. */}
       <AdminCustomerForm
         key={customer.id}
         customer={customer}

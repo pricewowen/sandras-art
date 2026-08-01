@@ -4,12 +4,14 @@ import com.sandrasart.artworkservice.entity.Artwork;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import java.util.Optional;
 
 // Spring Data JPA repository for artwork catalog queries.
 // Every finder excludes soft-deleted rows via deletedAtIsNull.
-// ArtworkService.queryPage picks the method that matches the client filters.
-public interface ArtworkRepository extends JpaRepository<Artwork, Long> {
+// JpaSpecificationExecutor backs the ArtworkBrowseCriteria + ArtworkSpecifications browse path.
+// The legacy findBy* methods below stay for now so nothing else that depends on them breaks.
+public interface ArtworkRepository extends JpaRepository<Artwork, Long>, JpaSpecificationExecutor<Artwork> {
 
     // Load one active artwork by id for detail and admin edit flows.
     Optional<Artwork> findByIdAndDeletedAtIsNull(Long id);

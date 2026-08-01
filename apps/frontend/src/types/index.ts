@@ -1,14 +1,14 @@
 // API DTO types from gateway JSON. UI-facing Artwork lives in types/artwork.ts.
-// api.ts reads these shapes after softFetch to gateway :8082.
+// lib/api modules read these shapes after softFetch to gateway :8082 (or the same-origin BFF /api/v1).
 export interface ArtworkImage {
   id: number
   // Raw blob URL from artwork-service. UI mappers may rewrite this for display or download.
   imageUrl: string
-  /** Lower values appear first. 0 is the catalog cover. */
+  // Lower values appear first. 0 becomes the catalog cover in mapArtworkToUi.
   sortOrder?: number
 }
 
-// Shared query enums. Same strings are sent on the gateway query string from api.ts.
+// Shared query enums. Same strings go on the gateway query string from lib/api/artworks.ts.
 export type ArtworkListing = 'portfolio' | 'shop'
 
 // Shop availability filter. Goes on shopStatus query params to artwork-service.
@@ -21,7 +21,7 @@ export type ArtworkShape = 'rectangle' | 'circle'
 export type ArtworkDimUnit = 'in' | 'cm' | 'ft'
 
 // This Artwork shape is what the gateway returns. UI cards use the mapped model in types/artwork.ts.
-/** API artwork payload from artwork-service (numeric id, raw blob URLs). */
+// API artwork payload from artwork-service (numeric id, raw blob URLs).
 export interface ApiArtwork {
   id: number
   title: string
@@ -111,12 +111,12 @@ export interface Commission {
   assignedAdminFirstName?: string | null
   assignedAdminLastName?: string | null
   assignedAt?: string | null
-  /** Present only on create response. Required for reference image upload. */
+  // Present only on create response. Required for the follow-up reference image upload hop.
   uploadToken?: string
   images?: CommissionImage[]
 }
 
-/** Shop purchase of a catalog piece (order-service). */
+// Shop purchase of a catalog piece (order-service). Created after Stripe webhook, not by the form POST.
 export interface ShopOrder {
   id: number
   // Sandra order number (SO…). Used in account URLs and labels.
@@ -172,7 +172,7 @@ export interface CommissionRequest {
   description: string
 }
 
-// Wrapper on every gateway JSON body. api.ts unwraps data after softFetch.
+// Wrapper on every gateway JSON body. lib/api callers unwrap data after softFetch.
 export interface ApiResponse<T> {
   success: boolean
   data: T
@@ -187,6 +187,7 @@ export interface Admin {
   lastName: string
   email: string
   phone: string
+  // ADMIN may claim desk rows. SUPER_ADMIN may also clear any claim.
   role: 'ADMIN' | 'SUPER_ADMIN'
   // false disables login without deleting the account.
   enabled: boolean
@@ -201,15 +202,18 @@ export interface AdminCustomer {
   lastName: string
   email: string
   phone?: string | null
+  // Saved drop-off address reused by checkout fulfillment when present.
   addressLine1?: string | null
   addressLine2?: string | null
+  // false disables login without deleting the account.
   enabled: boolean
+  // Drives the verified chip on the users desk filter sidebar.
   emailVerified: boolean
   createdAt?: string
   updatedAt?: string
 }
 
-// Create-admin form payload. Goes to POST /admin/users via api.ts then auth-service.
+// Create-admin form payload. Goes to POST /admin/users via lib/api/adminUsers.ts then auth-service.
 export interface CreateAdminRequest {
   firstName: string
   lastName: string

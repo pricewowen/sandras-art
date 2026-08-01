@@ -1,6 +1,6 @@
 // Small SVG status marks for commission, order, and listing desk rows.
 // Kind becomes incomplete circle, partial half fill, complete check, or cancelled X.
-// Parents map gateway status strings to kind before rendering. No API call here.
+// Parents map gateway status strings to kind before rendering. No BFF or API call here.
 export type AdminStatusPipKind =
   | 'incomplete'
   | 'partial'
@@ -9,11 +9,10 @@ export type AdminStatusPipKind =
 
 type AdminStatusPipProps = {
   kind: AdminStatusPipKind
-  className?: string
 }
 
-export function AdminStatusPip({ kind, className }: AdminStatusPipProps) {
-  const cls = ['admin-status-pip', className].filter(Boolean).join(' ')
+export function AdminStatusPip({ kind }: AdminStatusPipProps) {
+  const cls = 'admin-status-pip'
 
   // Kind picks which mark renders for incomplete, partial, complete, or cancelled.
   switch (kind) {
@@ -30,6 +29,7 @@ export function AdminStatusPip({ kind, className }: AdminStatusPipProps) {
 
 function IncompletePip({ className }: { className: string }) {
   // Open circle means new or not yet fulfilled.
+  // Used for New commissions and Listed shop pieces.
   return (
     <svg
       className={className}
@@ -51,7 +51,7 @@ function IncompletePip({ className }: { className: string }) {
 }
 
 function PartialPip({ className }: { className: string }) {
-  // Half fill means in progress such as Processing order.
+  // Half fill means in progress such as Preparing order or Awaiting Payment.
   return (
     <svg
       className={className}
@@ -78,7 +78,7 @@ function PartialPip({ className }: { className: string }) {
 }
 
 function CompletePip({ className }: { className: string }) {
-  // Filled circle with check means done or Listed shop piece.
+  // Filled circle with check means done, Sold shop piece, or Completed order.
   return (
     <svg
       className={className}
@@ -101,7 +101,7 @@ function CompletePip({ className }: { className: string }) {
 }
 
 function CancelledPip({ className }: { className: string }) {
-  // X mark means closed commission or cancelled order.
+  // X mark means closed commission or cancelled order from gateway status strings.
   return (
     <svg
       className={className}

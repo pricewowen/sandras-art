@@ -1,13 +1,19 @@
 // Labeled textarea with optional hint, character count, and inline error row.
-import { ReactNode, TextareaHTMLAttributes, forwardRef } from 'react'
+// Used for commission briefs, artwork descriptions, and similar long fields.
+// Parent owns value and the API body field this text becomes on submit.
+import { TextareaHTMLAttributes, forwardRef } from 'react'
 
 interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   label: string
   error?: string
   required?: boolean
+  // Helper copy between the label and control.
   hint?: string
-  /** Optional control on the hint row (for example AI assist), right-aligned. */
-  hintAction?: ReactNode
+  /**
+   * @deprecated Hint rows always reserve space so paired grid fields stay aligned.
+   * Kept so existing call sites compile without churn.
+   */
+  reserveHint?: boolean
   // When true, shows currentLength and optional maxLength beside the label.
   showCount?: boolean
   maxLength?: number
@@ -24,7 +30,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
       error,
       required,
       hint,
-      hintAction,
+      reserveHint: _reserveHint = false,
       showCount,
       maxLength,
       id,
@@ -40,10 +46,9 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
     const hintId = hint && textareaId ? `${textareaId}-hint` : undefined
     // aria-describedby wires hint and error text to the control.
     const describedBy =
-      [error ? errorId : null, hintId].filter(Boolean).join(' ') || undefined
+      [hintId, error ? errorId : null].filter(Boolean).join(' ') || undefined
     // Count only tracks string values. Uncontrolled textareas show zero until typed.
     const currentLength = typeof value === 'string' ? value.length : 0
-    const showHintRow = Boolean(hint) || Boolean(hintAction)
 
     const labelEl = (
       <label htmlFor={textareaId} className="form-field__label">
@@ -70,42 +75,38 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
         ) : (
           labelEl
         )}
-        {showHintRow ? (
-          <div className="form-field__hint-row">
-            {hint ? (
-              <p id={hintId} className="form-field__hint">
-                {hint}
-              </p>
-            ) : (
-              <span className="form-field__hint form-field__hint--spacer" aria-hidden>
-                {'\u00A0'}
+        {/* Always reserve the hint row so paired grid fields keep controls aligned. */}
+        <p
+          id={hintId}
+          className={
+            hint ? 'form-field__hint' : 'form-field__hint form-field__hint--spacer'
+          }
+          aria-hidden={hint ? undefined : true}
+        >
+          {hint ?? '\u00a0'}
+        </p>
+        <div className="form-field__control">
+          <textarea
+            ref={ref}
+            id={textareaId}
+            value={value}
+            maxLength={maxLength}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={describedBy}
+            className={`field-control form-field__input form-field__input--textarea ${
+              error ? 'field-control--invalid' : ''
+            } ${className}`}
+            {...props}
+          />
+          {error ? (
+            <p id={errorId} className="form-field-error" role="alert" aria-live="polite">
+              <span className="form-field-error__icon" aria-hidden>
+                !
               </span>
-            )}
-            {hintAction ? (
-              <div className="form-field__hint-action">{hintAction}</div>
-            ) : null}
-          </div>
-        ) : null}
-        <textarea
-          ref={ref}
-          id={textareaId}
-          value={value}
-          maxLength={maxLength}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={describedBy}
-          className={`field-control form-field__input form-field__input--textarea ${
-            error ? 'field-control--invalid' : ''
-          } ${className}`}
-          {...props}
-        />
-        {error ? (
-          <p id={errorId} className="form-field-error" role="alert" aria-live="polite">
-            <span className="form-field-error__icon" aria-hidden>
-              !
-            </span>
-            {error}
-          </p>
-        ) : null}
+              {error}
+            </p>
+          ) : null}
+        </div>
       </div>
     )
   },

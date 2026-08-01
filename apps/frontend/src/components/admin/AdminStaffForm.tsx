@@ -1,33 +1,32 @@
 'use client'
 
-// Shared create and edit form for desk staff accounts (SUPER_ADMIN only routes).
-// Data hop: form then validate then createAdminUser or updateAdminUser in api.ts then gateway then auth-service then DB.
-// Create sets an initial password. Edits never change passwords (use Account settings or reset email).
-import Link from 'next/link'
+import { userFacingError } from '@/lib/errors/userFacingMessage'
+
+// Create form for desk staff accounts (SUPER_ADMIN only routes).
+// After create, the detail page is view-only with status toggle — same pattern as customers.
+// Data hop: form then validate then createAdminUser through BFF /api/v1 then gateway then auth-service then DB.
+// BFF session cookie carries the super-admin JWT. Browser never reads document.cookie for the token.
+// Create sets an initial password. Later password changes use Account settings or reset email.
 import { useRouter } from 'next/navigation'
-import { FormEvent, useMemo, useState, type ChangeEvent } from 'react'
+import { FormEvent, useMemo, useState } from 'react'
 
 import PasswordRequirements from '@/components/auth/PasswordRequirements'
 import { Button } from '@/components/ui/Button'
-import FormSuccessCard from '@/components/ui/FormSuccessCard'
 import { Input } from '@/components/ui/Input'
 import { PasswordInput } from '@/components/ui/PasswordInput'
-import { Select } from '@/components/ui/Select'
-import { createAdminUser, updateAdminUser } from '@/lib/api'
-import { getJwtToken } from '@/lib/auth'
-import { handleUnauthorizedError } from '@/lib/authApiError'
+import { createAdminUser } from '@/lib/api'
+import { handleUnauthorizedError } from '@/lib/auth'
 import { Placeholders } from '@/lib/copy/placeholders'
 import { isValidEmail } from '@/lib/validation/email'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import { validatePersonName, normalizePersonName } from '@/lib/validation/name'
-import { formatPhoneNumber, isCompletePhoneNumber } from '@/lib/formatPhoneNumber'
+import { formatPhoneNumber, isCompletePhoneNumber } from '@/lib/format'
 import {
   passwordMeetsRequirements,
+  trimPassword,
   validateNewPassword,
 } from '@/lib/validation/password'
-import type { Admin, CreateAdminRequest, UpdateAdminRequest } from '@/types'
-
-export type AdminStaffFormMode = 'create' | 'edit'
+import type { CreateAdminRequest } from '@/types'
 
 type AdminStaffFormValues = {
   firstName: string
@@ -35,35 +34,12 @@ type AdminStaffFormValues = {
   email: string
   phone: string
   password: string
-  enabled: boolean
 }
 
 type FieldErrors = Partial<Record<keyof AdminStaffFormValues, string>>
 
 type AdminStaffFormProps = {
-  mode: AdminStaffFormMode
-  // Edit mode seeds from the loaded Admin DTO. Create starts empty.
-  initialAdmin?: Admin | null
-  // Required for edit PATCH. Create ignores this.
-  adminId?: number
   cancelHref?: string
-}
-
-const STATUS_OPTIONS = [
-  { value: 'true', label: 'Enabled' },
-  { value: 'false', label: 'Disabled' },
-] as const
-
-// Map loaded Admin DTO into editable form values. Password stays blank on edit.
-function fromAdmin(admin: Admin): AdminStaffFormValues {
-  return {
-    firstName: admin.firstName ?? '',
-    lastName: admin.lastName ?? '',
-    email: admin.email ?? '',
-    phone: admin.phone ? formatPhoneNumber(admin.phone) : '',
-    password: '',
-    enabled: admin.enabled,
-  }
 }
 
 function emptyValues(): AdminStaffFormValues {
@@ -73,8 +49,6 @@ function emptyValues(): AdminStaffFormValues {
     email: '',
     phone: '',
     password: '',
-    // New staff accounts start enabled so they can sign in after create.
-    enabled: true,
   }
 }
 
@@ -86,37 +60,33 @@ function normalize(values: AdminStaffFormValues): AdminStaffFormValues {
     lastName: normalizePersonName(values.lastName),
     email: values.email.trim(),
     phone: values.phone.trim(),
+    // Leading and trailing spaces never ship on create. Trim only when normalizing for submit.
+    password: trimPassword(values.password),
   }
 }
 
-// Create validates email, password, and phone. Edit reuses name and phone rules only.
-function validate(
-  mode: AdminStaffFormMode,
-  values: AdminStaffFormValues,
-): FieldErrors {
+function validate(values: AdminStaffFormValues): FieldErrors {
   const errors: FieldErrors = {}
   const firstName = validatePersonName(values.firstName, 'First name')
   if (firstName) errors.firstName = firstName
   const lastName = validatePersonName(values.lastName, 'Last name')
   if (lastName) errors.lastName = lastName
 
-  if (mode === 'create') {
-    if (!values.email.trim()) errors.email = 'Email is required.'
-    else if (values.email.trim().length > FieldLimits.email) {
-      errors.email = `Email must be ${FieldLimits.email} characters or fewer.`
-    } else if (!isValidEmail(values.email)) {
-      errors.email = 'Enter a valid email address.'
-    }
-    const passwordError = validateNewPassword(values.password)
-    if (passwordError) errors.password = passwordError
-    if (!values.phone.trim()) errors.phone = 'Phone is required.'
-    // Staff accounts always need ten digits. Partial masks fail before createAdminUser POST.
-    else if (!isCompletePhoneNumber(values.phone)) {
-      errors.phone = 'Enter a 10-digit phone number.'
-    }
+  if (!values.email.trim()) errors.email = 'Email is required.'
+  else if (values.email.trim().length > FieldLimits.email) {
+    errors.email = `Email must be ${FieldLimits.email} characters or fewer.`
+  } else if (!isValidEmail(values.email)) {
+    errors.email = 'Enter a valid email address.'
   }
 
-  if (values.phone.trim().length > FieldLimits.phone) {
+  const passwordError = validateNewPassword(values.password)
+  if (passwordError) errors.password = passwordError
+
+  if (!values.phone.trim()) errors.phone = 'Phone is required.'
+  // Staff accounts always need ten digits. Partial masks fail before createAdminUser POST.
+  else if (!isCompletePhoneNumber(values.phone)) {
+    errors.phone = 'Enter a 10-digit phone number.'
+  } else if (values.phone.trim().length > FieldLimits.phone) {
     errors.phone = `Phone must be ${FieldLimits.phone} characters or fewer.`
   }
 
@@ -124,38 +94,28 @@ function validate(
 }
 
 export default function AdminStaffForm({
-  mode,
-  initialAdmin = null,
-  adminId,
   cancelHref = '/admin/users',
 }: AdminStaffFormProps) {
   const router = useRouter()
-  const baseline = useMemo(
-    () => (initialAdmin ? fromAdmin(initialAdmin) : emptyValues()),
-    [initialAdmin],
-  )
+  const baseline = useMemo(() => emptyValues(), [])
   const [form, setForm] = useState<AdminStaffFormValues>(baseline)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const [saveSuccess, setSaveSuccess] = useState(false)
   // Flips true on create submit so PasswordRequirements can show failures.
   const [passwordChecked, setPasswordChecked] = useState(false)
 
-  // Dirty when profile fields change. Create also treats any password typing as dirty.
+  // Dirty when any create field has content beyond the empty baseline.
   const isDirty = useMemo(() => {
     const left = normalize(form)
     const right = normalize(baseline)
     if (left.firstName !== right.firstName) return true
     if (left.lastName !== right.lastName) return true
+    if (left.email !== right.email) return true
     if (left.phone !== right.phone) return true
-    if (left.enabled !== right.enabled) return true
-    if (mode === 'create') {
-      if (left.email !== right.email) return true
-      if (form.password.trim()) return true
-    }
+    if (form.password.trim()) return true
     return false
-  }, [baseline, form, mode])
+  }, [baseline, form])
 
   function setField<K extends keyof AdminStaffFormValues>(
     key: K,
@@ -169,59 +129,39 @@ export default function AdminStaffForm({
       return next
     })
     if (formError) setFormError('')
-    if (saveSuccess) setSaveSuccess(false)
   }
 
-  // Validate then createAdminUser or updateAdminUser. JWT 401 clears session.
+  // Validate then createAdminUser. BFF session 401 clears the cookie.
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
-    if (mode === 'create') setPasswordChecked(true)
-    const nextErrors = validate(mode, form)
+    setPasswordChecked(true)
+    // Normalize first so create password drops leading/trailing spaces before rules and API.
+    const values = normalize(form)
+    if (values.password !== form.password) {
+      setForm((previous) => ({ ...previous, password: values.password }))
+    }
+    const nextErrors = validate(values)
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) return
     // Extra gate so checklist failures block even when string errors are empty.
-    if (mode === 'create' && !passwordMeetsRequirements(form.password)) return
-
-    const token = getJwtToken()
-    if (!token) {
-      router.replace('/sign-in')
-      return
-    }
+    if (!passwordMeetsRequirements(values.password)) return
 
     setSubmitting(true)
     setFormError('')
     try {
-      const values = normalize(form)
-      if (mode === 'create') {
-        // New desk staff always get ADMIN role. SUPER_ADMIN is seeded separately.
-        const payload: CreateAdminRequest = {
-          firstName: values.firstName,
-          lastName: values.lastName,
-          email: values.email,
-          password: form.password,
-          phone: values.phone,
-          role: 'ADMIN',
-        }
-        // api.ts then gateway then auth-service inserts the admin user in DB.
-        const res = await createAdminUser(token, payload)
-        setSaveSuccess(true)
-        // After create, open the new edit page so the super admin can review.
-        router.push(`/admin/users/admin/${res.data.id}`)
-        return
-      }
-
-      if (adminId == null) throw new Error('Missing admin id.')
-      // Edit payload omits email and password. Those change elsewhere.
-      const payload: UpdateAdminRequest = {
+      const payload: CreateAdminRequest = {
         firstName: values.firstName,
         lastName: values.lastName,
+        email: values.email,
+        password: values.password,
         phone: values.phone,
-        enabled: values.enabled,
+        role: 'ADMIN',
       }
-      await updateAdminUser(token, adminId, payload)
-      setSaveSuccess(true)
+      const res = await createAdminUser(payload)
+      // After create, open the view-only detail page so the super admin can review status.
+      router.push(`/admin/users/admin/${res.data.id}`)
     } catch (err) {
-      // Expired JWT or missing SUPER_ADMIN role clears session then unauthorized.
+      // Expired BFF session or missing SUPER_ADMIN role clears cookie then unauthorized.
       if (
         handleUnauthorizedError(err, {
           clearSession: true,
@@ -230,28 +170,16 @@ export default function AdminStaffForm({
       ) {
         return
       }
-      setFormError(err instanceof Error ? err.message : 'Could not save this admin.')
+      setFormError(userFacingError(err, 'Could not save this admin.'))
     } finally {
       setSubmitting(false)
     }
   }
 
-  const copy =
-    mode === 'create'
-      ? {
-          title: 'New admin',
-          description: 'Create a desk account. They can sign in after you save.',
-          submit: 'Add admin',
-        }
-      : {
-          title: 'Admin details',
-          description: 'Update their profile and account status.',
-          submit: 'Save changes',
-        }
-
   return (
     <div className="artwork-form-editor artwork-form-editor--stacked">
       <div className="studio-form-shell artwork-form-shell">
+        {/* SUPER_ADMIN JWT required. createAdminUser goes through BFF. */}
         <form
           className="studio-form"
           onSubmit={onSubmit}
@@ -260,8 +188,10 @@ export default function AdminStaffForm({
         >
           <header className="studio-form__header">
             <p className="subheading">Users</p>
-            <h2 className="studio-form__title font-display">{copy.title}</h2>
-            <p className="studio-form__description">{copy.description}</p>
+            <h2 className="studio-form__title font-display">New admin</h2>
+            <p className="studio-form__description">
+              Create a desk account. They can sign in after you save.
+            </p>
           </header>
 
           {formError ? (
@@ -300,26 +230,25 @@ export default function AdminStaffForm({
             </div>
 
             <div className="studio-form__grid studio-form__grid--2">
-              {/* Email is write-once on create. Edit keeps it read-only. */}
               <Input
                 label="Email"
                 name="email"
                 id="admin-email"
                 type="email"
                 value={form.email}
-                required={mode === 'create'}
-                disabled={mode === 'edit'}
+                required
                 maxLength={FieldLimits.email}
                 placeholder={Placeholders.email}
                 error={errors.email}
                 onChange={(e) => setField('email', e.target.value)}
               />
+              {/* Staff phone is required on create. Display mask applied on change. */}
               <Input
                 label="Phone"
                 name="phone"
                 id="admin-phone"
                 value={form.phone}
-                required={mode === 'create'}
+                required
                 maxLength={FieldLimits.phoneDisplay}
                 placeholder={Placeholders.phone}
                 error={errors.phone}
@@ -327,48 +256,33 @@ export default function AdminStaffForm({
               />
             </div>
 
-            {mode === 'edit' ? (
-              // Disabled staff cannot sign in. Super admin toggles this on save.
-              <Select
-                label="Status"
-                name="enabled"
-                id="admin-enabled"
-                value={form.enabled ? 'true' : 'false'}
-                required
-                options={[...STATUS_OPTIONS]}
-                onChange={(e: ChangeEvent<HTMLSelectElement>) =>
-                  setField('enabled', e.target.value === 'true')
+            {/* Initial password is create-only. Later changes use Account settings. */}
+            <PasswordInput
+              label="Password"
+              name="password"
+              id="admin-password"
+              value={form.password}
+              required
+              autoComplete="new-password"
+              maxLength={FieldLimits.passwordMax}
+              invalid={
+                !errors.password
+                && passwordChecked
+                && !passwordMeetsRequirements(form.password)
+              }
+              error={errors.password}
+              onChange={(e) => {
+                setField('password', e.target.value)
+                setPasswordChecked(false)
+              }}
+            >
+              <PasswordRequirements
+                password={form.password}
+                showFailures={
+                  passwordChecked && !passwordMeetsRequirements(form.password)
                 }
               />
-            ) : (
-              // Initial password is create-only. Later changes use Account settings.
-              <PasswordInput
-                label="Password"
-                name="password"
-                id="admin-password"
-                value={form.password}
-                required
-                autoComplete="new-password"
-                maxLength={FieldLimits.passwordMax}
-                invalid={
-                  !errors.password
-                  && passwordChecked
-                  && !passwordMeetsRequirements(form.password)
-                }
-                error={errors.password}
-                onChange={(e) => {
-                  setField('password', e.target.value)
-                  setPasswordChecked(false)
-                }}
-              >
-                <PasswordRequirements
-                  password={form.password}
-                  showFailures={
-                    passwordChecked && !passwordMeetsRequirements(form.password)
-                  }
-                />
-              </PasswordInput>
-            )}
+            </PasswordInput>
           </fieldset>
 
           <div className="studio-form__actions">
@@ -380,24 +294,16 @@ export default function AdminStaffForm({
             >
               Cancel
             </Button>
+            {/* Save gray until dirty. Create role is always ADMIN in the payload. */}
             <Button
               type="submit"
               variant="primary"
               disabled={submitting || !isDirty}
               className="studio-form__submit"
             >
-              {submitting ? 'Saving…' : copy.submit}
+              {submitting ? 'Saving…' : 'Add admin'}
             </Button>
           </div>
-
-          {/* Create navigates away on success, so the card is edit-only. */}
-          {saveSuccess && mode === 'edit' ? (
-            <FormSuccessCard title="Admin saved">
-              <p>
-                <Link href={cancelHref}>Back to users</Link>
-              </p>
-            </FormSuccessCard>
-          ) : null}
         </form>
       </div>
     </div>

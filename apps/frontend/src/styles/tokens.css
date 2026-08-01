@@ -1,0 +1,158 @@
+/* Design tokens for the light theme. Dark overrides live in theme-dark.css. */
+:root {
+  /* Absolute anchors used by chrome and contrast math. */
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  /* Brand accents. Walnut + richer pale oak (not golden caramel). */
+  --color-umber: #645036;
+  --color-ochre: #d0b090;
+
+  /* 60%. Dominant page surface. */
+  --color-bg: var(--color-white);
+  --color-surface: var(--color-white);
+  /* Homepage light band pairs with --home-band-dark below. */
+  --home-band-light: var(--color-white);
+
+  /* Header/footer chrome. Keep near-black for contrast over media. */
+  --color-header-bg: var(--color-black);
+  --color-header-text: var(--color-white);
+  --color-header-border: rgba(255, 255, 255, 0.35);
+  /* Hairlines on always-dark chrome. Do not use --color-border (flips light in dark theme). */
+  --color-chrome-edge: rgba(0, 0, 0, 0.15);
+
+  /* Body text hierarchy. Muted and subtle are explicit hex, not opacity. */
+  --color-text: var(--color-black);
+  --color-text-muted: #5c534a;
+  --color-text-subtle: #7a7168;
+  /* Text sitting on dark media or gallery chrome. */
+  --color-text-on-dark: #f5f1ea;
+  --color-text-on-dark-muted: #c4b8a8;
+  --color-selection-bg: #e8d0b0;
+  /* Overlay ladder for heroes, modals, and sold tags. */
+  --color-scrim: rgba(0, 0, 0, 0.55);
+  --color-overlay-soft: rgba(0, 0, 0, 0.35);
+  --color-overlay-strong: rgba(0, 0, 0, 0.72);
+  /* Gallery lightbox keeps its own near-black surface even in light mode. */
+  --color-gallery-surface: #0c0a09;
+  --color-gallery-text: #f5f1ea;
+  --color-error-border: #b3261e;
+  --color-error-soft-bg: #fcecea;
+  --color-surface-warm-soft: #faf8f5;
+  /* Foreground on primary (umber) and secondary (ochre) fills. */
+  --color-text-on-accent: var(--color-white);
+  --color-text-on-accent-soft: #2a1810;
+
+  /* 30%. Secondary / supporting surfaces. */
+  --color-surface-alt: #f3efe8;
+  --color-surface-warm: #f7f4ef;
+  --home-band-dark: var(--color-surface-alt);
+
+  /* 10%. Accent surfaces and interactive. */
+  --color-accent: var(--color-umber);
+  --color-accent-soft: var(--color-ochre);
+  /* Eyebrows and section labels. Becomes ochre in dark theme. */
+  --color-accent-label: var(--color-umber);
+
+  --color-border: rgba(0, 0, 0, 0.15);
+  --color-border-strong: rgba(0, 0, 0, 0.35);
+
+  /* Feedback and disabled pairs (fill + text). */
+  --color-error: #b3261e;
+  --color-error-bg: #fcecea;
+  --color-success: #2e6b4a;
+  --color-success-bg: #eaf5ee;
+  --color-disabled-bg: rgba(0, 0, 0, 0.08);
+  --color-disabled-text: rgba(0, 0, 0, 0.4);
+
+  /* Desk AI assist: soft yellow fill + stronger gold border (same idea as error soft/fill). */
+  --color-ai: #9a7010;
+  --color-ai-bg: #fbf3d0;
+  --color-ai-border: #9a7010;
+  --color-ai-hover-inner: #fffdf5;
+  --color-ai-hover-outer: #9a7010;
+
+  /* Underlined links + a11y focus stay blue. Errors stay red. */
+  --color-focus-ring: #2563eb;
+  --color-link: #2563eb;
+  --color-link-hover: #1d4ed8;
+
+  /* Primary pill: umber fill in light, swaps with ochre in dark. */
+  --btn-primary-bg: var(--color-umber);
+  --btn-primary-fg: var(--color-text-on-accent);
+  --btn-primary-border: var(--color-umber);
+  --btn-primary-hover-inner: var(--color-white);
+  --btn-primary-hover-outer: var(--color-umber);
+
+  /* Secondary pill: ochre fill, dark text for contrast on pale oak. */
+  --btn-secondary-bg: var(--color-ochre);
+  --btn-secondary-fg: var(--color-text-on-accent-soft);
+  --btn-secondary-border: var(--color-ochre);
+  --btn-secondary-hover-inner: var(--color-white);
+  --btn-secondary-hover-outer: var(--color-ochre);
+
+  /* Radii stay on the 4/8 scale. */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  /* Full-bleed pages. Container width is gutter-driven, not a fixed max. */
+  --container-max: none;
+  --content-gutter: clamp(16px, 3vw, 32px);
+  /* Header height tracks the logo mark so main padding stays aligned. */
+  --site-header-height: calc(var(--header-logo-mark-size) + 24px);
+  --header-logo-mark-size: 48px;
+  --header-logo-favicon-size: 56px;
+  --section-gap: 48px;
+  --section-gap-sm: 32px;
+
+  /* 5-size type scale. All divisible by 8. Prefer px over rem. */
+  --font-size-sm: 16px;
+  --font-size-md: 24px;
+  --font-size-lg: 32px;
+  --font-size-xl: 40px;
+  --font-size-2xl: 48px;
+  /* Extra even sizes for dense UI (badges, meta, form errors). */
+  --font-size-2xs: 12px;
+  --font-size-xs: 14px;
+  --font-size-body-lg: 18px;
+  --font-size-title-sm: 20px;
+  --font-size-display-sm: 28px;
+
+  /*
+   * Color rules: warm tokens + light/dark pairs (not white/black-only).
+   * No mixing functions. No opacity-muted text. Use explicit muted or disabled tokens.
+   * See .cursor/rules/frontend-typography.mdc and docs/design/ui-ux-practices.md.
+   * Hierarchy via size/weight/spacing or explicit muted tokens (light + dark).
+   */
+
+  /* Tells the browser to use light form controls and scrollbars by default. */
+  color-scheme: light;
+}
+
+/*
+ * Font family tokens live in a layer so unlayered next/font rules on <html> win.
+ * app/layout.tsx sets --font-display (Lora) and --font-ui (Source Sans 3) via next/font.
+ * These system stacks are IDE/SSR fallbacks only. Do not put 'Lora' or 'Source Sans 3'
+ * here. That would skip the preloaded woff2 and trigger Chrome preload warnings.
+ */
+@layer next-font-fallbacks {
+  :root {
+    --font-display: Georgia, serif;
+    --font-ui: system-ui, sans-serif;
+  }
+}
+
+/* Desktop: slightly larger logo mark and wider content gutters. */
+@media (min-width: 1024px) {
+  :root {
+    --header-logo-mark-size: 52px;
+    --site-header-height: calc(var(--header-logo-mark-size) + 28px);
+    --content-gutter: clamp(20px, 4vw, 48px);
+  }
+}
+
+/* Wide desktop: gutters grow again so edges do not feel cramped. */
+@media (min-width: 1280px) {
+  :root {
+    --content-gutter: clamp(24px, 5vw, 72px);
+  }
+}

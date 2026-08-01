@@ -23,11 +23,13 @@ jobs:
         working-directory: apps/frontend
         run: npm install
 
-      - name: Build frontend (dev gateway)
+      - name: Build frontend (dev — same-origin BFF)
         if: github.ref == 'refs/heads/develop'
         working-directory: apps/frontend
         env:
-          NEXT_PUBLIC_API_URL: https://sandras-art-dev-gateway-d7aqgrg2f2awhwfn.canadacentral-01.azurewebsites.net/api/v1
+          # Browser calls /api/v1 on the Next host; RSC/BFF use INTERNAL_API_URL at runtime.
+          NEXT_PUBLIC_API_URL: /api/v1
+          INTERNAL_API_URL: https://sandras-art-dev-gateway-d7aqgrg2f2awhwfn.canadacentral-01.azurewebsites.net/api/v1
         run: npm run build
 
       - name: Copy static files to standalone (dev)
@@ -44,11 +46,14 @@ jobs:
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_FRONTEND }}
           package: apps/frontend/.next/standalone
 
-      - name: Build frontend (staging gateway)
+      # Rebuild for staging. Browser still uses /api/v1; gateway URL is INTERNAL_API_URL.
+      # Set repo Actions var STAGING_GATEWAY_API_URL when the hostname differs from the default.
+      - name: Build frontend (staging — same-origin BFF)
         if: github.ref == 'refs/heads/develop'
         working-directory: apps/frontend
         env:
-          NEXT_PUBLIC_API_URL: ${{ vars.STAGING_GATEWAY_API_URL || 'https://sandras-art-staging-gateway.azurewebsites.net/api/v1' }}
+          NEXT_PUBLIC_API_URL: /api/v1
+          INTERNAL_API_URL: ${{ vars.STAGING_GATEWAY_API_URL || 'https://sandras-art-staging-gateway.azurewebsites.net/api/v1' }}
         run: npm run build
 
       - name: Copy static files to standalone (staging)
@@ -65,20 +70,21 @@ jobs:
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_STAGING_FRONTEND }}
           package: apps/frontend/.next/standalone
 
-      # NEXT_PUBLIC_* is build-time only. Prod must rebuild against the prod gateway
-      # (do not reuse the dev/staging artifact). Requires repo Actions vars
-      # PROD_GATEWAY_API_URL (required) and PROD_SITE_URL (optional) before merging to main.
+      # Prod: browser /api/v1 BFF; INTERNAL_API_URL must be the prod gateway.
+      # Set repo Actions vars PROD_GATEWAY_API_URL and optionally PROD_SITE_URL before merging to main.
+      # Also set App Setting INTERNAL_API_URL on the prod frontend App Service for runtime RSC/BFF.
       # AZURE_STORAGE_ACCOUNT_NAME drives the Next.js image remotePattern hostname
       # (next.config) so prod artwork images load from prod blob, not dev.
-      - name: Build frontend (prod gateway)
+      - name: Build frontend (prod — same-origin BFF)
         if: github.ref == 'refs/heads/main'
         working-directory: apps/frontend
         env:
-          NEXT_PUBLIC_API_URL: ${{ vars.PROD_GATEWAY_API_URL }}
+          NEXT_PUBLIC_API_URL: /api/v1
+          INTERNAL_API_URL: ${{ vars.PROD_GATEWAY_API_URL }}
           NEXT_PUBLIC_SITE_URL: ${{ vars.PROD_SITE_URL }}
           AZURE_STORAGE_ACCOUNT_NAME: sandraartprodstorage
         run: |
-          if [ -z "$NEXT_PUBLIC_API_URL" ]; then
+          if [ -z "$INTERNAL_API_URL" ]; then
             echo "PROD_GATEWAY_API_URL Actions variable is required for main deploys"
             exit 1
           fi

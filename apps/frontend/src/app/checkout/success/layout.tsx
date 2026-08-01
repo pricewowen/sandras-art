@@ -1,11 +1,9 @@
 import type { Metadata } from 'next'
 import { publicPageMetadata } from '@/lib/seo/siteMetadata'
 
-/**
- * Layout for Stripe success return at /checkout/success.
- * Confirming copy and order link live in page.tsx.
- * Paid status is set by the Stripe webhook on the server, not by this layout.
- */
+// Layout for Stripe success return at /checkout/success.
+// Soft confirming copy and order link live in page.tsx.
+// Paid status is set by the Stripe webhook on the server, not by this layout.
 export const metadata: Metadata = publicPageMetadata({
   title: 'Payment successful',
   description: 'Your payment was received. You can view order details in your account.',

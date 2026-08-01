@@ -1,0 +1,1213 @@
+/* Fixed site header, search, account menu, and footer. Pairs with Header and SiteFooter. */
+@layer components {
+  /* Vertical padding inside the fixed header bar. */
+  .header-inner {
+    padding-block: 8px;
+    /* Subtract padding so the bar still fits --site-header-height. */
+    min-height: calc(var(--site-header-height) - 16px);
+    box-sizing: border-box;
+  }
+
+  /* Slightly taller padding on desktop where the logo mark is larger. */
+  @media (min-width: 1024px) {
+    .header-inner {
+      padding-block: 10px;
+      min-height: calc(var(--site-header-height) - 20px);
+    }
+  }
+
+  /* Mobile header row: brand, search toggle, and menu actions. */
+  .header-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: var(--header-logo-mark-size);
+  }
+
+  /* Search flexes to fill space between brand and actions. min-width 0 allows shrink. */
+  .header-bar .header-search {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  /* Mobile search expand: Header sets this when the search field replaces the bar. */
+  .header-bar--search-open {
+    gap: 6px;
+  }
+
+  /* Expanded search claims remaining bar width beside the dismiss control. */
+  .header-bar--search-open .header-search {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+
+  /* Close control beside expanded mobile search. Does not shrink. */
+  .header-search-dismiss {
+    flex-shrink: 0;
+  }
+
+  /* Desktop header row. Hidden below 1024px, shown in the media query below. */
+  .header-desktop {
+    display: none;
+    align-items: center;
+    gap: clamp(16px, 1.5vw, 24px);
+    min-height: var(--header-logo-mark-size);
+    width: 100%;
+  }
+
+  /* Swap mobile bar and drawer for the desktop row at lg. */
+  @media (min-width: 1024px) {
+    .header-bar,
+    .header-mobile-nav {
+      display: none;
+    }
+
+    .header-desktop {
+      display: flex;
+    }
+  }
+
+  /* Desktop search grows between nav clusters. */
+  .header-desktop .header-search {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+  }
+
+  /* Auth and account controls push to the trailing edge. */
+  .header-desktop-end {
+    display: flex;
+    align-items: center;
+    gap: clamp(14px, 1.5vw, 22px);
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+
+  /* Thin vertical rule between nav groups. */
+  .header-nav-divider {
+    width: 1px;
+    height: 1.15em;
+    flex-shrink: 0;
+    background: var(--color-header-border);
+  }
+
+  /* Mid-desktop: tighten nav and auth gaps so the search still has room. */
+  @media (min-width: 1024px) and (max-width: 1280px) {
+    .header-main-nav {
+      gap: 10px;
+    }
+
+    .header-auth-actions {
+      gap: 6px;
+    }
+  }
+
+  /* Search field host. Relative for the dropdown. */
+  .header-search {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex: 1 1 0;
+    min-width: 160px;
+    max-width: none;
+  }
+
+  /* Desktop search flexes freely without a max cap. */
+  .header-search--desktop {
+    flex: 1 1 auto;
+    max-width: none;
+  }
+
+  /* Input + icons wrapper inside the search field. */
+  .header-search__control {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+  }
+
+  /* White field chrome on the dark header. 44px touch, room for clear or icon. */
+  .header-search__field {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    width: 100%;
+    min-height: 44px;
+    padding: 6px 40px 6px 10px;
+    /* Force light native controls even when the page theme is dark. */
+    color-scheme: light;
+    color: var(--color-black);
+    background: var(--color-white);
+    border: 1px solid var(--color-border);
+    border-radius: 0;
+    box-sizing: border-box;
+  }
+
+  /* Focus ring on the field chrome, not the inner input. */
+  .header-search__field:focus-within {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+    box-shadow: none;
+  }
+
+  /* Suppress inner input outline so the field ring is the only signal. */
+  .header-search__field .header-search__input:focus,
+  .header-search__field .header-search__input:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+
+  /* Transparent input over the white field. */
+  .header-search__input {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    min-height: 32px;
+    padding: 4px 6px;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    color: var(--color-black);
+    background: transparent;
+    border: none;
+    border-radius: 0;
+  }
+
+  /* Hide native search clear. Custom .header-search__clear is used instead. */
+  .header-search__input::-webkit-search-cancel-button,
+  .header-search__input::-webkit-search-decoration,
+  .header-search__input::-webkit-search-results-button,
+  .header-search__input::-webkit-search-results-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+    display: none;
+  }
+
+  /* Hide Edge/IE native clear so only .header-search__clear shows. */
+  .header-search__input::-ms-clear {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  /* Subtle placeholder on the light search field. */
+  .header-search__input::placeholder {
+    color: var(--color-text-subtle);
+  }
+
+  /* Compact mobile search field with softer radius. */
+  .header-search--mobile-bar .header-search__field {
+    min-height: 40px;
+    padding-inline: 8px 36px;
+    border-radius: var(--radius-md);
+    border-color: var(--color-text-subtle);
+  }
+
+  .header-search--mobile-bar .header-search__input {
+    min-height: 28px;
+    font-size: var(--font-size-sm);
+  }
+
+  .header-search--mobile-bar .header-search__input::placeholder {
+    font-size: var(--font-size-sm);
+  }
+
+  /* Decorative search icon. pointer-events none. */
+  .header-search__icon {
+    position: absolute;
+    right: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    color: var(--color-text-subtle);
+    pointer-events: none;
+  }
+
+  .header-search__icon svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Custom clear button. Replaces the native search cancel. */
+  .header-search__clear {
+    position: absolute;
+    right: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    font-size: var(--font-size-md);
+    line-height: 1;
+    color: var(--color-text-muted);
+    background: transparent;
+    border: none;
+    border-radius: 9999px;
+    cursor: pointer;
+    transition:
+      color 0.15s ease,
+      background-color 0.15s ease;
+  }
+
+  /* Darken the clear glyph and wash the hit area on hover or keyboard focus. */
+  .header-search__clear:hover,
+  .header-search__clear:focus-visible {
+    color: var(--color-black);
+    background: var(--color-border);
+  }
+
+  /* Raise search above neighboring header chrome while open. */
+  .header-search--open {
+    z-index: 2;
+  }
+
+  /* Results panel under the field. Surface tokens follow theme. */
+  .header-search__dropdown {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    z-index: 70;
+    overflow: hidden;
+    width: 100%;
+    box-sizing: border-box;
+    background: var(--color-surface);
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: 0 12px 32px var(--color-border);
+  }
+
+  /* Loading or empty status message in the dropdown. */
+  .header-search__dropdown-status {
+    margin: 0;
+    padding: 16px;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-subtle);
+  }
+
+  /* Hint block when the query is too short. */
+  .header-search__dropdown-guide {
+    padding: 16px;
+  }
+
+  /* Guide copy styles shared by lead and hint lines. */
+  .header-search__dropdown-lead,
+  .header-search__dropdown-hint {
+    margin: 0;
+    font-family: var(--font-ui);
+    line-height: 1.45;
+  }
+
+  .header-search__dropdown-lead {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-muted);
+  }
+
+  .header-search__dropdown-hint {
+    margin-top: 4px;
+    font-size: var(--font-size-sm);
+    color: var(--color-text-subtle);
+  }
+
+  /* Result list. Reset list chrome. */
+  .header-search__results {
+    list-style: none;
+    margin: 0;
+    padding: 4px 0;
+  }
+
+  /* One result row: thumb + copy. */
+  .header-search__result {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 16px;
+    text-decoration: none;
+    color: inherit;
+    transition: background-color 0.15s ease;
+  }
+
+  /* Hover and keyboard focus share the surface-alt wash. */
+  .header-search__result:hover,
+  .header-search__result:focus-visible {
+    background: var(--color-surface-alt);
+  }
+
+  /* Inset focus ring so it stays inside the dropdown edges. */
+  .header-search__result:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: -2px;
+  }
+
+  /* 40px square thumb beside the result text. */
+  .header-search__result-thumb {
+    position: relative;
+    display: block;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    overflow: hidden;
+    background: var(--color-surface-alt);
+  }
+
+  /* Cover-fit artwork thumb. */
+  .header-search__result-image {
+    object-fit: cover;
+  }
+
+  /* Sold results stay grayscale in search too. */
+  .header-search__result--sold .header-search__result-image {
+    filter: grayscale(100%);
+  }
+
+  /* Sold price uses disabled text, no strikethrough. */
+  .header-search__result-price--sold {
+    color: var(--color-disabled-text);
+    text-decoration: none;
+  }
+
+  /* Missing image fallback. Contain + warm surface. */
+  .image-with-fallback--missing {
+    object-fit: contain !important;
+    background: var(--color-surface-warm);
+  }
+
+  /* Text column beside the thumb. min-width 0 for ellipsis. */
+  .header-search__result-copy {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  /* Spec chips row under the title. */
+  .header-search__result-specs {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--color-text-subtle);
+  }
+
+  /* Name and price on one row with ellipsis on the name. */
+  .header-search__result-summary {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  /* Truncate long names so price stays visible. */
+  .header-search__result-summary .header-search__result-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 400;
+    color: var(--color-text-subtle);
+  }
+
+  .header-search__result-summary .header-search__result-price {
+    flex-shrink: 0;
+  }
+
+  /* Thin rule between spec fragments. */
+  .header-search__result-spec-divider {
+    width: 1px;
+    height: 0.85em;
+    flex-shrink: 0;
+    background: var(--color-border);
+  }
+
+  /* Source badge and secondary context chips. */
+  .header-search__result-context {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Shop / portfolio / page source label. */
+  .header-search__result-source {
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--color-text-subtle);
+  }
+
+  /* Source variants share subtle color for now. */
+  .header-search__result-source--shop,
+  .header-search__result-source--portfolio,
+  .header-search__result-source--commission,
+  .header-search__result-source--page {
+    color: var(--color-text-subtle);
+  }
+
+  /* Price in the result row. Semibold muted. */
+  .header-search__result-price {
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--color-text-muted);
+  }
+
+  /* Shop price variant. Same size, muted. */
+  .header-search__result-price--shop {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-muted);
+  }
+
+  /* Secondary detail line under the summary. */
+  .header-search__result-detail {
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    line-height: 1.35;
+    color: var(--color-text-subtle);
+  }
+
+  /* Default result name weight. */
+  .header-search__result-name {
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    font-weight: 400;
+    line-height: 1.35;
+    color: var(--color-text-subtle);
+  }
+
+  /* Stronger name when it is the primary hit label. */
+  .header-search__result-name--primary {
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    color: var(--color-text);
+  }
+
+  /* View-all links under a hairline at the dropdown foot. */
+  .header-search__dropdown-footer {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--color-border);
+  }
+
+  /* Full-width view-all row for shop or portfolio. */
+  .header-search__view-all {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    padding: 12px 16px;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    text-align: left;
+    text-decoration: none;
+    color: inherit;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--color-border);
+    cursor: pointer;
+  }
+
+  /* Drop the hairline under the last view-all row. */
+  .header-search__view-all:last-child {
+    border-bottom: none;
+  }
+
+  .header-search__view-all:hover {
+    background: var(--color-surface-alt);
+  }
+
+  /* Inset ring matches result rows so focus stays inside the panel. */
+  .header-search__view-all:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: -2px;
+  }
+
+  /* Ellipsis the query term inside the view-all label. */
+  .header-search__view-all-term {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--color-text-subtle);
+  }
+
+  /* Trailing chevron on view-all rows. */
+  .header-search__view-all-chevron {
+    margin-left: auto;
+    flex-shrink: 0;
+    font-size: var(--font-size-sm);
+    line-height: 1;
+    color: var(--color-text-muted);
+  }
+
+  /* Matched query span. Focus-ring blue, not a yellow mark. */
+  .search-highlight {
+    color: var(--color-focus-ring);
+    font-weight: 600;
+    background: none;
+  }
+
+  /* Primary desktop nav links. */
+  .header-main-nav {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: clamp(12px, 1.25vw, 18px);
+  }
+
+  /* Sign-in / sign-up cluster. */
+  .header-auth-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  /* Mobile search and menu buttons on the trailing edge. */
+  .header-mobile-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+
+  /* Hamburger. 44px touch target. */
+  .header-menu-btn {
+    display: inline-flex;
+    min-height: 44px;
+    min-width: 44px;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    color: inherit;
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: opacity 0.15s ease;
+  }
+
+  .header-menu-btn:hover {
+    color: var(--color-white);
+  }
+
+  /* currentColor ring reads on the dark frosted header. */
+  .header-menu-btn:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  /* Icon size inside the menu button. */
+  .header-menu-icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* Full-width auth rows inside the mobile drawer. */
+  .header-mobile-sign-out,
+  .header-mobile-auth-link {
+    width: 100%;
+    justify-content: flex-start;
+    padding-inline: 8px;
+    font: inherit;
+    text-align: left;
+    background: none;
+    border: none;
+    cursor: pointer;
+  }
+
+  /* Account link or menu trigger. Underline on hover like nav. */
+  .header-account-control {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding-inline: 2px;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    line-height: 1.2;
+    color: inherit;
+    text-decoration: none;
+    white-space: nowrap;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    cursor: pointer;
+    transition: border-color 0.15s ease, opacity 0.15s ease;
+  }
+
+  /* Underline via border so layout height stays stable. */
+  .header-account-control:hover,
+  .header-account-control:focus-visible {
+    border-bottom-color: currentColor;
+  }
+
+  /* Icon-only account control on tight breakpoints. */
+  .header-account-control--compact {
+    min-width: 44px;
+    justify-content: center;
+    padding-inline: 0;
+    border-bottom: none;
+  }
+
+  .header-account-control--compact:hover,
+  .header-account-control--compact:focus-visible {
+    border-bottom-color: transparent;
+  }
+
+  /* Current account page: bold + underline. */
+  .header-account-control[aria-current='page'],
+  .header-account-control--active {
+    font-weight: 700;
+    border-bottom-color: currentColor;
+  }
+
+  .header-account-control:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  /* Relative host for the account dropdown panel. */
+  .header-account-menu {
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  /* Chevron beside the account label. */
+  .header-account-menu__chevron {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    color: inherit;
+    transition: transform 0.15s ease;
+  }
+
+  /* Rotate chevron when the panel is open. */
+  .header-account-menu__chevron--open {
+    transform: rotate(180deg);
+  }
+
+  /* Account dropdown. Surface tokens, right-aligned under the trigger. */
+  .header-account-menu__panel {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    width: max-content;
+    min-width: 11.5rem;
+    max-width: 16rem;
+    padding: 4px;
+    color: var(--color-text);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: 0 12px 32px var(--color-border);
+  }
+
+  /* Menu item row. 36px min height. */
+  .header-account-menu__item {
+    display: inline-flex;
+    min-height: 36px;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin: 0;
+    padding: 6px 10px;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    line-height: 1.2;
+    color: inherit;
+    text-align: left;
+    text-decoration: none;
+    white-space: nowrap;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+  }
+
+  .header-account-menu__item:hover,
+  .header-account-menu__item:focus-visible {
+    background: var(--color-surface-alt);
+  }
+
+  /* Inset ring keeps focus inside the rounded panel. */
+  .header-account-menu__item:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: -2px;
+  }
+
+  /* Current account page inside the dropdown. */
+  .header-account-menu__item[aria-current='page'] {
+    font-weight: 700;
+  }
+
+  /* Sign-out button separated by a top hairline. */
+  .header-account-menu__item--button {
+    margin-top: 2px;
+    border-top: 1px solid var(--color-border);
+  }
+
+  /* Small icon beside nav labels. */
+  .header-nav-icon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+
+  /* Primary nav link. Underline border on hover and current. */
+  .header-nav-link {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 6px;
+    padding-inline: 2px;
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    color: inherit;
+    text-decoration: none;
+    white-space: nowrap;
+    border-bottom: 2px solid transparent;
+    transition: border-color 0.15s ease;
+  }
+
+  .header-nav-link:hover {
+    border-bottom-color: currentColor;
+  }
+
+  .header-nav-link:focus-visible {
+    border-bottom-color: currentColor;
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  /* Current page: bold + solid underline. */
+  .header-nav-link[aria-current='page'] {
+    font-weight: 700;
+    border-bottom-color: currentColor;
+  }
+
+  /* Mobile drawer nav stack under the header bar. */
+  .header-mobile-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-block: 20px 20px;
+  }
+
+  /* Full-width hairline between mobile nav groups. */
+  .header-mobile-nav .header-nav-divider {
+    width: 100%;
+    height: 1px;
+    margin-block: 4px;
+  }
+
+  /* Mobile links drop the underline border, use full width. */
+  .header-mobile-nav .header-nav-link {
+    width: 100%;
+    justify-content: flex-start;
+    padding-inline: 8px;
+    padding-block: 6px;
+    border-bottom: none;
+  }
+
+  .header-mobile-nav .header-nav-link:hover {
+    border-bottom-color: transparent;
+  }
+
+  .header-mobile-nav .header-nav-link:focus-visible {
+    border-bottom-color: transparent;
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  /* Vertical section padding. Grows at desktop. */
+  .section-gap {
+    padding-block: var(--section-gap-sm);
+  }
+
+  @media (min-width: 1024px) {
+    .section-gap {
+      padding-block: var(--section-gap);
+    }
+  }
+
+  /* Fixed frosted header over page content. */
+  .site-header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    z-index: 50;
+    min-height: var(--site-header-height);
+    box-sizing: border-box;
+    background-color: var(--color-overlay-strong);
+    color: var(--color-white);
+    /* chrome-edge stays dark-alpha so dark theme does not draw a light hairline. */
+    border-bottom: 1px solid var(--color-chrome-edge);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+
+  /* Footer chrome. Near-black tokens match the header. */
+  .site-footer {
+    background-color: var(--color-header-bg);
+    color: var(--color-header-text);
+  }
+
+  /* Main footer block above the legal bar. */
+  .site-footer__main {
+    padding-block: 40px 32px;
+  }
+
+  @media (min-width: 769px) {
+    .site-footer__main {
+      padding-block: 56px 40px;
+    }
+  }
+
+  /* Brand + link columns. Responsive column counts below. */
+  .site-footer__grid {
+    display: grid;
+    gap: 32px 40px;
+  }
+
+  @media (min-width: 640px) {
+    .site-footer__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .site-footer__grid {
+      grid-template-columns: minmax(0, 1.35fr) repeat(3, minmax(0, 1fr));
+      gap: 32px 48px;
+    }
+  }
+
+  /* Brand column. Caps width so the bio does not sprawl. */
+  .site-footer__brand {
+    max-width: 352px;
+  }
+
+  @media (min-width: 640px) {
+    .site-footer__brand {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .site-footer__brand {
+      grid-column: auto;
+    }
+  }
+
+  /* Logo hit area. line-height 0 kills image baseline gap. */
+  .site-footer__logo-link {
+    display: inline-block;
+    line-height: 0;
+    margin-bottom: 16px;
+  }
+
+  /* Footer wordmark. Contain fit, left aligned. */
+  .site-footer__logo {
+    display: block;
+    width: auto;
+    height: 40px;
+    max-width: 176px;
+    object-fit: contain;
+    object-position: left center;
+  }
+
+  /* Short display tagline under the logo. */
+  .site-footer__tagline {
+    margin: 0 0 12px;
+    font-size: var(--font-size-md);
+    line-height: 1.3;
+  }
+
+  /* Longer bio. Allows wrap, uses header text color. */
+  .site-footer__bio {
+    margin: 0;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    line-height: 1.5;
+    color: var(--color-header-text);
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+
+  /* Uppercase column heading. */
+  .site-footer__heading {
+    margin: 0 0 16px;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  /* Reset list chrome for footer link groups. */
+  .site-footer__links,
+  .site-footer__contact,
+  /* Privacy and terms links. */
+  .site-footer__legal-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* Stack of explore links. */
+  .site-footer__links {
+    display: grid;
+    gap: 8px;
+  }
+
+  /* Footer link. 44px touch, underline on hover. */
+  .site-footer__link {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    line-height: 1.4;
+    color: var(--color-header-text);
+    text-decoration: none;
+    transition: opacity 0.15s ease;
+  }
+
+  /* Button-as-link for theme or auth actions in the footer. */
+  button.site-footer__link {
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  /* Keep header text color on hover and add an underline instead of fading. */
+  .site-footer__link:hover {
+    color: var(--color-header-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* Contact detail stack. */
+  .site-footer__contact {
+    display: grid;
+    gap: 14px;
+  }
+
+  /* Small uppercase label above a contact value. */
+  .site-footer__contact-label {
+    display: block;
+    margin-bottom: 4px;
+    font-size: var(--font-size-sm);
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-header-text);
+  }
+
+  /* Contact value text. */
+  .site-footer__contact-value {
+    display: block;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    line-height: 1.45;
+    color: var(--color-header-text);
+  }
+
+  /* Short connect blurb above social. */
+  .site-footer__connect-copy {
+    margin: 0 0 16px;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    line-height: 1.5;
+    color: var(--color-header-text);
+  }
+
+  /* Instagram and similar. Icon + label. */
+  .site-footer__social-link {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    color: var(--color-header-text);
+    text-decoration: none;
+    transition: opacity 0.15s ease;
+  }
+
+  .site-footer__social-link:hover {
+    color: var(--color-header-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* Social icon size. */
+  .site-footer__social-icon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+
+  /* Legal bar under a top hairline (chrome-edge stays dark on black footer). */
+  .site-footer__bar {
+    border-top: 1px solid var(--color-chrome-edge);
+  }
+
+  /* Copyright and legal links. Row from 769px. */
+  .site-footer__bar-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-block: 20px;
+  }
+
+  @media (min-width: 769px) {
+    .site-footer__bar-inner {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+  }
+
+  /* Theme toggle and legal links cluster. */
+  .site-footer__bar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+  }
+
+  /* Light/dark preference control. */
+  .site-footer__theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-sm);
+    line-height: 1.4;
+    color: var(--color-header-text);
+    cursor: pointer;
+    transition: color 0.15s ease;
+  }
+
+  .site-footer__theme-toggle:hover,
+  .site-footer__theme-toggle:focus-visible {
+    color: var(--color-white);
+  }
+
+  .site-footer__theme-toggle:focus-visible {
+    outline: 2px solid var(--color-white);
+    outline-offset: 3px;
+  }
+
+  /* Wait cursor while preference is saving. */
+  .site-footer__theme-toggle:disabled {
+    color: var(--color-disabled-text);
+    cursor: wait;
+  }
+
+  /* Sun/moon icon beside the theme label. */
+  .site-footer__theme-icon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+
+  /* Copyright line. */
+  .site-footer__copyright {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    line-height: 1.4;
+    color: var(--color-header-text);
+  }
+
+  /* Privacy and terms sit in a wrapping row beside copyright on desktop. */
+  .site-footer__legal-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+  }
+
+  /* Legal link. 44px touch target. */
+  .site-footer__legal-link {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    font-size: var(--font-size-sm);
+    color: var(--color-header-text);
+    text-decoration: none;
+    transition: opacity 0.15s ease;
+  }
+
+  .site-footer__legal-link:hover {
+    color: var(--color-header-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* Logo mark box sized by --header-logo-mark-size. */
+  .site-header .header-brand {
+    display: block;
+    flex-shrink: 0;
+    line-height: 0;
+    width: var(--header-logo-mark-size);
+    height: var(--header-logo-mark-size);
+    overflow: hidden;
+  }
+
+  /* Favicon-style mark. Slightly larger, overflow visible. */
+  .site-header .header-brand--favicon {
+    width: var(--header-logo-favicon-size);
+    height: var(--header-logo-favicon-size);
+    overflow: visible;
+  }
+
+  /* Favicon image fills the brand box. */
+  .site-header .header-logo-favicon {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+  }
+}

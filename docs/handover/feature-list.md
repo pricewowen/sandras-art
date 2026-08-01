@@ -39,7 +39,7 @@ What is in scope for the first live release of Sandra’s website. Items marked 
 | Commission Requests inbox (view, send offer / decline) | Yes | Statuses: New → Awaiting Payment → In Progress / Closed; customer pays full offer to start |
 | Shop orders list | Yes | Admin list against order-service; new shop orders appear when Stripe checkout completes |
 | Upload artwork images | Yes | |
-| AI helpers (draft descriptions, summarize requests, moderation assist) | Yes | Desk → artwork form Suggest; commission Summarize / Check message; toggle + OpenRouter key in Studio settings |
+| AI helpers (draft descriptions, summarize requests, draft replies) | Yes | Desk → artwork form Suggest; commission Summarize / Draft reply; OpenRouter key in Studio settings |
 | Studio settings | Yes | OpenRouter API key, Instagram Graph token, Enable AI help on the desk |
 | Super-admin user management UI | Yes (team) | Super admin accounts exist for the team; day-to-day use is Admin |
 
