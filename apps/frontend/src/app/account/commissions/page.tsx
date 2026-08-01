@@ -61,6 +61,7 @@ export default function CustomerCommissionsPage() {
           emptyMessage="No commission requests yet."
           noMatchMessage="No requests match these filters."
           loadErrorMessage="Your requests did not load. Try again."
+          resultNounPlural="requests"
           // Resource 401 keeps the customer session. Layout AuthGate already handles sign-out.
           clearSessionOnUnauthorized={false}
           load={load}

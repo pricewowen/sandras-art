@@ -58,6 +58,7 @@ export default function AdminCommissionsPage() {
       emptyMessage="No commission requests yet."
       noMatchMessage="No requests match these filters."
       loadErrorMessage="Commission requests did not load. Try again."
+      resultNounPlural="requests"
       load={load}
       emptyFilters={emptyCommissionDeskFilters}
       filtersActive={commissionDeskFiltersActive}

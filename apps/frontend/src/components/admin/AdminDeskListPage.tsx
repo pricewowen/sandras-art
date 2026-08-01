@@ -161,13 +161,6 @@ export default function AdminDeskListPage<T extends { dateCreated?: string }, F>
         <p className="page-intro__lede">{lede}</p>
       </header>
 
-      {error ? (
-        <AdminDeskLoadError
-          message={error}
-          onRetry={() => setRetryCount((count) => count + 1)}
-        />
-      ) : null}
-
       {loading ? (
         // Skeleton layout matches sidebar plus row list while JWT load runs.
         <div className="browse-layout admin-catalog">
@@ -195,6 +188,14 @@ export default function AdminDeskListPage<T extends { dateCreated?: string }, F>
               ))}
             </ul>
           </div>
+        </div>
+      ) : error ? (
+        // Load failed: keep intro; show soft-fail in the main content column (no filters / no orphaned "0").
+        <div className="browse-results admin-desk-load-error-wrap" ref={resultsTopRef}>
+          <AdminDeskLoadError
+            message={error}
+            onRetry={() => setRetryCount((count) => count + 1)}
+          />
         </div>
       ) : (
         <div className="browse-layout admin-catalog">
@@ -229,8 +230,7 @@ export default function AdminDeskListPage<T extends { dateCreated?: string }, F>
               ) : null}
             </div>
 
-            {/* When load failed, skip empty and filter-empty copy. The error banner above is enough. */}
-            {error ? null : items.length === 0 ? (
+            {items.length === 0 ? (
               // Load succeeded but gateway returned an empty inbox.
               <p className="admin-empty">{emptyMessage}</p>
             ) : filtered.length === 0 ? (

@@ -3,13 +3,13 @@ import 'server-only'
 // Same-origin BFF hop: browser /api/v1/*, then this proxy, then Spring gateway INTERNAL_API_URL.
 // CSRF runs first on mutating methods. Then the HttpOnly jwt becomes Authorization Bearer.
 // Multipart bodies stream through without rewriting Content-Type.
-// Upstream 401 with a Bearer present clears the Next session cookie so proxy matches signed out.
+// Resource 401s do not clear the session cookie (misconfigured upstream must not sign users out).
+// Session revoke stays on /api/auth/session (/auth/me 401) and /api/auth/logout.
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 
 import { getInternalApiBase, JWT_COOKIE_NAME } from './apiBase'
 import { assertSameOrigin } from './csrf'
-import { clearSessionCookie } from './sessionCookie'
 
 // Hop-by-hop and sensitive headers that must not be copied to the gateway or back to the browser.
 const HOP_BY_HOP = new Set([
@@ -126,17 +126,11 @@ export async function proxyToGateway(
   })
 
   // Stream the gateway body back to the browser. Status codes pass through unchanged.
-  const response = new NextResponse(upstream.body, {
+  // Do not clear the HttpOnly jwt on resource 401: order/commission misconfig would
+  // sign the user out while /auth/me still works. AuthGate + /api/auth/session own revoke.
+  return new NextResponse(upstream.body, {
     status: upstream.status,
     statusText: upstream.statusText,
     headers: responseHeaders,
   })
-
-  if (upstream.status === 401 && bearer) {
-    // Gateway rejected the Bearer. Drop the HttpOnly jwt so proxy matches signed out.
-    // Public 401s without a cookie leave the session alone.
-    clearSessionCookie(response)
-  }
-
-  return response
 }

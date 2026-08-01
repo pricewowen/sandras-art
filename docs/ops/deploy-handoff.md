@@ -114,7 +114,7 @@ Full tables: [env-production.md](env-production.md). Highlights that break prod 
 | `STRIPE_CANCEL_URL` | `https://<prod-frontend>/checkout/cancel` | Same |
 | `ORDER_SERVICE_URL` (on **artwork-service**) | **Direct** order App Service base URL (not gateway) | Shop webhook cannot create orders |
 | `INTERNAL_SERVICE_SECRET` | Same strong secret on auth, artwork, commission, order, **and frontend** | Internal hops and Instagram token fetch fail |
-| `JWT_SECRET` | Same secret on auth, artwork, commission, order | JWT validation fails across services |
+| `JWT_SECRET` | Same secret on auth, artwork, commission, order, **and frontend** | JWT validation fails across services |
 | `AZURE_STORAGE_ENABLED` | `true` on artwork and commission | Uploads refuse |
 | `AZURE_CDN_ENDPOINT` | **Do not set** | Conflicts with Blob-only decision |
 | `EMAIL_ENABLED` | `true` with real `GMAIL_*` | No reset or notification mail |
@@ -122,7 +122,7 @@ Full tables: [env-production.md](env-production.md). Highlights that break prod 
 | `APP_SWAGGER_ENABLED` | Unset or `false` | OpenAPI exposed |
 | `APP_AUTH_ALLOW_PERMISSIVE` | Unset or `false` | Weakens live JWT enabled checks |
 | Gateway service URLs | Internal App Service URLs for artwork, commission, auth, order | Routing to nowhere |
-| `AUTH_ACCOUNT_STATUS_URL` | Auth **direct** hostname for account-status | Soft-disable checks break |
+| `AUTH_ACCOUNT_STATUS_URL` | Auth **direct** hostname `…/api/v1/auth/internal/account-status` (not gateway). Helper: `tools/set-account-status-appsettings.ps1` | Soft-disable checks break; `/orders/my` and `/commissions/my` return 401 |
 | Postgres URLs or passwords | Real Azure Postgres DBs (`artwork_db`, `commission_db`, `auth_db`, `order_db`) | Failures or accidental local patterns |
 
 Frontend **runtime** App Settings still needed:
@@ -266,6 +266,9 @@ Prod should use strong DB passwords and real Azure Postgres connection strings. 
 | What the product already wires | `agents/implementation-status.md` |
 | Shared payment lib | `libs/common-payment` |
 | Root Maven reactor | `pom.xml` |
+| BFF frontend App Settings script | `tools/set-bff-frontend-appsettings.ps1` |
+| Account-status App Settings (order/commission 401) | `tools/set-account-status-appsettings.ps1` |
+| Artwork publish profile + Playwright ops checklist | `tools/print-ops-cd-checklist.ps1` |
 
 ---
 

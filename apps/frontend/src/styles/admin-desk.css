@@ -1042,7 +1042,7 @@
     color: var(--color-error);
   }
 
-  /* Soft-fail under page-intro: stacked muted text + blue Try again (see AdminDeskLoadError). */
+  /* Soft-fail after page-intro or inside the results column (AdminDeskLoadError). */
   .admin-desk-load-error {
     margin-top: 0;
     margin-bottom: 24px;
@@ -1053,7 +1053,16 @@
     margin-top: 0;
   }
 
-  /* Browse pages already space children with gap. */
+  /* Error-only state: results column without sidebar/filters. */
+  .admin-browse-page > .admin-desk-load-error-wrap {
+    width: 100%;
+  }
+
+  .admin-browse-page > .admin-desk-load-error-wrap .admin-desk-load-error {
+    margin-bottom: 0;
+  }
+
+  /* Legacy: error as direct child of the browse page. */
   .admin-browse-page > .admin-desk-load-error {
     margin-bottom: 0;
   }

@@ -107,7 +107,6 @@ function ResetPasswordForm() {
       ) : (
         <form
           onSubmit={handleSubmit}
-          onInput={markStarted}
           className="sign-in-form"
           noValidate
           aria-busy={loading}
@@ -120,6 +119,7 @@ function ResetPasswordForm() {
               required
               value={password}
               onChange={(event) => {
+                markStarted()
                 setPassword(event.target.value)
                 setPasswordChecked(false)
                 setError(null)

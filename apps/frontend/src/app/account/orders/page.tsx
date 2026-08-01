@@ -61,6 +61,7 @@ export default function CustomerOrdersPage() {
           emptyMessage="No orders yet."
           noMatchMessage="No orders match these filters."
           loadErrorMessage="Your orders did not load. Try again."
+          resultNounPlural="orders"
           // Resource 401 keeps the customer session. Layout AuthGate already handles sign-out.
           clearSessionOnUnauthorized={false}
           load={load}

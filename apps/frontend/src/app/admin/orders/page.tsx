@@ -58,6 +58,7 @@ export default function AdminOrdersPage() {
       emptyMessage="No shop orders yet."
       noMatchMessage="No orders match these filters."
       loadErrorMessage="Shop orders did not load. Try again."
+      resultNounPlural="orders"
       load={load}
       emptyFilters={emptyOrderDeskFilters}
       filtersActive={orderDeskFiltersActive}
