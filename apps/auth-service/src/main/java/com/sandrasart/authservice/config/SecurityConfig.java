@@ -127,8 +127,8 @@ public class SecurityConfig {
                             .hasAnyRole("ADMIN", "SUPER_ADMIN");
                     // Studio settings (AI + Instagram) is SUPER_ADMIN only.
                     auth.requestMatchers(HttpMethod.GET, "/admin/settings", "/admin/settings/**")
-                            .hasAnyRole("ADMIN", "SPER_ADMIN");
-                    auth.requestMatchers(HttpMethod.POST, "/admin/settings", "/admin/settings/**")
+                            .hasAnyRole("ADMIN", "SUPER_ADMIN");
+                    auth.requestMatchers(HttpMethod.PATCH, "/admin/settings", "/admin/settings/**")
                             .hasRole("SUPER_ADMIN");        
                     // Everything else needs a valid JWT (for example /auth/me and password change).
                     auth.anyRequest().authenticated();
