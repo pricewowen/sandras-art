@@ -1,6 +1,7 @@
 package com.sandrasart.authservice.dto;
 
-import jakarta.validation.constraints.Email;
+import com.sandrasart.common.Emails;
+import com.sandrasart.common.ValidSandrasEmail;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
@@ -9,10 +10,10 @@ import jakarta.validation.constraints.Size;
 // Disabled accounts and unverified customers never receive a token.
 public class LoginRequest {
 
-    // Admin or customer email. Normalized lowercase in the controller before DB lookup.
-    @Email
+    // Admin or customer email. Normalized lowercase on set before DB lookup.
+    @ValidSandrasEmail
     @NotBlank
-    @Size(max = 254)
+    @Size(max = Emails.MAX_LENGTH)
     private String email;
 
     // Plain password. Compared with BCrypt hash, then discarded. Never stored.
@@ -22,6 +23,6 @@ public class LoginRequest {
 
     public String getEmail() { return email; }
     public String getPassword() { return password; }
-    public void setEmail(String email) { this.email = email; }
+    public void setEmail(String email) { this.email = Emails.normalize(email); }
     public void setPassword(String password) { this.password = password; }
 }

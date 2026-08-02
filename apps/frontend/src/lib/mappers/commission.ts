@@ -18,6 +18,7 @@ import {
 } from '@/lib/validation/commission'
 import { formatDimensionsDisplay } from '@/lib/validation/dimensions'
 import { normalizePersonName } from '@/lib/validation/name'
+import { normalizeEmail } from '@/lib/validation/email'
 import {
   formatPhoneNumber,
   hasPhoneNumber,
@@ -101,7 +102,7 @@ export function mapCommissionFormToApi(
   return {
     firstName: clamp(normalizePersonName(form.firstName), FieldLimits.name),
     lastName: clamp(normalizePersonName(form.lastName), FieldLimits.name),
-    email: clamp(form.email.trim(), FieldLimits.email),
+    email: clamp(normalizeEmail(form.email), FieldLimits.email),
     phone: phoneProvided
       ? clamp(formatPhoneNumber(form.phone), FieldLimits.phoneDisplay)
       : undefined,

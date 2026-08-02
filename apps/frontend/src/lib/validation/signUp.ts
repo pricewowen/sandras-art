@@ -2,7 +2,7 @@
 // All fields collected on the public sign-up form.
 // validateSignUpForm collects the first error per key. isSignUpFormValid also requires the password checklist.
 import { FieldLimits } from '@/lib/validation/fieldLimits'
-import { isValidEmail } from '@/lib/validation/email'
+import { validateEmail } from '@/lib/validation/email'
 import { validatePersonName } from '@/lib/validation/name'
 import {
   passwordMeetsRequirements,
@@ -43,13 +43,7 @@ function validateSignUpField(
   }
 
   if (field === 'email') {
-    // Required, length-capped, then shape-checked against the shared email helper.
-    if (typeof value !== 'string' || !value.trim()) return 'Email is required.'
-    if (value.trim().length > FieldLimits.email) {
-      return `Email must be ${FieldLimits.email} characters or fewer.`
-    }
-    if (!isValidEmail(value)) return 'Enter a valid email address.'
-    return undefined
+    return validateEmail(typeof value === 'string' ? value : '')
   }
 
   if (field === 'password') {

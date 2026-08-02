@@ -10,12 +10,12 @@ import jakarta.validation.constraints.Size;
 public class UpdateProfileRequest {
 
     // Optional partial update. Null means leave the stored first name unchanged.
-    @Size(max = 100)
+    @Size(min = PersonNames.MIN_LENGTH, max = PersonNames.MAX_LENGTH)
     @Pattern(regexp = PersonNames.NAME_PATTERN, message = "First name can only include letters, spaces, hyphens, and apostrophes")
     private String firstName;
 
     // Optional partial update. Null means leave the stored last name unchanged.
-    @Size(max = 100)
+    @Size(min = PersonNames.MIN_LENGTH, max = PersonNames.MAX_LENGTH)
     @Pattern(regexp = PersonNames.NAME_PATTERN, message = "Last name can only include letters, spaces, hyphens, and apostrophes")
     private String lastName;
 

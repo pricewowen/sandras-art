@@ -5,6 +5,7 @@ import com.sandrasart.orderservice.dto.OrderStatusRequest;
 import com.sandrasart.orderservice.entity.ShopOrder;
 import com.sandrasart.orderservice.notification.NotificationPort;
 import com.sandrasart.orderservice.repository.ShopOrderRepository;
+import com.sandrasart.common.Emails;
 import com.sandrasart.common.PublicRefCodes;
 import com.sandrasart.security.SecurityRoles;
 import org.springframework.http.HttpStatus;
@@ -57,7 +58,7 @@ public class OrderService {
                 shopOrderRepository::existsByPublicCodeIgnoreCase));
         order.setFirstName(req.getFirstName());
         order.setLastName(req.getLastName());
-        order.setEmail(req.getEmail());
+        order.setEmail(Emails.normalize(req.getEmail()));
         order.setPhone(req.getPhone());
         // Pickup clears address. Dropoff requires line 1.
         applyFulfillment(order, req);

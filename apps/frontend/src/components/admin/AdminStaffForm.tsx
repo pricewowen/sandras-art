@@ -17,7 +17,7 @@ import { PasswordInput } from '@/components/ui/PasswordInput'
 import { createAdminUser } from '@/lib/api'
 import { handleUnauthorizedError } from '@/lib/auth'
 import { Placeholders } from '@/lib/copy/placeholders'
-import { isValidEmail } from '@/lib/validation/email'
+import { normalizeEmail, validateEmail } from '@/lib/validation/email'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import { validatePersonName, normalizePersonName } from '@/lib/validation/name'
 import { formatPhoneNumber, isCompletePhoneNumber } from '@/lib/format'
@@ -58,7 +58,7 @@ function normalize(values: AdminStaffFormValues): AdminStaffFormValues {
     ...values,
     firstName: normalizePersonName(values.firstName),
     lastName: normalizePersonName(values.lastName),
-    email: values.email.trim(),
+    email: normalizeEmail(values.email),
     phone: values.phone.trim(),
     // Leading and trailing spaces never ship on create. Trim only when normalizing for submit.
     password: trimPassword(values.password),
@@ -72,12 +72,8 @@ function validate(values: AdminStaffFormValues): FieldErrors {
   const lastName = validatePersonName(values.lastName, 'Last name')
   if (lastName) errors.lastName = lastName
 
-  if (!values.email.trim()) errors.email = 'Email is required.'
-  else if (values.email.trim().length > FieldLimits.email) {
-    errors.email = `Email must be ${FieldLimits.email} characters or fewer.`
-  } else if (!isValidEmail(values.email)) {
-    errors.email = 'Enter a valid email address.'
-  }
+  const emailError = validateEmail(values.email)
+  if (emailError) errors.email = emailError
 
   const passwordError = validateNewPassword(values.password)
   if (passwordError) errors.password = passwordError

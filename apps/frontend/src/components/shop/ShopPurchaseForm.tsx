@@ -26,8 +26,7 @@ import {
 } from '@/lib/account/profileContact'
 import { fetchAuthSession, isAdminRole } from '@/lib/auth'
 import { formatPhoneNumber, hasPhoneNumber, isCompletePhoneNumber } from '@/lib/format'
-import { FieldLimits } from '@/lib/validation/fieldLimits'
-import { isValidEmail } from '@/lib/validation/email'
+import { normalizeEmail, validateEmail } from '@/lib/validation/email'
 import { normalizePersonName, validatePersonName } from '@/lib/validation/name'
 import {
   emptyFulfillmentForm,
@@ -235,14 +234,7 @@ export default function ShopPurchaseForm({
   }
 
   function validateDetails(): boolean {
-    const nextEmailError = (() => {
-      if (!email.trim()) return 'Email is required.'
-      if (email.trim().length > FieldLimits.email) {
-        return `Email must be ${FieldLimits.email} characters or fewer.`
-      }
-      if (!isValidEmail(email)) return 'Enter a valid email address.'
-      return undefined
-    })()
+    const nextEmailError = validateEmail(email)
 
     const nextFirstNameError = validatePersonName(firstName, 'First name')
     const nextLastNameError = validatePersonName(lastName, 'Last name')
@@ -290,7 +282,7 @@ export default function ShopPurchaseForm({
       const result = await checkoutArtwork(
         artworkId,
         {
-          customerEmail: email.trim(),
+          customerEmail: normalizeEmail(email),
           firstName: normalizePersonName(firstName),
           lastName: normalizePersonName(lastName),
           phone: hasPhoneNumber(phone) ? formatPhoneNumber(phone) : undefined,

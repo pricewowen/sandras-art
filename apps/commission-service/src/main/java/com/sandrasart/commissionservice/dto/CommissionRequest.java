@@ -1,7 +1,8 @@
 package com.sandrasart.commissionservice.dto;
 
+import com.sandrasart.common.Emails;
 import com.sandrasart.common.PersonNames;
-import jakarta.validation.constraints.Email;
+import com.sandrasart.common.ValidSandrasEmail;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -15,20 +16,20 @@ public class CommissionRequest {
 
     // Customer given name. Normalized on set. Letters with optional space, hyphen, or apostrophe.
     @NotBlank
-    @Size(max = 100)
+    @Size(min = PersonNames.MIN_LENGTH, max = PersonNames.MAX_LENGTH)
     @Pattern(regexp = PersonNames.NAME_PATTERN, message = "First name can only include letters, spaces, hyphens, and apostrophes")
     private String firstName;
 
     // Customer family name. Normalized on set.
     @NotBlank
-    @Size(max = 100)
+    @Size(min = PersonNames.MIN_LENGTH, max = PersonNames.MAX_LENGTH)
     @Pattern(regexp = PersonNames.NAME_PATTERN, message = "Last name can only include letters, spaces, hyphens, and apostrophes")
     private String lastName;
 
     // Overwritten from JWT subject when a customer is authenticated on submit.
-    @Email
+    @ValidSandrasEmail
     @NotBlank
-    @Size(max = 254)
+    @Size(max = Emails.MAX_LENGTH)
     private String email;
 
     // Optional contact phone stored on the request row for Sandra.
@@ -117,7 +118,7 @@ public class CommissionRequest {
 
     public void setFirstName(String firstName) { this.firstName = PersonNames.normalize(firstName); }
     public void setLastName(String lastName) { this.lastName = PersonNames.normalize(lastName); }
-    public void setEmail(String email) { this.email = email; }
+    public void setEmail(String email) { this.email = Emails.normalize(email); }
     public void setPhone(String phone) { this.phone = phone; }
     public void setFulfillmentMethod(String fulfillmentMethod) { this.fulfillmentMethod = fulfillmentMethod; }
     public void setAddressLine1(String addressLine1) { this.addressLine1 = addressLine1; }

@@ -2,7 +2,7 @@
 // Step validators run on Next. Full validateCommissionForm runs on final submit.
 import { formatPriceWhole } from '@/lib/format'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
-import { isValidEmail } from '@/lib/validation/email'
+import { validateEmail } from '@/lib/validation/email'
 import { isCompletePhoneNumber } from '@/lib/format'
 import { todayDateInputValue } from '@/lib/format'
 import { validatePersonName } from '@/lib/validation/name'
@@ -231,13 +231,7 @@ function validateCommissionField(
     case 'lastName':
       return validatePersonName(text, 'Last name')
     case 'email':
-      // Length first so we never send a mailbox longer than FieldLimits.email.
-      if (!text.trim()) return 'Email is required.'
-      if (text.trim().length > FieldLimits.email) {
-        return `Email must be ${FieldLimits.email} characters or fewer.`
-      }
-      if (!isValidEmail(text)) return 'Enter a valid email address.'
-      return undefined
+      return validateEmail(text)
     case 'phone':
       // Phone is optional but must be a full ten digits when provided.
       if (!text.trim()) return undefined

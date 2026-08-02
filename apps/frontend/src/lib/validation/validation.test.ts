@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { isValidEmail } from '@/lib/validation/email'
+import { isValidEmail, normalizeEmail, validateEmail } from '@/lib/validation/email'
 import {
   passwordMeetsRequirements,
   trimPassword,
   validateNewPassword,
 } from '@/lib/validation/password'
+import { normalizePersonName, validatePersonName } from '@/lib/validation/name'
 import { validateSignInForm } from '@/lib/validation/signIn'
 import { isSignUpFormValid, validateSignUpForm } from '@/lib/validation/signUp'
 import {
@@ -16,15 +17,44 @@ import { FieldLimits } from '@/lib/validation/fieldLimits'
 // Smoke tests for the shared validation gates that run before auth-service and commission-service calls.
 // These assert the client-side blockers, not the gateway or service responses.
 
-describe('isValidEmail', () => {
-  it('accepts a simple local@domain address', () => {
-    // Happy path used by sign-in, sign-up, and commission contact steps.
-    expect(isValidEmail('sandra@example.com')).toBe(true)
+describe('normalizeEmail / isValidEmail / validateEmail', () => {
+  it('normalizes trim and lowercase', () => {
+    expect(normalizeEmail('  Sandra@Example.COM  ')).toBe('sandra@example.com')
   })
 
-  it('rejects missing domain', () => {
-    // Same pattern that blocks submit when the mailbox shape is incomplete.
+  it('accepts aa@aa.ca style addresses and subdomains', () => {
+    expect(isValidEmail('aa@aa.ca')).toBe(true)
+    expect(isValidEmail('sandra@example.com')).toBe(true)
+    expect(isValidEmail('user@mail.company.com')).toBe(true)
+  })
+
+  it('rejects incomplete or malformed addresses', () => {
     expect(isValidEmail('not-an-email')).toBe(false)
+    expect(isValidEmail('a@b.c')).toBe(false)
+    expect(isValidEmail('aa@b.ca')).toBe(false)
+    expect(isValidEmail('a@aa.ca')).toBe(false)
+    expect(isValidEmail('aa@aa.c')).toBe(false)
+    expect(isValidEmail('aa@aa.12')).toBe(false)
+    expect(isValidEmail('aa@@aa.ca')).toBe(false)
+    expect(isValidEmail('aa@aa..ca')).toBe(false)
+    expect(isValidEmail('.aa@aa.ca')).toBe(false)
+    expect(isValidEmail('aa.@aa.ca')).toBe(false)
+    expect(isValidEmail('aa @aa.ca')).toBe(false)
+    expect(isValidEmail('aa@-aa.ca')).toBe(false)
+    expect(isValidEmail(`${'a'.repeat(65)}@aa.ca`)).toBe(false)
+  })
+
+  it('returns a generic format error from validateEmail', () => {
+    expect(validateEmail('a@b.c')).toBe('Enter a valid email address.')
+    expect(validateEmail('')).toBe('Email is required.')
+  })
+})
+
+describe('validatePersonName', () => {
+  it('requires at least 2 characters after normalize', () => {
+    expect(validatePersonName('A', 'First name')).toMatch(/at least 2/i)
+    expect(validatePersonName('  Jo  ', 'First name')).toBeUndefined()
+    expect(normalizePersonName("  O'Neil  ")).toBe("O'Neil")
   })
 })
 
@@ -63,7 +93,7 @@ describe('validateSignInForm', () => {
   it('passes a valid email and password', () => {
     // Empty error map is the gate that allows the auth-service login request.
     expect(
-      validateSignInForm({ email: 'a@b.co', password: 'anything' }),
+      validateSignInForm({ email: 'aa@aa.ca', password: 'anything' }),
     ).toEqual({})
   })
 
