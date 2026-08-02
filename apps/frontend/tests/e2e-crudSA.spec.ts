@@ -33,7 +33,8 @@ test.describe('PROJ-337 Subtask 2: Super Admin Route Denial', () => {
         expect(jwtCookie?.value, 'expected HttpOnly jwt cookie after login').toBeTruthy();
 
         // page.request shares the cookie jar; BFF attaches Bearer from the jwt cookie.
-        const sanityCheck = await page.request.get(`${API_URL}/admin/settings/ai`);
+        // Use /auth/me so ADMIN sanity does not depend on SUPER_ADMIN-only settings routes.
+        const sanityCheck = await page.request.get(`${API_URL}/auth/me`);
         expect(sanityCheck.ok()).toBeTruthy();
 
         // The three SUPER_ADMIN-only operations — all should be 403, not 401/200.

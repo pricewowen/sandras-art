@@ -19,6 +19,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.http.HttpMethod;
 
 // Security config for auth-service. Wires JWT issue and validate beans, BCrypt, and route matchers.
 // Public auth hops need no Bearer. Desk CRUD and /auth/me need a valid JWT plus role where noted.
@@ -125,8 +126,10 @@ public class SecurityConfig {
                     auth.requestMatchers("/admin/customers", "/admin/customers/**")
                             .hasAnyRole("ADMIN", "SUPER_ADMIN");
                     // Studio settings (AI + Instagram) is SUPER_ADMIN only.
-                    auth.requestMatchers("/admin/settings", "/admin/settings/**")
-                            .hasRole("SUPER_ADMIN");
+                    auth.requestMatchers(HttpMethod.GET, "/admin/settings", "/admin/settings/**")
+                            .hasAnyRole("ADMIN", "SPER_ADMIN");
+                    auth.requestMatchers(HttpMethod.POST, "/admin/settings", "/admin/settings/**")
+                            .hasRole("SUPER_ADMIN");        
                     // Everything else needs a valid JWT (for example /auth/me and password change).
                     auth.anyRequest().authenticated();
                 })
