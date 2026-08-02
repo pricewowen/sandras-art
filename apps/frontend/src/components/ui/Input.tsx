@@ -10,11 +10,6 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   required?: boolean
   // Helper copy between the label and control.
   hint?: string
-  /**
-   * @deprecated Hint rows always reserve space so paired grid fields stay aligned.
-   * Kept so existing call sites compile without churn.
-   */
-  reserveHint?: boolean
 }
 
 /**
@@ -29,7 +24,6 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       error,
       required,
       hint,
-      reserveHint: _reserveHint = false,
       id,
       className = '',
       ...props

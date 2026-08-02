@@ -9,11 +9,6 @@ interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   required?: boolean
   // Helper copy between the label and control.
   hint?: string
-  /**
-   * @deprecated Hint rows always reserve space so paired grid fields stay aligned.
-   * Kept so existing call sites compile without churn.
-   */
-  reserveHint?: boolean
   // value and label pairs rendered as native option elements.
   options: { value: string; label: string }[]
   // Empty-value first option. Shown until the user picks a real value.
@@ -31,7 +26,6 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
       error,
       required,
       hint,
-      reserveHint: _reserveHint = false,
       id,
       options,
       placeholder,

@@ -7,7 +7,7 @@ import { userFacingError } from '@/lib/errors/userFacingMessage'
 // Saves go to updateAuthMe, changeAuthPassword, or requestEmailChange on the same BFF session path.
 // Soft-fail load shows AdminDeskLoadError. Unauthorized clears session and sends the user home.
 // Disable account: customers and desk ADMIN can disable. SUPER_ADMIN sees a locked gray zone.
-import { FormEvent, useEffect, useState } from 'react'
+import { FormEvent, useCallback, useEffect, useState } from 'react'
 import { useFormStarted } from '@/hooks/useFormStarted'
 
 import {
@@ -53,6 +53,13 @@ type AccountSettingsViewProps = {
    * Customer pages keep the default band and container.
    */
   withPageFrame?: boolean
+}
+
+function accountTypeFromRole(nextRole: UserRole | null | undefined): string {
+  if (nextRole === 'SUPER_ADMIN') return 'Super admin'
+  if (nextRole === 'ADMIN') return 'Admin'
+  if (nextRole === 'CUSTOMER') return 'Customer'
+  return ''
 }
 
 export default function AccountSettingsView({
@@ -117,12 +124,38 @@ export default function AccountSettingsView({
   // Studio owner (SUPER_ADMIN) sees a locked disable zone. Customers and desk ADMIN can disable.
   const disableAccountLocked = isSuperAdminRole(role)
 
-  function accountTypeFromRole(nextRole: UserRole | null | undefined): string {
-    if (nextRole === 'SUPER_ADMIN') return 'Super admin'
-    if (nextRole === 'ADMIN') return 'Admin'
-    if (nextRole === 'CUSTOMER') return 'Customer'
-    return ''
-  }
+  // Copy API profile into form state and Details snapshot after load or save.
+  const applyProfile = useCallback((profile: AuthMeProfile) => {
+    const nextRole = profile.role
+    const nextAdmin = isAdminRole(nextRole)
+    const nextEmail = profile.email ?? ''
+    const nextFirstName = profile.firstName ?? ''
+    const nextLastName = profile.lastName ?? ''
+    // Display format for the phone input. Raw digits go back on save when complete.
+    const nextPhone = profile.phone ? formatPhoneNumber(profile.phone) : ''
+    const nextAddressLine1 = profile.addressLine1 ?? ''
+    const nextAddressLine2 = profile.addressLine2 ?? ''
+
+    setRole(nextRole)
+    setEmail(nextEmail)
+    setFirstName(nextFirstName)
+    setLastName(nextLastName)
+    setPhone(nextPhone)
+    setAddressLine1(nextAddressLine1)
+    setAddressLine2(nextAddressLine2)
+    setDetails({
+      accountType: accountTypeFromRole(nextRole),
+      // Disabled accounts cannot load /auth/me, so a loaded session is enabled.
+      accountStatus: 'Enabled',
+      email: nextEmail,
+      firstName: nextFirstName,
+      lastName: nextLastName,
+      phone: nextPhone,
+      addressLine1: nextAddressLine1,
+      addressLine2: nextAddressLine2,
+      admin: nextAdmin,
+    })
+  }, [])
 
   // Load current profile on mount and when Try again bumps retryCount.
   // getAuthMe uses HttpOnly cookie via BFF. Browser never attaches Bearer.
@@ -158,40 +191,7 @@ export default function AccountSettingsView({
     return () => {
       cancelled = true
     }
-  }, [router, retryCount])
-
-  // Copy API profile into form state and Details snapshot after load or save.
-  function applyProfile(profile: AuthMeProfile) {
-    const nextRole = profile.role
-    const nextAdmin = isAdminRole(nextRole)
-    const nextEmail = profile.email ?? ''
-    const nextFirstName = profile.firstName ?? ''
-    const nextLastName = profile.lastName ?? ''
-    // Display format for the phone input. Raw digits go back on save when complete.
-    const nextPhone = profile.phone ? formatPhoneNumber(profile.phone) : ''
-    const nextAddressLine1 = profile.addressLine1 ?? ''
-    const nextAddressLine2 = profile.addressLine2 ?? ''
-
-    setRole(nextRole)
-    setEmail(nextEmail)
-    setFirstName(nextFirstName)
-    setLastName(nextLastName)
-    setPhone(nextPhone)
-    setAddressLine1(nextAddressLine1)
-    setAddressLine2(nextAddressLine2)
-    setDetails({
-      accountType: accountTypeFromRole(nextRole),
-      // Disabled accounts cannot load /auth/me, so a loaded session is enabled.
-      accountStatus: 'Enabled',
-      email: nextEmail,
-      firstName: nextFirstName,
-      lastName: nextLastName,
-      phone: nextPhone,
-      addressLine1: nextAddressLine1,
-      addressLine2: nextAddressLine2,
-      admin: nextAdmin,
-    })
-  }
+  }, [router, retryCount, applyProfile])
 
   const emailChangeDirty = Boolean(emailChangePassword.trim() || newEmail.trim())
   const passwordDirty = Boolean(currentPassword.trim() || newPassword.trim())

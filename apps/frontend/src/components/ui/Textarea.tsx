@@ -9,11 +9,6 @@ interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   required?: boolean
   // Helper copy between the label and control.
   hint?: string
-  /**
-   * @deprecated Hint rows always reserve space so paired grid fields stay aligned.
-   * Kept so existing call sites compile without churn.
-   */
-  reserveHint?: boolean
   // When true, shows currentLength and optional maxLength beside the label.
   showCount?: boolean
   maxLength?: number
@@ -30,7 +25,6 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
       error,
       required,
       hint,
-      reserveHint: _reserveHint = false,
       showCount,
       maxLength,
       id,

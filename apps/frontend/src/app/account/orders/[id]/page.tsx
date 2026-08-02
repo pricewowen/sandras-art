@@ -4,7 +4,7 @@
 // Load path: getMyOrderById then HttpOnly cookie via BFF then gateway then order-service. Not browser Bearer.
 // Paid status was already set by the Stripe webhook when the shop checkout completed.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import { useParams } from 'next/navigation'
 
 import { AdminResourceLoading } from '@/components/admin/AdminDeskLoadState'
 import { AdminResourceEmpty } from '@/components/admin/AdminResourceDetail'
@@ -15,7 +15,6 @@ import { handleUnauthorizedError, isNotFoundError } from '@/lib/auth'
 import type { ShopOrder } from '@/types'
 
 export default function CustomerOrderDetailPage() {
-  const router = useRouter()
   const params = useParams()
   // Route segment may be a public SO ref or a numeric id.
   const id = String(params.id ?? '')
@@ -52,7 +51,7 @@ export default function CustomerOrderDetailPage() {
     } finally {
       if (!cancelledRef.current) setLoading(false)
     }
-  }, [id, router])
+  }, [id])
 
   useEffect(() => {
     cancelledRef.current = false

@@ -5,7 +5,7 @@
 // This sidebar only commits filter drafts via onChange. It never re-fetches the desk list.
 // Mobile uses the same bottom filter sheet as shop/portfolio.
 // Desktop commits on change. Mobile drafts locally then Show applies to the parent list.
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
 
 import {
   COMMISSION_STATUS_FILTER_OPTIONS,
@@ -136,6 +136,13 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
     return props.previewCount(commissionDraft)
   })()
 
+  const syncLocalFields = useCallback((next: OrderDeskFilters | CommissionDeskFilters) => {
+    if (!isOrders) return
+    const orderNext = next as OrderDeskFilters
+    setRangeMin(orderNext.minPrice ?? priceFloor)
+    setRangeMax(orderNext.maxPrice ?? priceCeiling)
+  }, [isOrders, priceFloor, priceCeiling])
+
   // Mobile sheet mechanics (mobile detection, expand/collapse, drag) live in the shared hook.
   // Draft cloning and commit logic here stay specific to the commission/order desk filters.
   const {
@@ -209,13 +216,6 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
     [committedFilters, isOrders],
   )
 
-  function syncLocalFields(next: OrderDeskFilters | CommissionDeskFilters) {
-    if (!isOrders) return
-    const orderNext = next as OrderDeskFilters
-    setRangeMin(orderNext.minPrice ?? priceFloor)
-    setRangeMax(orderNext.maxPrice ?? priceCeiling)
-  }
-
   useEffect(() => {
     workingRef.current = working
   }, [working])
@@ -225,7 +225,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
     if (expanded) return
     workingRef.current = committedFilters
     syncLocalFields(committedFilters)
-  }, [committedFilters, expanded, priceFloor, priceCeiling, isOrders])
+  }, [committedFilters, expanded, priceFloor, priceCeiling, isOrders, syncLocalFields])
 
   useEffect(() => {
     if (!isOrders || isCustomer) return
