@@ -19,10 +19,11 @@
     line-height: var(--line-height-2xl);
   }
 
-  /* max-content keeps short ledes from stretching full band width. */
+  /* max-content only when the column has a definite width (≥900). On mobile it
+     expands the grid item past the viewport and overflow-x: clip cuts mid-word. */
   .contact-block-header__lede {
     margin: 20px 0 0;
-    width: max-content;
+    width: auto;
     max-width: 100%;
     font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-md);
@@ -30,15 +31,36 @@
     color: var(--color-text-muted);
   }
 
-  /* ScrollReveal wrappers need min-width 0 so grid children can shrink. */
+  @media (min-width: 900px) {
+    .contact-block-header__lede {
+      width: max-content;
+    }
+  }
+
+  /* ScrollReveal + copy columns must shrink inside minmax(0, 1fr) tracks. */
   .about-meet__media-reveal,
   .contact-meet__media-reveal,
   .about-statement__media-reveal,
   .about-woods__media-reveal,
   .contact-visit__media-reveal,
   .about-invite__media-reveal,
-  .contact-invite__media-reveal {
+  .contact-invite__media-reveal,
+  .about-meet__grid > .scroll-reveal,
+  .about-statement__grid > .scroll-reveal,
+  .about-woods__grid > .scroll-reveal,
+  .about-invite__grid > .scroll-reveal,
+  .contact-meet__grid > .scroll-reveal,
+  .contact-visit__grid > .scroll-reveal,
+  .contact-invite__grid > .scroll-reveal,
+  .about-meet__copy,
+  .about-statement__copy,
+  .about-woods__copy,
+  .about-invite__copy,
+  .contact-meet__copy,
+  .contact-visit__copy,
+  .contact-invite__copy {
     min-width: 0;
+    max-width: 100%;
   }
 
   /* Mobile: copy and CTAs before tall media (desktop stays media | copy). */
@@ -53,6 +75,7 @@
   /* 1. Meet. Portrait media left, intro copy right at 900px. */
   .about-meet__grid {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: clamp(32px, 5vw, 64px);
     align-items: center;
   }
@@ -106,7 +129,7 @@
     color: var(--color-text-muted);
   }
 
-  /* CTA groups stack on phones, then go row at 520px. */
+  /* CTA groups stack on phones/tablets; row only on desktop ≥1024. */
   .about-meet__actions,
   .about-invite__actions,
   .contact-invite__actions {
@@ -114,9 +137,11 @@
     flex-direction: column;
     gap: 12px;
     margin-top: 32px;
+    width: 100%;
+    max-width: 100%;
   }
 
-  @media (min-width: 520px) {
+  @media (min-width: 1024px) {
     .about-meet__actions,
     .about-invite__actions,
     .contact-invite__actions {
@@ -128,6 +153,7 @@
   /* 2. Statement. Wide copy column, square media on the side. */
   .about-statement__grid {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: clamp(36px, 5vw, 64px);
     align-items: center;
   }
@@ -174,6 +200,7 @@
   /* 3. Making. Static three-step grid. */
   .about-making__steps {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: clamp(36px, 5vw, 40px);
     margin: 0;
     padding: 0;
@@ -220,6 +247,7 @@
   /* 4. Woods. Equal columns of media and species list. */
   .about-woods__grid {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: clamp(36px, 5vw, 64px);
     align-items: center;
   }
@@ -260,12 +288,20 @@
   .contact-meet__lede,
   .contact-visit__lede {
     margin: 20px 0 0;
-    width: max-content;
+    width: auto;
     max-width: 100%;
     font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-md);
     line-height: var(--line-height-md);
     color: var(--color-text-muted);
+  }
+
+  @media (min-width: 900px) {
+    .about-woods__lede,
+    .contact-meet__lede,
+    .contact-visit__lede {
+      width: max-content;
+    }
   }
 
   .about-woods__list {
@@ -297,26 +333,31 @@
 
   .about-woods__note {
     margin: 12px 0 0;
+    max-width: 100%;
     font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-md);
     line-height: var(--line-height-md);
     color: var(--color-text-muted);
+    overflow-wrap: break-word;
   }
 
   /* Match home FeatureRow / section description size (24px), not compact body. */
   .contact-visit__note,
   .contact-faq__answer {
     margin: 12px 0 0;
+    max-width: 100%;
     font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-md);
     line-height: var(--line-height-md);
     color: var(--color-text-muted);
+    overflow-wrap: break-word;
   }
 
   /* 5. Invite. Copy first on mobile (DOM order). Desktop stays copy | media. */
   .about-invite__grid,
   .contact-invite__grid {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: clamp(36px, 5vw, 64px);
     align-items: center;
   }
@@ -340,12 +381,19 @@
   .about-invite__lede,
   .contact-invite__lede {
     margin: 22px 0 0;
-    width: max-content;
+    width: auto;
     max-width: 100%;
     font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-md);
     line-height: var(--line-height-md);
     color: var(--color-text-muted);
+  }
+
+  @media (min-width: 900px) {
+    .about-invite__lede,
+    .contact-invite__lede {
+      width: max-content;
+    }
   }
 
   .about-invite__media,
@@ -371,6 +419,7 @@
   /* Stretch so media and channel list share the same row height. */
   .contact-meet__grid {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: clamp(32px, 5vw, 64px);
     align-items: stretch;
   }
@@ -439,6 +488,7 @@
 
   .contact-visit__grid {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: clamp(36px, 5vw, 64px);
     align-items: stretch;
   }
@@ -456,19 +506,32 @@
     }
   }
 
-  .contact-visit__map {
-    position: relative;
+  .contact-visit__media {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
     width: 100%;
-    aspect-ratio: 4 / 3;
-    min-height: 260px;
-    overflow: hidden;
-    background: var(--color-surface-alt);
-    border-radius: var(--radius-md);
   }
 
-  /* Desktop: map stretches to match the visit copy column height. */
+  .contact-visit__media-frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    min-height: 220px;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    background: var(--color-surface-warm);
+  }
+
+  /* Desktop: media column stretches with the visit copy. */
   @media (min-width: 900px) {
-    .contact-visit__map {
+    .contact-visit__media {
+      flex: 1 1 auto;
+      min-height: 0;
+      height: 100%;
+    }
+
+    .contact-visit__media-frame {
       flex: 1 1 auto;
       min-height: 0;
       aspect-ratio: auto;
@@ -476,33 +539,52 @@
     }
   }
 
-  /* Skeleton sits under the iframe until --ready fades the map in. */
-  .contact-visit__map-skeleton {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    border-radius: inherit;
+  /* Same header rhythm as .instafeed-header: title left, ochre CTA top-right above media. */
+  .contact-visit__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px 24px;
+    margin-bottom: clamp(24px, 4vw, 36px);
   }
 
-  .contact-visit__map iframe {
-    display: block;
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    border: 0;
-    opacity: 0;
-    transition: opacity 0.28s ease;
+  .contact-visit__header-text {
+    min-width: 0;
+    flex: 1 1 12rem;
   }
 
-  .contact-visit__map--ready iframe {
-    opacity: 1;
+  .contact-visit__header .contact-visit__title {
+    margin: 0;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .contact-visit__map iframe {
-      transition: none;
+  .contact-maps-btn {
+    flex-shrink: 0;
+  }
+
+  /* Mobile: Maps CTA lives above the studio photo (header keeps the desktop CTA).
+   * Double class + !important so .btn-pill { display: inline-flex } cannot resurrect a hidden CTA. */
+  .instafeed-follow-btn.contact-maps-btn--mobile {
+    display: none !important;
+  }
+
+  @media (max-width: 899px) {
+    .instafeed-follow-btn.contact-maps-btn--desktop {
+      display: none !important;
     }
+
+    .instafeed-follow-btn.contact-maps-btn--mobile {
+      display: inline-flex !important;
+      width: 100%;
+      max-width: 100%;
+      justify-content: center;
+      box-sizing: border-box;
+      margin-bottom: 16px;
+    }
+  }
+
+  .contact-visit__lede {
+    margin: 0;
   }
 
   .contact-visit__list {
@@ -551,6 +633,162 @@
   @media (min-width: 900px) {
     .contact-faq__answer {
       margin: 0;
+    }
+  }
+
+  /*
+   * About / Contact mobile polish (≤1023px). Desktop ≥1024 unchanged.
+   * Mirrors home ≤1023 type/CTA treatment; grids still upgrade at 900px.
+   */
+  @media (max-width: 1023px) {
+    .about-page,
+    .contact-page {
+      max-width: 100%;
+      min-width: 0;
+      overflow-x: clip;
+    }
+
+    .about-page .container-page,
+    .contact-page .container-page {
+      min-width: 0;
+      box-sizing: border-box;
+    }
+
+    .about-page .home-band,
+    .contact-page .home-band {
+      padding-block: clamp(40px, 6vw, 72px);
+      max-width: 100%;
+      min-width: 0;
+    }
+
+    .about-block-header,
+    .contact-block-header {
+      margin-bottom: clamp(28px, 4vw, 40px);
+      max-width: 100%;
+    }
+
+    .about-meet__title,
+    .about-statement__title,
+    .about-woods__title,
+    .about-invite__title,
+    .about-block-header__title,
+    .contact-block-header__title,
+    .contact-meet__title,
+    .contact-visit__title,
+    .contact-invite__title {
+      font-size: var(--font-size-lg);
+      line-height: var(--line-height-lg);
+      max-width: 100%;
+      overflow-wrap: break-word;
+    }
+
+    .about-invite__title,
+    .contact-invite__title {
+      max-width: none;
+    }
+
+    /* Kill max-content so copy wraps inside the clipped viewport. */
+    .contact-block-header__lede,
+    .about-woods__lede,
+    .contact-meet__lede,
+    .contact-visit__lede,
+    .about-invite__lede,
+    .contact-invite__lede,
+    .about-meet__lead,
+    .about-meet__body,
+    .about-statement__body,
+    .about-making__step-copy,
+    .about-woods__note,
+    .contact-visit__note,
+    .contact-faq__answer,
+    .contact-meet__channel-action {
+      width: auto;
+      max-width: 100%;
+      white-space: normal;
+      overflow-wrap: break-word;
+    }
+
+    .about-meet__grid,
+    .about-statement__grid,
+    .about-woods__grid,
+    .about-invite__grid,
+    .contact-meet__grid,
+    .contact-visit__grid,
+    .contact-invite__grid,
+    .about-making__steps {
+      gap: clamp(24px, 4vw, 40px);
+      width: 100%;
+      max-width: 100%;
+    }
+
+    .about-meet__actions,
+    .about-invite__actions,
+    .contact-invite__actions {
+      flex-direction: column;
+      align-items: stretch;
+      width: 100%;
+      max-width: 100%;
+      margin-top: 24px;
+      gap: 12px;
+    }
+
+    .about-meet__actions .btn-pill,
+    .about-invite__actions .btn-pill,
+    .contact-invite__actions .btn-pill,
+    .about-meet__actions .feature-row__cta-btn,
+    .about-invite__actions .feature-row__cta-btn,
+    .contact-invite__actions .feature-row__cta-btn {
+      width: 100%;
+      max-width: 100%;
+      justify-content: center;
+      box-sizing: border-box;
+    }
+
+    .about-meet__media,
+    .contact-meet__media,
+    .about-statement__media,
+    .about-woods__media,
+    .about-invite__media,
+    .contact-invite__media,
+    .about-making__step-media,
+    .contact-visit__media,
+    .contact-visit__media-frame {
+      width: 100%;
+      max-width: 100%;
+    }
+
+    .about-meet__media,
+    .contact-meet__media {
+      min-height: min(56vw, 320px);
+    }
+
+    .about-woods__media {
+      min-height: min(70vw, 300px);
+    }
+
+    .about-invite__media,
+    .contact-invite__media,
+    .contact-visit__media-frame {
+      min-height: 220px;
+    }
+
+    /* Body copy slightly smaller than desktop 24px so lines fit the phone. */
+    .about-meet__lead,
+    .about-meet__body,
+    .about-statement__body,
+    .about-woods__lede,
+    .about-woods__note,
+    .about-making__step-copy,
+    .about-invite__lede,
+    .contact-meet__lede,
+    .contact-visit__lede,
+    .contact-visit__note,
+    .contact-block-header__lede,
+    .contact-invite__lede,
+    .contact-faq__answer,
+    .contact-meet__channel-action {
+      font-size: var(--font-size-body-lg);
+      line-height: var(--line-height-body-lg);
     }
   }
 }

@@ -4,10 +4,10 @@
 // Commission CTA goes to /commission (form, then validate, then create via gateway).
 import type { Metadata } from 'next'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
+import GoogleMapsIcon from '@/components/ui/GoogleMapsIcon'
 import Link from 'next/link'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import ScrollReveal from '@/components/ui/ScrollReveal'
-import StudioMapEmbed from '@/components/contact/StudioMapEmbed'
 import { publicPageMetadata } from '@/lib/seo/siteMetadata'
 import {
   contactInfo,
@@ -15,7 +15,7 @@ import {
   hasContactInstagram,
   hasContactLocation,
   hasContactPhone,
-  studioMapCoords,
+  studioGoogleMapsUrl,
 } from '@/lib/data/contact'
 
 // Public SEO metadata for the contact route.
@@ -79,7 +79,7 @@ export default function ContactPage() {
       : []),
   ]
 
-  // Visit section bullets plus optional Google Maps embed when location is configured.
+  // Visit section bullets. Address row only when location helper is set.
   const visitDetails = [
     ...(hasContactLocation()
       ? [{ name: 'Studio address', note: contactInfo.location! }]
@@ -95,12 +95,9 @@ export default function ContactPage() {
     },
   ]
 
-  const showMap = hasContactLocation()
-  // Pin by lat/lng so Google cannot prefer a conflicting postal over the street address.
-  // Full Maps embed is heavy. StudioMapEmbed shows a skeleton until the iframe fires onLoad.
-  const mapEmbedSrc = showMap
-    ? `https://maps.google.com/maps?q=${studioMapCoords.lat},${studioMapCoords.lng}&z=${studioMapCoords.zoom}&output=embed`
-    : null
+  // Static street image + external Maps link when an address is configured (no iframe).
+  const mapsUrl = studioGoogleMapsUrl()
+  const showVisitMedia = Boolean(mapsUrl)
 
   return (
     <div className="contact-page">
@@ -153,41 +150,84 @@ export default function ContactPage() {
         </div>
       </section>
 
-      {/* Studio visit details and optional map embed. */}
+      {/* Studio visit details and static street image with external Maps CTA. */}
       <section className={`${dark} contact-visit`} aria-labelledby="contact-visit-heading">
-        <div
-          className={`container-page contact-visit__grid${showMap ? '' : ' contact-visit__grid--copy-only'}`}
-        >
-          <ScrollReveal variant="slide-right" delay={100}>
-            <div className="contact-visit__copy">
-              <p className="subheading">In person</p>
-              <h2 id="contact-visit-heading" className="contact-visit__title font-display">
-                Studio visits
-              </h2>
-              <p className="contact-visit__lede">
-                Visit by appointment in Calgary. See materials and finished work before you commission or buy.
-              </p>
-
-              <ul className="contact-visit__list">
-                {visitDetails.map((item) => (
-                  <li key={item.name} className="contact-visit__item">
-                    <h3 className="contact-visit__name font-display">{item.name}</h3>
-                    <p className="contact-visit__note">{item.note}</p>
-                  </li>
-                ))}
-              </ul>
+        <div className="container-page">
+          {/* Full-width header like Instagram: title left, CTA top-right above the media. */}
+          <ScrollReveal variant="fade-up">
+            <div className="contact-visit__header">
+              <div className="contact-visit__header-text">
+                <p className="subheading">In person</p>
+                <h2 id="contact-visit-heading" className="contact-visit__title font-display">
+                  Studio visits
+                </h2>
+              </div>
+              {mapsUrl ? (
+                <a
+                  href={mapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="instafeed-follow-btn btn-pill btn-pill--secondary contact-maps-btn contact-maps-btn--desktop"
+                >
+                  <GoogleMapsIcon className="instafeed-follow-btn__icon" aria-hidden />
+                  <span>Open on Google Maps</span>
+                  <span className="instafeed-follow-btn__external" aria-hidden>
+                    ↗
+                  </span>
+                </a>
+              ) : null}
             </div>
           </ScrollReveal>
 
-          {/* Lazy Google Maps iframe. Omitted when location helper is empty. */}
-          {showMap && mapEmbedSrc ? (
-            <ScrollReveal variant="slide-left" className="contact-visit__media-reveal">
-              <StudioMapEmbed
-                title={`Studio map: ${contactInfo.location}`}
-                src={mapEmbedSrc}
-              />
+          <div
+            className={`contact-visit__grid${showVisitMedia ? '' : ' contact-visit__grid--copy-only'}`}
+          >
+            <ScrollReveal variant="slide-right" delay={100}>
+              <div className="contact-visit__copy">
+                <p className="contact-visit__lede">
+                  Visit by appointment in Calgary. See materials and finished work before you commission or buy.
+                </p>
+
+                <ul className="contact-visit__list">
+                  {visitDetails.map((item) => (
+                    <li key={item.name} className="contact-visit__item">
+                      <h3 className="contact-visit__name font-display">{item.name}</h3>
+                      <p className="contact-visit__note">{item.note}</p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </ScrollReveal>
-          ) : null}
+
+            {showVisitMedia && mapsUrl ? (
+              <ScrollReveal variant="slide-left" className="contact-visit__media-reveal">
+                <div className="contact-visit__media">
+                  {/* Mobile only: Maps CTA sits directly above the studio photo. */}
+                  <a
+                    href={mapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="instafeed-follow-btn btn-pill btn-pill--secondary contact-maps-btn contact-maps-btn--mobile"
+                  >
+                    <GoogleMapsIcon className="instafeed-follow-btn__icon" aria-hidden />
+                    <span>Open on Google Maps</span>
+                    <span className="instafeed-follow-btn__external" aria-hidden>
+                      ↗
+                    </span>
+                  </a>
+                  <div className="contact-visit__media-frame">
+                    <ImageWithFallback
+                      src="/images/contact/contact-studio-street.png"
+                      alt="Brick storefront representing the studio exterior on a quiet Calgary street"
+                      fill
+                      className="object-cover"
+                      sizes="(min-width: 900px) 50vw, 100vw"
+                    />
+                  </div>
+                </div>
+              </ScrollReveal>
+            ) : null}
+          </div>
         </div>
       </section>
 
@@ -231,8 +271,9 @@ export default function ContactPage() {
                 Start another way
               </h2>
               <p className="contact-invite__lede">
-                Request a custom piece for your space, or browse originals ready
-                to buy in the shop.
+                Request a custom piece shaped for your wall and wood preferences,
+                or browse finished originals in the shop that are ready to take
+                home.
               </p>
               <div className="contact-invite__actions">
                 <Link
