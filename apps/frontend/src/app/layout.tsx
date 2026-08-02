@@ -110,10 +110,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* ThemeScript must stay in <head> so data-theme is set before first paint */}
         <ThemeScript />
       </head>
-      <body
-        className={`${sourceSans.className} flex min-h-screen flex-col`}
-        suppressHydrationWarning
-      >
+      <body className="flex min-h-screen flex-col" suppressHydrationWarning>
         {/* AuthModalRoot owns modal sign-in and shared auth UI state for the tree. */}
         <AuthModalRoot>
           {/* Dev only soft-fail overlay guard. Renders null in production builds. */}

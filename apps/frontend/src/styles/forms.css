@@ -175,6 +175,11 @@
       box-shadow 0.15s ease;
   }
 
+  .form-field__input::placeholder {
+    color: var(--color-text-subtle);
+    opacity: 1;
+  }
+
   /* Hover strengthens border and lifts to surface-alt. */
   .form-field__input:hover {
     border-color: var(--color-border-strong);
