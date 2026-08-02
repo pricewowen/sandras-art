@@ -1086,17 +1086,21 @@
 
   /* Instagram section title and follow CTA. */
   .instafeed-header {
+    margin-bottom: 24px;
+  }
+
+  /* Title stack left, follow pill top-right aligned to the title line. */
+  .instafeed-header__row {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;
     justify-content: space-between;
-    gap: 16px 24px;
-    margin-bottom: 24px;
+    gap: 12px 24px;
   }
 
-  /* Title stack. min-width 0 for wrap. */
   .instafeed-header__text {
     min-width: 0;
+    flex: 1 1 12rem;
   }
 
   /* Instagram section title. */
@@ -1118,7 +1122,7 @@
     }
   }
 
-  /* Handle and follower meta under the title. */
+  /* Handle and follower meta under the title row. */
   .instafeed-header__meta {
     margin: 8px 0 0;
     font-size: var(--font-size-md);
@@ -1141,6 +1145,7 @@
    * isolation keeps CSS Overview / contrast tools measuring against the button fill. */
   .instafeed-follow-btn {
     gap: 10px;
+    flex-shrink: 0;
     min-height: 56px;
     padding: 12px 24px;
     font-size: var(--font-size-md);
@@ -1148,6 +1153,27 @@
     color: var(--color-text-on-accent-soft);
     background-color: var(--color-ochre);
     isolation: isolate;
+  }
+
+  /* Mobile CTA sits above the grid; header keeps the desktop CTA.
+   * !important beats .btn-pill { display: inline-flex } so only one CTA is visible. */
+  .instafeed-follow-btn.instafeed-follow-btn--mobile {
+    display: none !important;
+  }
+
+  @media (max-width: 1023px) {
+    .instafeed-follow-btn.instafeed-follow-btn--desktop {
+      display: none !important;
+    }
+
+    .instafeed-follow-btn.instafeed-follow-btn--mobile {
+      display: inline-flex !important;
+      width: 100%;
+      max-width: 100%;
+      justify-content: center;
+      box-sizing: border-box;
+      margin-bottom: 16px;
+    }
   }
 
   /* Instagram glyph beside the follow label. */

@@ -72,6 +72,14 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
+    width: 100%;
+  }
+
+  .browse-detail__actions .btn-pill {
+    width: 100%;
+    max-width: 100%;
+    justify-content: center;
+    box-sizing: border-box;
   }
 
   /* Desktop sidebar: bump body type and keep CTAs tight to the sticky foot. */

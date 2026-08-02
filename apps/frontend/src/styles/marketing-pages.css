@@ -129,7 +129,7 @@
     color: var(--color-text-muted);
   }
 
-  /* CTA groups stack on phones, then go row at 520px. */
+  /* CTA groups stack on phones/tablets; row only on desktop ≥1024. */
   .about-meet__actions,
   .about-invite__actions,
   .contact-invite__actions {
@@ -137,9 +137,11 @@
     flex-direction: column;
     gap: 12px;
     margin-top: 32px;
+    width: 100%;
+    max-width: 100%;
   }
 
-  @media (min-width: 520px) {
+  @media (min-width: 1024px) {
     .about-meet__actions,
     .about-invite__actions,
     .contact-invite__actions {
@@ -504,19 +506,32 @@
     }
   }
 
-  .contact-visit__map {
-    position: relative;
+  .contact-visit__media {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
     width: 100%;
-    aspect-ratio: 4 / 3;
-    min-height: 260px;
-    overflow: hidden;
-    background: var(--color-surface-alt);
-    border-radius: var(--radius-md);
   }
 
-  /* Desktop: map stretches to match the visit copy column height. */
+  .contact-visit__media-frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    min-height: 220px;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    background: var(--color-surface-warm);
+  }
+
+  /* Desktop: media column stretches with the visit copy. */
   @media (min-width: 900px) {
-    .contact-visit__map {
+    .contact-visit__media {
+      flex: 1 1 auto;
+      min-height: 0;
+      height: 100%;
+    }
+
+    .contact-visit__media-frame {
       flex: 1 1 auto;
       min-height: 0;
       aspect-ratio: auto;
@@ -524,33 +539,52 @@
     }
   }
 
-  /* Skeleton sits under the iframe until --ready fades the map in. */
-  .contact-visit__map-skeleton {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    border-radius: inherit;
+  /* Same header rhythm as .instafeed-header: title left, ochre CTA top-right above media. */
+  .contact-visit__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px 24px;
+    margin-bottom: clamp(24px, 4vw, 36px);
   }
 
-  .contact-visit__map iframe {
-    display: block;
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    border: 0;
-    opacity: 0;
-    transition: opacity 0.28s ease;
+  .contact-visit__header-text {
+    min-width: 0;
+    flex: 1 1 12rem;
   }
 
-  .contact-visit__map--ready iframe {
-    opacity: 1;
+  .contact-visit__header .contact-visit__title {
+    margin: 0;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .contact-visit__map iframe {
-      transition: none;
+  .contact-maps-btn {
+    flex-shrink: 0;
+  }
+
+  /* Mobile: Maps CTA lives above the studio photo (header keeps the desktop CTA).
+   * Double class + !important so .btn-pill { display: inline-flex } cannot resurrect a hidden CTA. */
+  .instafeed-follow-btn.contact-maps-btn--mobile {
+    display: none !important;
+  }
+
+  @media (max-width: 899px) {
+    .instafeed-follow-btn.contact-maps-btn--desktop {
+      display: none !important;
     }
+
+    .instafeed-follow-btn.contact-maps-btn--mobile {
+      display: inline-flex !important;
+      width: 100%;
+      max-width: 100%;
+      justify-content: center;
+      box-sizing: border-box;
+      margin-bottom: 16px;
+    }
+  }
+
+  .contact-visit__lede {
+    margin: 0;
   }
 
   .contact-visit__list {
@@ -693,16 +727,20 @@
       flex-direction: column;
       align-items: stretch;
       width: 100%;
-      max-width: 360px;
+      max-width: 100%;
       margin-top: 24px;
       gap: 12px;
     }
 
+    .about-meet__actions .btn-pill,
+    .about-invite__actions .btn-pill,
+    .contact-invite__actions .btn-pill,
     .about-meet__actions .feature-row__cta-btn,
     .about-invite__actions .feature-row__cta-btn,
     .contact-invite__actions .feature-row__cta-btn {
       width: 100%;
       max-width: 100%;
+      justify-content: center;
       box-sizing: border-box;
     }
 
@@ -713,7 +751,8 @@
     .about-invite__media,
     .contact-invite__media,
     .about-making__step-media,
-    .contact-visit__map {
+    .contact-visit__media,
+    .contact-visit__media-frame {
       width: 100%;
       max-width: 100%;
     }
@@ -729,7 +768,7 @@
 
     .about-invite__media,
     .contact-invite__media,
-    .contact-visit__map {
+    .contact-visit__media-frame {
       min-height: 220px;
     }
 

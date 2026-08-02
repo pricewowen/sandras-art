@@ -3,8 +3,8 @@
  * Phone/address/hours are placeholders until Sandra confirms public studio details.
  * Empty strings hide that block in the footer and contact page.
  *
- * Map pin uses MAP_COORDS so the embed cannot drift when the postal string is wrong.
- * Keep location text and coords in sync when the client confirms the real studio address.
+ * Keep location text in sync with the “Open on Google Maps” query when the client
+ * confirms the real studio address.
  */
 export const contactInfo = {
   // mailto target for the contact page and footer.
@@ -17,19 +17,19 @@ export const contactInfo = {
   instagramUrl: 'https://instagram.com/sandraarmstrong_art',
   // Handle label shown beside the Instagram link.
   instagramHandle: '@sandraarmstrong_art',
-  // Studio address string for the contact page and footer (postal must match the pin).
-  // T2G 0T5 is correct for 1428 9 Ave SE. The old T2G 0T7 postal pulled nearby wrong results in Maps.
+  // Studio address string for the contact page and footer.
+  // T2G 0T5 is correct for 1428 9 Ave SE.
   location: '1428 9 Ave SE, Calgary, AB T2G 0T5',
   // Public hours copy. Clear the string to hide the hours row.
   hours: 'Mon to Fri, 10 AM to 5 PM. By appointment.',
 }
 
-/** Lat/lng for the contact map iframe. Matches Nominatim for contactInfo.location. */
-export const studioMapCoords = {
-  lat: 51.0396515,
-  lng: -114.0298716,
-  zoom: 16,
-} as const
+/** External Google Maps search URL for the configured studio address. */
+export function studioGoogleMapsUrl(): string | null {
+  const location = contactInfo.location?.trim()
+  if (!location) return null
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`
+}
 
 // True when both the tel link and display label are present.
 export function hasContactPhone(): boolean {

@@ -98,7 +98,7 @@
       line-height: var(--line-height-title-sm);
     }
 
-    /* Stack CTAs full-width so thumbs can hit them easily. */
+    /* Stack CTAs. Hero keeps a centered rail (exception); other marketing CTAs go full width. */
     .video-hero__actions {
       flex-direction: column;
       align-items: stretch;
@@ -139,9 +139,16 @@
 
     .feature-row__cta {
       margin-top: 18px;
+      width: 100%;
+      max-width: 100%;
     }
 
-    .feature-row__cta-btn {
+    /* Public marketing / browse primary pills: full content width on phones. */
+    .feature-row__cta-btn,
+    .browse-detail__actions .btn-pill,
+    .about-meet__actions .btn-pill,
+    .about-invite__actions .btn-pill,
+    .contact-invite__actions .btn-pill {
       display: flex;
       width: 100%;
       max-width: 100%;
@@ -149,6 +156,7 @@
       padding: 12px 20px;
     font-size: var(--font-size-sm);
     line-height: var(--line-height-sm);
+      justify-content: center;
       box-sizing: border-box;
     }
 
