@@ -82,6 +82,7 @@
     color: var(--btn-primary-fg);
     background-color: var(--btn-primary-bg);
     border-color: var(--btn-primary-border);
+    isolation: isolate;
   }
 
   /* Secondary ochre/umber pair from button tokens. */
@@ -89,6 +90,7 @@
     color: var(--btn-secondary-fg);
     background-color: var(--btn-secondary-bg);
     border-color: var(--btn-secondary-border);
+    isolation: isolate;
   }
 
   /* Shared hover: double ring (accessibility affordance on focus). */
@@ -216,7 +218,8 @@
     opacity: 1;
   }
 
-  /* Explore label over the scrim. Uses cqi so it scales with the card. */
+  /* Explore label over the scrim. Uses cqi so it scales with the card.
+   * visibility:hidden at rest so CSS Overview does not sample white-on-page. */
   .media-hover__explore {
     position: absolute;
     bottom: clamp(8px, 5cqi, 20px);
@@ -234,10 +237,12 @@
     text-transform: uppercase;
     color: var(--color-white);
     opacity: 0;
+    visibility: hidden;
     transform: translateY(4px);
     transition:
       opacity 0.3s ease,
-      transform 0.3s ease;
+      transform 0.3s ease,
+      visibility 0.3s ease;
     pointer-events: none;
     white-space: nowrap;
   }
@@ -255,6 +260,7 @@
   .media-hover:hover .media-hover__explore,
   .media-hover:focus-within .media-hover__explore {
     opacity: 1;
+    visibility: visible;
     transform: translateY(0);
   }
 
@@ -1209,7 +1215,9 @@
     height: 28px;
   }
 
-  /* Instant Explore-style hover: dark veil + likes / comments. */
+  /* Instant Explore-style hover: dark veil + likes / comments.
+   * visibility:hidden at rest so CSS Overview does not sample white-on-page.
+   * Include visibility in transition so Turbopack/LightningCSS keeps the property. */
   .instafeed-card__overlay {
     position: absolute;
     inset: 0;
@@ -1221,6 +1229,10 @@
     background-color: var(--color-overlay-soft);
     color: var(--color-white);
     opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.3s ease,
+      visibility 0.3s ease;
     pointer-events: none;
   }
 
@@ -1228,6 +1240,7 @@
   .instafeed-card:hover .instafeed-card__overlay,
   .instafeed-card:focus-visible .instafeed-card__overlay {
     opacity: 1;
+    visibility: visible;
   }
 
   /* Like or comment stat with icon. */
