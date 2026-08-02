@@ -109,17 +109,17 @@
   /* Showing X to Y label in the list foot. */
   .admin-dash-list-foot__range {
     margin: 0;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
     font-weight: 400;
-    line-height: 1.2;
+    line-height: var(--line-height-sm);
     color: var(--color-text-subtle);
   }
 
   /* Reuse sign-in link styles for the view-all control. */
   .admin-dash-list-foot .sign-in-link {
     font-size: var(--font-size-sm);
-    line-height: 1.2;
+    line-height: var(--line-height-sm);
     text-underline-offset: 2px;
   }
 
@@ -167,10 +167,10 @@
   /* Section title. Display face, lg then xl at 769px. */
   .admin-dash-card__title {
     margin: 0 0 20px;
-    font-family: var(--font-display);
+    font-family: var(--font-display), Georgia, serif;
     font-size: var(--font-size-lg);
     font-weight: 400;
-    line-height: 1.15;
+    line-height: var(--line-height-lg);
     color: var(--color-text);
   }
 
@@ -178,6 +178,7 @@
   @media (min-width: 769px) {
     .admin-dash-card__title {
       font-size: var(--font-size-xl);
+      line-height: var(--line-height-xl);
     }
   }
 
@@ -186,10 +187,10 @@
   .admin-dash-card__focus {
     margin: 0;
     max-width: 40rem;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-md);
     font-weight: 400;
-    line-height: 1.65;
+    line-height: var(--line-height-md);
     color: var(--color-text-muted);
   }
 
@@ -225,8 +226,9 @@
     align-items: center;
     justify-content: center;
     padding: 16px 20px;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-md);
+    line-height: var(--line-height-md);
     font-weight: 600;
     text-align: center;
   }
@@ -261,26 +263,27 @@
   /* Metric label. Muted UI face. */
   .admin-dash-metric__label {
     margin: 0;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
     font-weight: 600;
-    line-height: 1.35;
+    line-height: var(--line-height-sm);
     color: var(--color-text-muted);
   }
 
   /* Large display number. Grows at tablet. */
   .admin-dash-metric__value {
     margin: 8px 0 0;
-    font-family: var(--font-display);
+    font-family: var(--font-display), Georgia, serif;
     font-size: var(--font-size-lg);
     font-weight: 400;
-    line-height: 1.1;
+    line-height: var(--line-height-lg);
     color: var(--color-text);
   }
 
   @media (min-width: 769px) {
     .admin-dash-metric__value {
       font-size: var(--font-size-xl);
+      line-height: var(--line-height-xl);
     }
   }
 
@@ -349,10 +352,10 @@
   /* Customer or piece name. Display md. */
   .admin-dash-request__name {
     margin: 0;
-    font-family: var(--font-display);
+    font-family: var(--font-display), Georgia, serif;
     font-size: var(--font-size-md);
     font-weight: 400;
-    line-height: 1.25;
+    line-height: var(--line-height-md);
     color: var(--color-text);
   }
 
@@ -370,20 +373,20 @@
   /* Strong fragment inside the meta row (piece name). */
   /* Strong piece label inside request meta. */
   .admin-dash-request__piece {
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
     font-weight: 600;
-    line-height: 1.4;
+    line-height: var(--line-height-sm);
     color: var(--color-text);
   }
 
   /* Secondary fragment (status hint or medium). */
   /* Secondary detail after the piece name. */
   .admin-dash-request__detail {
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
     font-weight: 400;
-    line-height: 1.4;
+    line-height: var(--line-height-sm);
     color: var(--color-text-muted);
   }
 
@@ -406,10 +409,10 @@
   /* Relative time. nowrap keeps it on one line. */
   /* Relative time. nowrap so it stays on one line. */
   .admin-dash-request__time {
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
     font-weight: 400;
-    line-height: 1.3;
+    line-height: var(--line-height-sm);
     color: var(--color-text-muted);
     white-space: nowrap;
   }
@@ -488,18 +491,18 @@
 
   /* Checklist item title. */
   .admin-dash-check__label {
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-md);
     font-weight: 600;
-    line-height: 1.35;
+    line-height: var(--line-height-md);
     color: var(--color-text);
   }
 
   /* Supporting checklist detail. */
   .admin-dash-check__detail {
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
-    line-height: 1.45;
+    line-height: var(--line-height-sm);
     color: var(--color-text-muted);
   }
 
@@ -601,10 +604,10 @@
   /* Result range label in the toolbar. */
   .admin-catalog__range {
     margin: 0;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
     font-weight: 400;
-    line-height: 1.4;
+    line-height: var(--line-height-sm);
     color: var(--color-text-muted);
   }
 
@@ -708,29 +711,29 @@
   /* Default title for non-link contexts. */
   .admin-desk-row__title {
     margin: 0;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
     font-weight: 600;
-    line-height: 1.35;
+    line-height: var(--line-height-sm);
     color: var(--color-text);
   }
 
   /* Same list-primary scale as dashboard request names. */
   a.admin-desk-row .admin-desk-row__title {
-    font-family: var(--font-display);
+    font-family: var(--font-display), Georgia, serif;
     font-size: var(--font-size-md);
     font-weight: 400;
-    line-height: 1.25;
+    line-height: var(--line-height-md);
   }
 
   /* Secondary line under the title (medium, dimensions, email). */
   /* Secondary line under the title. */
   .admin-desk-row__detail {
     margin: 4px 0 0;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
     font-weight: 400;
-    line-height: 1.4;
+    line-height: var(--line-height-sm);
     color: var(--color-text-muted);
   }
 
@@ -831,11 +834,11 @@
     gap: 6px;
     min-height: 24px;
     padding: 2px 10px 2px 8px;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
     font-weight: 500;
     letter-spacing: 0.01em;
-    line-height: 1.2;
+    line-height: var(--line-height-sm);
     border-radius: 9999px;
     border: 0;
     background: var(--color-border);
@@ -871,11 +874,11 @@
     min-height: 24px;
     min-width: 7.5rem;
     padding: 2px 10px;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
     font-weight: 500;
     letter-spacing: 0.01em;
-    line-height: 1.2;
+    line-height: var(--line-height-sm);
     border-radius: 9999px;
     border: 1px solid transparent;
     box-sizing: border-box;
@@ -892,9 +895,9 @@
   /* Plain empty copy when a desk list has no rows. */
   .admin-empty {
     margin: 0;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
-    line-height: 1.55;
+    line-height: var(--line-height-sm);
     color: var(--color-text-muted);
   }
 
@@ -1000,19 +1003,19 @@
   /* Assist preview title in AI gold. */
   .ai-assist__title {
     margin: 0;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
     font-weight: 700;
-    line-height: 1.35;
+    line-height: var(--line-height-sm);
     color: var(--color-ai-border);
   }
 
   /* Suggested copy body inside the preview. */
   .ai-assist__lede {
     margin: 0;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
-    line-height: 1.45;
+    line-height: var(--line-height-sm);
     color: var(--color-text-muted);
   }
 
@@ -1036,9 +1039,9 @@
   /* Inline admin error banner under a form header. */
   .admin-error {
     margin: 0 0 16px;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
-    line-height: 1.55;
+    line-height: var(--line-height-sm);
     color: var(--color-error);
   }
 
@@ -1162,6 +1165,7 @@
     margin: 0;
     flex-shrink: 0;
     font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
     color: var(--color-text);
   }
 
@@ -1219,17 +1223,17 @@
 
   /* Primary dropzone instruction. */
   .artwork-media__dropzone-title {
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
     font-weight: 600;
-    line-height: 1.3;
+    line-height: var(--line-height-sm);
   }
 
   /* File type and size hints under the title. */
   .artwork-media__dropzone-meta {
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
-    line-height: 1.4;
+    line-height: var(--line-height-sm);
     color: var(--color-text-subtle);
   }
 
@@ -1348,10 +1352,10 @@
     border-radius: var(--radius-sm);
     background: var(--color-surface);
     color: var(--color-text);
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
     font-weight: 600;
-    line-height: 1.2;
+    line-height: var(--line-height-sm);
     cursor: pointer;
   }
 
@@ -1408,8 +1412,9 @@
     min-height: 44px;
     margin: 8px 0 0;
     padding: 0;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
     font-weight: 600;
     text-decoration: underline;
     text-underline-offset: 0.2em;
@@ -1578,15 +1583,15 @@
   .admin-resource__card-title {
     margin: 0;
     font-size: var(--font-size-lg);
-    line-height: 1.2;
+    line-height: var(--line-height-lg);
   }
 
   /* Card description under the title. */
   .admin-resource__card-desc {
     margin: 8px 0 0;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
-    line-height: 1.45;
+    line-height: var(--line-height-sm);
     color: var(--color-text-muted);
   }
 
@@ -1602,9 +1607,9 @@
   /* Freeform brief. pre-wrap keeps author line breaks. */
   .admin-resource__brief {
     margin: 0;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
-    line-height: 1.55;
+    line-height: var(--line-height-sm);
     color: var(--color-text);
     white-space: pre-wrap;
   }
@@ -1621,8 +1626,9 @@
   .admin-resource__meta-label,
   .admin-resource__meta dt {
     margin: 0;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
     font-weight: 600;
     letter-spacing: 0.02em;
     color: var(--color-text-muted);
@@ -1631,8 +1637,9 @@
   /* Muted helper text in resource cards. */
   .admin-resource__muted {
     margin: 0;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
     color: var(--color-text-muted);
   }
 
@@ -1652,9 +1659,9 @@
   /* Meta value. Body text color. */
   .admin-resource__meta dd {
     margin: 0;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
-    line-height: 1.45;
+    line-height: var(--line-height-sm);
     color: var(--color-text);
   }
 
@@ -1733,8 +1740,9 @@
     border: 1px solid var(--color-border);
     border-radius: var(--radius-sm);
     background: var(--color-surface-alt);
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -1763,3 +1771,5 @@
   }
 
 }
+
+

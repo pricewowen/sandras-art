@@ -16,7 +16,7 @@
   .contact-block-header__title {
     margin: 0;
     font-size: var(--font-size-2xl);
-    line-height: 1.1;
+    line-height: var(--line-height-2xl);
   }
 
   /* max-content keeps short ledes from stretching full band width. */
@@ -24,9 +24,9 @@
     margin: 20px 0 0;
     width: max-content;
     max-width: 100%;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-md);
-    line-height: 1.55;
+    line-height: var(--line-height-md);
     color: var(--color-text-muted);
   }
 
@@ -86,23 +86,23 @@
   .about-meet__title {
     margin: 0;
     font-size: var(--font-size-2xl);
-    line-height: 1.05;
+    line-height: var(--line-height-2xl);
   }
 
   .about-meet__lead {
     margin: 24px 0 0;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-md);
-    line-height: 1.5;
+    line-height: var(--line-height-md);
     font-weight: 600;
   }
 
   .about-meet__body {
     margin: 18px 0 0;
     max-width: 36rem;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-md);
-    line-height: 1.55;
+    line-height: var(--line-height-md);
     color: var(--color-text-muted);
   }
 
@@ -144,15 +144,15 @@
     margin: 0;
     max-width: 16ch;
     font-size: var(--font-size-2xl);
-    line-height: 1.12;
+    line-height: var(--line-height-2xl);
   }
 
   .about-statement__body {
     margin: 22px 0 0;
     max-width: 38rem;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-md);
-    line-height: 1.55;
+    line-height: var(--line-height-md);
     color: var(--color-text-muted);
   }
 
@@ -199,8 +199,9 @@
 
   .about-making__step-index {
     margin: 0;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
     font-weight: 700;
     letter-spacing: 0.14em;
     text-transform: uppercase;
@@ -210,9 +211,9 @@
   .about-making__step-copy {
     margin: 12px 0 0;
     max-width: 28rem;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-md);
-    line-height: 1.55;
+    line-height: var(--line-height-md);
     color: var(--color-text-muted);
   }
 
@@ -252,7 +253,7 @@
   .contact-visit__title {
     margin: 0;
     font-size: var(--font-size-2xl);
-    line-height: 1.1;
+    line-height: var(--line-height-2xl);
   }
 
   .about-woods__lede,
@@ -261,9 +262,9 @@
     margin: 20px 0 0;
     width: max-content;
     max-width: 100%;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-md);
-    line-height: 1.55;
+    line-height: var(--line-height-md);
     color: var(--color-text-muted);
   }
 
@@ -285,20 +286,20 @@
   .contact-meet__channel-title {
     margin: 0;
     font-size: var(--font-size-md);
-    line-height: 1.2;
+    line-height: var(--line-height-md);
   }
 
   .about-making__step-title {
     margin: 10px 0 0;
     font-size: var(--font-size-md);
-    line-height: 1.2;
+    line-height: var(--line-height-md);
   }
 
   .about-woods__note {
     margin: 12px 0 0;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-md);
-    line-height: 1.55;
+    line-height: var(--line-height-md);
     color: var(--color-text-muted);
   }
 
@@ -306,9 +307,9 @@
   .contact-visit__note,
   .contact-faq__answer {
     margin: 12px 0 0;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-md);
-    line-height: 1.55;
+    line-height: var(--line-height-md);
     color: var(--color-text-muted);
   }
 
@@ -333,7 +334,7 @@
     margin: 0;
     max-width: 14ch;
     font-size: var(--font-size-2xl);
-    line-height: 1.08;
+    line-height: var(--line-height-2xl);
   }
 
   .about-invite__lede,
@@ -341,9 +342,9 @@
     margin: 22px 0 0;
     width: max-content;
     max-width: 100%;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-md);
-    line-height: 1.55;
+    line-height: var(--line-height-md);
     color: var(--color-text-muted);
   }
 
@@ -423,9 +424,9 @@
   .contact-meet__channel-action {
     display: inline-block;
     margin-top: 10px;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-md);
-    line-height: 1.35;
+    line-height: var(--line-height-md);
     color: var(--color-link);
     text-decoration: underline;
     text-underline-offset: 0.15em;
@@ -543,7 +544,7 @@
   .contact-faq__question {
     margin: 0;
     font-size: var(--font-size-md);
-    line-height: 1.25;
+    line-height: var(--line-height-md);
   }
 
   /* Drop the top margin when answer sits beside the question. */
@@ -553,3 +554,5 @@
     }
   }
 }
+
+

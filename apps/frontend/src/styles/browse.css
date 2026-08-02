@@ -165,10 +165,10 @@
   }
 
   .browse-filter-sheet__handle-label {
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
     font-weight: 700;
-    line-height: 1.2;
+    line-height: var(--line-height-sm);
     letter-spacing: 0.02em;
   }
 
@@ -185,14 +185,14 @@
     color: var(--color-bg);
     font-size: var(--font-size-2xs);
     font-weight: 700;
-    line-height: 1;
+    line-height: var(--line-height-2xs);
   }
 
   .browse-filter-sheet__handle-pieces {
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
     font-weight: 600;
-    line-height: 1.2;
+    line-height: var(--line-height-sm);
     color: var(--color-text-subtle);
     white-space: nowrap;
   }
@@ -250,6 +250,7 @@
   .browse-filter-sheet__scroll .browse-sidebar__heading {
     margin: 0 0 12px;
     font-size: var(--font-size-2xs);
+    line-height: var(--line-height-2xs);
     font-weight: 700;
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -370,29 +371,29 @@
   /* Filters heading. UI face, not display serif. */
   .browse-sidebar__title {
     margin: 0;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
     font-weight: 700;
-    line-height: 1.2;
+    line-height: var(--line-height-sm);
     color: var(--color-text);
   }
 
   /* Piece count beside the title. Subtle so it stays secondary. */
   .browse-sidebar__count {
     margin: 0;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
     font-weight: 600;
-    line-height: 1.2;
+    line-height: var(--line-height-sm);
     color: var(--color-text-subtle);
   }
 
   /* Helper copy under the header when a filter needs explanation. */
   .browse-sidebar__hint {
     margin: 10px 0 0;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
-    line-height: 1.35;
+    line-height: var(--line-height-sm);
     color: var(--color-text-subtle);
   }
 
@@ -409,10 +410,10 @@
     padding: 0;
     border: 0;
     background: none;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
     font-weight: 600;
-    line-height: 1.2;
+    line-height: var(--line-height-sm);
     text-decoration: underline;
     text-underline-offset: 2px;
     color: var(--color-error);
@@ -453,8 +454,9 @@
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
     background-color: var(--color-surface);
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
     color: var(--color-text);
     cursor: pointer;
     transition:
@@ -500,8 +502,9 @@
 
   /* Small uppercase label for date fields. */
   .browse-sidebar__date-label {
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
     font-weight: 600;
     letter-spacing: 0.02em;
     text-transform: uppercase;
@@ -517,8 +520,9 @@
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
     background: var(--color-surface);
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
     color: var(--color-text);
     transition:
       border-color 0.15s ease,
@@ -542,8 +546,9 @@
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
     background: var(--color-surface);
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
     color: var(--color-text);
     transition:
       border-color 0.15s ease,
@@ -572,8 +577,9 @@
 
   /* Literal x between width and height inputs. */
   .browse-sidebar__dim-x {
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
     color: var(--color-text-subtle);
   }
 
@@ -594,10 +600,10 @@
   .browse-sidebar__heading {
     display: block;
     margin: 0 0 12px;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
     font-weight: 700;
-    line-height: 1.2;
+    line-height: var(--line-height-sm);
     color: var(--color-text);
   }
 
@@ -618,9 +624,9 @@
     gap: 10px;
     min-height: 40px;
     padding: 8px 0;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
-    line-height: 1.35;
+    line-height: var(--line-height-sm);
     color: var(--color-text-muted);
     cursor: pointer;
   }
@@ -665,10 +671,10 @@
   /* Live min to max price readout above the dual slider. */
   .browse-sidebar__price-current {
     margin: 0 0 12px;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
     font-weight: 600;
-    line-height: 1.2;
+    line-height: var(--line-height-sm);
     color: var(--color-text-muted);
   }
 
@@ -812,10 +818,10 @@
   /* Showing X to Y of Z label. */
   .browse-results__range {
     margin: 0;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
     font-weight: 600;
-    line-height: 1.2;
+    line-height: var(--line-height-sm);
     color: var(--color-text-subtle);
   }
 
@@ -825,10 +831,10 @@
     padding: 0;
     border: 0;
     background: none;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
     font-weight: 600;
-    line-height: 1.2;
+    line-height: var(--line-height-sm);
     color: var(--color-error);
     text-decoration: underline;
     text-underline-offset: 2px;
@@ -895,8 +901,9 @@
     border: 1px solid var(--btn-secondary-border);
     border-radius: 9999px;
     background: var(--btn-secondary-bg);
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
     font-weight: 600;
     color: var(--btn-secondary-fg);
     cursor: pointer;
@@ -955,8 +962,9 @@
   .catalog-pagination__ellipsis {
     min-width: 20px;
     text-align: center;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
     color: var(--color-text-subtle);
   }
 
@@ -968,9 +976,9 @@
   /* Empty headline. Display face at lg. */
   .browse-empty__title {
     margin: 0;
-    font-family: var(--font-display);
+    font-family: var(--font-display), Georgia, serif;
     font-size: var(--font-size-lg);
-    line-height: 1.2;
+    line-height: var(--line-height-lg);
     color: var(--color-text);
   }
 
@@ -979,9 +987,9 @@
     margin: 12px 0 0;
     width: max-content;
     max-width: 100%;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-md);
-    line-height: 1.65;
+    line-height: var(--line-height-md);
     color: var(--color-text-muted);
   }
 
@@ -998,10 +1006,10 @@
     display: inline-flex;
     min-height: 44px;
     align-items: center;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-md);
     font-weight: 600;
-    line-height: 1.35;
+    line-height: var(--line-height-md);
     text-decoration: underline;
     text-underline-offset: 0.15em;
     color: var(--color-link);
@@ -1040,7 +1048,7 @@
   .page-intro__title {
     margin: 0;
     font-size: var(--font-size-2xl);
-    line-height: 1.08;
+    line-height: var(--line-height-2xl);
   }
 
   /* Supporting lede. Muted, max-content width like section descriptions. */
@@ -1048,10 +1056,12 @@
     margin: 20px 0 0;
     width: max-content;
     max-width: 100%;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-md);
-    line-height: 1.65;
+    line-height: var(--line-height-md);
     color: var(--color-text-muted);
   }
 
 }
+
+

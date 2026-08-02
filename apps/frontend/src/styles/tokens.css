@@ -21,10 +21,14 @@
   /* Hairlines on always-dark chrome. Do not use --color-border (flips light in dark theme). */
   --color-chrome-edge: rgba(0, 0, 0, 0.15);
 
-  /* Body text hierarchy. Muted and subtle are explicit hex, not opacity. */
+  /*
+   * Body text hierarchy. Muted and subtle are explicit hex, not opacity.
+   * Floors: >= 7:1 on white, >= 4.5:1 on --color-surface-warm / --color-surface-alt.
+   * Do not use these on always-dark chrome (header) — use --color-text-on-dark*.
+   */
   --color-text: var(--color-black);
-  --color-text-muted: #5c534a;
-  --color-text-subtle: #7a7168;
+  --color-text-muted: #4a433c;
+  --color-text-subtle: #524a42;
   /* Text sitting on dark media or gallery chrome. */
   --color-text-on-dark: #f5f1ea;
   --color-text-on-dark-muted: #c4b8a8;
@@ -118,6 +122,23 @@
   --font-size-display-sm: 28px;
 
   /*
+   * Line-height tokens: whole even px only (÷2), paired to the type scale.
+   * Do not use unitless multipliers — they produce fractional computed px (e.g. 1.35 × 16 = 21.6).
+   * Exception: line-height: 0 is allowed for logo/image gap kill only.
+   */
+  --line-height-2xs: 16px;
+  --line-height-xs: 20px;
+  --line-height-sm: 24px;
+  --line-height-body-lg: 28px;
+  --line-height-title-sm: 28px;
+  --line-height-md: 32px;
+  --line-height-display-sm: 36px;
+  --line-height-lg: 40px;
+  --line-height-xl: 48px;
+  --line-height-2xl: 56px;
+  --line-height-tight: 16px;
+
+  /*
    * Color rules: warm tokens + light/dark pairs (not white/black-only).
    * No mixing functions. No opacity-muted text. Use explicit muted or disabled tokens.
    * See .cursor/rules/frontend-typography.mdc and docs/design/ui-ux-practices.md.
@@ -156,3 +177,4 @@
     --content-gutter: clamp(24px, 5vw, 72px);
   }
 }
+

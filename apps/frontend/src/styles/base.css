@@ -6,6 +6,7 @@
     /* UI face from next/font. System stack is the last-resort fallback. */
     font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
     min-height: 100vh;
     /* Soft theme switch when tokens change via data-theme. */
     transition:
@@ -25,6 +26,23 @@
     -webkit-user-drag: none;
     user-select: none;
     -webkit-user-select: none;
+  }
+
+  /*
+   * Tailwind preflight sets display:block + vertical-align:middle on replaced elements.
+   * valign does nothing while display is block (or the element is a flex/grid item),
+   * so CSS Overview flags every img/svg/video. Revert valign in this layer; keep block.
+   * If a rare inline media case appears, set display + vertical-align together on that rule.
+   */
+  img,
+  svg,
+  video,
+  canvas,
+  audio,
+  iframe,
+  embed,
+  object {
+    vertical-align: revert-layer;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -68,3 +86,4 @@
     }
   }
 }
+

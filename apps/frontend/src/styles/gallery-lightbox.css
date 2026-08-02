@@ -371,10 +371,10 @@
     margin: 0;
     max-width: min(58vw, 28rem);
     overflow: hidden;
-    font-family: var(--font-display);
+    font-family: var(--font-display), Georgia, serif;
     font-size: var(--font-size-title-sm);
     font-weight: 400;
-    line-height: 1.25;
+    line-height: var(--line-height-title-sm);
     letter-spacing: 0.01em;
     color: var(--color-gallery-text);
     text-overflow: ellipsis;
@@ -384,8 +384,9 @@
   /* Image X of Y under the title. */
   .browse-gallery-modal__index {
     margin: 2px 0 0;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-2xs);
+    line-height: var(--line-height-2xs);
     font-weight: 500;
     letter-spacing: 0.06em;
     color: var(--color-text-on-dark-muted);
@@ -567,8 +568,9 @@
   /* Zoom hint under the dots on fine-pointer devices. */
   .browse-gallery-modal__hint {
     margin: 0;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-2xs);
+    line-height: var(--line-height-2xs);
     font-weight: 500;
     letter-spacing: 0.04em;
     color: var(--color-text-on-dark-muted);
@@ -581,7 +583,8 @@
 
     .browse-gallery-modal__heading {
       max-width: 56vw;
-      font-size: var(--font-size-sm);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
     }
 
     .browse-gallery-modal__icon-btn {
@@ -613,11 +616,13 @@
 
     .browse-gallery-modal__heading {
       font-size: var(--font-size-md);
+      line-height: var(--line-height-md);
       max-width: min(50vw, 36rem);
     }
 
     .browse-gallery-modal__index {
       font-size: var(--font-size-sm);
+      line-height: var(--line-height-sm);
     }
 
     .browse-gallery-modal__icon-btn {
@@ -666,6 +671,7 @@
 
     .browse-gallery-modal__hint {
       font-size: var(--font-size-xs);
+      line-height: var(--line-height-xs);
     }
   }
 
@@ -750,11 +756,11 @@
     padding: 8px 16px;
     border-radius: 9999px;
     border: 0;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
     font-weight: 700;
     letter-spacing: 0.04em;
-    line-height: 1.2;
+    line-height: var(--line-height-sm);
     text-transform: none;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
@@ -768,9 +774,12 @@
       top: 10px;
       left: 10px;
       padding: 6px 12px;
-      font-size: var(--font-size-2xs);
+    font-size: var(--font-size-2xs);
+    line-height: var(--line-height-2xs);
       letter-spacing: 0.02em;
     }
   }
 
 }
+
+

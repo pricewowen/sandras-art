@@ -34,8 +34,9 @@
     /* Links stay blue family, lighter for dark backgrounds. */
     --color-link: #60a5fa;
     --color-link-hover: #93c5fd;
+    /* Subtle >= 7:1 on dark bands; muted stays lighter for hierarchy. */
     --color-text-muted: #b8aea2;
-    --color-text-subtle: #8f857a;
+    --color-text-subtle: #aaa09b;
     --color-text-on-dark: #f5f1ea;
     --color-text-on-dark-muted: #c4b8a8;
     /* Selection uses brand umber so it stays warm. */
@@ -91,8 +92,9 @@
   --color-ai-hover-outer: #e6c45a;
   --color-link: #60a5fa;
   --color-link-hover: #93c5fd;
+  /* Subtle >= 7:1 on dark bands; muted stays lighter for hierarchy. */
   --color-text-muted: #b8aea2;
-  --color-text-subtle: #8f857a;
+  --color-text-subtle: #aaa09b;
   --color-text-on-dark: #f5f1ea;
   --color-text-on-dark-muted: #c4b8a8;
   --color-selection-bg: #645036;
@@ -139,3 +141,4 @@
 
   color-scheme: light;
 }
+

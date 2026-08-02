@@ -10,6 +10,7 @@ alwaysApply: false
 
 - Font sizes, spacing, and radii use **`px` only**. Do not use `rem`/`em` for `font-size` (letter-spacing `em` for tracking is fine).
 - Every font-size must be a **whole even number of px** (divisible by **2**): `12px` OK, `13px` bad, `12.5px` bad.
+- Every **line-height** must be a **whole even number of px** (÷2) via `--line-height-*` tokens. **No unitless multipliers** (`1.35`, `1.2`) — they produce fractional computed px. Exception: `line-height: 0` for logo/image gap kill only.
 - Prefer the shared 5-token scale below for UI chrome. Extra sizes (e.g. `12px`, `14px`, `18px`, `20px`) are allowed only if they stay even whole px.
 - **Do not change `font-size` mid-line** inside one text element (no nested spans/em with a different size on the same line). One size per text node / line of copy; vary weight, case, or color tokens instead.
 - **`clamp()` is OK for layout** (padding, gaps, gutters, section rhythm). **Do not use `clamp()` / `rem` for `font-size`** — pick an even px token (or a media-query swap between tokens).
@@ -18,7 +19,8 @@ alwaysApply: false
 
 - **Lora** — display / headings (`--font-display`, `font-display`)
 - **Source Sans 3** — UI / body (`--font-ui`)
-- Do not import a third font (no Inter, Roboto, Arial, etc.). System fallbacks only (`Georgia`, `system-ui`, generic `serif`/`sans-serif`).
+- Canonical stacks: `var(--font-ui), system-ui, sans-serif` and `var(--font-display), Georgia, serif` (always include the fallbacks).
+- Do not import a third font (no Inter, Roboto, Arial, Apple Color Emoji, etc.). System fallbacks only (`Georgia`, `system-ui`, generic `serif`/`sans-serif`).
 - Prefer weights **400 / 600 / 700** only unless an existing token already uses another.
 
 ## Preferred type tokens

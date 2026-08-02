@@ -53,6 +53,10 @@ Course / critique rules (keep these when editing UI):
 
 - Font sizes, spacing, and radii use **`px` only**. Do **not** use `rem`/`em` for `font-size`. `apps/frontend/src/globals.css` is maintained in **px**.
 - Every `font-size` must be a **whole even number of px** (divisible by **2**): `12px` OK, `13px` bad, `12.5px` bad.
+- Every `line-height` must also be a **whole even number of px** (÷2), via `--line-height-*` tokens paired to the type scale (e.g. 16→24, 24→32). **No unitless multipliers** (`1.35`, `1.2`, …) — they compute to fractional px (e.g. `1.35 × 16 = 21.6`). Exception: `line-height: 0` only for logo/image gap kill.
+- Canonical stacks (do not drop the fallbacks — keeps Font info to one stack per face):
+  - UI: `font-family: var(--font-ui), system-ui, sans-serif;`
+  - Display: `font-family: var(--font-display), Georgia, serif;`
 - **Maximum two font faces** across the entire site:
   - **Lora** (`--font-display` / `font-display`) — headings and display titles
   - **Source Sans 3** (`--font-ui` / body default) — body, nav, buttons, labels, meta
@@ -76,6 +80,7 @@ Course / critique rules (keep these when editing UI):
 - **Dark mode required:** every explicit light-mode color must have a readable dark counterpart (`prefers-color-scheme: dark` / `[data-theme='dark']`).
 - **No `color-mix(...)`.** No muted text via alpha/`opacity` on `--color-text`. All colors are explicit hex/rgb/rgba in tokens (then `var(--token)`). Hierarchy via size/weight/spacing or dedicated light+dark muted tokens. Disabled uses explicit disabled tokens, not opacity.
 - Spacing on the **2 / 4 / 8** scale (even px). Shared radius and card elevation/border language site-wide.
+- Replaced media (`img` / `svg` / `video`) stay **`display: block`** (Tailwind preflight). Do not reintroduce global `vertical-align` on those elements without also setting an inline display — valign is unused on block/flex/grid and shows up as CSS Overview noise.
 - **Touch targets ~44×44px** on buttons/nav/filters. **Visible focus** (never bare `outline: none`). Respect **`prefers-reduced-motion`**. `button` vs `Link`; no nested interactive elements.
 
 Defined in `apps/frontend/src/globals.css` `:root`. Cursor rule: `.cursor/rules/frontend-typography.mdc`.
@@ -92,7 +97,7 @@ Defined in `apps/frontend/src/globals.css` `:root`. Cursor rule: `.cursor/rules/
 8. **Hardcoding absolute paths** (`C:\Users\...`) — use repo-relative paths only.
 9. **Committing `.env`** — secrets stay local; use `.env.example` as template.
 10. **Large unrelated refactors** — capstone deadline; minimal focused diffs.
-11. **Adding rem/`clamp` font sizes, odd/fractional px sizes, mid-line font-size changes, a third font family, raw hex in components, `color-mix`, opacity-muted text, brand-colored body/nav/meta text, or a white/black-only theme** — use even whole `px`, one size per text line, Lora + Source Sans 3 only, warm token + light/dark pairs, brand text only on buttons/eyebrows, and shared spacing/radius/focus rules.
+11. **Adding rem/`clamp` font sizes, odd/fractional px sizes, unitless line-heights, mid-line font-size changes, a third font family, raw hex in components, `color-mix`, opacity-muted text, brand-colored body/nav/meta text, or a white/black-only theme** — use even whole `px` for size and line-height, one size per text line, Lora + Source Sans 3 only, warm token + light/dark pairs, brand text only on buttons/eyebrows, and shared spacing/radius/focus rules.
 
 ## Suggested first tasks (typical priorities)
 
