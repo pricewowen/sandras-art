@@ -32,7 +32,7 @@ import { useFilterSheet } from '@/hooks/useFilterSheet'
 import { searchQueryTokens } from '@/lib/search/artworkSearchText'
 import type { ArtworkDimUnit, ArtworkListing } from '@/types'
 import type { ArtworkStatus } from '@/types/artwork'
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
 
 interface BrowseFiltersSidebarProps {
   // 'shop' shows price and availability. 'portfolio' shows date made instead.
@@ -124,6 +124,15 @@ export default function BrowseFiltersSidebar({
   const sortOptions = catalogSortOptionsForMode(mode)
   const active = filtersHaveActive(filters, mode)
   const sheetActive = filtersHaveActive(draft, mode)
+
+  // Reset slider and dimension inputs when URL filters change.
+  const syncLocalFields = useCallback((next: BrowseFilters) => {
+    setRangeMin(next.minPrice ?? priceFloor)
+    setRangeMax(next.maxPrice ?? priceCeiling)
+    setWidthInput(dimFieldValue(next.dimWidth))
+    setHeightInput(dimFieldValue(next.dimHeight))
+    setDiameterInput(dimFieldValue(next.dimDiameter))
+  }, [priceFloor, priceCeiling])
 
   // Mobile sheet mechanics (mobile detection, expand/collapse, drag) live in the shared hook.
   // Draft cloning and commit logic here stay specific to browse filters.
@@ -233,21 +242,12 @@ export default function BrowseFiltersSidebar({
     if (!expanded) setSheetCount(resultCount)
   }, [resultCount, expanded])
 
-  // Reset slider and dimension inputs when URL filters change.
-  function syncLocalFields(next: BrowseFilters) {
-    setRangeMin(next.minPrice ?? priceFloor)
-    setRangeMax(next.maxPrice ?? priceCeiling)
-    setWidthInput(dimFieldValue(next.dimWidth))
-    setHeightInput(dimFieldValue(next.dimHeight))
-    setDiameterInput(dimFieldValue(next.dimDiameter))
-  }
-
   // Sync local inputs from committed URL filters when the sheet is closed.
   useEffect(() => {
     if (expanded) return
     workingRef.current = filters
     syncLocalFields(filters)
-  }, [filters, expanded, priceFloor, priceCeiling])
+  }, [filters, expanded, priceFloor, priceCeiling, syncLocalFields])
 
   useEffect(() => {
     // Keep local range thumbs inside catalog bounds when prices load/change.

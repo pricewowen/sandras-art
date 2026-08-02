@@ -4,7 +4,7 @@
 // Load path: getMyCommissionById then HttpOnly cookie via BFF then gateway then commission-service. Not browser Bearer.
 // Pay path: ConfirmDialog then checkoutCommission then Stripe then webhook marks paid.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import { useParams } from 'next/navigation'
 
 import { AdminResourceLoading } from '@/components/admin/AdminDeskLoadState'
 import { AdminResourceEmpty } from '@/components/admin/AdminResourceDetail'
@@ -17,7 +17,6 @@ import { requestPublicPath } from '@/lib/refs'
 import type { Commission } from '@/types'
 
 export default function CustomerCommissionDetailPage() {
-  const router = useRouter()
   const params = useParams()
   // Route segment may be a public SR ref or a numeric id.
   const id = String(params.id ?? '')
@@ -58,7 +57,7 @@ export default function CustomerCommissionDetailPage() {
     } finally {
       if (!cancelledRef.current) setLoading(false)
     }
-  }, [id, router])
+  }, [id])
 
   useEffect(() => {
     cancelledRef.current = false
