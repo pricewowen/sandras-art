@@ -28,7 +28,7 @@ export const siteViewport: Viewport = {
   // Match light/dark brand surfaces for browser chrome on mobile.
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#ffffff' },
-    { media: '(prefers-color-scheme: dark)', color: '#0c0a09' },
+    { media: '(prefers-color-scheme: dark)', color: '#000000' },
   ],
 }
 

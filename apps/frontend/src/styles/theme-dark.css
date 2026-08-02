@@ -6,7 +6,7 @@
   /* Skip when the user explicitly chose light in the footer theme toggle. */
   :root:not([data-theme='light']) {
     /* Near-black page and slightly lifted surfaces for cards. */
-    --color-bg: #0c0a09;
+    --color-bg: var(--color-black);
     --color-text: #f2f2f2;
     --color-surface: #161210;
     --color-surface-alt: #1c1612;
@@ -28,9 +28,9 @@
     /* AI assist gold brightens, fill goes dark amber. */
     --color-ai: #e6c45a;
     --color-ai-bg: #3a3014;
-    --color-ai-border: #e6c45a;
+    --color-ai-border: var(--color-ai);
     --color-ai-hover-inner: #2a2410;
-    --color-ai-hover-outer: #e6c45a;
+    --color-ai-hover-outer: var(--color-ai);
     /* Links stay blue family, lighter for dark backgrounds. */
     --color-link: #60a5fa;
     --color-link-hover: #93c5fd;
@@ -44,10 +44,10 @@
     --color-scrim: rgba(0, 0, 0, 0.72);
     --color-overlay-soft: rgba(0, 0, 0, 0.45);
     --color-overlay-strong: rgba(0, 0, 0, 0.85);
-    --color-gallery-surface: #0c0a09;
-    --color-gallery-text: #f5f1ea;
-    --color-error-border: #ff8a80;
-    --color-error-soft-bg: #3d1f1f;
+    --color-gallery-surface: var(--color-black);
+    --color-gallery-text: var(--color-text-on-dark);
+    --color-error-border: var(--color-error);
+    --color-error-soft-bg: var(--color-error-bg);
     --color-surface-warm-soft: #1a1510;
     /* Primary and secondary swap so the brighter ochre leads in dark mode.
        Hover rings keep a white inner gap like light mode (both variants). */
@@ -69,7 +69,7 @@
 
 /* Explicit dark preference. Same tokens as system-dark block above. */
 :root[data-theme='dark'] {
-  --color-bg: #0c0a09;
+  --color-bg: var(--color-black);
   --color-text: #f2f2f2;
   --color-surface: #161210;
   --color-surface-alt: #1c1612;
@@ -87,9 +87,9 @@
   --color-disabled-text: rgba(255, 255, 255, 0.4);
   --color-ai: #e6c45a;
   --color-ai-bg: #3a3014;
-  --color-ai-border: #e6c45a;
+  --color-ai-border: var(--color-ai);
   --color-ai-hover-inner: #2a2410;
-  --color-ai-hover-outer: #e6c45a;
+  --color-ai-hover-outer: var(--color-ai);
   --color-link: #60a5fa;
   --color-link-hover: #93c5fd;
   /* Subtle >= 7:1 on dark bands; muted stays lighter for hierarchy. */
@@ -101,10 +101,10 @@
   --color-scrim: rgba(0, 0, 0, 0.72);
   --color-overlay-soft: rgba(0, 0, 0, 0.45);
   --color-overlay-strong: rgba(0, 0, 0, 0.85);
-  --color-gallery-surface: #0c0a09;
-  --color-gallery-text: #f5f1ea;
-  --color-error-border: #ff8a80;
-  --color-error-soft-bg: #3d1f1f;
+  --color-gallery-surface: var(--color-black);
+  --color-gallery-text: var(--color-text-on-dark);
+  --color-error-border: var(--color-error);
+  --color-error-soft-bg: var(--color-error-bg);
   --color-surface-warm-soft: #1a1510;
   /* Same ochre/umber swap and white hover rings as the prefers-color-scheme block above. */
   --btn-primary-bg: var(--color-ochre);
