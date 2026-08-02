@@ -1,7 +1,8 @@
 package com.sandrasart.authservice.dto;
 
+import com.sandrasart.common.Emails;
 import com.sandrasart.common.PersonNames;
-import jakarta.validation.constraints.Email;
+import com.sandrasart.common.ValidSandrasEmail;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -20,20 +21,20 @@ public class RegisterRequest {
 
     // Customer given name. Trimmed then stored on the new customer row.
     @NotBlank
-    @Size(max = 100)
+    @Size(min = PersonNames.MIN_LENGTH, max = PersonNames.MAX_LENGTH)
     @Pattern(regexp = PersonNames.NAME_PATTERN, message = "First name can only include letters, spaces, hyphens, and apostrophes")
     private String firstName;
 
     // Customer family name. Trimmed then stored on the new customer row.
     @NotBlank
-    @Size(max = 100)
+    @Size(min = PersonNames.MIN_LENGTH, max = PersonNames.MAX_LENGTH)
     @Pattern(regexp = PersonNames.NAME_PATTERN, message = "Last name can only include letters, spaces, hyphens, and apostrophes")
     private String lastName;
 
     // Must be unique across admin and customer tables. Becomes login subject after verify.
-    @Email
+    @ValidSandrasEmail
     @NotBlank
-    @Size(max = 254)
+    @Size(max = Emails.MAX_LENGTH)
     private String email;
 
     // Plain password. Encoded with BCrypt before save. Never kept as plain text.
@@ -49,6 +50,6 @@ public class RegisterRequest {
 
     public void setFirstName(String firstName) { this.firstName = PersonNames.normalize(firstName); }
     public void setLastName(String lastName) { this.lastName = PersonNames.normalize(lastName); }
-    public void setEmail(String email) { this.email = email; }
+    public void setEmail(String email) { this.email = Emails.normalize(email); }
     public void setPassword(String password) { this.password = password; }
 }

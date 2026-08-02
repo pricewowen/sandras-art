@@ -1,6 +1,7 @@
 package com.sandrasart.authservice.dto;
 
-import jakarta.validation.constraints.Email;
+import com.sandrasart.common.Emails;
+import com.sandrasart.common.ValidSandrasEmail;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
@@ -16,13 +17,13 @@ public class RequestEmailChangeRequest {
 
     // Proposed email. Confirm link goes here, not to the old inbox. Applied only after confirm.
     @NotBlank
-    @Email
-    @Size(max = 254)
+    @ValidSandrasEmail
+    @Size(max = Emails.MAX_LENGTH)
     private String newEmail;
 
     public String getCurrentPassword() { return currentPassword; }
     public String getNewEmail() { return newEmail; }
 
     public void setCurrentPassword(String currentPassword) { this.currentPassword = currentPassword; }
-    public void setNewEmail(String newEmail) { this.newEmail = newEmail; }
+    public void setNewEmail(String newEmail) { this.newEmail = Emails.normalize(newEmail); }
 }

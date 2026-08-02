@@ -7,7 +7,7 @@ import { Placeholders } from '@/lib/copy/placeholders'
 import { Input } from '@/components/ui/Input'
 import { requestPasswordReset } from '@/lib/api'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
-import { isValidEmail } from '@/lib/validation/email'
+import { normalizeEmail, validateEmail } from '@/lib/validation/email'
 import Link from 'next/link'
 import { FormEvent, useState } from 'react'
 import { useFormStarted } from '@/hooks/useFormStarted'
@@ -37,25 +37,18 @@ export default function ForgotPasswordForm({
   // auth-service always returns a generic success so email existence stays private.
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    const trimmed = email.trim()
-    if (!trimmed) {
-      setError('Email is required.')
+    const emailError = validateEmail(email)
+    if (emailError) {
+      setError(emailError)
       return
     }
-    if (trimmed.length > FieldLimits.email) {
-      setError(`Email must be ${FieldLimits.email} characters or fewer.`)
-      return
-    }
-    if (!isValidEmail(trimmed)) {
-      setError('Enter a valid email address.')
-      return
-    }
+    const normalized = normalizeEmail(email)
     setLoading(true)
     setError(null)
     try {
       // Gateway POST /auth/forgot-password goes to auth-service.
       // Response is always generic so callers cannot probe which emails exist.
-      await requestPasswordReset(trimmed)
+      await requestPasswordReset(normalized)
       // Swap the form for confirmation copy. Reset completes on /reset-password?token=.
       setSent(true)
     } catch (err) {

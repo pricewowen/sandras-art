@@ -1,9 +1,10 @@
 package com.sandrasart.orderservice.dto;
 
+import com.sandrasart.common.Emails;
 import com.sandrasart.common.PersonNames;
+import com.sandrasart.common.ValidSandrasEmail;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
-import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -20,19 +21,19 @@ public class OrderCreateRequest {
     public static final String FULFILLMENT_PATTERN = "^(?i)(pickup|dropoff)$";
 
     @NotBlank
-    @Size(max = 100)
+    @Size(min = PersonNames.MIN_LENGTH, max = PersonNames.MAX_LENGTH)
     @Pattern(regexp = PersonNames.NAME_PATTERN, message = "First name can only include letters, spaces, hyphens, and apostrophes")
     private String firstName;
 
     @NotBlank
-    @Size(max = 100)
+    @Size(min = PersonNames.MIN_LENGTH, max = PersonNames.MAX_LENGTH)
     @Pattern(regexp = PersonNames.NAME_PATTERN, message = "Last name can only include letters, spaces, hyphens, and apostrophes")
     private String lastName;
 
     // Required on internal webhook create from artwork-service (no JWT subject).
     @NotBlank
-    @Email
-    @Size(max = 254)
+    @ValidSandrasEmail
+    @Size(max = Emails.MAX_LENGTH)
     private String email;
 
     @Size(max = 20)
@@ -83,7 +84,7 @@ public class OrderCreateRequest {
     // Collapses whitespace and trims before bean validation runs.
     public void setFirstName(String firstName) { this.firstName = PersonNames.normalize(firstName); }
     public void setLastName(String lastName) { this.lastName = PersonNames.normalize(lastName); }
-    public void setEmail(String email) { this.email = email; }
+    public void setEmail(String email) { this.email = Emails.normalize(email); }
     public void setPhone(String phone) { this.phone = phone; }
     public void setFulfillmentMethod(String fulfillmentMethod) { this.fulfillmentMethod = fulfillmentMethod; }
     public void setAddressLine1(String addressLine1) { this.addressLine1 = addressLine1; }

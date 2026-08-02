@@ -1,6 +1,7 @@
 package com.sandrasart.authservice.dto;
 
-import jakarta.validation.constraints.Email;
+import com.sandrasart.common.Emails;
+import com.sandrasart.common.ValidSandrasEmail;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
@@ -11,10 +12,10 @@ public class ResendVerificationRequest {
 
     // Public resend always answered 200 to avoid email enumeration.
     @NotBlank
-    @Email
-    @Size(max = 254)
+    @ValidSandrasEmail
+    @Size(max = Emails.MAX_LENGTH)
     private String email;
 
     public String getEmail() { return email; }
-    public void setEmail(String email) { this.email = email; }
+    public void setEmail(String email) { this.email = Emails.normalize(email); }
 }

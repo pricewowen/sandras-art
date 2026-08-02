@@ -1,7 +1,8 @@
 package com.sandrasart.artworkservice.dto;
 
+import com.sandrasart.common.Emails;
 import com.sandrasart.common.PersonNames;
-import jakarta.validation.constraints.Email;
+import com.sandrasart.common.ValidSandrasEmail;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -15,20 +16,20 @@ public class CheckoutRequest {
 
     // Receipt and Stripe customer email. Also stamped onto the shop order later.
     @NotBlank
-    @Email
-    @Size(max = 254)
+    @ValidSandrasEmail
+    @Size(max = Emails.MAX_LENGTH)
     private String customerEmail;
 
     // Buyer first name. Letters plus optional space, hyphen, or apostrophe.
     // Passed through Stripe metadata, then into order-service create.
     @NotBlank
-    @Size(max = 100)
+    @Size(min = PersonNames.MIN_LENGTH, max = PersonNames.MAX_LENGTH)
     @Pattern(regexp = PersonNames.NAME_PATTERN, message = "First name can only include letters, spaces, hyphens, and apostrophes")
     private String firstName;
 
     // Buyer last name. Passed through checkout metadata into order creation.
     @NotBlank
-    @Size(max = 100)
+    @Size(min = PersonNames.MIN_LENGTH, max = PersonNames.MAX_LENGTH)
     @Pattern(regexp = PersonNames.NAME_PATTERN, message = "Last name can only include letters, spaces, hyphens, and apostrophes")
     private String lastName;
 
@@ -55,7 +56,7 @@ public class CheckoutRequest {
     private String fulfillmentNotes;
 
     public String getCustomerEmail() { return customerEmail; }
-    public void setCustomerEmail(String customerEmail) { this.customerEmail = customerEmail; }
+    public void setCustomerEmail(String customerEmail) { this.customerEmail = Emails.normalize(customerEmail); }
 
     public String getFirstName() { return firstName; }
     public void setFirstName(String firstName) { this.firstName = PersonNames.normalize(firstName); }

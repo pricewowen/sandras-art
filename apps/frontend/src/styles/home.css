@@ -30,6 +30,7 @@
     letter-spacing: 0.2em;
     text-transform: uppercase;
     font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
     font-weight: 600;
     margin-bottom: 8px;
     color: var(--color-accent-label);
@@ -40,9 +41,9 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-weight: 600;
-    line-height: 1.2;
+    line-height: var(--line-height-sm);
     text-decoration: none;
     text-transform: none;
     letter-spacing: normal;
@@ -63,6 +64,7 @@
     min-height: 40px;
     padding: 8px 16px;
     font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
   }
 
   /* Homepage + page-bottom marketing CTAs only */
@@ -72,6 +74,7 @@
     min-height: 56px;
     padding: 16px 40px;
     font-size: var(--font-size-md);
+    line-height: var(--line-height-md);
   }
 
   /* Primary fill from button tokens (umber light, ochre dark). */
@@ -223,11 +226,11 @@
     align-items: center;
     gap: clamp(4px, 1.5cqi, 8px);
     max-width: calc(100% - clamp(16px, 10cqi, 40px));
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
     font-weight: 600;
     letter-spacing: 0.06em;
-    line-height: 1.2;
+    line-height: var(--line-height-sm);
     text-transform: uppercase;
     color: var(--color-white);
     opacity: 0;
@@ -418,7 +421,8 @@
     pointer-events: none;
   }
 
-  /* Pause control pinned under the header, above the media. */
+  /* Pause control pinned under the header, above the media.
+   * Ochre + dark icon stay light-mode secondary (not the dark umber swap). */
   .video-hero__pause.btn-pill--secondary {
     position: absolute;
     top: calc(var(--site-header-height) + 12px);
@@ -429,7 +433,15 @@
     width: 44px;
     height: 44px;
     padding: 0;
-    color: var(--color-black);
+    color: var(--color-text-on-accent-soft);
+    background-color: var(--color-ochre);
+    border-color: var(--color-ochre);
+  }
+
+  .video-hero__pause.btn-pill--secondary:is(:hover, :focus-visible) {
+    box-shadow:
+      0 0 0 2px var(--color-white),
+      0 0 0 4px var(--color-ochre);
   }
 
   /* Pause/play icon size inside the control. */
@@ -453,7 +465,7 @@
     margin: 0;
     font-size: var(--font-size-2xl);
     font-weight: 400;
-    line-height: 1.15;
+    line-height: var(--line-height-2xl);
     text-wrap: balance;
   }
 
@@ -477,7 +489,7 @@
     width: max-content;
     max-width: 100%;
     font-size: var(--font-size-md);
-    line-height: 1.55;
+    line-height: var(--line-height-md);
     color: var(--color-white);
   }
 
@@ -532,7 +544,7 @@
     margin: 8px 0 0;
     font-size: var(--font-size-lg);
     font-weight: 400;
-    line-height: 1.15;
+    line-height: var(--line-height-lg);
   }
 
   @media (min-width: 769px) {
@@ -566,6 +578,7 @@
 
     .feature-row__title {
       font-size: var(--font-size-xl);
+      line-height: var(--line-height-xl);
     }
   }
 
@@ -573,7 +586,7 @@
   .feature-row .rte {
     margin-top: 16px;
     font-size: var(--font-size-md);
-    line-height: 1.65;
+    line-height: var(--line-height-md);
   }
 
   /* Paragraph spacing inside feature body. */
@@ -631,7 +644,7 @@
   .artwork-strip__title {
     margin: 0;
     font-size: var(--font-size-lg);
-    line-height: 1.2;
+    line-height: var(--line-height-lg);
   }
 
   @media (min-width: 769px) {
@@ -641,6 +654,7 @@
 
     .artwork-strip__title {
       font-size: var(--font-size-xl);
+      line-height: var(--line-height-xl);
     }
   }
 
@@ -844,8 +858,9 @@
     left: 8px;
     z-index: 2;
     padding: 8px 8px;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -864,6 +879,7 @@
     padding: 8px 16px;
     border-radius: 9999px;
     font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: none;
@@ -877,7 +893,8 @@
   @media (max-width: 720px) {
     .grid-product__tag--sold-out {
       padding: 6px 12px;
-      font-size: var(--font-size-2xs);
+    font-size: var(--font-size-2xs);
+    line-height: var(--line-height-2xs);
       letter-spacing: 0.02em;
     }
   }
@@ -956,7 +973,7 @@
     white-space: nowrap;
     font-size: var(--font-size-md);
     font-weight: 400;
-    line-height: 1.25;
+    line-height: var(--line-height-md);
     color: var(--color-text);
   }
 
@@ -964,10 +981,10 @@
   .artwork-listing-meta__price {
     margin: 0;
     flex-shrink: 0;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
     font-weight: 600;
-    line-height: 1.35;
+    line-height: var(--line-height-sm);
     color: var(--color-text-muted);
   }
 
@@ -975,7 +992,7 @@
   .artwork-listing-meta__price--hero {
     font-size: var(--font-size-md);
     font-weight: 700;
-    line-height: 1.15;
+    line-height: var(--line-height-md);
     letter-spacing: -0.01em;
     color: var(--color-text);
   }
@@ -988,14 +1005,14 @@
     align-items: center;
     gap: 0;
     min-width: 0;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
   }
 
   /* Specs row uses subtle text. */
   .artwork-listing-meta__specs {
     font-size: var(--font-size-sm);
     font-weight: 500;
-    line-height: 1.35;
+    line-height: var(--line-height-sm);
     color: var(--color-text-subtle);
   }
 
@@ -1019,10 +1036,10 @@
   /* Same middot separators as admin list secondary lines. */
   .artwork-listing-meta__divider {
     flex-shrink: 0;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
     font-weight: 400;
-    line-height: 1.35;
+    line-height: var(--line-height-sm);
     color: var(--color-text-subtle);
   }
 
@@ -1039,11 +1056,11 @@
     white-space: nowrap;
   }
 
-  /* Name fragment styling. */
+  /* Name fragment styling. Safe on --home-band-light after token retune. */
   .artwork-listing-meta__name {
     font-size: var(--font-size-sm);
     font-weight: 400;
-    line-height: 1.35;
+    line-height: var(--line-height-sm);
     color: var(--color-text-subtle);
   }
 
@@ -1052,7 +1069,7 @@
     flex-shrink: 0;
     font-size: var(--font-size-sm);
     font-weight: 500;
-    line-height: 1.35;
+    line-height: var(--line-height-sm);
     color: var(--color-text-subtle);
   }
 
@@ -1081,7 +1098,7 @@
     margin: 0;
     font-size: var(--font-size-lg);
     font-weight: 400;
-    line-height: 1.2;
+    line-height: var(--line-height-lg);
   }
 
   @media (min-width: 769px) {
@@ -1091,6 +1108,7 @@
 
     .instafeed-header__title {
       font-size: var(--font-size-xl);
+      line-height: var(--line-height-xl);
     }
   }
 
@@ -1098,7 +1116,7 @@
   .instafeed-header__meta {
     margin: 8px 0 0;
     font-size: var(--font-size-md);
-    line-height: 1.4;
+    line-height: var(--line-height-md);
   }
 
   /* Linked Instagram handle. Blue link tokens. */
@@ -1113,14 +1131,17 @@
     color: var(--color-link-hover);
   }
 
-  /* Instagram CTA. Ochre fill, dark icon/text (pinned, not theme-swapped). */
+  /* Instagram CTA. Opaque ochre fill + dark text (pinned, not theme-swapped).
+   * isolation keeps CSS Overview / contrast tools measuring against the button fill. */
   .instafeed-follow-btn {
     gap: 10px;
     min-height: 56px;
     padding: 12px 24px;
     font-size: var(--font-size-md);
-    color: var(--color-black);
+    line-height: var(--line-height-md);
+    color: var(--color-text-on-accent-soft);
     background-color: var(--color-ochre);
+    isolation: isolate;
   }
 
   /* Instagram glyph beside the follow label. */
@@ -1128,13 +1149,14 @@
     width: 22px;
     height: 22px;
     flex-shrink: 0;
+    color: inherit;
   }
 
-  /* External-link cue on the follow button. */
+  /* External-link cue on the follow button. Same FG as label for contrast on ochre. */
   .instafeed-follow-btn__external {
     font-size: var(--font-size-sm);
-    line-height: 1;
-    color: var(--color-text-on-accent-soft);
+    line-height: var(--line-height-sm);
+    color: inherit;
   }
 
   /* Instagram card grid. 2 then 4 columns. */
@@ -1213,10 +1235,10 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-md);
     font-weight: 600;
-    line-height: 1;
+    line-height: var(--line-height-md);
   }
 
   /* Stat icon sizing. */
@@ -1273,12 +1295,12 @@
 
   /* Uppercase collection eyebrow. Accent-label color. */
   .collection-item__eyebrow {
-    font-family: var(--font-ui);
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
     font-weight: 600;
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    line-height: 1.3;
+    line-height: var(--line-height-sm);
     color: var(--color-accent-label);
   }
 
@@ -1287,7 +1309,7 @@
     margin: 0;
     font-size: var(--font-size-lg);
     font-weight: 400;
-    line-height: 1.15;
+    line-height: var(--line-height-lg);
     letter-spacing: -0.01em;
   }
 
@@ -1295,7 +1317,7 @@
   .collection-item__description {
     margin: 0;
     font-size: var(--font-size-md);
-    line-height: 1.4;
+    line-height: var(--line-height-md);
     color: var(--color-text-muted);
   }
 
@@ -1305,3 +1327,5 @@
     }
   }
 }
+
+

@@ -1,5 +1,5 @@
 import { FieldLimits } from '@/lib/validation/fieldLimits'
-import { isValidEmail } from '@/lib/validation/email'
+import { validateEmail } from '@/lib/validation/email'
 
 // Sign-in validation gate before the auth-service login request.
 // Shape of the sign-in form controlled by the auth modal and sign-in page.
@@ -17,14 +17,8 @@ function validateSignInField(
   value: string,
 ): string | undefined {
   if (field === 'email') {
-    // Required, length-capped, then shape-checked against the shared email helper.
-    // Length mirrors FieldLimits.email used by auth-service.
-    if (!value.trim()) return 'Email is required.'
-    if (value.trim().length > FieldLimits.email) {
-      return `Email must be ${FieldLimits.email} characters or fewer.`
-    }
-    if (!isValidEmail(value)) return 'Enter a valid email address.'
-    return undefined
+    // Shared required / length / shape gate used by all email fields.
+    return validateEmail(value)
   }
 
   // Login accepts any existing password (min-length/composition rules only apply on sign-up).

@@ -51,7 +51,7 @@
       width: max-content;
       max-width: 100%;
       font-size: var(--font-size-body-lg);
-      line-height: 1.5;
+      line-height: var(--line-height-body-lg);
       text-align: left;
       white-space: normal;
     }
@@ -95,7 +95,7 @@
       width: max-content;
       max-width: 100%;
       font-size: var(--font-size-title-sm);
-      line-height: 1.5;
+      line-height: var(--line-height-title-sm);
     }
 
     /* Stack CTAs full-width so thumbs can hit them easily. */
@@ -113,7 +113,8 @@
       width: 100%;
       min-height: 52px;
       padding: 14px 24px;
-      font-size: var(--font-size-body-lg);
+    font-size: var(--font-size-body-lg);
+    line-height: var(--line-height-body-lg);
       box-sizing: border-box;
     }
 
@@ -123,12 +124,13 @@
 
     .feature-row__title {
       font-size: var(--font-size-display-sm);
+      line-height: var(--line-height-display-sm);
     }
 
     .feature-row .rte {
       margin-top: 12px;
       font-size: var(--font-size-body-lg);
-      line-height: 1.5;
+      line-height: var(--line-height-body-lg);
     }
 
     .feature-row .rte p {
@@ -145,12 +147,14 @@
       max-width: 100%;
       min-height: 48px;
       padding: 12px 20px;
-      font-size: var(--font-size-sm);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
       box-sizing: border-box;
     }
 
     .artwork-strip__title {
       font-size: var(--font-size-display-sm);
+      line-height: var(--line-height-display-sm);
     }
 
     .artwork-strip__header {
@@ -167,11 +171,13 @@
 
     .instafeed-header__title {
       font-size: var(--font-size-display-sm);
+      line-height: var(--line-height-display-sm);
     }
 
     .instafeed-header__meta {
       margin-top: 6px;
-      font-size: var(--font-size-sm);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
     }
 
     .instafeed-follow-btn {
@@ -179,7 +185,8 @@
       justify-content: center;
       min-height: 48px;
       padding: 12px 18px;
-      font-size: var(--font-size-sm);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
       box-sizing: border-box;
     }
 
@@ -210,7 +217,8 @@
 
     .instafeed-card__stat {
       gap: 6px;
-      font-size: var(--font-size-sm);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
     }
 
     .instafeed-card__stat svg {
@@ -220,11 +228,13 @@
 
     .collection-item__description {
       font-size: var(--font-size-sm);
+      line-height: var(--line-height-sm);
       white-space: normal;
     }
 
     .collection-item__title {
       font-size: var(--font-size-display-sm);
+      line-height: var(--line-height-display-sm);
     }
 
     .site-footer__main {
@@ -329,3 +339,5 @@
     }
   }
 }
+
+

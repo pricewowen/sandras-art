@@ -32,7 +32,7 @@ import {
 import { isAdminRole, isSuperAdminRole, type UserRole } from '@/lib/auth'
 import { handleUnauthorizedError } from '@/lib/auth'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
-import { isValidEmail } from '@/lib/validation/email'
+import { normalizeEmail, validateEmail } from '@/lib/validation/email'
 import { validatePersonName, normalizePersonName } from '@/lib/validation/name'
 import {
   passwordMeetsRequirements,
@@ -447,13 +447,10 @@ export default function AccountSettingsView({
       if (!nextPassword) {
         nextErrors.emailChangePassword = 'Current password is required'
       }
-      const trimmedNew = newEmail.trim().toLowerCase()
-      if (!trimmedNew) nextErrors.newEmail = 'New email is required'
-      else if (trimmedNew.length > FieldLimits.email) {
-        nextErrors.newEmail = `Email must be ${FieldLimits.email} characters or fewer.`
-      } else if (!isValidEmail(trimmedNew)) {
-        nextErrors.newEmail = 'Enter a valid email address.'
-      } else if (trimmedNew === email.trim().toLowerCase()) {
+      const trimmedNew = normalizeEmail(newEmail)
+      const formatError = validateEmail(newEmail)
+      if (formatError) nextErrors.newEmail = formatError
+      else if (trimmedNew === normalizeEmail(email)) {
         nextErrors.newEmail = 'New email must be different from your current email.'
       }
 

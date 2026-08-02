@@ -13,7 +13,7 @@ AI assistants: **start at [`agents/README.md`](agents/README.md)** for onboardin
 - **Secrets:** never commit `.env` files
 - **Scope:** minimal diffs; do not commit unless the user asks
 - **Flyway:** never edit or delete existing `V*.sql` migrations — add a new versioned file for any schema or seed change
-- **CSS units:** font sizes, spacing, and radii in **`px` only** (not `rem`/`em` for type). Font sizes must be **whole even px** (÷2): `12px` OK, `13px` / `12.5px` not — see [agents/onboarding.md](agents/onboarding.md#frontend-typography--css)
+- **CSS units:** font sizes, spacing, radii, and **line-heights** in **`px` only** (not `rem`/`em` for type). Font sizes and line-heights must be **whole even px** (÷2): `12px` / `24px` OK, `13px` / `21.6px` not — no unitless line-height multipliers — see [agents/onboarding.md](agents/onboarding.md#frontend-typography--css)
 - **Fonts:** maximum **two font faces** site-wide — **Lora** (display) + **Source Sans 3** (UI). Do not import or use a third family
 - **Type scale:** prefer the 5 tokens 16 / 24 / 32 / 40 / 48; any extra size still even whole px. Do not change `font-size` mid-line within an element. `clamp()` OK for layout, not for `font-size`
 - **Color:** warm brand tokens + **light/dark pairs** (not white/black-only). Colors only via CSS variables. Brand **text** color only for buttons and section eyebrows/subtitles (e.g. “Get in touch”, “Step 1 of 3”) — not body/nav/meta. **No `color-mix`** / no muted text via opacity. Spacing on **2/4/8**; shared radius/elevation; ~44px touch targets; visible focus; `prefers-reduced-motion`

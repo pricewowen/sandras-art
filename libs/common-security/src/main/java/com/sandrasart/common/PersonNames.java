@@ -1,13 +1,19 @@
 package com.sandrasart.common;
 
 // Shared person-name cleanup before Bean Validation and persistence.
-// Keep NAME_PATTERN in sync with frontend apps/frontend/src/lib/validation/name.ts (do not merge).
+// Keep NAME_PATTERN and min length in sync with frontend apps/frontend/src/lib/validation/name.ts (do not merge).
 // Auth register and profile forms send names through normalize first, then validators apply the pattern.
 public final class PersonNames {
 
     // Letters plus optional space, hyphen, or apostrophe separators between name parts.
     // \p{L} means any Unicode letter, so accented names still match.
     public static final String NAME_PATTERN = "^[\\p{L}]+(?:[ '\\-][\\p{L}]+)*$";
+
+    /** Minimum length after normalize. Required name DTOs use @Size(min = 2). */
+    public static final int MIN_LENGTH = 2;
+
+    /** Maximum length matching VARCHAR(100) / FieldLimits.name. */
+    public static final int MAX_LENGTH = 100;
 
     // Utility class only. No instances.
     private PersonNames() {}
