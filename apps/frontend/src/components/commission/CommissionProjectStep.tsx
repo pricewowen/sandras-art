@@ -76,7 +76,6 @@ export default function CommissionProjectStep({
             value={form.pieceTypeOther}
             onChange={change('pieceTypeOther')}
             error={errors.pieceTypeOther}
-            placeholder={Placeholders.pieceTypeOther}
             maxLength={commissionFieldMaxLength.pieceTypeOther}
           />
         </FormStepReveal>

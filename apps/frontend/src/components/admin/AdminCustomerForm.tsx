@@ -56,15 +56,12 @@ export default function AdminCustomerForm({
   const isDirty = enabled !== baselineEnabled
 
   // Read-only identity and contact for fulfillment context. No profile PATCH here.
+  // Meta pairs at ≥640px: name, email/phone, address, then email/account status.
   const detailItems: AdminMetaItem[] = useMemo(
     () => [
       { label: 'First name', value: displayOrDash(customer.firstName) },
       { label: 'Last name', value: displayOrDash(customer.lastName) },
       { label: 'Email', value: displayOrDash(customer.email) },
-      {
-        label: 'Email status',
-        value: customer.emailVerified ? 'Verified' : 'Unverified',
-      },
       {
         label: 'Phone',
         value: customer.phone?.trim()
@@ -73,8 +70,16 @@ export default function AdminCustomerForm({
       },
       { label: 'Address line 1', value: displayOrDash(customer.addressLine1) },
       { label: 'Address line 2', value: displayOrDash(customer.addressLine2) },
+      {
+        label: 'Email status',
+        value: customer.emailVerified ? 'Verified' : 'Unverified',
+      },
+      {
+        label: 'Account status',
+        value: baselineEnabled ? 'Enabled' : 'Disabled',
+      },
     ],
-    [customer],
+    [customer, baselineEnabled],
   )
 
   // PATCH only the enabled flag. Profile stays customer-owned in Account settings.

@@ -559,7 +559,6 @@ export default function ArtworkForm({
                 name="medium"
                 id="artwork-medium"
                 value={form.medium}
-                placeholder={Placeholders.medium}
                 required
                 maxLength={artworkFieldMaxLength.medium}
                 error={errors.medium}
@@ -587,7 +586,6 @@ export default function ArtworkForm({
               name="style"
               id="artwork-style"
               value={form.style}
-              placeholder={Placeholders.style}
               maxLength={artworkFieldMaxLength.style}
               error={errors.style}
               hint="Optional. Aesthetic keywords for search and filters."
@@ -637,7 +635,6 @@ export default function ArtworkForm({
               name="description"
               id="artwork-description"
               value={form.description}
-              placeholder={Placeholders.artworkDescription}
               maxLength={artworkFieldMaxLength.description}
               showCount
               hint="Optional. Short note about the piece, materials look, or care."

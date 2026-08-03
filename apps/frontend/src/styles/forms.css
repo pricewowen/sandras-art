@@ -114,14 +114,20 @@
     user-select: none;
   }
 
-  /* Only reserve empty hint space inside multi-column field grids. */
-  .studio-form__grid--dims > .form-field > .form-field__hint--spacer,
-  .studio-form__grid--dims-circle > .form-field > .form-field__hint--spacer {
+  /* Reserve empty hint space in multi-column grids only when a sibling has a real hint. */
+  .studio-form__grid--dims:has(.form-field__hint:not(.form-field__hint--spacer))
+    > .form-field
+    > .form-field__hint--spacer,
+  .studio-form__grid--dims-circle:has(.form-field__hint:not(.form-field__hint--spacer))
+    > .form-field
+    > .form-field__hint--spacer {
     display: block;
   }
 
   @media (min-width: 640px) {
-    .studio-form__grid--2 > .form-field > .form-field__hint--spacer {
+    .studio-form__grid--2:has(.form-field__hint:not(.form-field__hint--spacer))
+      > .form-field
+      > .form-field__hint--spacer {
       display: block;
     }
   }

@@ -165,7 +165,7 @@ export default function ArtworkMediaField({
   const label = isReferences ? 'Reference photos' : 'Images'
   const lede = isReferences
     ? 'Optional photos that show the vision.'
-    : 'At least one image is required. First image is the cover. Drag to reorder. New uploads are watermarked when saved.'
+    : 'At least one image is required. First image is the cover. Drag to reorder.'
   const dropMeta = isReferences ? commissionImageSizeHint : artworkImageSizeHint
   const gridLabel = isReferences ? 'Selected reference photos' : 'Artwork images'
   const accept = isReferences ? commissionAttachmentAccept : artworkImageAccept

@@ -110,7 +110,6 @@ export default function FulfillmentFields({
         value={values.fulfillmentNotes}
         onChange={change('fulfillmentNotes')}
         error={errors.fulfillmentNotes}
-        placeholder={Placeholders.fulfillmentNotes}
         maxLength={fulfillmentFieldMaxLength.fulfillmentNotes}
         hint={notesHint}
         rows={3}

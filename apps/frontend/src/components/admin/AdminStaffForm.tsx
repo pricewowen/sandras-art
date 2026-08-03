@@ -208,7 +208,6 @@ export default function AdminStaffForm({
                 value={form.firstName}
                 required
                 maxLength={FieldLimits.name}
-                placeholder={Placeholders.firstName}
                 error={errors.firstName}
                 onChange={(e) => setField('firstName', e.target.value)}
               />
@@ -219,7 +218,6 @@ export default function AdminStaffForm({
                 value={form.lastName}
                 required
                 maxLength={FieldLimits.name}
-                placeholder={Placeholders.lastName}
                 error={errors.lastName}
                 onChange={(e) => setField('lastName', e.target.value)}
               />

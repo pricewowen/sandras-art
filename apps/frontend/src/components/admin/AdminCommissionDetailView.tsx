@@ -48,7 +48,6 @@ import { formatRelativeDay } from '@/lib/format'
 import { parseCommissionDescription } from '@/lib/mappers/commission'
 import { paymentActivityValue } from '@/lib/status'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
-import { Placeholders } from '@/lib/copy/placeholders'
 import { requestNumberLabel, requestPublicPath } from '@/lib/refs'
 import type { Commission } from '@/types'
 
@@ -482,14 +481,13 @@ export default function AdminCommissionDetailView() {
     if (actionError) setActionError('')
   }
 
-  const messageField = (id: string, placeholder: string) => (
+  const messageField = (id: string) => (
     <Textarea
       label="Message"
       name="adminReply"
       id={id}
       rows={6}
       required
-      placeholder={placeholder}
       maxLength={FieldLimits.textLong}
       showCount
       value={reply}
@@ -659,11 +657,11 @@ export default function AdminCommissionDetailView() {
                     }}
                     hint="Full price the customer pays to start. Keep the message brief."
                   />
-                  {messageField('commission-reply-accept', Placeholders.adminReplyAccept)}
+                  {messageField('commission-reply-accept')}
                 </FormStepReveal>
 
                 <FormStepReveal open={declineOpen}>
-                  {messageField('commission-reply-decline', Placeholders.adminReplyDecline)}
+                  {messageField('commission-reply-decline')}
                 </FormStepReveal>
               </div>
             )}
