@@ -39,8 +39,8 @@ Playwright `webServer` also needs:
 
 | Variable | Notes |
 |----------|--------|
-| `INTERNAL_API_URL` | Prod or local gateway `…/api/v1` for the BFF proxy |
-| `AUTH_SERVICE_URL` | Auth host used by server-side lookups (CI vars) |
+| `INTERNAL_API_URL` | Azure Dev or local gateway `…/api/v1` for the BFF proxy (never prod for mutating E2E) |
+| `AUTH_SERVICE_URL` | Auth host used by server-side login (Azure Dev in CI) |
 | `JWT_SECRET` | Same secret family as auth-service (CI secret) |
 | `INTERNAL_SERVICE_SECRET` | Peer secret (CI secret) |
 | `JWT_COOKIE_SECURE` | Set to `false` for `http://localhost` (CI default). Leave unset on real HTTPS Azure so cookies stay Secure. |
@@ -63,13 +63,15 @@ npx playwright show-report
 ## Continuous Integration
 
 - `.github/workflows/frontend-ci.yml` — lint / unit / typecheck / build
-- `.github/workflows/playwright.yml` — Playwright against the standalone server, proxying to the prod gateway via `INTERNAL_API_URL` (currently on `main` / `master` and `workflow_dispatch`)
+- `.github/workflows/playwright.yml` — Playwright on **`develop`** (push/PR) and `workflow_dispatch`. Standalone BFF proxies to **Azure Dev** (`DEV_GATEWAY_API_URL` / documented default), not staging or prod. Mutating specs must not run against production.
+
+CI secrets `E2E_ADMIN_*`, `JWT_SECRET`, and `INTERNAL_SERVICE_SECRET` must match **Azure Dev** auth / peer settings.
 
 ## Troubleshooting
 
 - **Skipped admin tests** — `E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD` missing.
-- **Login never reaches `/admin/dashboard`** — confirm `JWT_COOKIE_SECURE=false` on HTTP localhost. Secure cookies from a production build otherwise drop.
-- **Mutating `/api/v1` returns 403 with empty or CORS-like body** — BFF must not forward browser `Origin` to the prod gateway. Login works without Origin. Proxy strips Origin/Referer/sec-fetch headers.
+- **Login never reaches `/admin/dashboard`** — confirm `JWT_COOKIE_SECURE=false` on HTTP localhost. Secure cookies from a production build otherwise drop. Also confirm admin credentials exist on the **Dev** auth DB.
+- **Mutating `/api/v1` returns 403 with empty or CORS-like body** — BFF must not forward browser `Origin` to the Azure gateway. Login works without Origin. Proxy strips Origin/Referer/sec-fetch headers.
 - **Register returns 403 with “You do not have permission”** — BFF CSRF Origin/Host mismatch (loopback hosts are normalized).
 - **Upload times out waiting for `/admin/works`** — create stays on the form with **Work added**. Click **Back to works**.
 - **Edit Save never fires PUT** — wait for title hydration, dirty a plain text field (not only CadPriceInput), then wait until **Save changes** is enabled.

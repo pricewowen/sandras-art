@@ -13,7 +13,7 @@
 @import './styles/base.css';
 /* Page chrome helpers: skip link, container, section headers, legal RTE. */
 @import './styles/layout.css';
-/* About and contact marketing section layouts. */
+/* About and contact marketing section layouts.  */
 @import './styles/marketing-pages.css';
 /* Homepage bands, hero, product grids, Instagram feed, collections. */
 @import './styles/home.css';
