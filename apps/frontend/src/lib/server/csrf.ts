@@ -18,6 +18,22 @@ function requestHost(request: Request): string | null {
   return host?.trim().toLowerCase() || null
 }
 
+/**
+ * Normalize loopback hosts so Playwright CI (Origin localhost, Host 0.0.0.0 / 127.0.0.1)
+ * still passes same-origin checks without weakening cross-site CSRF.
+ */
+function canonicalHost(host: string): string {
+  const [name, port] = host.split(':')
+  const loopback =
+    name === 'localhost' || name === '127.0.0.1' || name === '0.0.0.0' || name === '[::1]'
+  const normalizedName = loopback ? 'localhost' : name
+  return port ? `${normalizedName}:${port}` : normalizedName
+}
+
+function hostsMatch(a: string, b: string): boolean {
+  return canonicalHost(a) === canonicalHost(b)
+}
+
 // Parse Origin into a host for comparison against the request host.
 function originHost(originHeader: string | null): string | null {
   if (!originHeader) return null
@@ -64,7 +80,7 @@ export function assertSameOrigin(request: Request): Response | null {
 
   const fromOrigin = originHost(request.headers.get('origin'))
   if (fromOrigin) {
-    if (fromOrigin !== expected) {
+    if (!hostsMatch(fromOrigin, expected)) {
       // Cross-site Origin. Do not forward to the gateway with the jwt cookie.
       return Response.json(
         { success: false, message: 'You do not have permission to do that.' },
@@ -77,7 +93,7 @@ export function assertSameOrigin(request: Request): Response | null {
 
   // Some browsers omit Origin on same-site navigational POSTs. Fall back to Referer.
   const fromReferer = refererHost(request.headers.get('referer'))
-  if (fromReferer && fromReferer === expected) {
+  if (fromReferer && hostsMatch(fromReferer, expected)) {
     return null
   }
 

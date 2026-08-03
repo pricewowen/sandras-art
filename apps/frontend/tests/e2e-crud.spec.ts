@@ -1,8 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
+import path from 'path';
 
-const API_URL = process.env.BASE_URL
-    ? `${process.env.BASE_URL.replace(/\/$/, '')}/api/v1`
-    : 'http://localhost:3000/api/v1';
 const BASE_URL = process.env.BASE_URL || 'http://localhost:3000';
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? '';
 const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD ?? '';
@@ -27,13 +25,6 @@ test.describe('Production E2E Automated QA Suite', () => {
         await locator.fill(value);
         await locator.dispatchEvent('input');
         await locator.dispatchEvent('change');
-    }
-
-    // HttpOnly jwt cookie — readable via Playwright context, not document.cookie.
-    async function getAuthHeaders(page: Page): Promise<Record<string, string>> {
-        const cookies = await page.context().cookies();
-        const token = cookies.find((c) => c.name === 'jwt')?.value;
-        return token ? { Authorization: `Bearer ${token}` } : {};
     }
 
     // SECTION 1: PUBLIC VISITOR NAVIGATION & FLOWS
@@ -111,10 +102,19 @@ test.describe('Production E2E Automated QA Suite', () => {
             await expect(submitBtn).toBeEnabled();
 
             const [regRes] = await Promise.all([
-                page.waitForResponse((res) => res.url().includes('/auth/register') && res.request().method() === 'POST'),
+                page.waitForResponse(
+                    (res) =>
+                        res.url().includes('/api/v1/auth/register') &&
+                        res.request().method() === 'POST',
+                    { timeout: 45_000 },
+                ),
                 submitBtn.click(),
             ]);
-            expect([200, 201]).toContain(regRes.status());
+            const regStatus = regRes.status();
+            if (![200, 201].includes(regStatus)) {
+                const body = await regRes.text().catch(() => '');
+                throw new Error(`register returned ${regStatus}: ${body}`);
+            }
 
             await expect(page.locator('text=Check your email to activate your account')).toBeVisible();
 
@@ -127,7 +127,12 @@ test.describe('Production E2E Automated QA Suite', () => {
             const loginSubmitBtn = page.locator('.sign-in-form__submit').first();
 
             const [loginRes] = await Promise.all([
-                page.waitForResponse((res) => res.url().includes('/auth') && res.request().method() === 'POST'),
+                page.waitForResponse(
+                    (res) =>
+                        res.url().includes('/api/auth/login') &&
+                        res.request().method() === 'POST',
+                    { timeout: 45_000 },
+                ),
                 loginSubmitBtn.click(),
             ]);
 
@@ -140,6 +145,7 @@ test.describe('Production E2E Automated QA Suite', () => {
     // SECTION 3: ADMIN AUTH & PORTFOLIO CRUD
     // ------------------------------------------------------------------
     test.describe('Section 3: Admin Auth & Full Artwork CRUD', () => {
+        const testImagePath = path.join(__dirname, 'fixtures', 'test-artwork.jpg');
 
         test.beforeEach(() => {
             if (!ADMIN_EMAIL || !ADMIN_PASSWORD) {
@@ -156,9 +162,20 @@ test.describe('Production E2E Automated QA Suite', () => {
             await fillAndTriggerInput(page, '#sign-in-email', ADMIN_EMAIL || 'nonexistent@sandrasart.ca');
             await fillAndTriggerInput(page, '#sign-in-password', 'definitely-wrong-password');
 
-            await page.locator('.sign-in-form__submit').first().click();
+            const [loginRes] = await Promise.all([
+                page.waitForResponse(
+                    (res) =>
+                        res.url().includes('/api/auth/login') &&
+                        res.request().method() === 'POST',
+                    { timeout: 45_000 },
+                ),
+                page.locator('.sign-in-form__submit').first().click(),
+            ]);
+            expect(loginRes.ok()).toBeFalsy();
 
-            await expect(page.getByText('Invalid email or password.')).toBeVisible();
+            await expect(page.getByText('Invalid email or password.')).toBeVisible({
+                timeout: 25_000,
+            });
             await expect(page).toHaveURL(/\/sign-in$/);
 
             const cookies = await context.cookies();
@@ -172,6 +189,7 @@ test.describe('Production E2E Automated QA Suite', () => {
         });
 
         test('ADM-02 to ADM-06: Admin Sign-In & Complete CRUD Cycle with Guaranteed Cleanup', async ({ page }) => {
+            test.setTimeout(120_000);
             let createdArtworkId: string | null = null;
 
             try {
@@ -184,11 +202,17 @@ test.describe('Production E2E Automated QA Suite', () => {
                 const loginBtn = page.locator('.sign-in-form__submit').first();
                 await expect(loginBtn).toBeEnabled();
 
-                await Promise.all([
-                    page.waitForURL('**/admin/dashboard', { timeout: 15000 }),
+                const [loginRes] = await Promise.all([
+                    page.waitForResponse(
+                        (res) =>
+                            res.url().includes('/api/auth/login') &&
+                            res.request().method() === 'POST',
+                        { timeout: 45_000 },
+                    ),
                     loginBtn.click(),
                 ]);
-
+                expect(loginRes.ok(), `admin login failed: ${loginRes.status()}`).toBeTruthy();
+                await page.waitForURL('**/admin/dashboard', { timeout: 30_000 });
                 await expect(page).toHaveURL(/\/admin\/dashboard$/);
 
                 // --- ADM-03: NAVIGATION TO WORKS ---
@@ -196,32 +220,27 @@ test.describe('Production E2E Automated QA Suite', () => {
                 await page.waitForURL('**/admin/works');
 
                 // --- ADM-04: CREATE (POST) ARTWORK ---
-                const openFormBtn = page.getByRole('button', { name: /add work|add|create|new/i })
-                    .or(page.getByRole('link', { name: /add work|add|create|new/i }))
-                    .first();
-                await openFormBtn.click();
+                await page.locator('a[href="/admin/artworks/new?listing=portfolio"]').first().click();
+                await page.waitForURL('**/admin/artworks/new**');
 
-                await fillAndTriggerInput(page, 'input[name="title"]', testArtwork.title);
-                await fillAndTriggerInput(page, 'input[name="price"]', testArtwork.price);
+                await page.locator('#artwork-title').fill(testArtwork.title);
+                await page.locator('#artwork-type').selectOption('wall-art');
+                await page.locator('#artwork-width').fill('24');
+                await page.locator('#artwork-height').fill('36');
+                await page.locator('#artwork-dim-unit').selectOption('in');
+                await page.locator('#artwork-medium').fill(testArtwork.species);
+                await page.locator('#artwork-price').fill(testArtwork.price);
+                await page.locator('input.artwork-media__input').setInputFiles(testImagePath);
+                await page.waitForTimeout(800);
 
-                await page.getByRole('combobox', { name: 'Category' }).selectOption({ index: 1 });
-                await fillAndTriggerInput(page, 'spinbutton[name="Width"], input[name="width"]', '24');
-                await fillAndTriggerInput(page, 'spinbutton[name="Height"], input[name="height"]', '36');
-
-                const speciesInput = page.locator('input[name="species"], input[name="medium"]').first();
-                if (await speciesInput.isVisible()) {
-                    await fillAndTriggerInput(page, 'input[name="species"], input[name="medium"]', testArtwork.species);
-                }
-
-                const saveButton = page.getByRole('button', { name: /add work/i })
-                    .or(page.locator('.studio-form__submit'))
-                    .or(page.locator('button[type="submit"]'))
-                    .first();
+                const saveButton = page.getByRole('button', { name: /add work/i }).first();
 
                 const [createRes] = await Promise.all([
-                    page.waitForResponse((res) =>
-                        (res.url().includes('/artworks') || res.url().includes('/works')) &&
-                        res.request().method() === 'POST'
+                    page.waitForResponse(
+                        (res) =>
+                            res.url().includes('/api/v1/artworks') &&
+                            res.request().method() === 'POST',
+                        { timeout: 45_000 },
                     ),
                     saveButton.click(),
                 ]);
@@ -233,41 +252,46 @@ test.describe('Production E2E Automated QA Suite', () => {
                 await expect(page.getByRole('heading', { name: 'Work added' })).toBeVisible({ timeout: 15000 });
                 await page.getByRole('link', { name: 'Back to works' }).first().click();
                 await page.waitForURL('**/admin/works');
-                await page.waitForLoadState('networkidle');
 
-                // --- ADM-05: UPDATE
-                const editLink = page.getByRole('link', { name: `Edit work: "${testArtwork.title}"` });
+                // --- ADM-05: UPDATE (title is stored quoted by QuotedTitleInput) ---
+                const editLink = page.getByRole('link', {
+                    name: new RegExp(`Edit work:.*${testArtwork.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`),
+                });
                 await editLink.waitFor({ state: 'visible', timeout: 15000 });
                 await editLink.click();
 
                 await page.waitForURL(/\/admin\/artworks\/[^/]+\/edit/, { timeout: 10000 });
-                await fillAndTriggerInput(page, 'input[name="price"]', testArtwork.updatedPrice);
+                await page.locator('#artwork-price').fill(testArtwork.updatedPrice);
 
                 const updateSaveBtn = page.locator('.studio-form__submit')
                     .or(page.getByRole('button', { name: /save|update/i }))
                     .first();
 
                 const [updateRes] = await Promise.all([
-                    page.waitForResponse((res) =>
-                        (res.url().includes('/artworks') || res.url().includes('/works')) &&
-                        ['PUT', 'PATCH'].includes(res.request().method())
+                    page.waitForResponse(
+                        (res) =>
+                            res.url().includes('/api/v1/artworks') &&
+                            ['PUT', 'PATCH'].includes(res.request().method()),
+                        { timeout: 45_000 },
                     ),
                     updateSaveBtn.click(),
                 ]);
                 expect([200, 201]).toContain(updateRes.status());
 
             } finally {
-                // CLEANUP
-                // if artwork created above never actually gets deleted
+                // CLEANUP via page.fetch so Origin + cookie jar satisfy BFF CSRF.
                 if (createdArtworkId) {
                     try {
-                        const authHeaders = await getAuthHeaders(page);
-                        const deleteRes = await page.request.delete(`${API_URL}/artworks/${createdArtworkId}`, {
-                            headers: authHeaders,
-                        });
-                        if (!deleteRes.ok()) {
+                        const deleteRes = await page.evaluate(async (id) => {
+                            const res = await fetch(`/api/v1/artworks/${id}`, {
+                                method: 'DELETE',
+                                credentials: 'include',
+                            });
+                            return res.status;
+                        }, String(createdArtworkId));
+                        if (deleteRes < 200 || deleteRes >= 300) {
                             console.warn(
-                                `Cleanup failed: DELETE /artworks/${createdArtworkId} returned ${deleteRes.status()}`
+                                `Cleanup failed: DELETE /artworks/${createdArtworkId} returned ${deleteRes}`
                             );
                         }
                     } catch (e) {

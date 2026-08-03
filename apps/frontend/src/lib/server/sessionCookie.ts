@@ -7,6 +7,19 @@ import { NextResponse } from 'next/server'
 import { JWT_COOKIE_NAME } from './apiBase'
 
 /**
+ * Whether Set-Cookie should include Secure.
+ * Production Azure is HTTPS → Secure on. Playwright CI runs production Node on
+ * http://localhost:3000 — Secure cookies are dropped and /admin proxy bounces to sign-in.
+ * Override with JWT_COOKIE_SECURE=true|false when the request scheme is known.
+ */
+function cookieSecure(): boolean {
+  const override = process.env.JWT_COOKIE_SECURE?.trim().toLowerCase()
+  if (override === 'true' || override === '1') return true
+  if (override === 'false' || override === '0') return false
+  return process.env.NODE_ENV === 'production'
+}
+
+/**
  * HttpOnly session cookie options shared by auth bridges and 401 clear.
  * Browser JS cannot read this cookie. Middleware and Route Handlers can.
  */
@@ -14,8 +27,8 @@ function sessionCookieOptions(maxAge?: number) {
   return {
     // Token stays off document.cookie. Only the BFF and proxy read it.
     httpOnly: true,
-    // Secure cookies in production so the jwt never travels over plain HTTP.
-    secure: process.env.NODE_ENV === 'production',
+    // Secure on real HTTPS prod. Off for local/CI HTTP via JWT_COOKIE_SECURE=false.
+    secure: cookieSecure(),
     // Lax keeps the cookie on top-level navigations while blocking most CSRF POSTs.
     // assertSameOrigin in csrf.ts still guards mutating BFF routes.
     sameSite: 'lax' as const,

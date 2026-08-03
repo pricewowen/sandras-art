@@ -83,6 +83,8 @@ jobs:
         env:
           PORT: "3000"
           HOSTNAME: "0.0.0.0"
+          # Production standalone on http://localhost — Secure cookies would drop.
+          JWT_COOKIE_SECURE: "false"
 
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
