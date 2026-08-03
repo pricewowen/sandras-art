@@ -141,7 +141,8 @@ Azure App Service reads secrets directly from Key Vault using managed identity �
 | Variable | Local Value | Description |
 |---|---|---|
 | `GATEWAY_CORS_ORIGIN_PATTERNS` | *(optional)* | Replaces gateway CORS defaults when set — include every needed origin |
-| `STRIPE_SECRET_KEY` | *(optional)* | When set, enables Stripe Checkout; when unset, logging stub |
+| `STRIPE_SECRET_KEY` | *(optional)* | When set, enables real Stripe Checkout |
+| `APP_PAYMENTS_ALLOW_STUB` | `true` (local/CI) | Required when `STRIPE_SECRET_KEY` is blank so services use `LoggingPaymentAdapter`. Leave unset/`false` in Azure |
 | `STRIPE_SUCCESS_URL` | `http://localhost:3000/checkout/success` | Return URL after Stripe Checkout |
 | `STRIPE_CANCEL_URL` | `http://localhost:3000/checkout/cancel` | Return URL if Checkout is cancelled |
 | `STRIPE_WEBHOOK_SECRET` | *(optional)* | Stripe webhook signing secret (`whsec_…`) for artwork-service |

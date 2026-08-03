@@ -332,7 +332,7 @@ Free-text tokens AND-match public catalog fields (title, description, medium, st
 | Secrets management | Azure Key Vault |
 | Region | Canada Central (PIPEDA compliant) |
 | Email | Gmail SMTP (`GMAIL_USERNAME` / `GMAIL_APP_PASSWORD`) |
-| Payment | Stripe — shop and commission acceptance checkout live when `STRIPE_SECRET_KEY` set; logging stub otherwise (commission stub marks paid immediately). |
+| Payment | Stripe — shop and commission acceptance checkout live when `STRIPE_SECRET_KEY` set; logging stub only when `APP_PAYMENTS_ALLOW_STUB=true` (commission stub marks paid immediately). |
 
 ---
 

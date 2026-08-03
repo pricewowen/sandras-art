@@ -248,7 +248,7 @@ Shared auth for **admin** and **customer**. Also available via the **auth modal*
 
 ## Account (`/account`, `/account/commissions`, `/account/orders`)
 
-Customer account: profile + password at `/account`. Commission request history at `/account/commissions` (`GET /commissions/my`) and detail at `/account/commissions/[id]`. Shop order history at `/account/orders` (`GET /orders/my`) and detail at `/account/orders/[id]`. Header Account menu links Requests and Orders. Route guards: `src/middleware.ts`.
+Customer account: profile + password at `/account`. Commission request history at `/account/commissions` (`GET /commissions/my`) and detail at `/account/commissions/[id]`. Shop order history at `/account/orders` (`GET /orders/my`) and detail at `/account/orders/[id]`. Header Account menu links Requests and Orders. Route guards: `src/proxy.ts` (decode-only UX redirect; APIs enforce JWT).
 
 ---
 
@@ -269,6 +269,11 @@ JWT-protected. Admin header nav (`siteNav.ts`): **Dashboard** | **Listings** · 
 | `/admin/orders` | Shop orders |
 | `/admin/orders/[id]` | Order detail |
 | `/admin/users` | User management (customers for all admins; staff for SUPER_ADMIN) |
+| `/admin/users/new` | Create staff user (SUPER_ADMIN) |
+| `/admin/users/admin/[id]` | Admin user detail (SUPER_ADMIN) |
+| `/admin/users/customer/[id]` | Customer user detail |
+| `/admin/settings` | Studio settings (OpenRouter / Instagram) |
+| `/admin/account` | Admin account settings |
 | `/admin/login` | Redirect → `/sign-in` |
 
 Public pages keep the customer header even when an admin is signed in.
@@ -286,11 +291,11 @@ Public pages keep the customer header even when an admin is signed in.
 
 ---
 
-## Deferred
+## Later / not yet in UI
 
 | Item | Status |
 |------|--------|
-| Shop checkout | Live when `STRIPE_SECRET_KEY` is set; local stub only when `APP_PAYMENTS_ALLOW_STUB=true` |
-| Commission offer → pay → start | Live — admin Send offer; customer pays full offer (`checkoutCommission`); stub marks paid when no Stripe key |)
 | Lightbox / image zoom on detail | Later |
 | Commissions portfolio filter | Later |
+
+Shop and commission Stripe checkout are **live** when `STRIPE_SECRET_KEY` is set (stub only with `APP_PAYMENTS_ALLOW_STUB=true`). See [implementation-status.md](../../../../agents/implementation-status.md).

@@ -1,10 +1,3 @@
-// Storage account name drives the allowed image remote pattern. Falls back to
-// the dev account so local builds without the env var still work.
-// const AZURE_STORAGE_ACCOUNT_NAME =
-//  process.env.AZURE_STORAGE_ACCOUNT_NAME
-  //?? process.env.NEXT_PUBLIC_AZURE_STORAGE_ACCOUNT_NAME
- // ?? 'sandraartdevstorage' 
-
 const nextConfig = {
   // Standalone bundle for container deploy. Matches the Docker image build in CI.
   output: 'standalone',

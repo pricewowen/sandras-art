@@ -24,6 +24,7 @@ Docs are grouped by role. Prefer this index over hunting the tree.
 | Auth service | `apps/auth-service` | 8083 (internal) |
 | Order service | `apps/order-service` | 8084 (internal) |
 | Shared JWT lib | `libs/common-security` | — |
+| Shared AI helper | `libs/common-ai` | — |
 | Shared Stripe helper | `libs/common-payment` | — |
 
 See the root [README](../README.md) for Jira and shared Drive links.

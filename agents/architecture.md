@@ -40,9 +40,13 @@ Configured in `apps/api-gateway/src/main/resources/application.properties`:
 |-------------|----------|
 | `/api/v1/artworks/**` | `ARTWORK_SERVICE_URL` (default `http://localhost:8080`) |
 | `/api/v1/commissions/**` | `COMMISSION_SERVICE_URL` (`:8081`) |
-| `/api/v1/auth/**` | `AUTH_SERVICE_URL` (`:8083`) |
-| `/api/v1/orders/**` | `ORDER_SERVICE_URL` (`:8084`) |
+| `/api/v1/auth/**` | `AUTH_SERVICE_URL` (`:8083`) — public auth only; `/auth/internal/**` denied on gateway |
+| `/api/v1/orders/**` | `ORDER_SERVICE_URL` (`:8084`) — `/orders/internal` denied on gateway |
 | `/api/v1/health` | artwork-service health |
+| `/api/v1/admin/ai/categorize`, `/api/v1/admin/ai/describe` | artwork-service (listed before general `/admin/**`) |
+| `/api/v1/admin/ai/commission-*/**`, `/api/v1/admin/ai/moderate` | commission-service |
+| `/api/v1/admin/**` | auth-service (users, Studio settings) |
+| `/api/v1/payments/**` | artwork-service (Stripe shop webhook) |
 
 Gateway health (not proxied): `GET /actuator/health` on `:8082`.
 
@@ -71,7 +75,7 @@ Browser CORS on api-gateway still exists for Postman or any client that hits `:8
 ## Storage
 
 - Artwork images: **Azure Blob** via `artwork-service` (`BlobStorageService`).
-- Local dev: `azure.storage.enabled=false` uses no-op storage unless configured.
+- Local default in root `.env.example` is `AZURE_STORAGE_ENABLED=true` (real Blob when keys are set). Set `false` for no-op storage when Blob is unavailable.
 
 ## Payments
 
@@ -88,4 +92,4 @@ cd libs/common-security && ./mvnw install -DskipTests && cd ../common-ai && ./mv
 ```
 ## Azure (deployed)
 
-App Services (frontend + gateway + artwork, commission, auth, order) and Postgres flexible server (**4 DBs**) in **Canada Central**, with Blob storage. CD via `azure-deploy.yml` on push to `develop`. See [`docs/ops/azure-resources.md`](../docs/ops/azure-resources.md) and README Project Links.
+App Services (frontend + gateway + artwork, commission, auth, order) and Postgres flexible server (**4 DBs**) in **Canada Central**, with Blob storage. CD via `azure-deploy.yml`: push to **`develop`** deploys **dev + staging**; push to **`main`** deploys **prod**. See [`docs/ops/azure-resources.md`](../docs/ops/azure-resources.md) and README Project Links.

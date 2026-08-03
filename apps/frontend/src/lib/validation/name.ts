@@ -10,7 +10,7 @@ const NAME_PATTERN = new RegExp("^[\\p{L}]+(?:[ '\\-][\\p{L}]+)*$", 'u')
 const APOSTROPHE_LIKE = /[\u2018\u2019\u02BC\u00B4\u0060]/g
 
 /** Minimum length after normalize (aligned with API @Size(min = 2) and DB CHECK). */
-export const PERSON_NAME_MIN_LENGTH = 2
+const PERSON_NAME_MIN_LENGTH = 2
 
 /** Trim, collapse spaces, normalize apostrophe-like characters to ASCII `'`. */
 export function normalizePersonName(value: string): string {
