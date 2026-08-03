@@ -1,14 +1,17 @@
 name: Playwright Tests
 
 on:
+  workflow_dispatch:
   push:
     branches: [main, master]
     paths:
       - "apps/frontend/**"
+      - ".github/workflows/playwright.yml"
   pull_request:
     branches: [main, master]
     paths:
       - "apps/frontend/**"
+      - ".github/workflows/playwright.yml"
 
 jobs:
   test:
@@ -20,16 +23,15 @@ jobs:
         working-directory: apps/frontend
 
     env:
+      CI: true
       E2E_ADMIN_EMAIL: ${{ secrets.E2E_ADMIN_EMAIL }}
       E2E_ADMIN_PASSWORD: ${{ secrets.E2E_ADMIN_PASSWORD }}
-      CI: true
-      # Same-origin BFF in the browser; standalone server proxies to the gateway.
+      # Browser same-origin BFF; standalone server proxies to the gateway.
       NEXT_PUBLIC_API_URL: /api/v1
       INTERNAL_API_URL: ${{ vars.PROD_GATEWAY_API_URL }}
-      # Optional; Instagram soft-fails without these. Keeps webServer logs quieter.
+      AUTH_SERVICE_URL: ${{ vars.PROD_AUTH_SERVICE_URL }}
       INTERNAL_SERVICE_SECRET: ${{ secrets.INTERNAL_SERVICE_SECRET }}
       JWT_SECRET: ${{ secrets.JWT_SECRET }}
-      AUTH_SERVICE_URL: ${{ vars.PROD_AUTH_SERVICE_URL }}
 
     steps:
       - uses: actions/checkout@v4
@@ -40,13 +42,26 @@ jobs:
           cache: "npm"
           cache-dependency-path: apps/frontend/package-lock.json
 
-      - name: Require gateway URL for BFF
+      - name: Require prod API vars for CI
         shell: pwsh
         run: |
           if ([string]::IsNullOrWhiteSpace($env:INTERNAL_API_URL)) {
-            Write-Error "PROD_GATEWAY_API_URL Actions variable is required for Playwright (BFF INTERNAL_API_URL)."
+            Write-Error "Set Actions variable PROD_GATEWAY_API_URL to https://<prod-gateway>/api/v1"
             exit 1
           }
+          if ([string]::IsNullOrWhiteSpace($env:AUTH_SERVICE_URL)) {
+            Write-Error "Set Actions variable PROD_AUTH_SERVICE_URL to https://<prod-auth-host> (no /api/v1)"
+            exit 1
+          }
+          if ([string]::IsNullOrWhiteSpace($env:INTERNAL_SERVICE_SECRET)) {
+            Write-Error "Set Actions secret INTERNAL_SERVICE_SECRET (same as Azure App Settings)"
+            exit 1
+          }
+          if ([string]::IsNullOrWhiteSpace($env:E2E_ADMIN_EMAIL) -or [string]::IsNullOrWhiteSpace($env:E2E_ADMIN_PASSWORD)) {
+            Write-Error "Set Actions secrets E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD"
+            exit 1
+          }
+          Write-Host "CI API base configured (gateway + auth). Admin E2E secrets present."
 
       - name: Install dependencies
         run: npm ci

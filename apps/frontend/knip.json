@@ -1,7 +1,10 @@
-{
-  "$schema": "https://unpkg.com/knip@5/schema.json",
-  "entry": ["src/app/**/*.{ts,tsx}"],
-  "project": ["src/**/*.{ts,tsx}"],
-  "exclude": ["types"],
-  "ignoreDependencies": ["server-only"]
-}
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": ["src/app/**/*.{ts,tsx}", "src/proxy.ts"],
+  "project": ["src/**/*.{ts,tsx}"],
+  "exclude": ["types"],
+  "ignoreDependencies": [
+    "server-only",
+    "jose"
+  ]
+}
