@@ -32,6 +32,9 @@ jobs:
       AUTH_SERVICE_URL: ${{ vars.PROD_AUTH_SERVICE_URL }}
       INTERNAL_SERVICE_SECRET: ${{ secrets.INTERNAL_SERVICE_SECRET }}
       JWT_SECRET: ${{ secrets.JWT_SECRET }}
+      # Production standalone on http://localhost — Secure cookies would drop.
+      # Job-level so Playwright webServer inherits it (not only the test step).
+      JWT_COOKIE_SECURE: "false"
 
     steps:
       - uses: actions/checkout@v4
@@ -83,8 +86,6 @@ jobs:
         env:
           PORT: "3000"
           HOSTNAME: "0.0.0.0"
-          # Production standalone on http://localhost — Secure cookies would drop.
-          JWT_COOKIE_SECURE: "false"
 
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}

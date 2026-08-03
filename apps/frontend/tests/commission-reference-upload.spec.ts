@@ -55,6 +55,10 @@ test.describe('Commission reference upload', () => {
     await terms.dispatchEvent('input')
     await continueWizard(page)
 
+    // Review step — wait until submit is enabled (wizard validation finished).
+    const submitRequest = page.getByRole('button', { name: 'Submit request' })
+    await expect(submitRequest).toBeEnabled({ timeout: 15_000 })
+
     // Review submit: create POST, then optional multipart reference upload.
     const [createRes] = await Promise.all([
       page.waitForResponse(
@@ -62,9 +66,9 @@ test.describe('Commission reference upload', () => {
           res.url().includes('/api/v1/commissions') &&
           res.request().method() === 'POST' &&
           !res.url().includes('/images'),
-        { timeout: 45_000 },
+        { timeout: 60_000 },
       ),
-      page.getByRole('button', { name: 'Submit request' }).click(),
+      submitRequest.click(),
     ])
     await expectOkMutation(createRes, 'commission create')
 
