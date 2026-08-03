@@ -63,7 +63,10 @@ test.describe('Commission reference upload', () => {
       ),
       page.getByRole('button', { name: 'Submit request' }).click(),
     ])
-    expect([200, 201]).toContain(createRes.status())
+    expect(
+      [200, 201],
+      `commission create failed: ${createRes.status()} ${await createRes.text().catch(() => '')}`,
+    ).toContain(createRes.status())
 
     // Reference upload is a follow-up multipart; soft-fail is allowed in UI but prefer success.
     const uploadRes = await page

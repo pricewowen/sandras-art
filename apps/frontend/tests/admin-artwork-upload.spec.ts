@@ -64,7 +64,10 @@ test.describe('Admin artwork upload flow', () => {
       ),
       page.getByRole('button', { name: 'Add work' }).click(),
     ])
-    expect([200, 201]).toContain(createRes.status())
+    expect(
+      [200, 201],
+      `create artwork failed: ${createRes.status()} ${await createRes.text().catch(() => '')}`,
+    ).toContain(createRes.status())
 
     // Create stays on the form with FormSuccessCard — no automatic /admin/works redirect.
     await expect(page.getByRole('heading', { name: 'Work added' })).toBeVisible({
@@ -91,7 +94,10 @@ test.describe('Admin artwork upload flow', () => {
       ),
       page.getByRole('button', { name: 'Add listing' }).click(),
     ])
-    expect([200, 201]).toContain(createRes.status())
+    expect(
+      [200, 201],
+      `create listing failed: ${createRes.status()} ${await createRes.text().catch(() => '')}`,
+    ).toContain(createRes.status())
 
     await expect(page.getByRole('heading', { name: 'Listing added' })).toBeVisible({
       timeout: 15_000,

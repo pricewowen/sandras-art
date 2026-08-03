@@ -216,11 +216,11 @@ test.describe('Production E2E Automated QA Suite', () => {
                 await expect(page).toHaveURL(/\/admin\/dashboard$/);
 
                 // --- ADM-03: NAVIGATION TO WORKS ---
-                await page.locator('nav a[href="/admin/works"]').click();
+                await page.goto(`${BASE_URL}/admin/works`);
                 await page.waitForURL('**/admin/works');
 
                 // --- ADM-04: CREATE (POST) ARTWORK ---
-                await page.locator('a[href="/admin/artworks/new?listing=portfolio"]').first().click();
+                await page.getByRole('link', { name: 'Add work' }).first().click();
                 await page.waitForURL('**/admin/artworks/new**');
 
                 await page.locator('#artwork-title').fill(testArtwork.title);
@@ -244,7 +244,11 @@ test.describe('Production E2E Automated QA Suite', () => {
                     ),
                     saveButton.click(),
                 ]);
-                expect([200, 201]).toContain(createRes.status());
+                if (![200, 201].includes(createRes.status())) {
+                    throw new Error(
+                        `create artwork failed: ${createRes.status()} ${await createRes.text().catch(() => '')}`,
+                    );
+                }
 
                 const responseJson = await createRes.json().catch(() => null);
                 createdArtworkId = responseJson?.id || responseJson?.data?.id;

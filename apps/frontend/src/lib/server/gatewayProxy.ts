@@ -28,16 +28,31 @@ const HOP_BY_HOP = new Set([
 ])
 
 /**
+ * Browser CORS / fetch metadata must not reach the Spring gateway.
+ * assertSameOrigin already ran on the BFF. Forwarding Origin (e.g. Playwright
+ * http://localhost:3000) makes prod GATEWAY_CORS_ORIGIN_PATTERNS reject with 403
+ * while /api/auth/login works (that bridge never forwards Origin).
+ */
+function isBrowserOnlyHeader(name: string): boolean {
+  return (
+    name === 'origin' ||
+    name === 'referer' ||
+    name === 'authorization' ||
+    name.startsWith('sec-fetch-')
+  )
+}
+
+/**
  * Forward a subset of request headers to the gateway.
- * Does not forward cookies. Authorization is always set from the HttpOnly jwt cookie.
+ * Does not forward cookies or browser Origin. Authorization is always set from the HttpOnly jwt cookie.
  */
 function forwardRequestHeaders(request: Request, bearerToken: string | undefined): Headers {
   const headers = new Headers()
   request.headers.forEach((value, key) => {
     const lower = key.toLowerCase()
     if (HOP_BY_HOP.has(lower)) return
-    // Browser Authorization is ignored. BFF sets Bearer from the HttpOnly cookie.
-    if (lower === 'authorization') return
+    // Drop browser Authorization and CORS/fetch metadata. BFF owns Bearer + CSRF.
+    if (isBrowserOnlyHeader(lower)) return
     headers.set(key, value)
   })
   if (bearerToken) {
