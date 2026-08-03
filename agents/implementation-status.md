@@ -73,7 +73,7 @@ Use this before saying a feature "works end-to-end."
 |------|--------|
 | Local Postgres (4 logical DBs: artwork, commission, auth, order) | Works via `docker compose` + init SQL |
 | IntelliJ `.run/` configs | Committed; no Docker in IDE |
-| CI (`backend-ci.yml`, `frontend-ci.yml`, `playwright.yml`) | Build on PR; Playwright E2E on `main` / `master` + dispatch |
+| CI (`backend-ci.yml`, `frontend-ci.yml`, `playwright.yml`) | Build on PR; Playwright E2E on `develop` + dispatch (Azure Dev gateway, not prod) |
 | CD (`azure-deploy.yml`) | Deploys **dev** App Services on push to `develop`, **prod** on push to `main` |
 | Azure environments | **Dev + Staging + Prod** (Canada Central) — see README |
 | IaC | None in repo (portal + `azure-deploy.yml`) |

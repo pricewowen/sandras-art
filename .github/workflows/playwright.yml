@@ -3,12 +3,12 @@ name: Playwright Tests
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches: [develop]
     paths:
       - "apps/frontend/**"
       - ".github/workflows/playwright.yml"
   pull_request:
-    branches: [main, master]
+    branches: [develop]
     paths:
       - "apps/frontend/**"
       - ".github/workflows/playwright.yml"
@@ -26,10 +26,10 @@ jobs:
       CI: true
       E2E_ADMIN_EMAIL: ${{ secrets.E2E_ADMIN_EMAIL }}
       E2E_ADMIN_PASSWORD: ${{ secrets.E2E_ADMIN_PASSWORD }}
-      # Browser same-origin BFF; standalone server proxies to the gateway.
+      # Browser same-origin BFF; standalone server proxies to Azure Dev gateway (not prod).
       NEXT_PUBLIC_API_URL: /api/v1
-      INTERNAL_API_URL: ${{ vars.PROD_GATEWAY_API_URL }}
-      AUTH_SERVICE_URL: ${{ vars.PROD_AUTH_SERVICE_URL }}
+      INTERNAL_API_URL: ${{ vars.DEV_GATEWAY_API_URL || 'https://sandras-art-dev-gateway-d7aqgrg2f2awhwfn.canadacentral-01.azurewebsites.net/api/v1' }}
+      AUTH_SERVICE_URL: ${{ vars.DEV_AUTH_SERVICE_URL || 'https://sandras-art-dev-auth-bdfhb9bcdqb0d5ad.canadacentral-01.azurewebsites.net' }}
       INTERNAL_SERVICE_SECRET: ${{ secrets.INTERNAL_SERVICE_SECRET }}
       JWT_SECRET: ${{ secrets.JWT_SECRET }}
       # Production standalone on http://localhost — Secure cookies would drop.
@@ -45,26 +45,32 @@ jobs:
           cache: "npm"
           cache-dependency-path: apps/frontend/package-lock.json
 
-      - name: Require prod API vars for CI
+      - name: Require Dev API + E2E secrets for CI
         shell: pwsh
         run: |
           if ([string]::IsNullOrWhiteSpace($env:INTERNAL_API_URL)) {
-            Write-Error "Set Actions variable PROD_GATEWAY_API_URL to https://<prod-gateway>/api/v1"
+            Write-Error "INTERNAL_API_URL empty — set Actions var DEV_GATEWAY_API_URL or keep the workflow default"
             exit 1
           }
           if ([string]::IsNullOrWhiteSpace($env:AUTH_SERVICE_URL)) {
-            Write-Error "Set Actions variable PROD_AUTH_SERVICE_URL to https://<prod-auth-host> (no /api/v1)"
+            Write-Error "AUTH_SERVICE_URL empty — set Actions var DEV_AUTH_SERVICE_URL or keep the workflow default"
             exit 1
           }
           if ([string]::IsNullOrWhiteSpace($env:INTERNAL_SERVICE_SECRET)) {
-            Write-Error "Set Actions secret INTERNAL_SERVICE_SECRET (same as Azure App Settings)"
+            Write-Error "Set Actions secret INTERNAL_SERVICE_SECRET (same as Azure Dev App Settings)"
+            exit 1
+          }
+          if ([string]::IsNullOrWhiteSpace($env:JWT_SECRET)) {
+            Write-Error "Set Actions secret JWT_SECRET (same as Azure Dev auth-service)"
             exit 1
           }
           if ([string]::IsNullOrWhiteSpace($env:E2E_ADMIN_EMAIL) -or [string]::IsNullOrWhiteSpace($env:E2E_ADMIN_PASSWORD)) {
-            Write-Error "Set Actions secrets E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD"
+            Write-Error "Set Actions secrets E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD (must exist on Azure Dev auth)"
             exit 1
           }
-          Write-Host "CI API base configured (gateway + auth). Admin E2E secrets present."
+          Write-Host "CI targets Azure Dev gateway: $env:INTERNAL_API_URL"
+          Write-Host "Auth service: $env:AUTH_SERVICE_URL"
+          Write-Host "Admin E2E secrets present."
 
       - name: Install dependencies
         run: npm ci
