@@ -21,15 +21,19 @@ test.describe('Admin artwork upload flow', () => {
     await page.goto('/admin/artworks/new?listing=portfolio')
     await fillPortfolioArtworkForm(page, uniqueTitle)
 
+    const addWork = page.getByRole('button', { name: 'Add work' })
+    await expect(addWork).toBeEnabled({ timeout: 10_000 })
+
     // Multipart POST goes browser → BFF /api/v1/artworks → gateway → artwork-service.
     const [createRes] = await Promise.all([
       page.waitForResponse(
         (res) =>
           res.url().includes('/api/v1/artworks') &&
-          res.request().method() === 'POST',
+          res.request().method() === 'POST' &&
+          !res.url().includes('/checkout'),
         { timeout: 45_000 },
       ),
-      page.getByRole('button', { name: 'Add work' }).click(),
+      addWork.click(),
     ])
     await expectOkMutation(createRes, 'create artwork')
 
@@ -49,14 +53,18 @@ test.describe('Admin artwork upload flow', () => {
     await page.goto('/admin/artworks/new?listing=shop')
     await fillPortfolioArtworkForm(page, uniqueTitle)
 
+    const addListing = page.getByRole('button', { name: 'Add listing' })
+    await expect(addListing).toBeEnabled({ timeout: 10_000 })
+
     const [createRes] = await Promise.all([
       page.waitForResponse(
         (res) =>
           res.url().includes('/api/v1/artworks') &&
-          res.request().method() === 'POST',
+          res.request().method() === 'POST' &&
+          !res.url().includes('/checkout'),
         { timeout: 45_000 },
       ),
-      page.getByRole('button', { name: 'Add listing' }).click(),
+      addListing.click(),
     ])
     await expectOkMutation(createRes, 'create listing')
 

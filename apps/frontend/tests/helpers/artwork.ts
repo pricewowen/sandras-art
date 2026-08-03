@@ -2,20 +2,24 @@ import path from 'path'
 
 import { expect, type Page } from '@playwright/test'
 
+import { fillAndTriggerInput } from './form'
+
 /** JPEG fixture that meets client pixel limits (800x600 to 1920x1080, max 10 MB). */
 export const TEST_IMAGE_PATH = path.join(__dirname, '..', 'fixtures', 'test-artwork.jpg')
 
 /**
  * Client-side readImagePixelSize runs after setInputFiles.
- * Wait until a media preview slot appears so submit is not blocked by async validation.
+ * Submitting too early leaves images invalid and the form never POSTs (waitForResponse timeout).
  */
 export async function waitForImageReady(page: Page) {
-  const preview = page.locator('.artwork-media__preview, .artwork-media__slot img, .artwork-media__thumb').first()
-  if ((await preview.count()) > 0) {
-    await expect(preview).toBeVisible({ timeout: 5_000 }).catch(() => undefined)
-  }
-  // Bounded fallback when the preview selector is absent on a given form variant.
-  await page.waitForTimeout(500)
+  // Pixel decode is async. Prefer a visible thumb, then a bounded floor wait.
+  const preview = page
+    .locator(
+      '.artwork-media__preview img, .artwork-media__slot img, .artwork-media__thumb, .artwork-media__item img',
+    )
+    .first()
+  await preview.waitFor({ state: 'visible', timeout: 8_000 }).catch(() => undefined)
+  await page.waitForTimeout(1_000)
 }
 
 export type FillArtworkFormOptions = {
@@ -35,23 +39,36 @@ export async function fillPortfolioArtworkForm(
   page: Page,
   options: FillArtworkFormOptions | string,
 ) {
-  const opts =
-    typeof options === 'string'
-      ? { title: options }
-      : options
+  const opts = typeof options === 'string' ? { title: options } : options
 
-  await page.locator('#artwork-title').fill(opts.title)
+  // QuotedTitleInput keeps outer quotes. Fill the bare title between them via the mask.
+  const titleInput = page.locator('#artwork-title')
+  await titleInput.waitFor({ state: 'visible', timeout: 10_000 })
+  await titleInput.click()
+  await titleInput.fill(opts.title)
+  await titleInput.dispatchEvent('input')
+  await titleInput.dispatchEvent('change')
+  await titleInput.blur()
+
   await page.locator('#artwork-type').selectOption('wall-art')
-  await page.locator('#artwork-width').fill(opts.width ?? '24')
-  await page.locator('#artwork-height').fill(opts.height ?? '18')
+  await fillAndTriggerInput(page, '#artwork-width', opts.width ?? '24')
+  await fillAndTriggerInput(page, '#artwork-height', opts.height ?? '18')
   await page.locator('#artwork-dim-unit').selectOption('in')
-  await page.locator('#artwork-medium').fill(opts.medium ?? 'Oil on canvas')
-  await page.locator('#artwork-price').fill(opts.price ?? '450.00')
+  await fillAndTriggerInput(page, '#artwork-medium', opts.medium ?? 'Oil on canvas')
+
+  // CadPriceInput stores CA$ display. Fill amount then blur so parent keeps bare digits.
+  const priceInput = page.locator('#artwork-price')
+  await priceInput.click()
+  await priceInput.fill(opts.price ?? '450.00')
+  await priceInput.dispatchEvent('input')
+  await priceInput.dispatchEvent('change')
+  await priceInput.blur()
+
   await page.locator('input.artwork-media__input').setInputFiles(TEST_IMAGE_PATH)
   await waitForImageReady(page)
 }
 
-/** Assert a mutating artwork response is 200 or 201, including body text on failure. */
+/** Assert a mutating response is 200 or 201, including body text on failure. */
 export async function expectOkMutation(
   res: { status: () => number; text: () => Promise<string> },
   label: string,

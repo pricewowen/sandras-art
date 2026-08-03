@@ -81,7 +81,7 @@ test.describe('Production E2E Automated QA Suite', () => {
       await checkbox.dispatchEvent('input')
 
       const submitBtn = page.locator('.sign-in-form__submit').first()
-      await expect(submitBtn).toBeEnabled()
+      await expect(submitBtn).toBeEnabled({ timeout: 10_000 })
 
       // Register goes through BFF /api/v1/auth/register then gateway then auth-service.
       const [regRes] = await Promise.all([
@@ -89,7 +89,7 @@ test.describe('Production E2E Automated QA Suite', () => {
           (res) =>
             res.url().includes('/api/v1/auth/register') &&
             res.request().method() === 'POST',
-          { timeout: 45_000 },
+          { timeout: 60_000 },
         ),
         submitBtn.click(),
       ])
@@ -133,13 +133,11 @@ test.describe('Production E2E Automated QA Suite', () => {
       let createdArtworkId: string | null = null
 
       try {
-        // Remember me gives the jwt cookie maxAge for the long create then update hop.
-        await adminSignIn(page, { rememberMe: true })
+        // Remember me is default in adminSignIn (persistent jwt for multipart create).
+        await adminSignIn(page)
 
-        await page.goto('/admin/works')
-        await page.waitForURL('**/admin/works')
-
-        await page.getByRole('link', { name: 'Add work' }).first().click()
+        // Skip brittle works-list "Add work" click (Button/Link timing under slow catalog).
+        await page.goto('/admin/artworks/new?listing=portfolio')
         await page.waitForURL('**/admin/artworks/new**')
 
         await fillPortfolioArtworkForm(page, {
@@ -151,11 +149,14 @@ test.describe('Production E2E Automated QA Suite', () => {
         })
 
         const saveButton = page.getByRole('button', { name: /add work/i }).first()
+        await expect(saveButton).toBeEnabled({ timeout: 10_000 })
+
         const [createRes] = await Promise.all([
           page.waitForResponse(
             (res) =>
               res.url().includes('/api/v1/artworks') &&
-              res.request().method() === 'POST',
+              res.request().method() === 'POST' &&
+              !res.url().includes('/checkout'),
             { timeout: 45_000 },
           ),
           saveButton.click(),

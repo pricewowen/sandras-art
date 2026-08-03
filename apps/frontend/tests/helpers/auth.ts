@@ -19,7 +19,10 @@ export function hasAdminCredentials(): boolean {
 }
 
 export type AdminSignInOptions = {
-  /** When true, login sends rememberMe so the jwt cookie gets maxAge (better for long CRUD). */
+  /**
+   * When true, login sends rememberMe so the jwt cookie gets maxAge.
+   * Default true: CI session cookies without maxAge were dropping before multipart create (401).
+   */
   rememberMe?: boolean
 }
 
@@ -28,11 +31,13 @@ export type AdminSignInOptions = {
  * Uses relative paths so playwright.config baseURL is the single host source of truth.
  */
 export async function adminSignIn(page: Page, options: AdminSignInOptions = {}) {
+  const rememberMe = options.rememberMe !== false
+
   await page.goto('/sign-in')
   await page.locator('#sign-in-email').fill(ADMIN_EMAIL)
   await page.locator('#sign-in-password').fill(ADMIN_PASSWORD)
 
-  if (options.rememberMe) {
+  if (rememberMe) {
     const remember = page.locator('input[name="remember"]')
     if ((await remember.count()) > 0) {
       await remember.check()
@@ -56,4 +61,9 @@ export async function adminSignIn(page: Page, options: AdminSignInOptions = {}) 
   // getPostLoginPath sends ADMIN and SUPER_ADMIN to the desk home.
   await page.waitForURL('**/admin/dashboard', { timeout: 30_000 })
   await expect(page).toHaveURL(/\/admin\/dashboard$/)
+
+  // Fail fast if Secure cookies dropped the jwt on http://localhost.
+  const cookies = await page.context().cookies()
+  const jwt = cookies.find((c) => c.name === 'jwt')
+  expect(jwt?.value, 'expected HttpOnly jwt cookie after admin login').toBeTruthy()
 }
