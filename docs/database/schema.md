@@ -5,7 +5,7 @@
 **Version:** 0.4  
 **Last updated:** 2026-07-27
 
-> **Flyway is the source of truth** for DDL. Column tables below may lag migrations — prefer each service’s `src/main/resources/db/migration/` when they disagree.
+> **Flyway is the source of truth** for DDL. Column tables below may lag migrations — prefer each service’s `src/main/resources/db/migration/` and [docs/api/contract.md](../api/contract.md) when they disagree. Auth and order table lists in this doc are incomplete relative to current Flyway (for example `app_settings`, email tokens, shipping fields).
 
 Sandra Armstrong is an online platform where customers browse artwork and request custom commissions. The administrator manages artworks and commission requests.
 

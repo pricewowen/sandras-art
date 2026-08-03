@@ -1,8 +1,8 @@
 # Site map
 
 **Project:** Sandra Armstrong  
-**Version:** 0.4  
-**Status:** Sprint 4 (2026-07-23)
+**Version:** 0.5  
+**Status:** Sprint sync (2026-08-03)
 
 Visual diagram: [`docs/design/site-map.svg`](../../../../docs/design/site-map.svg) (may lag behind this table; prefer this doc + `siteNav.ts`).
 
@@ -18,6 +18,8 @@ Visual diagram: [`docs/design/site-map.svg`](../../../../docs/design/site-map.sv
 | `/shop` | Shop gallery (available pieces) |
 | `/shop/[id]` | Shop detail |
 | `/shop/[id]/purchase` | Shop checkout form (`ShopPurchaseForm` + `checkoutArtwork`) |
+| `/checkout/success` | Stripe Checkout return (success) |
+| `/checkout/cancel` | Stripe Checkout return (cancel) |
 | `/commission` | Multi-step commission form |
 | `/about` | About |
 | `/contact` | Contact |
@@ -25,9 +27,18 @@ Visual diagram: [`docs/design/site-map.svg`](../../../../docs/design/site-map.sv
 | `/terms` | Terms of Use |
 | `/sign-in` | Shared sign-in (admin + customer); JWT `role` sets destination |
 | `/sign-up` | Customer registration (Terms + Privacy checkbox) |
+| `/forgot-password` | Request password reset email |
+| `/reset-password` | Reset password with email token |
+| `/verify-email` | Email verification landing |
+| `/verify-pending` | Waiting for email verification |
+| `/confirm-email-change` | Confirm email change token |
+| `/order/access/[token]` | Guest shop order access |
+| `/request/access/[token]` | Guest commission request access |
 | `/account` | Customer account settings (profile + password) |
 | `/account/commissions` | Customer commission request history |
+| `/account/commissions/[id]` | Customer commission detail (+ pay offer when awaiting payment) |
 | `/account/orders` | Customer shop order history |
+| `/account/orders/[id]` | Customer order detail |
 | `/account/settings` | Redirects to `/account` |
 | `/admin` | Redirects toward admin dashboard |
 | `/admin/login` | Redirect → `/sign-in` |
@@ -42,6 +53,10 @@ Visual diagram: [`docs/design/site-map.svg`](../../../../docs/design/site-map.sv
 | `/admin/orders` | Shop orders |
 | `/admin/orders/[id]` | Order detail |
 | `/admin/users` | Users (customers for ADMIN+; staff for SUPER_ADMIN) |
+| `/admin/users/new` | Create staff user (SUPER_ADMIN) |
+| `/admin/users/admin/[id]` | Admin user detail (SUPER_ADMIN) |
+| `/admin/users/customer/[id]` | Customer user detail |
+| `/admin/settings` | Studio settings (OpenRouter / Instagram) |
 
 **Primary nav** (`siteNav.ts` `mainNavLinks`, left to right): Home · Commission · Shop · Portfolio · About · Contact  
 
@@ -94,7 +109,7 @@ Home → Contact → tap email (`mailto:`), phone (`tel:`), or Instagram (new ta
 
 ### Account
 
-`/account` — profile + password. `/account/commissions` (+ `[id]`) — commission request history/detail. `/account/orders` (+ `[id]`) — shop order history/detail. Guards: `src/middleware.ts`.
+`/account` — profile + password. `/account/commissions` (+ `[id]`) — commission request history/detail. `/account/orders` (+ `[id]`) — shop order history/detail. Guards: `src/proxy.ts` (decode-only UX redirect; APIs enforce JWT).
 
 ### Admin (CMS built)
 

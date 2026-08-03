@@ -1,11 +1,11 @@
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 
 /** RFC 5321 practical mailbox max — aligned with FieldLimits.email / VARCHAR(254). */
-export const EMAIL_MAX_LENGTH = FieldLimits.email
+const EMAIL_MAX_LENGTH = FieldLimits.email
 /** Local-part max (before @). */
-export const EMAIL_LOCAL_MAX_LENGTH = 64
+const EMAIL_LOCAL_MAX_LENGTH = 64
 /** Local-part and each domain label (including TLD) minimum length. */
-export const EMAIL_PART_MIN_LENGTH = 2
+const EMAIL_PART_MIN_LENGTH = 2
 
 /**
  * Shared email normalize + shape check for all email fields.

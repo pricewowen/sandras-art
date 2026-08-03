@@ -23,7 +23,7 @@ apps/frontend/
 │   ├── types/
 │   │   ├── artwork.ts          # UI display types
 │   │   └── index.ts            # Backend DTO types
-│   ├── middleware.ts           # Cookie/role guards for `/account` and `/admin`
+│   ├── proxy.ts                # Decode-only cookie/role redirects for `/account` and `/admin` (UX gate)
 │   └── globals.css             # Design system + auth modal scroll + legal pages
 ├── public/                     # Images, videos, brand assets
 └── docs/                       # Design scope and page specs
@@ -38,6 +38,7 @@ apps/frontend/
 | `/portfolio/[id]` | Portfolio detail (API) |
 | `/shop` | Shop gallery (available + sold, API) |
 | `/shop/[id]` | Shop detail; Purchase → `/shop/[id]/purchase` (`ShopPurchaseForm` + `checkoutArtwork`) |
+| `/checkout/success`, `/checkout/cancel` | Stripe Checkout return pages |
 | `/commission` | Multi-step commission request form (API) |
 | `/about` | Artist bio and process |
 | `/contact` | Contact information (static; values in `contact.ts` are placeholders until confirmed) |
@@ -45,6 +46,7 @@ apps/frontend/
 | `/sign-up` | Customer registration; requires Terms + Privacy checkbox |
 | `/forgot-password` | Request password reset email |
 | `/reset-password` | Set new password from email token |
+| `/verify-email`, `/verify-pending`, `/confirm-email-change` | Email verification / email-change landings |
 | `/account` | Customer account settings (profile + password) |
 | `/account/commissions` | Customer commission request history |
 | `/account/commissions/[id]` | Customer commission detail (read-only + pay offer when awaiting payment) |
@@ -52,9 +54,11 @@ apps/frontend/
 | `/account/orders/[id]` | Customer order detail (read-only) |
 | `/account/settings` | Redirects to `/account` |
 | `/request/access/[token]` | Guest commission offer access / pay link |
+| `/order/access/[token]` | Guest shop order access |
 | `/admin` | Redirects toward admin home |
 | `/admin/login` | Redirect → `/sign-in` |
 | `/admin/dashboard` | Admin overview |
+| `/admin/account` | Admin account settings |
 | `/admin/listings` | Admin shop listings |
 | `/admin/works` | Admin portfolio works |
 | `/admin/artworks/new`, `/admin/artworks/[id]/edit` | Artwork CMS create/edit/delete |
@@ -62,7 +66,8 @@ apps/frontend/
 | `/admin/commissions/[id]` | Commission detail — Send offer / Decline; AI summarize / draft reply |
 | `/admin/orders` | Admin shop orders inbox |
 | `/admin/orders/[id]` | Order detail — fulfillment status |
-| `/admin/users` | Super-admin user management |
+| `/admin/users` | User management (customers for ADMIN+; staff for SUPER_ADMIN) |
+| `/admin/users/new`, `/admin/users/admin/[id]`, `/admin/users/customer/[id]` | Staff create / user detail |
 | `/admin/settings` | Studio settings — OpenRouter key (SUPER_ADMIN rotate), Instagram token |
 | `/privacy` | Privacy Policy (Alberta PIPA; Sandra Armstrong) |
 | `/terms` | Terms of Use (Alberta Internet Sales Contract Regulation disclosures) |
@@ -119,7 +124,7 @@ Required for local full-stack dev (portfolio, shop, commission, auth, admin). Se
 | Admin orders list / detail | Complete | `getOrders()`, status | Yes |
 | Studio settings | Complete | AI + Instagram settings helpers | Yes — `/admin/settings` |
 | Admin AI helpers | Complete | describe / commission summary / draft reply | Yes — advisory drafts only (no categorize/moderate UI) |
-| Shop checkout | ShopPurchaseForm | `checkoutArtwork()` | Yes — Stripe when `STRIPE_SECRET_KEY` set; logging stub otherwise |
+| Shop checkout | ShopPurchaseForm | `checkoutArtwork()` | Yes — Stripe when `STRIPE_SECRET_KEY` set; stub only when `APP_PAYMENTS_ALLOW_STUB=true` |
 
 ## Local dev
 

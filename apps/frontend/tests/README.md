@@ -1,45 +1,58 @@
 # E2E Tests (Playwright)
 
-This folder contains end-to-end tests for the frontend app, run with [Playwright](https://playwright.dev/).
+End-to-end tests for the frontend, run with [Playwright](https://playwright.dev/).
+Specs live next to shared helpers under `tests/helpers/`. Prefer those helpers over copy-pasted login or form fill.
+
+## Layout
+
+```
+tests/
+  helpers/
+    auth.ts      # adminSignIn, credential skip helpers
+    form.ts      # fillAndTriggerInput
+    artwork.ts   # fixture path, fillPortfolioArtworkForm, expectOkMutation
+    cleanup.ts   # deleteArtworkViaBrowser (Origin-safe BFF DELETE)
+  fixtures/
+    test-artwork.jpg
+  *.spec.ts
+```
+
+Use relative paths (`page.goto('/sign-in')`) so `playwright.config.ts` `baseURL` is the single host. Do not hardcode `http://localhost:3000` in specs.
 
 ## Prerequisites
 
 - Node.js 22+
-- Dependencies installed: `npm install` (run from `apps/frontend`)
-- Playwright browsers installed (one-time setup):
-
-```
-npx playwright install
-```
+- From `apps/frontend`: `npm install`, then one-time `npx playwright install`
 
 ## Required environment variables
 
-Some tests (admin login, upload, CRUD) require a real admin login and will be **skipped** if these aren't set:
+Admin-gated tests skip when these are missing:
 
 | Variable | Description |
 |----------|-------------|
-| `E2E_ADMIN_EMAIL` | Email of a test admin account |
-| `E2E_ADMIN_PASSWORD` | Password for the test admin account |
+| `E2E_ADMIN_EMAIL` | Email of a test ADMIN or SUPER_ADMIN account |
+| `E2E_ADMIN_PASSWORD` | Password for that account |
 
-Set these in a `.env` file at `apps/frontend/.env` (not committed to git), or export them in the shell.
+Set them in the shell or a local env file (not committed). CI uses GitHub Actions secrets. See `.github/workflows/playwright.yml`.
 
-In CI, these are GitHub Actions secrets. See `.github/workflows/playwright.yml`.
-
-Playwright’s `webServer` also needs:
+Playwright `webServer` also needs:
 
 | Variable | Notes |
 |----------|--------|
-| `INTERNAL_API_URL` | Prod/local gateway `…/api/v1` for the BFF proxy |
+| `INTERNAL_API_URL` | Prod or local gateway `…/api/v1` for the BFF proxy |
+| `AUTH_SERVICE_URL` | Auth host used by server-side lookups (CI vars) |
+| `JWT_SECRET` | Same secret family as auth-service (CI secret) |
+| `INTERNAL_SERVICE_SECRET` | Peer secret (CI secret) |
 | `JWT_COOKIE_SECURE` | Set to `false` for `http://localhost` (CI default). Leave unset on real HTTPS Azure so cookies stay Secure. |
 
-## Running tests locally
+## Running tests
 
 From `apps/frontend`:
 
 ```bash
-npx playwright test
-npx playwright test tests/admin-artwork-upload.spec.ts
-npx playwright test --ui
+npm run test:e2e
+npm run test:e2e:ui
+npm run test:e2e -- tests/admin-artwork-upload.spec.ts
 npx playwright show-report
 ```
 
@@ -50,12 +63,14 @@ npx playwright show-report
 ## Continuous Integration
 
 - `.github/workflows/frontend-ci.yml` — lint / unit / typecheck / build
-- `.github/workflows/playwright.yml` — Playwright against the standalone server, proxying to the prod gateway via `INTERNAL_API_URL`
+- `.github/workflows/playwright.yml` — Playwright against the standalone server, proxying to the prod gateway via `INTERNAL_API_URL` (currently on `main` / `master` and `workflow_dispatch`)
 
 ## Troubleshooting
 
 - **Skipped admin tests** — `E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD` missing.
-- **Login never reaches `/admin/dashboard`** — confirm `JWT_COOKIE_SECURE=false` on HTTP localhost; Secure cookies from a production build otherwise drop.
-- **Register returns 403** — BFF CSRF Origin/Host mismatch (loopback hosts are normalized). Check response body for `You do not have permission to do that.`
-- **Upload times out waiting for `/admin/works`** — create stays on the form with **Work added**; tests should click **Back to works**.
+- **Login never reaches `/admin/dashboard`** — confirm `JWT_COOKIE_SECURE=false` on HTTP localhost. Secure cookies from a production build otherwise drop.
+- **Mutating `/api/v1` returns 403 with empty or CORS-like body** — BFF must not forward browser `Origin` to the prod gateway. Login works without Origin. Proxy strips Origin/Referer/sec-fetch headers.
+- **Register returns 403 with “You do not have permission”** — BFF CSRF Origin/Host mismatch (loopback hosts are normalized).
+- **Upload times out waiting for `/admin/works`** — create stays on the form with **Work added**. Click **Back to works**.
+- **Edit Save never fires PUT** — wait for title hydration, dirty a plain text field (not only CadPriceInput), then wait until **Save changes** is enabled.
 - **Image validation errors** — fixture dimensions out of range.

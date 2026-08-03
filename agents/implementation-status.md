@@ -1,6 +1,6 @@
 # Implementation status
 
-**Last aligned:** 2026-07-30 — HttpOnly JWT BFF + server-side catalog pagination + frontend comment/cleanup pass.
+**Last aligned:** 2026-08-03 — HttpOnly JWT BFF + docs sync (`proxy.ts` UX gate) + Playwright helpers.
 
 Use this before saying a feature "works end-to-end."
 
@@ -14,7 +14,7 @@ Use this before saying a feature "works end-to-end."
 | Shop gallery (`/shop`) | Done | `getArtworks()` + `getArtworkFacets()` | **Yes** — same server pagination as portfolio |
 | Artwork detail (`/portfolio/[id]`, `/shop/[id]`) | Done | `getArtworkById()` | **Yes** |
 | Header site search | Done | `searchArtworks()` | **Yes** — `GET /artworks/search` (no full-catalog download) |
-| Shop checkout (`/shop/[id]/purchase`) | Done | `checkoutArtwork()` | **Yes** — Stripe when `STRIPE_SECRET_KEY` set; logging stub otherwise |
+| Shop checkout (`/shop/[id]/purchase`) | Done | `checkoutArtwork()` | **Yes** — Stripe when `STRIPE_SECRET_KEY` set; stub only when `APP_PAYMENTS_ALLOW_STUB=true` |
 | Commission form | Done | `submitCommission()` | **Yes** — multi-step UI; Terms + Privacy checkbox; `POST /commissions` (+ reference image upload) |
 | Sign-in (`/sign-in`) | Done | `login()` | **Yes** — shared admin + customer; JWT `role` → admin or customer destination |
 | Sign-up (`/sign-up` + auth modal) | Done | `registerCustomer()` | **Yes** — requires **Terms of Use + Privacy Policy** checkbox (`acceptedTerms`, client-only; not sent to API) |
@@ -34,7 +34,7 @@ Use this before saying a feature "works end-to-end."
 | Instagram feed, category cards | Done | `fetchLiveInstagramPosts()` | **Yes** when Studio Instagram token is in Key Vault (cards use post `permalink`); error notice if missing/fail. Category cards still static. |
 | Auth modal / standalone cards | Done | — | Mobile: dialog body / card scroll when content exceeds viewport |
 
-**Auth:** **`/sign-in`** and **`/sign-up`** (also via auth modal). JWT is **HttpOnly** via `/api/auth/*` BFF; browser uses same-origin `/api/v1` proxy. Session UI from `GET /api/auth/session`. Post-login: admin → `/admin/dashboard`, customer → `/` (`CUSTOMER_POST_LOGIN_PATH`). `/admin/*` requires admin roles; `/account` requires customer (`src/middleware.ts` + gateway authz). Soft-disabled accounts fail subsequent API calls via live `enabled` checks. Emails normalized (trim + lowercase) on register/login.
+**Auth:** **`/sign-in`** and **`/sign-up`** (also via auth modal). JWT is **HttpOnly** via `/api/auth/*` BFF; browser uses same-origin `/api/v1` proxy. Session UI from `GET /api/auth/session`. Post-login: admin → `/admin/dashboard`, customer → `/` (`CUSTOMER_POST_LOGIN_PATH`). `/admin/*` requires admin roles; `/account` requires customer (`src/proxy.ts` decode-only role redirect for UX; cryptographic auth remains gateway Bearer + `/auth/me`). Soft-disabled accounts fail subsequent API calls via live `enabled` checks. Emails normalized (trim + lowercase) on register/login.
 
 **Artwork CMS notes:** Create/update require JWT. Image uploads need Azure Blob enabled on artwork-service (`azure.storage.enabled=true`); metadata-only saves without new files still work when storage is off. New files on edit **replace all** existing images.
 
@@ -73,7 +73,7 @@ Use this before saying a feature "works end-to-end."
 |------|--------|
 | Local Postgres (4 logical DBs: artwork, commission, auth, order) | Works via `docker compose` + init SQL |
 | IntelliJ `.run/` configs | Committed; no Docker in IDE |
-| CI (`backend-ci.yml`, `frontend-ci.yml`) | Build on PR |
+| CI (`backend-ci.yml`, `frontend-ci.yml`, `playwright.yml`) | Build on PR; Playwright E2E on `main` / `master` + dispatch |
 | CD (`azure-deploy.yml`) | Deploys **dev** App Services on push to `develop`, **prod** on push to `main` |
 | Azure environments | **Dev + Staging + Prod** (Canada Central) — see README |
 | IaC | None in repo (portal + `azure-deploy.yml`) |

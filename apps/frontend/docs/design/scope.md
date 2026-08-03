@@ -37,7 +37,7 @@ Every public page uses the same:
 - Admin portfolio/shop **CMS** (listings, works, artwork CRUD including delete), dashboard, commission inbox, orders, SUPER_ADMIN users, Studio settings
 - Admin **AI assist** — Suggest (describe) on artwork form; Summarize / Draft reply on commission detail (advisory drafts; no categorize/moderate UI)
 - Multi-step commission form with reference photo upload; required Terms + Privacy checkbox on submit; client mapper packs extras into API fields
-- Shop checkout and commission offer payment — Stripe when `STRIPE_SECRET_KEY` set; logging stub otherwise
+- Shop checkout and commission offer payment — Stripe when `STRIPE_SECRET_KEY` set; stub only when `APP_PAYMENTS_ALLOW_STUB=true`
 - Auth modal with mobile-friendly scroll
 
 ## Out of scope / deferred

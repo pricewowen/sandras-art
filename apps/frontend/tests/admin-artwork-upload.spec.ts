@@ -1,50 +1,16 @@
-import { test, expect, type Page } from '@playwright/test'
-import path from 'path'
+import { test, expect } from '@playwright/test'
 
-const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? ''
-const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD ?? ''
-const TEST_IMAGE_PATH = path.join(__dirname, 'fixtures', 'test-artwork.jpg')
-
-async function adminSignIn(page: Page) {
-  await page.goto('/sign-in')
-  await page.locator('#sign-in-email').fill(ADMIN_EMAIL)
-  await page.locator('#sign-in-password').fill(ADMIN_PASSWORD)
-  const submit = page.locator('.sign-in-form__submit')
-  await expect(submit).toBeEnabled({ timeout: 10_000 })
-
-  const [loginRes] = await Promise.all([
-    page.waitForResponse(
-      (res) =>
-        res.url().includes('/api/auth/login') && res.request().method() === 'POST',
-      { timeout: 45_000 },
-    ),
-    submit.click(),
-  ])
-  expect(loginRes.ok(), `admin login failed: ${loginRes.status()}`).toBeTruthy()
-  await page.waitForURL('**/admin/dashboard', { timeout: 30_000 })
-}
-
-async function fillPortfolioArtworkForm(page: Page, title: string) {
-  await page.locator('#artwork-title').fill(title)
-  await page.locator('#artwork-type').selectOption('wall-art')
-  await page.locator('#artwork-width').fill('24')
-  await page.locator('#artwork-height').fill('18')
-  await page.locator('#artwork-dim-unit').selectOption('in')
-  await page.locator('#artwork-medium').fill('Oil on canvas')
-  await page.locator('#artwork-price').fill('450.00')
-  await page.locator('input.artwork-media__input').setInputFiles(TEST_IMAGE_PATH)
-  // Async pixel validation (readImagePixelSize) before submit.
-  await page.waitForTimeout(800)
-}
+import {
+  ADMIN_ENV_SKIP_MESSAGE,
+  adminSignIn,
+  hasAdminCredentials,
+} from './helpers/auth'
+import { expectOkMutation, fillPortfolioArtworkForm } from './helpers/artwork'
 
 test.describe('Admin artwork upload flow', () => {
+  test.skip(!hasAdminCredentials(), ADMIN_ENV_SKIP_MESSAGE)
+
   test.beforeEach(async ({ page }) => {
-    if (!ADMIN_EMAIL || !ADMIN_PASSWORD) {
-      test.skip(
-        true,
-        'E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD not set — skipping upload test.',
-      )
-    }
     await adminSignIn(page)
   })
 
@@ -55,6 +21,7 @@ test.describe('Admin artwork upload flow', () => {
     await page.goto('/admin/artworks/new?listing=portfolio')
     await fillPortfolioArtworkForm(page, uniqueTitle)
 
+    // Multipart POST goes browser → BFF /api/v1/artworks → gateway → artwork-service.
     const [createRes] = await Promise.all([
       page.waitForResponse(
         (res) =>
@@ -64,12 +31,9 @@ test.describe('Admin artwork upload flow', () => {
       ),
       page.getByRole('button', { name: 'Add work' }).click(),
     ])
-    expect(
-      [200, 201],
-      `create artwork failed: ${createRes.status()} ${await createRes.text().catch(() => '')}`,
-    ).toContain(createRes.status())
+    await expectOkMutation(createRes, 'create artwork')
 
-    // Create stays on the form with FormSuccessCard — no automatic /admin/works redirect.
+    // Create stays on the form with FormSuccessCard. There is no automatic /admin/works redirect.
     await expect(page.getByRole('heading', { name: 'Work added' })).toBeVisible({
       timeout: 15_000,
     })
@@ -94,10 +58,7 @@ test.describe('Admin artwork upload flow', () => {
       ),
       page.getByRole('button', { name: 'Add listing' }).click(),
     ])
-    expect(
-      [200, 201],
-      `create listing failed: ${createRes.status()} ${await createRes.text().catch(() => '')}`,
-    ).toContain(createRes.status())
+    await expectOkMutation(createRes, 'create listing')
 
     await expect(page.getByRole('heading', { name: 'Listing added' })).toBeVisible({
       timeout: 15_000,

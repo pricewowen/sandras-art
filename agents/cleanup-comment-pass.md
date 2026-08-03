@@ -14,9 +14,9 @@ Explain harder logic and how data moves through the system. Add as many simple o
 
 ## In scope / out of scope
 
-**In scope:** application code only (for this repo: frontend `src` TS/TSX, each microservice Java, `libs/common-security`, Flyway SQL, gateway routing properties).
+**In scope:** application code only (for this repo: frontend `src` TS/TSX, each microservice Java, `libs/common-security`, gateway routing properties).
 
-**Out of scope:** markdown docs (except updating this playbook if rules change), images, `public/` assets, Postman, build output, `node_modules`.
+**Out of scope:** markdown docs (except updating this playbook if rules change), images, `public/` assets, Postman, build output, `node_modules`, and **Flyway `V*.sql` migrations**. Never edit or delete applied migrations (checksums break on teammate and Azure DBs). Schema comments belong in a **new** versioned migration or in service docs, not in existing `V*.sql` files.
 
 ## Comment rules (keep these stable)
 
@@ -80,8 +80,7 @@ Adjust paths if the monorepo layout changes. Typical chunks:
 14. Commission service
 15–16. Auth service
 17. Order service
-18. Flyway migrations
-19. Consistency review, then tests
+18. Consistency review, then tests (do not open existing Flyway `V*.sql` files)
 
 ## Definition of done (any future run)
 

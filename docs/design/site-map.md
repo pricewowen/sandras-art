@@ -38,7 +38,7 @@ Main gallery with categories:
 
 ### Shop
 
-Available pieces for purchase (Purchase → Stripe Checkout when secret key is set; logging stub otherwise).
+Available pieces for purchase (Purchase → Stripe Checkout when secret key is set; stub only when `APP_PAYMENTS_ALLOW_STUB=true`).
 
 ### Commission Form
 
@@ -77,7 +77,7 @@ Footer links to both.
 
 ### Account
 
-Account settings (`/account`) — profile + password. Requests (`/account/commissions`, detail `/account/commissions/[id]`) and Orders (`/account/orders`, detail `/account/orders/[id]`). `/account/settings` redirects to `/account`. Route guards: `src/middleware.ts`.
+Account settings (`/account`) — profile + password. Requests (`/account/commissions`, detail `/account/commissions/[id]`) and Orders (`/account/orders`, detail `/account/orders/[id]`). `/account/settings` redirects to `/account`. Route guards: `src/proxy.ts` (decode-only UX redirect).
 
 ### Admin
 

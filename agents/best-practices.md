@@ -26,7 +26,7 @@ Rules for working safely and usefully in this repo.
 - Each service owns its **Flyway** migrations — never put DDL in `database/init/` (init creates DBs only).
 - **Never edit an applied migration** (`V1__`, `V2__`, …). If schema or seed data must change, add the next versioned file (`V3__`, `V4__`, …) with `UPDATE`/`ALTER` as needed. Editing shipped migrations breaks Flyway checksums on existing databases.
 - **Never delete a committed migration file** — even if a later version supersedes it. Flyway history on teammate machines may still reference it.
-- Database-per-service: `artwork_db`, `commission_db`, `auth_db` — do not share tables across services.
+- Database-per-service: `artwork_db`, `commission_db`, `auth_db`, `order_db` — do not share tables across services.
 
 ## Frontend rules
 

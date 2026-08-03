@@ -93,7 +93,7 @@ In `.github/workflows/azure-deploy.yml`, artwork and commission jobs install:
 
 Auth, gateway, and order jobs do not need `common-payment` unless their POMs start depending on it.
 
-Optional: add `libs/common-payment/**` to path filters in `.github/workflows/backend-ci.yml` so CI notices payment-lib changes.
+`backend-ci.yml` already path-filters `libs/common-payment/**` so CI notices payment-lib changes.
 
 ### 3.3 CORS on the gateway
 

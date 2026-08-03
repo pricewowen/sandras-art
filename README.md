@@ -29,7 +29,7 @@ Browser API traffic goes through the Next.js same-origin BFF (`/api/v1`); the BF
 | Commission request form | Multi-step form + reference upload + Terms/Privacy checkbox |
 | Customer accounts | Sign-up / sign-in, profile, commissions, orders, offer pay |
 | Admin desk | Dashboard, listings/works CMS, commissions inbox, orders, users (super admin) |
-| Stripe Checkout | Shop purchase + commission full-offer pay (stub when Stripe key blank locally) |
+| Stripe Checkout | Shop purchase + commission full-offer pay (`APP_PAYMENTS_ALLOW_STUB=true` when Stripe key blank locally) |
 | Instagram home feed | Live Graph feed when Studio Instagram token is in Key Vault |
 | SEO | Metadata, Open Graph, Twitter cards, sitemap, robots, canonicals |
 | Admin AI assist | OpenRouter via Studio settings (Key Vault) when desk AI is enabled |
@@ -59,9 +59,9 @@ See [`agents/implementation-status.md`](agents/implementation-status.md) for the
 | Backend | Java 21, Spring Boot 3.5.x |
 | Security | JWT (jjwt), BCrypt, `libs/common-security` |
 | Database | PostgreSQL (database-per-service), Flyway migrations |
-| Cloud | Azure App Service (dev + prod), Azure Blob Storage, Azure Key Vault |
+| Cloud | Azure App Service (Dev + Staging + Prod), Azure Blob Storage, Azure Key Vault |
 | Email | Gmail SMTP via `noreply.sandrasart@gmail.com` |
-| Payment | Stripe Checkout when `STRIPE_SECRET_KEY` is set; otherwise logging stub |
+| Payment | Stripe Checkout when `STRIPE_SECRET_KEY` is set; logging stub only when `APP_PAYMENTS_ALLOW_STUB=true` and key blank |
 | AI | OpenRouter via `libs/common-ai` (Studio settings) |
 | Build | Maven wrapper (`mvnw`), npm |
 
@@ -303,10 +303,7 @@ Each service owns its own Flyway migrations:
 | commission-service | commission_db | `apps/commission-service/src/main/resources/db/migration/` |
 | order-service | order_db | `apps/order-service/src/main/resources/db/migration/` |
 
-> If switching branches causes Flyway checksum errors, run:
-> ```sql
-> UPDATE flyway_schema_history SET description = 'admin role' WHERE version = '4';
-> ```
+**Never edit applied `V*.sql` files** and never hand-patch `flyway_schema_history` on shared or Azure databases. If switching branches causes Flyway checksum errors locally, follow [docs/ops/local-setup.md](docs/ops/local-setup.md) (Flyway repair or recreate the local volume with `docker compose down -v` then `up -d postgres`). Schema changes always land as a **new** versioned migration.
 
 ---
 

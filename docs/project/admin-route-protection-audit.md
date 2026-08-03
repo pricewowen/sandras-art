@@ -57,4 +57,4 @@ Code-level check confirmed — `/admin/users/**` requires `hasRole("SUPER_ADMIN"
 
 ## Frontend route guard (2026-07-23)
 
-`apps/frontend/src/middleware.ts` redirects unauthenticated users away from `/account` and `/admin` based on auth cookie + role (UX only — APIs still enforce JWT).
+`apps/frontend/src/proxy.ts` redirects unauthenticated users away from `/account` and `/admin` based on a decode-only role peek of the auth cookie (UX only — APIs still enforce JWT on the gateway).

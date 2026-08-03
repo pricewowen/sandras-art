@@ -23,4 +23,4 @@
 
 **Six deployables:** frontend, api-gateway, artwork-service, commission-service, auth-service, order-service.
 
-CI/CD: `.github/workflows/` (`frontend-ci.yml`, `backend-ci.yml`, `azure-deploy.yml`). Local IntelliJ: committed [`.run/`](../../.run/) — see root [README.md](../../README.md).
+CI/CD: `.github/workflows/` (`frontend-ci.yml`, `backend-ci.yml`, `playwright.yml`, `azure-deploy.yml`). Local IntelliJ: committed [`.run/`](../../.run/) — see root [README.md](../../README.md). Playwright E2E runs on `main` / `master` and `workflow_dispatch` (prod gateway via Actions vars).
