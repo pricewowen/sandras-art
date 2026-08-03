@@ -29,6 +29,15 @@ This document covers health monitoring and alerting for the Sandra Armstrong dev
 | Commission | https://sandras-art-dev-gateway-d7aqgrg2f2awhwfn.canadacentral-01.azurewebsites.net/api/v1/commissions |
 | Auth | https://sandras-art-dev-gateway-d7aqgrg2f2awhwfn.canadacentral-01.azurewebsites.net/api/v1/auth |
 
+#### Azure Production (via Gateway)
+
+| Service | Health URL |
+|---|---|
+| Gateway | https://sandras-art-prod-gateway-csepf3dcbfh5e4au.canadacentral-01.azurewebsites.net/api/v1/health |
+| Artwork list | …/api/v1/artworks |
+
+Prefer prod for go-live smoke when long-lived **dev** DB connectivity is flaky. Full URL list: [environment-urls.md](environment-urls.md).
+
 #### Health Check Status Codes
 
 | Status Code | Meaning | Action |
