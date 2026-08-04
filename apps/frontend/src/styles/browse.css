@@ -242,11 +242,6 @@
     border-top: 1px solid var(--color-border);
   }
 
-  .browse-filter-sheet__scroll .browse-sidebar__sort {
-    border-top: 0;
-    padding-top: 4px;
-  }
-
   .browse-filter-sheet__scroll .browse-sidebar__heading {
     margin: 0 0 12px;
     font-size: var(--font-size-2xs);
@@ -346,11 +341,6 @@
     .browse-sidebar__panel > .browse-sidebar__footer {
       padding: 20px 0;
       border-top: 1px solid var(--color-border);
-    }
-
-    .browse-sidebar__panel > .browse-sidebar__sort {
-      border-top: 0;
-      padding-top: 0;
     }
 
     .browse-sidebar__panel > .browse-sidebar__footer {
@@ -607,6 +597,14 @@
     color: var(--color-text);
   }
 
+  .browse-sidebar__empty {
+    margin: 0;
+    font-family: var(--font-ui), system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 24px;
+    color: var(--color-text-muted);
+  }
+
   /* Facet option list. No bullets, tight vertical rhythm. */
   .browse-sidebar__options {
     display: flex;
@@ -656,6 +654,29 @@
 
   .browse-sidebar__option:hover {
     color: var(--color-text);
+  }
+
+  /* Browse taxonomy filters reuse admin TaxonomyPicker chrome (select-only). */
+  .browse-sidebar .taxonomy-picker--browse {
+    margin: 0;
+  }
+
+  .browse-sidebar .taxonomy-picker__option-label {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .browse-sidebar .taxonomy-picker__option--empty {
+    color: var(--color-disabled-text);
+    cursor: not-allowed;
+  }
+
+  .browse-sidebar .taxonomy-picker__option .browse-sidebar__facet-count {
+    margin-left: auto;
+  }
+
+  .browse-filter-sheet__scroll .taxonomy-picker__field {
+    background-color: var(--color-surface-alt);
   }
 
   .browse-sidebar__option:focus-within {

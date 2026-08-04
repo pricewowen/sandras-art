@@ -1,15 +1,7 @@
 /**
- * Catalog URL parse and serialize. The shareable query string is the source of truth.
- * Examples:
- *   /shop?medium=walnut&minPrice=1500&maxPrice=2500&shape=rectangle&w=24&h=36&unit=in
- *   /shop?shape=circle&d=48&unit=in
- *   /portfolio?from=2023-01-01&to=2024-12-31&sort=oldest&category=wall-art
- *   /admin/listings?status=available  (admin listings availability filter)
- *
- * Query params become BrowseFilters. Live matching and paging run on artwork-service
- * via GET /artworks and GET /artworks/facets (see browseApiParams.ts and catalog.ts).
- * Browse filters live in the URL. Server page and facets own matching.
- * Client-side full-catalog match helpers were removed from this path.
+ * Catalog URL parse and serialize. The query string is the source of truth for browse filters.
+ * Params become BrowseFilters, then artwork-service handles matching and paging via GET /artworks
+ * and GET /artworks/facets (see browseApiParams.ts and catalog.ts).
  */
 
 import type { ArtworkDimUnit, ArtworkListing, ArtworkShape } from '@/types'
@@ -25,6 +17,8 @@ export interface BrowseFilters {
   categories: string[]
   // Medium chip values such as walnut. Substring match on the gateway medium filter.
   mediums: string[]
+  // Style chip values such as modern. Exact match on the gateway style filter.
+  styles: string[]
   // Rectangle or circle drives which size inputs apply in the filter sheet.
   dimShape?: DimShapeFilter
   // Max width in the selected unit. Piece must fit within the typed size.
@@ -55,18 +49,6 @@ export interface BrowseFilters {
 export const BROWSE_CATEGORY_OPTIONS: { value: string; label: string }[] = [
   { value: 'wall art', label: 'Wall Art' },
   { value: 'tables', label: 'Tables' },
-]
-
-// Medium chips. Substring match on the gateway so blends still hit.
-export const BROWSE_MEDIUM_OPTIONS: { value: string; label: string }[] = [
-  { value: 'walnut', label: 'Walnut' },
-  { value: 'oak', label: 'Oak' },
-  { value: 'birch', label: 'Birch' },
-  { value: 'maple', label: 'Maple' },
-  { value: 'cedar', label: 'Cedar' },
-  { value: 'ash', label: 'Ash' },
-  { value: 'cherry', label: 'Cherry' },
-  { value: 'epoxy', label: 'Epoxy' },
 ]
 
 // Shop-only availability chips. Exactly one selected status narrows the grid.
@@ -143,6 +125,7 @@ export function emptyBrowseFilters(): BrowseFilters {
   return {
     categories: [],
     mediums: [],
+    styles: [],
     dimUnit: 'in',
     queries: [],
     statuses: [],
@@ -258,6 +241,9 @@ export function filtersFromBrowseSearchParams(
     mediums: uniqueSorted(
       splitParamValues(params, 'medium').map((value) => normalizeParam(value).replace(/-/g, ' ')),
     ),
+    styles: uniqueSorted(
+      splitParamValues(params, 'style').map((value) => normalizeParam(value).replace(/-/g, ' ')),
+    ),
     // Without size params, keep default inches and omit unit from later serialization.
     dimUnit: hasDims ? dimUnit : 'in',
     queries: uniqueSorted(
@@ -301,6 +287,9 @@ export function browseQueryStringFromFilters(
 
   const mediums = uniqueSorted(filters.mediums)
   if (mediums.length > 0) params.set('medium', mediums.join(','))
+
+  const styles = uniqueSorted(filters.styles)
+  if (styles.length > 0) params.set('style', styles.join(','))
 
   if (filters.dimShape) params.set('shape', filters.dimShape)
   // Rectangle uses w and h. Circle uses d. Omit unrelated size keys.
@@ -373,6 +362,7 @@ export function countActiveBrowseFilters(
   let count = 0
   count += filters.categories.length
   count += filters.mediums.length
+  count += filters.styles.length
   count += filters.queries.length
   // Size counts as one active filter even when several size fields are set.
   if (hasDimensionFilter(filters)) count += 1

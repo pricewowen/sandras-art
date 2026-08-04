@@ -1,10 +1,8 @@
 import 'server-only'
 
 /**
- * CSRF Origin check for cookie-authenticated Route Handlers.
- * Next.js Origin checks apply to Server Actions, not custom route.ts proxies.
- * Mutating /api/auth/* and /api/v1/* routes call assertSameOrigin first.
- * Complements SameSite=lax on the HttpOnly jwt cookie before the BFF forwards Bearer to :8082.
+ * CSRF Origin check for cookie authenticated Route Handlers, since Next.js only checks Origin on
+ * Server Actions, not custom route.ts proxies. Mutating auth and v1 routes call assertSameOrigin first.
  */
 
 // Prefer the proxy-forwarded host in Azure, then fall back to the Host header.
@@ -57,10 +55,8 @@ function refererHost(refererHeader: string | null): string | null {
 }
 
 /**
- * Returns null when the mutating request is same-origin.
- * Returns a 403 Response when Origin or Referer does not match Host.
- * Safe methods (GET, HEAD, OPTIONS) skip the check.
- * Complements SameSite=lax on the HttpOnly jwt cookie for BFF mutating routes.
+ * Returns null when the mutating request is same origin, or a 403 when Origin or Referer does not
+ * match Host. Safe methods skip the check, alongside SameSite=lax on the HttpOnly jwt cookie.
  */
 export function assertSameOrigin(request: Request): Response | null {
   const method = request.method.toUpperCase()

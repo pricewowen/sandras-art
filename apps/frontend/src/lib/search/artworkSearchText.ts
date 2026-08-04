@@ -73,8 +73,8 @@ function artworkSearchParts(artwork: UiArtwork): string[] {
   return [
     artwork.title,
     artwork.category,
-    artwork.medium,
-    artwork.style,
+    ...artwork.materials,
+    ...artwork.styles,
     artwork.dimensions,
     artwork.description,
     artwork.status,

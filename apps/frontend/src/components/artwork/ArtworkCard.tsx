@@ -8,6 +8,7 @@ import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import MediaHoverExplore from '@/components/ui/MediaHoverExplore'
 import { formatCreatedDate } from '@/lib/format'
 import { formatPrice } from '@/lib/format'
+import { joinTaxonomyLabels } from '@/lib/taxonomy'
 import type { UiArtwork } from '@/types/artwork'
 
 interface ArtworkCardProps {
@@ -37,6 +38,7 @@ export default function ArtworkCard({
   const imageSrc = artwork.image
   // Sold overlay only for shop listings. Portfolio has no sold state in the card.
   const isSold = isShopListing && artwork.status === 'Sold'
+  const materialsLabel = joinTaxonomyLabels(artwork.materials)
 
   return (
     <Link
@@ -50,7 +52,7 @@ export default function ArtworkCard({
           <div className="relative aspect-square">
             <ImageWithFallback
               src={imageSrc}
-              alt={`${artwork.title}, ${artwork.medium}`}
+              alt={`${artwork.title}, ${materialsLabel || artwork.category}`}
               fill
               className="grid-product__image object-cover"
               sizes="(min-width: 1200px) 22vw, (min-width: 769px) 30vw, 46vw"
@@ -68,8 +70,10 @@ export default function ArtworkCard({
             <p className="artwork-listing-meta__price artwork-listing-meta__price--hero">
               {formatPrice(artwork.price)}
             </p>
-            {/* Shop leads with medium as the display title, then the formal title below. */}
-            <h3 className="artwork-listing-meta__title font-display">{artwork.medium || artwork.title}</h3>
+            {/* Shop leads with materials as the display title, then the formal title below. */}
+            <h3 className="artwork-listing-meta__title font-display">
+              {materialsLabel || artwork.title}
+            </h3>
             <div className="artwork-listing-meta__summary">
               <span className="artwork-listing-meta__name font-display">{artwork.title}</span>
               {artwork.dimensions ? (
@@ -91,12 +95,12 @@ export default function ArtworkCard({
           <div className="artwork-listing-meta artwork-listing-meta--portfolio grid-product__meta">
             <h3 className="artwork-listing-meta__title font-display">{artwork.title}</h3>
             <div className="artwork-listing-meta__specs">
-              {artwork.medium ? (
+              {materialsLabel ? (
                 <span className="artwork-listing-meta__spec--truncate">
-                  {artwork.medium}
+                  {materialsLabel}
                 </span>
               ) : null}
-              {artwork.medium && artwork.dimensions ? (
+              {materialsLabel && artwork.dimensions ? (
                 <span className="artwork-listing-meta__divider" aria-hidden="true" />
               ) : null}
               {artwork.dimensions ? (

@@ -4,6 +4,8 @@ import com.sandrasart.artworkservice.dto.ArtworkBrowseCriteria;
 import com.sandrasart.artworkservice.entity.Artwork;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
@@ -14,18 +16,19 @@ import org.springframework.data.jpa.domain.Specification;
 import java.util.ArrayList;
 import java.util.List;
 
-// Builds the WHERE clause for GET /artworks, /artworks/facets, and /artworks/search
-// from an ArtworkBrowseCriteria. Every branch here also gates deletedAt IS NULL.
-// Free-text q= covers public catalog columns only (status, listing, price, dates, size).
-// Piece width/height/diameter are free-text columns, so size filtering casts them to
-// double only when they look numeric (Postgres textregexeq), skipping the row otherwise.
+// Builds the WHERE clause for GET /artworks, /artworks/facets, and /artworks/search from
+// an ArtworkBrowseCriteria, always gating deletedAt IS NULL. Free-text q= only covers
+// public catalog columns. Width, height, and diameter are free-text, so size filtering
+// casts them to double only when they look numeric, skipping the row otherwise.
 public final class ArtworkSpecifications {
 
     private static final String NUMERIC_PATTERN = "^[0-9]+(\\.[0-9]+)?$";
 
+    // Static utility class, never instantiated.
     private ArtworkSpecifications() {
     }
 
+    // Entry point called from ArtworkService for browse, facets, and search.
     public static Specification<Artwork> matching(ArtworkBrowseCriteria criteria) {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
@@ -36,6 +39,13 @@ public final class ArtworkSpecifications {
                 return cb.and(predicates.toArray(new Predicate[0]));
             }
 
+            boolean needsDistinct = !criteria.getMediums().isEmpty()
+                    || !criteria.getStyles().isEmpty()
+                    || criteria.getQ() != null;
+            if (needsDistinct && query != null) {
+                query.distinct(true);
+            }
+
             if (criteria.getListing() != null) {
                 predicates.add(cb.equal(cb.lower(root.get("listingType")), criteria.getListing().toLowerCase()));
             }
@@ -43,7 +53,10 @@ public final class ArtworkSpecifications {
                 predicates.add(categoryIn(cb, root, criteria.getCategories()));
             }
             if (!criteria.getMediums().isEmpty()) {
-                predicates.add(mediumContainsAny(cb, root, criteria.getMediums()));
+                predicates.add(materialMatchesAny(cb, root, criteria.getMediums()));
+            }
+            if (!criteria.getStyles().isEmpty()) {
+                predicates.add(styleMatchesAny(cb, root, criteria.getStyles()));
             }
             if (criteria.getShopStatus() != null) {
                 predicates.add(cb.equal(cb.lower(root.get("shopStatus")), criteria.getShopStatus().toLowerCase()));
@@ -89,19 +102,29 @@ public final class ArtworkSpecifications {
         return cb.or(ors.toArray(new Predicate[0]));
     }
 
-    // medium= is substring ILIKE, OR'd across every requested medium value.
-    private static Predicate mediumContainsAny(CriteriaBuilder cb, Root<Artwork> root, List<String> mediums) {
-        Expression<String> mediumLower = cb.lower(root.get("medium"));
+    // medium= matches a material name exactly (case-insensitive), OR across values.
+    private static Predicate materialMatchesAny(CriteriaBuilder cb, Root<Artwork> root, List<String> mediums) {
+        Join<Object, Object> materials = root.join("materialSet", JoinType.INNER);
         List<Predicate> ors = new ArrayList<>();
         for (String value : mediums) {
-            ors.add(cb.like(mediumLower, "%" + likeEscape(value.toLowerCase()) + "%"));
+            ors.add(cb.equal(cb.lower(materials.get("name")), value.toLowerCase()));
+        }
+        return cb.or(ors.toArray(new Predicate[0]));
+    }
+
+    // style= matches a style name exactly (case-insensitive), OR across values.
+    private static Predicate styleMatchesAny(CriteriaBuilder cb, Root<Artwork> root, List<String> styles) {
+        Join<Object, Object> styleJoin = root.join("styleSet", JoinType.INNER);
+        List<Predicate> ors = new ArrayList<>();
+        for (String value : styles) {
+            ors.add(cb.equal(cb.lower(styleJoin.get("name")), value.toLowerCase()));
         }
         return cb.or(ors.toArray(new Predicate[0]));
     }
 
     // q= splits into whitespace tokens; every token must hit at least one searchable field (AND).
     // Public catalog columns only (never deletedAt). Covers title/copy, size, listing/status,
-    // price, id, and dateCreated forms so header queries like "sold", "shop", or "2024" match.
+    // price, id, dateCreated forms, and taxonomy tag names.
     private static Predicate freeTextMatch(CriteriaBuilder cb, Root<Artwork> root, String q) {
         String normalized = q.trim().toLowerCase()
                 .replace('×', ' ')
@@ -111,8 +134,10 @@ public final class ArtworkSpecifications {
         String[] tokens = normalized.split("\\s+");
         Expression<String> title = cb.lower(root.get("title"));
         Expression<String> description = cb.lower(cb.coalesce(root.get("description"), ""));
-        Expression<String> medium = cb.lower(root.get("medium"));
-        Expression<String> style = cb.lower(cb.coalesce(root.get("style"), ""));
+        Join<Object, Object> materials = root.join("materialSet", JoinType.LEFT);
+        Join<Object, Object> styles = root.join("styleSet", JoinType.LEFT);
+        Expression<String> materialName = cb.lower(cb.coalesce(materials.get("name"), ""));
+        Expression<String> styleName = cb.lower(cb.coalesce(styles.get("name"), ""));
         Expression<String> category = cb.lower(root.get("category"));
         Expression<String> dimensions = cb.lower(cb.coalesce(root.get("dimensions"), ""));
         Expression<String> width = cb.lower(cb.coalesce(root.get("width"), ""));
@@ -158,8 +183,8 @@ public final class ArtworkSpecifications {
             andTokens.add(cb.or(
                     cb.like(title, pattern),
                     cb.like(description, pattern),
-                    cb.like(medium, pattern),
-                    cb.like(style, pattern),
+                    cb.like(materialName, pattern),
+                    cb.like(styleName, pattern),
                     cb.like(category, pattern),
                     cb.like(dimensions, pattern),
                     cb.like(width, pattern),
@@ -203,6 +228,7 @@ public final class ArtworkSpecifications {
         return column.as(String.class);
     }
 
+    // Like escape.
     private static String likeEscape(String value) {
         return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
@@ -255,6 +281,7 @@ public final class ArtworkSpecifications {
         return null;
     }
 
+    // Converts a filter unit to inches since stored width/height/diameter columns are always inches.
     private static double unitFactor(String unit) {
         if ("cm".equalsIgnoreCase(unit)) return 1.0 / 2.54;
         if ("ft".equalsIgnoreCase(unit)) return 12.0;

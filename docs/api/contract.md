@@ -201,12 +201,10 @@ API key is rotated from **Desk → Studio settings** (`GET/PATCH /admin/settings
 | GET | `/admin/settings/instagram` | ADMIN / SUPER_ADMIN | Instagram token status (`configured`, `source`) | ✅ |
 | PATCH | `/admin/settings/instagram` | ADMIN / SUPER_ADMIN | Rotate Instagram Graph token in Key Vault | ✅ |
 | POST | `/admin/settings/instagram/extend` | ADMIN / SUPER_ADMIN | Meta `refresh_access_token` then save token to Key Vault | ✅ |
-| POST | `/admin/ai/categorize` | ADMIN / SUPER_ADMIN | Suggest artwork category (`wall-art` \| `table`) and style tags | ✅ |
-| POST | `/admin/ai/describe` | ADMIN / SUPER_ADMIN | Generate draft artwork description and tags | ✅ |
+| POST | `/admin/ai/describe` | ADMIN / SUPER_ADMIN | Generate draft artwork description and style | ✅ |
 | POST | `/admin/ai/commission-check/:publicPath` | ADMIN / SUPER_ADMIN | Detect missing commission details | ✅ |
 | GET | `/admin/ai/commission-summary/:publicPath` | ADMIN / SUPER_ADMIN | Summarize commission request | ✅ |
 | POST | `/admin/ai/commission-draft-reply/:publicPath` | ADMIN / SUPER_ADMIN | Draft accept/decline customer message (`decision`, optional `offerAmount`) | ✅ |
-| POST | `/admin/ai/moderate` | ADMIN / SUPER_ADMIN | Soft-check reply text (advisory, not blocking) | ✅ |
 
 > Desk AI assist is always available when a key is present (no enable toggle). Internal fetch: `GET /auth/internal/ai-settings` → `{ apiKey, enabled: true }` with `X-Internal-Secret` (gateway returns 404 for `/internal/**`).
 
@@ -218,6 +216,7 @@ API key is rotated from **Desk → Studio settings** (`GET/PATCH /admin/settings
 |---|---|---|---|---|
 | GET | `/artworks` | Public | Paged artwork list with browse filters + sort | ✅ |
 | GET | `/artworks/facets` | Public | Price/date bounds + facet counts for browse sidebar | ✅ |
+| GET | `/artworks/taxonomy` | Public | Used category / material / style names (active catalog) for admin pickers | ✅ |
 | GET | `/artworks/search` | Public | Short free-text hit list for header search | ✅ |
 | GET | `/artworks/:id` | Public | Get single artwork with images | ✅ |
 | POST | `/artworks` | ADMIN / SUPER_ADMIN JWT | Create new artwork + upload images to Azure Blob | ✅ |
@@ -231,10 +230,11 @@ API key is rotated from **Desk → Studio settings** (`GET/PATCH /admin/settings
 | Param | Description |
 |---|---|
 | `listing` | Filter by channel: `portfolio` or `shop` |
-| `category` | Exact category slug (`wall-art`, `table`). Repeatable or comma-separated |
-| `medium` | Substring match on medium (case-insensitive). Repeatable or comma-separated |
+| `category` | Exact category (`wall-art`, `table`, or Title Case freeform). Repeatable or comma-separated |
+| `medium` | Exact match on a material name (case-insensitive). Repeatable or comma-separated |
+| `style` | Exact match on a style name (case-insensitive). Repeatable or comma-separated |
 | `shopStatus` | Shop inventory: `available` or `sold` |
-| `q` | Free-text tokens (AND) across title, description, medium, style |
+| `q` | Free-text tokens (AND) across title, description, materials, styles |
 | `minPrice`, `maxPrice` | Inclusive CAD price bounds |
 | `from`, `to` | Inclusive `dateCreated` day bounds (`YYYY-MM-DD`) |
 | `shape` | `rectangle` or `circle` |
@@ -255,7 +255,7 @@ Same filter params as list (no `page` / `size`). Response `data`:
 | `priceMin`, `priceMax` | Bounds for the listing type alone (ignores price/date filters so sliders stay full-range) |
 | `dateMin`, `dateMax` | `YYYY-MM-DD` bounds for the listing type alone |
 | `totalMatches` | Rows matching the full current filter set |
-| `categoryCounts`, `mediumCounts`, `statusCounts` | Maps of value → count under the current filter set (`statusCounts` uses `shopStatus` when `listing=shop`) |
+| `categoryCounts`, `mediumCounts`, `styleCounts`, `statusCounts` | Maps of value → count under the current filter set (`statusCounts` uses `shopStatus` when `listing=shop`; material/style counts are per tag from joins) |
 
 **GET `/artworks/search` — Query Parameters**
 
@@ -265,7 +265,7 @@ Same filter params as list (no `page` / `size`). Response `data`:
 | `limit` | Max hits (default 10, capped at 20) |
 
 Returns a list of artworks (both listings) matching `q`, newest first. No listing filter.
-Free-text tokens AND-match public catalog fields (title, description, medium, style, category, size columns, shape, dim unit, listing type, shop/status, id, price, `dateCreated` date forms). Soft-delete metadata is not searchable.
+Free-text tokens AND-match public catalog fields (title, description, material names, style names, category, size columns, shape, dim unit, listing type, shop/status, id, price, `dateCreated` date forms). Soft-delete metadata is not searchable.
 
 ---
 
@@ -387,17 +387,21 @@ Free-text tokens AND-match public catalog fields (title, description, medium, st
 |---|---|---|
 | `id` | BIGSERIAL PK | Auto increment |
 | `title` | VARCHAR(150) | Not null |
-| `description` | TEXT | Optional |
+| `description` | TEXT | Not null (non-blank; max 2000) |
 | `dimensions` | VARCHAR(100) | Optional |
 | `price` | NUMERIC(10,2) | Not null |
 | `category` | VARCHAR(100) | Optional |
-| `medium` | VARCHAR(100) | Not null |
 | `listing_type` | VARCHAR(20) | Default `portfolio` |
 | `shop_status` | VARCHAR(20) | Optional — `available` or `sold` |
-| `style` | VARCHAR(100) | Optional |
 | `status` | VARCHAR(50) | Default `Available` |
 | `date_created` | TIMESTAMP | Default now() |
 | `date_updated` | TIMESTAMP | Default now() |
+
+**`materials` / `styles` tables** — lookup names (`id`, unique `name`, `created_at`). Name CHECK: 2–100 chars; letters with optional space / hyphen / apostrophe separators (same rule as person names).
+
+**`artwork_materials` / `artwork_styles`** — join tables (`artwork_id`, `material_id` / `style_id`). Create/update accept `materials` / `styles` string arrays (1–3 each required; Title Case; same charset as names). Response JSON exposes `materials` / `styles` as string arrays. Unused lookup rows are pruned when no active artwork links them. Description is required (non-blank, max 2000).
+
+**Create/update multipart enums:** `type` = `wall-art` \| `table` \| Title Case freeform category (letters; same charset as materials/styles); `listingType` = `portfolio` \| `shop`; `shopStatus` = `available` \| `sold` (optional blank); `status` = `Available` \| `Sold` (optional blank).
 
 **`artwork_images` table**
 

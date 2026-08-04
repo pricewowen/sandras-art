@@ -9,8 +9,8 @@ import type {
   ArtworkShape,
 } from '@/types'
 
-// Display labels for filters and cards. API DTO uses slug values like wall-art instead.
-export type ArtworkCategory = 'Wall Art' | 'Tables' | 'Other'
+// Display labels for filters and cards. UI offers Wall Art / Tables; API may still return legacy Title Case.
+export type ArtworkCategory = string
 
 // Shop badge copy. API shopStatus uses lowercase available and sold.
 export type ArtworkStatus = 'Available' | 'Sold'
@@ -33,8 +33,8 @@ export interface UiArtwork {
   height?: string | null
   diameter?: string | null
   dimUnit?: ArtworkDimUnit | null
-  // Materials string used by browse medium chips and related-rail tagging.
-  medium: string
+  // Material tags (1 to 3) used by browse chips, cards, and related-rail tagging.
+  materials: string[]
   // CAD price shown on shop cards and passed into checkout.
   price: number
   // Available or Sold badge for the shop UI.
@@ -45,8 +45,8 @@ export interface UiArtwork {
   images: string[]
   // portfolio or shop. Controls which browse page shows the piece.
   listingType: ArtworkListing
-  // Optional freeform aesthetic label (Abstract, Contemporary, and similar).
-  style: string
+  // Aesthetic tags (1 to 3) for filters, detail, and search.
+  styles: string[]
   // Long description shown on detail pages and included in header search haystacks.
   description: string
   // YYYY-MM-DD listed date for portfolio cards and from/to filters. API sends dateCreated.

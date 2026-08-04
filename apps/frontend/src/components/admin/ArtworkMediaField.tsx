@@ -170,6 +170,7 @@ export default function ArtworkMediaField({
   const gridLabel = isReferences ? 'Selected reference photos' : 'Artwork images'
   const accept = isReferences ? commissionAttachmentAccept : artworkImageAccept
 
+  // Presentational output only. State lives in the parent.
   function renderCard(slot: ArtworkMediaSlot, index: number) {
     // Blob URL for new files. Existing gateway URL for saved images.
     const src = objectUrls[index]
@@ -279,6 +280,11 @@ export default function ArtworkMediaField({
         <div className="artwork-media__heading">
           <label htmlFor={inputId} className="form-field__label artwork-media__label">
             {label}
+            {!isReferences ? (
+              <span className="form-field__required" aria-hidden>
+                *
+              </span>
+            ) : null}
           </label>
           <p id={hintId} className="form-field__hint artwork-media__lede">
             {lede}
@@ -298,6 +304,7 @@ export default function ArtworkMediaField({
         accept={accept}
         multiple
         disabled={!canAdd}
+        aria-required={!isReferences || undefined}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
         onChange={onInputChange}

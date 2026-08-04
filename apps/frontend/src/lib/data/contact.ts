@@ -1,10 +1,7 @@
 /**
- * Public studio contact used by the footer and contact page.
- * Phone/address/hours are placeholders until Sandra confirms public studio details.
- * Empty strings hide that block in the footer and contact page.
- *
- * Keep location text in sync with the “Open on Google Maps” query when the client
- * confirms the real studio address.
+ * Public studio contact used by the footer and contact page. Phone, address, and hours
+ * are placeholders until Sandra confirms the real studio details. Empty strings hide
+ * that field in the UI. Keep this in sync with the Google Maps link once confirmed.
  */
 export const contactInfo = {
   // mailto target for the contact page and footer.

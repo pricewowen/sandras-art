@@ -14,6 +14,7 @@ import { getMyOrderById } from '@/lib/api'
 import { handleUnauthorizedError, isNotFoundError } from '@/lib/auth'
 import type { ShopOrder } from '@/types'
 
+// CustomerOrderDetailPage component or type for this screen.
 export default function CustomerOrderDetailPage() {
   const params = useParams()
   // Route segment may be a public SO ref or a numeric id.

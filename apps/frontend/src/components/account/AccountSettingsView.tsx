@@ -2,11 +2,9 @@
 
 import { userFacingError } from '@/lib/errors/userFacingMessage'
 
-// Account settings UI for profile, email change, password, and optional self-disable.
-// Load path: getAuthMe then HttpOnly cookie via BFF then gateway then auth-service. Not browser Bearer.
-// Saves go to updateAuthMe, changeAuthPassword, or requestEmailChange on the same BFF session path.
-// Soft-fail load shows AdminDeskLoadError. Unauthorized clears session and sends the user home.
-// Disable account: customers and desk ADMIN can disable. SUPER_ADMIN sees a locked gray zone.
+// Account settings UI for profile, email change, password, and self-disable. Loads via
+// getAuthMe through the BFF session cookie, saves via updateAuthMe, changeAuthPassword,
+// or requestEmailChange. Disable is open to customers and desk ADMIN, SUPER_ADMIN is locked.
 import { FormEvent, useCallback, useEffect, useState } from 'react'
 import { useFormStarted } from '@/hooks/useFormStarted'
 
@@ -62,6 +60,7 @@ function accountTypeFromRole(nextRole: UserRole | null | undefined): string {
   return ''
 }
 
+// AccountSettingsView component or type for this screen.
 export default function AccountSettingsView({
   eyebrow = 'Studio account',
   lede,
@@ -205,6 +204,7 @@ export default function AccountSettingsView({
     | 'addressLine1'
     | 'addressLine2'
 
+  // Clear local draft values back to defaults.
   function clearProfileError(key: ProfileErrorKey) {
     setProfileErrors((previous) => {
       if (!previous[key]) return previous
@@ -214,6 +214,7 @@ export default function AccountSettingsView({
     })
   }
 
+  // Clear local draft values back to defaults.
   function clearPasswordError(key: 'currentPassword' | 'newPassword') {
     setPasswordErrors((previous) => {
       if (!previous[key]) return previous
@@ -223,6 +224,7 @@ export default function AccountSettingsView({
     })
   }
 
+  // Clear local draft values back to defaults.
   function clearEmailChangeError(key: 'emailChangePassword' | 'newEmail') {
     setEmailChangeErrors((previous) => {
       if (!previous[key]) return previous

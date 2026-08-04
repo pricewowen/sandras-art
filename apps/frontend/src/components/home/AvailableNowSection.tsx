@@ -9,11 +9,9 @@ const LIMIT = 10
 // Same title for loaded, empty, and offline states so stock is never promised.
 const SECTION_TITLE = 'Studio originals'
 
-// Home page strip of available shop pieces.
-// Data hop: getArtworks (listing=shop, shopStatus=available) then mapArtworksToUi then ArtworkStrip.
-// Soft-fails to an empty notice when the gateway or artwork-service is down.
-// Not the full catalog browse flow. No facets sidebar and no soft URL replaceState here.
-// Shop Available cards still lead to detail, then the purchase checkout hop when price is set.
+// Home page strip of available shop pieces, loaded from getArtworks with shopStatus
+// available. Soft fails to an empty notice when the gateway is down. Not the full
+// catalog flow, cards just lead to the detail page and its purchase checkout hop.
 export default async function AvailableNowSection({ band }: { band: HomeBand }) {
   // Empty until the fetch succeeds. Soft-fail paths leave this array empty.
   let artworks: ReturnType<typeof mapArtworksToUi> = []
@@ -91,7 +89,7 @@ export default async function AvailableNowSection({ band }: { band: HomeBand }) 
 
 export function AvailableNowSectionFallback({ band }: { band: HomeBand }) {
   // Suspense skeleton while getArtworks runs on the server inside AvailableNowSection.
-  // Reuses strip scroller classes so mobile is one row (not a 2x2 grid); desktop stays ~4-across.
+  // Reuses strip scroller classes so mobile is one row (not a 2x2 grid). Desktop stays ~4-across.
   return (
     <section {...homeSectionAttrs(band)}>
       <div className="container-page">

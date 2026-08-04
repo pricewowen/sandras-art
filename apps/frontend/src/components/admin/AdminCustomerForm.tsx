@@ -1,5 +1,8 @@
 'use client'
 
+// AdminCustomerForm module. See nearby helpers for data hops through the BFF and gateway.
+
+
 import { userFacingError } from '@/lib/errors/userFacingMessage'
 
 // Customer account detail for ADMIN and SUPER_ADMIN.
@@ -40,6 +43,7 @@ function displayOrDash(value: string | null | undefined): string {
   return trimmed || '—'
 }
 
+// AdminCustomerForm component or type for this screen.
 export default function AdminCustomerForm({
   customer,
   cancelHref = '/admin/users',

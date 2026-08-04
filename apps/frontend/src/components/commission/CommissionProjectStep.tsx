@@ -1,3 +1,6 @@
+// Commission wizard step for project type, size, and constraints.
+// Values stay in parent form state until the final submit posts to POST /commissions.
+
 // Step 2 of the commission wizard: piece type, size, timeline, and budget range.
 // Parent keeps string fields on CommissionFormData until validate and map run.
 // validateCommissionStep checks this step on Continue. Full validate runs on Submit.
@@ -31,6 +34,7 @@ type CommissionProjectStepProps = {
   onBudgetChange: (budgetMin: string, budgetMax: string) => void
 }
 
+// Second wizard step. Purely controlled inputs, all state and clearing of dependent fields lives in the parent CommissionForm.
 export default function CommissionProjectStep({
   form,
   errors,
@@ -44,6 +48,7 @@ export default function CommissionProjectStep({
       onFieldChange(key, event.target.value)
 
   // Conditional sections open when the user picks other or shape-specific options.
+  // Only one of rectangle/circle reveal panels is open at a time based on the selected shape.
   const pieceTypeOpen = form.pieceType === 'other'
   const rectangleOpen = form.shape === 'rectangle'
   const circleOpen = form.shape === 'circle'

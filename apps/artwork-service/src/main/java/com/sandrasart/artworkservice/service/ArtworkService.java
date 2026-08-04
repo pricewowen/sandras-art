@@ -5,9 +5,14 @@ import com.sandrasart.artworkservice.dto.ArtworkFacetsResponse;
 import com.sandrasart.artworkservice.dto.PagedResponse;
 import com.sandrasart.artworkservice.entity.Artwork;
 import com.sandrasart.artworkservice.entity.ArtworkImage;
+import com.sandrasart.artworkservice.entity.Material;
+import com.sandrasart.artworkservice.entity.Style;
 import com.sandrasart.artworkservice.repository.ArtworkImageRepository;
 import com.sandrasart.artworkservice.repository.ArtworkRepository;
 import com.sandrasart.artworkservice.repository.ArtworkSpecifications;
+import com.sandrasart.artworkservice.repository.MaterialRepository;
+import com.sandrasart.artworkservice.repository.StyleRepository;
+import com.sandrasart.artworkservice.util.TaxonomyNames;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -28,9 +33,11 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 
 // Core artwork logic. Upload path is multipart, watermark, blob, DB image row.
@@ -40,6 +47,8 @@ public class ArtworkService {
 
     private final ArtworkRepository artworkRepository;
     private final ArtworkImageRepository artworkImageRepository;
+    private final MaterialRepository materialRepository;
+    private final StyleRepository styleRepository;
     // Real Azure upload when enabled. NoOp refuses fake URLs in local dev.
     private final BlobStorageService blobStorageService;
     // Applies brand watermark before bytes go to blob storage.
@@ -47,10 +56,14 @@ public class ArtworkService {
 
     public ArtworkService(ArtworkRepository artworkRepository,
                           ArtworkImageRepository artworkImageRepository,
+                          MaterialRepository materialRepository,
+                          StyleRepository styleRepository,
                           BlobStorageService blobStorageService,
                           ImageWatermarkService imageWatermarkService) {
         this.artworkRepository = artworkRepository;
         this.artworkImageRepository = artworkImageRepository;
+        this.materialRepository = materialRepository;
+        this.styleRepository = styleRepository;
         this.blobStorageService = blobStorageService;
         this.imageWatermarkService = imageWatermarkService;
     }
@@ -75,7 +88,8 @@ public class ArtworkService {
         List<Artwork> matches = artworkRepository.findAll(ArtworkSpecifications.matching(criteria));
 
         Map<String, Long> categoryCounts = countBy(matches, Artwork::getCategory);
-        Map<String, Long> mediumCounts = countBy(matches, Artwork::getMedium);
+        Map<String, Long> mediumCounts = countTaxonomy(matches, Artwork::getMaterials);
+        Map<String, Long> styleCounts = countTaxonomy(matches, Artwork::getStyles);
         Map<String, Long> statusCounts = "shop".equalsIgnoreCase(criteria.getListing())
                 ? countBy(matches, Artwork::getShopStatus)
                 : countBy(matches, Artwork::getStatus);
@@ -108,6 +122,7 @@ public class ArtworkService {
                 matches.size(),
                 categoryCounts,
                 mediumCounts,
+                styleCounts,
                 statusCounts);
     }
 
@@ -146,7 +161,7 @@ public class ArtworkService {
         return Sort.by(orders);
     }
 
-    // Groups non-blank field values into counts, used for facet categoryCounts/mediumCounts/statusCounts.
+    // Groups non-blank field values into counts, used for facet categoryCounts/statusCounts.
     private Map<String, Long> countBy(List<Artwork> artworks, Function<Artwork, String> keyFn) {
         Map<String, Long> counts = new LinkedHashMap<>();
         artworks.stream()
@@ -154,6 +169,32 @@ public class ArtworkService {
                 .filter(value -> value != null && !value.isBlank())
                 .forEach(value -> counts.merge(value, 1L, Long::sum));
         return counts;
+    }
+
+    // Counts individual taxonomy tags across matched artworks for sidebar chips.
+    // Tag-level counts for materials/styles, since one artwork can carry multiple tags.
+    private Map<String, Long> countTaxonomy(
+            List<Artwork> artworks, Function<Artwork, List<String>> tagsFn) {
+        Map<String, Long> counts = new LinkedHashMap<>();
+        for (Artwork artwork : artworks) {
+            List<String> tags = tagsFn.apply(artwork);
+            if (tags == null) continue;
+            for (String tag : tags) {
+                if (tag == null || tag.isBlank()) continue;
+                counts.merge(tag, 1L, Long::sum);
+            }
+        }
+        return counts;
+    }
+
+    // Used material/style names for admin pickers (active catalog only).
+    @Transactional(readOnly = true)
+    public Map<String, List<String>> getTaxonomy() {
+        Map<String, List<String>> out = new LinkedHashMap<>();
+        out.put("categories", artworkRepository.findUsedCategories());
+        out.put("materials", materialRepository.findUsedNames());
+        out.put("styles", styleRepository.findUsedNames());
+        return out;
     }
 
     // Single artwork read with gallery URLs loaded from DB.
@@ -203,6 +244,7 @@ public class ArtworkService {
 
         // Attach gallery on the returned entity for the API response.
         saved.setImages(savedImages);
+        pruneUnusedTaxonomy();
         return saved;
     }
 
@@ -236,6 +278,7 @@ public class ArtworkService {
             saved.setImages(current);
         }
 
+        pruneUnusedTaxonomy();
         return Optional.of(saved);
     }
 
@@ -283,6 +326,7 @@ public class ArtworkService {
                 blobStorageService.delete(url);
             }
         }
+        pruneUnusedTaxonomy();
         return true;
     }
 
@@ -417,9 +461,8 @@ public class ArtworkService {
     private void applyRequest(Artwork artwork, ArtworkCreateRequest request, boolean isCreate) {
         artwork.setTitle(request.getTitle());
         // Form field "type" becomes the category column used by browse filters.
-        artwork.setCategory(request.getType());
+        artwork.setCategory(normalizeCategory(request.getType()));
         applyDimensions(artwork, request);
-        artwork.setStyle(request.getStyle());
         if (isCreate) {
             // New rows default to Available when the form omits status.
             artwork.setStatus(request.getStatus() != null ? request.getStatus() : "Available");
@@ -427,7 +470,8 @@ public class ArtworkService {
             // Update keeps the prior status when the form leaves it blank.
             artwork.setStatus(request.getStatus() != null ? request.getStatus() : artwork.getStatus());
         }
-        artwork.setMedium(request.getMedium());
+        artwork.setMaterialSet(resolveMaterials(request.getMaterials()));
+        artwork.setStyleSet(resolveStyles(request.getStyles()));
         artwork.setDescription(request.getDescription());
         artwork.setPrice(request.getPrice());
         if (request.getListingType() != null && !request.getListingType().isBlank()) {
@@ -437,6 +481,108 @@ public class ArtworkService {
             artwork.setShopStatus(request.getShopStatus().trim());
         }
         applyDateCreated(artwork, request.getDateCreated(), isCreate);
+    }
+
+    // Category is a fixed choice. Only wall-art and table are accepted, with legacy alias folds
+    // (wall art, tables) mapped onto those two slugs. Anything else is rejected.
+    private static String normalizeCategory(String raw) {
+        if (raw == null || raw.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Category is required.");
+        }
+        String trimmed = raw.trim();
+        String folded = trimmed.toLowerCase(java.util.Locale.ROOT).replace('-', ' ').replaceAll("\\s+", " ");
+        if (folded.equals("wall art") || folded.equals("wallart")) {
+            return "wall-art";
+        }
+        if (folded.equals("table") || folded.equals("tables")) {
+            return "table";
+        }
+        throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Category must be Wall Art or Tables.");
+    }
+
+    // Normalize, upsert, and attach 1 to 3 materials.
+    private Set<Material> resolveMaterials(List<String> raw) {
+        List<String> names = normalizeTagList(raw, TaxonomyNames.MAX_MATERIALS, true, "Materials");
+        Set<Material> resolved = new LinkedHashSet<>();
+        for (String name : names) {
+            resolved.add(materialRepository.findByNameIgnoreCase(name).orElseGet(() -> {
+                Material created = new Material();
+                created.setName(name);
+                return materialRepository.save(created);
+            }));
+        }
+        return resolved;
+    }
+
+    // Normalize, upsert, and attach 1 to 3 styles.
+    private Set<Style> resolveStyles(List<String> raw) {
+        List<String> names = normalizeTagList(raw, TaxonomyNames.MAX_STYLES, true, "Styles");
+        Set<Style> resolved = new LinkedHashSet<>();
+        for (String name : names) {
+            resolved.add(styleRepository.findByNameIgnoreCase(name).orElseGet(() -> {
+                Style created = new Style();
+                created.setName(name);
+                return styleRepository.save(created);
+            }));
+        }
+        return resolved;
+    }
+
+    // Validates or normalizes input before persistence.
+    private static List<String> normalizeTagList(
+            List<String> raw, int max, boolean required, String label) {
+        List<String> out = new ArrayList<>();
+        Set<String> seen = new LinkedHashSet<>();
+        if (raw != null) {
+            for (String value : raw) {
+                if (value == null) continue;
+                // Allow a single comma-joined part from older clients.
+                for (String part : value.split(",")) {
+                    String normalized = TaxonomyNames.normalize(part);
+                    if (normalized.isEmpty()) continue;
+                    if (normalized.length() < TaxonomyNames.MIN_NAME_LENGTH) {
+                        throw new ResponseStatusException(
+                                HttpStatus.BAD_REQUEST,
+                                "Each tag must be at least " + TaxonomyNames.MIN_NAME_LENGTH + " characters.");
+                    }
+                    if (normalized.length() > TaxonomyNames.MAX_NAME_LENGTH) {
+                        throw new ResponseStatusException(
+                                HttpStatus.BAD_REQUEST,
+                                "Each tag must be at most " + TaxonomyNames.MAX_NAME_LENGTH + " characters.");
+                    }
+                    if (!TaxonomyNames.isValid(normalized)) {
+                        throw new ResponseStatusException(
+                                HttpStatus.BAD_REQUEST,
+                                TaxonomyNames.charsetMessage(label));
+                    }
+                    String key = normalized.toLowerCase();
+                    if (seen.contains(key)) continue;
+                    seen.add(key);
+                    out.add(normalized);
+                    if (out.size() > max) {
+                        throw new ResponseStatusException(
+                                HttpStatus.BAD_REQUEST,
+                                "Choose at most " + max + " tags.");
+                    }
+                }
+            }
+        }
+        if (required && out.isEmpty()) {
+            String singular = label.endsWith("s")
+                    ? label.substring(0, label.length() - 1).toLowerCase()
+                    : label.toLowerCase();
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Select at least one " + singular + ".");
+        }
+        return out;
+    }
+
+    // Runs after create/update/delete so orphaned material and style rows do not pile up.
+    private void pruneUnusedTaxonomy() {
+        materialRepository.deleteOrphans();
+        styleRepository.deleteOrphans();
     }
 
     // Parses optional dateCreated from create form. Ignores bad input.

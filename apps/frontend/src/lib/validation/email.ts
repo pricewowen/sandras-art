@@ -1,6 +1,6 @@
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 
-/** RFC 5321 practical mailbox max — aligned with FieldLimits.email / VARCHAR(254). */
+/** RFC 5321 practical mailbox max, aligned with FieldLimits.email / VARCHAR(254). */
 const EMAIL_MAX_LENGTH = FieldLimits.email
 /** Local-part max (before @). */
 const EMAIL_LOCAL_MAX_LENGTH = 64

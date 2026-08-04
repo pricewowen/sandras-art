@@ -1,6 +1,6 @@
 // Format/example placeholders only (labels stay visible).
-// Free-text message/description fields omit placeholders — use labels and hints instead.
-// Name fields intentionally omit placeholders — visible labels are enough (NN/g, GOV.UK).
+// Free-text message/description fields omit placeholders, use labels and hints instead.
+// Name fields intentionally omit placeholders, visible labels are enough (NN/g, GOV.UK).
 // Do not use Optional, field names, instructions, or persona names as placeholders.
 // Values never go to the API. Forms replace them with real user input before submit.
 export const Placeholders = {

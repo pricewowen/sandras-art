@@ -5,6 +5,7 @@
 // The same onPurchase then goes to /shop/[id]/purchase (purchase checkout hop), not Stripe directly.
 import { Button } from '@/components/ui/Button'
 import { formatPrice } from '@/lib/format'
+import { joinTaxonomyLabels } from '@/lib/taxonomy'
 import type { UiArtwork } from '@/types/artwork'
 import { useEffect, useState } from 'react'
 
@@ -49,7 +50,9 @@ export default function BrowseDetailStickyBar({
     <div className="browse-detail-sticky" role="region" aria-label="Quick purchase">
       <div className="browse-detail-sticky__inner">
         <div className="browse-detail-sticky__summary">
-          <p className="browse-detail-sticky__title">{artwork.medium}</p>
+          <p className="browse-detail-sticky__title">
+            {joinTaxonomyLabels(artwork.materials) || artwork.title}
+          </p>
           <p className="browse-detail-sticky__price font-display">{formatPrice(artwork.price)}</p>
         </div>
         {/* Same purchase hop as the main CTA. Parent may omit onPurchase when price is unset. */}

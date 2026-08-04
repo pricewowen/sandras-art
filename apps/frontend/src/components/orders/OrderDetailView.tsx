@@ -1,10 +1,9 @@
 'use client'
 
-// Shared presentational detail for a single shop order.
-// Used by the signed-in account page and the guest email access-token page.
-// Data loading and auth stay in the page. This component only renders.
-// Account loads with JWT. Guest loads via getGuestOrderByToken and an opaque email link token.
-// Order rows come from order-service via the gateway after Stripe checkout and webhook.
+// Shared presentational detail for a shop order, used by both the account page and the
+// guest email access token page. Data loading and auth stay in the page. Account loads
+// with the jwt, guest loads via getGuestOrderByToken, and rows come from order-service
+// through the gateway after Stripe checkout and its webhook.
 import Link from 'next/link'
 
 import AdminResourceDetail, {
@@ -34,6 +33,7 @@ type OrderDetailViewProps = {
   backLabel: string
 }
 
+// OrderDetailView component or type for this screen.
 export default function OrderDetailView({
   variant,
   order,
@@ -47,7 +47,7 @@ export default function OrderDetailView({
 
   const title = orderNumberLabel(order)
   const piece = pieceTitle(order)
-  // Prefer assigned admin email when claimed; otherwise public studio inbox.
+  // Prefer assigned admin email when claimed, otherwise public studio inbox.
   const studioEmail = followUpEmail(order)
 
   // Shop orders are created after Stripe pays. paidAt gates the confirmation card.
@@ -72,13 +72,13 @@ export default function OrderDetailView({
           ),
       },
       { label: 'Total', value: formatPrice(Number(order.totalAmount)) },
+      meta('Address line 1', order.addressLine1),
+      meta('Address line 2', order.addressLine2),
       meta('Fulfillment', fulfillmentMethodLabel(order.fulfillmentMethod)),
+      meta('Notes', order.fulfillmentNotes),
       order.fulfillmentMethod === 'pickup'
         ? meta('Pickup address', studioPickupAddress())
         : null,
-      meta('Address line 1', order.addressLine1),
-      meta('Address line 2', order.addressLine2),
-      meta('Notes', order.fulfillmentNotes),
     ] as (AdminMetaItem | null)[]
   ).filter((item): item is AdminMetaItem => item != null)
 

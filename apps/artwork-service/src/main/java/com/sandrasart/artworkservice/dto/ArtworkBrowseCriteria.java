@@ -11,20 +11,37 @@ import java.util.List;
 // turns it into a JPA Specification<Artwork>.
 public class ArtworkBrowseCriteria {
 
+    // "shop" or "commission", picks which price/date facet bounds apply.
     private String listing;
+    // Category names to filter by, matched with OR semantics.
     private List<String> categories = new ArrayList<>();
+    // Medium names to filter by, matched with OR semantics.
     private List<String> mediums = new ArrayList<>();
+    // Style names to filter by, matched with OR semantics.
+    private List<String> styles = new ArrayList<>();
+    // Shop-only status filter such as available or sold, ignored for commission listing.
     private String shopStatus;
+    // Free-text search term matched against title and description in ArtworkSpecifications.
     private String q;
+    // Lower bound for the price range filter, inclusive.
     private BigDecimal minPrice;
+    // Upper bound for the price range filter, inclusive.
     private BigDecimal maxPrice;
+    // Earliest artwork date to include, inclusive.
     private LocalDate from;
+    // Latest artwork date to include, inclusive.
     private LocalDate to;
+    // Frame shape filter (rectangle, round, ...), combined with the width/height/diameter fields below.
     private String shape;
+    // Width filter for rectangle pieces, paired with dimUnit.
     private Double dimWidth;
+    // Height filter for rectangle pieces, paired with dimUnit.
     private Double dimHeight;
+    // Diameter filter for circle pieces, paired with dimUnit.
     private Double dimDiameter;
+    // Unit for the dimension filters, defaults to inches to match the frontend size picker.
     private String dimUnit = "in";
+    // Sort key applied in ArtworkSpecifications, defaults to newest first.
     private String sort = "newest";
 
     // Builds criteria from raw controller params. Blank strings and unparsable
@@ -34,6 +51,7 @@ public class ArtworkBrowseCriteria {
             String listing,
             String shopStatus,
             List<String> medium,
+            List<String> style,
             String q,
             BigDecimal minPrice,
             BigDecimal maxPrice,
@@ -47,8 +65,9 @@ public class ArtworkBrowseCriteria {
             String sort) {
         ArtworkBrowseCriteria criteria = new ArtworkBrowseCriteria();
         criteria.setListing(blankToNull(listing));
-        criteria.setCategories(cleanList(category));
-        criteria.setMediums(cleanList(medium));
+        criteria.setCategories(expandList(category));
+        criteria.setMediums(expandList(medium));
+        criteria.setStyles(expandList(style));
         criteria.setShopStatus(blankToNull(shopStatus));
         criteria.setQ(blankToNull(q));
         criteria.setMinPrice(minPrice);
@@ -68,17 +87,21 @@ public class ArtworkBrowseCriteria {
         return criteria;
     }
 
-    private static List<String> cleanList(List<String> raw) {
+    // Flattens repeated params and comma-separated values into a clean list.
+    private static List<String> expandList(List<String> raw) {
         List<String> cleaned = new ArrayList<>();
         if (raw == null) return cleaned;
         for (String value : raw) {
             if (value == null) continue;
-            String trimmed = value.trim();
-            if (!trimmed.isEmpty()) cleaned.add(trimmed);
+            for (String part : value.split(",")) {
+                String trimmed = part.trim();
+                if (!trimmed.isEmpty()) cleaned.add(trimmed);
+            }
         }
         return cleaned;
     }
 
+    // Blank to null.
     private static String blankToNull(String value) {
         if (value == null) return null;
         String trimmed = value.trim();
@@ -95,6 +118,7 @@ public class ArtworkBrowseCriteria {
         }
     }
 
+    // Has dimension filter.
     public boolean hasDimensionFilter() {
         return shape != null || dimWidth != null || dimHeight != null || dimDiameter != null;
     }
@@ -105,6 +129,8 @@ public class ArtworkBrowseCriteria {
     public void setCategories(List<String> categories) { this.categories = categories; }
     public List<String> getMediums() { return mediums; }
     public void setMediums(List<String> mediums) { this.mediums = mediums; }
+    public List<String> getStyles() { return styles; }
+    public void setStyles(List<String> styles) { this.styles = styles; }
     public String getShopStatus() { return shopStatus; }
     public void setShopStatus(String shopStatus) { this.shopStatus = shopStatus; }
     public String getQ() { return q; }

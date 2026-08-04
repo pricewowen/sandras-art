@@ -38,17 +38,17 @@ public class ArtworkController {
         this.paymentPort = paymentPort;
     }
 
-    // Public catalog read. No blob or payment hops.
-    // listing=portfolio returns showcase pieces. listing=shop returns purchasable listings.
-    // shopStatus further narrows shop rows (example: available) and is ignored when blank.
-    // category/medium accept a single value, comma-separated list, or repeated params.
-    // Soft-deleted rows stay out of every result (ArtworkSpecifications always adds that gate).
+    // Public catalog read, with no blob or payment hops. listing=portfolio returns showcase
+    // pieces, listing=shop returns purchasable ones, and shopStatus narrows shop rows further.
+    // category, medium, and style each accept a single value, comma list, or repeated param.
+    // ArtworkSpecifications always adds the soft-delete gate, so deleted rows never show up.
     @GetMapping
     public ApiResponse<PagedResponse<Artwork>> getAll(
             @RequestParam(required = false) List<String> category,
             @RequestParam(required = false) String listing,
             @RequestParam(required = false) String shopStatus,
             @RequestParam(required = false) List<String> medium,
+            @RequestParam(required = false) List<String> style,
             @RequestParam(required = false) String q,
             @RequestParam(required = false) BigDecimal minPrice,
             @RequestParam(required = false) BigDecimal maxPrice,
@@ -63,7 +63,7 @@ public class ArtworkController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "12") int size) {
         ArtworkBrowseCriteria criteria = ArtworkBrowseCriteria.of(
-                category, listing, shopStatus, medium, q, minPrice, maxPrice,
+                category, listing, shopStatus, medium, style, q, minPrice, maxPrice,
                 from, to, shape, w, h, d, unit, sort);
         // Goes to ArtworkService.getAll, then ArtworkSpecifications + JpaSpecificationExecutor, then image hydrate.
         return ApiResponse.ok(artworkService.getAll(criteria, page, size));
@@ -77,6 +77,7 @@ public class ArtworkController {
             @RequestParam(required = false) String listing,
             @RequestParam(required = false) String shopStatus,
             @RequestParam(required = false) List<String> medium,
+            @RequestParam(required = false) List<String> style,
             @RequestParam(required = false) String q,
             @RequestParam(required = false) BigDecimal minPrice,
             @RequestParam(required = false) BigDecimal maxPrice,
@@ -89,9 +90,16 @@ public class ArtworkController {
             @RequestParam(required = false) String unit,
             @RequestParam(required = false) String sort) {
         ArtworkBrowseCriteria criteria = ArtworkBrowseCriteria.of(
-                category, listing, shopStatus, medium, q, minPrice, maxPrice,
+                category, listing, shopStatus, medium, style, q, minPrice, maxPrice,
                 from, to, shape, w, h, d, unit, sort);
         return ApiResponse.ok(artworkService.getFacets(criteria));
+    }
+
+    // Used materials/styles currently linked to at least one non-deleted artwork.
+    // Declared before /{id} so "taxonomy" is not treated as an id.
+    @GetMapping("/taxonomy")
+    public ApiResponse<java.util.Map<String, List<String>>> getTaxonomy() {
+        return ApiResponse.ok(artworkService.getTaxonomy());
     }
 
     // Header/browse free-text search. No listing filter, so both portfolio and shop pieces can match.

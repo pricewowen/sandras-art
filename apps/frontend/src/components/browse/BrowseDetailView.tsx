@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/Button'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import { formatCreatedDate } from '@/lib/format'
 import { formatPrice } from '@/lib/format'
+import { joinTaxonomyLabels } from '@/lib/taxonomy'
 import type { UiArtwork } from '@/types/artwork'
 
 interface BrowseDetailViewProps {
@@ -22,14 +23,16 @@ export default function BrowseDetailView({
   artwork,
   relatedArtworks = [],
 }: BrowseDetailViewProps) {
-  const imageAlt = `${artwork.title}, ${artwork.medium}`
+  const materialsLabel = joinTaxonomyLabels(artwork.materials)
+  const stylesLabel = joinTaxonomyLabels(artwork.styles)
+  const imageAlt = `${artwork.title}, ${materialsLabel || artwork.category}`
   const hasDescription = Boolean(artwork.description?.trim())
-  const hasStyle = Boolean(artwork.style?.trim())
+  const hasStyle = Boolean(stylesLabel)
   // Shop listings show price and Purchase. Portfolio is commission-oriented.
   const isShopListing = artwork.listingType === 'shop'
   // Sold shop pieces hide purchase and show commission CTA instead.
   const isSold = isShopListing && artwork.status === 'Sold'
-  // Meta rows: materials, dimensions, listed/date made, style when present.
+  // Meta rows follow admin form order: dims, availability, listed/date, materials, style.
   const createdLabel = formatCreatedDate(artwork.listedAt) ?? null
   const dimensionsLabel = artwork.dimensions?.trim() || null
   const hasRelated = relatedArtworks.length > 0
@@ -71,23 +74,18 @@ export default function BrowseDetailView({
                 </div>
               ) : null}
 
+              {/* Meta order matches admin ArtworkForm: dims -> status/date -> materials -> style. */}
               <div className="browse-detail__meta">
-                <p className="browse-detail__meta-row">
-                  <span className="browse-detail__meta-label">Availability</span>
-                  <span>{availabilityValue}</span>
-                </p>
-                {artwork.medium?.trim() ? (
-                  <p className="browse-detail__meta-row">
-                    <span className="browse-detail__meta-label">Materials</span>
-                    <span>{artwork.medium}</span>
-                  </p>
-                ) : null}
                 {dimensionsLabel ? (
                   <p className="browse-detail__meta-row">
                     <span className="browse-detail__meta-label">Dimensions</span>
                     <span>{dimensionsLabel}</span>
                   </p>
                 ) : null}
+                <p className="browse-detail__meta-row">
+                  <span className="browse-detail__meta-label">Availability</span>
+                  <span>{availabilityValue}</span>
+                </p>
                 {createdLabel ? (
                   <p className="browse-detail__meta-row">
                     <span className="browse-detail__meta-label">
@@ -96,10 +94,16 @@ export default function BrowseDetailView({
                     <span>{createdLabel}</span>
                   </p>
                 ) : null}
+                {materialsLabel ? (
+                  <p className="browse-detail__meta-row">
+                    <span className="browse-detail__meta-label">Materials</span>
+                    <span>{materialsLabel}</span>
+                  </p>
+                ) : null}
                 {hasStyle ? (
                   <p className="browse-detail__meta-row">
                     <span className="browse-detail__meta-label">Style</span>
-                    <span>{artwork.style}</span>
+                    <span>{stylesLabel}</span>
                   </p>
                 ) : null}
               </div>

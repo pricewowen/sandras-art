@@ -38,11 +38,8 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 /**
- * Update the catalog URL without App Router navigation.
- * `router.replace` remounts the RSC page (shop/portfolio re-seed).
- * Pass `null` state per Next docs (native History API) so the App Router can sync
- * without a server round-trip: https://nextjs.org/docs/app/building-your-application/routing/linking-and-navigating#using-the-native-history-api
- * Local searchKey is still updated immediately. useSearchParams can lag after replaceState.
+ * Updates the catalog URL without an App Router navigation, since router.replace would remount
+ * the RSC page. Uses the native History API with null state so the router can sync without a server round trip.
  */
 function softReplaceCatalogUrl(href: string) {
   // History API only exists in the browser. RSC callers never reach here.
@@ -77,17 +74,19 @@ export type UseCatalogBrowseOptions = {
 export type BrowseFacetCounts = {
   categories: Record<string, number>
   mediums: Record<string, number>
+  styles: Record<string, number>
   statuses: Record<string, number>
 }
 
 // Copy facet maps from the API shape into plain records the sidebar can read.
 function facetCountsFromApi(facets: ArtworkFacets | null): BrowseFacetCounts {
   if (!facets) {
-    return { categories: {}, mediums: {}, statuses: {} }
+    return { categories: {}, mediums: {}, styles: {}, statuses: {} }
   }
   return {
     categories: { ...facets.categoryCounts },
     mediums: { ...facets.mediumCounts },
+    styles: { ...facets.styleCounts },
     statuses: { ...facets.statusCounts },
   }
 }
@@ -203,7 +202,10 @@ export function useCatalogBrowse({
     [applyCatalogUrl, filters, mode, pathname, searchKey],
   )
 
+  // Loads the current page and facets whenever filters, page, mode, or retryCount change.
+  // Also reruns on ARTWORK_CATALOG_CHANGED_EVENT so open admin tabs pick up CMS edits.
   useEffect(() => {
+    // Guards against writing state after this effect's cleanup has already run.
     let cancelled = false
     // Ignore stale responses when searchKey changes mid-flight.
     let requestId = 0
@@ -233,6 +235,7 @@ export function useCatalogBrowse({
           setLoading(false)
           setHasSettled(true)
           if (!cached.unavailable) {
+            // Same idle warm-up as the network-fetch path below, kept in sync on cache hits too.
             prefetchBrowseNextPage(
               mode,
               filters,
@@ -325,7 +328,7 @@ export function useCatalogBrowse({
   const facetCounts = useMemo(() => facetCountsFromApi(facets), [facets])
 
   // Never expose 0 pages to the pager when the API returns an empty totalPages.
-  const totalPages = Math.max(1, totalPagesRaw || (totalItems > 0 ? 1 : 1))
+  const totalPages = Math.max(1, totalPagesRaw || 1)
   // Clamp a deep-linked ?page= that sits past the last server page.
   const page = Math.min(requestedPage, totalPages)
   // 0-based index of the first item on this page for "Showing X-Y" labels.

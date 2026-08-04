@@ -1,9 +1,10 @@
-// Shared presentational detail for a single commission request.
-// Used by the signed-in account page and the guest email access-token page.
-// Data loading, auth, and pay handlers stay in the page. This component only renders.
-// Pay CTA opens ConfirmDialog, then the page calls checkoutCommission or checkoutGuestCommission.
-// Those checkout calls go through the gateway to commission-service, then Stripe when configured.
-// Full offer amount is charged (not a separate deposit percent). Paid becomes true after Stripe webhook.
+// Customer or guest commission request detail view.
+// Guest access uses the email token route. Paid checkout goes to Stripe when offered.
+
+// Shared presentational detail for a commission request, used by both the signed-in
+// account page and the guest email access token page. Data loading and pay handlers
+// live in the page. The Pay CTA opens ConfirmDialog, then checkoutCommission runs the
+// full offer amount through the gateway to Stripe, and paid flips true after its webhook.
 import Link from 'next/link'
 
 import AdminResourceDetail, {
@@ -46,6 +47,7 @@ type CommissionRequestDetailViewProps = {
   onCancelConfirm: () => void
 }
 
+// CommissionRequestDetailView component or type for this screen.
 export default function CommissionRequestDetailView({
   variant,
   commission,
@@ -76,7 +78,7 @@ export default function CommissionRequestDetailView({
   // Structured brief fields parsed from the stored description blob.
   const parsed = parseCommissionDescription(commission.description)
   const studioReply = commission.adminReply?.trim()
-  // Prefer assigned admin email when claimed; otherwise public studio inbox.
+  // Prefer assigned admin email when claimed, otherwise public studio inbox.
   const studioEmail = followUpEmail(commission)
 
   // Account shows uploaded reference images. Guest gets a shorter summary with no images.
@@ -122,13 +124,13 @@ export default function CommissionRequestDetailView({
   const fulfillmentItems = isAccount
     ? (
         [
+          meta('Address line 1', commission.addressLine1),
+          meta('Address line 2', commission.addressLine2),
           meta('Fulfillment', fulfillmentMethodLabel(commission.fulfillmentMethod)),
+          meta('Notes', commission.fulfillmentNotes, { pre: true }),
           commission.fulfillmentMethod === 'pickup'
             ? meta('Pickup address', studioPickupAddress())
             : null,
-          meta('Address line 1', commission.addressLine1),
-          meta('Address line 2', commission.addressLine2),
-          meta('Notes', commission.fulfillmentNotes, { pre: true }),
         ] as (AdminMetaItem | null)[]
       ).filter((item): item is AdminMetaItem => item != null)
     : []

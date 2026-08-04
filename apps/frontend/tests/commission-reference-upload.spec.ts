@@ -55,7 +55,7 @@ test.describe('Commission reference upload', () => {
     await terms.dispatchEvent('input')
     await continueWizard(page)
 
-    // Review step — wait until submit is enabled (wizard validation finished).
+    // Review step, wait until submit is enabled (wizard validation finished).
     const submitRequest = page.getByRole('button', { name: 'Submit request' })
     await expect(submitRequest).toBeEnabled({ timeout: 15_000 })
 

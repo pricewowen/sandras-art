@@ -58,7 +58,7 @@ export default defineConfig({
         'playwright-e2e-internal-secret',
       AUTH_SERVICE_URL: process.env.AUTH_SERVICE_URL || '',
       NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL || '/api/v1',
-      // Production build on http://localhost — Secure cookies would drop and break /admin.
+      // Production build on http://localhost, Secure cookies would drop and break /admin.
       JWT_COOKIE_SECURE: process.env.JWT_COOKIE_SECURE || 'false',
     },
   },

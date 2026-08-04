@@ -2,11 +2,9 @@
 
 import { userFacingError } from '@/lib/errors/userFacingMessage'
 
-// Create form for desk staff accounts (SUPER_ADMIN only routes).
-// After create, the detail page is view-only with status toggle — same pattern as customers.
-// Data hop: form then validate then createAdminUser through BFF /api/v1 then gateway then auth-service then DB.
-// BFF session cookie carries the super-admin JWT. Browser never reads document.cookie for the token.
-// Create sets an initial password. Later password changes use Account settings or reset email.
+// Create form for desk staff accounts, SUPER_ADMIN only. After create the detail page
+// is view-only with a status toggle, the same pattern as customers. createAdminUser goes
+// through the BFF to auth-service. Create sets an initial password only.
 import { useRouter } from 'next/navigation'
 import { FormEvent, useMemo, useState } from 'react'
 
@@ -65,6 +63,7 @@ function normalize(values: AdminStaffFormValues): AdminStaffFormValues {
   }
 }
 
+// Client-side checks before the request leaves the browser.
 function validate(values: AdminStaffFormValues): FieldErrors {
   const errors: FieldErrors = {}
   const firstName = validatePersonName(values.firstName, 'First name')
@@ -145,6 +144,7 @@ export default function AdminStaffForm({
     setSubmitting(true)
     setFormError('')
     try {
+      // Fetch from the BFF or gateway. Soft-fail paths return empty instead of throwing.
       const payload: CreateAdminRequest = {
         firstName: values.firstName,
         lastName: values.lastName,
