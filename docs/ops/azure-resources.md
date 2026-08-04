@@ -66,7 +66,6 @@ Day-to-day production and class demos use **App Service JAR / Next standalone** 
 - Azure Database for PostgreSQL Flexible Server per environment (prod: `sandras-art-prod-db`)
 - **Four databases:** `artwork_db`, `commission_db`, `auth_db`, `order_db`
 - Each service owns Flyway migrations; never edit old `V*.sql` — add a new version
-- Automatic backups / PITR: [postgres-backup-restore.md](postgres-backup-restore.md)
 
 ### Storage
 
