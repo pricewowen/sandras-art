@@ -1,14 +1,11 @@
 // Step 3 of the commission wizard: inspiration, reference photos, and project vision.
-// Parent owns form state. On Continue or Submit, validateCommissionStep checks these fields.
-// Final submit runs validateCommissionForm, then mapCommissionFormToApi, then submitCommission.
-// submitCommission POSTs through the BFF gateway to commission-service (create).
-// File[] stay local until after create. Then uploadCommissionImages uses the response uploadToken.
+// Reference files stay local until after create, then uploadCommissionImages sends them
+// using the create response uploadToken from submitCommission.
 import { type ChangeEvent } from 'react'
 import Link from 'next/link'
 
 import CommissionAttachmentField from '@/components/commission/CommissionAttachmentField'
 import { Textarea } from '@/components/ui/Textarea'
-import { Placeholders } from '@/lib/copy/placeholders'
 import {
   commissionFieldMaxLength,
   type CommissionFormData,
@@ -28,6 +25,7 @@ type CommissionBriefStepProps = {
   onAttachmentsChange: (files: File[]) => void
 }
 
+// Final wizard step. All fields except acceptedTerms are optional here, validateCommissionForm enforces description and terms on submit.
 export default function CommissionBriefStep({
   form,
   errors,
@@ -53,7 +51,6 @@ export default function CommissionBriefStep({
         value={form.inspiration}
         onChange={change('inspiration')}
         error={errors.inspiration}
-        placeholder={Placeholders.inspiration}
         maxLength={commissionFieldMaxLength.inspiration}
         hint="Optional. Share moods, styles, or pieces you like."
       />
@@ -73,7 +70,6 @@ export default function CommissionBriefStep({
         value={form.constraints}
         onChange={change('constraints')}
         error={errors.constraints}
-        placeholder={Placeholders.constraints}
         maxLength={commissionFieldMaxLength.constraints}
         hint="Optional. Woods, epoxy colours, or finishes you prefer."
       />
@@ -86,7 +82,6 @@ export default function CommissionBriefStep({
         value={form.description}
         onChange={change('description')}
         error={errors.description}
-        placeholder={Placeholders.commissionDescription}
         showCount
         maxLength={commissionFieldMaxLength.description}
         hint="Share the space, purpose, and feeling you want."

@@ -1,3 +1,6 @@
+// Read-only review step before the commission form posts to commission-service.
+// Parent owns validation and multipart submit. This step only renders the brief snapshot.
+
 // Read-only commission review cards before Submit request.
 // Parent CommissionForm owns form state and final submit.
 import {
@@ -21,17 +24,20 @@ import {
   studioPickupAddress,
 } from '@/lib/validation/fulfillment'
 
+// Props mirror the three review cards rendered below: contact, project, and creative brief.
 type CommissionReviewStepProps = {
   form: CommissionFormData
   // Local File[] chosen on the brief step (uploaded after create).
   attachments: File[]
 }
 
+// Em dash placeholder for any blank field so review rows never look broken or missing.
 function displayOrDash(value: string | null | undefined): string {
   const trimmed = value?.trim() ?? ''
   return trimmed || '—'
 }
 
+// Looks up the friendly label for a stored option value, falling back to the raw value if the option list ever changes.
 function optionLabel(
   options: { value: string; label: string }[],
   value: string,
@@ -39,15 +45,18 @@ function optionLabel(
   return options.find((option) => option.value === value)?.label ?? displayOrDash(value)
 }
 
+// Final step before CommissionForm submits the multipart request. Reads straight from form state, no separate fetch.
 export default function CommissionReviewStep({
   form,
   attachments,
 }: CommissionReviewStepProps) {
+  // Other piece type shows the free-text override the customer typed, everything else looks up its label.
   const pieceTypeLabel =
     form.pieceType === 'other'
       ? displayOrDash(form.pieceTypeOther) || 'Other'
       : optionLabel(pieceTypeOptions, form.pieceType)
 
+  // Reuses the same dimension formatter as the Project step so the summary matches what was typed there.
   const size =
     formatDimensionsDisplay(
       form.shape,
@@ -57,6 +66,7 @@ export default function CommissionReviewStep({
       form.dimUnit,
     ) || '—'
 
+  // Budget only renders as a range once both ends parse to a number, otherwise it falls back to the placeholder dash.
   const budgetMin = parseCommissionBudgetAmount(form.budgetMin)
   const budgetMax = parseCommissionBudgetAmount(form.budgetMax)
   const budget =
@@ -64,11 +74,13 @@ export default function CommissionReviewStep({
       ? formatCommissionBudgetRange(budgetMin, budgetMax)
       : '—'
 
+  // Specific date timeline shows the chosen date, other options look up their label.
   const timelineLabel =
     form.timeline === 'specific-date'
       ? displayOrDash(form.timelineDate)
       : optionLabel(timelineOptions, form.timeline)
 
+  // Straight copy of the Brief step contact and fulfillment values, no re-validation happens on this screen.
   const contactItems: AdminMetaItem[] = [
     { label: 'First name', value: displayOrDash(form.firstName) },
     { label: 'Last name', value: displayOrDash(form.lastName) },
@@ -77,22 +89,23 @@ export default function CommissionReviewStep({
       label: 'Phone',
       value: hasPhoneNumber(form.phone) ? formatPhoneNumber(form.phone) : '—',
     },
-    {
-      label: 'Fulfillment',
-      value: fulfillmentMethodLabel(form.fulfillmentMethod) || '—',
-    },
-    ...(form.fulfillmentMethod === 'pickup'
-      ? [{ label: 'Pickup address', value: studioPickupAddress() }]
-      : []),
     ...(form.fulfillmentMethod === 'dropoff'
       ? [
           { label: 'Address line 1', value: displayOrDash(form.addressLine1) },
           { label: 'Address line 2', value: displayOrDash(form.addressLine2) },
         ]
       : []),
+    {
+      label: 'Fulfillment',
+      value: fulfillmentMethodLabel(form.fulfillmentMethod) || '—',
+    },
     { label: 'Notes', value: displayOrDash(form.fulfillmentNotes) },
+    ...(form.fulfillmentMethod === 'pickup'
+      ? [{ label: 'Pickup address', value: studioPickupAddress() }]
+      : []),
   ]
 
+  // Straight copy of the Project step values, formatted for display only.
   const projectItems: AdminMetaItem[] = [
     { label: 'Piece type', value: pieceTypeLabel },
     { label: 'Environment', value: optionLabel(environmentOptions, form.environment) },
@@ -102,11 +115,13 @@ export default function CommissionReviewStep({
     { label: 'Budget', value: budget },
   ]
 
+  // Files are only in memory as File objects here, they upload as part of the same multipart submit that creates the commission.
   const attachmentNames =
     attachments.length > 0
       ? attachments.map((file) => file.name).join(', ')
       : '—'
 
+  // Straight copy of the Creative brief step, plus the terms checkbox state and attachment file names.
   const briefItems: AdminMetaItem[] = [
     { label: 'Inspiration', value: displayOrDash(form.inspiration) },
     { label: 'Materials and colours', value: displayOrDash(form.constraints) },

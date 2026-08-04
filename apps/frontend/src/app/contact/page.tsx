@@ -46,6 +46,8 @@ const faqs = [
   },
 ]
 
+// Public contact page with studio address and inquiry paths.
+
 export default function ContactPage() {
   // Light and dark band classes match the about and home section rhythm.
   const light = homeSectionAttrs('light').className

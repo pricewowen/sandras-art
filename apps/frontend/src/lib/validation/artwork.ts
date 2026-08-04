@@ -15,22 +15,28 @@ import {
   imageSizeHint,
   validateImageFiles,
 } from '@/lib/validation/imageUpload'
-
-// Slug values stored on artwork.category. Must match artwork-service enums.
-export type ArtworkCategoryValue = 'wall-art' | 'table'
+import {
+  TAXONOMY_MAX_MATERIALS,
+  TAXONOMY_MAX_NAME_LENGTH,
+  TAXONOMY_MAX_STYLES,
+  TAXONOMY_MIN_NAME_LENGTH,
+  isValidTaxonomyName,
+  normalizeTaxonomyList,
+} from '@/lib/taxonomy'
 
 // Controlled form state for the admin artwork editor.
 export interface ArtworkFormValues {
   title: string
-  type: ArtworkCategoryValue | ''
+  // API category. Fixed to wall-art or table, matching the Category select options.
+  type: string
   shape: ArtworkShape
   // Rectangle uses width and height. Circle uses diameter only.
   width: string
   height: string
   diameter: string
   dimUnit: ArtworkDimUnit
-  style: string
-  medium: string
+  styles: string[]
+  materials: string[]
   description: string
   // CAD amount string. Mapper turns this into the API price field.
   price: string
@@ -47,8 +53,8 @@ export type ArtworkFormErrors = Partial<
   Record<keyof ArtworkFormValues | 'images', string>
 >
 
-// Category select options for Wall Art versus Tables.
-export const artworkCategoryOptions: { value: ArtworkCategoryValue; label: string }[] = [
+// Fixed Category options. Wall Art or Tables only, matching artwork-service normalizeCategory.
+export const artworkCategoryOptions: { value: string; label: string }[] = [
   { value: 'wall-art', label: 'Wall Art' },
   { value: 'table', label: 'Tables' },
 ]
@@ -75,8 +81,6 @@ export const artworkFieldMaxLength = {
   height: FieldLimits.dimPart,
   diameter: FieldLimits.dimPart,
   dimUnit: FieldLimits.artworkDimUnit,
-  style: FieldLimits.artworkStyle,
-  medium: FieldLimits.artworkMedium,
   description: FieldLimits.textLong,
   status: FieldLimits.artworkStatus,
   listingType: FieldLimits.artworkListingType,
@@ -133,13 +137,13 @@ function validateArtworkField(
       }
       return undefined
     }
-    case 'type':
-      // Empty or unknown slug fails. Only wall-art and table go to artwork-service.
-      if (!value.trim()) return 'Category is required.'
-      if (value !== 'wall-art' && value !== 'table') {
-        return 'Choose Wall Art or Tables.'
-      }
-      return undefined
+    case 'type': {
+      // Required. Only the fixed Wall Art (wall-art) or Tables (table) values are accepted.
+      const trimmed = value.trim()
+      if (!trimmed) return 'Category is required.'
+      if (trimmed === 'wall-art' || trimmed === 'table') return undefined
+      return 'Choose Wall Art or Tables.'
+    }
     case 'shape':
       // Rectangle versus circle decides which dimension columns the mapper fills.
       if (!value.trim()) return 'Shape is required.'
@@ -162,21 +166,9 @@ function validateArtworkField(
         return 'Choose a unit.'
       }
       return undefined
-    case 'style':
-      // Style is optional but still capped to the API column size.
-      if (value.trim().length > FieldLimits.artworkStyle) {
-        return `Style must be ${FieldLimits.artworkStyle} characters or fewer.`
-      }
-      return undefined
-    case 'medium':
-      // Materials map to artwork.medium. Required by the CMS and the API.
-      if (!value.trim()) return 'Materials are required.'
-      if (value.trim().length > FieldLimits.artworkMedium) {
-        return `Materials must be ${FieldLimits.artworkMedium} characters or fewer.`
-      }
-      return undefined
     case 'description':
-      // Optional long text. Cap matches FieldLimits.textLong and VARCHAR(2000).
+      // Required long text. Cap matches FieldLimits.textLong and VARCHAR(2000).
+      if (!value.trim()) return 'Description is required.'
       if (value.trim().length > FieldLimits.textLong) {
         return `Description must be ${FieldLimits.textLong} characters or fewer.`
       }
@@ -208,9 +200,44 @@ function validateArtworkField(
         return `Status must be ${FieldLimits.artworkStatus} characters or fewer.`
       }
       return undefined
+    case 'materials':
+    case 'styles':
+      // Array fields are validated in validateTaxonomyFields.
+      return undefined
     default:
       return undefined
   }
+}
+
+function validateTaxonomyFields(data: ArtworkFormValues): ArtworkFormErrors {
+  const errors: ArtworkFormErrors = {}
+  const materials = normalizeTaxonomyList(data.materials, TAXONOMY_MAX_MATERIALS + 1)
+  if (materials.length < 1) {
+    errors.materials = 'Select at least one material.'
+  } else if (materials.length > TAXONOMY_MAX_MATERIALS) {
+    errors.materials = `Choose at most ${TAXONOMY_MAX_MATERIALS} materials.`
+  } else if (materials.some((name) => name.length < TAXONOMY_MIN_NAME_LENGTH)) {
+    errors.materials = `Each material must be at least ${TAXONOMY_MIN_NAME_LENGTH} characters.`
+  } else if (materials.some((name) => name.length > TAXONOMY_MAX_NAME_LENGTH)) {
+    errors.materials = `Each material must be ${TAXONOMY_MAX_NAME_LENGTH} characters or fewer.`
+  } else if (materials.some((name) => !isValidTaxonomyName(name))) {
+    errors.materials =
+      'Materials can only include letters, spaces, hyphens, and apostrophes.'
+  }
+
+  const styles = normalizeTaxonomyList(data.styles, TAXONOMY_MAX_STYLES + 1)
+  if (styles.length < 1) {
+    errors.styles = 'Select at least one style.'
+  } else if (styles.length > TAXONOMY_MAX_STYLES) {
+    errors.styles = `Choose at most ${TAXONOMY_MAX_STYLES} styles.`
+  } else if (styles.some((name) => name.length < TAXONOMY_MIN_NAME_LENGTH)) {
+    errors.styles = `Each style must be at least ${TAXONOMY_MIN_NAME_LENGTH} characters.`
+  } else if (styles.some((name) => name.length > TAXONOMY_MAX_NAME_LENGTH)) {
+    errors.styles = `Each style must be ${TAXONOMY_MAX_NAME_LENGTH} characters or fewer.`
+  } else if (styles.some((name) => !isValidTaxonomyName(name))) {
+    errors.styles = 'Styles can only include letters, spaces, hyphens, and apostrophes.'
+  }
+  return errors
 }
 
 // Validate all scalar fields plus new and existing image attachments.
@@ -229,8 +256,6 @@ export async function validateArtworkForm(
     'height',
     'diameter',
     'dimUnit',
-    'style',
-    'medium',
     'description',
     'price',
     'listedAt',
@@ -241,9 +266,13 @@ export async function validateArtworkForm(
 
   // Each field error becomes a key in the map shown under the matching input.
   for (const field of fields) {
-    const fieldError = validateArtworkField(field, data[field], data)
+    const fieldValue = data[field]
+    if (typeof fieldValue !== 'string') continue
+    const fieldError = validateArtworkField(field, fieldValue, data)
     if (fieldError) errors[field] = fieldError
   }
+
+  Object.assign(errors, validateTaxonomyFields(data))
 
   // Image pixel and type checks run last. Failures land under the images key.
   // Shop listings and portfolio works need at least one image (create and edit).
@@ -275,8 +304,8 @@ export function emptyArtworkForm(listing: ArtworkListing): ArtworkFormValues {
     diameter: '',
     // Inches match the most common studio measurement unit.
     dimUnit: 'in',
-    style: '',
-    medium: '',
+    styles: [],
+    materials: [],
     description: '',
     price: '',
     listingType: listing,

@@ -1,5 +1,8 @@
 'use client'
 
+// page module. See nearby helpers for data hops through the BFF and gateway.
+
+
 import { userFacingError } from '@/lib/errors/userFacingMessage'
 
 // Order detail. Fulfillment status select PATCH through updateOrderStatus with JWT via BFF.
@@ -55,6 +58,7 @@ const STATUS_OPTIONS = ORDER_STATUSES.map((status) => ({
   label: orderStatusLabel(status),
 }))
 
+// AdminOrderDetailPage component or type for this screen.
 export default function AdminOrderDetailPage() {
   const router = useRouter()
   const params = useParams()
@@ -218,6 +222,7 @@ export default function AdminOrderDetailPage() {
   })
 
   // Line items and fulfillment details for the main order card.
+  // Address lines pair, then fulfillment + notes, for the 2-col meta grid.
   const orderItems = (
     [
       {
@@ -227,6 +232,8 @@ export default function AdminOrderDetailPage() {
         ),
       },
       { label: 'Total', value: formatPrice(Number(order.totalAmount)) },
+      meta('Address line 1', order.addressLine1),
+      meta('Address line 2', order.addressLine2),
       meta(
         'Fulfillment',
         order.fulfillmentMethod === 'pickup'
@@ -235,8 +242,6 @@ export default function AdminOrderDetailPage() {
             ? 'Drop-off in Calgary'
             : order.fulfillmentMethod,
       ),
-      meta('Address line 1', order.addressLine1),
-      meta('Address line 2', order.addressLine2),
       meta('Notes', order.fulfillmentNotes),
     ] as (AdminMetaItem | null)[]
   ).filter((item): item is AdminMetaItem => item != null)

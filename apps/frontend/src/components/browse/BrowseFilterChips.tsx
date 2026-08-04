@@ -1,4 +1,4 @@
-// Checkbox facet list for browse category, materials, and shop availability filters.
+// Checkbox facet list for browse category and shop availability filters.
 // Counts come from the parent (committed URL facets or mobile draft facets).
 // Selection and commit stay in BrowseFiltersSidebar. This component only renders the options.
 
@@ -11,6 +11,7 @@ interface BrowseFilterChipsProps<T extends string> {
   allowEmptyFacets?: boolean
 }
 
+// BrowseFilterChips component or type for this screen.
 export default function BrowseFilterChips<T extends string>({
   options,
   counts,
@@ -22,7 +23,9 @@ export default function BrowseFilterChips<T extends string>({
     <ul className="browse-sidebar__options">
       {options.map((option) => {
         const count = counts[option.value] ?? 0
-        const checked = selected.includes(option.value)
+        const checked = selected.some(
+          (value) => value.toLowerCase() === option.value.toLowerCase(),
+        )
         const empty = count === 0 && !checked
         return (
           <li key={option.value}>

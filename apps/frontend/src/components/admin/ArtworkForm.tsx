@@ -1,18 +1,21 @@
 'use client'
 
+// Admin create/edit form for shop and portfolio artworks.
+// Multipart FormData goes to artwork-service through BFF /api/v1. AI describe only drafts Style and Description.
+
 import { userFacingError } from '@/lib/errors/userFacingMessage'
 
-// Multipart create and edit form. BFF session cookie goes through /api/v1 to artwork gateway create and update.
-// Data hop: validate then optional sold ConfirmDialog then createArtwork or updateArtwork through gateway :8082.
-// CAD price uses CadPriceInput. Shop sold status hides the listing from the shop.
-// Soft delete stays in ArtworkDeleteZone below the save form.
-// AI suggest drafts style and description into local preview only. They never auto-save. Apply then Save.
+// Multipart create and edit form, going through the BFF session cookie to the artwork
+// gateway create and update. Validates, then confirms sold status, then calls createArtwork
+// or updateArtwork. AI suggestions only draft style and description into local preview,
+// they never auto-save until Apply then Save. Soft delete is in ArtworkDeleteZone below.
 import ArtworkDeleteZone from '@/components/admin/ArtworkDeleteZone'
 import ArtworkMediaField, {
   type ArtworkMediaSlot,
 } from '@/components/admin/ArtworkMediaField'
 import AiAssistButton from '@/components/admin/AiAssistButton'
 import QuotedTitleInput from '@/components/admin/QuotedTitleInput'
+import TaxonomyPicker from '@/components/admin/TaxonomyPicker'
 import {
   type ArtworkFormMode,
   artworkFormEquals,
@@ -27,7 +30,7 @@ import FormSuccessCard from '@/components/ui/FormSuccessCard'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
-import { createArtwork, updateArtwork, aiDescribeArtwork } from '@/lib/api'
+import { createArtwork, getArtworkTaxonomy, updateArtwork, aiDescribeArtwork } from '@/lib/api'
 import { Placeholders } from '@/lib/copy/placeholders'
 import { handleUnauthorizedError } from '@/lib/auth'
 import {
@@ -36,6 +39,13 @@ import {
   resolveExistingImageUrls,
 } from '@/lib/mappers/artworkForm'
 import { wrapArtworkTitleQuotes } from '@/lib/format'
+import {
+  joinTaxonomyLabels,
+  TAXONOMY_MAX_MATERIALS,
+  TAXONOMY_MAX_STYLES,
+  isValidTaxonomyName,
+  normalizeTaxonomyList,
+} from '@/lib/taxonomy'
 import {
   type ArtworkFormErrors,
   type ArtworkFormValues,
@@ -50,7 +60,7 @@ import {
 import type { ApiArtwork, ArtworkListing } from '@/types'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { FormEvent, type ChangeEvent, useMemo, useState } from 'react'
+import { FormEvent, type ChangeEvent, useEffect, useMemo, useState } from 'react'
 
 type ArtworkFormProps = {
   mode: ArtworkFormMode
@@ -64,6 +74,7 @@ type ArtworkFormProps = {
   cancelHref: string
 }
 
+// ArtworkForm component or type for this screen.
 export default function ArtworkForm({
   mode,
   listing,
@@ -86,9 +97,13 @@ export default function ArtworkForm({
   // AI drafts stay in preview only until Apply. They never auto-save to the gateway.
   // Apply copies into local form state. Save changes still runs the multipart POST or PUT.
   const [aiPreview, setAiPreview] = useState<{
-    style: string | null
+    styles: string[]
     description: string | null
   } | null>(null)
+  const [taxonomyOptions, setTaxonomyOptions] = useState<{
+    materials: string[]
+    styles: string[]
+  }>({ materials: [], styles: [] })
   const [errors, setErrors] = useState<ArtworkFormErrors>({})
   const [slots, setSlots] = useState<ArtworkMediaSlot[]>(() =>
     initialExistingUrls.map((url, index) => ({
@@ -175,6 +190,27 @@ export default function ArtworkForm({
     setSaveSuccess(false)
   }
 
+  const setTaxonomyField = (key: 'materials' | 'styles', next: string[]) => {
+    setForm((prev) => ({ ...prev, [key]: next, listingType: listing }))
+    clearError(key)
+    setFormError(undefined)
+    setSaveSuccess(false)
+  }
+
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      // One-time fetch for admin-created material and style values to merge with the built-in option lists above.
+      // Category stays a fixed Wall Art / Tables select, so it does not read from taxonomy.
+      const taxonomy = await getArtworkTaxonomy()
+      if (cancelled || !taxonomy) return
+      setTaxonomyOptions({ materials: taxonomy.materials, styles: taxonomy.styles })
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
   const handleSlotsChange = (next: ArtworkMediaSlot[]) => {
     setSlots(next)
     clearError('images')
@@ -200,22 +236,28 @@ export default function ArtworkForm({
     try {
       const descRes = await aiDescribeArtwork({
         title: form.title,
-        medium: form.medium,
+        medium: joinTaxonomyLabels(form.materials) || undefined,
         dimensions: dims,
         category: form.type || undefined,
         listingType: listing,
       })
 
-      const style = descRes.data.style?.trim() || null
+      const styles = normalizeTaxonomyList(
+        [
+          ...(descRes.data.style ? [descRes.data.style] : []),
+          ...(descRes.data.tags ?? []),
+        ],
+        TAXONOMY_MAX_STYLES,
+      ).filter(isValidTaxonomyName)
       const description = descRes.data.description?.trim() || null
 
-      if (!style && !description) {
+      if (styles.length === 0 && !description) {
         setAiError('AI returned no suggestions. Try again or fill the fields manually.')
         return
       }
 
       // Preview only. Form fields and gateway save wait for Apply then Save changes.
-      setAiPreview({ style, description })
+      setAiPreview({ styles, description })
     } catch (err) {
       // Soft-fail AI into aiError. Do not clear the rest of the form.
       if (
@@ -232,20 +274,28 @@ export default function ArtworkForm({
     }
   }
 
-  // Apply copies preview into local form state only. Save still requires the submit button.
+  // Apply replaces suggested fields only (styles and/or description). Never merges styles.
   // This does not call createArtwork or updateArtwork. AI drafts never auto-save.
   function applyAiPreview() {
     if (!aiPreview) return
     setForm((prev) => ({
       ...prev,
-      style: aiPreview.style ?? prev.style,
-      description: aiPreview.description ?? prev.description,
+      // Full replace so the max-3 cap cannot keep old tags and drop AI ones.
+      styles:
+        aiPreview.styles.length > 0
+          ? normalizeTaxonomyList(aiPreview.styles, TAXONOMY_MAX_STYLES)
+          : prev.styles,
+      description:
+        aiPreview.description != null ? aiPreview.description : prev.description,
     }))
     setAiPreview(null)
+    clearError('styles')
+    clearError('description')
     setFormError(undefined)
     setSaveSuccess(false)
   }
 
+  // Validate locally, then post through the API client and BFF.
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     // Edit with no changes skips the gateway round trip.
@@ -378,7 +428,9 @@ export default function ArtworkForm({
                 </AiAssistButton>
               </div>
             </div>
-            <p className="studio-form__description">{copy.description}</p>
+            <p className="studio-form__description">
+              {copy.description} AI drafts Style and Description only based on filled fields.
+            </p>
             {aiError || aiPreview ? (
               <div className="ai-assist ai-assist--header">
                 {aiError ? (
@@ -392,9 +444,9 @@ export default function ArtworkForm({
                 {aiPreview ? (
                   <div className="ai-assist__preview" role="region" aria-label="AI suggestions">
                     <p className="ai-assist__title">AI suggestions</p>
-                    {aiPreview.style ? (
+                    {aiPreview.styles.length > 0 ? (
                       <p className="ai-assist__lede">
-                        <strong>Style:</strong> {aiPreview.style}
+                        <strong>Style:</strong> {joinTaxonomyLabels(aiPreview.styles)}
                       </p>
                     ) : null}
                     {aiPreview.description ? (
@@ -422,7 +474,8 @@ export default function ArtworkForm({
             </p>
           ) : null}
 
-          <fieldset className="studio-form__fields" disabled={submitting}>
+                {/* Field order matches browse meta and filter sidebars where practical. */}
+<fieldset className="studio-form__fields" disabled={submitting}>
             {/* Title and category. listingType is forced from the page listing prop on save. */}
             <div className="studio-form__grid studio-form__grid--2">
               <QuotedTitleInput
@@ -444,7 +497,7 @@ export default function ArtworkForm({
                 required
                 error={errors.type}
                 options={artworkCategoryOptions}
-                placeholder={Placeholders.selectCategory}
+                hint="Select wall art or tables."
                 onChange={(e: ChangeEvent<HTMLSelectElement>) =>
                   setField('type', e.target.value)
                 }
@@ -553,94 +606,103 @@ export default function ArtworkForm({
               </FormStepReveal>
             </div>
 
-            <div className="studio-form__grid studio-form__grid--2">
-              <Input
-                label="Materials"
-                name="medium"
-                id="artwork-medium"
-                value={form.medium}
-                placeholder={Placeholders.medium}
-                required
-                maxLength={artworkFieldMaxLength.medium}
-                error={errors.medium}
-                hint="Woods, epoxy, and finishes used in the piece."
-                onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                  setField('medium', e.target.value)
-                }
-              />
-              {/* CAD mask stores the numeric amount string for FormData price. */}
-              <CadPriceInput
-                label="Price"
-                name="price"
-                id="artwork-price"
-                placeholder={Placeholders.price}
-                value={form.price}
-                required
-                maxLength={artworkFieldMaxLength.price}
-                error={errors.price}
-                onValueChange={(amount) => setField('price', amount)}
-              />
-            </div>
-
-            <Input
-              label="Style"
-              name="style"
-              id="artwork-style"
-              value={form.style}
-              placeholder={Placeholders.style}
-              maxLength={artworkFieldMaxLength.style}
-              error={errors.style}
-              hint="Optional. Aesthetic keywords for search and filters."
-              onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                setField('style', e.target.value)
-              }
+            {/* CAD mask stores the numeric amount string for FormData price. */}
+            <CadPriceInput
+              label="Price"
+              name="price"
+              id="artwork-price"
+              placeholder={Placeholders.price}
+              value={form.price}
+              required
+              maxLength={artworkFieldMaxLength.price}
+              error={errors.price}
+              onValueChange={(amount) => setField('price', amount)}
             />
 
             {listing === 'shop' ? (
-              // Listed vs sold. Sold confirm runs on submit when status newly becomes sold.
-              <Select
-                label="Shop status"
-                name="shopStatus"
-                id="artwork-shop-status"
-                value={form.shopStatus}
+              <div className="studio-form__grid studio-form__grid--2">
+                {/* Listed vs sold. Sold confirm runs on submit when status newly becomes sold. */}
+                <Select
+                  label="Shop status"
+                  name="shopStatus"
+                  id="artwork-shop-status"
+                  value={form.shopStatus}
+                  required
+                  error={errors.shopStatus}
+                  options={artworkShopStatusOptions}
+                  placeholder={Placeholders.selectStatus}
+                  hint="Sold pieces are hidden from the shop."
+                  onChange={(e: ChangeEvent<HTMLSelectElement>) =>
+                    setField('shopStatus', e.target.value)
+                  }
+                />
+                <Input
+                  label="Listed date"
+                  name="listedAt"
+                  id="artwork-listed-at"
+                  type="date"
+                  value={form.listedAt}
+                  required
+                  error={errors.listedAt}
+                  hint="Sets the shop sort order."
+                  onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                    setField('listedAt', e.target.value)
+                  }
+                />
+              </div>
+            ) : (
+              <Input
+                label="Portfolio date"
+                name="listedAt"
+                id="artwork-listed-at"
+                type="date"
+                value={form.listedAt}
                 required
-                error={errors.shopStatus}
-                options={artworkShopStatusOptions}
-                placeholder={Placeholders.selectStatus}
-                hint="Sold pieces are hidden from the shop."
-                onChange={(e: ChangeEvent<HTMLSelectElement>) =>
-                  setField('shopStatus', e.target.value)
+                error={errors.listedAt}
+                hint="Shown on portfolio cards."
+                onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                  setField('listedAt', e.target.value)
                 }
               />
-            ) : null}
+            )}
 
-            <Input
-              label={listing === 'shop' ? 'Listed date' : 'Portfolio date'}
-              name="listedAt"
-              id="artwork-listed-at"
-              type="date"
-              value={form.listedAt}
-              required
-              error={errors.listedAt}
-              hint={
-                listing === 'shop'
-                  ? 'Sets the shop sort order.'
-                  : 'Shown on portfolio cards.'
-              }
-              onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                setField('listedAt', e.target.value)
-              }
-            />
+            <div className="studio-form__grid studio-form__grid--2">
+              {/* Materials and Style share a row. AI may draft Style only. */}
+              <TaxonomyPicker
+                label="Materials"
+                name="materials"
+                id="artwork-materials"
+                options={taxonomyOptions.materials}
+                value={form.materials}
+                max={TAXONOMY_MAX_MATERIALS}
+                required
+                error={errors.materials}
+                hint="Select up to three materials."
+                onChange={(next) => setTaxonomyField('materials', next)}
+              />
+              <TaxonomyPicker
+                label="Style"
+                name="styles"
+                id="artwork-styles"
+                options={taxonomyOptions.styles}
+                value={form.styles}
+                max={TAXONOMY_MAX_STYLES}
+                required
+                error={errors.styles}
+                hint="Select up to three styles. AI can draft these from filled fields."
+                onChange={(next) => setTaxonomyField('styles', next)}
+              />
+            </div>
 
             <Textarea
               label="Description"
               name="description"
               id="artwork-description"
               value={form.description}
-              placeholder={Placeholders.artworkDescription}
+              required
               maxLength={artworkFieldMaxLength.description}
               showCount
-              hint="Optional. Short note about the piece, materials look, or care."
+              hint="Write a description. AI can draft this from filled fields."
               error={errors.description}
               rows={5}
               onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
@@ -648,7 +710,8 @@ export default function ArtworkForm({
               }
             />
 
-            <ArtworkMediaField
+                        {/* Images are required. Slots map to multipart files on save. */}
+<ArtworkMediaField
               slots={slots}
               onSlotsChange={handleSlotsChange}
               error={errors.images}

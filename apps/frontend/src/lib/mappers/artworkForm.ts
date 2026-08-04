@@ -1,11 +1,17 @@
 // API artwork maps to the admin edit form and multipart upload builder.
 // Load path: getArtworkById (BFF then gateway then artwork-service) then mapArtworkToFormValues.
 // Save path: validateArtworkForm then buildArtworkFormData then POST/PUT via BFF then gateway.
-import type { ArtworkFormValues, ArtworkCategoryValue } from '@/lib/validation/artwork'
+import type { ArtworkFormValues } from '@/lib/validation/artwork'
 import { emptyArtworkForm } from '@/lib/validation/artwork'
 import { todayDateInputValue } from '@/lib/format'
 import { wrapArtworkTitleQuotes } from '@/lib/format'
 import { sortArtworkImages } from '@/lib/mappers/artwork'
+import {
+  TAXONOMY_MAX_MATERIALS,
+  TAXONOMY_MAX_STYLES,
+  coerceTaxonomyArray,
+  normalizeTaxonomyList,
+} from '@/lib/taxonomy'
 import type {
   ApiArtwork,
   ArtworkDimUnit,
@@ -60,14 +66,17 @@ function parseDimensions(dimensions?: string | null): {
   }
 }
 
-function mapCategoryToType(category: ApiArtwork['category']): ArtworkCategoryValue | '' {
-  // wall-art and table API values map to form select options.
-  if (category === 'table') return 'table'
-  if (category === 'wall-art') return 'wall-art'
-  // Unknown API category leaves the type select empty so the admin must choose.
-  return ''
+// Translate API fields into UI-friendly values.
+function mapCategoryToType(category: string | null | undefined): string {
+  if (!category?.trim()) return ''
+  // Keep wall-art / table slugs as-is. Legacy Title Case categories pass through for edit display.
+  const folded = category.trim().toLowerCase()
+  if (folded === 'table') return 'table'
+  if (folded === 'wall-art') return 'wall-art'
+  return category.trim()
 }
 
+// Display helper. Does not change stored API values.
 function formatPriceForInput(price: number): string {
   // Two decimal places for CadPriceInput regardless of API float noise.
   if (!Number.isFinite(price)) return ''
@@ -133,8 +142,8 @@ export function mapArtworkToFormValues(
         : '',
     // Structured unit wins, then parsed unit, then inches.
     dimUnit: resolveDimUnit(artwork.dimUnit) || parsed.dimUnit || 'in',
-    style: artwork.style?.trim() ?? '',
-    medium: artwork.medium ?? '',
+    styles: coerceTaxonomyArray(artwork.styles, TAXONOMY_MAX_STYLES),
+    materials: coerceTaxonomyArray(artwork.materials, TAXONOMY_MAX_MATERIALS),
     description: artwork.description ?? '',
     // API number becomes a fixed two-decimal string for CadPriceInput.
     price: formatPriceForInput(artwork.price ?? 0),
@@ -183,11 +192,13 @@ export function buildArtworkFormData(
   if (values.shape === 'circle') {
     formData.append('diameter', values.diameter.trim())
   }
-  if (values.style.trim()) formData.append('style', values.style.trim())
-  formData.append('medium', values.medium.trim())
-  if (values.description.trim()) {
-    formData.append('description', values.description.trim())
+  for (const material of normalizeTaxonomyList(values.materials, TAXONOMY_MAX_MATERIALS)) {
+    formData.append('materials', material)
   }
+  for (const style of normalizeTaxonomyList(values.styles, TAXONOMY_MAX_STYLES)) {
+    formData.append('styles', style)
+  }
+  formData.append('description', values.description.trim())
   // Price stays a string so the service can parse currency the same way as create.
   formData.append('price', values.price.trim())
   formData.append('listingType', values.listingType)

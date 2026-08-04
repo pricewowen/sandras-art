@@ -35,7 +35,7 @@ Every public page uses the same:
 - Live **Instagram** feed on Home — Graph API via Key Vault token (Desk → Studio settings); cards use post `permalink`; soft-fail error notice if missing/fail
 - Customer **sign-up** with required Terms + Privacy acceptance (`acceptedTerms`)
 - Admin portfolio/shop **CMS** (listings, works, artwork CRUD including delete), dashboard, commission inbox, orders, SUPER_ADMIN users, Studio settings
-- Admin **AI assist** — Suggest (describe) on artwork form; Summarize / Draft reply on commission detail (advisory drafts; no categorize/moderate UI)
+- Admin **AI assist** — Suggest (describe) on artwork form; Summarize / Draft reply on commission detail (advisory drafts)
 - Multi-step commission form with reference photo upload; required Terms + Privacy checkbox on submit; client mapper packs extras into API fields
 - Shop checkout and commission offer payment — Stripe when `STRIPE_SECRET_KEY` set; stub only when `APP_PAYMENTS_ALLOW_STUB=true`
 - Auth modal with mobile-friendly scroll

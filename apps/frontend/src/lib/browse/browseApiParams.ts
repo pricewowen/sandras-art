@@ -13,6 +13,7 @@ import {
   type BrowseFilters,
 } from '@/lib/browse/browseQuery'
 import type { ArtworkListing } from '@/types'
+import { titleCaseTaxonomy } from '@/lib/taxonomy'
 
 // Internal browse chip value becomes artwork-service category column slug.
 const CATEGORY_TO_API: Record<string, string> = {
@@ -56,14 +57,22 @@ function appendBrowseFilterParams(
   }
 
   for (const category of filters.categories) {
-    // Chip "wall art" becomes category=wall-art on the gateway query string.
-    const slug = CATEGORY_TO_API[category] ?? category.replace(/\s+/g, '-')
+    // Chip "wall art" becomes category=wall-art. Unknown values pass through for legacy URL/data.
+    const slug =
+      CATEGORY_TO_API[category] ??
+      CATEGORY_TO_API[category.toLowerCase()] ??
+      category
     params.append('category', slug)
   }
 
   for (const medium of filters.mediums) {
-    // Repeated medium= params. Service substring-matches blends like walnut and epoxy.
+    // Repeated medium= params. Service exact-matches material names (case-insensitive).
     params.append('medium', medium)
+  }
+
+  for (const style of filters.styles) {
+    // Repeated style= params. Service exact-matches style names (case-insensitive).
+    params.append('style', style)
   }
 
   if (filters.queries.length > 0) {
@@ -145,31 +154,33 @@ export type ArtworkFacets = {
   dateMax?: string
   // Total rows matching the current URL filters (drives result counts).
   totalMatches: number
-  // Chip keys after normalizeFacetCounts (wall art, Available, etc.).
+  // Chip keys after normalizeFacetCounts (wall art, Available, Title Case tags).
   categoryCounts: Record<string, number>
   mediumCounts: Record<string, number>
+  styleCounts: Record<string, number>
   statusCounts: Record<string, number>
 }
 
-/** Map API facet maps onto browse chip keys (wall art / Available). */
+/** Map API facet maps onto browse chip keys (wall art / Available / Title Case tags). */
 export function normalizeFacetCounts(raw: {
   categoryCounts?: Record<string, number> | null
   mediumCounts?: Record<string, number> | null
+  styleCounts?: Record<string, number> | null
   statusCounts?: Record<string, number> | null
-}): Pick<ArtworkFacets, 'categoryCounts' | 'mediumCounts' | 'statusCounts'> {
+}): Pick<ArtworkFacets, 'categoryCounts' | 'mediumCounts' | 'styleCounts' | 'statusCounts'> {
   const categoryCounts: Record<string, number> = {}
   for (const [key, count] of Object.entries(raw.categoryCounts ?? {})) {
-    // Service slug wall-art becomes chip key "wall art" for the sidebar.
-    const chip = CATEGORY_FROM_API[key.toLowerCase()] ?? key.toLowerCase().replace(/-/g, ' ')
+    // Service slug wall-art becomes chip key "wall art". Freeform stays Title Case.
+    const lower = key.toLowerCase()
+    const chip =
+      CATEGORY_FROM_API[lower] ??
+      (titleCaseTaxonomy(key) || key.trim())
+    if (!chip) continue
     categoryCounts[chip] = (categoryCounts[chip] ?? 0) + count
   }
 
-  const mediumCounts: Record<string, number> = {}
-  for (const [key, count] of Object.entries(raw.mediumCounts ?? {})) {
-    // Medium keys stay lowercase for substring chip counting below.
-    const lower = key.toLowerCase()
-    mediumCounts[lower] = (mediumCounts[lower] ?? 0) + count
-  }
+  const mediumCounts = mergeTitleCaseCounts(raw.mediumCounts)
+  const styleCounts = mergeTitleCaseCounts(raw.styleCounts)
 
   const statusCounts: Record<string, number> = {}
   for (const [key, count] of Object.entries(raw.statusCounts ?? {})) {
@@ -180,18 +191,21 @@ export function normalizeFacetCounts(raw: {
     else statusCounts[key] = (statusCounts[key] ?? 0) + count
   }
 
-  return { categoryCounts, mediumCounts, statusCounts }
+  return { categoryCounts, mediumCounts, styleCounts, statusCounts }
 }
 
-/** Medium chip count: sum API keys that contain the chip substring (walnut matches blends). */
-export function mediumFacetCount(mediumCounts: Record<string, number>, chip: string): number {
-  const needle = chip.toLowerCase()
-  let total = 0
-  for (const [key, count] of Object.entries(mediumCounts)) {
-    // Substring so a walnut chip also counts "walnut / epoxy" facet keys.
-    if (key.includes(needle)) total += count
+function mergeTitleCaseCounts(
+  raw: Record<string, number> | null | undefined,
+): Record<string, number> {
+  const counts: Record<string, number> = {}
+  for (const [key, count] of Object.entries(raw ?? {})) {
+    const label = titleCaseTaxonomy(key)
+    if (!label) continue
+    const existing = Object.keys(counts).find((k) => k.toLowerCase() === label.toLowerCase())
+    if (existing) counts[existing] = (counts[existing] ?? 0) + count
+    else counts[label] = count
   }
-  return total
+  return counts
 }
 
 /** Snap listing price bounds to the dual-range slider step. */

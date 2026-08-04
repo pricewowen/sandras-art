@@ -7,20 +7,21 @@ import type { UiArtwork } from '@/types/artwork'
 // Avoids looping the full catalog. Similarity is scored client-side on the sample.
 // Hop: getArtworks (BFF then gateway then artwork-service), then mapArtworksToUi, then score.
 
-// Treat category plus medium materials as matching tags.
+// Treat category plus material tags as matching tags.
 function artworkTags(artwork: UiArtwork): Set<string> {
   const tags = new Set<string>()
   // Category label from mapArtworkToUi (Wall Art, Tables, Other).
   const category = artwork.category.trim().toLowerCase()
   if (category) tags.add(category)
 
-  // Medium splits on commas and symbols so walnut/epoxy blends yield multiple tags.
-  artwork.medium
-    .toLowerCase()
-    .split(/[,/&+|]+/)
-    .map((token) => token.trim())
-    .filter(Boolean)
-    .forEach((token) => tags.add(token))
+  for (const material of artwork.materials) {
+    const token = material.trim().toLowerCase()
+    if (token) tags.add(token)
+  }
+  for (const style of artwork.styles) {
+    const token = style.trim().toLowerCase()
+    if (token) tags.add(token)
+  }
 
   return tags
 }

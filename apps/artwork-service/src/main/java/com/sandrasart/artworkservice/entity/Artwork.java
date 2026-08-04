@@ -2,9 +2,14 @@ package com.sandrasart.artworkservice.entity;
 
 import jakarta.persistence.*;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 // JPA entity for one artwork row in the artworks table.
 // Covers portfolio pieces and shop listings in a single catalog model.
@@ -22,8 +27,8 @@ public class Artwork {
     @Column(nullable = false, length = 150)
     private String title;
 
-    // Longer description for detail views and admin editing.
-    @Column(length = 2000)
+    // Required longer description for detail views and admin editing.
+    @Column(nullable = false, length = 2000)
     private String description;
 
     // Display string for browse and search (e.g. "24 x 36 in" or "48 in diameter").
@@ -58,9 +63,25 @@ public class Artwork {
     @Column(length = 100)
     private String category;
 
-    // Material or technique label shown on cards and detail pages.
-    @Column(nullable = false, length = 100)
-    private String medium;
+    // Materials (1 to 3). JSON exposes name strings via getMaterials().
+    @JsonIgnore
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(
+            name = "artwork_materials",
+            joinColumns = @JoinColumn(name = "artwork_id"),
+            inverseJoinColumns = @JoinColumn(name = "material_id")
+    )
+    private Set<Material> materialSet = new LinkedHashSet<>();
+
+    // Styles (1 to 3 on write). JSON exposes name strings via getStyles().
+    @JsonIgnore
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(
+            name = "artwork_styles",
+            joinColumns = @JoinColumn(name = "artwork_id"),
+            inverseJoinColumns = @JoinColumn(name = "style_id")
+    )
+    private Set<Style> styleSet = new LinkedHashSet<>();
 
     // portfolio or shop. Defaults to portfolio when not explicitly set.
     // listing query param on GET /artworks filters on this column.
@@ -71,10 +92,6 @@ public class Artwork {
     // Checkout and Stripe webhook flip this to sold after payment.
     @Column(name = "shop_status", length = 20)
     private String shopStatus;
-
-    // Optional style tag for filtering and display.
-    @Column(length = 100)
-    private String style;
 
     // Availability label such as Available or Sold.
     @Column(nullable = false, length = 20)
@@ -111,10 +128,31 @@ public class Artwork {
     public String getDimUnit() { return dimUnit; }
     public BigDecimal getPrice() { return price; }
     public String getCategory() { return category; }
-    public String getMedium() { return medium; }
+    public Set<Material> getMaterialSet() { return materialSet; }
+    public Set<Style> getStyleSet() { return styleSet; }
+
+    // Public JSON: ordered material name list.
+    @JsonProperty("materials")
+    public List<String> getMaterials() {
+        if (materialSet == null || materialSet.isEmpty()) return List.of();
+        return materialSet.stream()
+                .map(Material::getName)
+                .sorted(String.CASE_INSENSITIVE_ORDER)
+                .collect(Collectors.toCollection(ArrayList::new));
+    }
+
+    // Public JSON: ordered style name list.
+    @JsonProperty("styles")
+    public List<String> getStyles() {
+        if (styleSet == null || styleSet.isEmpty()) return List.of();
+        return styleSet.stream()
+                .map(Style::getName)
+                .sorted(String.CASE_INSENSITIVE_ORDER)
+                .collect(Collectors.toCollection(ArrayList::new));
+    }
+
     public String getListingType() { return listingType; }
     public String getShopStatus() { return shopStatus; }
-    public String getStyle() { return style; }
     public String getStatus() { return status; }
     public LocalDateTime getDateCreated() { return dateCreated; }
     public LocalDateTime getDateUpdated() { return dateUpdated; }
@@ -136,10 +174,14 @@ public class Artwork {
     public void setDimUnit(String dimUnit) { this.dimUnit = dimUnit; }
     public void setPrice(BigDecimal price) { this.price = price; }
     public void setCategory(String category) { this.category = category; }
-    public void setMedium(String medium) { this.medium = medium; }
+    public void setMaterialSet(Set<Material> materialSet) {
+        this.materialSet = materialSet != null ? materialSet : new LinkedHashSet<>();
+    }
+    public void setStyleSet(Set<Style> styleSet) {
+        this.styleSet = styleSet != null ? styleSet : new LinkedHashSet<>();
+    }
     public void setListingType(String listingType) { this.listingType = listingType; }
     public void setShopStatus(String shopStatus) { this.shopStatus = shopStatus; }
-    public void setStyle(String style) { this.style = style; }
     public void setStatus(String status) { this.status = status; }
     public void setDateCreated(LocalDateTime dateCreated) { this.dateCreated = dateCreated; }
     public void setDateUpdated(LocalDateTime dateUpdated) { this.dateUpdated = dateUpdated; }

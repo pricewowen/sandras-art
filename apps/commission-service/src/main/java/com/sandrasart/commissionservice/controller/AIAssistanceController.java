@@ -9,8 +9,6 @@ import com.sandrasart.commissionservice.dto.AICommissionCheckResponse;
 import com.sandrasart.commissionservice.dto.AICommissionDraftReplyRequest;
 import com.sandrasart.commissionservice.dto.AICommissionDraftReplyResponse;
 import com.sandrasart.commissionservice.dto.AICommissionSummaryResponse;
-import com.sandrasart.commissionservice.dto.AIModerateRequest;
-import com.sandrasart.commissionservice.dto.AIModerateResponse;
 import com.sandrasart.common.ApiResponse;
 import com.sandrasart.commissionservice.entity.Commission;
 import com.sandrasart.commissionservice.service.CommissionService;
@@ -193,45 +191,6 @@ public class AIAssistanceController {
             log.warn("[AI COMMISSION DRAFT REPLY] Failed to parse OpenRouter response: {}", e.getMessage());
             return ApiResponse.ok(new AICommissionDraftReplyResponse(null),
                     "AI suggestion unavailable right now — try again later.");
-        }
-    }
-
-    // Admin AI hop. Soft moderation of free-text (description or reply drafts). Advisory only.
-    @PostMapping("/moderate")
-    public ApiResponse<AIModerateResponse> moderate(@Valid @RequestBody AIModerateRequest req) {
-        if (!aiSettingsClient.isEnabled()) {
-            return ApiResponse.ok(new AIModerateResponse(false, "AI assistance is disabled.", "low"),
-                    "AI assistance is disabled.");
-        }
-
-        String systemPrompt = "You are a content moderation assistant for a small wood mosaic art "
-                + "business. Given customer-submitted text (for example a commission brief), check "
-                + "for hate speech, harassment, incitement of violence, illegal activity requests, "
-                + "spam, sexual content involving minors, or content completely unrelated to "
-                + "commissioning or purchasing handcrafted wood mosaic art, furniture, or related "
-                + "studio work. Respond with a JSON object with exactly three fields: \"flagged\" "
-                + "(boolean), \"reason\" (a short explanation, empty string if not flagged), and "
-                + "\"confidence\" (one of: low, medium, high). Respond with JSON only, no other text.";
-
-        // User message is the raw text from the admin UI or commission brief.
-        OpenRouterResult result = openRouterClient.complete(systemPrompt, req.getText());
-        if (!result.isOk()) {
-            log.warn("[AI MODERATE] status={} detail={}", result.status(), result.detail());
-            // Soft-fail as not flagged so create or offer flows are not blocked by AI outages.
-            return ApiResponse.ok(new AIModerateResponse(false, "", "low"),
-                    "AI moderation unavailable right now — content was not checked.");
-        }
-
-        try {
-            JsonNode node = objectMapper.readTree(result.content());
-            boolean flagged = node.has("flagged") && node.get("flagged").asBoolean();
-            String reason = node.has("reason") ? node.get("reason").asText() : "";
-            String confidence = node.has("confidence") ? node.get("confidence").asText() : "low";
-            return ApiResponse.ok(new AIModerateResponse(flagged, reason, confidence), null);
-        } catch (Exception e) {
-            log.warn("[AI MODERATE] Failed to parse OpenRouter response: {}", e.getMessage());
-            return ApiResponse.ok(new AIModerateResponse(false, "", "low"),
-                    "AI moderation unavailable right now — content was not checked.");
         }
     }
 

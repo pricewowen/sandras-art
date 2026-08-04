@@ -3,6 +3,7 @@ package com.sandrasart.artworkservice.dto;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -19,7 +20,8 @@ public class ArtworkCreateRequest {
     @Size(max = 150)
     private String title;
 
-    // Browse filter tag from the form. Service maps this onto entity.category.
+    // Browse category from the form. Legacy wall-art/table or a Title Case freeform name.
+    @NotBlank(message = "Category is required.")
     @Size(max = 100)
     private String type;
 
@@ -47,28 +49,31 @@ public class ArtworkCreateRequest {
     @Pattern(regexp = "^(?i)(in|cm|ft)$", message = "Unit must be in, cm, or ft")
     private String dimUnit;
 
-    // Optional style tag for filtering and display.
-    @Size(max = 100)
-    private String style;
-
     // Availability label such as Available or Sold.
     @Size(max = 20)
+    @Pattern(regexp = "^$|^(?i)(Available|Sold)$", message = "Status must be Available or Sold")
     private String status;
 
     // portfolio or shop. Controls blob folder (pieces vs listings) and shop-only fields.
     @Size(max = 20)
+    @Pattern(regexp = "^$|^(?i)(portfolio|shop)$", message = "Listing type must be portfolio or shop")
     private String listingType;
 
     // Shop lifecycle flag such as available or sold. Meaningful mainly when listingType is shop.
     @Size(max = 20)
+    @Pattern(regexp = "^$|^(?i)(available|sold)$", message = "Shop status must be available or sold")
     private String shopStatus;
 
-    // Material or technique label shown on cards and detail pages.
-    @NotBlank
-    @Size(max = 100)
-    private String medium;
+    // Material tags (1 to 3). Repeated multipart parts or comma-separated single part.
+    @NotEmpty(message = "Select at least one material.")
+    private java.util.List<String> materials;
 
-    // Longer description for detail views and admin editing.
+    // Style tags (1 to 3). Repeated multipart parts or comma-separated single part.
+    @NotEmpty(message = "Select at least one style.")
+    private java.util.List<String> styles;
+
+    // Required longer description for detail views and admin editing.
+    @NotBlank
     @Size(max = 2000)
     private String description;
 
@@ -111,16 +116,16 @@ public class ArtworkCreateRequest {
     public void setDiameter(String diameter) { this.diameter = diameter; }
     public String getDimUnit() { return dimUnit; }
     public void setDimUnit(String dimUnit) { this.dimUnit = dimUnit; }
-    public String getStyle() { return style; }
-    public void setStyle(String style) { this.style = style; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
     public String getListingType() { return listingType; }
     public void setListingType(String listingType) { this.listingType = listingType; }
     public String getShopStatus() { return shopStatus; }
     public void setShopStatus(String shopStatus) { this.shopStatus = shopStatus; }
-    public String getMedium() { return medium; }
-    public void setMedium(String medium) { this.medium = medium; }
+    public java.util.List<String> getMaterials() { return materials; }
+    public void setMaterials(java.util.List<String> materials) { this.materials = materials; }
+    public java.util.List<String> getStyles() { return styles; }
+    public void setStyles(java.util.List<String> styles) { this.styles = styles; }
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
     public BigDecimal getPrice() { return price; }

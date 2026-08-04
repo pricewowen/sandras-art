@@ -16,6 +16,7 @@ import { userFacingError } from '@/lib/errors/userFacingMessage'
 import { requestPublicPath } from '@/lib/refs'
 import type { Commission } from '@/types'
 
+// CustomerCommissionDetailPage component or type for this screen.
 export default function CustomerCommissionDetailPage() {
   const params = useParams()
   // Route segment may be a public SR ref or a numeric id.

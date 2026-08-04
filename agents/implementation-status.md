@@ -29,7 +29,7 @@ Use this before saying a feature "works end-to-end."
 | Admin orders | Done | `getOrders()` / status | **Yes** — list + detail |
 | Admin users (super admin) | Done | admin user APIs | **Yes** — `/admin/users` |
 | Studio settings | Done | AI + Instagram settings APIs | **Yes** — `/admin/settings`; OpenRouter rotate is SUPER_ADMIN; Instagram any admin |
-| Admin AI assist | Done | `aiDescribeArtwork` / `aiCommissionSummary` / `aiCommissionDraftReply` | **Yes** — `/admin/ai/**` via artwork + commission services; categorize/moderate exist on backend but are not wired in the UI |
+| Admin AI assist | Done | `aiDescribeArtwork` / `aiCommissionSummary` / `aiCommissionDraftReply` | **Yes** — `/admin/ai/**` via artwork + commission services |
 | Theme toggle | Done | — | N/A |
 | Instagram feed, category cards | Done | `fetchLiveInstagramPosts()` | **Yes** when Studio Instagram token is in Key Vault (cards use post `permalink`); error notice if missing/fail. Category cards still static. |
 | Auth modal / standalone cards | Done | — | Mobile: dialog body / card scroll when content exceeds viewport |
@@ -65,7 +65,7 @@ Use this before saying a feature "works end-to-end."
 | Auth / commission / order email | **Gmail SMTP** (`GMAIL_*`); each service honors `EMAIL_ENABLED=false` |
 | Orders API (`order-service`) | Implemented (CRUD/status); shop orders via Stripe webhook when checkout live |
 | Stripe shop + commission checkout | **Live when `STRIPE_SECRET_KEY` set** — `libs/common-payment` adapters via artwork-service and commission-service. Stub only when `APP_PAYMENTS_ALLOW_STUB=true` (commission stub marks paid immediately). Azure leaves stub off. |
-| Admin AI (`/admin/ai/**`) | **Implemented** — OpenRouter via `libs/common-ai`; key + Instagram token from Key Vault (Studio settings). Frontend wires describe / summary / draft reply; categorize/moderate remain API-only |
+| Admin AI (`/admin/ai/**`) | **Implemented** — OpenRouter via `libs/common-ai`; key + Instagram token from Key Vault (Studio settings). Frontend wires describe / summary / draft reply |
 
 ## Infrastructure
 

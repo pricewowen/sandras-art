@@ -48,6 +48,7 @@ type ApiArtworkFacets = {
   totalMatches?: number
   categoryCounts?: Record<string, number> | null
   mediumCounts?: Record<string, number> | null
+  styleCounts?: Record<string, number> | null
   statusCounts?: Record<string, number> | null
 }
 
@@ -204,6 +205,29 @@ export async function deleteArtwork(
   if (!res.ok) throw await artworkMutationError(res, 'Artwork could not be deleted. Try again.')
   // Drop in-memory catalogs so shop and portfolio refetch without the deleted row.
   invalidateArtworkCatalogs()
+}
+
+// Used materials/styles linked to at least one non-deleted artwork (admin pickers).
+export async function getArtworkTaxonomy(): Promise<{
+  categories: string[]
+  materials: string[]
+  styles: string[]
+} | null> {
+  const res = await apiFetch(`${BASE}/artworks/taxonomy`, { cache: 'no-store' })
+  if (!res.ok) return null
+  const json = await readJson<
+    ApiResponse<{
+      categories?: string[] | null
+      materials?: string[] | null
+      styles?: string[] | null
+    }>
+  >(res)
+  if (!json?.data) return null
+  return {
+    categories: Array.isArray(json.data.categories) ? json.data.categories : [],
+    materials: Array.isArray(json.data.materials) ? json.data.materials : [],
+    styles: Array.isArray(json.data.styles) ? json.data.styles : [],
+  }
 }
 
 // Returned after gateway creates a Stripe session or stub payment for a shop piece.

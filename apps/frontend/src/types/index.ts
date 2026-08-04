@@ -25,8 +25,8 @@ export type ArtworkDimUnit = 'in' | 'cm' | 'ft'
 export interface ApiArtwork {
   id: number
   title: string
-  // Slug category from artwork-service. UI maps wall-art to Wall Art for labels.
-  category: 'wall-art' | 'table' | 'commissions'
+  // Slug or Title Case category from artwork-service. UI maps wall-art to Wall Art for labels.
+  category: string
   description?: string
   // Legacy combined size string. Prefer width, height, diameter, and dimUnit when present.
   dimensions?: string
@@ -37,8 +37,10 @@ export interface ApiArtwork {
   dimUnit?: ArtworkDimUnit | string | null
   // CAD amount from artwork-service. Shop checkout sends this to Stripe later.
   price: number
-  medium: string
-  style?: string | null
+  // Material tags (1 to 3). Replaces legacy freeform medium string.
+  materials: string[]
+  // Style tags (1 to 3 on write). Replaces legacy freeform style string.
+  styles?: string[] | null
   status?: string | null
   // portfolio shows in the gallery. shop enables purchase when shopStatus is available.
   listingType?: ArtworkListing

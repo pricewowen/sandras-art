@@ -121,13 +121,15 @@ class ArtworkCrudIntegrationTest {
                                         validTestImageBytes()
                                 ))
                                 .param("title", "Integration Test Artwork")
-                                .param("type", "Painting")
-                                .param("style", "Abstract")
+                                .param("type", "wall-art")
+                                .param("listingType", "portfolio")
+                                .param("styles", "Abstract")
                                 .param("width", "20")
                                 .param("height", "20")
                                 .param("shape", "rectangle")
                                 .param("dimUnit", "in")
-                                .param("medium", "Oil")
+                                .param("materials", "Oil")
+                                .param("description", "Integration test description")
                                 .param("price", "100.00")
                                 .header("Authorization", "Bearer " + token)
                 )
@@ -170,13 +172,15 @@ class ArtworkCrudIntegrationTest {
         MvcResult result = mockMvc.perform(
                         multipart(HttpMethod.PUT, "/artworks/" + id)
                                 .param("title", "ADMIN TEST 2 - Updated")
-                                .param("type", "Painting")
-                                .param("style", "Minimalist")
+                                .param("type", "wall-art")
+                                .param("listingType", "portfolio")
+                                .param("styles", "Minimalist")
                                 .param("width", "24")
                                 .param("height", "24")
                                 .param("shape", "rectangle")
                                 .param("dimUnit", "in")
-                                .param("medium", "Oil")
+                                .param("materials", "Oil")
+                                .param("description", "Updated integration test description")
                                 .param("price", "150.00")
                                 .header("Authorization", "Bearer " + token)
                 )
@@ -185,10 +189,10 @@ class ArtworkCrudIntegrationTest {
 
         String json = result.getResponse().getContentAsString();
         String updatedTitle = JsonPath.read(json, "$.data.title");
-        String updatedStyle = JsonPath.read(json, "$.data.style");
+        java.util.List<String> updatedStyles = JsonPath.read(json, "$.data.styles");
 
         assertEquals("ADMIN TEST 2 - Updated", updatedTitle);
-        assertEquals("Minimalist", updatedStyle);
+        assertEquals("Minimalist", updatedStyles.get(0));
     }
 
     @Test
@@ -199,13 +203,15 @@ class ArtworkCrudIntegrationTest {
         mockMvc.perform(
                         multipart(HttpMethod.PUT, "/artworks/999999999")
                                 .param("title", "Ghost Artwork")
-                                .param("type", "Painting")
-                                .param("style", "Abstract")
+                                .param("type", "wall-art")
+                                .param("listingType", "portfolio")
+                                .param("styles", "Abstract")
                                 .param("width", "10")
                                 .param("height", "10")
                                 .param("shape", "rectangle")
                                 .param("dimUnit", "in")
-                                .param("medium", "Oil")
+                                .param("materials", "Oil")
+                                .param("description", "Ghost artwork description")
                                 .param("price", "50.00")
                                 .header("Authorization", "Bearer " + token)
                 )

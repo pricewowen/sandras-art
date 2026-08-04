@@ -114,14 +114,20 @@
     user-select: none;
   }
 
-  /* Only reserve empty hint space inside multi-column field grids. */
-  .studio-form__grid--dims > .form-field > .form-field__hint--spacer,
-  .studio-form__grid--dims-circle > .form-field > .form-field__hint--spacer {
+  /* Reserve empty hint space in multi-column grids only when a sibling has a real hint. */
+  .studio-form__grid--dims:has(.form-field__hint:not(.form-field__hint--spacer))
+    > .form-field
+    > .form-field__hint--spacer,
+  .studio-form__grid--dims-circle:has(.form-field__hint:not(.form-field__hint--spacer))
+    > .form-field
+    > .form-field__hint--spacer {
     display: block;
   }
 
   @media (min-width: 640px) {
-    .studio-form__grid--2 > .form-field > .form-field__hint--spacer {
+    .studio-form__grid--2:has(.form-field__hint:not(.form-field__hint--spacer))
+      > .form-field
+      > .form-field__hint--spacer {
       display: block;
     }
   }
@@ -1017,6 +1023,107 @@
     margin-left: auto;
   }
 
+  /* Mobile: keep AI / header actions out of a cramped top-right wrap. */
+  @media (max-width: 639px) {
+    .studio-form__title-row,
+    .admin-resource__card-title-row {
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-start;
+      flex-wrap: nowrap;
+    }
+
+    .studio-form__title-action,
+    .admin-resource__card-title-action {
+      margin-left: 0;
+      max-width: 100%;
+    }
+
+    .studio-form__title-action .btn-pill,
+    .admin-resource__card-title-action .btn-pill {
+      max-width: 100%;
+      white-space: normal;
+      text-align: left;
+      height: auto;
+      min-height: 44px;
+      padding-top: 10px;
+      padding-bottom: 10px;
+    }
+
+    /*
+     * When a subtitle/description is present, place the action under it
+     * (title → description → button). display:contents lifts title + action
+     * into the header flex so order can interleave the description.
+     */
+    .studio-form__header:has(.studio-form__description):has(.studio-form__title-action),
+    .admin-resource__card-header:has(.admin-resource__card-desc):has(
+        .admin-resource__card-title-action
+      ) {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .studio-form__header:has(.studio-form__description):has(.studio-form__title-action)
+      .studio-form__title-row,
+    .admin-resource__card-header:has(.admin-resource__card-desc):has(
+        .admin-resource__card-title-action
+      )
+      .admin-resource__card-title-row {
+      display: contents;
+    }
+
+    .studio-form__header:has(.studio-form__description):has(.studio-form__title-action)
+      .subheading,
+    .admin-resource__card-header:has(.admin-resource__card-desc):has(
+        .admin-resource__card-title-action
+      )
+      .subheading {
+      order: 1;
+      margin-bottom: 0;
+    }
+
+    .studio-form__header:has(.studio-form__description):has(.studio-form__title-action)
+      .studio-form__title,
+    .admin-resource__card-header:has(.admin-resource__card-desc):has(
+        .admin-resource__card-title-action
+      )
+      .admin-resource__card-title {
+      order: 2;
+    }
+
+    .studio-form__header:has(.studio-form__description):has(.studio-form__title-action)
+      .studio-form__description,
+    .admin-resource__card-header:has(.admin-resource__card-desc):has(
+        .admin-resource__card-title-action
+      )
+      .admin-resource__card-desc {
+      order: 3;
+      margin-top: 0;
+    }
+
+    .studio-form__header:has(.studio-form__description):has(.studio-form__title-action)
+      .studio-form__title-action,
+    .admin-resource__card-header:has(.admin-resource__card-desc):has(
+        .admin-resource__card-title-action
+      )
+      .admin-resource__card-title-action {
+      order: 4;
+    }
+
+    .studio-form__header:has(.studio-form__description):has(.studio-form__title-action)
+      .ai-assist--header,
+    .admin-resource__card-header:has(.admin-resource__card-desc):has(
+        .admin-resource__card-title-action
+      )
+      .admin-resource__card-header-extra {
+      order: 5;
+      width: 100%;
+      margin-top: 0;
+    }
+  }
+
   /* Form section title. Can receive focus when used as a skip target. */
   .studio-form__title {
     margin: 0;
@@ -1395,6 +1502,184 @@
   .studio-form-shell > .form-success-card,
   .account-settings-card__body > .form-success-card {
     margin-top: 24px;
+  }
+
+  /* Materials / style taxonomy combobox (admin artwork form). */
+  .taxonomy-picker {
+    margin: 0;
+    padding: 0;
+    border: none;
+    min-width: 0;
+  }
+
+  .taxonomy-picker__control {
+    position: relative;
+  }
+
+  .taxonomy-picker__field {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 8px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    cursor: text;
+  }
+
+  .taxonomy-picker__field:focus-within {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+    border-color: var(--color-focus-ring);
+  }
+
+  .taxonomy-picker__field--disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .taxonomy-picker__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 32px;
+    padding: 0 8px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-alt);
+    font-family: var(--font-ui), system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 24px;
+    color: var(--color-text);
+    cursor: pointer;
+  }
+
+  .taxonomy-picker__chip:hover:not(:disabled) {
+    border-color: var(--color-border-strong, var(--color-border));
+  }
+
+  .taxonomy-picker__chip:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+
+  .taxonomy-picker__chip-x {
+    font-size: 16px;
+    line-height: 1;
+    color: var(--color-text-muted);
+  }
+
+  .taxonomy-picker__input {
+    flex: 1 1 96px;
+    min-width: 96px;
+    min-height: 32px;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+    font-family: var(--font-ui), system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 24px;
+    color: var(--color-text);
+  }
+
+  .taxonomy-picker__input:focus {
+    outline: none;
+  }
+
+  .taxonomy-picker__input::placeholder {
+    color: var(--color-text-muted);
+  }
+
+  .taxonomy-picker__popover {
+    position: absolute;
+    z-index: 40;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    max-height: 280px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: 0 12px 32px var(--color-border);
+    overflow: hidden;
+  }
+
+  .taxonomy-picker__list {
+    list-style: none;
+    margin: 0;
+    padding: 8px;
+    overflow-y: auto;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .taxonomy-picker__empty {
+    font-family: var(--font-ui), system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 24px;
+    color: var(--color-text-muted);
+    padding: 12px 8px;
+  }
+
+  .taxonomy-picker__option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 0 8px;
+    border-radius: var(--radius-md);
+    font-family: var(--font-ui), system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 24px;
+    color: var(--color-text);
+    cursor: pointer;
+  }
+
+  .taxonomy-picker__option:hover {
+    background: var(--color-surface-alt);
+  }
+
+  .taxonomy-picker__checkbox {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    accent-color: var(--color-focus-ring);
+  }
+
+  .taxonomy-picker__popover-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    border-top: 1px solid var(--color-border);
+    background: var(--color-surface-alt);
+  }
+
+  .taxonomy-picker__count {
+    margin: 0;
+    font-family: var(--font-ui), system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 24px;
+    color: var(--color-text-muted);
+  }
+
+  .taxonomy-picker__add-btn {
+    flex: 0 0 auto;
+  }
+
+  /* Keep open popovers above the next form row (price). */
+  .taxonomy-picker--open {
+    z-index: 30;
+    position: relative;
   }
 }
 

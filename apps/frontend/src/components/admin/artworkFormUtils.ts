@@ -1,6 +1,11 @@
 import { wrapArtworkTitleQuotes } from '@/lib/format'
 import type { ArtworkFormValues } from '@/lib/validation/artwork'
 import type { ArtworkListing } from '@/types'
+import {
+  TAXONOMY_MAX_MATERIALS,
+  TAXONOMY_MAX_STYLES,
+  normalizeTaxonomyList,
+} from '@/lib/taxonomy'
 
 // create opens a blank CMS form. edit hydrates from mapArtworkToFormValues after getArtworkById.
 export type ArtworkFormMode = 'create' | 'edit'
@@ -39,8 +44,8 @@ function normalizeArtworkValues(values: ArtworkFormValues): ArtworkFormValues {
   return {
     ...values,
     title: wrapArtworkTitleQuotes(values.title),
-    style: values.style.trim(),
-    medium: values.medium.trim(),
+    styles: normalizeTaxonomyList(values.styles, TAXONOMY_MAX_STYLES),
+    materials: normalizeTaxonomyList(values.materials, TAXONOMY_MAX_MATERIALS),
     description: values.description.trim(),
     // Size strings trimmed so whitespace-only edits do not look dirty.
     width: values.width.trim(),
@@ -67,5 +72,12 @@ export function artworkFormEquals(a: ArtworkFormValues, b: ArtworkFormValues) {
   const right = normalizeArtworkValues(b)
   const keys = Object.keys(left) as (keyof ArtworkFormValues)[]
   // True means Save stays disabled because nothing meaningful changed.
-  return keys.every((key) => left[key] === right[key])
+  return keys.every((key) => {
+    const lv = left[key]
+    const rv = right[key]
+    if (Array.isArray(lv) && Array.isArray(rv)) {
+      return lv.length === rv.length && lv.every((item, i) => item === rv[i])
+    }
+    return lv === rv
+  })
 }

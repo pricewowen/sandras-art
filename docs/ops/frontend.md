@@ -123,7 +123,7 @@ Required for local full-stack dev (portfolio, shop, commission, auth, admin). Se
 | Admin listings / works CMS | Complete | artwork CRUD helpers | Yes — create/edit/delete |
 | Admin orders list / detail | Complete | `getOrders()`, status | Yes |
 | Studio settings | Complete | AI + Instagram settings helpers | Yes — `/admin/settings` |
-| Admin AI helpers | Complete | describe / commission summary / draft reply | Yes — advisory drafts only (no categorize/moderate UI) |
+| Admin AI helpers | Complete | describe / commission summary / draft reply | Yes — advisory drafts only |
 | Shop checkout | ShopPurchaseForm | `checkoutArtwork()` | Yes — Stripe when `STRIPE_SECRET_KEY` set; stub only when `APP_PAYMENTS_ALLOW_STUB=true` |
 
 ## Local dev

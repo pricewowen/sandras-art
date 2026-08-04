@@ -1,10 +1,9 @@
 import 'server-only'
 
-// Same-origin BFF hop: browser /api/v1/*, then this proxy, then Spring gateway INTERNAL_API_URL.
-// CSRF runs first on mutating methods. Then the HttpOnly jwt becomes Authorization Bearer.
-// Multipart bodies stream through without rewriting Content-Type.
-// Resource 401s do not clear the session cookie (misconfigured upstream must not sign users out).
-// Session revoke stays on /api/auth/session (/auth/me 401) and /api/auth/logout.
+// Same origin BFF hop: browser calls /api/v1/*, this proxy CSRF checks mutating methods
+// and swaps the HttpOnly jwt for an Authorization Bearer header, then forwards to the
+// Spring gateway at INTERNAL_API_URL. Resource 401s do not clear the session cookie,
+// only /api/auth/session and /api/auth/logout revoke it.
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 
@@ -28,10 +27,8 @@ const HOP_BY_HOP = new Set([
 ])
 
 /**
- * Browser CORS / fetch metadata must not reach the Spring gateway.
- * assertSameOrigin already ran on the BFF. Forwarding Origin (e.g. Playwright
- * http://localhost:3000) makes prod GATEWAY_CORS_ORIGIN_PATTERNS reject with 403
- * while /api/auth/login works (that bridge never forwards Origin).
+ * Browser CORS and fetch metadata must not reach the Spring gateway. Forwarding Origin makes prod
+ * GATEWAY_CORS_ORIGIN_PATTERNS reject with 403, even though assertSameOrigin already checked it.
  */
 function isBrowserOnlyHeader(name: string): boolean {
   return (
@@ -73,10 +70,8 @@ function buildUpstreamUrl(pathSegments: string[], search: string): string {
 }
 
 /**
- * Proxy a browser same-origin /api/v1 request to the Spring gateway.
- * CSRF runs first on mutating methods. Then the HttpOnly jwt becomes Bearer.
- * Upstream is INTERNAL_API_URL (never a loopback into Next).
- * Multipart bodies stream through without rewriting Content-Type.
+ * Proxies a same origin /api/v1 request to the Spring gateway at INTERNAL_API_URL. CSRF runs
+ * first on mutating methods, then the HttpOnly jwt becomes a Bearer header. Multipart bodies stream through unchanged.
  */
 export async function proxyToGateway(
   request: Request,

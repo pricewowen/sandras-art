@@ -1,12 +1,14 @@
 'use client'
 
+// Admin commission request detail with status actions and offer/checkout controls.
+// Mutations go to commission-service through the BFF. Status transitions stay server-enforced.
+
 import { userFacingError } from '@/lib/errors/userFacingMessage'
 
-// Commission detail. Accept with CAD offer + message, or decline with message only.
-// BFF session: getCommissionById and offer or reject calls go through same-origin /api/v1 with HttpOnly cookie.
-// Data hop: validate then ConfirmDialog then sendCommissionOffer or updateCommissionStatus Reject.
-// Claim hop: first successful update assigns the viewer. Unassign returns the request to the inbox.
-// AI draft reply and AI summarize stay in local preview only. They never auto-save. Apply then Send reply.
+// Commission detail: accept with a CAD offer and message, or decline with a message only.
+// Calls go through the BFF to sendCommissionOffer or updateCommissionStatus. First
+// successful update claims the request for that viewer, unassign returns it to the inbox.
+// AI draft reply and summarize stay in local preview until Apply then Send reply.
 import { useCallback, useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 
@@ -48,7 +50,6 @@ import { formatRelativeDay } from '@/lib/format'
 import { parseCommissionDescription } from '@/lib/mappers/commission'
 import { paymentActivityValue } from '@/lib/status'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
-import { Placeholders } from '@/lib/copy/placeholders'
 import { requestNumberLabel, requestPublicPath } from '@/lib/refs'
 import type { Commission } from '@/types'
 
@@ -68,6 +69,7 @@ const DECISION_OPTIONS = [
   { value: 'decline', label: 'Decline' },
 ] as const
 
+// Route-level detail page for a single commission request, keyed by the id URL param.
 export default function AdminCommissionDetailView() {
   const router = useRouter()
   const params = useParams()
@@ -100,6 +102,7 @@ export default function AdminCommissionDetailView() {
   const acceptOpen = decision === 'accept'
   const declineOpen = decision === 'decline'
 
+  // Clear local draft values back to defaults.
   function clearFieldError(key: keyof DecisionFieldErrors) {
     setFieldErrors((previous) => {
       if (!previous[key]) return previous
@@ -410,6 +413,7 @@ export default function AdminCommissionDetailView() {
   })
 
   // Customer contact and fulfillment fields for the aside card.
+  // Order pairs for the 2-col meta grid: addresses together, then fulfillment + notes.
   const customerItems: AdminMetaItem[] = [
     field('First name', commission.firstName),
     field('Last name', commission.lastName),
@@ -418,6 +422,8 @@ export default function AdminCommissionDetailView() {
       'Phone',
       commission.phone?.trim() ? formatPhoneNumber(commission.phone) : null,
     ),
+    field('Address line 1', commission.addressLine1),
+    field('Address line 2', commission.addressLine2),
     field(
       'Fulfillment',
       commission.fulfillmentMethod === 'pickup'
@@ -426,8 +432,6 @@ export default function AdminCommissionDetailView() {
           ? 'Drop-off in Calgary'
           : commission.fulfillmentMethod,
     ),
-    field('Address line 1', commission.addressLine1),
-    field('Address line 2', commission.addressLine2),
     field('Fulfillment notes', commission.fulfillmentNotes, { pre: true }),
   ]
 
@@ -471,7 +475,9 @@ export default function AdminCommissionDetailView() {
     </div>
   )
 
+  // Switching decision clears whichever errors and AI draft no longer apply to the new choice.
   function onDecisionChange(value: string) {
+    // Anything other than accept or decline collapses back to the unset placeholder state.
     const next = (value === 'accept' || value === 'decline' ? value : '') as DecisionChoice
     setDecision(next)
     setAiDraftMessage(null)
@@ -482,14 +488,14 @@ export default function AdminCommissionDetailView() {
     if (actionError) setActionError('')
   }
 
-  const messageField = (id: string, placeholder: string) => (
+  // Shared Textarea for the accept and decline reply fields, only the id differs between the two FormStepReveal panels below.
+  const messageField = (id: string) => (
     <Textarea
       label="Message"
       name="adminReply"
       id={id}
       rows={6}
       required
-      placeholder={placeholder}
       maxLength={FieldLimits.textLong}
       showCount
       value={reply}
@@ -659,11 +665,11 @@ export default function AdminCommissionDetailView() {
                     }}
                     hint="Full price the customer pays to start. Keep the message brief."
                   />
-                  {messageField('commission-reply-accept', Placeholders.adminReplyAccept)}
+                  {messageField('commission-reply-accept')}
                 </FormStepReveal>
 
                 <FormStepReveal open={declineOpen}>
-                  {messageField('commission-reply-decline', Placeholders.adminReplyDecline)}
+                  {messageField('commission-reply-decline')}
                 </FormStepReveal>
               </div>
             )}

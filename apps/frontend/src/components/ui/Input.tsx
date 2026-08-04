@@ -13,9 +13,8 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 }
 
 /**
- * Shared form text field.
- * Wires label, hint, and error ids so assistive tech can describe the control.
- * Currency and quote prefixes live in CadPriceInput and QuotedTitleInput value masks.
+ * Shared form text field, wiring label, hint, and error ids so assistive tech can
+ * describe the control. Currency and quote masks live in CadPriceInput and QuotedTitleInput.
  */
 export const Input = forwardRef<HTMLInputElement, InputProps>(
   (

@@ -11,6 +11,7 @@ import type { SearchResult, SearchResults } from '@/lib/search/types'
 import type { UiArtwork } from '@/types/artwork'
 import { formatPrice } from '@/lib/format'
 import { formatCreatedDate } from '@/lib/format'
+import { joinTaxonomyLabels } from '@/lib/taxonomy'
 
 // Header dropdown only shows this many rows. totalCount still counts every scored hit.
 const PREVIEW_LIMIT = 5
@@ -53,7 +54,7 @@ function artworkToResult(artwork: UiArtwork): SearchResult {
     image: artwork.image,
     // Score fills in later during scoreResult.
     score: 0,
-    medium: artwork.medium,
+    medium: joinTaxonomyLabels(artwork.materials),
     category: artwork.category,
     dimensions: artwork.dimensions,
     // Shop price label feeds ranking and the typeahead meta line.

@@ -5,6 +5,7 @@ import { homeSectionAttrs } from '@/components/home/homeBand'
 import ScrollReveal from '@/components/ui/ScrollReveal'
 import { getArtworkById } from '@/lib/api'
 import { mapArtworkToUi } from '@/lib/mappers/artwork'
+import { joinTaxonomyLabels } from '@/lib/taxonomy'
 import { publicPageMetadata } from '@/lib/seo/siteMetadata'
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
@@ -31,13 +32,8 @@ export async function generateMetadata({
 }
 
 /**
- * Shop purchase page (purchase checkout hop).
- * Reached from BrowseDetailShopCheckout after the detail Purchase CTA.
- * Data hop: getArtworkById then mapArtworkToUi then gates or ShopPurchaseForm.
- * Form confirm then checkoutArtwork (gateway :8082, artwork-service) then Stripe Checkout URL.
- * Browser assigns window.location to that URL. Payment is hosted by Stripe, not this app.
- * Success lands on /checkout/success. Cancel lands on /checkout/cancel.
- * Paid status and sold mark happen later in the artwork-service webhook, not in this RSC.
+ * Shop purchase page from the detail page Purchase CTA. Loads the artwork, then renders
+ * ShopPurchaseForm, which calls checkoutArtwork and sends the browser to Stripe Checkout. Paid status and the sold mark happen later, in the webhook.
  */
 export default async function ShopPurchasePage({ params }: ShopPurchasePageProps) {
   const { id } = await params
@@ -112,7 +108,7 @@ export default async function ShopPurchasePage({ params }: ShopPurchasePageProps
               artworkPrice={artwork.price}
               artworkCategory={artwork.category}
               artworkDimensions={artwork.dimensions}
-              artworkMedium={artwork.medium}
+              artworkMedium={joinTaxonomyLabels(artwork.materials)}
             />
           </ScrollReveal>
         </div>

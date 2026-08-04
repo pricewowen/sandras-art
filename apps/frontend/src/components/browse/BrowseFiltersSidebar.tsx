@@ -1,16 +1,12 @@
 'use client'
 
-// Filter sidebar for shop and portfolio catalog pages.
-// Committed filters live in the catalog URL query string (source of truth for browse).
-// Desktop onChange soft-writes URL filters via parent commitFilters (history.replaceState).
-// Mobile drafts locally until Show pieces, then the same soft URL write runs once.
-// Facet counts and bounds come from GET /artworks/facets (via useCatalogBrowse), not a full catalog.
-// Changing filters resets page to 1 in the parent so server pagination stays aligned.
+// Filter sidebar for shop and portfolio catalog pages. Committed filters live in the
+// catalog URL, which stays the source of truth. Desktop writes changes straight to the
+// URL, mobile drafts locally in a sheet until Apply, then writes once. Facet counts come
+// from GET /artworks/facets, and changing filters resets the parent back to page 1.
 import { clampToStep } from '@/lib/ui'
-import { mediumFacetCount } from '@/lib/browse/browseApiParams'
 import {
   BROWSE_CATEGORY_OPTIONS,
-  BROWSE_MEDIUM_OPTIONS,
   BROWSE_PRICE_STEP,
   BROWSE_STATUS_OPTIONS,
   catalogSortOptionsForMode,
@@ -27,6 +23,7 @@ import { formatPriceWhole } from '@/lib/format'
 import { Input } from '@/components/ui/Input'
 import FilterSidebarShell from '@/components/filters/FilterSidebarShell'
 import BrowseFilterChips from '@/components/browse/BrowseFilterChips'
+import BrowseFilterCombobox from '@/components/browse/BrowseFilterCombobox'
 import BrowseFilterDimensionFields from '@/components/browse/BrowseFilterDimensionFields'
 import { useFilterSheet } from '@/hooks/useFilterSheet'
 import { searchQueryTokens } from '@/lib/search/artworkSearchText'
@@ -62,11 +59,6 @@ interface BrowseFiltersSidebarProps {
   catalogUnavailable?: boolean
 }
 
-// Add or remove a checkbox value from a multi-select filter list.
-function toggleValue<T extends string>(values: T[], value: T): T[] {
-  return values.includes(value) ? values.filter((item) => item !== value) : [...values, value]
-}
-
 // Snap a price thumb to the catalog step and bounds.
 function clampPrice(value: number, floor: number, ceiling: number) {
   return clampToStep(value, floor, ceiling, BROWSE_PRICE_STEP)
@@ -83,11 +75,31 @@ function cloneFilters(filters: BrowseFilters): BrowseFilters {
     ...filters,
     categories: [...filters.categories],
     mediums: [...filters.mediums],
+    styles: [...filters.styles],
     queries: [...filters.queries],
     statuses: [...filters.statuses],
   }
 }
 
+// Turns a facet count map into sorted option objects, keeping any already-selected value even if its count is now missing.
+function optionsFromCounts(
+  counts: Record<string, number>,
+  selected: readonly string[],
+): { value: string; label: string }[] {
+  const seen = new Set<string>()
+  const options: { value: string; label: string }[] = []
+  for (const name of [...Object.keys(counts), ...selected]) {
+    const key = name.toLowerCase()
+    if (!name.trim() || seen.has(key)) continue
+    seen.add(key)
+    options.push({ value: name, label: name })
+  }
+  return options.sort((a, b) =>
+    a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }),
+  )
+}
+
+// Owns both the desktop sidebar and the mobile filter sheet. isMobile and expanded (from useFilterSheet) decide which chrome renders.
 export default function BrowseFiltersSidebar({
   mode,
   filters,
@@ -126,6 +138,7 @@ export default function BrowseFiltersSidebar({
   const sheetActive = filtersHaveActive(draft, mode)
 
   // Reset slider and dimension inputs when URL filters change.
+  // Called whenever the committed URL filters change, or when the mobile sheet opens or is cancelled, so local text inputs always match the source of truth.
   const syncLocalFields = useCallback((next: BrowseFilters) => {
     setRangeMin(next.minPrice ?? priceFloor)
     setRangeMax(next.maxPrice ?? priceCeiling)
@@ -173,6 +186,7 @@ export default function BrowseFiltersSidebar({
     expandedRef.current = expanded
   }, [expanded])
 
+  // Falls back to newest if the stored sort value is not valid for this mode (for example a price sort left over after switching from shop to portfolio).
   const rawSort = (expanded ? draft.sort : filters.sort) ?? 'newest'
   const workingSort: CatalogSort = sortOptions.some((option) => option.value === rawSort)
     ? rawSort
@@ -184,37 +198,70 @@ export default function BrowseFiltersSidebar({
 
   // Committed URL facets from the parent. Draft facets while the mobile sheet is open.
   const rawFacetCounts = expanded && draftFacetCounts ? draftFacetCounts : committedFacetCounts
+  const working = expanded ? draft : filters
   const facetCounts = useMemo(() => {
-    const categories: Record<string, number> = {}
-    const mediums: Record<string, number> = {}
+    const categories = { ...rawFacetCounts.categories }
     const statuses: Record<string, number> = {}
     for (const option of BROWSE_CATEGORY_OPTIONS) {
-      categories[option.value] = rawFacetCounts.categories[option.value] ?? 0
+      if (categories[option.value] == null) categories[option.value] = 0
     }
-    for (const option of BROWSE_MEDIUM_OPTIONS) {
-      mediums[option.value] = mediumFacetCount(rawFacetCounts.mediums, option.value)
+    // Keep selected chips visible even if the current facet map omits a zero count.
+    for (const selected of working.categories) {
+      if (categories[selected] == null) {
+        const match = Object.keys(categories).find(
+          (k) => k.toLowerCase() === selected.toLowerCase(),
+        )
+        if (!match) categories[selected] = 0
+      }
+    }
+    const mediums = { ...rawFacetCounts.mediums }
+    const styles = { ...rawFacetCounts.styles }
+    for (const selected of working.mediums) {
+      if (mediums[selected] == null) {
+        const match = Object.keys(mediums).find((k) => k.toLowerCase() === selected.toLowerCase())
+        if (!match) mediums[selected] = 0
+      }
+    }
+    for (const selected of working.styles) {
+      if (styles[selected] == null) {
+        const match = Object.keys(styles).find((k) => k.toLowerCase() === selected.toLowerCase())
+        if (!match) styles[selected] = 0
+      }
     }
     if (mode === 'shop') {
       for (const option of BROWSE_STATUS_OPTIONS) {
         statuses[option.value] = rawFacetCounts.statuses[option.value] ?? 0
       }
     }
-    return { categories, mediums, statuses }
-  }, [rawFacetCounts, mode])
+    return { categories, mediums, styles, statuses }
+  }, [rawFacetCounts, mode, working.categories, working.mediums, working.styles])
+
+  // Materials and style options both reuse optionsFromCounts. Category is a fixed chip list from BROWSE_CATEGORY_OPTIONS instead.
+  const mediumOptions = useMemo(
+    () => optionsFromCounts(facetCounts.mediums, working.mediums),
+    [facetCounts.mediums, working.mediums],
+  )
+  const styleOptions = useMemo(
+    () => optionsFromCounts(facetCounts.styles, working.styles),
+    [facetCounts.styles, working.styles],
+  )
 
   // Debounced draft match count + chip counts for the mobile filter sheet.
   useEffect(() => {
+    // Sheet is closed, no draft preview to compute. Fall back to the committed server count and counts.
     if (!expanded) {
       setSheetCount(resultCount)
       setDraftFacetCounts(null)
       return
     }
+    // Parent did not wire up preview loaders, so the sheet just mirrors the committed result count.
     if (!loadPreviewCount && !loadDraftFacetCounts) {
       setSheetCount(resultCount)
       return
     }
     if (previewTimer.current) clearTimeout(previewTimer.current)
     let cancelled = false
+    // Waits 280ms after the last draft edit before asking the parent for a fresh preview count and facet counts.
     previewTimer.current = setTimeout(() => {
       void (async () => {
         try {
@@ -291,8 +338,6 @@ export default function BrowseFiltersSidebar({
     }
   }, [])
 
-  const working = expanded ? draft : filters
-
   useEffect(() => {
     workingRef.current = working
   }, [working])
@@ -313,6 +358,7 @@ export default function BrowseFiltersSidebar({
   )
 
   // Mobile sheet stores draft locally. Desktop commits to the catalog URL immediately.
+  // Every filter change funnels through here so mobile draft versus desktop URL write stays a single decision point.
   function commitWorking(next: BrowseFilters) {
     if (expandedRef.current) {
       setDraft(next)
@@ -323,6 +369,7 @@ export default function BrowseFiltersSidebar({
   }
 
   // Debounce price slider commits so URL updates do not fire on every pixel.
+  // Mobile writes straight to the draft (no debounce needed there, Apply flushes it later). Desktop debounces 180ms so dragging the slider does not spam the URL.
   function schedulePriceCommit(nextMin: number, nextMax: number) {
     if (expandedRef.current) {
       const atFloor = nextMin <= priceFloor
@@ -381,6 +428,7 @@ export default function BrowseFiltersSidebar({
   // Switch between circle diameter and rectangle width by height fields.
   function onShapeChange(value: string) {
     clearPendingCommits()
+    // Blank option clears the shape and both dimension fields below.
     const shape = (value || undefined) as DimShapeFilter | undefined
     if (!shape) {
       commitWorking({
@@ -411,12 +459,14 @@ export default function BrowseFiltersSidebar({
     }
   }
 
+  // Keeps the low thumb at least one step below the high thumb, then debounces the URL write.
   function onMinRangeChange(value: number) {
     const nextMin = clampPrice(Math.min(value, rangeMax - BROWSE_PRICE_STEP), priceFloor, priceCeiling)
     setRangeMin(nextMin)
     schedulePriceCommit(nextMin, rangeMax)
   }
 
+  // Keeps the high thumb at least one step above the low thumb, then debounces the URL write.
   function onMaxRangeChange(value: number) {
     const nextMax = clampPrice(Math.max(value, rangeMin + BROWSE_PRICE_STEP), priceFloor, priceCeiling)
     setRangeMax(nextMax)
@@ -446,6 +496,7 @@ export default function BrowseFiltersSidebar({
   }
 
   // Shop availability is a single-select radio-style checkbox.
+  // Selecting the same status again clears it, since only one availability value can be active at a time.
   function toggleStatus(value: ArtworkStatus) {
     const current = working.statuses[0]
     commitWorking({
@@ -454,7 +505,19 @@ export default function BrowseFiltersSidebar({
     })
   }
 
+  // Category is a fixed two-option checkbox list (Wall Art, Tables). Either or both can be active at once.
+  function toggleCategory(value: string) {
+    const exists = working.categories.some((v) => v.toLowerCase() === value.toLowerCase())
+    commitWorking({
+      ...working,
+      categories: exists
+        ? working.categories.filter((v) => v.toLowerCase() !== value.toLowerCase())
+        : [...working.categories, value],
+    })
+  }
+
   // Apply pending slider and dimension values before closing the mobile sheet.
+  // Reads the slider and dimension inputs one last time and folds them into the draft before Apply commits it, since those inputs are debounced and may not have landed in state yet.
   function flushDraftFromLocalFields(): BrowseFilters {
     if (commitTimer.current) {
       clearTimeout(commitTimer.current)
@@ -499,6 +562,8 @@ export default function BrowseFiltersSidebar({
     return next
   }
 
+  // Commit draft values to the parent handler or catalog URL.
+  // Cancels any in-flight debounce timers so a stale commit cannot fire after the sheet closes or resets.
   function clearPendingCommits() {
     if (commitTimer.current) {
       clearTimeout(commitTimer.current)
@@ -515,6 +580,7 @@ export default function BrowseFiltersSidebar({
   }
 
   // Reset all filters from the mobile sheet and close it.
+  // Mobile Clear all: resets the draft and immediately calls onChange so the URL updates without waiting for a separate Apply tap.
   function clearSheet() {
     clearPendingCommits()
     const cleared = emptyBrowseFilters()
@@ -527,6 +593,7 @@ export default function BrowseFiltersSidebar({
   }
 
   // Reset all filters from the desktop sidebar.
+  // Desktop Clear all filters: resets local draft state too so the two stay in sync if the sheet opens next.
   function clearDesktopFilters() {
     clearPendingCommits()
     const cleared = emptyBrowseFilters()
@@ -547,6 +614,7 @@ export default function BrowseFiltersSidebar({
   const currentUnit = working.dimUnit || 'in'
   const panelCount = expanded ? sheetCount : resultCount
 
+  // Shared markup for both desktop sidebar and the mobile sheet body, handed to FilterSidebarShell below.
   const panel = (
     <div className="browse-sidebar__panel">
       <div className="browse-sidebar__header">
@@ -594,7 +662,7 @@ export default function BrowseFiltersSidebar({
       </div>
 
       {!isShop ? (
-        // Portfolio only. Shop listings sort and filter by price instead of date made.
+        // Portfolio only. Keep date directly under sort before category facets.
         <section className="browse-sidebar__section" aria-labelledby="browse-filter-date">
           <h3 id="browse-filter-date" className="browse-sidebar__heading">
             Date made
@@ -628,22 +696,7 @@ export default function BrowseFiltersSidebar({
         </section>
       ) : null}
 
-      {isShop ? (
-        // Availability facet counts come from GET /artworks/facets statusCounts.
-        <section className="browse-sidebar__section" aria-labelledby="browse-filter-status">
-          <h3 id="browse-filter-status" className="browse-sidebar__heading">
-            Availability
-          </h3>
-          <BrowseFilterChips
-            options={BROWSE_STATUS_OPTIONS}
-            counts={facetCounts.statuses}
-            selected={working.statuses}
-            onToggle={toggleStatus}
-            allowEmptyFacets={catalogUnavailable}
-          />
-        </section>
-      ) : null}
-
+            {/* Remaining order mirrors the admin artwork form: category, then shape and size, then price, then status, then materials, then style. */}
       <section className="browse-sidebar__section" aria-labelledby="browse-filter-category">
         <h3 id="browse-filter-category" className="browse-sidebar__heading">
           Category
@@ -652,15 +705,23 @@ export default function BrowseFiltersSidebar({
           options={BROWSE_CATEGORY_OPTIONS}
           counts={facetCounts.categories}
           selected={working.categories}
-          onToggle={(value) =>
-            commitWorking({
-              ...working,
-              categories: toggleValue(working.categories, value),
-            })
-          }
+          onToggle={toggleCategory}
           allowEmptyFacets={catalogUnavailable}
         />
       </section>
+
+      <BrowseFilterDimensionFields
+        dimShape={working.dimShape}
+        currentUnit={currentUnit}
+        widthInput={widthInput}
+        heightInput={heightInput}
+        diameterInput={diameterInput}
+        onShapeChange={onShapeChange}
+        setWidthInput={setWidthInput}
+        setHeightInput={setHeightInput}
+        setDiameterInput={setDiameterInput}
+        scheduleDimCommit={scheduleDimCommit}
+      />
 
       {isShop ? (
         // Dual range thumbs write minPrice and maxPrice, clearing both when they span full bounds.
@@ -715,35 +776,68 @@ export default function BrowseFiltersSidebar({
         </section>
       ) : null}
 
-      <BrowseFilterDimensionFields
-        dimShape={working.dimShape}
-        currentUnit={currentUnit}
-        widthInput={widthInput}
-        heightInput={heightInput}
-        diameterInput={diameterInput}
-        onShapeChange={onShapeChange}
-        setWidthInput={setWidthInput}
-        setHeightInput={setHeightInput}
-        setDiameterInput={setDiameterInput}
-        scheduleDimCommit={scheduleDimCommit}
-      />
+      {isShop ? (
+        // Availability facet counts come from GET /artworks/facets statusCounts.
+        <section className="browse-sidebar__section" aria-labelledby="browse-filter-status">
+          <h3 id="browse-filter-status" className="browse-sidebar__heading">
+            Availability
+          </h3>
+          <BrowseFilterChips
+            options={BROWSE_STATUS_OPTIONS}
+            counts={facetCounts.statuses}
+            selected={working.statuses}
+            onToggle={toggleStatus}
+            allowEmptyFacets={catalogUnavailable}
+          />
+        </section>
+      ) : null}
 
       <section className="browse-sidebar__section" aria-labelledby="browse-filter-medium">
         <h3 id="browse-filter-medium" className="browse-sidebar__heading">
           Materials
         </h3>
-        <BrowseFilterChips
-          options={BROWSE_MEDIUM_OPTIONS}
-          counts={facetCounts.mediums}
-          selected={working.mediums}
-          onToggle={(value) =>
-            commitWorking({
-              ...working,
-              mediums: toggleValue(working.mediums, value),
-            })
-          }
-          allowEmptyFacets={catalogUnavailable}
-        />
+        {mediumOptions.length === 0 ? (
+          <p className="browse-sidebar__empty">No materials in this catalog yet.</p>
+        ) : (
+          <BrowseFilterCombobox
+            label="Materials"
+            id="browse-filter-medium-input"
+            options={mediumOptions}
+            counts={facetCounts.mediums}
+            selected={working.mediums}
+            onChange={(next) =>
+              commitWorking({
+                ...working,
+                mediums: next,
+              })
+            }
+            allowEmptyFacets={catalogUnavailable}
+          />
+        )}
+      </section>
+
+      <section className="browse-sidebar__section" aria-labelledby="browse-filter-style">
+        <h3 id="browse-filter-style" className="browse-sidebar__heading">
+          Style
+        </h3>
+        {styleOptions.length === 0 ? (
+          <p className="browse-sidebar__empty">No styles in this catalog yet.</p>
+        ) : (
+          <BrowseFilterCombobox
+            label="Style"
+            id="browse-filter-style-input"
+            options={styleOptions}
+            counts={facetCounts.styles}
+            selected={working.styles}
+            onChange={(next) =>
+              commitWorking({
+                ...working,
+                styles: next,
+              })
+            }
+            allowEmptyFacets={catalogUnavailable}
+          />
+        )}
       </section>
 
       {!isMobile && active ? (

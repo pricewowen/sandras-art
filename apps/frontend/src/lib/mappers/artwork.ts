@@ -7,13 +7,19 @@
 import type { ApiArtwork, ArtworkImage as ApiArtworkImage } from '@/types'
 import type { UiArtwork, ArtworkCategory, ArtworkStatus } from '@/types/artwork'
 import { MISSING_MEDIA_SRC } from '@/lib/media/placeholders'
+import {
+  TAXONOMY_MAX_MATERIALS,
+  TAXONOMY_MAX_STYLES,
+  coerceTaxonomyArray,
+  titleCaseTaxonomy,
+} from '@/lib/taxonomy'
 
 // API slug categories become UI display labels for cards and browse filter chips.
 function mapCategory(category: ApiArtwork['category']): ArtworkCategory {
+  if (!category?.trim()) return 'Other'
   if (category === 'table') return 'Tables'
   if (category === 'wall-art') return 'Wall Art'
-  // Unknown / non-catalog slugs (e.g. commissions) must not silently become Wall Art.
-  return 'Other'
+  return titleCaseTaxonomy(category) || category.trim() || 'Other'
 }
 
 // Catalog filters use a YYYY-MM-DD date string taken from dateCreated.
@@ -80,7 +86,7 @@ export function mapArtworkToUi(api: ApiArtwork): UiArtwork {
     diameter: api.diameter ?? null,
     dimUnit:
       api.dimUnit === 'cm' || api.dimUnit === 'ft' || api.dimUnit === 'in' ? api.dimUnit : null,
-    medium: api.medium,
+    materials: coerceTaxonomyArray(api.materials, TAXONOMY_MAX_MATERIALS),
     // Shop price stays numeric for price filters and CadPrice display later.
     price: api.price,
     status: mapStatus(api),
@@ -89,7 +95,7 @@ export function mapArtworkToUi(api: ApiArtwork): UiArtwork {
     images: imageUrls,
     // Missing listingType defaults to portfolio so browse mode filters stay safe.
     listingType: api.listingType ?? 'portfolio',
-    style: api.style?.trim() ?? '',
+    styles: coerceTaxonomyArray(api.styles, TAXONOMY_MAX_STYLES),
     description: api.description ?? '',
     listedAt: mapListedAt(api.dateCreated),
   }

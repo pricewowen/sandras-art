@@ -1,5 +1,7 @@
 package com.sandrasart.artworkservice.payment;
 
+import com.sandrasart.security.ServiceBaseUrls;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -34,7 +36,7 @@ public class OrderCreateClient {
     public OrderCreateClient(
             @Value("${order.service.url:http://localhost:8084}") String orderServiceBaseUrl,
             @Value("${app.internal.shared-secret:}") String internalSharedSecret) {
-        this.orderServiceBaseUrl = trimTrailingSlash(orderServiceBaseUrl);
+        this.orderServiceBaseUrl = ServiceBaseUrls.normalize(orderServiceBaseUrl, "http://localhost:8084");
         this.internalSharedSecret = internalSharedSecret;
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(CONNECT_TIMEOUT_MS);
@@ -121,13 +123,5 @@ public class OrderCreateClient {
                     "order-service returned " + response.getStatusCode().value());
         }
         log.info("[ORDER CLIENT] Created/ensured shop order for artwork #{}", artworkId);
-    }
-
-    // Default order-service base URL when env var is unset.
-    private static String trimTrailingSlash(String url) {
-        if (url == null || url.isBlank()) {
-            return "http://localhost:8084";
-        }
-        return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
     }
 }

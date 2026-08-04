@@ -7,10 +7,8 @@ import { NextResponse } from 'next/server'
 import { JWT_COOKIE_NAME } from './apiBase'
 
 /**
- * Whether Set-Cookie should include Secure.
- * Production Azure is HTTPS → Secure on. Playwright CI runs production Node on
- * http://localhost:3000 — Secure cookies are dropped and /admin proxy bounces to sign-in.
- * Override with JWT_COOKIE_SECURE=true|false when the request scheme is known.
+ * Whether Set-Cookie should include Secure. Production Azure is HTTPS so this is on, but
+ * Playwright CI runs prod Node over plain http, so JWT_COOKIE_SECURE=false overrides it there.
  */
 function cookieSecure(): boolean {
   const override = process.env.JWT_COOKIE_SECURE?.trim().toLowerCase()
@@ -40,10 +38,8 @@ function sessionCookieOptions(maxAge?: number) {
 }
 
 /**
- * Write the JWT into the HttpOnly cookie on a NextResponse.
- * Used after login, email verify, and email-change confirm.
- * Token stays in Set-Cookie. It is not returned in the JSON body for JS to store.
- * Next hop for authenticated API calls is BFF /api/v1, which reads this cookie and sets Bearer.
+ * Writes the jwt into the HttpOnly cookie on a NextResponse, after login, email verify,
+ * or email change confirm. The token stays in Set-Cookie, never in the JSON body.
  */
 export function setSessionCookie(
   response: NextResponse,
@@ -54,11 +50,9 @@ export function setSessionCookie(
 }
 
 /**
- * Clear the session cookie (logout or gateway 401 from the BFF proxy).
- * maxAge 0 tells the browser to drop the jwt cookie immediately.
- * Middleware then treats the visitor as signed out on the next /account or /admin request.
+ * Clears the session cookie on logout or a gateway 401. maxAge 0 drops the jwt cookie
+ * immediately, so middleware treats the visitor as signed out on the next request.
  */
 export function clearSessionCookie(response: NextResponse): void {
   response.cookies.set(JWT_COOKIE_NAME, '', sessionCookieOptions(0))
 }
-

@@ -1,5 +1,6 @@
 package com.sandrasart.ai;
 
+import com.sandrasart.security.ServiceBaseUrls;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpEntity;
@@ -38,7 +39,7 @@ public class AISettingsClient {
             String authServiceBaseUrl,
             String internalSharedSecret,
             RestTemplate restTemplate) {
-        this.authServiceBaseUrl = trimTrailingSlash(authServiceBaseUrl);
+        this.authServiceBaseUrl = ServiceBaseUrls.normalize(authServiceBaseUrl, "http://localhost:8083");
         this.internalSharedSecret = internalSharedSecret == null ? "" : internalSharedSecret;
         this.restTemplate = restTemplate;
     }
@@ -98,12 +99,6 @@ public class AISettingsClient {
         if (value instanceof Boolean b) return b;
         if (value == null) return true;
         return Boolean.parseBoolean(String.valueOf(value).trim());
-    }
-
-    // Normalize base URL. Blank config falls back to local auth-service on :8083.
-    private static String trimTrailingSlash(String url) {
-        if (url == null || url.isBlank()) return "http://localhost:8083";
-        return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
     }
 
     // Immutable cache row. apiKey never goes into logs from this record alone.

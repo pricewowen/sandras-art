@@ -9,6 +9,7 @@ import AdminRowOpenArrow from '@/components/admin/AdminRowOpenArrow'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import { formatPrice } from '@/lib/format'
 import { formatRelativeDay } from '@/lib/format'
+import { joinTaxonomyLabels } from '@/lib/taxonomy'
 import type { UiArtwork } from '@/types/artwork'
 import type { ArtworkListing } from '@/types'
 import Link from 'next/link'
@@ -26,8 +27,12 @@ export default function AdminArtworkRow({ artwork, listing }: AdminArtworkRowPro
   const editHref = `/admin/artworks/${artwork.id}/edit?listing=${listing}`
   const actionLabel = isShop ? 'Edit listing' : 'Edit work'
 
-  // Medium, dimensions, and category join into the secondary detail line.
-  const secondary = [artwork.medium, artwork.dimensions, artwork.category]
+  // Materials, dimensions, and category join into the secondary detail line.
+  const secondary = [
+    joinTaxonomyLabels(artwork.materials),
+    artwork.dimensions,
+    artwork.category,
+  ]
     .map((value) => value?.trim())
     .filter((value): value is string => Boolean(value))
     .join(' · ')

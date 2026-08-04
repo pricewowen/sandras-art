@@ -1,10 +1,11 @@
 'use client'
 
-// Sidebar filters for commission and order desk list pages.
-// Matching is client-side only. Parent AdminDeskListPage already holds the full gateway list.
-// This sidebar only commits filter drafts via onChange. It never re-fetches the desk list.
-// Mobile uses the same bottom filter sheet as shop/portfolio.
-// Desktop commits on change. Mobile drafts locally then Show applies to the parent list.
+// Shared filter sidebar for admin commission and order desks.
+// Filters run client-side against the already-loaded list. Sort alone is not an active chip.
+
+// Sidebar filters for commission and order desk lists. Matching is client-side only,
+// against the list AdminDeskListPage already loaded from the gateway. onChange just commits
+// filter drafts, it never re-fetches. Mobile uses the shop/portfolio filter sheet pattern.
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
 
 import {
@@ -80,6 +81,7 @@ function cloneCommissionFilters(filters: CommissionDeskFilters): CommissionDeskF
   return { ...filters, statuses: [...filters.statuses] }
 }
 
+// Same shallow clone as cloneCommissionFilters, kept as its own function since the two filter shapes differ.
 function cloneOrderFilters(filters: OrderDeskFilters): OrderDeskFilters {
   return { ...filters, statuses: [...filters.statuses] }
 }
@@ -274,6 +276,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
   // Full range clears minPrice and maxPrice so the filter is inactive.
   function schedulePriceCommit(nextMin: number, nextMax: number) {
     if (!isOrders) return
+    // Shared between the immediate mobile path and the debounced desktop path below.
     const apply = () => {
       const current = workingRef.current as OrderDeskFilters
       const atFloor = nextMin <= priceFloor
@@ -354,6 +357,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
     setSheetOffset(measureSheet())
   }
 
+  // Clear local draft values back to defaults.
   function clearDesktopFilters() {
     if (commitTimer.current) {
       clearTimeout(commitTimer.current)
@@ -442,6 +446,44 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
       </div>
 
       <AdminDeskFilterSection
+        headingId={`${idPrefix}-filter-date`}
+        title={dateHeading}
+      >
+        <div className="browse-sidebar__date-range">
+          <label
+            className="browse-sidebar__date-field"
+            htmlFor={`${idPrefix}-date-from`}
+          >
+            <span className="browse-sidebar__date-label">From</span>
+            <input
+              id={`${idPrefix}-date-from`}
+              className="browse-sidebar__date-input"
+              type="date"
+              value={working.dateFrom ?? ''}
+              min={props.dateBounds?.min}
+              max={working.dateTo ?? props.dateBounds?.max}
+              onChange={(event) => setDateFrom(event.target.value)}
+            />
+          </label>
+          <label
+            className="browse-sidebar__date-field"
+            htmlFor={`${idPrefix}-date-to`}
+          >
+            <span className="browse-sidebar__date-label">To</span>
+            <input
+              id={`${idPrefix}-date-to`}
+              className="browse-sidebar__date-input"
+              type="date"
+              value={working.dateTo ?? ''}
+              min={working.dateFrom ?? props.dateBounds?.min}
+              max={props.dateBounds?.max}
+              onChange={(event) => setDateTo(event.target.value)}
+            />
+          </label>
+        </div>
+      </AdminDeskFilterSection>
+
+      <AdminDeskFilterSection
         headingId={`${idPrefix}-filter-status`}
         title="Status"
       >
@@ -485,44 +527,6 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
                 </li>
               ))}
         </ul>
-      </AdminDeskFilterSection>
-
-      <AdminDeskFilterSection
-        headingId={`${idPrefix}-filter-date`}
-        title={dateHeading}
-      >
-        <div className="browse-sidebar__date-range">
-          <label
-            className="browse-sidebar__date-field"
-            htmlFor={`${idPrefix}-date-from`}
-          >
-            <span className="browse-sidebar__date-label">From</span>
-            <input
-              id={`${idPrefix}-date-from`}
-              className="browse-sidebar__date-input"
-              type="date"
-              value={working.dateFrom ?? ''}
-              min={props.dateBounds?.min}
-              max={working.dateTo ?? props.dateBounds?.max}
-              onChange={(event) => setDateFrom(event.target.value)}
-            />
-          </label>
-          <label
-            className="browse-sidebar__date-field"
-            htmlFor={`${idPrefix}-date-to`}
-          >
-            <span className="browse-sidebar__date-label">To</span>
-            <input
-              id={`${idPrefix}-date-to`}
-              className="browse-sidebar__date-input"
-              type="date"
-              value={working.dateTo ?? ''}
-              min={working.dateFrom ?? props.dateBounds?.min}
-              max={props.dateBounds?.max}
-              onChange={(event) => setDateTo(event.target.value)}
-            />
-          </label>
-        </div>
       </AdminDeskFilterSection>
 
       {isOrders && !isCustomer ? (

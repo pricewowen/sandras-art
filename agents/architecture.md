@@ -43,8 +43,8 @@ Configured in `apps/api-gateway/src/main/resources/application.properties`:
 | `/api/v1/auth/**` | `AUTH_SERVICE_URL` (`:8083`) — public auth only; `/auth/internal/**` denied on gateway |
 | `/api/v1/orders/**` | `ORDER_SERVICE_URL` (`:8084`) — `/orders/internal` denied on gateway |
 | `/api/v1/health` | artwork-service health |
-| `/api/v1/admin/ai/categorize`, `/api/v1/admin/ai/describe` | artwork-service (listed before general `/admin/**`) |
-| `/api/v1/admin/ai/commission-*/**`, `/api/v1/admin/ai/moderate` | commission-service |
+| `/api/v1/admin/ai/describe` | artwork-service (listed before general `/admin/**`) |
+| `/api/v1/admin/ai/commission-*/**` | commission-service |
 | `/api/v1/admin/**` | auth-service (users, Studio settings) |
 | `/api/v1/payments/**` | artwork-service (Stripe shop webhook) |
 
