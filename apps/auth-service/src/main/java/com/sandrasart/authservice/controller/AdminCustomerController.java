@@ -37,7 +37,8 @@ public class AdminCustomerController {
         return ApiResponse.ok(customerService.getById(id));
     }
 
-    // PATCH enabled flag and profile fields. Enabled false then blocks login and live checks.
+    // PATCH enabled, optional emailVerified, and profile fields.
+    // Enabled false blocks login. Unverified customers also cannot sign in until verified.
     @PatchMapping("/{id}")
     public ApiResponse<Customer> update(
             @PathVariable Long id,

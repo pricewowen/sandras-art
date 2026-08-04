@@ -35,13 +35,18 @@ public class CustomerService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Customer not found"));
     }
 
-    // PATCH profile fields and optional enabled flag from UpdateCustomerAdminRequest.
+    // PATCH profile fields and optional enabled / emailVerified from UpdateCustomerAdminRequest.
     // Null fields mean leave the stored value unchanged. Enabled false blocks login next.
+    // emailVerified true lets an enabled customer sign in without the verify-email link.
     public Customer update(Long id, UpdateCustomerAdminRequest req) {
         Customer customer = getById(id);
         // Soft disable or re-enable. Live JwtAuthFilter and internal account-status honor this.
         if (req.getEnabled() != null) {
             customer.setEnabled(req.getEnabled());
+        }
+        // Desk can mark verified when signup mail never arrived. Does not send welcome email.
+        if (req.getEmailVerified() != null) {
+            customer.setEmailVerified(req.getEmailVerified());
         }
         if (req.getFirstName() != null && !req.getFirstName().isBlank()) {
             customer.setFirstName(req.getFirstName().trim());

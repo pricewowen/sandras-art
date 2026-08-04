@@ -1,33 +1,27 @@
 /* Admin dashboard, desk lists, catalog CMS, resource detail, and artwork media. */
-/* Admin dashboard, desk lists, artwork CMS, status badges, resource detail. */
 @layer components {
-  /* Page shell under the fixed site header. Pairs with AdminShell. */
   /* Admin page shell under the fixed site header. */
   .admin-shell {
     min-height: calc(100vh - var(--site-header-height));
     padding: clamp(32px, 5vw, 56px) 0 clamp(48px, 6vw, 80px);
   }
 
-  /* When the shell also uses the home-band class, keep vertical padding only. */
   /* When the shell also uses home-band, keep the taller admin padding. */
   .admin-shell.home-band {
     padding-block: clamp(32px, 5vw, 56px) clamp(48px, 6vw, 80px);
   }
 
-  /* Content column stretches full shell width. */
   /* Full-width content host inside the shell. */
   .admin-shell__content {
     width: 100%;
   }
 
-  /* Dashboard intro. No max-width so the title spans the desk. */
   /* Dashboard page intro. No max-width so it spans the band. */
   .admin-dash__intro {
     max-width: none;
     margin-bottom: clamp(28px, 4vw, 40px);
   }
 
-  /* Main + side columns. Single column until 960px. */
   /* Main + side columns. Side-by-side from 960px. */
   .admin-dash__grid {
     display: grid;
@@ -43,7 +37,6 @@
     }
   }
 
-  /* Stack cards inside each dashboard column. */
   /* Column stacks for dashboard cards. */
   .admin-dash__main,
   .admin-dash__side {
@@ -65,14 +58,12 @@
     }
   }
 
-  /* Padded surface card used across dashboard panels. */
   /* Dashboard card padding. Border chrome shared below. */
   .admin-dash-card {
     padding: clamp(24px, 3vw, 32px);
     min-width: 0;
   }
 
-  /* Shared card chrome for dash tiles, studio shells, metrics, and desk rows. */
   /* Shared quiet card chrome for desk surfaces. */
   .admin-dash-card,
   .studio-form-shell,
@@ -86,7 +77,6 @@
     background: var(--color-surface);
   }
 
-  /* List card stacks header, rows, and foot with no extra gap between rows. */
   /* List card stacks rows without extra section gap. */
   .admin-dash-card--list {
     display: flex;
@@ -94,7 +84,6 @@
     gap: 0;
   }
 
-  /* Range label and view-all link under a dashboard list. */
   /* Range text and view-all link under a list card. */
   .admin-dash-list-foot {
     display: flex;
@@ -105,7 +94,6 @@
     margin-top: 16px;
   }
 
-  /* Showing X to Y of Z copy. Subtle meta. */
   /* Showing X to Y label in the list foot. */
   .admin-dash-list-foot__range {
     margin: 0;
@@ -128,7 +116,6 @@
     margin-bottom: 12px;
   }
 
-  /* Title and focus copy on one wrapped row. */
   /* Card title row with optional trailing action. */
   .admin-dash-card__header {
     display: flex;
@@ -139,34 +126,13 @@
     margin-bottom: 20px;
   }
 
-  /* Cards that host CTA buttons become a vertical flex stack. */
-  /* Cards that own CTA actions use a column gap instead of header margin. */
-  .admin-dash-card:has(> .admin-dash-actions) {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-  }
-
-  /* Drop the header bottom margin when actions follow in the flex stack. */
-  .admin-dash-card:has(> .admin-dash-actions) > .admin-dash-card__header {
-    margin-bottom: 0;
-  }
-
   .admin-dash-card__header .admin-dash-card__title {
     margin-bottom: 0;
   }
 
-  /*
-   * Admin type roles match homepage / contact purpose.
-   * Page title goes to .page-intro__title (2xl).
-   * Section title goes to feature-row / strip (lg then xl).
-   * Lede / focus goes to page-intro__lede / feature body (md).
-   * List primary goes to contact channel title (~md).
-   * UI meta / labels / default buttons go to sm.
-   */
-  /* Section title. Display face, lg then xl at 769px. */
+  /* Card titles → lg display; descriptions → sm UI muted; list row primary → md. */
   .admin-dash-card__title {
-    margin: 0 0 20px;
+    margin: 0 0 16px;
     font-family: var(--font-display), Georgia, serif;
     font-size: var(--font-size-lg);
     font-weight: 400;
@@ -174,72 +140,6 @@
     color: var(--color-text);
   }
 
-  /* Bump section titles to xl from tablet up. */
-  @media (min-width: 769px) {
-    .admin-dash-card__title {
-      font-size: var(--font-size-xl);
-      line-height: var(--line-height-xl);
-    }
-  }
-
-  /* Supporting focus line under a card title. Caps width for reading. */
-  /* Supporting focus copy under the card title. */
-  .admin-dash-card__focus {
-    margin: 0;
-    max-width: 40rem;
-    font-family: var(--font-ui), system-ui, sans-serif;
-    font-size: var(--font-size-md);
-    font-weight: 400;
-    line-height: var(--line-height-md);
-    color: var(--color-text-muted);
-  }
-
-  /* Separate focus from the title when both sit in the header. */
-  .admin-dash-card__focus {
-    margin-top: 12px;
-  }
-
-  /* Primary CTA row. Equal flex children by default. */
-  /* Primary dashboard CTA row. */
-  .admin-dash-actions {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: nowrap;
-    align-items: stretch;
-    gap: 12px;
-  }
-
-  /* Two equal CTA cells when the actions use the grid modifier. */
-  /* Two-up CTA grid when there are four shortcuts. */
-  .admin-dash-actions--grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    flex-wrap: unset;
-  }
-
-  /* Same CTA scale as homepage feature-row buttons. */
-  .admin-dash-actions__btn {
-    display: inline-flex;
-    min-height: 56px;
-    flex: 1 1 0;
-    min-width: 0;
-    align-items: center;
-    justify-content: center;
-    padding: 16px 20px;
-    font-family: var(--font-ui), system-ui, sans-serif;
-    font-size: var(--font-size-md);
-    line-height: var(--line-height-md);
-    font-weight: 600;
-    text-align: center;
-  }
-
-  /* Grid CTAs fill their cell instead of flexing. */
-  .admin-dash-actions--grid .admin-dash-actions__btn {
-    flex: unset;
-    width: 100%;
-  }
-
-  /* Snapshot metrics. Two columns on all widths. */
   /* Two-column metric tiles. */
   .admin-dash-metrics {
     display: grid;
@@ -247,19 +147,14 @@
     gap: 16px;
   }
 
-  /* Clickable metric tile. Inherits shared card chrome above. */
   /* Clickable metric tile. Hover deepens border. */
   .admin-dash-metric {
     display: block;
     padding: 14px 18px;
     color: inherit;
     text-decoration: none;
-    transition:
-      border-color 0.15s ease,
-      background-color 0.15s ease;
   }
 
-  /* Small label above the metric number. */
   /* Metric label. Muted UI face. */
   .admin-dash-metric__label {
     margin: 0;
@@ -270,7 +165,7 @@
     color: var(--color-text-muted);
   }
 
-  /* Large display number. Grows at tablet. */
+  /* Metric count. Same display lg as card titles / account section titles. */
   .admin-dash-metric__value {
     margin: 8px 0 0;
     font-family: var(--font-display), Georgia, serif;
@@ -280,14 +175,6 @@
     color: var(--color-text);
   }
 
-  @media (min-width: 769px) {
-    .admin-dash-metric__value {
-      font-size: var(--font-size-xl);
-      line-height: var(--line-height-xl);
-    }
-  }
-
-  /* Reset list chrome for dashboard request lists and desk rows. */
   /* Reset list chrome for request and desk rows. */
   .admin-dash-requests,
   .admin-desk-list {
@@ -299,7 +186,6 @@
     gap: 10px;
   }
 
-  /* Compact request row: content left, time and badge right. */
   /* Compact request row: name, meta, time, badge. */
   .admin-dash-request {
     display: flex;
@@ -309,12 +195,8 @@
     padding: 14px 18px;
     color: inherit;
     text-decoration: none;
-    transition:
-      border-color 0.15s ease,
-      background-color 0.15s ease;
   }
 
-  /* Shared hover and focus wash for clickable dash and desk cards. */
   /* Shared hover for linked desk rows and metrics. */
   a.admin-dash-request:hover,
   /* Visible focus ring on linked desk surfaces. */
@@ -338,7 +220,6 @@
     outline-offset: 2px;
   }
 
-  /* Name and meta stack. min-width 0 lets long titles truncate. */
   /* Primary text column. min-width 0 for truncation. */
   .admin-dash-request__content {
     display: flex;
@@ -348,8 +229,7 @@
     gap: 4px;
   }
 
-  /* Commission or order requester name. Display face at md. */
-  /* Customer or piece name. Display md. */
+  /* Row primary. Same md display as linked desk-row titles. */
   .admin-dash-request__name {
     margin: 0;
     font-family: var(--font-display), Georgia, serif;
@@ -359,7 +239,6 @@
     color: var(--color-text);
   }
 
-  /* Piece title and muted detail on one wrapping line. */
   /* Piece and detail fragments on one wrap row. */
   .admin-dash-request__meta {
     display: flex;
@@ -370,7 +249,6 @@
     min-width: 0;
   }
 
-  /* Strong fragment inside the meta row (piece name). */
   /* Strong piece label inside request meta. */
   .admin-dash-request__piece {
     font-family: var(--font-ui), system-ui, sans-serif;
@@ -380,7 +258,6 @@
     color: var(--color-text);
   }
 
-  /* Secondary fragment (status hint or medium). */
   /* Secondary detail after the piece name. */
   .admin-dash-request__detail {
     font-family: var(--font-ui), system-ui, sans-serif;
@@ -390,13 +267,11 @@
     color: var(--color-text-muted);
   }
 
-  /* Visual separator before the next meta fragment. */
   /* Separator spacing before the next meta fragment. */
   .admin-dash-request__sep {
     margin-right: 6px;
   }
 
-  /* Time and badge column pinned to the trailing edge. */
   /* Time and badge stacked on the trailing edge. */
   .admin-dash-request__aside {
     display: flex;
@@ -406,7 +281,6 @@
     gap: 8px;
   }
 
-  /* Relative time. nowrap keeps it on one line. */
   /* Relative time. nowrap so it stays on one line. */
   .admin-dash-request__time {
     font-family: var(--font-ui), system-ui, sans-serif;
@@ -417,7 +291,6 @@
     white-space: nowrap;
   }
 
-  /* Empty state panel with a dashed border instead of solid card chrome. */
   /* Dashed empty state inside a list card. */
   .admin-dash-empty {
     display: flex;
@@ -430,7 +303,6 @@
     background: transparent;
   }
 
-  /* Setup checklist stack on the dashboard side rail. */
   /* Onboarding checklist stack. */
   .admin-dash-checklist {
     list-style: none;
@@ -441,7 +313,6 @@
     gap: 12px;
   }
 
-  /* Checklist row: status pip beside label and detail. */
   /* Checklist row with status pip and copy. */
   .admin-dash-check {
     display: flex;
@@ -451,12 +322,8 @@
     padding: 14px 18px;
     text-decoration: none;
     color: inherit;
-    transition:
-      border-color 0.15s ease,
-      background-color 0.15s ease;
   }
 
-  /* Status pip host. Subtle until the item is done. */
   /* Status pip host. Subtle until done. */
   .admin-dash-check__mark {
     display: grid;
@@ -468,7 +335,6 @@
     color: var(--color-text-subtle);
   }
 
-  /* Completed check uses full body text color. */
   /* Completed check uses full text color. */
   .admin-dash-check__mark--done {
     color: var(--color-text);
@@ -480,7 +346,6 @@
     height: 22px;
   }
 
-  /* Label and detail stack beside the mark. */
   /* Label and detail beside the pip. */
   .admin-dash-check__copy {
     display: flex;
@@ -489,11 +354,11 @@
     min-width: 0;
   }
 
-  /* Checklist item title. */
+  /* Checklist item title. Same md display as request / desk-row primaries. */
   .admin-dash-check__label {
-    font-family: var(--font-ui), system-ui, sans-serif;
+    font-family: var(--font-display), Georgia, serif;
     font-size: var(--font-size-md);
-    font-weight: 600;
+    font-weight: 400;
     line-height: var(--line-height-md);
     color: var(--color-text);
   }
@@ -506,35 +371,75 @@
     color: var(--color-text-muted);
   }
 
-  /* Skeleton placeholders while dashboard data loads. */
   /* Skeleton base radius for dashboard placeholders. */
   .admin-dash-skel {
     border-radius: var(--radius-sm);
   }
 
-  /* Long skeleton line for titles. */
+  /* Skeleton for card titles (lg ~32px) and row primaries (reads fine at this height). */
   .admin-dash-skel--line {
-    height: 18px;
-    width: min(420px, 90%);
+    height: 32px;
+    width: min(320px, 85%);
   }
 
-  /* Shorter skeleton line for meta. */
+  /* Shorter skeleton for descriptions / meta (sm ~16px). */
   .admin-dash-skel--line-sm {
-    height: 14px;
+    height: 16px;
     width: min(220px, 60%);
     margin-top: 8px;
   }
 
-  /* Pill-shaped badge skeleton. */
   /* Pill-shaped skeleton for status badges. */
   .admin-dash-skel--badge {
-    width: 6.25rem;
+    width: 100px;
     height: 24px;
     border-radius: 9999px;
     flex-shrink: 0;
   }
 
-  /* Admin catalog reuses browse layout but stacks results as a list column. */
+  /* Description block under a card title. */
+  .admin-dash-skel--block {
+    height: 48px;
+    width: min(320px, 100%);
+    margin-top: 16px;
+  }
+
+  /* Form field-width bar inside settings/detail cards. */
+  .admin-dash-skel--field {
+    height: 40px;
+    width: 100%;
+    margin-top: 12px;
+  }
+
+  /* Metric value placeholder (lg ~32px). */
+  .admin-dash-skel--metric {
+    height: 32px;
+    width: 48px;
+    margin-top: 8px;
+  }
+
+  /* Stack of field bars inside a settings card body. */
+  .admin-dash-skel-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+  }
+
+  .admin-dash-skel-stack > .admin-dash-skel--line,
+  .admin-dash-skel-stack > .admin-dash-skel--line-sm {
+    margin-top: 0;
+  }
+
+  .admin-dash-skel-stack > .admin-dash-skel--line-sm + .admin-dash-skel--line {
+    margin-top: 8px;
+  }
+
+  /* Space between a skeleton title and the card body below it. */
+  .admin-dash-skel-gap {
+    margin-top: 16px;
+  }
+
   /* Admin catalog reuses browse results as a column stack. */
   .admin-catalog .browse-results {
     display: flex;
@@ -550,7 +455,6 @@
     margin-top: 20px;
   }
 
-  /* Sticky filter panel clears the fixed header plus a small gap. */
   /* Sticky filter panel under the site header in admin catalog. */
   .admin-catalog .browse-sidebar__panel {
     top: calc(var(--site-header-height, 72px) + 16px);
@@ -561,7 +465,6 @@
     margin-top: 0;
   }
 
-  /* Listings, works, orders, users browse pages share this vertical stack. */
   /* Listings/works/orders/users browse page shell. */
   .admin-browse-page {
     display: flex;
@@ -569,7 +472,6 @@
     gap: 28px;
   }
 
-  /* Intro spans full width on admin browse (no marketing max-width). */
   /* Intro spans full width on admin browse pages. */
   .admin-browse-page .page-intro,
   .admin-browse-page__intro {
@@ -582,14 +484,43 @@
     max-width: none;
   }
 
-  /* Filter toggle and create actions beside the results range. */
+  /* Title + primary Add CTA on one row (listings, works, users). */
+  .admin-browse-page__title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+    width: 100%;
+  }
+
+  .admin-browse-page__title-row .page-intro__title {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .admin-browse-page__title-row .btn-pill {
+    flex: 0 0 auto;
+  }
+
+  /* Stack Add under the title on narrow viewports. */
+  @media (max-width: 639px) {
+    .admin-browse-page__title-row {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .admin-browse-page__title-row .btn-pill {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+
   /* Range + create actions above the desk list. */
   .admin-catalog__toolbar {
     align-items: center;
     margin-bottom: 16px;
   }
 
-  /* Trailing actions cluster. margin-left auto pushes them right. */
   /* Trailing action cluster in the catalog toolbar. */
   .admin-catalog__toolbar-actions {
     display: flex;
@@ -600,7 +531,6 @@
     margin-left: auto;
   }
 
-  /* Showing X to Y copy in the catalog toolbar. */
   /* Result range label in the toolbar. */
   .admin-catalog__range {
     margin: 0;
@@ -624,9 +554,6 @@
     padding: 14px 18px;
     color: inherit;
     text-decoration: none;
-    transition:
-      border-color 0.15s ease,
-      background-color 0.15s ease;
   }
 
   /* Requests / orders. Same card, no thumbnail column. */
@@ -634,19 +561,16 @@
     grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  /* Title and detail column. min-width 0 for ellipsis. */
   /* Title and detail column. */
   .admin-desk-row__primary {
     min-width: 0;
   }
 
-  /* Price or date under the title on narrow screens. */
   /* Price or date aside under primary on small screens. */
   .admin-desk-row__aside {
     margin: 8px 0 0;
   }
 
-  /* Hide empty aside so it does not reserve space on mobile. */
   /* Hide empty aside on mobile so it does not leave a gap. */
   .admin-desk-row__aside:empty {
     display: none;
@@ -655,7 +579,7 @@
   @media (min-width: 769px) {
     .admin-desk-row {
       /* Columns: thumb, title, price or date, then badge and edit. */
-      grid-template-columns: 80px minmax(0, 1fr) 8.5rem auto;
+      grid-template-columns: 80px minmax(0, 1fr) 136px auto;
     }
 
     /* Flatten meta children into the parent grid tracks. */
@@ -665,7 +589,7 @@
 
     /* Columns: title, price or aside, then badge and edit. Shared for requests and orders. */
     .admin-desk-row--plain {
-      grid-template-columns: minmax(0, 1fr) 7.5rem auto;
+      grid-template-columns: minmax(0, 1fr) 120px auto;
     }
 
     /* Aside becomes its own right-aligned grid cell on tablet+. */
@@ -689,7 +613,6 @@
     }
   }
 
-  /* 80px artwork thumb. Soft surface behind cover images. */
   /* 80px artwork thumb for listings and works. */
   .admin-desk-row__thumb-wrap {
     position: relative;
@@ -707,7 +630,6 @@
     object-fit: cover;
   }
 
-  /* Default title for non-link contexts. UI face, semibold. */
   /* Default title for non-link contexts. */
   .admin-desk-row__title {
     margin: 0;
@@ -726,7 +648,6 @@
     line-height: var(--line-height-md);
   }
 
-  /* Secondary line under the title (medium, dimensions, email). */
   /* Secondary line under the title. */
   .admin-desk-row__detail {
     margin: 4px 0 0;
@@ -737,7 +658,6 @@
     color: var(--color-text-muted);
   }
 
-  /* Price uses tabular nums so columns align. */
   /* Price with tabular nums for column alignment. */
   .admin-desk-row__price {
     font-weight: 600;
@@ -759,7 +679,6 @@
     }
   }
 
-  /* Badge and edit control cluster. */
   /* Badge and edit arrow on the trailing edge. */
   .admin-desk-row__actions {
     display: flex;
@@ -770,24 +689,21 @@
     min-width: 0;
   }
 
-  /* Fixed badge min-width so status columns line up down the list. */
   /* Fixed min width so badges line up down the list. */
   .admin-desk-row__actions .admin-status-badge {
-    min-width: 8.5rem;
+    min-width: 136px;
     justify-content: center;
   }
 
-  /* Chevron or pencil hit area. 40px square. */
-  /* Chevron or edit affordance at the row end. */
+  /* Chevron or edit affordance. 44px square. */
   .admin-desk-row__edit {
     display: inline-flex;
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     color: var(--color-text-muted);
-    transition: color 0.15s ease;
   }
 
   /* Icon size inside the edit control. */
@@ -803,7 +719,6 @@
     color: var(--color-text);
   }
 
-  /* Sold listings stay grayscale in the desk list too. */
   /* Sold listing thumbs go grayscale. */
   .admin-desk-row--sold .admin-desk-row__thumb {
     filter: grayscale(100%);
@@ -814,7 +729,6 @@
     color: var(--color-text-muted);
   }
 
-  /* Skeleton row ignores pointer while placeholders load. */
   /* Skeleton row. Non-interactive. */
   .admin-desk-row--skel {
     pointer-events: none;
@@ -826,7 +740,6 @@
     height: 80px;
   }
 
-  /* Polaris-style status badge. Quiet pill plus SVG progress pip. */
   /* Polaris-style status badge: quiet pill + SVG progress pip. */
   .admin-status-badge {
     display: inline-flex;
@@ -845,14 +758,12 @@
     color: var(--color-text);
   }
 
-  /* Larger badge for resource headers. */
   /* Larger badge for resource detail headers. */
   .admin-status-badge--lg {
     min-height: 28px;
     padding: 4px 12px 4px 10px;
   }
 
-  /* Circular progress pip inside the status badge. */
   /* Progress pip SVG inside the badge. */
   .admin-status-pip {
     display: block;
@@ -872,7 +783,7 @@
     align-items: center;
     justify-content: center;
     min-height: 24px;
-    min-width: 7.5rem;
+    min-width: 120px;
     padding: 2px 10px;
     font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
@@ -891,7 +802,6 @@
     flex-shrink: 0;
   }
 
-  /* Generic empty copy for desk lists with no rows. */
   /* Plain empty copy when a desk list has no rows. */
   .admin-empty {
     margin: 0;
@@ -901,7 +811,6 @@
     color: var(--color-text-muted);
   }
 
-  /* Studio settings page. Caps width so the form does not sprawl. */
   /* Studio settings page. Caps width for readability. */
   .studio-settings {
     display: flex;
@@ -921,7 +830,6 @@
     gap: 20px;
   }
 
-  /* Live save status under a settings card. */
   /* Status lines under a settings card header. */
   .studio-settings__status {
     display: flex;
@@ -929,7 +837,6 @@
     gap: 6px;
   }
 
-  /* Settings forms drop the default studio-form top margin. */
   /* Kill default studio-form top margin inside settings cards. */
   .studio-settings .studio-form {
     margin-top: 0;
@@ -946,7 +853,6 @@
     margin-top: 6px;
   }
 
-  /* Save actions hug the trailing edge. */
   /* Save actions aligned to the end of the card. */
   .studio-settings__actions {
     justify-content: flex-end;
@@ -966,7 +872,6 @@
     }
   }
 
-  /* AI assist control under a field or in a card header. */
   /* AI assist trigger + preview under a field or header. */
   .ai-assist {
     display: flex;
@@ -982,7 +887,6 @@
     margin: 12px 0 0;
   }
 
-  /* Extra slot under an admin resource card title for AI assist. */
   /* Extra slot under a resource card title for assist UI. */
   .admin-resource__card-header-extra {
     width: 100%;
@@ -1000,14 +904,14 @@
     background: var(--color-surface);
   }
 
-  /* Assist preview title in AI gold. */
+  /* Assist preview title. */
   .ai-assist__title {
     margin: 0;
     font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
     font-weight: 700;
     line-height: var(--line-height-sm);
-    color: var(--color-ai-border);
+    color: var(--color-text);
   }
 
   /* Suggested copy body inside the preview. */
@@ -1035,16 +939,6 @@
     margin-top: 4px;
   }
 
-  /* Inline page-level error above desk content. */
-  /* Inline admin error banner under a form header. */
-  .admin-error {
-    margin: 0 0 16px;
-    font-family: var(--font-ui), system-ui, sans-serif;
-    font-size: var(--font-size-sm);
-    line-height: var(--line-height-sm);
-    color: var(--color-error);
-  }
-
   /* Soft-fail after page-intro or inside the results column (AdminDeskLoadError). */
   .admin-desk-load-error {
     margin-top: 0;
@@ -1065,12 +959,6 @@
     margin-bottom: 0;
   }
 
-  /* Legacy: error as direct child of the browse page. */
-  .admin-browse-page > .admin-desk-load-error {
-    margin-bottom: 0;
-  }
-
-  /* Artwork create/edit page stack. */
   /* Create/edit artwork page shell. */
   .artwork-editor-page {
     display: flex;
@@ -1094,7 +982,6 @@
     margin-top: 0;
   }
 
-  /* Form column beside or above the media manager. */
   /* Editor layout host for shell + danger zone. */
   .artwork-form-editor {
     display: flex;
@@ -1103,7 +990,6 @@
     width: 100%;
   }
 
-  /* Stacked editor drops the form max-width so media and fields align. */
   /* Stacked editor: form shell goes full width. */
   .artwork-form-editor--stacked .artwork-form-shell {
     width: 100%;
@@ -1121,7 +1007,6 @@
     min-width: 0;
   }
 
-  /* Admin CMS media manager. Pairs with ArtworkMediaManager. */
   /* Admin CMS media manager. */
   .artwork-media {
     display: flex;
@@ -1129,7 +1014,6 @@
     gap: 14px;
   }
 
-  /* Label, lede, and count on one wrapped header row. */
   /* Label, lede, and count above the dropzone. */
   .artwork-media__header {
     display: flex;
@@ -1155,11 +1039,10 @@
   /* Helper copy under the media label. */
   .artwork-media__lede {
     margin: 0;
-    max-width: 40rem;
+    max-width: 640px;
     min-height: 0;
   }
 
-  /* Image count opposite the heading. */
   /* Image count on the trailing edge of the header. */
   .artwork-media__count {
     margin: 0;
@@ -1169,7 +1052,6 @@
     color: var(--color-text);
   }
 
-  /* Visually hidden file input. Dropzone button triggers it. */
   /* Visually hidden file input. Dropzone label triggers it. */
   .artwork-media__input {
     position: absolute;
@@ -1183,7 +1065,6 @@
     border: 0;
   }
 
-  /* Dashed drop target for uploads. Warm surface by default. */
   /* Dashed upload target. Highlights on drag and hover. */
   .artwork-media__dropzone {
     display: flex;
@@ -1206,7 +1087,6 @@
       background-color 0.15s ease;
   }
 
-  /* Hover and active drag share the focus-ring border. */
   /* Drag or hover: focus-ring border signals a drop target. */
   .artwork-media__dropzone:hover:not(:disabled),
   .artwork-media__dropzone.is-dragging {
@@ -1237,7 +1117,6 @@
     color: var(--color-text-subtle);
   }
 
-  /* Thumbnail grid. 2 then 3 then 5 columns as the viewport grows. */
   /* Media thumb grid. 2 then 3 then 5 columns by breakpoint. */
   .artwork-media__grid {
     display: grid;
@@ -1261,7 +1140,6 @@
     }
   }
 
-  /* One media card: square thumb plus action row. */
   /* One media item: thumb + action row. */
   .artwork-media__card {
     position: relative;
@@ -1271,13 +1149,11 @@
     min-width: 0;
   }
 
-  /* Dim the card while it is being dragged for reorder. */
   /* Dim the card while it is being reordered. */
   .artwork-media__card.is-dragging {
     opacity: 0.55;
   }
 
-  /* Square thumb frame. aspect-ratio keeps cells even. */
   /* Square thumb frame for uploaded images. */
   .artwork-media__thumb {
     position: relative;
@@ -1292,7 +1168,6 @@
     background: var(--color-surface-warm);
   }
 
-  /* Placeholder cell when the slot has no image yet. */
   /* Empty slot placeholder in the media grid. */
   .artwork-media__thumb--empty {
     display: flex;
@@ -1304,7 +1179,6 @@
     pointer-events: none;
   }
 
-  /* Primary, replace, and delete actions under each thumb. */
   /* Up, down, delete actions under each thumb. */
   .artwork-media__actions {
     display: grid;
@@ -1313,13 +1187,11 @@
     width: 100%;
   }
 
-  /* Collapse to one column when only a single action is present. */
   /* Single action collapses to one column. */
   .artwork-media__actions:not(:has(.artwork-media__action:nth-child(2))) {
     grid-template-columns: 1fr;
   }
 
-  /* Invisible spacer keeps empty cards the same height as filled ones. */
   /* Invisible spacer keeps empty cards aligned with real ones. */
   .artwork-media__actions--spacer {
     visibility: hidden;
@@ -1332,13 +1204,11 @@
     pointer-events: none;
   }
 
-  /* Sold works grayscale every media thumb. */
   /* Sold artwork media stays grayscale in the CMS too. */
   .artwork-media--sold .artwork-media__thumb img {
     filter: grayscale(100%);
   }
 
-  /* Compact action button. 44px touch target. */
   /* Media action button. 44px touch height. */
   .artwork-media__action {
     display: inline-flex;
@@ -1371,7 +1241,6 @@
     cursor: not-allowed;
   }
 
-  /* Delete uses soft error tokens. */
   /* Delete media uses soft error fill. */
   .artwork-media__action--danger {
     border-color: var(--color-error-border);
@@ -1383,19 +1252,16 @@
     background: var(--color-error-soft-bg);
   }
 
-  /* Circle filter dims: diameter + unit only, two tracks. */
   /* Admin circle filter: diameter + unit only. */
   .browse-sidebar__dims--circle {
     grid-template-columns: 1fr minmax(60px, auto);
   }
 
-  /* Extra space under a filter select before the next control. */
   /* Space under selects nested inside filter sections. */
   .browse-sidebar__section .browse-sidebar__select {
     margin-bottom: 12px;
   }
 
-  /* Commission, order, or user detail page. */
   /* Commission/order/user detail page shell. */
   .admin-resource {
     display: flex;
@@ -1428,7 +1294,6 @@
     color: var(--color-link-hover);
   }
 
-  /* Title block and primary actions on one wrapped row. */
   /* Title, status, and header actions. */
   .admin-resource__header {
     display: flex;
@@ -1443,14 +1308,13 @@
   /* Title stack grows, actions stay on the end. */
   .admin-resource__heading {
     min-width: 0;
-    flex: 1 1 16rem;
+    flex: 1 1 256px;
   }
 
   .admin-resource__heading .subheading {
     margin-bottom: 8px;
   }
 
-  /* Title beside an optional status badge. */
   /* Title beside status badge. */
   .admin-resource__title-row {
     display: flex;
@@ -1469,7 +1333,6 @@
     margin-bottom: 8px;
   }
 
-  /* Header action buttons (edit, reply, etc.). */
   /* Header action buttons on the trailing edge. */
   .admin-resource__actions {
     display: flex;
@@ -1484,7 +1347,6 @@
     margin: 0;
   }
 
-  /* Detail grid. Single column until 1100px. */
   /* Main, actions, and aside columns. */
   .admin-resource__grid {
     display: grid;
@@ -1494,7 +1356,6 @@
     width: 100%;
   }
 
-  /* Main summary, action cards, and sticky aside columns. */
   /* Column stacks inside the resource grid. */
   .admin-resource__main,
   .admin-resource__actions-col,
@@ -1538,7 +1399,7 @@
   /* Side-by-side Project and Customer only on wide desktops. Never on mobile/tablet. */
   @media (min-width: 1100px) {
     .admin-resource__grid {
-      grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
+      grid-template-columns: minmax(0, 2fr) minmax(256px, 1fr);
       gap: 24px;
     }
 
@@ -1568,7 +1429,6 @@
     }
   }
 
-  /* Surface card inside the resource grid. */
   /* Card surface inside main or aside. */
   .admin-resource__card {
     margin: 0;
@@ -1595,7 +1455,6 @@
     color: var(--color-text-muted);
   }
 
-  /* Stack brief, meta, and refs inside a card. */
   /* Card body stack for brief, meta, refs. */
   .admin-resource__card-body {
     display: flex;
@@ -1603,7 +1462,6 @@
     gap: 16px;
   }
 
-  /* Commission brief. pre-wrap keeps artist line breaks. */
   /* Freeform brief. pre-wrap keeps author line breaks. */
   .admin-resource__brief {
     margin: 0;
@@ -1614,14 +1472,12 @@
     white-space: pre-wrap;
   }
 
-  /* Vision / inspiration block under the brief. */
   /* Vision note block. */
   .admin-resource__vision {
     display: grid;
     gap: 8px;
   }
 
-  /* Meta labels share muted semibold styling. */
   /* Meta dt / label. Muted semibold. */
   .admin-resource__meta-label,
   .admin-resource__meta dt {
@@ -1654,18 +1510,21 @@
   .admin-resource__meta-row {
     display: grid;
     gap: 2px;
+    min-width: 0;
   }
 
-  /* Meta value. Body text color. */
+  /* Meta value. Body text color. Wrap long emails so 2-col grids do not overlap. */
   .admin-resource__meta dd {
     margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
     font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
     line-height: var(--line-height-sm);
     color: var(--color-text);
   }
 
-  /* Preserve newlines in long meta values. */
   /* Preserve whitespace in long meta values. */
   .admin-resource__meta-pre {
     white-space: pre-wrap;
@@ -1696,7 +1555,6 @@
     }
   }
 
-  /* Reference image strip under the project brief. */
   /* Reference images block under project meta. */
   .admin-resource__refs-block {
     display: grid;
@@ -1704,7 +1562,6 @@
     padding-top: 4px;
   }
 
-  /* Three equal reference thumbs. */
   /* Three-up reference thumb grid. */
   .admin-resource__refs {
     list-style: none;
@@ -1729,7 +1586,6 @@
     color: var(--color-text-subtle);
   }
 
-  /* Square ref thumb. Shows a letter placeholder when empty. */
   /* Square ref thumb or empty label. */
   .admin-resource__ref-thumb {
     display: flex;
@@ -1768,6 +1624,36 @@
     position: relative;
     padding: 0;
     cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .admin-dash-metric {
+      transition:
+        border-color 0.15s ease,
+        background-color 0.15s ease;
+    }
+
+    .admin-dash-request {
+      transition:
+        border-color 0.15s ease,
+        background-color 0.15s ease;
+    }
+
+    .admin-dash-check {
+      transition:
+        border-color 0.15s ease,
+        background-color 0.15s ease;
+    }
+
+    .admin-desk-row {
+      transition:
+        border-color 0.15s ease,
+        background-color 0.15s ease;
+    }
+
+    .admin-desk-row__edit {
+      transition: color 0.15s ease;
+    }
   }
 
 }

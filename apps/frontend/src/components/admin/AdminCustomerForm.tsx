@@ -1,13 +1,10 @@
 'use client'
 
-// AdminCustomerForm module. See nearby helpers for data hops through the BFF and gateway.
-
-
 import { userFacingError } from '@/lib/errors/userFacingMessage'
 
 // Customer account detail for ADMIN and SUPER_ADMIN.
 // Profile fields are read-only. Customers edit their own details in Account settings.
-// Only account status (enabled / disabled) can be changed here via updateAdminCustomer.
+// Enabled and emailVerified can be changed here via updateAdminCustomer.
 // Data hop: Select then PATCH through BFF /api/v1 then gateway then auth-service then DB.
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -23,7 +20,7 @@ import FormSuccessCard from '@/components/ui/FormSuccessCard'
 import { Select } from '@/components/ui/Select'
 import { updateAdminCustomer } from '@/lib/api'
 import { handleUnauthorizedError } from '@/lib/auth'
-import { formatPhoneNumber } from '@/lib/format'
+import { displayOrDash, formatPhoneNumber } from '@/lib/format'
 import type { AdminCustomer } from '@/types'
 
 type AdminCustomerFormProps = {
@@ -38,26 +35,28 @@ const STATUS_OPTIONS = [
   { value: 'false', label: 'Disabled' },
 ] as const
 
-function displayOrDash(value: string | null | undefined): string {
-  const trimmed = value?.trim() ?? ''
-  return trimmed || '—'
-}
+const VERIFY_OPTIONS = [
+  { value: 'true', label: 'Verified' },
+  { value: 'false', label: 'Unverified' },
+] as const
 
-// AdminCustomerForm component or type for this screen.
 export default function AdminCustomerForm({
   customer,
   cancelHref = '/admin/users',
 }: AdminCustomerFormProps) {
   const router = useRouter()
-  // Baseline enabled flag. Updates after a successful status PATCH.
+  // Baseline flags. Update after a successful status PATCH.
   const [baselineEnabled, setBaselineEnabled] = useState(customer.enabled)
   const [enabled, setEnabled] = useState(customer.enabled)
+  const [baselineVerified, setBaselineVerified] = useState(customer.emailVerified)
+  const [emailVerified, setEmailVerified] = useState(customer.emailVerified)
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [saveSuccess, setSaveSuccess] = useState(false)
 
-  // Save stays disabled until status differs from the last saved value.
-  const isDirty = enabled !== baselineEnabled
+  // Save stays disabled until either flag differs from the last saved value.
+  const isDirty =
+    enabled !== baselineEnabled || emailVerified !== baselineVerified
 
   // Read-only identity and contact for fulfillment context. No profile PATCH here.
   // Meta pairs at ≥640px: name, email/phone, address, then email/account status.
@@ -76,17 +75,17 @@ export default function AdminCustomerForm({
       { label: 'Address line 2', value: displayOrDash(customer.addressLine2) },
       {
         label: 'Email status',
-        value: customer.emailVerified ? 'Verified' : 'Unverified',
+        value: baselineVerified ? 'Verified' : 'Unverified',
       },
       {
         label: 'Account status',
         value: baselineEnabled ? 'Enabled' : 'Disabled',
       },
     ],
-    [customer, baselineEnabled],
+    [customer, baselineEnabled, baselineVerified],
   )
 
-  // PATCH only the enabled flag. Profile stays customer-owned in Account settings.
+  // PATCH enabled and/or emailVerified. Profile stays customer-owned in Account settings.
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
     if (!isDirty) return
@@ -94,8 +93,12 @@ export default function AdminCustomerForm({
     setSubmitting(true)
     setFormError('')
     try {
-      await updateAdminCustomer(customer.id, { enabled })
+      const payload: { enabled?: boolean; emailVerified?: boolean } = {}
+      if (enabled !== baselineEnabled) payload.enabled = enabled
+      if (emailVerified !== baselineVerified) payload.emailVerified = emailVerified
+      await updateAdminCustomer(customer.id, payload)
       setBaselineEnabled(enabled)
+      setBaselineVerified(emailVerified)
       setSaveSuccess(true)
     } catch (err) {
       // Expired or forbidden BFF session clears cookie then goes to unauthorized.
@@ -124,7 +127,7 @@ export default function AdminCustomerForm({
       </AdminResourceCard>
 
       <div className="studio-form-shell artwork-form-shell">
-        {/* Status is the only writable field on this page. */}
+        {/* Status flags are the only writable fields on this page. */}
         <form
           className="studio-form"
           onSubmit={onSubmit}
@@ -135,7 +138,8 @@ export default function AdminCustomerForm({
             <p className="subheading">Status</p>
             <h2 className="studio-form__title font-display">Account status</h2>
             <p className="studio-form__description">
-              Disabled accounts cannot sign in. Contact details stay on file.
+              Sign-in needs both Enabled and Verified. Disabled accounts cannot sign in.
+              Marking Verified does not resend the welcome email.
             </p>
           </header>
 
@@ -150,7 +154,7 @@ export default function AdminCustomerForm({
 
           <fieldset className="studio-form__fields" disabled={submitting}>
             <Select
-              label="Status"
+              label="Account status"
               name="enabled"
               id="customer-enabled"
               value={enabled ? 'true' : 'false'}
@@ -158,6 +162,20 @@ export default function AdminCustomerForm({
               options={[...STATUS_OPTIONS]}
               onChange={(e: ChangeEvent<HTMLSelectElement>) => {
                 setEnabled(e.target.value === 'true')
+                if (formError) setFormError('')
+                if (saveSuccess) setSaveSuccess(false)
+              }}
+            />
+            <Select
+              label="Email status"
+              name="emailVerified"
+              id="customer-email-verified"
+              value={emailVerified ? 'true' : 'false'}
+              required
+              options={[...VERIFY_OPTIONS]}
+              hint="Unverified customers see “verify your email” at sign-in even when Enabled."
+              onChange={(e: ChangeEvent<HTMLSelectElement>) => {
+                setEmailVerified(e.target.value === 'true')
                 if (formError) setFormError('')
                 if (saveSuccess) setSaveSuccess(false)
               }}

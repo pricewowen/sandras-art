@@ -3,13 +3,14 @@
 // Desk filters are client-side only. The full list loads once, then filterAndSort runs in memory.
 // Pagination slices the filtered rows locally. No filter query params are sent back to the gateway.
 // Studio desk lists stay small. Server-paged filters are reserved for shop and portfolio catalogs.
-// Optional headerActions render in the results toolbar like listings Add.
+// Optional headerActions render in the title row (e.g. Add admin).
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 
 import CatalogPagination from '@/components/browse/CatalogPagination'
 import { formatResultsQuerySuffix } from '@/components/browse/BrowseResultsQuery'
 import { AdminDeskLoadError } from '@/components/admin/AdminDeskLoadState'
+import { AdminDeskBrowseSkeleton } from '@/components/admin/AdminDeskSkeletons'
 import { CATALOG_PAGE_SIZE } from '@/lib/browse/catalogPagination'
 import { handleUnauthorizedError } from '@/lib/auth'
 import { collectDeskDateBounds } from '@/lib/admin'
@@ -31,7 +32,7 @@ type AdminDeskListPageProps<T extends { dateCreated?: string }, F> = {
   emptyMessage: string
   noMatchMessage: string
   loadErrorMessage: string
-  // Optional actions in the results toolbar (e.g. Add admin), matching listings.
+  // Optional actions beside the page title (e.g. Add admin), matching listings/works.
   headerActions?: ReactNode
   // Optional noun for the range line when the list is empty (e.g. accounts).
   resultNounPlural?: string
@@ -157,38 +158,15 @@ export default function AdminDeskListPage<T extends { dateCreated?: string }, F>
     <div className="admin-browse-page">
       <header className="page-intro admin-browse-page__intro">
         <p className="subheading">{subheading}</p>
-        <h1 className="page-intro__title font-display">{title}</h1>
+        <div className="admin-browse-page__title-row">
+          <h1 className="page-intro__title font-display">{title}</h1>
+          {headerActions}
+        </div>
         <p className="page-intro__lede">{lede}</p>
       </header>
 
       {loading ? (
-        // Skeleton layout matches sidebar plus row list while JWT load runs.
-        <div className="browse-layout admin-catalog">
-          <div className="browse-sidebar" aria-hidden>
-            <div className="skeleton h-64 w-full rounded-md" />
-          </div>
-          <div className="browse-results">
-            <ul className="admin-desk-list" aria-hidden>
-              {Array.from({ length: 4 }, (_, i) => (
-                <li
-                  key={i}
-                  className="admin-desk-row admin-desk-row--plain admin-desk-row--skel"
-                >
-                  <div className="admin-desk-row__meta">
-                    <div className="admin-desk-row__primary">
-                      <div className="skeleton admin-dash-skel admin-dash-skel--line" />
-                      <div className="skeleton admin-dash-skel admin-dash-skel--line-sm" />
-                    </div>
-                    <p className="admin-desk-row__aside" />
-                  </div>
-                  <div className="admin-desk-row__actions">
-                    <div className="skeleton admin-dash-skel admin-dash-skel--badge" />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
+        <AdminDeskBrowseSkeleton variant="plain" rowCount={4} />
       ) : error ? (
         // Load failed: keep intro; show soft-fail in the main content column (no filters / no orphaned "0").
         <div className="browse-results admin-desk-load-error-wrap" ref={resultsTopRef}>
@@ -225,9 +203,6 @@ export default function AdminDeskListPage<T extends { dateCreated?: string }, F>
                       : [],
                   )}
               </p>
-              {headerActions ? (
-                <div className="admin-catalog__toolbar-actions">{headerActions}</div>
-              ) : null}
             </div>
 
             {items.length === 0 ? (

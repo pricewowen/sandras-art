@@ -7,10 +7,8 @@ import {
   CommissionStatusBadge,
   OrderStatusBadge,
 } from '@/components/admin/AdminStatusBadge'
-import { formatBudgetRangeLabel, formatPrice } from '@/lib/format'
-import { formatRelativeDay } from '@/lib/format'
-import { commissionStatusLabel } from '@/lib/status'
-import { orderStatusLabel } from '@/lib/status'
+import { formatBudgetRangeLabel, formatPrice, formatRelativeDay } from '@/lib/format'
+import { commissionStatusLabel, orderStatusLabel } from '@/lib/status'
 import {
   orderNumberLabel,
   orderPublicPath,
@@ -152,29 +150,3 @@ export function ListSectionFoot({
   )
 }
 
-export function AdminQuickSiteLinks() {
-  // Shortcuts to public site pages for spot checking customer view.
-  return (
-    <section className="admin-dash-card">
-      <div className="admin-dash-card__header">
-        <div>
-          <h2 className="admin-dash-card__title font-display">Site</h2>
-        </div>
-      </div>
-      <div className="admin-dash-actions admin-dash-actions--grid">
-        <Link href="/" className="btn-pill btn-pill--primary admin-dash-actions__btn">
-          Home
-        </Link>
-        <Link href="/shop" className="btn-pill btn-pill--secondary admin-dash-actions__btn">
-          Shop
-        </Link>
-        <Link href="/portfolio" className="btn-pill btn-pill--secondary admin-dash-actions__btn">
-          Portfolio
-        </Link>
-        <Link href="/commission" className="btn-pill btn-pill--primary admin-dash-actions__btn">
-          Commission
-        </Link>
-      </div>
-    </section>
-  )
-}

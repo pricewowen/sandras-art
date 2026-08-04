@@ -1,10 +1,7 @@
-// Commission wizard step for project type, size, and constraints.
-// Values stay in parent form state until the final submit posts to POST /commissions.
-
 // Step 2 of the commission wizard: piece type, size, timeline, and budget range.
 // Parent keeps string fields on CommissionFormData until validate and map run.
 // validateCommissionStep checks this step on Continue. Full validate runs on Submit.
-// mapCommissionFormToApi then packs these into the create body for submitCommission.
+// mapCommissionFormToApi packs these into the create body for POST /commissions.
 import { type ChangeEvent } from 'react'
 
 import BudgetRangeSlider from '@/components/commission/BudgetRangeSlider'
@@ -23,12 +20,15 @@ import {
   type CommissionFormData,
   type CommissionFormErrors,
 } from '@/lib/validation/commission'
+import { maxDimForUnit } from '@/lib/validation/dimensions'
 
 type CommissionProjectStepProps = {
   form: CommissionFormData
   errors: CommissionFormErrors
   // Today as yyyy-mm-dd so the date input cannot pick a past day.
   minTimelineDate: string
+  // Today + 5 years. Caps native date year spin beyond a 4-digit calendar year.
+  maxTimelineDate: string
   onFieldChange: (key: keyof CommissionFormData, value: string) => void
   // Budget stays as two strings on the form until mapping to the API body.
   onBudgetChange: (budgetMin: string, budgetMax: string) => void
@@ -39,6 +39,7 @@ export default function CommissionProjectStep({
   form,
   errors,
   minTimelineDate,
+  maxTimelineDate,
   onFieldChange,
   onBudgetChange,
 }: CommissionProjectStepProps) {
@@ -53,6 +54,9 @@ export default function CommissionProjectStep({
   const rectangleOpen = form.shape === 'rectangle'
   const circleOpen = form.shape === 'circle'
   const timelineOpen = form.timeline === 'specific-date'
+  // Table/tabletop is freestanding; mounting select is hidden and auto-filled by the parent.
+  const mountingOpen = form.pieceType !== 'table'
+  const dimMax = maxDimForUnit(form.dimUnit)
 
   return (
     <>
@@ -86,8 +90,14 @@ export default function CommissionProjectStep({
         </FormStepReveal>
       </div>
 
-      {/* Indoor or outdoor and mounting. Both become create body fields. */}
-      <div className="studio-form__grid studio-form__grid--2">
+      {/* Indoor or outdoor. Mounting hidden for table/tabletop (freestanding). */}
+      <div
+        className={
+          mountingOpen
+            ? 'studio-form__grid studio-form__grid--2'
+            : 'studio-form__group'
+        }
+      >
         <Select
           id="environment"
           name="environment"
@@ -100,18 +110,20 @@ export default function CommissionProjectStep({
           options={environmentOptions}
           hint="Indoor or outdoor use affects the materials."
         />
-        <Select
-          id="mounting"
-          name="mounting"
-          label="Mounting"
-          required
-          value={form.mounting}
-          onChange={change('mounting')}
-          error={errors.mounting}
-          placeholder={Placeholders.selectMounting}
-          options={mountingOptions}
-          hint="How the piece will sit or hang."
-        />
+        {mountingOpen ? (
+          <Select
+            id="mounting"
+            name="mounting"
+            label="Mounting"
+            required
+            value={form.mounting}
+            onChange={change('mounting')}
+            error={errors.mounting}
+            placeholder={Placeholders.selectMounting}
+            options={mountingOptions}
+            hint="How the piece will sit or hang."
+          />
+        ) : null}
       </div>
 
       {/* Shape drives which size inputs show. Parent clears the unused size fields. */}
@@ -144,6 +156,7 @@ export default function CommissionProjectStep({
               error={errors.width}
               placeholder={Placeholders.width}
               min={0}
+              max={dimMax}
               step="any"
               maxLength={commissionFieldMaxLength.width}
             />
@@ -159,6 +172,7 @@ export default function CommissionProjectStep({
               error={errors.height}
               placeholder={Placeholders.height}
               min={0}
+              max={dimMax}
               step="any"
               maxLength={commissionFieldMaxLength.height}
             />
@@ -190,6 +204,7 @@ export default function CommissionProjectStep({
               error={errors.diameter}
               placeholder={Placeholders.diameter}
               min={0}
+              max={dimMax}
               step="any"
               maxLength={commissionFieldMaxLength.diameter}
             />
@@ -231,6 +246,7 @@ export default function CommissionProjectStep({
             required
             value={form.timelineDate}
             min={minTimelineDate}
+            max={maxTimelineDate}
             onChange={change('timelineDate')}
             error={errors.timelineDate}
             hint="The latest date that works for you."

@@ -4,14 +4,7 @@
 // These components do not fetch. Parents own BFF session loads and retry handlers.
 import Link from 'next/link'
 
-// Inline loading copy under a visible page-intro. Uses the ellipsis character (…).
-export function AdminDeskLoading() {
-  return (
-    <p className="admin-empty" aria-live="polite">
-      Loading…
-    </p>
-  )
-}
+import { AdminResourceDetailSkeleton } from '@/components/admin/AdminDeskSkeletons'
 
 // Soft-fail load banner under page-intro after a BFF or gateway list fetch fails.
 // Stacked layout: message, then Try again (same as dashboard browse-empty).
@@ -35,7 +28,7 @@ export function AdminDeskLoadError({
 }
 
 // Detail-page loading shell while getCommissionById or similar BFF fetch is in flight.
-// Keeps title, Loading… in the lede, and blue back link. Matches AdminResourceEmpty spacing.
+// Keeps title + back link; body uses a resource-card skeleton instead of lede “Loading…”.
 export function AdminResourceLoading({
   title,
   backHref,
@@ -53,9 +46,9 @@ export function AdminResourceLoading({
         <div className="admin-resource__heading">
           <p className="subheading">{subheading}</p>
           <h1 className="page-intro__title font-display">{title}</h1>
-          <p className="page-intro__lede">Loading…</p>
         </div>
       </header>
+      <AdminResourceDetailSkeleton />
       <Link href={backHref} className="admin-resource__back">
         {backLabel}
       </Link>

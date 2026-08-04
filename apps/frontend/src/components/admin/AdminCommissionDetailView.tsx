@@ -1,14 +1,13 @@
 'use client'
 
-// Admin commission request detail with status actions and offer/checkout controls.
-// Mutations go to commission-service through the BFF. Status transitions stay server-enforced.
+// Commission detail: accept with a CAD offer and message, or decline with a message only.
+// Calls go through the BFF to sendCommissionOffer or updateCommissionStatus.
+// First successful update claims the request for that viewer; unassign returns it to the inbox.
+// AI draft reply and summarize stay in local preview until Apply then Send reply.
+// Status transitions stay server-enforced.
 
 import { userFacingError } from '@/lib/errors/userFacingMessage'
 
-// Commission detail: accept with a CAD offer and message, or decline with a message only.
-// Calls go through the BFF to sendCommissionOffer or updateCommissionStatus. First
-// successful update claims the request for that viewer, unassign returns it to the inbox.
-// AI draft reply and summarize stay in local preview until Apply then Send reply.
 import { useCallback, useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 
@@ -39,18 +38,28 @@ import {
   updateCommissionStatus,
 } from '@/lib/api'
 import { useAuth } from '@/hooks/useAuth'
-import { adminNameFromAuthMe, getAdminClaimState, handleAdminUnauthorized } from '@/lib/admin'
-import { field } from '@/lib/admin'
+import {
+  adminNameFromAuthMe,
+  COMMISSION_REPLY_TEMPLATES,
+  field,
+  getAdminClaimState,
+  handleAdminUnauthorized,
+} from '@/lib/admin'
 import { isNotFoundError } from '@/lib/auth'
-import { parseReferenceFilenames } from '@/lib/refs'
-import { commissionStatusKind } from '@/lib/status'
-import { formatPhoneNumber } from '@/lib/format'
-import { formatBudgetRangeLabel, formatPrice } from '@/lib/format'
-import { formatRelativeDay } from '@/lib/format'
+import {
+  formatBudgetRangeLabel,
+  formatPhoneNumber,
+  formatPrice,
+  formatRelativeDay,
+} from '@/lib/format'
 import { parseCommissionDescription } from '@/lib/mappers/commission'
-import { paymentActivityValue } from '@/lib/status'
+import {
+  parseReferenceFilenames,
+  requestNumberLabel,
+  requestPublicPath,
+} from '@/lib/refs'
+import { commissionStatusKind, paymentActivityValue } from '@/lib/status'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
-import { requestNumberLabel, requestPublicPath } from '@/lib/refs'
 import type { Commission } from '@/types'
 
 // Which confirm dialog is open before offer or decline.
@@ -96,13 +105,17 @@ export default function AdminCommissionDetailView() {
   const [aiVisionError, setAiVisionError] = useState('')
   // Offer or Reject confirm. Null means no dialog is open.
   const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null)
+  // Awaiting Payment with an existing reply shows history until Update offer.
+  const [editingOffer, setEditingOffer] = useState(false)
+  // Template select resets to placeholder after insert so the same preset can re-apply.
+  const [templatePick, setTemplatePick] = useState('')
   // Profile name from getAuthMe is required on every offer or decline PATCH.
   const [adminFirstName, setAdminFirstName] = useState('')
   const [adminLastName, setAdminLastName] = useState('')
   const acceptOpen = decision === 'accept'
   const declineOpen = decision === 'decline'
 
-  // Clear local draft values back to defaults.
+  // Clear the error for this field.
   function clearFieldError(key: keyof DecisionFieldErrors) {
     setFieldErrors((previous) => {
       if (!previous[key]) return previous
@@ -253,6 +266,8 @@ export default function AdminCommissionDetailView() {
         setCommission(response.data)
         setReply(response.data.adminReply?.trim() ?? message)
       }
+      // Collapse back to Reply sent history after a successful offer or decline.
+      setEditingOffer(false)
       setConfirmAction(null)
     } catch (err) {
       if (handleAdminUnauthorized(err, router)) {
@@ -337,6 +352,16 @@ export default function AdminCommissionDetailView() {
     setAiDraftMessage(null)
   }
 
+  // Canned preset fills the textarea. Admin still edits and confirms Send.
+  function applyReplyTemplate(templateId: string) {
+    const template = COMMISSION_REPLY_TEMPLATES.find((item) => item.id === templateId)
+    if (!template) return
+    setReply(template.body)
+    clearFieldError('reply')
+    if (actionError) setActionError('')
+    setTemplatePick('')
+  }
+
   // Summary is display-only assist. It never writes back to commission-service.
   async function onAiSummarizeRequest() {
     if (!commission) return
@@ -387,12 +412,18 @@ export default function AdminCommissionDetailView() {
   // Offer/decline while New or Awaiting Payment. Locked after pay or close.
   const canDecide = kind === 'new' || kind === 'awaiting-payment'
   const settled = !canDecide
+  // Awaiting Payment with a recorded offer/reply shows history until Update offer.
+  const hasRecordedReply =
+    Boolean(commission.adminReply?.trim()) || commission.offerAmount != null
+  const showReplyHistory =
+    settled || (kind === 'awaiting-payment' && hasRecordedReply && !editingOffer)
   // Viewer claim state: lockedOut blocks decisions, canUnassign gates the assignment card.
   const { viewerEmail, lockedOut, canUnassign } = getAdminClaimState(commission, {
     email: viewerAuthEmail,
     role: viewerRole,
   })
-  const decisionLocked = settled || lockedOut
+  const showDecisionForm = canDecide && !lockedOut && !showReplyHistory
+  const decisionLocked = !showDecisionForm
   // Description blob plus uploaded images fill reference slots for display.
   const parsed = parseCommissionDescription(commission.description)
   const referenceFiles = parseReferenceFilenames(parsed.referenceImages)
@@ -567,16 +598,16 @@ export default function AdminCommissionDetailView() {
         }
         actions={
           <AdminResourceCard
-            title={settled ? 'Reply sent' : 'Your response'}
+            title={showReplyHistory ? 'Reply sent' : 'Your response'}
             description={
               lockedOut
                 ? 'Assigned to another admin. Unassign or ask them to release it before updating.'
-                : settled
+                : showReplyHistory
                   ? undefined
                   : 'Send a short accept (with price) or decline. The customer is emailed when you update this.'
             }
             headerAction={
-              !settled && !lockedOut ? (
+              showDecisionForm ? (
                 // AI draft stays local until Apply then Send reply ConfirmDialog.
                 <AiAssistButton
                   busy={aiBusy}
@@ -585,10 +616,19 @@ export default function AdminCommissionDetailView() {
                 >
                   AI draft message
                 </AiAssistButton>
+              ) : showReplyHistory && canDecide && !lockedOut ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="compact"
+                  onClick={() => setEditingOffer(true)}
+                >
+                  Update offer
+                </Button>
               ) : undefined
             }
             headerExtra={
-              !settled && !lockedOut && (aiError || aiDraftMessage) ? (
+              showDecisionForm && (aiError || aiDraftMessage) ? (
                 <div className="ai-assist ai-assist--header">
                   {aiError ? (
                     <p className="form-field-error" role="alert">
@@ -615,7 +655,7 @@ export default function AdminCommissionDetailView() {
             }
             footer={decisionLocked ? undefined : decisionActions}
           >
-            {settled ? (
+            {showReplyHistory ? (
               <>
                 {commission.offerAmount != null ? (
                   <p className="admin-resource__brief">
@@ -645,6 +685,24 @@ export default function AdminCommissionDetailView() {
                   options={[...DECISION_OPTIONS]}
                   hint="Accept includes an offer amount. Decline closes the request."
                   error={fieldErrors.decision}
+                />
+
+                <Select
+                  id="commission-reply-template"
+                  name="replyTemplate"
+                  label="Message template"
+                  value={templatePick}
+                  onChange={(e) => {
+                    const value = e.target.value
+                    setTemplatePick(value)
+                    if (value) applyReplyTemplate(value)
+                  }}
+                  placeholder="Insert a template (optional)"
+                  options={COMMISSION_REPLY_TEMPLATES.map((template) => ({
+                    value: template.id,
+                    label: template.label,
+                  }))}
+                  hint="Fills the message below. Edit before you send."
                 />
 
                 <FormStepReveal open={acceptOpen}>

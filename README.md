@@ -5,6 +5,8 @@ A full-stack web application for Sandra Armstrong, a Calgary-based wood mosaic a
 **Live (Dev):** [sandras-art-dev-frontend-f6cydma5gagubgbf.canadacentral-01.azurewebsites.net](https://sandras-art-dev-frontend-f6cydma5gagubgbf.canadacentral-01.azurewebsites.net)  
 **API Gateway (Dev):** [sandras-art-dev-gateway-d7aqgrg2f2awhwfn.canadacentral-01.azurewebsites.net/api/v1](https://sandras-art-dev-gateway-d7aqgrg2f2awhwfn.canadacentral-01.azurewebsites.net/api/v1)
 
+**Live (Prod):** [sandras-art-prod-frontend-f2fpadbqdahbd0e9.canadacentral-01.azurewebsites.net](https://sandras-art-prod-frontend-f2fpadbqdahbd0e9.canadacentral-01.azurewebsites.net)
+
 ### Environments (Azure App Services)
 
 The team runs **three** Azure environments: **Dev**, **Staging**, and **Prod**.
@@ -352,7 +354,7 @@ See [`docs/ops/branching.md`](docs/ops/branching.md).
 | Customer accounts + Stripe checkout | Done (sign-up/sign-in, orders, commission pay) |
 | SEO optimization | Done (metadata, OG/Twitter, sitemap, robots, canonicals) |
 | Social integrations | Done (Instagram live feed via Studio / Key Vault) |
-| Client training / handoff | In progress (prod launch + content from client) |
+| Client training / handoff | **Done** (Aug 2026) — walkthrough, admin guide, and handover package delivered to Erin/Sandra |
 
 ---
 

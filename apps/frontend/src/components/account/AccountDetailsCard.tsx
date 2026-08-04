@@ -7,7 +7,7 @@ import {
   AdminResourceCard,
   type AdminMetaItem,
 } from '@/components/admin/AdminResourceDetail'
-import { formatPhoneNumber } from '@/lib/format'
+import { displayOrDash, formatPhoneNumber } from '@/lib/format'
 import { useMemo } from 'react'
 
 export type AccountDetailsSnapshot = {
@@ -26,11 +26,6 @@ export type AccountDetailsSnapshot = {
 
 type AccountDetailsCardProps = {
   details: AccountDetailsSnapshot
-}
-
-function displayOrDash(value: string | null | undefined): string {
-  const trimmed = value?.trim() ?? ''
-  return trimmed || '—'
 }
 
 export default function AccountDetailsCard({ details }: AccountDetailsCardProps) {

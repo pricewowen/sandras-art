@@ -153,12 +153,12 @@ function validateArtworkField(
       return undefined
     case 'width':
       // Rectangle requires width. Circle leaves width blank.
-      return validateDimPart(value, 'width', data.shape === 'rectangle')
+      return validateDimPart(value, 'width', data.shape === 'rectangle', data.dimUnit)
     case 'height':
-      return validateDimPart(value, 'height', data.shape === 'rectangle')
+      return validateDimPart(value, 'height', data.shape === 'rectangle', data.dimUnit)
     case 'diameter':
       // Circle requires diameter. Rectangle leaves diameter blank.
-      return validateDimPart(value, 'diameter', data.shape === 'circle')
+      return validateDimPart(value, 'diameter', data.shape === 'circle', data.dimUnit)
     case 'dimUnit':
       // Must match ArtworkDimUnit and artwork-service dim_unit column values.
       if (!value.trim()) return 'Unit is required.'

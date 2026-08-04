@@ -8,6 +8,8 @@ export * from './formatArtworkTitle'
 export * from './formatCadPrice'
 /** Absolute created-at dates for desk rows and detail panes. */
 export * from './formatCreatedDate'
+/** Empty string → em dash for detail meta rows. */
+export * from './displayOrDash'
 /** Phone display mask and digit normalization for profile and checkout. */
 export * from './formatPhoneNumber'
 /** Generic price formatting when CAD helpers are not required. */

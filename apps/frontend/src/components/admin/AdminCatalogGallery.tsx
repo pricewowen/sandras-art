@@ -11,7 +11,6 @@ import BrowseFiltersSidebar from '@/components/browse/BrowseFiltersSidebar'
 import { formatResultsQuerySuffix } from '@/components/browse/BrowseResultsQuery'
 import CatalogBrowseShell from '@/components/browse/CatalogBrowseShell'
 import CatalogPagination from '@/components/browse/CatalogPagination'
-import { Button } from '@/components/ui/Button'
 import { useCatalogBrowse } from '@/hooks/useCatalogBrowse'
 import { filtersHaveActive } from '@/lib/browse/browseQuery'
 import type { ArtworkListing } from '@/types'
@@ -90,7 +89,7 @@ export default function AdminCatalogGallery({
         />
       }
     >
-      {/* Range line and Add CTA. Clear all resets URL filters without leaving the desk. */}
+      {/* Range line. Clear all resets URL filters without leaving the desk. Add CTA lives in the page title row. */}
       <div className="browse-results__toolbar admin-catalog__toolbar">
         <p className="admin-catalog__range" aria-live="polite">
           {loading
@@ -100,16 +99,13 @@ export default function AdminCatalogGallery({
                 : `Showing ${pageStart + 1} to ${Math.min(pageStart + pageSize, filteredCount)} of ${filteredCount}`) +
               formatResultsQuerySuffix(filters.queries)}
         </p>
-        <div className="admin-catalog__toolbar-actions">
-          {filtersActive ? (
+        {filtersActive ? (
+          <div className="admin-catalog__toolbar-actions">
             <button type="button" className="browse-results__clear" onClick={clearFilters}>
               Clear all
             </button>
-          ) : null}
-          <Button href={addHref} variant="primary" size="compact">
-            {addLabel}
-          </Button>
-        </div>
+          </div>
+        ) : null}
       </div>
 
       {catalogEmpty ? (

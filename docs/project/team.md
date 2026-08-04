@@ -40,7 +40,7 @@ Five chained sprints (Sprint 2 is **3 weeks**; Sprints 3–4 are **2 weeks** eac
 | Sprint 2 | June 5 – June 26, 2026 | Core build — portfolio API, commission form, JWT, Azure dev |
 | Sprint 3 | June 26 – July 10, 2026 | Admin panel — artwork CRUD UI, commission inbox |
 | Sprint 4 | July 10 – July 24, 2026 | RFP completion, production deploy, customer accounts |
-| Sprint 5 | July 24 – July 31, 2026 | Client handover, presentations, final submission |
+| Sprint 5 | July 24 – July 31, 2026 | Client handover, presentations, final submission — **complete** |
 
 **Course submission deadline:** **July 31, 2026** *(Sprint 5 — technical review + final deliverables)*.
 

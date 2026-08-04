@@ -27,7 +27,7 @@ import {
 } from '@/lib/account/profileContact'
 import { fetchAuthSession, isAdminRole } from '@/lib/auth'
 import { formatPhoneNumber } from '@/lib/format'
-import { todayDateInputValue } from '@/lib/format'
+import { maxTimelineDateInputValue, todayDateInputValue } from '@/lib/format'
 import { mapCommissionFormToApi } from '@/lib/mappers/commission'
 import { withProfileAddressForDropoff } from '@/lib/validation/fulfillment'
 import {
@@ -187,6 +187,8 @@ export default function CommissionForm() {
   const progressPercent = ((currentStep + 1) / commissionSteps.length) * 100
   // Date input min so timelineDate cannot pick a day in the past.
   const minTimelineDate = todayDateInputValue()
+  // Caps Chromium date year spin; validation still requires a real YYYY-MM-DD.
+  const maxTimelineDate = maxTimelineDateInputValue(5)
   // Enable Continue when the step is already valid (e.g. after Back) or after an edit.
   // Review has no fields, so it is always satisfied once reached.
   // Re-picking the same fulfillment option does not fire onChange, so started alone is not enough.
@@ -214,6 +216,14 @@ export default function CommissionForm() {
       const next = { ...previous, [key]: nextValue }
       if (key === 'pieceType' && value !== 'other') {
         next.pieceTypeOther = ''
+      }
+      // Table/tabletop hides mounting; auto freestanding for the API preamble.
+      if (key === 'pieceType' && value === 'table') {
+        next.mounting = 'freestanding'
+      }
+      // Leaving table restores the mounting select; clear so the customer re-picks.
+      if (key === 'pieceType' && value !== 'table' && previous.pieceType === 'table') {
+        next.mounting = ''
       }
       if (key === 'shape' && value === 'rectangle') {
         next.diameter = ''
@@ -560,6 +570,7 @@ export default function CommissionForm() {
                 form={form}
                 errors={errors}
                 minTimelineDate={minTimelineDate}
+                maxTimelineDate={maxTimelineDate}
                 onFieldChange={updateField}
                 onBudgetChange={updateBudgetRange}
               />

@@ -35,7 +35,7 @@ A large bug-fix and cleanup pass landed across frontend and all Spring services.
 
 **Env vars must be set on purpose in Azure.** Many local defaults in `.env.example` are unsafe or wrong for prod. If a value is blank or left as a localhost default, services fall back to stub or local URLs and prod looks “half working.”
 
-**Studio settings / dashboard AI and Instagram** talk to **Azure Key Vault** through auth-service. If the vault URI is set but the App Service identity cannot read or write secrets, the desk shows soft failures (often **502**). That matches “access denied” and a dashboard that feels broken for Studio settings.
+**Studio settings (AI key and Instagram token)** talk to **Azure Key Vault** through auth-service. If the vault URI is set but the App Service identity cannot read or write secrets, the desk shows soft failures (often **502**). That matches “access denied” and Studio settings or desk AI assist that feel broken.
 
 **Shop payments can look successful in the browser while no order exists.** Checkout success page copy is soft. The real finalize path is the **Stripe webhook**. If webhook signing or order-service hops are wrong, the customer never sees an order under Account. This must work in prod when Stripe and App Settings are correct.
 
@@ -134,7 +134,7 @@ Do not rely on Flyway **seed** emails or seed passwords in production. Create re
 
 ---
 
-## 5. Azure Key Vault (Studio settings and dashboard AI or Instagram)
+## 5. Azure Key Vault (Studio settings AI key and Instagram)
 
 Auth-service stores OpenRouter and Instagram secrets in Key Vault (`openrouter-api-key`, `instagram-access-token`). Desk UI: **Studio settings**.
 
@@ -153,7 +153,7 @@ Auth-service stores OpenRouter and Instagram secrets in Key Vault (`openrouter-a
 | URI set but identity or RBAC wrong | Soft-fail **502**. Copy about studio secrets not loading or saving |
 | Transient vault or network errors | Same **502** path in `KeyVaultSecretStore` |
 
-If the dashboard “just is not working” for AI help or Instagram, check auth App Service identity and Key Vault access first. Then confirm Studio settings can load and save a masked key. Homepage Instagram also needs the frontend runtime secret hop to auth internal Instagram settings.
+If Studio settings or desk AI assist is not working, check auth App Service identity and Key Vault access first. Then confirm Studio settings can load and save a masked key. Homepage Instagram also needs the frontend runtime secret hop to auth internal Instagram settings.
 
 Do not put OpenRouter or Instagram tokens in root `.env` for Azure. Desk + Key Vault is the supported path.
 
@@ -207,6 +207,27 @@ Use a **customer** account (not a seed admin). Prefer a fresh sign-up on prod or
 8. Optional second path: admin sends a commission offer. Customer pays. Webhook moves the request to paid or In Progress. Customer account request detail reflects that.
 
 If success page is fine but Account Orders is empty, debug webhook delivery and order-service logs first. Do not assume the frontend is wrong.
+
+### Quick check when prod testing shows “paid but no admin order”
+
+Same symptoms for guest and signed-in shoppers usually mean the webhook → order hop failed (not an auth gap):
+
+| Symptom | Meaning |
+|---|---|
+| `/checkout/success` looks fine | Stripe took the card only. Order is not created here. |
+| Piece still **Available** (not Sold) | Artwork never finished “create order then mark sold.” |
+| Empty **Admin / Orders** and dashboard Recent orders | `shop_orders` row never written (or order-service list is down). |
+| No confirmation email | Either no order row, or `EMAIL_ENABLED` / Gmail SMTP soft-failed after create. |
+| Commission paid in Stripe but admin still Awaiting Payment / Unpaid | Commission webhook (`/api/v1/commissions/payments/webhook`) did not run `markPaid`. |
+
+**Checklist (prod Azure + Stripe Dashboard):**
+
+1. Stripe → Developers → Webhooks: shop URL `https://<prod-gateway>/api/v1/payments/webhook` and commission URL `https://<prod-gateway>/api/v1/commissions/payments/webhook` both show recent **2xx** (not 4xx/5xx) for `checkout.session.completed`.  
+2. Artwork App Settings: `STRIPE_WEBHOOK_SECRET` = **shop** endpoint signing secret; `ORDER_SERVICE_URL` = **direct** `https://sandras-art-prod-order-…` origin (not gateway, not localhost); `INTERNAL_SERVICE_SECRET` matches order-service; `APP_PAYMENTS_ALLOW_STUB` unset/false.  
+3. Commission App Settings: its own `STRIPE_WEBHOOK_SECRET` for the **commission** endpoint.  
+4. Order, commission, auth: `EMAIL_ENABLED=true` and valid `GMAIL_*`.  
+5. Artwork logs: `[STRIPE WEBHOOK]` then `[ORDER CLIENT]` success; order App Service up.  
+6. Re-test one shop purchase and one commission offer payment; confirm admin lists + Sold / In Progress + Paid activity.
 
 Local reference (same idea, different hosts): [stripe-local.md](stripe-local.md).
 

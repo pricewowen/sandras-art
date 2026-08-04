@@ -137,8 +137,8 @@ All admin/protected endpoints return errors in the standard `ApiResponse` shape:
 ```
 
 **Role routing after login:**
-- `ADMIN` / `SUPER_ADMIN` → redirect to `/admin/commissions`
-- `CUSTOMER` → redirect to `/account`
+- `ADMIN` / `SUPER_ADMIN` → redirect to `/admin/dashboard`
+- `CUSTOMER` → redirect to `/`
 
 **POST `/auth/register` — Request Body**
 
@@ -182,8 +182,10 @@ All endpoints require `SUPER_ADMIN` JWT.
 | POST | `/admin/users` | SUPER_ADMIN | Create new admin or super admin account | ✅ |
 | PATCH | `/admin/users/:id` | SUPER_ADMIN | Disable account or reset password | ✅ |
 | DELETE | `/admin/users/:id` | SUPER_ADMIN | Soft delete — sets `enabled: false`, account preserved in DB | ✅ |
-| GET | `/admin/customers` | SUPER_ADMIN | List all customer accounts (includes disabled) | ✅ |
-| DELETE | `/admin/customers/:id` | SUPER_ADMIN | Soft delete — sets `enabled: false`, account preserved in DB | ✅ |
+| GET | `/admin/customers` | ADMIN / SUPER_ADMIN | List all customer accounts (includes disabled) | ✅ |
+| GET | `/admin/customers/:id` | ADMIN / SUPER_ADMIN | Get one customer account | ✅ |
+| PATCH | `/admin/customers/:id` | ADMIN / SUPER_ADMIN | Partial update: `enabled`, optional `emailVerified`, optional profile fields. Login needs both enabled and verified. Admin verify does not resend welcome email | ✅ |
+| DELETE | `/admin/customers/:id` | ADMIN / SUPER_ADMIN | Soft delete — sets `enabled: false`, account preserved in DB | ✅ |
 
 > **Soft delete:** DELETE endpoints set `enabled: false` rather than removing the record. Disabled accounts cannot log in. Data is preserved for audit purposes.
 

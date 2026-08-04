@@ -112,14 +112,14 @@ export default function AdminUsersPage() {
       headerActions={
         // Middleware also gates /admin/users/new. Desk ADMIN sees a grayed control.
         canManageStaff ? (
-          <Button href="/admin/users/new" variant="primary" size="compact">
+          <Button href="/admin/users/new" variant="primary" size="lg">
             Add admin
           </Button>
         ) : (
           <Button
             type="button"
             variant="primary"
-            size="compact"
+            size="lg"
             disabled
             aria-disabled="true"
             title="Only a super admin can add admins."

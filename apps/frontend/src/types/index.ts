@@ -237,6 +237,8 @@ export interface UpdateAdminRequest {
 // Partial update for customer desk edits.
 export interface UpdateAdminCustomerRequest {
   enabled?: boolean
+  // Login needs enabled + verified. Null/omitted leaves the stored flag unchanged.
+  emailVerified?: boolean
   firstName?: string
   lastName?: string
   phone?: string
