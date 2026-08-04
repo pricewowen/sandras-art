@@ -31,9 +31,9 @@ public final class HttpAccountStatusChecker implements AccountStatusChecker {
     // Short-timeout client so a slow auth-service does not hang every request.
     private final HttpClient httpClient;
 
-    // Trims URL and secret. Empty values fail closed in isAccountEnabled.
+    // Normalizes URL scheme/host and trims secret. Empty values fail closed in isAccountEnabled.
     public HttpAccountStatusChecker(String statusUrl, String internalSecret) {
-        this.statusUrl = statusUrl == null ? "" : statusUrl.trim();
+        this.statusUrl = ServiceBaseUrls.normalize(statusUrl, "");
         this.internalSecret = internalSecret == null ? "" : internalSecret;
         this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(2))

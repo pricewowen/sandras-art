@@ -1,3 +1,5 @@
+import { normalizeServiceBaseUrl } from '@/lib/http/normalizeServiceBaseUrl'
+
 /**
  * Resolves the Instagram Graph access token for the homepage feed.
  * Reads from auth-service (Azure Key Vault via internal endpoint).
@@ -5,11 +7,10 @@
  */
 export async function resolveInstagramAccessToken(): Promise<string | null> {
   // Server-side only. Browser never calls auth-service :8083 directly.
-  const authBase = (
-    process.env.AUTH_SERVICE_URL ||
-    process.env.AUTH_SERVICE_BASE_URL ||
-    'http://localhost:8083'
-  ).replace(/\/$/, '')
+  const authBase = normalizeServiceBaseUrl(
+    process.env.AUTH_SERVICE_URL || process.env.AUTH_SERVICE_BASE_URL,
+    'http://localhost:8083',
+  )
   // Shared internal secret. Same value auth-service checks on service-to-service hops.
   const secret = process.env.INTERNAL_SERVICE_SECRET?.trim()
 
