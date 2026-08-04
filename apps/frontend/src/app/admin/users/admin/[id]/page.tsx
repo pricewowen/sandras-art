@@ -9,6 +9,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
 import AdminStaffDetailForm from '@/components/admin/AdminStaffDetailForm'
+import { AdminFormPageSkeleton } from '@/components/admin/AdminDeskSkeletons'
 import { getAdminUser } from '@/lib/api'
 import { handleUnauthorizedError } from '@/lib/auth'
 import type { Admin } from '@/types'
@@ -66,8 +67,8 @@ export default function AdminUserDetailPage() {
         <header className="page-intro">
           <p className="subheading">Studio desk</p>
           <h1 className="page-intro__title font-display">Admin</h1>
-          <p className="page-intro__lede">Loading…</p>
         </header>
+        <AdminFormPageSkeleton />
         <Link href="/admin/users" className="admin-resource__back">
           Back to users
         </Link>

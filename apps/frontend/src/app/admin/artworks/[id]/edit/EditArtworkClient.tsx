@@ -6,6 +6,7 @@
 // Root AuthGate already required ADMIN. Public GET soft-fails empty. Save still needs the JWT.
 import Link from 'next/link'
 import ArtworkForm from '@/components/admin/ArtworkForm'
+import { AdminFormPageSkeleton } from '@/components/admin/AdminDeskSkeletons'
 import { adminCatalogPath } from '@/lib/admin'
 import { getArtworkById } from '@/lib/api'
 import { mapArtworkToFormValues } from '@/lib/mappers/artworkForm'
@@ -82,8 +83,8 @@ export default function EditArtworkClient() {
         <header className="page-intro">
           <p className="subheading">Studio desk</p>
           <h1 className="page-intro__title font-display">Edit {pageKind(listing)}</h1>
-          <p className="page-intro__lede">Loading…</p>
         </header>
+        <AdminFormPageSkeleton />
         <Link href={cancelHref} className="admin-resource__back">
           {backLabel}
         </Link>

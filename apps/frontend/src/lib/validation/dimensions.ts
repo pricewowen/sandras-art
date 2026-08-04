@@ -17,6 +17,19 @@ export const dimUnitOptions: { value: ArtworkDimUnit; label: string }[] = [
   { value: 'ft', label: 'ft' },
 ]
 
+// Studio-scale caps so commission/artwork dims stay realistic (blocks 99 ft style values).
+const DIM_MAX_BY_UNIT: Record<ArtworkDimUnit, number> = {
+  ft: 20,
+  in: 240,
+  cm: 610,
+}
+
+/** HTML max attribute for a dim number input given the selected unit. */
+export function maxDimForUnit(unit: string | null | undefined): number | undefined {
+  if (!isValidDimUnit(unit ?? '')) return undefined
+  return DIM_MAX_BY_UNIT[unit as ArtworkDimUnit]
+}
+
 // True when the trimmed string parses to a finite number greater than zero.
 // Zero and negative sizes are rejected before the mapper builds API payloads.
 function isPositiveNumber(value: string): boolean {
@@ -59,10 +72,12 @@ export function formatDimensionsDisplay(
 // Validate one width, height, or diameter field with optional required flag.
 // Shape decides which parts are required before the form mapper builds the API payload.
 // Length cap matches FieldLimits.dimPart shared with DB digit-string columns.
+// dimUnit applies the studio max (20 ft / 240 in / 610 cm) when provided.
 export function validateDimPart(
   value: string,
   label: string,
   required: boolean,
+  dimUnit?: string | null,
 ): string | undefined {
   const trimmed = value.trim()
   // Blank is fine when the sibling shape does not use this part.
@@ -74,6 +89,12 @@ export function validateDimPart(
   }
   if (!isPositiveNumber(trimmed)) {
     return `Enter a valid ${label}.`
+  }
+  const n = Number(trimmed)
+  const max = maxDimForUnit(dimUnit)
+  if (max != null && n > max) {
+    const unitLabel = isValidDimUnit(dimUnit ?? '') ? dimUnit : 'units'
+    return `${label} must be ${max} ${unitLabel} or less.`
   }
   return undefined
 }

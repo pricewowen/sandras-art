@@ -29,7 +29,7 @@ You confirmed that a **website built for Sandra**, with its own **admin area** f
 
 ## Where commission requests are kept
 
-Every commission request from the website is **saved in the site’s own records** and appears in Sandra’s **Requests** list in the admin area. We also plan for Sandra to get an **email** when a new request arrives.
+Every commission request from the website is **saved in the site’s own records** and appears in Sandra’s **Requests** list in the admin area. Sandra receives an **email** when a new request arrives when Gmail SMTP is configured on the live site (delivered at handover).
 
 We are **not** using a spreadsheet as the main place requests live. Spreadsheets are easy to lose track of and hard to work from when Sandra needs to reply, accept, or decline.
 

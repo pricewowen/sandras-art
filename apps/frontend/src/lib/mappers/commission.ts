@@ -82,9 +82,14 @@ export function mapCommissionFormToApi(
   const fulfillment = normalizeFulfillmentForApi(form)
 
   // Environment, mounting, and file names live in description preamble lines.
+  // Table/tabletop skips the mounting select; store a clear freestanding line for admin detail.
+  const mountingLine =
+    form.pieceType === 'table'
+      ? 'Mounting: Tabletop (freestanding)'
+      : `Mounting: ${optionLabel(mountingOptions, form.mounting)}`
   const projectContext = [
     `Environment: ${optionLabel(environmentOptions, form.environment)}`,
-    `Mounting: ${optionLabel(mountingOptions, form.mounting)}`,
+    mountingLine,
     attachments.length > 0
       ? `Reference images selected: ${attachments.map((file) => file.name).join(', ')}`
       : null,

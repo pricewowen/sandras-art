@@ -80,7 +80,7 @@
   /* Helper line under the label (before the control). Spacer keeps grid rows aligned. */
   .form-field__hint {
     margin: 0;
-    min-height: calc(var(--font-size-sm) * 1.45);
+    min-height: var(--line-height-sm);
     font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
     line-height: var(--line-height-sm);
@@ -308,7 +308,7 @@
     align-items: flex-start;
     gap: 6px;
     margin: 0;
-    min-height: calc(var(--font-size-sm) * 1.45);
+    min-height: var(--line-height-sm);
     font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-sm);
     line-height: var(--line-height-sm);

@@ -9,7 +9,7 @@
 | [working-agreement.md](working-agreement.md) | Complete (PROJ-9) |
 | [milestones.md](milestones.md) | Complete (PROJ-35) — team verified |
 | Client / meeting notes | Shared Drive → Meeting-Notes |
-| Client-facing repo docs | [`docs/handover/`](../handover/README.md) — Erin/Sandra handoff (PROJ-215+) |
+| Client-facing repo docs | [`docs/handover/`](../handover/README.md) — Erin/Sandra handoff (**delivered** Aug 2026) |
 | Sprint risk logs | Kept in Jira / Drive (not duplicated in this repo) |
 
 All client email coordination goes through Owen (Erin Gates liaison).

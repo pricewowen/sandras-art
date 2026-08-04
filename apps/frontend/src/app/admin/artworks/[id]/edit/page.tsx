@@ -1,4 +1,5 @@
 import EditArtworkClient from '@/app/admin/artworks/[id]/edit/EditArtworkClient'
+import { AdminFormPageSkeleton } from '@/components/admin/AdminDeskSkeletons'
 import { getArtworkById } from '@/lib/api'
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
@@ -44,8 +45,8 @@ export default function EditArtworkPage() {
           <header className="page-intro">
             <p className="subheading">Studio desk</p>
             <h1 className="page-intro__title font-display">Edit in catalog</h1>
-            <p className="page-intro__lede">Loading…</p>
           </header>
+          <AdminFormPageSkeleton />
         </div>
       }
     >

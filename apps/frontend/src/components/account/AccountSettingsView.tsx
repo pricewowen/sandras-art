@@ -8,10 +8,8 @@ import { userFacingError } from '@/lib/errors/userFacingMessage'
 import { FormEvent, useCallback, useEffect, useState } from 'react'
 import { useFormStarted } from '@/hooks/useFormStarted'
 
-import {
-  AdminDeskLoadError,
-  AdminDeskLoading,
-} from '@/components/admin/AdminDeskLoadState'
+import { AdminDeskLoadError } from '@/components/admin/AdminDeskLoadState'
+import { AdminSettingsSkeleton } from '@/components/admin/AdminDeskSkeletons'
 import AccountDetailsCard, {
   type AccountDetailsSnapshot,
 } from '@/components/account/AccountDetailsCard'
@@ -60,7 +58,6 @@ function accountTypeFromRole(nextRole: UserRole | null | undefined): string {
   return ''
 }
 
-// AccountSettingsView component or type for this screen.
 export default function AccountSettingsView({
   eyebrow = 'Studio account',
   lede,
@@ -204,7 +201,7 @@ export default function AccountSettingsView({
     | 'addressLine1'
     | 'addressLine2'
 
-  // Clear local draft values back to defaults.
+  // Clear the error for this field.
   function clearProfileError(key: ProfileErrorKey) {
     setProfileErrors((previous) => {
       if (!previous[key]) return previous
@@ -214,7 +211,7 @@ export default function AccountSettingsView({
     })
   }
 
-  // Clear local draft values back to defaults.
+  // Clear the error for this field.
   function clearPasswordError(key: 'currentPassword' | 'newPassword') {
     setPasswordErrors((previous) => {
       if (!previous[key]) return previous
@@ -224,7 +221,7 @@ export default function AccountSettingsView({
     })
   }
 
-  // Clear local draft values back to defaults.
+  // Clear the error for this field.
   function clearEmailChangeError(key: 'emailChangePassword' | 'newEmail') {
     setEmailChangeErrors((previous) => {
       if (!previous[key]) return previous
@@ -501,7 +498,7 @@ export default function AccountSettingsView({
         <p className="page-intro__lede">{lede}</p>
       </header>
 
-      {loading ? <AdminDeskLoading /> : null}
+      {loading ? <AdminSettingsSkeleton variant="account" /> : null}
 
       {loadError ? (
         <AdminDeskLoadError

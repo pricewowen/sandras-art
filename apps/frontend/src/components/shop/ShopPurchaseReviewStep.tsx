@@ -5,8 +5,7 @@ import {
   AdminMetaList,
   type AdminMetaItem,
 } from '@/components/admin/AdminResourceDetail'
-import { formatPhoneNumber, hasPhoneNumber } from '@/lib/format'
-import { formatPrice } from '@/lib/format'
+import { displayOrDash, formatPhoneNumber, formatPrice, hasPhoneNumber } from '@/lib/format'
 import {
   fulfillmentMethodLabel,
   studioPickupAddress,
@@ -36,13 +35,6 @@ type ShopPurchaseReviewStepProps = {
   fulfillment: FulfillmentFormData
 }
 
-// Em dash placeholder for any blank field so review rows never look broken.
-function displayOrDash(value: string | null | undefined): string {
-  const trimmed = value?.trim() ?? ''
-  return trimmed || '—'
-}
-
-// ShopPurchaseReviewStep component or type for this screen.
 export default function ShopPurchaseReviewStep({
   piece,
   contact,

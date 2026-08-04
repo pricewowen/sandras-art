@@ -3,6 +3,7 @@
 // Tab title follows listing=shop vs portfolio from the create form query param.
 // Client form (NewArtworkClient) reads searchParams, validates, then multipart create via BFF.
 import NewArtworkClient from '@/app/admin/artworks/new/NewArtworkClient'
+import { AdminFormPageSkeleton } from '@/components/admin/AdminDeskSkeletons'
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 
@@ -28,8 +29,8 @@ export default function AddArtworkPage() {
           <header className="page-intro">
             <p className="subheading">Studio desk</p>
             <h1 className="page-intro__title font-display">Add to catalog</h1>
-            <p className="page-intro__lede">Loading…</p>
           </header>
+          <AdminFormPageSkeleton />
         </div>
       }
     >

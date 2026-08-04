@@ -8,7 +8,7 @@ Use this before saying a feature "works end-to-end."
 
 | Feature | UI | API helper | Wired to backend |
 |---------|----|------------|------------------|
-| Home, about, contact | Done | — | N/A (static content; contact details in `contact.ts` are placeholders until client confirms). Contact visit media is a static Calgary street image plus **Open on Google Maps** (external link, Instagram follow-button style). No Maps iframe embed. |
+| Home, about, contact | Done | — | N/A (static content; client handover complete Aug 2026). Address/hours live in `contact.ts`; phone still uses a placeholder until Sandra confirms — update via team if needed. Contact visit media is a static Calgary street image plus **Open on Google Maps** (external link, Instagram follow-button style). No Maps iframe embed. |
 | Home Available Now strip | Done | `getArtworks()` | **Yes** — `listing=shop`, `shopStatus=available` |
 | Portfolio gallery (`/portfolio`) | Done | `getArtworks()` + `getArtworkFacets()` | **Yes** — URL filters/page hit gateway; RSC seeds first page |
 | Shop gallery (`/shop`) | Done | `getArtworks()` + `getArtworkFacets()` | **Yes** — same server pagination as portfolio |

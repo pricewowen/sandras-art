@@ -1,9 +1,8 @@
-# Questions we’d still like your input on
+# Open questions (archived at handover)
 
 **For:** Erin and Sandra  
-**Updated:** July 24, 2026
-
-A short list of things we are still assuming until we hear from you. When you answer any of these, we can update this page.
+**Updated:** August 2026  
+**Status:** Client handover is complete (August 2026). Items below reflect pre-handover assumptions; contact Owen only if Sandra/Erin want to reopen a topic.
 
 | Question | What we need from you | What we’re doing for now |
 |----------|----------------------|---------------------------|

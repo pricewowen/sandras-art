@@ -265,16 +265,33 @@ function validateCommissionField(
       if (!text.trim()) return 'Shape is required.'
       return undefined
     case 'width':
-      return validateDimPart(text, 'width', data?.shape === 'rectangle')
+      return validateDimPart(
+        text,
+        'width',
+        data?.shape === 'rectangle',
+        data?.dimUnit,
+      )
     case 'height':
-      return validateDimPart(text, 'height', data?.shape === 'rectangle')
+      return validateDimPart(
+        text,
+        'height',
+        data?.shape === 'rectangle',
+        data?.dimUnit,
+      )
     case 'diameter':
-      return validateDimPart(text, 'diameter', data?.shape === 'circle')
+      return validateDimPart(
+        text,
+        'diameter',
+        data?.shape === 'circle',
+        data?.dimUnit,
+      )
     case 'dimUnit':
       // Reject empty or unknown units before the mapper builds dimensions.
       if (!isValidDimUnit(text)) return 'Select a unit.'
       return undefined
     case 'mounting':
+      // Table/tabletop pieces are freestanding; mounting select is hidden for that type.
+      if (data?.pieceType === 'table') return undefined
       if (!text.trim()) return 'Mounting preference is required.'
       return undefined
     case 'timeline':

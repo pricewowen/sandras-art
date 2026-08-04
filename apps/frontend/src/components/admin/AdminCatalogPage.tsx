@@ -5,6 +5,7 @@
 import { Suspense } from 'react'
 import AdminCatalogGallery from '@/components/admin/AdminCatalogGallery'
 import AdminCatalogGalleryFallback from '@/components/admin/AdminCatalogGalleryFallback'
+import { Button } from '@/components/ui/Button'
 import type { ArtworkListing } from '@/types'
 
 type AdminCatalogPageProps = {
@@ -24,12 +25,16 @@ export default function AdminCatalogPage({
   addLabel,
   addHref,
 }: AdminCatalogPageProps) {
-  // Suspense wraps the client gallery while URL browse params hydrate.
   return (
     <div className="admin-browse-page">
       <header className="page-intro admin-browse-page__intro">
         <p className="subheading">Studio desk</p>
-        <h1 className="page-intro__title font-display">{title}</h1>
+        <div className="admin-browse-page__title-row">
+          <h1 className="page-intro__title font-display">{title}</h1>
+          <Button href={addHref} variant="primary" size="lg">
+            {addLabel}
+          </Button>
+        </div>
         <p className="page-intro__lede">{lede}</p>
       </header>
 

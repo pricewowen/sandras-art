@@ -8,20 +8,20 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 
 import {
-  AdminQuickSiteLinks,
   CommissionRow,
   ListSectionFoot,
   OrderRow,
 } from '@/components/admin/AdminDashboardRows'
-import {
-  AdminDeskLoadError,
-  AdminDeskLoading,
-} from '@/components/admin/AdminDeskLoadState'
+import { AdminDeskLoadError } from '@/components/admin/AdminDeskLoadState'
+import { AdminDashboardSkeleton } from '@/components/admin/AdminDeskSkeletons'
 import { AdminStatusPip } from '@/components/admin/AdminStatusPip'
 import { getArtworks, getCommissions, getOrders } from '@/lib/api'
 import { handleUnauthorizedError } from '@/lib/auth'
-import { isActiveCommissionStatus, commissionStatusKind } from '@/lib/status'
-import { isOpenOrderStatus } from '@/lib/status'
+import {
+  commissionStatusKind,
+  isActiveCommissionStatus,
+  isOpenOrderStatus,
+} from '@/lib/status'
 import type { Commission, ShopOrder } from '@/types'
 
 const LIST_LIMIT = 3
@@ -193,13 +193,6 @@ export default function AdminDashboardPage() {
     return [...orders].sort(sortByNewest).slice(0, LIST_LIMIT)
   }, [orders])
 
-  // Focus line calls out how many commission requests still need a reply.
-  const focusLine = useMemo(() => {
-    if (needsReplyCount === 0) return 'No requests need review.'
-    if (needsReplyCount === 1) return '1 request needs a reply.'
-    return `${needsReplyCount} requests need a reply.`
-  }, [needsReplyCount])
-
   // Checklist partitions desk work: new replies, shop fulfillment, then live commissions.
   const nextSteps = useMemo(() => {
     const followDetailParts: string[] = []
@@ -267,7 +260,7 @@ export default function AdminDashboardPage() {
         <p className="page-intro__lede">Requests, orders, and listings.</p>
       </header>
 
-      {loading ? <AdminDeskLoading /> : null}
+      {loading ? <AdminDashboardSkeleton /> : null}
 
       {!loading && loadFailed && error ? (
         <AdminDeskLoadError
@@ -288,13 +281,6 @@ export default function AdminDashboardPage() {
 
           <div className="admin-dash__grid">
             <div className="admin-dash__main">
-              {/* Focus card uses needsReplyCount from the JWT-loaded commission list. */}
-              <section className="admin-dash-card">
-                <p className="subheading">Welcome back</p>
-                <h2 className="admin-dash-card__title font-display">Today&apos;s focus</h2>
-                <p className="admin-dash-card__focus">{focusLine}</p>
-              </section>
-
               <section className="admin-dash-card admin-dash-card--list">
                 <div className="admin-dash-card__header">
                   <div>
@@ -404,8 +390,6 @@ export default function AdminDashboardPage() {
                   ))}
                 </ul>
               </section>
-
-              <AdminQuickSiteLinks />
             </aside>
           </div>
         </>

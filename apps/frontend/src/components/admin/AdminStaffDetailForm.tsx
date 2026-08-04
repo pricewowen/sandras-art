@@ -2,7 +2,7 @@
 
 import { userFacingError } from '@/lib/errors/userFacingMessage'
 
-// Staff account detail for SUPER_ADMIN after create.
+// Staff account detail for SUPER_ADMIN (view + enable/disable).
 // Profile fields are read-only. Staff update their own details in Account settings.
 // Only account status (enabled / disabled) can be changed here via updateAdminUser.
 // Data hop: Select then PATCH through BFF /api/v1 then gateway then auth-service then DB.
@@ -20,7 +20,7 @@ import FormSuccessCard from '@/components/ui/FormSuccessCard'
 import { Select } from '@/components/ui/Select'
 import { updateAdminUser } from '@/lib/api'
 import { handleUnauthorizedError } from '@/lib/auth'
-import { formatPhoneNumber } from '@/lib/format'
+import { displayOrDash, formatPhoneNumber } from '@/lib/format'
 import type { Admin } from '@/types'
 
 type AdminStaffDetailFormProps = {
@@ -34,11 +34,6 @@ const STATUS_OPTIONS = [
   { value: 'true', label: 'Enabled' },
   { value: 'false', label: 'Disabled' },
 ] as const
-
-function displayOrDash(value: string | null | undefined): string {
-  const trimmed = value?.trim() ?? ''
-  return trimmed || '—'
-}
 
 function roleLabel(role: Admin['role']): string {
   return role === 'SUPER_ADMIN' ? 'Super admin' : 'Admin'

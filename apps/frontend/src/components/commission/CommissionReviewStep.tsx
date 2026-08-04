@@ -1,14 +1,11 @@
-// Read-only review step before the commission form posts to commission-service.
-// Parent owns validation and multipart submit. This step only renders the brief snapshot.
-
 // Read-only commission review cards before Submit request.
-// Parent CommissionForm owns form state and final submit.
+// Parent owns validation and multipart submit; this step only renders the brief snapshot.
 import {
   AdminMetaList,
   AdminResourceCard,
   type AdminMetaItem,
 } from '@/components/admin/AdminResourceDetail'
-import { formatPhoneNumber, hasPhoneNumber } from '@/lib/format'
+import { displayOrDash, formatPhoneNumber, hasPhoneNumber } from '@/lib/format'
 import { formatDimensionsDisplay } from '@/lib/validation/dimensions'
 import {
   environmentOptions,
@@ -29,12 +26,6 @@ type CommissionReviewStepProps = {
   form: CommissionFormData
   // Local File[] chosen on the brief step (uploaded after create).
   attachments: File[]
-}
-
-// Em dash placeholder for any blank field so review rows never look broken or missing.
-function displayOrDash(value: string | null | undefined): string {
-  const trimmed = value?.trim() ?? ''
-  return trimmed || '—'
 }
 
 // Looks up the friendly label for a stored option value, falling back to the raw value if the option list ever changes.

@@ -210,7 +210,7 @@ Goal: Complete admin panel, RFP public-site requirements, SEO, branding, social 
 - [ ] All RFP requirements addressed on production
 - [x] **Customer auth** + Admin AI assist on the product (confirm production secrets)
 - [ ] Production site live; all features verified internally
-- [ ] **No handover docs yet** — Sprint 5
+- [x] Handover docs and walkthrough delivered (Sprint 5, Aug 2026)
 
 ---
 
@@ -231,9 +231,9 @@ Goal: Complete admin panel, RFP public-site requirements, SEO, branding, social 
 | Technical review + **Jul 31 submission** | PROJ-395, 412, 415, 418 | Team | Course deliverables |
 
 **Milestone check — final (Jul 31):**
-- [ ] Website live and publicly accessible
-- [ ] Sandra can use admin **and** customer flows independently
-- [ ] **Handover package** delivered to Erin/Sandra
+- [x] Website live and publicly accessible
+- [x] Sandra can use admin **and** customer flows independently
+- [x] **Handover package** delivered to Erin/Sandra (Aug 2026)
 - [ ] **Technical review presentation** completed
 - [ ] All course deliverables submitted by **Jul 31**
 
@@ -241,6 +241,8 @@ Goal: Complete admin panel, RFP public-site requirements, SEO, branding, social 
 
 ## Sprint 5 — handover, walkthrough & submission
 **July 24 – July 31, 2026**
+
+**Client handover is complete (August 2026).** Walkthrough, admin guide, and handover package were delivered to Erin and Sandra. Remaining items are course presentation/submission and post-handover maintenance.
 
 After Sprint 4 closes **Jul 24** (features on production), the team delivers handover docs, Sandra walkthrough, and course submission by **Jul 31**.
 
@@ -261,7 +263,7 @@ After Sprint 4 closes **Jul 24** (features on production), the team delivers han
 ## Phase 4 — Handover & submission *(Sprint 5)*
 **July 24 – July 31, 2026**
 
-Goal: Client handover docs, Sandra walkthrough, course presentations, and **final submission Jul 31**. Customer accounts, Stripe checkout (with stub fallback), Admin AI assist, and Studio settings were built in Sprint 4.
+Goal: Client handover docs, Sandra walkthrough, course presentations, and **final submission Jul 31**. **Client handover delivered Aug 2026.** Customer accounts, Stripe checkout (with stub fallback), Admin AI assist, and Studio settings were built in Sprint 4.
 
 *(Former Sprint 5–7 breakdown is consolidated into Sprint 4 above.)*
 

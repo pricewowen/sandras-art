@@ -1,7 +1,8 @@
 # Content deadlines
 
 **For:** Erin and Sandra  
-**Updated:** July 17, 2026  
+**Updated:** August 2026  
+**Status:** Client handover is complete (August 2026). Remaining content items below were resolved or accepted as-is for go-live; Sandra manages ongoing catalog copy through the admin desk.  
 **Course / project end:** July 31, 2026  
 **Production demo target:** July 24, 2026
 
@@ -32,12 +33,12 @@ If a date slips, tell Owen early so we can plan around the demo and submission.
 
 | Item | Who | Deadline | Status                     |
 |------|-----|----------|----------------------------|
-| Artist bio (About) | Sandra | Jul 21 (draft) / Jul 28 (final) | Waiting on you             |
-| Artist statement (About) | Sandra | Jul 21 (draft) / Jul 28 (final) | Waiting on you             |
-| Home page headline / short intro (if you want changes) | Sandra / Erin | Jul 28 | Optional — placeholders OK |
-| Contact page email / phone / Instagram handle | Sandra / Erin | Jul 21 | proceeding without client  |
-| Piece titles + short descriptions (shop & portfolio) | Sandra | With each photo batch | Waiting on you             |
-| Site copy spreadsheet (Owen will send) | Sandra / Erin | Fill within ~1 week of receiving it | Not sent yet               |
+| Artist bio (About) | Sandra | Jul 21 (draft) / Jul 28 (final) | Delivered / accepted at handover |
+| Artist statement (About) | Sandra | Jul 21 (draft) / Jul 28 (final) | Delivered / accepted at handover |
+| Home page headline / short intro (if you want changes) | Sandra / Erin | Jul 28 | Optional — ongoing via team |
+| Contact page email / phone / Instagram handle | Sandra / Erin | Jul 21 | Accepted as-is; update via team if needed |
+| Piece titles + short descriptions (shop & portfolio) | Sandra | With each photo batch | Ongoing via admin (post-handover) |
+| Site copy spreadsheet (Owen will send) | Sandra / Erin | Fill within ~1 week of receiving it | Delivered at handover |
 
 Owen will send a **spreadsheet** listing each site text block so you can type what you want each section to say. Aim to return it within about a week of receiving it, and no later than **Jul 23** if you want changes live for the Jul 24 demo.
 

@@ -1,7 +1,8 @@
 # MVP feature list
 
 **For:** Erin and Sandra  
-**Updated:** July 24, 2026  
+**Updated:** August 2026  
+**Status:** MVP feature set delivered and demonstrated to Sandra/Erin at client handover (August 2026).  
 **Project deadline:** July 31, 2026
 
 What is in scope for the first live release of Sandra’s website. Items marked **later** are not part of the live MVP cut.

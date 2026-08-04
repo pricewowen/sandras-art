@@ -11,10 +11,8 @@ import { FormEvent, useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
-import {
-  AdminDeskLoadError,
-  AdminDeskLoading,
-} from '@/components/admin/AdminDeskLoadState'
+import { AdminDeskLoadError } from '@/components/admin/AdminDeskLoadState'
+import { AdminSettingsSkeleton } from '@/components/admin/AdminDeskSkeletons'
 import StudioAiKeyPanel from '@/components/admin/StudioAiKeyPanel'
 import StudioInstagramPanel from '@/components/admin/StudioInstagramPanel'
 import {
@@ -217,7 +215,7 @@ export default function StudioSettingsView() {
         </p>
       </header>
 
-      {loading ? <AdminDeskLoading /> : null}
+      {loading ? <AdminSettingsSkeleton variant="studio" /> : null}
 
       {loadError ? (
         <AdminDeskLoadError message={loadError} onRetry={() => void load()} />

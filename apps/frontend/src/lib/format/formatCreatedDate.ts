@@ -5,6 +5,13 @@ export function todayDateInputValue(): string {
   return new Date().toISOString().slice(0, 10)
 }
 
+/** Upper bound for commission needed-by date inputs (today + years). Caps 6-digit year spin. */
+export function maxTimelineDateInputValue(yearsAhead = 5): string {
+  const date = new Date()
+  date.setUTCFullYear(date.getUTCFullYear() + yearsAhead)
+  return date.toISOString().slice(0, 10)
+}
+
 /**
  * Catalog / listing date display helpers (absolute labels + YYYY-MM-DD keys).
  */

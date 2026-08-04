@@ -1,14 +1,13 @@
 'use client'
 
 // Admin create/edit form for shop and portfolio artworks.
-// Multipart FormData goes to artwork-service through BFF /api/v1. AI describe only drafts Style and Description.
+// Multipart FormData goes through the BFF session cookie to artwork-service create/update.
+// Validates, then confirms sold status, then calls createArtwork or updateArtwork.
+// AI suggestions only draft style and description into local preview until Apply then Save.
+// Soft delete is in ArtworkDeleteZone below.
 
 import { userFacingError } from '@/lib/errors/userFacingMessage'
 
-// Multipart create and edit form, going through the BFF session cookie to the artwork
-// gateway create and update. Validates, then confirms sold status, then calls createArtwork
-// or updateArtwork. AI suggestions only draft style and description into local preview,
-// they never auto-save until Apply then Save. Soft delete is in ArtworkDeleteZone below.
 import ArtworkDeleteZone from '@/components/admin/ArtworkDeleteZone'
 import ArtworkMediaField, {
   type ArtworkMediaSlot,
@@ -57,6 +56,7 @@ import {
   hasArtworkErrors,
   validateArtworkForm,
 } from '@/lib/validation/artwork'
+import { maxDimForUnit } from '@/lib/validation/dimensions'
 import type { ApiArtwork, ArtworkListing } from '@/types'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -74,7 +74,6 @@ type ArtworkFormProps = {
   cancelHref: string
 }
 
-// ArtworkForm component or type for this screen.
 export default function ArtworkForm({
   mode,
   listing,
@@ -400,6 +399,8 @@ export default function ArtworkForm({
   }
 
   const rectangleOpen = form.shape === 'rectangle'
+  // Studio-scale HTML max paired with validateDimPart unit caps.
+  const dimMax = maxDimForUnit(form.dimUnit)
   const circleOpen = form.shape === 'circle'
 
   return (
@@ -530,6 +531,7 @@ export default function ArtworkForm({
                     placeholder={Placeholders.width}
                     inputMode="decimal"
                     min={0}
+                    max={dimMax}
                     step="any"
                     value={form.width}
                     required
@@ -547,6 +549,7 @@ export default function ArtworkForm({
                     placeholder={Placeholders.height}
                     inputMode="decimal"
                     min={0}
+                    max={dimMax}
                     step="any"
                     value={form.height}
                     required
@@ -581,6 +584,7 @@ export default function ArtworkForm({
                     placeholder={Placeholders.diameter}
                     inputMode="decimal"
                     min={0}
+                    max={dimMax}
                     step="any"
                     value={form.diameter}
                     required

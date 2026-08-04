@@ -11,6 +11,10 @@ public class UpdateCustomerAdminRequest {
     // Soft enable or disable. Live JwtAuthFilter and internal account-status honor this flag.
     private Boolean enabled;
 
+    // Optional email verification flag. Null leaves the stored value unchanged.
+    // Login still requires enabled + verified. Admin verify does not resend welcome mail.
+    private Boolean emailVerified;
+
     // Optional given name. Blank values are ignored by CustomerService.
     @Size(min = PersonNames.MIN_LENGTH, max = PersonNames.MAX_LENGTH)
     @Pattern(regexp = PersonNames.NAME_PATTERN, message = "First name can only include letters, spaces, hyphens, and apostrophes")
@@ -34,6 +38,7 @@ public class UpdateCustomerAdminRequest {
     private String addressLine2;
 
     public Boolean getEnabled() { return enabled; }
+    public Boolean getEmailVerified() { return emailVerified; }
     public String getFirstName() { return firstName; }
     public String getLastName() { return lastName; }
     public String getPhone() { return phone; }
@@ -41,6 +46,7 @@ public class UpdateCustomerAdminRequest {
     public String getAddressLine2() { return addressLine2; }
 
     public void setEnabled(Boolean enabled) { this.enabled = enabled; }
+    public void setEmailVerified(Boolean emailVerified) { this.emailVerified = emailVerified; }
     public void setFirstName(String firstName) { this.firstName = PersonNames.normalize(firstName); }
     public void setLastName(String lastName) { this.lastName = PersonNames.normalize(lastName); }
     public void setPhone(String phone) { this.phone = phone; }
