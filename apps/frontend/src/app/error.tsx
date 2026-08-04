@@ -1,6 +1,6 @@
 'use client'
 
-// Global error boundary for uncaught segment failures outside nested error.tsx files.
+// Global error boundary for uncaught segment failure outside nested error.tsx files.
 // No data fetch here. Only recovery actions: reset, home, or contact.
 // Nested routes may ship their own error.tsx (shop, portfolio). This catches the rest.
 // Client component so reset() and useEffect logging can run in the browser.
