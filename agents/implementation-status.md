@@ -20,10 +20,10 @@ Use this before saying a feature "works end-to-end."
 | Sign-up (`/sign-up` + auth modal) | Done | `registerCustomer()` | **Yes** — requires **Terms of Use + Privacy Policy** checkbox (`acceptedTerms`, client-only; not sent to API) |
 | Forgot password UI | Done | `requestPasswordReset()` / `resetPasswordWithToken()` | **Yes** — `/forgot-password`, email link → `/reset-password?token=…`, auth-service SMTP when configured |
 | Privacy / Terms (`/privacy`, `/terms`) | Done | — | N/A — Alberta PIPA + Internet Sales Contract Regulation copy; identity **Sandra Armstrong** (no trade name on legal pages) |
-| Customer account (`/account`, `/account/commissions`, `/account/orders` + detail routes) | Done | profile APIs, `getMyCommissions()`, `getMyOrders()`, detail helpers, `checkoutCommission()` | **Yes** — settings + history + pay offer when Awaiting Payment |)
+| Customer account (`/account`, `/account/commissions`, `/account/orders` + detail routes) | Done | profile APIs, `getMyCommissions()`, `getMyOrders()`, detail helpers, `checkoutCommission()` | **Yes** — settings + history + pay offer when Awaiting Payment |
 | Admin dashboard | Done | — | **Yes** — `/admin/dashboard` |
 | Admin commissions list | Done | `getCommissions()` | **Yes** — JWT; unwraps paginated `items` |
-| Admin commission detail | Done | `getCommissionById()` / `sendCommissionOffer()` / decline / AI summary + draft reply | **Yes** — Send offer (CAD) + Decline; AI drafts are advisory until Apply |)
+| Admin commission detail | Done | `getCommissionById()` / `sendCommissionOffer()` / decline / AI summary + draft reply | **Yes** — Send offer (CAD) + Decline; AI drafts are advisory until Apply |
 | Admin listings / works | Done | `getArtworks()` + `getArtworkFacets()` | **Yes** — `/admin/listings`, `/admin/works` (server page + facets) |
 | Admin artwork add / edit / delete | Done | `createArtwork()` / `updateArtwork()` / `deleteArtwork()` | **Yes** — multipart → gateway → Azure Blob; delete UI on edit form |
 | Admin orders | Done | `getOrders()` / status | **Yes** — list + detail |

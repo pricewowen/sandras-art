@@ -252,12 +252,6 @@ After Sprint 4 closes **Jul 24** (features on production), the team delivers han
 | Presentation polish + rehearsal | Jul 24 – Jul 31 | Full team | Slide deck + live demo ready |
 | **Final submission** | **Jul 31, 2026** | Full team | All course deliverables submitted |
 
-**Milestone check — final (Jul 31):**
-- [ ] Website live and publicly accessible
-- [ ] Sandra can log in and manage artwork independently
-- [ ] **Technical review presentation** completed *(date per instructor)*
-- [ ] All course deliverables submitted by **Jul 31**
-
 ---
 
 ## Phase 4 — Handover & submission *(Sprint 5)*

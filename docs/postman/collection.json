@@ -394,7 +394,7 @@
                 "header": [],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"firstName\": \"Jane\",\n  \"lastName\": \"Smith\",\n  \"email\": \"yun11261016@gmail.com\",\n  \"password\": \"password123\"\n}",
+                  "raw": "{\n  \"firstName\": \"Jane\",\n  \"lastName\": \"Smith\",\n  \"email\": \"jane@example.com\",\n  \"password\": \"password123\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -421,7 +421,7 @@
                 "header": [],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"email\": \"yun11261016@gmail.com\"\n}",
+                  "raw": "{\n  \"email\": \"jane@example.com\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -448,7 +448,7 @@
                 "header": [],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"token\": \"eaf47380-41a0-4045-a32c-c61d1cc8f114\",\n  \"newPassword\": \"newpassword123\"\n}",
+                  "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"newPassword\": \"newpassword123\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -560,7 +560,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"dev@sandrasart.ca\",\n  \"password\": \"Admin123!\"\n}",
+              "raw": "{\n  \"email\": \"dev@sandrasart.ca\",\n  \"password\": \"{{adminPassword}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1104,7 +1104,7 @@
                 "header": [],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"customerEmail\": \"yun11261016@gmail.com\"\n}",
+                  "raw": "{\n  \"customerEmail\": \"jane@example.com\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1170,7 +1170,7 @@
                 "header": [],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"customerEmail\": \"yun11261016@gmail.com\"\n}",
+                  "raw": "{\n  \"customerEmail\": \"jane@example.com\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
