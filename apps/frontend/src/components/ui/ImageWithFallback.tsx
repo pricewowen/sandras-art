@@ -1,8 +1,6 @@
 'use client'
 
 // next/image wrapper that falls back to the site placeholder on missing or broken src.
-// Used across shop, portfolio, admin gallery, and home strips. Soft-fails to MISSING_MEDIA_SRC.
-// Does not call the download-image proxy. That route is only for intentional Save As actions.
 import { MISSING_MEDIA_ALT, MISSING_MEDIA_SRC } from '@/lib/media/placeholders'
 import Image, { type ImageProps } from 'next/image'
 import { useEffect, useState, type SyntheticEvent } from 'react'
@@ -24,16 +22,19 @@ function srcAsString(src: ImageProps['src']): string | null {
   return typeof src === 'string' ? src : null
 }
 
-/** Skip Next image optimization so native onError fires when hosts are down. */
+/**
+ * Prefer Next optimization for Azure Blob (shop/portfolio LCP).
+ * Skip for other remotes / blob: URLs so native onError fallback stays reliable.
+ * Blob hosts are already allowlisted in next.config.js remotePatterns — no CDN.
+ */
 function shouldSkipOptimizer(src: ImageProps['src']): boolean {
   const value = srcAsString(src)
   if (!value) return false
-  return (
-    value.startsWith('/') ||
-    value.startsWith('http://') ||
-    value.startsWith('https://') ||
-    value.startsWith('blob:')
-  )
+  if (value.startsWith('blob:')) return true
+  // Direct Azure Blob URLs — Next Image can resize / WebP for catalog grids.
+  if (value.includes('.blob.core.windows.net')) return false
+  if (value.startsWith('http://') || value.startsWith('https://')) return true
+  return false
 }
 
 /**
@@ -85,7 +86,6 @@ export default function ImageWithFallback({
       className={`image-with-fallback${usedFallback ? ' image-with-fallback--missing' : ''}${
         className ? ` ${className}` : ''
       }`}
-      // Optimizer off for remote and blob hosts so onError can fire reliably.
       unoptimized={unoptimized ?? (usedFallback || shouldSkipOptimizer(currentSrc))}
       onError={(event) => {
         onError?.(event)
