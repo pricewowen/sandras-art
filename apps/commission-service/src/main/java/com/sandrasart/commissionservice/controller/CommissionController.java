@@ -4,12 +4,14 @@ import com.sandrasart.common.ApiResponse;
 import com.sandrasart.commissionservice.dto.CommissionOfferRequest;
 import com.sandrasart.commissionservice.dto.CommissionRequest;
 import com.sandrasart.commissionservice.dto.CommissionStatusRequest;
+import com.sandrasart.commissionservice.dto.EmailReassignRequest;
 import com.sandrasart.commissionservice.dto.PagedResponse;
 import com.sandrasart.commissionservice.entity.Commission;
 import com.sandrasart.commissionservice.payment.CheckoutResult;
 import com.sandrasart.commissionservice.service.CommissionService;
 import com.sandrasart.security.SecurityRoles;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -17,7 +19,10 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.List;
+import java.util.Map;
 
 // REST entry for commission create, offer, decline, checkout, and admin review.
 // Public create, guest track, image upload, and webhook stay open in SecurityConfig.
@@ -27,9 +32,28 @@ public class CommissionController {
 
     // Business rules and email or blob hops live in the service, not here.
     private final CommissionService commissionService;
+    // Shared secret for auth-service email-change fan-out. Not a JWT.
+    private final String internalSharedSecret;
 
-    public CommissionController(CommissionService commissionService) {
+    public CommissionController(
+            CommissionService commissionService,
+            @Value("${app.internal.shared-secret:}") String internalSharedSecret) {
         this.commissionService = commissionService;
+        this.internalSharedSecret = internalSharedSecret;
+    }
+
+    // Auth confirm-email-change reassigns commission_requests.email so /commissions/my stays linked.
+    // SecurityConfig permits this without JWT. Trust comes from X-Internal-Secret.
+    @PostMapping("/internal/reassign-email")
+    public ResponseEntity<ApiResponse<Map<String, Integer>>> reassignEmail(
+            @RequestHeader(value = "X-Internal-Secret", required = false) String secret,
+            @Valid @RequestBody EmailReassignRequest req) {
+        if (!secretsMatch(secret, internalSharedSecret)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(ApiResponse.error("Unauthorized"));
+        }
+        int updated = commissionService.reassignEmail(req.getOldEmail(), req.getNewEmail());
+        return ResponseEntity.ok(ApiResponse.ok(Map.of("updated", updated), "Commission emails reassigned."));
     }
 
     // Public create. Returns commission row plus uploadToken for the image upload that follows.
@@ -161,5 +185,15 @@ public class CommissionController {
             @PathVariable String id,
             Authentication authentication) {
         return ApiResponse.ok(commissionService.unassign(id, authentication), "Request unassigned.");
+    }
+
+    // Constant-time compare of peer secret bytes. Blank expected secret fails closed.
+    private static boolean secretsMatch(String provided, String expected) {
+        if (expected == null || expected.isBlank() || provided == null) {
+            return false;
+        }
+        byte[] a = provided.getBytes(StandardCharsets.UTF_8);
+        byte[] b = expected.getBytes(StandardCharsets.UTF_8);
+        return MessageDigest.isEqual(a, b);
     }
 }

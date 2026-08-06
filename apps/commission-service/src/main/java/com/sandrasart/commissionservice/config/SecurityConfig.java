@@ -83,6 +83,8 @@ public class SecurityConfig {
                         })
                 )
                 .authorizeHttpRequests(auth -> {
+                    // Auth-service email-change fan-out. JWT skipped. Secret checked in controller.
+                    auth.requestMatchers(HttpMethod.POST, "/commissions/internal/reassign-email").permitAll();
                     // Public create. Guests and customers may submit. Staff blocked in controller.
                     auth.requestMatchers(HttpMethod.POST, "/commissions").permitAll();
                     // Guest track page via email access token (no JWT).

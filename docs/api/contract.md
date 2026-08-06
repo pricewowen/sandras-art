@@ -56,7 +56,7 @@ Authorization: Bearer <JWT_TOKEN>
 - **Email normalization:** `normalizeEmail` (trim + lowercase) applied on register, login, and forgot-password.
 - **Sign-up terms:** Frontend requires an `acceptedTerms` checkbox (Terms + Privacy). It is **UI-only** — not part of `RegisterRequest` and not sent to the API.
 - **Role enforcement:** artwork-service and commission-service write routes require `ADMIN` or `SUPER_ADMIN` role (PROJ-227/229 ✅).
-- **Internal paths (not public):** Gateway returns **404** for `/api/v1/auth/internal/**` and `/api/v1/orders/internal`. Call those only service-to-service with `X-Internal-Secret`.
+- **Internal paths (not public):** Gateway returns **404** (prefix match) for `/api/v1/auth/internal/`, `/api/v1/orders/internal`, and `/api/v1/commissions/internal`. Call those only service-to-service with `X-Internal-Secret`.
 
 Token expiry: 24 hours. Secrets stored in Azure Key Vault.
 
@@ -110,7 +110,9 @@ All admin/protected endpoints return errors in the standard `ApiResponse` shape:
 | POST | `/auth/reset-password` | Public | Reset password using token from email — token expires in 1 hour | ✅ |
 | GET | `/auth/me` | JWT | Current customer or admin profile | ✅ |
 | PATCH | `/auth/me` | JWT | Update profile (customer/admin: first/last name; admin also phone). Email never changes here | ✅ |
-| PATCH | `/auth/me/password` | JWT | Change password (requires current password) | ✅ |
+| POST | `/auth/me/email-change` | JWT (CUSTOMER / ADMIN) | Request email change (password + new email); sends confirm link | ✅ |
+| POST | `/auth/confirm-email-change` | Public (token) | Confirm email change; customer path fans out ownership to order + commission services then issues JWT | ✅ |
+| PATCH | `/auth/me/password` | JWT | Change password (requires current password; rejects same-as-current) | ✅ |
 | DELETE | `/auth/me` | JWT (CUSTOMER / ADMIN) | Soft-disable own account (`enabled=false`). SUPER_ADMIN rejected | ✅ |
 
 **POST `/auth/login` — Request Body**
@@ -169,6 +171,14 @@ All admin/protected endpoints return errors in the standard `ApiResponse` shape:
   "newPassword": "newpassword123"
 }
 ```
+
+Rejects when the new password matches the current hash. Token is single-use and expires in 1 hour.
+
+**POST `/auth/me/email-change` and `POST /auth/confirm-email-change` — Notes**
+
+- Profile `PATCH /auth/me` never changes email. Use the email-change pair instead.
+- Customer confirm: auth calls order-service and commission-service `POST …/internal/reassign-email` **before** committing the new email (fail-closed). Auth needs direct `ORDER_SERVICE_URL` + `COMMISSION_SERVICE_URL` and matching `INTERNAL_SERVICE_SECRET`.
+- After a successful confirm, `GET /orders/my` and `GET /commissions/my` still match JWT email and stay linked because commerce rows were reassigned.
 
 ---
 
@@ -277,10 +287,13 @@ Free-text tokens AND-match public catalog fields (title, description, material n
 |---|---|---|---|---|
 | POST | `/commissions` | Public | Submit a commission request — sends email to Sandra | ✅ |
 | GET | `/commissions` | ADMIN / SUPER_ADMIN JWT | Get all commission requests with pagination and status filter | ✅ |
-| GET | `/commissions/my` | CUSTOMER / ADMIN / SUPER_ADMIN JWT | Get commissions owned by the authenticated email | ✅ |
+| GET | `/commissions/my` | CUSTOMER / ADMIN / SUPER_ADMIN JWT | Get commissions owned by the authenticated email (stays linked after email-change fan-out) | ✅ |
 | GET | `/commissions/my/:id` | CUSTOMER / ADMIN / SUPER_ADMIN JWT | Get one commission owned by the authenticated email (404 otherwise) | ✅ |
-| GET | `/orders/my` | CUSTOMER / ADMIN / SUPER_ADMIN JWT | Get shop orders matching the authenticated customer email | ✅ |
+| POST | `/commissions/internal/reassign-email` | Internal (`X-Internal-Secret`) | Auth confirm-email-change: reassign `commission_requests.email` old → new (gateway 404) | ✅ |
+| GET | `/orders/my` | CUSTOMER / ADMIN / SUPER_ADMIN JWT | Get shop orders matching the authenticated customer email (stays linked after email-change fan-out) | ✅ |
 | GET | `/orders/my/:id` | CUSTOMER / ADMIN / SUPER_ADMIN JWT | Get one shop order owned by the authenticated customer email (404 otherwise) | ✅ |
+| POST | `/orders/internal` | Internal (`X-Internal-Secret`) | Artwork Stripe webhook: create shop order (gateway 404) | ✅ |
+| POST | `/orders/internal/reassign-email` | Internal (`X-Internal-Secret`) | Auth confirm-email-change: reassign `shop_orders.email` old → new (gateway 404) | ✅ |
 | GET | `/commissions/:id` | ADMIN / SUPER_ADMIN JWT | Get single commission detail | ✅ |
 | POST | `/commissions/:id/offer` | ADMIN / SUPER_ADMIN JWT | Exact CAD offer + message → `Awaiting Payment`; emails customer with pay link | ✅ |
 | PATCH | `/commissions/:id/status` | ADMIN / SUPER_ADMIN JWT | Reject → `Closed` + message; sends status email (`Accept` removed — use offer) | ✅ |
@@ -305,6 +318,7 @@ Free-text tokens AND-match public catalog fields (title, description, material n
 - Requires `hasAnyRole(CUSTOMER, ADMIN, SUPER_ADMIN)` (matched by authenticated email)
 - Returns commissions matched by the authenticated email
 - Sorted newest first
+- After `POST /auth/confirm-email-change`, auth fans out old → new email on commission (and order) rows so history does not disappear
 
 **GET `/commissions/my/:id` and `GET /orders/my/:id` — Notes**
 - Requires `hasAnyRole(CUSTOMER, ADMIN, SUPER_ADMIN)`

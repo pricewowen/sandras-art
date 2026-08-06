@@ -68,8 +68,8 @@ function ResetPasswordForm() {
       // Gateway POST /auth/reset-password with token and new password (no JWT returned).
       await resetPasswordWithToken(token, nextPassword)
       setDone(true)
-      // Send user to sign-in so they obtain a fresh HttpOnly cookie via /api/auth/login.
-      window.setTimeout(() => router.push('/sign-in'), 1500)
+      // Give time to read success before sign-in (same-as-old errors stay on this page).
+      window.setTimeout(() => router.push('/sign-in'), 4000)
     } catch (err) {
       setError(userFacingError(err, 'Could not reset password.'))
     } finally {
@@ -102,7 +102,8 @@ function ResetPasswordForm() {
       ) : done ? (
         // Success state before router.push('/sign-in') runs.
         <p className="sign-in-card__footer" role="status">
-          Password updated. Redirecting to sign in…
+          Password updated. You can sign in with your new password. Redirecting to
+          sign in…
         </p>
       ) : (
         <form

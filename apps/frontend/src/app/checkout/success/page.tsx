@@ -1,23 +1,55 @@
 'use client'
 
 // Stripe success return URL. Browser lands here after Checkout completes.
-// Data hop: pay, then Stripe, then success_url here. Webhook marks paid on the server.
+// Shop and commission share this path. Branch copy when ?id= looks like SR… (request code).
 // Soft confirming copy only. This page does not call the API or set paidAt.
 import CheckoutResultShell from '@/components/checkout/CheckoutResultShell'
 import { useAuth } from '@/hooks/useAuth'
 import { useSearchParams } from 'next/navigation'
 import { Suspense } from 'react'
 
+// Same shape as PublicRefCodes.looksLikeRequestCode (SR + 11 hex).
+function looksLikeRequestCode(value: string): boolean {
+  return /^SR[0-9A-Fa-f]{11}$/.test(value.trim())
+}
+
 function CheckoutSuccessContent() {
   const params = useSearchParams()
   const { authenticated } = useAuth()
-  // Optional artwork id from query string for back link to the piece.
   const id = params.get('id')?.trim() || ''
-  // Encode so the shop detail route receives a safe path segment.
-  const pieceHref = id ? `/shop/${encodeURIComponent(id)}` : '/shop'
+  const isCommission = id.length > 0 && looksLikeRequestCode(id)
 
-  // Primary stays on the shop so guests never hit the /account/orders auth gate.
-  // Signed-in customers get View your orders as the secondary link once session hydrates.
+  if (isCommission) {
+    const secondaryHref = authenticated ? '/account/commissions' : '/sign-in'
+    const secondaryLabel = authenticated
+      ? 'View your requests'
+      : 'Sign in to track requests'
+    const primaryHref = authenticated
+      ? `/account/commissions/${encodeURIComponent(id)}`
+      : '/commission'
+    const primaryLabel = authenticated ? 'Back to this request' : 'Back to commissions'
+
+    return (
+      <CheckoutResultShell
+        eyebrow="Commission"
+        title="Confirming your payment"
+        lede="Thanks. We're confirming your commission payment and will email you with next steps."
+        primaryHref={primaryHref}
+        primaryLabel={primaryLabel}
+        secondaryHref={secondaryHref}
+        secondaryLabel={secondaryLabel}
+      >
+        <p>
+          Check the inbox for the email used at checkout for your payment confirmation
+          and tracking link. Guests use that link; signed-in customers can also open
+          Account → Commissions after the webhook updates the request.
+        </p>
+      </CheckoutResultShell>
+    )
+  }
+
+  // Optional artwork id from query string for back link to the piece.
+  const pieceHref = id ? `/shop/${encodeURIComponent(id)}` : '/shop'
   const primaryHref = pieceHref
   const primaryLabel = id ? 'Back to this piece' : 'Back to the shop'
   const secondaryHref = authenticated ? '/account/orders' : '/sign-in'
@@ -25,7 +57,6 @@ function CheckoutSuccessContent() {
     ? 'View your orders'
     : 'Sign in to track orders'
 
-  // Soft confirming messaging. Paid status becomes true after the Stripe webhook runs.
   return (
     <CheckoutResultShell
       eyebrow="Checkout"

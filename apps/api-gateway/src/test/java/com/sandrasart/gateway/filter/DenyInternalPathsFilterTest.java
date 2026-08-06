@@ -43,6 +43,18 @@ class DenyInternalPathsFilterTest {
         assertEquals(HttpStatus.NOT_FOUND, exchange.getResponse().getStatusCode());
     }
 
+    // Auth email-change fan-out hits commission-service directly, not via gateway.
+    @Test
+    void deniesCommissionsInternalWith404() {
+        ServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.post("/api/v1/commissions/internal/reassign-email").build());
+
+        StepVerifier.create(filter.filter(exchange, e -> Mono.empty()))
+                .verifyComplete();
+
+        assertEquals(HttpStatus.NOT_FOUND, exchange.getResponse().getStatusCode());
+    }
+
     // Public catalog path continues to the chain (artwork-service via gateway route).
     @Test
     void allowsPublicArtworksPath() {

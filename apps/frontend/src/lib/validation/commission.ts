@@ -4,7 +4,7 @@ import { formatPriceWhole } from '@/lib/format'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import { validateEmail } from '@/lib/validation/email'
 import { isCompletePhoneNumber } from '@/lib/format'
-import { todayDateInputValue } from '@/lib/format'
+import { maxTimelineDateInputValue, todayDateInputValue } from '@/lib/format'
 import { validatePersonName } from '@/lib/validation/name'
 import { validateIsoDate } from '@/lib/validation/date'
 import {
@@ -304,6 +304,10 @@ function validateCommissionField(
         if (dateErr) return dateErr
         // Past calendar days are not useful for studio scheduling.
         if (text < todayDateInputValue()) return 'Choose a future date.'
+        // Match HTML max (~today + 5 years) so typed/bypass values cannot slip through.
+        if (text > maxTimelineDateInputValue(5)) {
+          return 'Choose a date within the next 5 years.'
+        }
       }
       return undefined
     case 'budgetMin':

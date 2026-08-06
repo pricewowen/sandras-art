@@ -296,7 +296,8 @@ export function emptyArtworkForm(listing: ArtworkListing): ArtworkFormValues {
   return {
     // Quoted title mask starts as empty quotes so the caret sits inside.
     title: '""',
-    type: '',
+    // Default category so the select value matches what the browser shows.
+    type: 'wall-art',
     // Default to rectangle so width and height show first.
     shape: 'rectangle',
     width: '',

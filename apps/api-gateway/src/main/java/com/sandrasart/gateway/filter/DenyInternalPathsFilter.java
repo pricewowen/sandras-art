@@ -9,8 +9,9 @@ import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
 // Blocks public gateway access to service-to-service internal paths.
-// Artwork and peer services call those hosts directly, for example auth on :8083 or order on :8084.
-// Examples blocked here: account-status, ai-settings, and order internal peer endpoints.
+// Peers call those hosts directly (auth :8083, commission :8081, order :8084).
+// Blocks auth/internal (account-status, AI/Instagram settings), orders/internal
+// (create + email reassign), and commissions/internal (email reassign).
 // Registered as a bean so Spring Cloud Gateway runs it on every request before routing.
 @Component
 public class DenyInternalPathsFilter implements GlobalFilter, Ordered {
@@ -24,10 +25,10 @@ public class DenyInternalPathsFilter implements GlobalFilter, Ordered {
         if (path == null) {
             return chain.filter(exchange);
         }
-        // Exact match for order-service internal peer endpoint.
-        // Prefix match for auth-service internal peer endpoints under /api/v1/auth/internal/.
-        // Those auth paths include account-status and ai-settings used by other microservices.
-        if ("/api/v1/orders/internal".equals(path)
+        // Prefix match for order/commission/auth internal peer endpoints.
+        // Peers call service hosts directly. Browser traffic through the gateway gets 404.
+        if (path.startsWith("/api/v1/orders/internal")
+                || path.startsWith("/api/v1/commissions/internal")
                 || path.startsWith("/api/v1/auth/internal/")) {
             // 404 hides that the internal route exists behind the public gateway.
             exchange.getResponse().setStatusCode(HttpStatus.NOT_FOUND);

@@ -16,6 +16,7 @@ import com.sandrasart.authservice.entity.Customer;
 import com.sandrasart.authservice.entity.EmailChangeToken;
 import com.sandrasart.authservice.entity.EmailVerificationToken;
 import com.sandrasart.authservice.entity.PasswordResetToken;
+import com.sandrasart.authservice.client.EmailOwnershipClient;
 import com.sandrasart.authservice.notification.EmailNotificationService;
 import com.sandrasart.authservice.repository.AdminRepository;
 import com.sandrasart.authservice.repository.CustomerRepository;
@@ -31,6 +32,9 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -44,6 +48,8 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/auth")
 public class AuthController {
+
+    private static final Logger log = LoggerFactory.getLogger(AuthController.class);
 
     // Signs JWTs after successful login or email verify.
     private final JwtTokenService jwtTokenService;
@@ -61,6 +67,8 @@ public class AuthController {
     private final EmailVerificationTokenRepository emailVerificationTokenRepository;
     // Sends verification, reset, welcome, and email-change mail via Gmail SMTP.
     private final EmailNotificationService emailNotificationService;
+    // Fan-out order/commission email ownership before finalizing customer email change.
+    private final EmailOwnershipClient emailOwnershipClient;
 
     // Wires auth dependencies from Spring.
     public AuthController(JwtTokenService jwtTokenService,
@@ -70,7 +78,8 @@ public class AuthController {
                           PasswordResetTokenRepository passwordResetTokenRepository,
                           EmailChangeTokenRepository emailChangeTokenRepository,
                           EmailVerificationTokenRepository emailVerificationTokenRepository,
-                          EmailNotificationService emailNotificationService) {
+                          EmailNotificationService emailNotificationService,
+                          EmailOwnershipClient emailOwnershipClient) {
         this.jwtTokenService = jwtTokenService;
         this.passwordEncoder = passwordEncoder;
         this.adminRepository = adminRepository;
@@ -79,6 +88,7 @@ public class AuthController {
         this.emailChangeTokenRepository = emailChangeTokenRepository;
         this.emailVerificationTokenRepository = emailVerificationTokenRepository;
         this.emailNotificationService = emailNotificationService;
+        this.emailOwnershipClient = emailOwnershipClient;
     }
 
     // Registers a new customer account only (not admin). Returns 409 if email is taken.
@@ -251,6 +261,10 @@ public class AuthController {
         // BCrypt hash new password and mark token used so link cannot replay.
         // No new JWT here. Client signs in again with the new password.
         Customer customer = resetToken.getCustomer();
+        if (passwordEncoder.matches(req.getNewPassword(), customer.getPasswordHash())) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error("Choose a new password that is different from your current one."));
+        }
         customer.setPasswordHash(passwordEncoder.encode(req.getNewPassword()));
         customerRepository.save(customer);
 
@@ -422,6 +436,11 @@ public class AuthController {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                         .body(ApiResponse.error("Your current password is incorrect. Try again."));
             }
+            if (passwordEncoder.matches(req.getNewPassword(), admin.getPasswordHash())) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .body(ApiResponse.error(
+                                "Choose a new password that is different from your current one."));
+            }
             // New hash stored. Existing JWTs stay valid until expiry.
             admin.setPasswordHash(passwordEncoder.encode(req.getNewPassword()));
             admin.setUpdatedAt(LocalDateTime.now());
@@ -439,6 +458,11 @@ public class AuthController {
             if (!passwordEncoder.matches(req.getCurrentPassword(), customer.getPasswordHash())) {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                         .body(ApiResponse.error("Your current password is incorrect. Try again."));
+            }
+            if (passwordEncoder.matches(req.getNewPassword(), customer.getPasswordHash())) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .body(ApiResponse.error(
+                                "Choose a new password that is different from your current one."));
             }
             // New hash stored. Existing JWTs stay valid until expiry.
             customer.setPasswordHash(passwordEncoder.encode(req.getNewPassword()));
@@ -705,7 +729,8 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.ok(data, "Your email has been updated."));
     }
 
-    // Applies customer email change and issues new JWT
+    // Applies customer email change after fail-closed ownership fan-out to order + commission,
+    // then burns the token and issues a new JWT with the updated email subject.
     private ResponseEntity<ApiResponse<Map<String, Object>>> confirmCustomerEmailChange(
             EmailChangeToken changeToken, Customer customer, String newEmail) {
         if (!customer.isEnabled()) {
@@ -719,9 +744,36 @@ public class AuthController {
                     .body(ApiResponse.error("An account already uses this email."));
         }
 
+        // Reassign order/commission history before auth email commits so /my stays linked.
+        // If either peer hop fails, abort and leave the customer on oldEmail.
+        if (!newEmail.equalsIgnoreCase(oldEmail)) {
+            try {
+                emailOwnershipClient.reassignOwnershipEmail(oldEmail, newEmail);
+            } catch (RuntimeException ex) {
+                log.error("Email ownership fan-out failed for {} -> {}", oldEmail, newEmail, ex);
+                return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                        .body(ApiResponse.error("Could not update account email. Try again."));
+            }
+        }
+
         customer.setEmail(newEmail);
         customer.setUpdatedAt(LocalDateTime.now());
-        customerRepository.save(customer);
+        try {
+            customerRepository.save(customer);
+        } catch (RuntimeException ex) {
+            // Commerce rows already point at newEmail. Reverse so history is not orphaned.
+            try {
+                emailOwnershipClient.reassignOwnershipEmail(newEmail, oldEmail);
+            } catch (RuntimeException reverseEx) {
+                log.error(
+                        "Failed to reverse commerce email ownership after auth save failure {} -> {}",
+                        newEmail,
+                        oldEmail,
+                        reverseEx);
+            }
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(ApiResponse.error("Could not update account email. Try again."));
+        }
 
         changeToken.setUsed(true);
         emailChangeTokenRepository.save(changeToken);

@@ -1,6 +1,7 @@
 package com.sandrasart.orderservice.controller;
 
 import com.sandrasart.common.ApiResponse;
+import com.sandrasart.orderservice.dto.EmailReassignRequest;
 import com.sandrasart.orderservice.dto.OrderCreateRequest;
 import com.sandrasart.orderservice.dto.OrderStatusRequest;
 import com.sandrasart.orderservice.entity.ShopOrder;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.List;
+import java.util.Map;
 
 // REST controller for shop orders. Customer list, admin inbox, and internal webhook create.
 @RestController
@@ -52,6 +54,20 @@ public class OrderController {
         ShopOrder saved = orderService.create(req);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok(saved, "Order received."));
+    }
+
+    // Auth confirm-email-change reassigns shop_orders.email so /orders/my stays linked.
+    // SecurityConfig permits this without JWT. Trust comes from X-Internal-Secret.
+    @PostMapping("/internal/reassign-email")
+    public ResponseEntity<ApiResponse<Map<String, Integer>>> reassignEmail(
+            @RequestHeader(value = "X-Internal-Secret", required = false) String secret,
+            @Valid @RequestBody EmailReassignRequest req) {
+        if (!secretsMatch(secret, internalSharedSecret)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(ApiResponse.error("Unauthorized"));
+        }
+        int updated = orderService.reassignEmail(req.getOldEmail(), req.getNewEmail());
+        return ResponseEntity.ok(ApiResponse.ok(Map.of("updated", updated), "Order emails reassigned."));
     }
 
     // GET /orders/my. Account order list scoped to JWT email subject.

@@ -39,9 +39,9 @@ Configured in `apps/api-gateway/src/main/resources/application.properties`:
 | Public path | Upstream |
 |-------------|----------|
 | `/api/v1/artworks/**` | `ARTWORK_SERVICE_URL` (default `http://localhost:8080`) |
-| `/api/v1/commissions/**` | `COMMISSION_SERVICE_URL` (`:8081`) |
-| `/api/v1/auth/**` | `AUTH_SERVICE_URL` (`:8083`) — public auth only; `/auth/internal/**` denied on gateway |
-| `/api/v1/orders/**` | `ORDER_SERVICE_URL` (`:8084`) — `/orders/internal` denied on gateway |
+| `/api/v1/commissions/**` | `COMMISSION_SERVICE_URL` (`:8081`) — `/commissions/internal` prefix denied on gateway |
+| `/api/v1/auth/**` | `AUTH_SERVICE_URL` (`:8083`) — public auth only; `/auth/internal/` prefix denied on gateway |
+| `/api/v1/orders/**` | `ORDER_SERVICE_URL` (`:8084`) — `/orders/internal` prefix denied on gateway |
 | `/api/v1/health` | artwork-service health |
 | `/api/v1/admin/ai/describe` | artwork-service (listed before general `/admin/**`) |
 | `/api/v1/admin/ai/commission-*/**` | commission-service |

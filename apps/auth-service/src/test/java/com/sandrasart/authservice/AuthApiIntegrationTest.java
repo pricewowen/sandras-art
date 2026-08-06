@@ -1,6 +1,7 @@
 package com.sandrasart.authservice;
 
 import com.sandrasart.authservice.config.SecurityConfig;
+import com.sandrasart.authservice.client.EmailOwnershipClient;
 import com.sandrasart.authservice.controller.AuthController;
 import com.sandrasart.authservice.entity.Admin;
 import com.sandrasart.authservice.entity.Customer;
@@ -69,6 +70,9 @@ class AuthApiIntegrationTest {
 
     @MockitoBean
     private EmailNotificationService emailNotificationService;
+
+    @MockitoBean
+    private EmailOwnershipClient emailOwnershipClient;
 
     @Test
     void login_withValidAdminCredentials_returnsToken() throws Exception {

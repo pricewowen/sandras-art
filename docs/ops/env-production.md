@@ -33,6 +33,8 @@
 | `JWT_SECRET` | `jwt-secret` | Min 256-bit random string (maps to `app.jwt.secret`) |
 | `APP_JWT_EXPIRATION_MS` | — | Optional; defaults to `86400000` (24h) via `app.jwt.expiration-ms` |
 | `INTERNAL_SERVICE_SECRET` | `internal-service-secret` | Shared with artwork/order/commission/frontend for internal peer calls |
+| `ORDER_SERVICE_URL` | `order-service-url` | Direct order-service URL (not gateway) for confirm-email-change ownership fan-out |
+| `COMMISSION_SERVICE_URL` | `commission-service-url` | Direct commission-service URL (not gateway) for confirm-email-change ownership fan-out |
 | `AZURE_KEY_VAULT_URI` | — | Key Vault URL for OpenRouter + Instagram (`openrouter-api-key`, `instagram-access-token`); Managed Identity get/set |
 | `APP_SWAGGER_ENABLED` | — | Default **off**; set `true` only if you need Springdoc UI / `/api-docs` (leave unset/`false` in Azure) |
 | `GMAIL_USERNAME` | `gmail-username` | `noreply.sandrasart@gmail.com` |
@@ -192,4 +194,4 @@ The following secrets are shared across multiple services — store once in Key 
 
 ---
 
-*Document version: 1.4 · Last updated: 2026-07-27 · PROJ-254 / PROJ-317 checklist linked*
+*Document version: 1.5 · Last updated: 2026-08-05 · Auth email-change fan-out peer URLs · PROJ-254 / PROJ-317 checklist linked*
