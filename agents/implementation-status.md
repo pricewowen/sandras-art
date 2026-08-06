@@ -1,6 +1,6 @@
 # Implementation status
 
-**Last aligned:** 2026-08-03 — HttpOnly JWT BFF + docs sync (`proxy.ts` UX gate) + Playwright helpers.
+**Last aligned:** 2026-08-05 — Email-change ownership fan-out (auth → order + commission) + Jasmeen QA fixes + docs sync.
 
 Use this before saying a feature "works end-to-end."
 
@@ -57,11 +57,14 @@ Use this before saying a feature "works end-to-end."
 | `POST /auth/login` | Implemented |
 | `POST /auth/register` | Implemented (customers only) |
 | `POST /auth/forgot-password` | Implemented |
-| `POST /auth/reset-password` | Implemented |
-| `GET /commissions/my`, `GET /commissions/my/:id` | Implemented (`CUSTOMER` / `ADMIN` / `SUPER_ADMIN` JWT) |
-| `GET /orders/my`, `GET /orders/my/:id` | Implemented (`CUSTOMER` / `ADMIN` / `SUPER_ADMIN` JWT) |
+| `POST /auth/reset-password` | Implemented (rejects same-as-current password) |
+| `POST /auth/me/email-change`, `POST /auth/confirm-email-change` | Implemented — customer confirm fans out email ownership to order + commission (fail-closed) before JWT |
+| `GET /commissions/my`, `GET /commissions/my/:id` | Implemented (`CUSTOMER` / `ADMIN` / `SUPER_ADMIN` JWT; stays linked after email-change fan-out) |
+| `GET /orders/my`, `GET /orders/my/:id` | Implemented (`CUSTOMER` / `ADMIN` / `SUPER_ADMIN` JWT; stays linked after email-change fan-out) |
 | `GET /auth/internal/account-status` | Implemented (service-to-service; gateway denied) |
 | `POST /orders/internal` | Implemented (artwork → order; gateway denied) |
+| `POST /orders/internal/reassign-email` | Implemented (auth email-change fan-out; gateway denied) |
+| `POST /commissions/internal/reassign-email` | Implemented (auth email-change fan-out; gateway denied) |
 | Auth / commission / order email | **Gmail SMTP** (`GMAIL_*`); each service honors `EMAIL_ENABLED=false` |
 | Orders API (`order-service`) | Implemented (CRUD/status); shop orders via Stripe webhook when checkout live |
 | Stripe shop + commission checkout | **Live when `STRIPE_SECRET_KEY` set** — `libs/common-payment` adapters via artwork-service and commission-service. Stub only when `APP_PAYMENTS_ALLOW_STUB=true` (commission stub marks paid immediately). Azure leaves stub off. |

@@ -20,21 +20,22 @@ function CheckoutSuccessContent() {
   const isCommission = id.length > 0 && looksLikeRequestCode(id)
 
   if (isCommission) {
-    const requestHref = authenticated
-      ? `/account/commissions/${encodeURIComponent(id)}`
-      : '/sign-in'
     const secondaryHref = authenticated ? '/account/commissions' : '/sign-in'
     const secondaryLabel = authenticated
       ? 'View your requests'
       : 'Sign in to track requests'
+    const primaryHref = authenticated
+      ? `/account/commissions/${encodeURIComponent(id)}`
+      : '/commission'
+    const primaryLabel = authenticated ? 'Back to this request' : 'Back to commissions'
 
     return (
       <CheckoutResultShell
         eyebrow="Commission"
         title="Confirming your payment"
         lede="Thanks. We're confirming your commission payment and will email you with next steps."
-        primaryHref={authenticated ? requestHref : '/commission'}
-        primaryLabel={authenticated ? 'Back to this request' : 'Back to commissions'}
+        primaryHref={primaryHref}
+        primaryLabel={primaryLabel}
         secondaryHref={secondaryHref}
         secondaryLabel={secondaryLabel}
       >

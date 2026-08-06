@@ -729,7 +729,8 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.ok(data, "Your email has been updated."));
     }
 
-    // Applies customer email change and issues new JWT
+    // Applies customer email change after fail-closed ownership fan-out to order + commission,
+    // then burns the token and issues a new JWT with the updated email subject.
     private ResponseEntity<ApiResponse<Map<String, Object>>> confirmCustomerEmailChange(
             EmailChangeToken changeToken, Customer customer, String newEmail) {
         if (!customer.isEnabled()) {

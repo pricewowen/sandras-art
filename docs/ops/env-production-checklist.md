@@ -57,7 +57,8 @@ Store **values** in Key Vault using the **names** from [env-production.md](env-p
 - [ ] `gateway-commission-service-url`
 - [ ] `gateway-auth-service-url`
 - [ ] `gateway-order-service-url`
-- [ ] `order-service-url` (direct hostname for **artwork-service** → order internal create)
+- [ ] `order-service-url` (direct hostname for **artwork-service** → order internal create, and **auth-service** email-change fan-out)
+- [ ] `commission-service-url` (direct hostname for **auth-service** email-change fan-out)
 
 ### Studio (written by auth-service at runtime)
 
@@ -96,6 +97,12 @@ Map per service using [env-production.md](env-production.md). Plain (non-secret)
 - [ ] `STRIPE_SUCCESS_URL` / `STRIPE_CANCEL_URL` point at **prod** frontend checkout paths
 - [ ] `APP_PAYMENTS_ALLOW_STUB` unset or `false`
 - [ ] Artwork: `ORDER_SERVICE_URL` = **direct** order App Service URL (Key Vault or plain)
+
+### Auth email-change fan-out
+
+- [ ] Auth: `ORDER_SERVICE_URL` = **direct** order App Service URL (same value as artwork)
+- [ ] Auth: `COMMISSION_SERVICE_URL` = **direct** commission App Service URL
+- [ ] Auth: `INTERNAL_SERVICE_SECRET` matches order + commission (already required above)
 
 ### Gateway
 
@@ -137,6 +144,7 @@ Map per service using [env-production.md](env-production.md). Plain (non-secret)
 - [ ] Desk → **Studio settings**: load and save OpenRouter / Instagram (no soft-fail 502/503)
 - [ ] Stripe Dashboard: shop + commission webhook endpoints on **prod gateway** return **2xx** after a test pay
 - [ ] Shop pay → Account / Orders shows the order (success page alone is not enough — see [deploy-handoff.md](deploy-handoff.md) § Stripe)
+- [ ] Customer confirm-email-change keeps `/account/orders` and `/account/commissions` history (auth fan-out to order + commission)
 - [ ] Homepage Instagram feed works when Studio token is present (or expected soft error if intentionally unset)
 - [ ] Record real prod hostnames in [environment-urls.md](environment-urls.md) if still missing
 
@@ -155,4 +163,4 @@ Map per service using [env-production.md](env-production.md). Plain (non-secret)
 
 ---
 
-*PROJ-254 / PROJ-317 · 2026-07-27*
+*PROJ-254 / PROJ-317 · 2026-08-05*

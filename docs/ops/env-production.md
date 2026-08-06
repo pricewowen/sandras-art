@@ -194,4 +194,4 @@ The following secrets are shared across multiple services — store once in Key 
 
 ---
 
-*Document version: 1.4 · Last updated: 2026-07-27 · PROJ-254 / PROJ-317 checklist linked*
+*Document version: 1.5 · Last updated: 2026-08-05 · Auth email-change fan-out peer URLs · PROJ-254 / PROJ-317 checklist linked*
