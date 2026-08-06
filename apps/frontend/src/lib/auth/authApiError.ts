@@ -21,6 +21,16 @@ export function isNotFoundError(err: unknown): boolean {
   return /could not be found/i.test(message)
 }
 
+/** True for API 403s. Matches throwIfAuthFailed permission copy and claim lock messages. */
+export function isForbiddenError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false
+  const message = err.message.trim()
+  // Exact phrase from throwIfAuthFailed on status 403.
+  if (/^you do not have permission to do that\.?$/i.test(message)) return true
+  // Claim view/update lock copy from commission-service and order-service.
+  return /^assigned to\b/i.test(message)
+}
+
 /**
  * Handle Unauthorized from API calls.
  * Admin desk: clearSession true when the JWT is expired or revoked at the gateway.

@@ -15,6 +15,7 @@ import com.sandrasart.commissionservice.service.CommissionService;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
@@ -51,15 +52,17 @@ public class AIAssistanceController {
     // Admin AI hop. Flags vague fields and suggests follow-up questions before offer or decline.
     // Never auto-sends to the customer. Draft only for the admin UI.
     @PostMapping("/commission-check/{id}")
-    public ApiResponse<AICommissionCheckResponse> commissionCheck(@PathVariable String id) {
+    public ApiResponse<AICommissionCheckResponse> commissionCheck(
+            @PathVariable String id,
+            Authentication authentication) {
         // Soft skip when studio toggled AI off in admin settings.
         if (!aiSettingsClient.isEnabled()) {
             return ApiResponse.ok(new AICommissionCheckResponse(List.of(), List.of()),
                     "AI assistance is disabled.");
         }
 
-        // Resolve SR… public code or legacy numeric id, same as admin detail.
-        Commission c = commissionService.resolve(id);
+        // Same claim view gate as admin detail (assignee or SUPER_ADMIN).
+        Commission c = commissionService.resolveForAdminView(id, authentication);
 
         String systemPrompt = "You are an assistant helping a wood mosaic artist review incoming "
                 + "commission requests before replying. Given the request details, identify any "
@@ -103,12 +106,15 @@ public class AIAssistanceController {
 
     // Admin AI hop. Short inbox summary for a single commission. Draft only.
     @GetMapping("/commission-summary/{id}")
-    public ApiResponse<AICommissionSummaryResponse> commissionSummary(@PathVariable String id) {
+    public ApiResponse<AICommissionSummaryResponse> commissionSummary(
+            @PathVariable String id,
+            Authentication authentication) {
         if (!aiSettingsClient.isEnabled()) {
             return ApiResponse.ok(new AICommissionSummaryResponse(null), "AI assistance is disabled.");
         }
 
-        Commission c = commissionService.resolve(id);
+        // Same claim view gate as admin detail (assignee or SUPER_ADMIN).
+        Commission c = commissionService.resolveForAdminView(id, authentication);
 
         String systemPrompt = "You are an assistant helping a wood mosaic artist quickly scan "
                 + "incoming commission requests. Given the request details, respond with a JSON "
@@ -141,12 +147,14 @@ public class AIAssistanceController {
     @PostMapping("/commission-draft-reply/{id}")
     public ApiResponse<AICommissionDraftReplyResponse> commissionDraftReply(
             @PathVariable String id,
-            @Valid @RequestBody AICommissionDraftReplyRequest req) {
+            @Valid @RequestBody AICommissionDraftReplyRequest req,
+            Authentication authentication) {
         if (!aiSettingsClient.isEnabled()) {
             return ApiResponse.ok(new AICommissionDraftReplyResponse(null), "AI assistance is disabled.");
         }
 
-        Commission c = commissionService.resolve(id);
+        // Same claim view gate as admin detail (assignee or SUPER_ADMIN).
+        Commission c = commissionService.resolveForAdminView(id, authentication);
         boolean accept = "accept".equalsIgnoreCase(req.getDecision());
         String offer = req.getOfferAmount() == null || req.getOfferAmount().isBlank()
                 ? "not provided"

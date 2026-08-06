@@ -209,6 +209,7 @@ export default function AdminStaffForm({
                 required
                 maxLength={FieldLimits.name}
                 error={errors.firstName}
+                placeholder={Placeholders.firstName}
                 onChange={(e) => setField('firstName', e.target.value)}
               />
               <Input
@@ -219,6 +220,7 @@ export default function AdminStaffForm({
                 required
                 maxLength={FieldLimits.name}
                 error={errors.lastName}
+                placeholder={Placeholders.lastName}
                 onChange={(e) => setField('lastName', e.target.value)}
               />
             </div>
@@ -265,6 +267,7 @@ export default function AdminStaffForm({
                 && !passwordMeetsRequirements(form.password)
               }
               error={errors.password}
+              placeholder={Placeholders.password}
               onChange={(e) => {
                 setField('password', e.target.value)
                 setPasswordChecked(false)

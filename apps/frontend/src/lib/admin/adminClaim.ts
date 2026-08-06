@@ -1,6 +1,6 @@
 // Shared admin desk claim helpers. Commission and order detail pages both need
-// unauthorized-clears-session redirect, viewer lockedOut/canUnassign, and the
-// admin display name seeded from getAuthMe for offer/status/reject PATCH bodies.
+// unauthorized-clears-session redirect, viewer lockedOut/canViewDetail/canUnassign,
+// and the admin display name seeded from getAuthMe for offer/status/reject PATCH bodies.
 import type { AssignedAdminFields } from './assignedAdmin'
 import { isAssigned, isAssignedToEmail } from './assignedAdmin'
 import { handleUnauthorizedError, isSuperAdminRole, type UserRole } from '@/lib/auth'
@@ -28,6 +28,9 @@ export type AdminClaimState = {
   lockedOut: boolean
   // Unassign for the assignee, or for SUPER_ADMIN on any claimed row.
   canUnassign: boolean
+  // Detail GET is allowed when unassigned, assignee match, or SUPER_ADMIN (can unassign).
+  // Non-super lockedOut viewers redirect to the list instead of a grayed detail page.
+  canViewDetail: boolean
 }
 
 /** Viewer claim state for the assignment card and decision/status gates. */
@@ -39,11 +42,13 @@ export function getAdminClaimState(
   const viewerEmail = viewer?.email?.trim().toLowerCase() ?? null
   const canSuperUnassign = isSuperAdminRole(viewer?.role ?? null)
   const assigned = isAssigned(row)
-  // Another admin holds the row. Viewer can read but not decide or update status.
+  // Another admin holds the row. Non-super viewers cannot open detail (backend 403).
   const lockedOut = assigned && !isAssignedToEmail(row, viewerEmail)
   // Assignee or SUPER_ADMIN may clear the claim back to the inbox.
   const canUnassign = assigned && (isAssignedToEmail(row, viewerEmail) || canSuperUnassign)
-  return { viewerEmail, canSuperUnassign, assigned, lockedOut, canUnassign }
+  // SUPER_ADMIN still opens claimed rows so they can unassign.
+  const canViewDetail = !lockedOut || canSuperUnassign
+  return { viewerEmail, canSuperUnassign, assigned, lockedOut, canUnassign, canViewDetail }
 }
 
 /** Trimmed first/last name from getAuthMe, required on every admin offer/status PATCH. */

@@ -16,6 +16,7 @@ import {
   type UserDeskSort,
 } from '@/lib/admin'
 import { Input } from '@/components/ui/Input'
+import { Placeholders } from '@/lib/copy/placeholders'
 
 type AdminUsersFiltersSidebarProps = {
   filters: UserDeskFilters
@@ -63,7 +64,7 @@ export default function AdminUsersFiltersSidebar({
             name="userQuery"
             id="users-query-filter"
             value={filters.query}
-            placeholder="Name or email"
+            placeholder={Placeholders.search}
             onChange={(e) => onChange({ ...filters, query: e.target.value })}
           />
         </div>

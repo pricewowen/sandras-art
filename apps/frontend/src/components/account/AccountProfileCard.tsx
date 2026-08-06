@@ -76,6 +76,7 @@ export default function AccountProfileCard({
                 maxLength={FieldLimits.name}
                 required
                 autoComplete="given-name"
+                placeholder={Placeholders.firstName}
                 error={errors.firstName}
                 onChange={(event) => onFieldChange('firstName', event.target.value)}
               />
@@ -86,6 +87,7 @@ export default function AccountProfileCard({
                 maxLength={FieldLimits.name}
                 required
                 autoComplete="family-name"
+                placeholder={Placeholders.lastName}
                 error={errors.lastName}
                 onChange={(event) => onFieldChange('lastName', event.target.value)}
               />

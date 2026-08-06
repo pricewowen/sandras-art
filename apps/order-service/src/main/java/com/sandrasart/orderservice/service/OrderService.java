@@ -179,6 +179,13 @@ public class OrderService {
         }
     }
 
+    // Admin desk detail read. Claimed rows are visible to assignee or SUPER_ADMIN only.
+    public ShopOrder resolveForAdminView(String key, Authentication authentication) {
+        ShopOrder order = resolve(key);
+        requireViewAccess(order, authentication);
+        return order;
+    }
+
     // Admin status transition with claim/lock. Emails customer when status changes.
     // First successful status update claims the order for the calling admin
     @Transactional
@@ -251,6 +258,23 @@ public class OrderService {
         order.setAssignedAdminFirstName(first);
         order.setAssignedAdminLastName(last);
         order.setAssignedAt(LocalDateTime.now());
+    }
+
+    // View hop. Unassigned is open; claimed rows allow assignee or SUPER_ADMIN only.
+    private void requireViewAccess(ShopOrder order, Authentication authentication) {
+        String assigned = order.getAssignedAdminEmail();
+        if (assigned == null || assigned.isBlank()) {
+            return;
+        }
+        if (SecurityRoles.isSuperAdmin(authentication)) {
+            return;
+        }
+        String caller = callerEmail(authentication);
+        if (!assigned.equalsIgnoreCase(caller)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    assignedForbiddenMessage(order.getAssignedAdminFirstName(),
+                            order.getAssignedAdminLastName()));
+        }
     }
 
     // Nulls out assignee snapshot fields so another admin can claim

@@ -1117,10 +1117,10 @@
     color: var(--color-text-subtle);
   }
 
-  /* Media thumb grid. 2 then 3 then 5 columns by breakpoint. */
+  /* Media thumb grid. Artwork: 1-col mobile, 3-col mid, 5-col wide. No 2-col (orphan hole). */
   .artwork-media__grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 1fr;
     gap: 18px;
     width: 100%;
     margin: 0;
@@ -1129,15 +1129,32 @@
   }
 
   @media (min-width: 720px) {
-    .artwork-media__grid {
+    .artwork-media:not(.artwork-media--references) .artwork-media__grid {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 
   @media (min-width: 1100px) {
-    .artwork-media__grid {
+    .artwork-media:not(.artwork-media--references) .artwork-media__grid {
       grid-template-columns: repeat(5, minmax(0, 1fr));
     }
+  }
+
+  /* References: always 3 equal columns, matching .admin-resource__refs. */
+  .artwork-media--references .artwork-media__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  /* Reference thumbs match admin resource ref frames. */
+  .artwork-media--references .artwork-media__thumb {
+    aspect-ratio: 1;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+  }
+
+  .artwork-media--references .artwork-media__thumb--empty {
+    background: var(--color-surface-alt);
   }
 
   /* One media item: thumb + action row. */
@@ -1179,7 +1196,7 @@
     pointer-events: none;
   }
 
-  /* Up, down, delete actions under each thumb. */
+  /* Reorder + delete under each thumb. Three visible actions (hidden set not displayed). */
   .artwork-media__actions {
     display: grid;
     grid-template-columns: 1fr 1fr 1fr;
@@ -1187,7 +1204,7 @@
     width: 100%;
   }
 
-  /* Single action collapses to one column. */
+  /* Single action collapses to one column (references: delete only). */
   .artwork-media__actions:not(:has(.artwork-media__action:nth-child(2))) {
     grid-template-columns: 1fr;
   }
@@ -1239,6 +1256,26 @@
     color: var(--color-disabled-text);
     border-color: var(--color-border);
     cursor: not-allowed;
+  }
+
+  /* Mobile 1-col artwork grid: up/down. Wide grids (≥720px): left/right.
+     After .artwork-media__action so display wins over the base inline-flex. */
+  .artwork-media__action.artwork-media__action--reorder-h {
+    display: none;
+  }
+
+  .artwork-media__action.artwork-media__action--reorder-v {
+    display: inline-flex;
+  }
+
+  @media (min-width: 720px) {
+    .artwork-media__action.artwork-media__action--reorder-h {
+      display: inline-flex;
+    }
+
+    .artwork-media__action.artwork-media__action--reorder-v {
+      display: none;
+    }
   }
 
   /* Delete media uses soft error fill. */

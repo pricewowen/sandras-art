@@ -1,25 +1,36 @@
-// Format/example placeholders only (labels stay visible).
-// Free-text message/description fields omit placeholders, use labels and hints instead.
-// Name fields intentionally omit placeholders, visible labels are enough (NN/g, GOV.UK).
-// Do not use Optional, field names, instructions, or persona names as placeholders.
-// Values never go to the API. Forms replace them with real user input before submit.
+// Short text-input placeholders. Labels stay visible; these never go to the API.
+// Pattern: "Enter <thing>…" (typographic ellipsis). Keep Enter… copy under ~24 characters.
+// Select strings may be slightly longer. Filter dim chips keep W / H / Ø. Taxonomy search keeps Search….
+// Title (QuotedTitleInput) is masked as "" — do not rely on a native placeholder.
+// Price (CadPriceInput) always shows CA$; use price as a soft amount hint after the prefix.
 export const Placeholders = {
-  // Contact and account profile fields shown in sign-up, checkout, and settings.
-  email: 'you@example.com',
-  phone: '(555) 123-4567',
-  addressLine1: '123 Main Street',
-  addressLine2: 'Unit 4',
+  firstName: 'Enter first name…',
+  lastName: 'Enter last name…',
+  email: 'Enter email…',
+  phone: 'Enter phone…',
+  password: 'Enter password…',
+  currentPassword: 'Enter current password…',
+  newPassword: 'Enter new password…',
 
-  // Dimension example values shown in width, height, and diameter inputs.
-  width: '24',
-  height: '36',
-  diameter: '48',
+  addressLine1: 'Enter street…',
+  addressLine2: 'Enter unit…',
 
-  // CadPriceInput strips CA$ and posts the amount string to artwork-service.
+  search: 'Enter search…',
+  studioSecret: 'Enter secret…',
+
+  // Amount only; CadPriceInput shows this muted after CA$ when empty.
   price: '1200.00',
 
-  // Site search input in the header typeahead (visible prompt; label is sr-only).
-  search: 'Search shop, portfolio, and pages',
+  width: 'Enter width…',
+  height: 'Enter height…',
+  diameter: 'Enter diameter…',
+
+  description: 'Enter description…',
+  notes: 'Enter notes…',
+  message: 'Enter message…',
+  inspiration: 'Enter inspiration…',
+  constraints: 'Enter constraints…',
+  projectVision: 'Enter vision…',
 
   // Generic select placeholders when no value is chosen yet.
   selectType: 'Select a type',

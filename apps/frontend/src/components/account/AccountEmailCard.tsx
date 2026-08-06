@@ -53,6 +53,7 @@ export default function AccountEmailCard({
             <PasswordInput
               label="Current password"
               name="emailChangePassword"
+              placeholder={Placeholders.currentPassword}
               value={emailChangePassword}
               autoComplete="current-password"
               required

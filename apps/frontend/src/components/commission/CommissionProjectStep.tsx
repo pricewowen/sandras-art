@@ -147,6 +147,7 @@ export default function CommissionProjectStep({
             <Input
               id="width"
               name="width"
+              placeholder={Placeholders.width}
               type="number"
               inputMode="decimal"
               label="Width"
@@ -154,7 +155,6 @@ export default function CommissionProjectStep({
               value={form.width}
               onChange={change('width')}
               error={errors.width}
-              placeholder={Placeholders.width}
               min={0}
               max={dimMax}
               step="any"
@@ -163,6 +163,7 @@ export default function CommissionProjectStep({
             <Input
               id="height"
               name="height"
+              placeholder={Placeholders.height}
               type="number"
               inputMode="decimal"
               label="Height"
@@ -170,7 +171,6 @@ export default function CommissionProjectStep({
               value={form.height}
               onChange={change('height')}
               error={errors.height}
-              placeholder={Placeholders.height}
               min={0}
               max={dimMax}
               step="any"
@@ -195,6 +195,7 @@ export default function CommissionProjectStep({
             <Input
               id="diameter"
               name="diameter"
+              placeholder={Placeholders.diameter}
               type="number"
               inputMode="decimal"
               label="Diameter"
@@ -202,7 +203,6 @@ export default function CommissionProjectStep({
               value={form.diameter}
               onChange={change('diameter')}
               error={errors.diameter}
-              placeholder={Placeholders.diameter}
               min={0}
               max={dimMax}
               step="any"

@@ -223,11 +223,30 @@ export default function ArtworkMediaField({
         <div className="artwork-media__actions">
           {!isReferences ? (
             <>
-              {/* Keyboard reorder. Same order becomes multipart FormData sequence on save. */}
+              {/* Keyboard reorder. Same order becomes multipart FormData sequence on save.
+                  Mobile (1-col) shows up/down; wide grids show left/right. CSS toggles which set. */}
               <button
                 type="button"
-                className="artwork-media__action field-control"
-                aria-label={`Move ${fileLabel} earlier`}
+                className="artwork-media__action artwork-media__action--reorder-v field-control"
+                aria-label={`Move ${fileLabel} up`}
+                disabled={disabled || index === 0}
+                onClick={() => moveAt(index, -1)}
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                className="artwork-media__action artwork-media__action--reorder-v field-control"
+                aria-label={`Move ${fileLabel} down`}
+                disabled={disabled || index >= slots.length - 1}
+                onClick={() => moveAt(index, 1)}
+              >
+                ↓
+              </button>
+              <button
+                type="button"
+                className="artwork-media__action artwork-media__action--reorder-h field-control"
+                aria-label={`Move ${fileLabel} left`}
                 disabled={disabled || index === 0}
                 onClick={() => moveAt(index, -1)}
               >
@@ -235,8 +254,8 @@ export default function ArtworkMediaField({
               </button>
               <button
                 type="button"
-                className="artwork-media__action field-control"
-                aria-label={`Move ${fileLabel} later`}
+                className="artwork-media__action artwork-media__action--reorder-h field-control"
+                aria-label={`Move ${fileLabel} right`}
                 disabled={disabled || index >= slots.length - 1}
                 onClick={() => moveAt(index, 1)}
               >
@@ -275,7 +294,11 @@ export default function ArtworkMediaField({
   const confirmLabel = isReferences ? 'Remove' : 'Delete'
 
   return (
-    <section className={`artwork-media${sold ? ' artwork-media--sold' : ''}`}>
+    <section
+      className={`artwork-media${isReferences ? ' artwork-media--references' : ''}${
+        sold ? ' artwork-media--sold' : ''
+      }`}
+    >
       <header className="artwork-media__header">
         <div className="artwork-media__heading">
           <label htmlFor={inputId} className="form-field__label artwork-media__label">
@@ -343,17 +366,13 @@ export default function ArtworkMediaField({
         </span>
       </button>
 
-      {/* Fixed slot grid shows empty placeholders up to maxFiles for artwork and references. */}
+      {/* Pad to maxFiles so empty framed placeholders keep the grid shape. */}
       <ul className="artwork-media__grid" aria-label={gridLabel}>
         {Array.from({ length: maxFiles }, (_, index) => {
           const slot = slots[index]
           if (!slot) {
             return (
-              <li
-                key={`empty-${index}`}
-                className="artwork-media__card artwork-media__card--empty"
-                aria-hidden
-              >
+              <li key={`empty-${index}`} className="artwork-media__card artwork-media__card--empty" aria-hidden>
                 <div className="artwork-media__thumb artwork-media__thumb--empty" />
                 <div className="artwork-media__actions artwork-media__actions--spacer" />
               </li>
@@ -382,7 +401,6 @@ export default function ArtworkMediaField({
         title={confirmTitle}
         confirmLabel={confirmLabel}
         cancelLabel="Cancel"
-        danger
         onCancel={() => setPendingDeleteIndex(null)}
         onConfirm={() => {
           // Confirm then drop the slot from local state. Gateway delete waits for save.

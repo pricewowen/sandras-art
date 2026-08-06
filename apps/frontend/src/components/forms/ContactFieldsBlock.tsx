@@ -76,6 +76,7 @@ export default function ContactFieldsBlock({
       onChange={change('firstName')}
       error={errors.firstName}
       autoComplete="given-name"
+      placeholder={Placeholders.firstName}
       maxLength={FieldLimits.name}
     />
   ) : null
@@ -89,6 +90,7 @@ export default function ContactFieldsBlock({
       onChange={change('lastName')}
       error={errors.lastName}
       autoComplete="family-name"
+      placeholder={Placeholders.lastName}
       maxLength={FieldLimits.name}
     />
   ) : null

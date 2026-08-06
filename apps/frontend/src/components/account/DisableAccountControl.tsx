@@ -61,14 +61,13 @@ export default function DisableAccountControl({ children }: DisableAccountContro
 
   return (
     <>
-      {/* Parent supplies the trigger. openConfirm opens the danger ConfirmDialog. */}
+      {/* Parent supplies the trigger. openConfirm opens the ConfirmDialog. */}
       {children({ openConfirm, disabling, disabled: disabling })}
       <ConfirmDialog
         open={open}
         title="Disable account?"
         confirmLabel={disabling ? 'Disabling…' : 'Disable account'}
         cancelLabel="Keep account"
-        danger
         busy={disabling}
         onCancel={() => {
           if (!disabling) setOpen(false)

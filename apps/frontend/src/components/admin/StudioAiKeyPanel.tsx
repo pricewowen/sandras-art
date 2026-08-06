@@ -7,6 +7,7 @@ import { FormEvent } from 'react'
 import { Button } from '@/components/ui/Button'
 import FormSuccessCard from '@/components/ui/FormSuccessCard'
 import { PasswordInput } from '@/components/ui/PasswordInput'
+import { Placeholders } from '@/lib/copy/placeholders'
 import type { AdminAiSettings } from '@/lib/api'
 
 const AI_MODEL_LABEL = 'openai/gpt-4o-mini'
@@ -88,7 +89,7 @@ export default function StudioAiKeyPanel({
                   name="openRouterKey"
                   id="studio-openrouter-key"
                   autoComplete="off"
-                  placeholder="Paste OpenRouter API key"
+                  placeholder={Placeholders.studioSecret}
                   value={openRouterKey}
                   onChange={(e) => onOpenRouterKeyChange(e.target.value)}
                   error={aiError || undefined}

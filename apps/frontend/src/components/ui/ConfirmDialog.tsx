@@ -14,8 +14,6 @@ type ConfirmDialogProps = {
   children: ReactNode
   confirmLabel?: string
   cancelLabel?: string
-  /** Dangerous confirm (delete) uses primary styling with danger class. */
-  danger?: boolean
   /** Disable actions while an async confirm is in flight. */
   busy?: boolean
   onConfirm: () => void
@@ -32,7 +30,6 @@ export default function ConfirmDialog({
   children,
   confirmLabel = 'Confirm',
   cancelLabel = 'Cancel',
-  danger = false,
   busy = false,
   onConfirm,
   onCancel,
@@ -106,11 +103,9 @@ export default function ConfirmDialog({
             >
               {cancelLabel}
             </Button>
-            {/* Danger adds the red confirm class for delete style actions. */}
             <Button
               type="button"
               variant="primary"
-              className={danger ? 'studio-confirm__confirm--danger' : undefined}
               disabled={busy}
               onClick={() => {
                 // Ignore a second click while the parent async confirm is still running.

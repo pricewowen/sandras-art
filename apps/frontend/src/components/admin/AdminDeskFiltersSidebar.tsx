@@ -33,6 +33,7 @@ import {
 import { clampToStep } from '@/lib/ui'
 import { formatPriceWhole } from '@/lib/format'
 import { Input } from '@/components/ui/Input'
+import { Placeholders } from '@/lib/copy/placeholders'
 import AdminDeskFilterSection from '@/components/admin/AdminDeskFilterSection'
 import FilterSidebarShell from '@/components/filters/FilterSidebarShell'
 import { useFilterSheet } from '@/hooks/useFilterSheet'
@@ -416,7 +417,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
           name={`${idPrefix}-query`}
           id={`${idPrefix}-query`}
           value={working.query}
-          placeholder={isOrders ? 'Name, email, or piece' : 'Name, email, or type'}
+          placeholder={Placeholders.search}
           onChange={(event) =>
             commitWorking({ ...working, query: event.target.value })
           }
