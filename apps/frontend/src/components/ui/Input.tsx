@@ -1,7 +1,7 @@
 // Labeled text input. Hint sits under the label; error sits under the control.
 // Shared form control for auth, commission, account, and admin forms.
 // Parent owns value, validation, and the API submit that consumes the field.
-import { InputHTMLAttributes, forwardRef } from 'react'
+import { InputHTMLAttributes, ReactNode, forwardRef } from 'react'
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string
@@ -10,6 +10,8 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   required?: boolean
   // Helper copy between the label and control.
   hint?: string
+  // Optional overlay/sibling inside the control (e.g. CadPrice soft amount hint).
+  afterInput?: ReactNode
 }
 
 /**
@@ -23,6 +25,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       error,
       required,
       hint,
+      afterInput,
       id,
       className = '',
       ...props
@@ -57,7 +60,13 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         >
           {hint ?? '\u00a0'}
         </p>
-        <div className="form-field__control">
+        <div
+          className={
+            afterInput
+              ? 'form-field__control form-field__control--with-addon'
+              : 'form-field__control'
+          }
+        >
           <input
             ref={ref}
             id={inputId}
@@ -68,6 +77,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             } ${className}`.trim()}
             {...props}
           />
+          {afterInput}
           {error ? (
             <p id={errorId} className="form-field-error" role="alert" aria-live="polite">
               <span className="form-field-error__icon" aria-hidden>

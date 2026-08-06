@@ -155,9 +155,12 @@ public class CommissionController {
     }
 
     // Admin detail by public code or legacy numeric id.
+    // Claimed rows: assignee or SUPER_ADMIN only (403 otherwise).
     @GetMapping("/{id}")
-    public ApiResponse<Commission> getById(@PathVariable String id) {
-        return ApiResponse.ok(commissionService.resolve(id));
+    public ApiResponse<Commission> getById(
+            @PathVariable String id,
+            Authentication authentication) {
+        return ApiResponse.ok(commissionService.resolveForAdminView(id, authentication));
     }
 
     // Offer hop. Admin sends exact CAD offer. Customer must pay before In Progress.

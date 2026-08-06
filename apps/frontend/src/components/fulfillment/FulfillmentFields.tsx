@@ -106,6 +106,7 @@ export default function FulfillmentFields({
       <Textarea
         id="fulfillmentNotes"
         name="fulfillmentNotes"
+        placeholder={Placeholders.notes}
         label="Notes"
         value={values.fulfillmentNotes}
         onChange={change('fulfillmentNotes')}

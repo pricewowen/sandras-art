@@ -3,7 +3,9 @@
 // Masked CAD price input. Display is always CA$…, parent value stays numeric-only.
 // Used on admin listing and quote forms. Parent onValueChange receives the bare amount
 // which later goes into create/update artwork or commission quote API bodies.
+// When the amount is empty, a muted example (placeholder / Placeholders.price) sits after CA$.
 import { Input } from '@/components/ui/Input'
+import { Placeholders } from '@/lib/copy/placeholders'
 import {
   CAD_PRICE_PREFIX,
   clampCadPriceCaret,
@@ -22,7 +24,7 @@ import {
 
 type CadPriceInputProps = Omit<
   ComponentProps<typeof Input>,
-  'value' | 'onChange' | 'onBlur' | 'type'
+  'value' | 'onChange' | 'onBlur' | 'type' | 'afterInput'
 > & {
   /** Amount only (no CA$). */
   value: string
@@ -39,16 +41,24 @@ export default function CadPriceInput({
   onValueChange,
   onFocus,
   maxLength,
+  placeholder = Placeholders.price,
+  className = '',
   ...inputProps
 }: CadPriceInputProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   // Pending caret index applied after React commits the masked display value.
   const [caret, setCaret] = useState<number | null>(null)
+  const amount = value ?? ''
   // wrapCadPricePrefix always puts CA$ in front of the parent amount.
-  const display = wrapCadPricePrefix(value ?? '')
+  const display = wrapCadPricePrefix(amount)
   // maxLength applies to the amount only. Display length includes the CA$ prefix.
   const displayMaxLength =
     maxLength != null ? CAD_PRICE_PREFIX.length + maxLength : undefined
+  const showAmountHint = amount.length === 0
+  const amountHint =
+    typeof placeholder === 'string' && placeholder.length > 0
+      ? placeholder
+      : Placeholders.price
 
   // After each masked paint, restore the caret so it never sits inside CA$.
   useLayoutEffect(() => {
@@ -63,13 +73,13 @@ export default function CadPriceInput({
       event.target.value,
       event.target.selectionStart,
     )
-    let amount = stripCadPricePrefix(nextDisplay)
+    let nextAmount = stripCadPricePrefix(nextDisplay)
     // Truncate the amount side when the parent set a digit cap.
-    if (maxLength != null && amount.length > maxLength) {
-      amount = amount.slice(0, maxLength)
+    if (maxLength != null && nextAmount.length > maxLength) {
+      nextAmount = nextAmount.slice(0, maxLength)
     }
     setCaret(nextCaret)
-    onValueChange(amount)
+    onValueChange(nextAmount)
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -99,17 +109,17 @@ export default function CadPriceInput({
     // Selection that overlaps the prefix becomes a delete of the amount only.
     if (event.key === 'Backspace' && !collapsed && start < prefixLen) {
       event.preventDefault()
-      const amount = stripCadPricePrefix(el.value.slice(end))
+      const nextAmount = stripCadPricePrefix(el.value.slice(end))
       setCaret(prefixLen)
-      onValueChange(amount)
+      onValueChange(nextAmount)
       return
     }
     // Delete with a selection into the prefix keeps CA$ and rebuilds the amount.
     if (event.key === 'Delete' && !collapsed && start < prefixLen) {
       event.preventDefault()
-      const amount = stripCadPricePrefix(el.value.slice(0, start) + el.value.slice(end))
+      const nextAmount = stripCadPricePrefix(el.value.slice(0, start) + el.value.slice(end))
       setCaret(prefixLen)
-      onValueChange(amount)
+      onValueChange(nextAmount)
     }
   }
 
@@ -141,6 +151,7 @@ export default function CadPriceInput({
       inputMode="decimal"
       maxLength={displayMaxLength}
       value={display}
+      className={`cad-price-input ${className}`.trim()}
       onChange={handleChange}
       onKeyDown={handleKeyDown}
       onSelect={handleSelect}
@@ -157,6 +168,14 @@ export default function CadPriceInput({
         requestAnimationFrame(() => el.setSelectionRange(pos, pos))
         onFocus?.(event)
       }}
+      // Native placeholder never shows while value is CA$; soft hint covers empty amount.
+      afterInput={
+        showAmountHint ? (
+          <span className="cad-price-input__hint" aria-hidden="true">
+            {amountHint}
+          </span>
+        ) : null
+      }
     />
   )
 }

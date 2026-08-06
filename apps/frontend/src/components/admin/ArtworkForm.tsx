@@ -498,7 +498,7 @@ export default function ArtworkForm({
                 required
                 error={errors.type}
                 options={artworkCategoryOptions}
-                placeholder="Select a category"
+                placeholder={Placeholders.selectCategory}
                 hint="Select wall art or tables."
                 onChange={(e: ChangeEvent<HTMLSelectElement>) =>
                   setField('type', e.target.value)
@@ -527,9 +527,9 @@ export default function ArtworkForm({
                     <Input
                     label="Width"
                     name="width"
+                    placeholder={Placeholders.width}
                     id="artwork-width"
                     type="number"
-                    placeholder={Placeholders.width}
                     inputMode="decimal"
                     min={0}
                     max={dimMax}
@@ -545,9 +545,9 @@ export default function ArtworkForm({
                   <Input
                     label="Height"
                     name="height"
+                    placeholder={Placeholders.height}
                     id="artwork-height"
                     type="number"
-                    placeholder={Placeholders.height}
                     inputMode="decimal"
                     min={0}
                     max={dimMax}
@@ -580,9 +580,9 @@ export default function ArtworkForm({
                   <Input
                     label="Diameter"
                     name="diameter"
+                    placeholder={Placeholders.diameter}
                     id="artwork-diameter"
                     type="number"
-                    placeholder={Placeholders.diameter}
                     inputMode="decimal"
                     min={0}
                     max={dimMax}
@@ -703,6 +703,7 @@ export default function ArtworkForm({
               label="Description"
               name="description"
               id="artwork-description"
+              placeholder={Placeholders.description}
               value={form.description}
               required
               maxLength={artworkFieldMaxLength.description}
@@ -774,7 +775,6 @@ export default function ArtworkForm({
         title="Mark this listing sold?"
         confirmLabel="Save as sold"
         cancelLabel="Keep editing"
-        danger
         busy={submitting}
         onCancel={() => {
           if (!submitting) setConfirmSold(false)

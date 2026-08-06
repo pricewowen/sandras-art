@@ -21,6 +21,7 @@ import {
 import type { BrowseFacetCounts } from '@/hooks/useCatalogBrowse'
 import { formatPriceWhole } from '@/lib/format'
 import { Input } from '@/components/ui/Input'
+import { Placeholders } from '@/lib/copy/placeholders'
 import FilterSidebarShell from '@/components/filters/FilterSidebarShell'
 import BrowseFilterChips from '@/components/browse/BrowseFilterChips'
 import BrowseFilterCombobox from '@/components/browse/BrowseFilterCombobox'
@@ -632,7 +633,7 @@ export default function BrowseFiltersSidebar({
           name="catalog-query"
           id="catalog-query"
           value={working.queries.join(' ')}
-          placeholder="Title or materials"
+          placeholder={Placeholders.search}
           onChange={(event) =>
             commitWorking({
               ...working,

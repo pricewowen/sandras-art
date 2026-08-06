@@ -6,6 +6,7 @@ import { FormEvent } from 'react'
 import { Button } from '@/components/ui/Button'
 import FormSuccessCard from '@/components/ui/FormSuccessCard'
 import { PasswordInput } from '@/components/ui/PasswordInput'
+import { Placeholders } from '@/lib/copy/placeholders'
 import type { AdminInstagramSettings } from '@/lib/api'
 
 const INSTAGRAM_TOKEN_URL = 'https://developers.facebook.com'
@@ -91,7 +92,7 @@ export default function StudioInstagramPanel({
               name="instagramToken"
               id="studio-instagram-token"
               autoComplete="off"
-              placeholder="Paste Instagram Graph token"
+              placeholder={Placeholders.studioSecret}
               value={instagramToken}
               onChange={(e) => onInstagramTokenChange(e.target.value)}
               error={igError || undefined}

@@ -205,6 +205,7 @@ export default function SignUpForm({
                 onChange={(event) => updateField('firstName', event.target.value)}
                 error={errors.firstName}
                 autoComplete="given-name"
+                placeholder={Placeholders.firstName}
                 maxLength={signUpFieldMaxLength.firstName}
               />
               <Input
@@ -217,6 +218,7 @@ export default function SignUpForm({
                 onChange={(event) => updateField('lastName', event.target.value)}
                 error={errors.lastName}
                 autoComplete="family-name"
+                placeholder={Placeholders.lastName}
                 maxLength={signUpFieldMaxLength.lastName}
               />
             </div>
@@ -246,6 +248,7 @@ export default function SignUpForm({
               invalid={passwordInvalid}
               error={errors.password}
               autoComplete="new-password"
+              placeholder={Placeholders.password}
               maxLength={signUpFieldMaxLength.password}
             >
               {/* Live rules run in the browser before registerCustomer is called. */}

@@ -76,14 +76,13 @@ export default function DeleteArtworkControl({
 
   return (
     <>
-      {/* Parent supplies the trigger. openConfirm opens the danger ConfirmDialog. */}
+      {/* Parent supplies the trigger. openConfirm opens the ConfirmDialog. */}
       {children({ openConfirm, deleting, disabled: deleting })}
       <ConfirmDialog
         open={open}
         title={title}
         confirmLabel={confirmLabel}
         cancelLabel={listing === 'shop' ? 'Keep listing' : 'Keep work'}
-        danger
         busy={deleting}
         onCancel={() => {
           if (!deleting) setOpen(false)

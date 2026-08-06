@@ -96,7 +96,6 @@ export default function AdminAssignmentCard({
         title="Unassign this?"
         confirmLabel="Unassign"
         cancelLabel="Keep assigned"
-        danger
         busy={busy}
         onCancel={() => {
           // Ignore cancel clicks while the unassign PATCH is busy.

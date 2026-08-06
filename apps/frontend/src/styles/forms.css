@@ -87,26 +87,6 @@
     color: var(--color-text-muted);
   }
 
-  /* Hint text beside an inline action (for example AI assist). */
-  .form-field__hint-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-
-  /* Hint grows, action stays on the trailing edge. */
-  .form-field__hint-row .form-field__hint {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-
-  .form-field__hint-action {
-    flex: 0 0 auto;
-    margin-left: auto;
-  }
-
   /* Invisible spacer keeps layout when the real hint is omitted. */
   .form-field__hint--spacer {
     display: none;
@@ -184,6 +164,27 @@
   .form-field__input::placeholder {
     color: var(--color-text-subtle);
     opacity: 1;
+  }
+
+  /* Host for CadPrice soft amount hint after the always-visible CA$ prefix. */
+  .form-field__control--with-addon {
+    position: relative;
+  }
+
+  /* Muted example amount aligned after CA$ (padding 16px + ~3ch prefix). */
+  .cad-price-input__hint {
+    position: absolute;
+    left: calc(16px + 3ch);
+    top: 0;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    font-family: var(--font-ui), system-ui, sans-serif;
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
+    color: var(--color-text-subtle);
+    pointer-events: none;
+    user-select: none;
   }
 
   /* Hover strengthens border and lifts to surface-alt. */
@@ -612,15 +613,6 @@
     justify-content: flex-end;
     gap: 10px;
     margin-top: 8px;
-  }
-
-  /* Danger confirm remaps primary button tokens to error red. */
-  .studio-confirm__confirm--danger {
-    --btn-primary-bg: var(--color-error);
-    --btn-primary-border: var(--color-error);
-    --btn-primary-hover-outer: var(--color-error);
-    --btn-primary-fg: var(--color-text-on-accent);
-    --btn-primary-hover-inner: var(--color-text-on-accent);
   }
 
   /* First and last name. Two columns from 520px. */

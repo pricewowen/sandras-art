@@ -175,6 +175,13 @@ public class CommissionService {
         }
     }
 
+    // Admin desk detail / AI summary read. Claimed rows are visible to assignee or SUPER_ADMIN only.
+    public Commission resolveForAdminView(String key, Authentication authentication) {
+        Commission c = resolve(key);
+        requireViewAccess(c, authentication);
+        return c;
+    }
+
     // Offer hop. Admin sends exact CAD offer. Status becomes Awaiting Payment.
     // Claim hop runs first when the request is still unassigned.
     @Transactional
@@ -282,6 +289,23 @@ public class CommissionService {
         c.setAssignedAdminFirstName(first);
         c.setAssignedAdminLastName(last);
         c.setAssignedAt(LocalDateTime.now());
+    }
+
+    // View hop. Unassigned is open; claimed rows allow assignee or SUPER_ADMIN only.
+    private void requireViewAccess(Commission c, Authentication authentication) {
+        String assigned = c.getAssignedAdminEmail();
+        if (assigned == null || assigned.isBlank()) {
+            return;
+        }
+        if (SecurityRoles.isSuperAdmin(authentication)) {
+            return;
+        }
+        String caller = callerEmail(authentication);
+        if (!assigned.equalsIgnoreCase(caller)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    assignedForbiddenMessage(c.getAssignedAdminFirstName(),
+                            c.getAssignedAdminLastName()));
+        }
     }
 
     // Nulls all claim fields so another admin can take the request.

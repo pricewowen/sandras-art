@@ -28,6 +28,7 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import FormStepReveal from '@/components/ui/FormStepReveal'
 import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
+import { Placeholders } from '@/lib/copy/placeholders'
 import {
   aiCommissionDraftReply,
   aiCommissionSummary,
@@ -40,12 +41,11 @@ import {
 import { useAuth } from '@/hooks/useAuth'
 import {
   adminNameFromAuthMe,
-  COMMISSION_REPLY_TEMPLATES,
   field,
   getAdminClaimState,
   handleAdminUnauthorized,
 } from '@/lib/admin'
-import { isNotFoundError } from '@/lib/auth'
+import { isForbiddenError, isNotFoundError } from '@/lib/auth'
 import {
   formatBudgetRangeLabel,
   formatPhoneNumber,
@@ -107,8 +107,6 @@ export default function AdminCommissionDetailView() {
   const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null)
   // Awaiting Payment with an existing reply shows history until Update offer.
   const [editingOffer, setEditingOffer] = useState(false)
-  // Template select resets to placeholder after insert so the same preset can re-apply.
-  const [templatePick, setTemplatePick] = useState('')
   // Profile name from getAuthMe is required on every offer or decline PATCH.
   const [adminFirstName, setAdminFirstName] = useState('')
   const [adminLastName, setAdminLastName] = useState('')
@@ -132,6 +130,8 @@ export default function AdminCommissionDetailView() {
     setLoading(true)
     setError('')
 
+    // Stay on the loading shell when claim-forbidden redirects so the empty state never flashes.
+    let stayLoading = false
     try {
       const [response, meResponse] = await Promise.all([
         getCommissionById(id),
@@ -152,6 +152,13 @@ export default function AdminCommissionDetailView() {
     } catch (err) {
       if (signal?.cancelled) return
       if (handleAdminUnauthorized(err, router)) {
+        stayLoading = true
+        return
+      }
+      // Claim view gate: another admin holds the row. Bounce to the inbox list.
+      if (isForbiddenError(err)) {
+        stayLoading = true
+        router.replace('/admin/commissions')
         return
       }
       if (isNotFoundError(err)) {
@@ -161,7 +168,7 @@ export default function AdminCommissionDetailView() {
       }
       setCommission(null)
     } finally {
-      if (!signal?.cancelled) setLoading(false)
+      if (!signal?.cancelled && !stayLoading) setLoading(false)
     }
   }, [id, router])
 
@@ -172,6 +179,19 @@ export default function AdminCommissionDetailView() {
       signal.cancelled = true
     }
   }, [loadCommission])
+
+  // Client-side claim gate after load. Wait for session so SUPER_ADMIN is not bounced early.
+  useEffect(() => {
+    if (loading || !commission) return
+    if (!viewerAuthEmail || viewerRole == null) return
+    const { canViewDetail } = getAdminClaimState(commission, {
+      email: viewerAuthEmail,
+      role: viewerRole,
+    })
+    if (!canViewDetail) {
+      router.replace('/admin/commissions')
+    }
+  }, [loading, commission, viewerAuthEmail, viewerRole, router])
 
   // Parse CadPriceInput text into a positive CAD amount for sendCommissionOffer.
   function parsedOfferAmount(): number | null {
@@ -352,16 +372,6 @@ export default function AdminCommissionDetailView() {
     setAiDraftMessage(null)
   }
 
-  // Canned preset fills the textarea. Admin still edits and confirms Send.
-  function applyReplyTemplate(templateId: string) {
-    const template = COMMISSION_REPLY_TEMPLATES.find((item) => item.id === templateId)
-    if (!template) return
-    setReply(template.body)
-    clearFieldError('reply')
-    if (actionError) setActionError('')
-    setTemplatePick('')
-  }
-
   // Summary is display-only assist. It never writes back to commission-service.
   async function onAiSummarizeRequest() {
     if (!commission) return
@@ -386,7 +396,18 @@ export default function AdminCommissionDetailView() {
     }
   }
 
-  if (loading) {
+  // Viewer claim state for gates. Computed before early returns so redirect can hide detail.
+  const claimState = commission
+    ? getAdminClaimState(commission, {
+        email: viewerAuthEmail,
+        role: viewerRole,
+      })
+    : null
+  // Non-super lockedOut: show loading while replace fires instead of a grayed detail page.
+  const redirectingAway =
+    Boolean(commission && claimState && !claimState.canViewDetail)
+
+  if (loading || redirectingAway) {
     return (
       <AdminResourceLoading
         title="Request"
@@ -396,7 +417,7 @@ export default function AdminCommissionDetailView() {
     )
   }
 
-  if (error || !commission) {
+  if (error || !commission || !claimState) {
     return (
       <AdminResourceEmpty
         title="Request"
@@ -418,10 +439,8 @@ export default function AdminCommissionDetailView() {
   const showReplyHistory =
     settled || (kind === 'awaiting-payment' && hasRecordedReply && !editingOffer)
   // Viewer claim state: lockedOut blocks decisions, canUnassign gates the assignment card.
-  const { viewerEmail, lockedOut, canUnassign } = getAdminClaimState(commission, {
-    email: viewerAuthEmail,
-    role: viewerRole,
-  })
+  // SUPER_ADMIN lockedOut can still view (and unassign); non-super was redirected above.
+  const { viewerEmail, lockedOut, canUnassign } = claimState
   const showDecisionForm = canDecide && !lockedOut && !showReplyHistory
   const decisionLocked = !showDecisionForm
   // Description blob plus uploaded images fill reference slots for display.
@@ -524,6 +543,7 @@ export default function AdminCommissionDetailView() {
     <Textarea
       label="Message"
       name="adminReply"
+      placeholder={Placeholders.message}
       id={id}
       rows={6}
       required
@@ -687,30 +707,13 @@ export default function AdminCommissionDetailView() {
                   error={fieldErrors.decision}
                 />
 
-                <Select
-                  id="commission-reply-template"
-                  name="replyTemplate"
-                  label="Message template"
-                  value={templatePick}
-                  onChange={(e) => {
-                    const value = e.target.value
-                    setTemplatePick(value)
-                    if (value) applyReplyTemplate(value)
-                  }}
-                  placeholder="Insert a template (optional)"
-                  options={COMMISSION_REPLY_TEMPLATES.map((template) => ({
-                    value: template.id,
-                    label: template.label,
-                  }))}
-                  hint="Fills the message below. Edit before you send."
-                />
-
                 <FormStepReveal open={acceptOpen}>
                   {/* CAD offer amount becomes sendCommissionOffer payload after confirm. */}
                   <CadPriceInput
                     label="Offer amount"
                     name="offerAmount"
                     id="commission-offer-amount"
+                    placeholder={Placeholders.price}
                     required={acceptOpen}
                     value={offerAmount}
                     error={fieldErrors.offerAmount}
@@ -784,7 +787,6 @@ export default function AdminCommissionDetailView() {
         title="Send this reply?"
         confirmLabel="Send reply"
         cancelLabel="Keep reviewing"
-        danger
         busy={busy}
         onCancel={() => {
           if (!busy) setConfirmAction(null)

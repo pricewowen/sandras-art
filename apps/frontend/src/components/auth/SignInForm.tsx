@@ -183,6 +183,7 @@ export default function SignInForm({
               onChange={(event) => updateField('password', event.target.value)}
               error={errors.password}
               autoComplete="current-password"
+              placeholder={Placeholders.password}
               maxLength={signInFieldMaxLength.password}
             />
           </div>

@@ -104,9 +104,12 @@ public class OrderController {
     }
 
     // GET /orders/{id}. Admin detail. JWT admin role required. Resolves SO… or numeric id.
+    // Claimed rows: assignee or SUPER_ADMIN only (403 otherwise).
     @GetMapping("/{id}")
-    public ApiResponse<ShopOrder> getById(@PathVariable String id) {
-        return ApiResponse.ok(orderService.resolve(id));
+    public ApiResponse<ShopOrder> getById(
+            @PathVariable String id,
+            Authentication authentication) {
+        return ApiResponse.ok(orderService.resolveForAdminView(id, authentication));
     }
 
     // PATCH /orders/{id}/status. Admin fulfillment update plus first-claim lock.

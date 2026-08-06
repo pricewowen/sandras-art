@@ -1,14 +1,12 @@
 'use client'
 
-// page module. See nearby helpers for data hops through the BFF and gateway.
-
-
-import { userFacingError } from '@/lib/errors/userFacingMessage'
-
 // Order detail. Fulfillment status select PATCH through updateOrderStatus with JWT via BFF.
 // Data hop: status select then ConfirmDialog then updateOrderStatus then customer email.
 // Claim hop: first successful status update assigns the viewer. Unassign clears the claim.
 // AuthGate already required ADMIN. handleAdminUnauthorized clears the HttpOnly JWT on 401.
+
+import { userFacingError } from '@/lib/errors/userFacingMessage'
+
 import { FormEvent, useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
@@ -32,14 +30,15 @@ import {
   updateOrderStatus,
 } from '@/lib/api'
 import { useAuth } from '@/hooks/useAuth'
-import { adminNameFromAuthMe, getAdminClaimState, handleAdminUnauthorized } from '@/lib/admin'
-import { meta } from '@/lib/admin'
-import { isNotFoundError } from '@/lib/auth'
-import { formatPhoneNumber } from '@/lib/format'
-import { formatPrice } from '@/lib/format'
-import { formatRelativeDay } from '@/lib/format'
-import { orderStatusLabel } from '@/lib/status'
-import { paymentActivityValue } from '@/lib/status'
+import {
+  adminNameFromAuthMe,
+  getAdminClaimState,
+  handleAdminUnauthorized,
+  meta,
+} from '@/lib/admin'
+import { isForbiddenError, isNotFoundError } from '@/lib/auth'
+import { formatPhoneNumber, formatPrice, formatRelativeDay } from '@/lib/format'
+import { orderStatusLabel, paymentActivityValue } from '@/lib/status'
 import { orderNumberLabel, orderPublicPath } from '@/lib/refs'
 import type { ShopOrder } from '@/types'
 
@@ -87,6 +86,8 @@ export default function AdminOrderDetailPage() {
     setLoading(true)
     setError('')
 
+    // Stay on the loading shell when claim-forbidden redirects so the empty state never flashes.
+    let stayLoading = false
     try {
       const [orderResponse, meResponse] = await Promise.all([
         getOrderById(id),
@@ -102,6 +103,13 @@ export default function AdminOrderDetailPage() {
       if (signal?.cancelled) return
       // 401 clears session then /sign-in. Soft empty for not-found or other failures.
       if (handleAdminUnauthorized(err, router)) {
+        stayLoading = true
+        return
+      }
+      // Claim view gate: another admin holds the row. Bounce to the orders list.
+      if (isForbiddenError(err)) {
+        stayLoading = true
+        router.replace('/admin/orders')
         return
       }
       if (isNotFoundError(err)) {
@@ -111,7 +119,7 @@ export default function AdminOrderDetailPage() {
       }
       setOrder(null)
     } finally {
-      if (!signal?.cancelled) setLoading(false)
+      if (!signal?.cancelled && !stayLoading) setLoading(false)
     }
   }, [id, router])
 
@@ -122,6 +130,19 @@ export default function AdminOrderDetailPage() {
       signal.cancelled = true
     }
   }, [loadOrder])
+
+  // Client-side claim gate after load. Wait for session so SUPER_ADMIN is not bounced early.
+  useEffect(() => {
+    if (loading || !order) return
+    if (!viewerAuthEmail || viewerRole == null) return
+    const { canViewDetail } = getAdminClaimState(order, {
+      email: viewerAuthEmail,
+      role: viewerRole,
+    })
+    if (!canViewDetail) {
+      router.replace('/admin/orders')
+    }
+  }, [loading, order, viewerAuthEmail, viewerRole, router])
 
   // Status PATCH refreshes local order state from BFF response body.
   // First successful update also claims the order for the viewer when unassigned.
@@ -192,7 +213,17 @@ export default function AdminOrderDetailPage() {
     setConfirmStatus(nextStatus)
   }
 
-  if (loading) {
+  // Viewer claim state for gates. Computed before early returns so redirect can hide detail.
+  const claimState = order
+    ? getAdminClaimState(order, {
+        email: viewerAuthEmail,
+        role: viewerRole,
+      })
+    : null
+  // Non-super lockedOut: show loading while replace fires instead of a grayed detail page.
+  const redirectingAway = Boolean(order && claimState && !claimState.canViewDetail)
+
+  if (loading || redirectingAway) {
     return (
       <AdminResourceLoading
         title="Order"
@@ -202,7 +233,7 @@ export default function AdminOrderDetailPage() {
     )
   }
 
-  if (error || !order) {
+  if (error || !order || !claimState) {
     return (
       <AdminResourceEmpty
         title="Order"
@@ -215,11 +246,8 @@ export default function AdminOrderDetailPage() {
 
   const name = `${order.firstName} ${order.lastName}`.trim()
   // Viewer claim state: lockedOut blocks status updates, canUnassign gates the assignment card.
-  // Role from useAuth JWT. SUPER_ADMIN can unassign any claim.
-  const { viewerEmail, lockedOut, canUnassign } = getAdminClaimState(order, {
-    email: viewerAuthEmail,
-    role: viewerRole,
-  })
+  // SUPER_ADMIN lockedOut can still view (and unassign); non-super was redirected above.
+  const { viewerEmail, lockedOut, canUnassign } = claimState
 
   // Line items and fulfillment details for the main order card.
   // Address lines pair, then fulfillment + notes, for the 2-col meta grid.
@@ -347,13 +375,12 @@ export default function AdminOrderDetailPage() {
         }
       />
 
-      {/* Danger confirm for Cancelled. Remains in list under Cancelled after PATCH. */}
+      {/* Confirm for Cancelled. Remains in list under Cancelled after PATCH. */}
       <ConfirmDialog
         open={confirmStatus === 'Cancelled'}
         title="Cancel this order?"
         confirmLabel="Cancel order"
         cancelLabel="Keep order"
-        danger
         busy={statusBusy}
         onCancel={() => {
           if (!statusBusy) setConfirmStatus(null)
