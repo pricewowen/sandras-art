@@ -32,10 +32,14 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 // Core commission flow: create, offer, decline, claim, checkout, image upload, email notify.
 @Service
@@ -43,6 +47,10 @@ public class CommissionService {
 
     // Guest track and pay link lifetime from last mint (create or offer resend).
     private static final int ACCESS_TOKEN_DAYS = 30;
+    // Cap for "Needed by YYYY-MM-DD" timelines (matches frontend date input max).
+    private static final int TIMELINE_MAX_YEARS_AHEAD = 5;
+    private static final Pattern NEEDED_BY_DATE =
+            Pattern.compile("(?i)^Needed by\\s+(\\d{4}-\\d{2}-\\d{2})\\s*$");
 
     private final CommissionRepository commissionRepository;
     private final CommissionImageRepository commissionImageRepository;
@@ -73,6 +81,7 @@ public class CommissionService {
     // Create hop. Saves row, mints uploadToken and accessToken, emails admin and customer.
     // Returns uploadToken to the client once for the image step.
     public Commission submit(CommissionRequest req) {
+        validateTimeline(req.getTimeline());
         Commission c = new Commission();
         c.setFirstName(req.getFirstName());
         c.setLastName(req.getLastName());
@@ -103,6 +112,28 @@ public class CommissionService {
         // Exposed only on create response. Never on admin or customer GETs.
         response.setUploadTokenForClient(uploadToken);
         return response;
+    }
+
+    // Internal hop from auth confirm-email-change. Reassigns ownership email on matching rows.
+    // Idempotent when old and new already match or no rows exist (returns 0).
+    @Transactional
+    public int reassignEmail(String oldEmail, String newEmail) {
+        String from = normalizeEmail(oldEmail);
+        String to = normalizeEmail(newEmail);
+        if (from == null || to == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "oldEmail and newEmail are required");
+        }
+        if (from.equals(to)) {
+            return 0;
+        }
+        List<Commission> rows = commissionRepository.findByEmailIgnoreCaseOrderByDateCreatedDesc(from);
+        for (Commission commission : rows) {
+            commission.setEmail(to);
+        }
+        if (!rows.isEmpty()) {
+            commissionRepository.saveAll(rows);
+        }
+        return rows.size();
     }
 
     // Admin paginated list sorted newest first.
@@ -506,6 +537,31 @@ public class CommissionService {
         if (email == null) return null;
         String trimmed = email.trim().toLowerCase(Locale.ROOT);
         return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    // Reject absurd needed-by dates that bypass the HTML date max (~today + 5 years).
+    private static void validateTimeline(String timeline) {
+        if (timeline == null || timeline.isBlank()) {
+            return;
+        }
+        Matcher matcher = NEEDED_BY_DATE.matcher(timeline.trim());
+        if (!matcher.matches()) {
+            return;
+        }
+        LocalDate neededBy;
+        try {
+            neededBy = LocalDate.parse(matcher.group(1));
+        } catch (DateTimeParseException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Needed-by date is invalid.");
+        }
+        LocalDate today = LocalDate.now();
+        if (neededBy.isBefore(today)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose a future date.");
+        }
+        if (neededBy.isAfter(today.plusYears(TIMELINE_MAX_YEARS_AHEAD))) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Choose a date within the next 5 years.");
+        }
     }
 
     // Pickup needs no address. Dropoff requires address line 1.

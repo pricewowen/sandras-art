@@ -121,6 +121,28 @@ public class OrderService {
         return shopOrderRepository.findByEmailIgnoreCaseOrderByDateCreatedDesc(email.trim());
     }
 
+    // Internal hop from auth confirm-email-change. Reassigns ownership email on matching rows.
+    // Idempotent when old and new already match or no rows exist (returns 0).
+    @Transactional
+    public int reassignEmail(String oldEmail, String newEmail) {
+        String from = Emails.normalize(oldEmail);
+        String to = Emails.normalize(newEmail);
+        if (from == null || from.isBlank() || to == null || to.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "oldEmail and newEmail are required");
+        }
+        if (from.equals(to)) {
+            return 0;
+        }
+        List<ShopOrder> rows = shopOrderRepository.findByEmailIgnoreCaseOrderByDateCreatedDesc(from);
+        for (ShopOrder order : rows) {
+            order.setEmail(to);
+        }
+        if (!rows.isEmpty()) {
+            shopOrderRepository.saveAll(rows);
+        }
+        return rows.size();
+    }
+
     // Customer detail. 404 when missing or owned by a different email.
     public ShopOrder getMineByKey(String email, String key) {
         ShopOrder order = resolve(key);

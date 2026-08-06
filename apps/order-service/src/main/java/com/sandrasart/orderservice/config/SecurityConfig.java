@@ -85,6 +85,8 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> {
                 // Artwork-service Stripe webhook create. JWT skipped. Secret checked in OrderController.
                 auth.requestMatchers(HttpMethod.POST, "/orders/internal").permitAll();
+                // Auth-service email-change fan-out. JWT skipped. Secret checked in OrderController.
+                auth.requestMatchers(HttpMethod.POST, "/orders/internal/reassign-email").permitAll();
                 // Guest status page from confirmation email link. Token checked in OrderService.
                 auth.requestMatchers(HttpMethod.GET, "/orders/guest/{token}").permitAll();
                 // Account "my orders" list and detail. CUSTOMER plus staff who shop with their own JWT.

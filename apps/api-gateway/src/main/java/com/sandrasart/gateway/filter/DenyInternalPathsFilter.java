@@ -24,10 +24,10 @@ public class DenyInternalPathsFilter implements GlobalFilter, Ordered {
         if (path == null) {
             return chain.filter(exchange);
         }
-        // Exact match for order-service internal peer endpoint.
-        // Prefix match for auth-service internal peer endpoints under /api/v1/auth/internal/.
-        // Those auth paths include account-status and ai-settings used by other microservices.
-        if ("/api/v1/orders/internal".equals(path)
+        // Prefix match for order/commission/auth internal peer endpoints.
+        // Peers call service hosts directly. Browser traffic through the gateway gets 404.
+        if (path.startsWith("/api/v1/orders/internal")
+                || path.startsWith("/api/v1/commissions/internal")
                 || path.startsWith("/api/v1/auth/internal/")) {
             // 404 hides that the internal route exists behind the public gateway.
             exchange.getResponse().setStatusCode(HttpStatus.NOT_FOUND);

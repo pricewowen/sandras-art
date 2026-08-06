@@ -498,6 +498,7 @@ export default function ArtworkForm({
                 required
                 error={errors.type}
                 options={artworkCategoryOptions}
+                placeholder="Select a category"
                 hint="Select wall art or tables."
                 onChange={(e: ChangeEvent<HTMLSelectElement>) =>
                   setField('type', e.target.value)
