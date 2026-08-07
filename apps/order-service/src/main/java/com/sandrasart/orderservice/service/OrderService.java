@@ -108,13 +108,13 @@ public class OrderService {
                 .findFirstByArtworkIdAndStatusNotIgnoreCaseOrderByDateCreatedDesc(artworkId, "Cancelled");
     }
 
-    // Admin inbox sorted newest first. SUPER_ADMIN sees all; ADMIN only own assignee.
+    // Admin inbox sorted newest first.
+    // SUPER_ADMIN: all rows. ADMIN: unassigned + own claims (other assignees hidden).
     public List<ShopOrder> getAll(Authentication authentication) {
         if (SecurityRoles.isSuperAdmin(authentication)) {
             return shopOrderRepository.findAllByOrderByDateCreatedDesc();
         }
-        return shopOrderRepository.findByAssignedAdminEmailIgnoreCaseOrderByDateCreatedDesc(
-                callerEmail(authentication));
+        return shopOrderRepository.findAdminInbox(callerEmail(authentication));
     }
 
     // Customer history for the email taken from JWT subject.
@@ -183,7 +183,7 @@ public class OrderService {
         }
     }
 
-    // Admin desk detail. SUPER_ADMIN: any row. ADMIN: assignee match only (unassigned → 403).
+    // Admin desk detail. SUPER_ADMIN: any row. ADMIN: unassigned or own claim (other assignee → 403).
     public ShopOrder resolveForAdminView(String key, Authentication authentication) {
         ShopOrder order = resolve(key);
         requireViewAccess(order, authentication);
@@ -264,15 +264,14 @@ public class OrderService {
         order.setAssignedAt(LocalDateTime.now());
     }
 
-    // View hop. SUPER_ADMIN sees all; ADMIN only when assigned to them (unassigned denied).
+    // View hop. Unassigned is open to all admins; claimed rows allow assignee or SUPER_ADMIN only.
     private void requireViewAccess(ShopOrder order, Authentication authentication) {
         if (SecurityRoles.isSuperAdmin(authentication)) {
             return;
         }
         String assigned = order.getAssignedAdminEmail();
         if (assigned == null || assigned.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                    "You do not have access to this order");
+            return;
         }
         String caller = callerEmail(authentication);
         if (!assigned.equalsIgnoreCase(caller)) {
