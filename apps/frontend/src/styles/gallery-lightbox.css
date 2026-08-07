@@ -57,12 +57,18 @@
       display: flex;
       flex-direction: column;
       max-width: none;
+      /* Row height comes from the gallery column only (height: 0 contribution). */
       align-self: stretch;
+      height: 0;
+      min-height: 100%;
       max-height: calc(100vh - var(--site-header-height) - 32px);
+      overflow-x: hidden;
+      overflow-y: auto;
     }
 
     .browse-detail__checkout {
       margin-top: auto;
+      flex-shrink: 0;
       padding-top: 28px;
     }
   }
