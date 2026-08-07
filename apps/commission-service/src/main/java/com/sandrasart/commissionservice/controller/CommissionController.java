@@ -100,12 +100,14 @@ public class CommissionController {
     }
 
     // Admin inbox. Optional status filter, newest first paging.
+    // SUPER_ADMIN: all rows. ADMIN: only rows assigned to the caller.
     @GetMapping
     public ApiResponse<PagedResponse<Commission>> getAll(
             @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        return ApiResponse.ok(commissionService.getAll(status, page, size));
+            @RequestParam(defaultValue = "20") int size,
+            Authentication authentication) {
+        return ApiResponse.ok(commissionService.getAll(status, page, size, authentication));
     }
 
     // /my roles: CUSTOMER, ADMIN, and SUPER_ADMIN. Filters by JWT email, not by role.

@@ -14,6 +14,13 @@ public interface CommissionRepository extends JpaRepository<Commission, Long> {
     // Admin list filter by workflow status (New, Awaiting Payment, In Progress, Closed).
     Page<Commission> findByStatus(String status, Pageable pageable);
 
+    // ADMIN inbox scoped to assignee email (SUPER_ADMIN still uses findAll / findByStatus).
+    Page<Commission> findByAssignedAdminEmailIgnoreCase(String assignedAdminEmail, Pageable pageable);
+
+    // ADMIN inbox with status filter, scoped to assignee email.
+    Page<Commission> findByAssignedAdminEmailIgnoreCaseAndStatus(
+            String assignedAdminEmail, String status, Pageable pageable);
+
     // Customer /my history lookup by normalized email, newest first.
     List<Commission> findByEmailIgnoreCaseOrderByDateCreatedDesc(String email);
 

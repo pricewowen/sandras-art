@@ -12,6 +12,9 @@ public interface ShopOrderRepository extends JpaRepository<ShopOrder, Long> {
     // Admin GET /orders inbox. Newest paid purchases first.
     List<ShopOrder> findAllByOrderByDateCreatedDesc();
 
+    // ADMIN inbox scoped to the logged-in assignee (SUPER_ADMIN still uses findAll…).
+    List<ShopOrder> findByAssignedAdminEmailIgnoreCaseOrderByDateCreatedDesc(String assignedAdminEmail);
+
     // Account GET /orders/my. Case-insensitive match on JWT email subject.
     List<ShopOrder> findByEmailIgnoreCaseOrderByDateCreatedDesc(String email);
 

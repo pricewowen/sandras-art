@@ -66,13 +66,7 @@ function CheckoutSuccessContent() {
       primaryLabel={primaryLabel}
       secondaryHref={secondaryHref}
       secondaryLabel={secondaryLabel}
-    >
-      <p>
-        Check the inbox for the email used at checkout for your order confirmation
-        and tracking link. Guests use that link; signed-in shoppers can also open
-        Account → Orders after the webhook creates the order.
-      </p>
-    </CheckoutResultShell>
+    />
   )
 }
 
