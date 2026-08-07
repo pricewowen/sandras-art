@@ -1,4 +1,4 @@
-// Strict yyyy-MM-dd shape before we parse calendar parts.
+// Strict yyyy-MM-dd shape before we parse the calendar parts.
 // Shared by artwork listedAt and commission timelineDate before API submit.
 /** ISO date `yyyy-MM-dd`. */
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
