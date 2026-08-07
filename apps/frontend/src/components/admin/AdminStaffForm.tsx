@@ -14,7 +14,6 @@ import { Input } from '@/components/ui/Input'
 import { PasswordInput } from '@/components/ui/PasswordInput'
 import { createAdminUser } from '@/lib/api'
 import { handleUnauthorizedError } from '@/lib/auth'
-import { Placeholders } from '@/lib/copy/placeholders'
 import { normalizeEmail, validateEmail } from '@/lib/validation/email'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import { validatePersonName, normalizePersonName } from '@/lib/validation/name'
@@ -209,7 +208,6 @@ export default function AdminStaffForm({
                 required
                 maxLength={FieldLimits.name}
                 error={errors.firstName}
-                placeholder={Placeholders.firstName}
                 onChange={(e) => setField('firstName', e.target.value)}
               />
               <Input
@@ -220,7 +218,6 @@ export default function AdminStaffForm({
                 required
                 maxLength={FieldLimits.name}
                 error={errors.lastName}
-                placeholder={Placeholders.lastName}
                 onChange={(e) => setField('lastName', e.target.value)}
               />
             </div>
@@ -234,7 +231,6 @@ export default function AdminStaffForm({
                 value={form.email}
                 required
                 maxLength={FieldLimits.email}
-                placeholder={Placeholders.email}
                 error={errors.email}
                 onChange={(e) => setField('email', e.target.value)}
               />
@@ -246,7 +242,6 @@ export default function AdminStaffForm({
                 value={form.phone}
                 required
                 maxLength={FieldLimits.phoneDisplay}
-                placeholder={Placeholders.phone}
                 error={errors.phone}
                 onChange={(e) => setField('phone', formatPhoneNumber(e.target.value))}
               />
@@ -267,7 +262,6 @@ export default function AdminStaffForm({
                 && !passwordMeetsRequirements(form.password)
               }
               error={errors.password}
-              placeholder={Placeholders.password}
               onChange={(e) => {
                 setField('password', e.target.value)
                 setPasswordChecked(false)

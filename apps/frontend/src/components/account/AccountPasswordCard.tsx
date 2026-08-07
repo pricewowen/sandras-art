@@ -7,7 +7,6 @@ import PasswordRequirements from '@/components/auth/PasswordRequirements'
 import { Button } from '@/components/ui/Button'
 import FormSuccessCard from '@/components/ui/FormSuccessCard'
 import { PasswordInput } from '@/components/ui/PasswordInput'
-import { Placeholders } from '@/lib/copy/placeholders'
 import { passwordMeetsRequirements } from '@/lib/validation/password'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 
@@ -57,7 +56,6 @@ export default function AccountPasswordCard({
             <PasswordInput
               label="Current password"
               name="currentPassword"
-              placeholder={Placeholders.currentPassword}
               value={currentPassword}
               autoComplete="current-password"
               required
@@ -69,7 +67,6 @@ export default function AccountPasswordCard({
             <PasswordInput
               label="New password"
               name="newPassword"
-              placeholder={Placeholders.newPassword}
               value={newPassword}
               autoComplete="new-password"
               required

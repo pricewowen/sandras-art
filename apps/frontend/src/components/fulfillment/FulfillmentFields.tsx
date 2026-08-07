@@ -84,7 +84,6 @@ export default function FulfillmentFields({
               onChange={change('addressLine1')}
               error={errors.addressLine1}
               autoComplete="address-line1"
-              placeholder={Placeholders.addressLine1}
               maxLength={fulfillmentFieldMaxLength.addressLine1}
             />
             <Input
@@ -95,7 +94,6 @@ export default function FulfillmentFields({
               onChange={change('addressLine2')}
               error={errors.addressLine2}
               autoComplete="address-line2"
-              placeholder={Placeholders.addressLine2}
               maxLength={fulfillmentFieldMaxLength.addressLine2}
             />
           </div>
@@ -106,7 +104,6 @@ export default function FulfillmentFields({
       <Textarea
         id="fulfillmentNotes"
         name="fulfillmentNotes"
-        placeholder={Placeholders.notes}
         label="Notes"
         value={values.fulfillmentNotes}
         onChange={change('fulfillmentNotes')}

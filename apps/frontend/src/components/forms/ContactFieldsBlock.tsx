@@ -8,7 +8,6 @@
 import { type ChangeEvent } from 'react'
 
 import { Input } from '@/components/ui/Input'
-import { Placeholders } from '@/lib/copy/placeholders'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 
 type ContactFieldsValues = {
@@ -76,7 +75,6 @@ export default function ContactFieldsBlock({
       onChange={change('firstName')}
       error={errors.firstName}
       autoComplete="given-name"
-      placeholder={Placeholders.firstName}
       maxLength={FieldLimits.name}
     />
   ) : null
@@ -90,7 +88,6 @@ export default function ContactFieldsBlock({
       onChange={change('lastName')}
       error={errors.lastName}
       autoComplete="family-name"
-      placeholder={Placeholders.lastName}
       maxLength={FieldLimits.name}
     />
   ) : null
@@ -127,7 +124,6 @@ export default function ContactFieldsBlock({
           error={errors.email}
           autoComplete="email"
           inputMode="email"
-          placeholder={Placeholders.email}
           maxLength={FieldLimits.email}
           hint={emailHint}
         />
@@ -144,7 +140,6 @@ export default function ContactFieldsBlock({
           onChange={change('phone')}
           error={errors.phone}
           autoComplete="tel"
-          placeholder={Placeholders.phone}
           maxLength={phoneMaxLength}
           hint={phoneHint}
         />

@@ -147,7 +147,6 @@ export default function CommissionProjectStep({
             <Input
               id="width"
               name="width"
-              placeholder={Placeholders.width}
               type="number"
               inputMode="decimal"
               label="Width"
@@ -163,7 +162,6 @@ export default function CommissionProjectStep({
             <Input
               id="height"
               name="height"
-              placeholder={Placeholders.height}
               type="number"
               inputMode="decimal"
               label="Height"
@@ -195,7 +193,6 @@ export default function CommissionProjectStep({
             <Input
               id="diameter"
               name="diameter"
-              placeholder={Placeholders.diameter}
               type="number"
               inputMode="decimal"
               label="Diameter"

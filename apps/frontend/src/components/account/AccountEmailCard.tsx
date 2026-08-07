@@ -8,7 +8,6 @@ import FormSuccessCard from '@/components/ui/FormSuccessCard'
 import { Input } from '@/components/ui/Input'
 import { PasswordInput } from '@/components/ui/PasswordInput'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
-import { Placeholders } from '@/lib/copy/placeholders'
 
 type EmailChangeFieldKey = 'emailChangePassword' | 'newEmail'
 
@@ -53,7 +52,6 @@ export default function AccountEmailCard({
             <PasswordInput
               label="Current password"
               name="emailChangePassword"
-              placeholder={Placeholders.currentPassword}
               value={emailChangePassword}
               autoComplete="current-password"
               required
@@ -71,7 +69,6 @@ export default function AccountEmailCard({
               required
               autoComplete="email"
               inputMode="email"
-              placeholder={Placeholders.email}
               error={errors.newEmail}
               onChange={(event) => onFieldChange('newEmail', event.target.value)}
             />

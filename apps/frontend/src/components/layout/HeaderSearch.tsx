@@ -113,7 +113,7 @@ export default function HeaderSearch({
             id={id}
             type="search"
             className="header-search__input"
-            placeholder={Placeholders.search}
+            placeholder={Placeholders.headerSearch}
             value={query}
             onChange={(event) => {
               // Each keystroke updates local query. useSiteSearch debounces the BFF call.
