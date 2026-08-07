@@ -1,38 +1,16 @@
-// Short text-input placeholders. Labels stay visible; these never go to the API.
-// Pattern: "Enter <thing>…" (typographic ellipsis). Keep Enter… copy under ~24 characters.
-// Select strings may be slightly longer. Filter dim chips keep W / H / Ø. Taxonomy search keeps Search….
-// Title (QuotedTitleInput) is masked as "" — do not rely on a native placeholder.
-// Price (CadPriceInput) always shows CA$; use price as a soft amount hint after the prefix.
+// Form placeholders: labels carry meaning; optional hints sit above the control.
+// Do not use instructional "Enter …" placeholders on labeled text fields.
+// Exceptions: header search (sr-only label needs a scoped visible cue), filter Search…,
+// Select… empty states, and CadPrice soft amount hint after always-on CA$.
 export const Placeholders = {
-  firstName: 'Enter first name…',
-  lastName: 'Enter last name…',
-  email: 'Enter email…',
-  phone: 'Enter phone…',
-  password: 'Enter password…',
-  currentPassword: 'Enter current password…',
-  newPassword: 'Enter new password…',
-
-  addressLine1: 'Enter street…',
-  addressLine2: 'Enter unit…',
-
-  search: 'Enter search…',
-  studioSecret: 'Enter secret…',
+  // Nav combobox: scoped cue aligned with the sr-only label.
+  headerSearch: 'Search shop, portfolio, pages…',
+  // Filter sidebars only (panel context is already visible).
+  search: 'Search…',
 
   // Amount only; CadPriceInput shows this muted after CA$ when empty.
   price: '1200.00',
 
-  width: 'Enter width…',
-  height: 'Enter height…',
-  diameter: 'Enter diameter…',
-
-  description: 'Enter description…',
-  notes: 'Enter notes…',
-  message: 'Enter message…',
-  inspiration: 'Enter inspiration…',
-  constraints: 'Enter constraints…',
-  projectVision: 'Enter vision…',
-
-  // Generic select placeholders when no value is chosen yet.
   selectType: 'Select a type',
   selectEnvironment: 'Select an environment',
   selectMounting: 'Select a preference',

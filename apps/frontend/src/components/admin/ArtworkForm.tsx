@@ -527,7 +527,6 @@ export default function ArtworkForm({
                     <Input
                     label="Width"
                     name="width"
-                    placeholder={Placeholders.width}
                     id="artwork-width"
                     type="number"
                     inputMode="decimal"
@@ -545,7 +544,6 @@ export default function ArtworkForm({
                   <Input
                     label="Height"
                     name="height"
-                    placeholder={Placeholders.height}
                     id="artwork-height"
                     type="number"
                     inputMode="decimal"
@@ -580,7 +578,6 @@ export default function ArtworkForm({
                   <Input
                     label="Diameter"
                     name="diameter"
-                    placeholder={Placeholders.diameter}
                     id="artwork-diameter"
                     type="number"
                     inputMode="decimal"
@@ -703,7 +700,6 @@ export default function ArtworkForm({
               label="Description"
               name="description"
               id="artwork-description"
-              placeholder={Placeholders.description}
               value={form.description}
               required
               maxLength={artworkFieldMaxLength.description}

@@ -3,7 +3,6 @@
 // The BFF sets an HttpOnly jwt cookie. Browser JS never reads document.cookie for the token.
 // Role comes back in the JSON body. Session UI later uses GET /api/auth/session.
 import { Button } from '@/components/ui/Button'
-import { Placeholders } from '@/lib/copy/placeholders'
 import { Input } from '@/components/ui/Input'
 import { PasswordInput } from '@/components/ui/PasswordInput'
 import {
@@ -170,7 +169,6 @@ export default function SignInForm({
               error={errors.email}
               autoComplete="email"
               inputMode="email"
-              placeholder={Placeholders.email}
               maxLength={signInFieldMaxLength.email}
             />
 
@@ -183,7 +181,6 @@ export default function SignInForm({
               onChange={(event) => updateField('password', event.target.value)}
               error={errors.password}
               autoComplete="current-password"
-              placeholder={Placeholders.password}
               maxLength={signInFieldMaxLength.password}
             />
           </div>

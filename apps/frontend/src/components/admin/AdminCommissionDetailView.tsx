@@ -543,7 +543,6 @@ export default function AdminCommissionDetailView() {
     <Textarea
       label="Message"
       name="adminReply"
-      placeholder={Placeholders.message}
       id={id}
       rows={6}
       required

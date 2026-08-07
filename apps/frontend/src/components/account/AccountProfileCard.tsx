@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/Button'
 import FormSuccessCard from '@/components/ui/FormSuccessCard'
 import { Input } from '@/components/ui/Input'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
-import { Placeholders } from '@/lib/copy/placeholders'
 
 type ProfileFieldKey = 'firstName' | 'lastName' | 'phone' | 'addressLine1' | 'addressLine2'
 
@@ -76,7 +75,6 @@ export default function AccountProfileCard({
                 maxLength={FieldLimits.name}
                 required
                 autoComplete="given-name"
-                placeholder={Placeholders.firstName}
                 error={errors.firstName}
                 onChange={(event) => onFieldChange('firstName', event.target.value)}
               />
@@ -87,7 +85,6 @@ export default function AccountProfileCard({
                 maxLength={FieldLimits.name}
                 required
                 autoComplete="family-name"
-                placeholder={Placeholders.lastName}
                 error={errors.lastName}
                 onChange={(event) => onFieldChange('lastName', event.target.value)}
               />
@@ -103,7 +100,6 @@ export default function AccountProfileCard({
               required={admin}
               autoComplete="tel"
               inputMode="tel"
-              placeholder={Placeholders.phone}
               error={errors.phone}
               onChange={(event) => onFieldChange('phone', event.target.value)}
             />
@@ -117,7 +113,6 @@ export default function AccountProfileCard({
                   value={addressLine1}
                   maxLength={FieldLimits.addressLine}
                   autoComplete="address-line1"
-                  placeholder={Placeholders.addressLine1}
                   error={errors.addressLine1}
                   onChange={(event) => onFieldChange('addressLine1', event.target.value)}
                 />
@@ -127,7 +122,6 @@ export default function AccountProfileCard({
                   value={addressLine2}
                   maxLength={FieldLimits.addressLine}
                   autoComplete="address-line2"
-                  placeholder={Placeholders.addressLine2}
                   error={errors.addressLine2}
                   onChange={(event) => onFieldChange('addressLine2', event.target.value)}
                 />

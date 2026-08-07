@@ -6,7 +6,6 @@ import Link from 'next/link'
 
 import CommissionAttachmentField from '@/components/commission/CommissionAttachmentField'
 import { Textarea } from '@/components/ui/Textarea'
-import { Placeholders } from '@/lib/copy/placeholders'
 import {
   commissionFieldMaxLength,
   type CommissionFormData,
@@ -53,7 +52,6 @@ export default function CommissionBriefStep({
         onChange={change('inspiration')}
         error={errors.inspiration}
         maxLength={commissionFieldMaxLength.inspiration}
-        placeholder={Placeholders.inspiration}
         hint="Optional. Share moods, styles, or pieces you like."
       />
 
@@ -73,7 +71,6 @@ export default function CommissionBriefStep({
         onChange={change('constraints')}
         error={errors.constraints}
         maxLength={commissionFieldMaxLength.constraints}
-        placeholder={Placeholders.constraints}
         hint="Optional. Woods, epoxy colours, or finishes you prefer."
       />
       {/* Required vision text. validateCommissionForm rejects an empty description. */}
@@ -87,7 +84,6 @@ export default function CommissionBriefStep({
         error={errors.description}
         showCount
         maxLength={commissionFieldMaxLength.description}
-        placeholder={Placeholders.projectVision}
         hint="Share the space, purpose, and feeling you want."
       />
 

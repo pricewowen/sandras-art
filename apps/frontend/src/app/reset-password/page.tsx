@@ -8,7 +8,6 @@ import { userFacingError } from '@/lib/errors/userFacingMessage'
 import PasswordRequirements from '@/components/auth/PasswordRequirements'
 import { Button } from '@/components/ui/Button'
 import { PasswordInput } from '@/components/ui/PasswordInput'
-import { Placeholders } from '@/lib/copy/placeholders'
 import { homeSectionAttrs } from '@/components/home/homeBand'
 import { resetPasswordWithToken } from '@/lib/api'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
@@ -118,7 +117,6 @@ function ResetPasswordForm() {
               id="reset-password"
               name="password"
               label="New password"
-              placeholder={Placeholders.newPassword}
               required
               value={password}
               onChange={(event) => {
