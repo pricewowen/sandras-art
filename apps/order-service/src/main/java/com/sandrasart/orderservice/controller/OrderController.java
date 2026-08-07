@@ -98,14 +98,14 @@ public class OrderController {
     }
 
     // GET /orders. Admin inbox. JWT role ADMIN or SUPER_ADMIN required.
-    // SUPER_ADMIN: all rows. ADMIN: unassigned + own claims.
+    // SUPER_ADMIN: all rows. ADMIN: only rows assigned to the caller.
     @GetMapping
     public ApiResponse<List<ShopOrder>> getAll(Authentication authentication) {
         return ApiResponse.ok(orderService.getAll(authentication));
     }
 
     // GET /orders/{id}. Admin detail. JWT admin role required. Resolves SO… or numeric id.
-    // Unassigned open to all admins; claimed rows: assignee or SUPER_ADMIN only.
+    // SUPER_ADMIN: any row. ADMIN: assignee match only (unassigned → 403).
     @GetMapping("/{id}")
     public ApiResponse<ShopOrder> getById(
             @PathVariable String id,

@@ -46,10 +46,6 @@ export default function BrowseDetailShopCheckout({ artwork }: BrowseDetailShopCh
           >
             Purchase
           </Button>
-          {/* Commission path for buyers who want a similar custom piece instead. */}
-          <Button href="/commission" variant="secondary" className="w-full">
-            Request a similar piece
-          </Button>
         </div>
         {artwork.price <= 0 ? (
           // Explains the disabled Purchase button when mapped price is unset.
