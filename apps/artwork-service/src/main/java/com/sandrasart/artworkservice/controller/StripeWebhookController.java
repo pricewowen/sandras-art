@@ -114,7 +114,10 @@ public class StripeWebhookController {
 
                 // Acknowledge without retry when we cannot map the session to an artwork.
                 if (artworkIdStr == null) {
-                    log.warn("[STRIPE WEBHOOK] No artworkId found in session metadata or success URL");
+                    log.warn(
+                            "[STRIPE WEBHOOK] No artworkId in session metadata or success_url — "
+                                    + "acknowledging without creating an order (non-retryable). "
+                                    + "Check Checkout metadata paymentType=SHOP and artworkId.");
                     return ResponseEntity.ok("Received");
                 }
 
