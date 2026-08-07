@@ -137,7 +137,7 @@ public class CommissionService {
     }
 
     // Admin paginated list sorted newest first.
-    // SUPER_ADMIN: full inbox. ADMIN: unassigned + own claims (paging totals stay correct).
+    // SUPER_ADMIN: full inbox. ADMIN: only rows assigned to the caller (paging totals stay correct).
     public PagedResponse<Commission> getAll(String status, int page, int size, Authentication authentication) {
         PageRequest pageRequest = PageRequest.of(page, size, Sort.by("dateCreated").descending());
         Page<Commission> result;
@@ -145,9 +145,10 @@ public class CommissionService {
         String assignee = scoped ? callerEmail(authentication) : null;
         if (scoped) {
             if (status != null && !status.isBlank()) {
-                result = commissionRepository.findAdminInboxByStatus(assignee, status, pageRequest);
+                result = commissionRepository.findByAssignedAdminEmailIgnoreCaseAndStatus(
+                        assignee, status, pageRequest);
             } else {
-                result = commissionRepository.findAdminInbox(assignee, pageRequest);
+                result = commissionRepository.findByAssignedAdminEmailIgnoreCase(assignee, pageRequest);
             }
         } else if (status != null && !status.isBlank()) {
             result = commissionRepository.findByStatus(status, pageRequest);
@@ -184,7 +185,7 @@ public class CommissionService {
         }
     }
 
-    // Admin desk detail / AI summary read. Unassigned open to all admins; claimed = assignee or SUPER_ADMIN.
+    // Admin desk detail / AI summary read. SUPER_ADMIN: any row. ADMIN: assignee only (unassigned → 403).
     public Commission resolveForAdminView(String key, Authentication authentication) {
         Commission c = resolve(key);
         requireViewAccess(c, authentication);
@@ -300,14 +301,15 @@ public class CommissionService {
         c.setAssignedAt(LocalDateTime.now());
     }
 
-    // View hop. Unassigned is open to all admins; claimed rows allow assignee or SUPER_ADMIN only.
+    // View hop. SUPER_ADMIN sees all; ADMIN only when assigned to them (unassigned denied).
     private void requireViewAccess(Commission c, Authentication authentication) {
         if (SecurityRoles.isSuperAdmin(authentication)) {
             return;
         }
         String assigned = c.getAssignedAdminEmail();
         if (assigned == null || assigned.isBlank()) {
-            return;
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "You do not have access to this request");
         }
         String caller = callerEmail(authentication);
         if (!assigned.equalsIgnoreCase(caller)) {

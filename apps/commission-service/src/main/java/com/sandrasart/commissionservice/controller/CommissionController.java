@@ -100,7 +100,7 @@ public class CommissionController {
     }
 
     // Admin inbox. Optional status filter, newest first paging.
-    // SUPER_ADMIN: all rows. ADMIN: unassigned + own claims.
+    // SUPER_ADMIN: all rows. ADMIN: only rows assigned to the caller.
     @GetMapping
     public ApiResponse<PagedResponse<Commission>> getAll(
             @RequestParam(required = false) String status,
