@@ -69,11 +69,6 @@ public class AppSettingService {
                 .orElse(null);
     }
 
-    // Desk AI is always available when a key exists. Kept for internal AI settings payload.
-    public boolean isAiAssistanceEnabled() {
-        return true;
-    }
-
     // Masked desk view for GET /admin/settings/ai. Never includes real key characters.
     public AISettingsResponse getMaskedSettings() {
         return secretStore.getSecret(OPENROUTER_SECRET_NAME)

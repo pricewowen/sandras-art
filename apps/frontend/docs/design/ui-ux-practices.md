@@ -1,7 +1,7 @@
-# UI/UX Best Practices (Agent Guide)
+# UI/UX Best Practices
 
-**Purpose:** Rules for agents and developers when designing or implementing Sandra Armstrong frontend.  
-**Audience:** Coding agents, frontend — Owen (Anagha assistance), reviewers.  
+**Purpose:** Rules for developers when designing or implementing Sandra Armstrong frontend.  
+**Audience:** Frontend — Owen (Anagha assistance), reviewers.  
 **Standards target:** WCAG **2.2 Level AA** where applicable; platform guidance (Apple HIG, Material) for touch targets.  
 **Status:** Sprint 4 (2026-07-23) — align nav, auth, commission, and legal with `siteNav.ts` and page specs.
 
@@ -39,10 +39,9 @@ Do not let accents compete with each other. **One primary action per section.**
 
 ### Typography consistency
 
-- **Serif (Lora)** for display headings and quotes only
-- **Sans (Source Sans 3)** for nav, forms, and body
+- **Sans (Source Sans 3)** for headings, nav, forms, and body
 - Same font family, weight, and style rules on every page
-- Limit loaded families to **2** (hard max)
+- Limit loaded families to **1** (hard max besides system fallbacks)
 
 ### Keyboard accessibility
 

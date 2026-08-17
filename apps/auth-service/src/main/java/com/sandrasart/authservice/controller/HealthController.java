@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
 
-// Simple liveness endpoint for probes and gateway checks.
+// Simple liveness endpoint for probes. Gateway /api/v1/health goes to artwork-service, not here.
 // PermitAll in SecurityConfig so no JWT is required.
 // Does not check the database. Use deeper readiness elsewhere if needed.
 @RestController

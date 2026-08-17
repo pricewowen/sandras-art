@@ -1,6 +1,6 @@
 /**
  * Pure JWT helpers safe for Node proxy and tests (no window or document).
- * Proxy verifies HMAC (HS256/384/512) with JWT_SECRET before /account and /admin redirects.
+ * Proxy peeks the role claim without HMAC. Do not require JWT_SECRET on that gate.
  * Live enabled checks still go through GET /api/auth/session then gateway /auth/me.
  * Gateway still verifies Bearer on every authenticated API call.
  */
@@ -43,7 +43,7 @@ function isJwtExpired(payload: Record<string, unknown> | null): boolean {
 }
 
 /**
- * Decode-only role peek (no HMAC). Prefer getRoleFromVerifiedToken on proxy gates.
+ * Decode-only role peek (no HMAC). Proxy uses this for /account and /admin redirects.
  * Session route may use this before calling gateway /auth/me.
  */
 export function getRoleFromToken(token: string | undefined | null): UserRole | null {

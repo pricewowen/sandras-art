@@ -4,7 +4,7 @@
   Sets HttpOnly BFF App Settings on Sandra Art frontend App Services, then restarts.
 
 .DESCRIPTION
-  Run after merge/frontend-into-main lands on develop (Dev) and before/when promoting to main (Prod).
+  Run after frontend App Settings need the HttpOnly BFF keys (Dev and Prod).
   Requires Azure CLI (`az login`) and Contributor (or equivalent) on the resource group.
 
   Cloud-dev rule: after adding variables, restart the App Service.

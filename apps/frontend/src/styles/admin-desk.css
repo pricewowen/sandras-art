@@ -133,7 +133,7 @@
   /* Card titles → lg display; descriptions → sm UI muted; list row primary → md. */
   .admin-dash-card__title {
     margin: 0 0 16px;
-    font-family: var(--font-display), Georgia, serif;
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-lg);
     font-weight: 400;
     line-height: var(--line-height-lg);
@@ -168,7 +168,7 @@
   /* Metric count. Same display lg as card titles / account section titles. */
   .admin-dash-metric__value {
     margin: 8px 0 0;
-    font-family: var(--font-display), Georgia, serif;
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-lg);
     font-weight: 400;
     line-height: var(--line-height-lg);
@@ -232,7 +232,7 @@
   /* Row primary. Same md display as linked desk-row titles. */
   .admin-dash-request__name {
     margin: 0;
-    font-family: var(--font-display), Georgia, serif;
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-md);
     font-weight: 400;
     line-height: var(--line-height-md);
@@ -356,7 +356,7 @@
 
   /* Checklist item title. Same md display as request / desk-row primaries. */
   .admin-dash-check__label {
-    font-family: var(--font-display), Georgia, serif;
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-md);
     font-weight: 400;
     line-height: var(--line-height-md);
@@ -642,7 +642,7 @@
 
   /* Same list-primary scale as dashboard request names. */
   a.admin-desk-row .admin-desk-row__title {
-    font-family: var(--font-display), Georgia, serif;
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-md);
     font-weight: 400;
     line-height: var(--line-height-md);
@@ -1235,7 +1235,7 @@
     width: 100%;
     margin: 0;
     padding: 0 12px;
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-sm);
     background: var(--color-surface);
     color: var(--color-text);

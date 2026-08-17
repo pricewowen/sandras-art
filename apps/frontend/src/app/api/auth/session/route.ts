@@ -26,7 +26,7 @@ function decodeCookieToken(raw: string): string {
  * GET /api/auth/session
  * Live session recheck for the browser UI (nav, AuthGate, account headers).
  * Reads the HttpOnly jwt cookie, then calls gateway /auth/me via INTERNAL_API_URL.
- * Proxy verifies the cookie with JWT_SECRET. This route is the source of truth for enabled users.
+ * Proxy peeks the cookie role without HMAC. This route is the source of truth for enabled users.
  */
 export async function GET() {
   const cookieStore = await cookies()

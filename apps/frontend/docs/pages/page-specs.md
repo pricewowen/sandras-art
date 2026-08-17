@@ -298,4 +298,4 @@ Public pages keep the customer header even when an admin is signed in.
 | Lightbox / image zoom on detail | Later |
 | Commissions portfolio filter | Later |
 
-Shop and commission Stripe checkout are **live** when `STRIPE_SECRET_KEY` is set (stub only with `APP_PAYMENTS_ALLOW_STUB=true`). See [implementation-status.md](../../../../agents/implementation-status.md).
+Shop and commission Stripe checkout are **live** when `STRIPE_SECRET_KEY` is set (stub only with `APP_PAYMENTS_ALLOW_STUB=true`). See the README “What’s in the product” table.

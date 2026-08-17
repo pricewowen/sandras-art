@@ -16,7 +16,7 @@ public class AIDescribeRequest {
     // Optional dimensions string. Often the display string from the form.
     private String dimensions;
 
-    // Optional category such as wall-art, table, or a freeform Title Case name.
+    // Optional category. Allowed values are wall-art or table.
     private String category;
 
     // shop or portfolio. Portfolio copy must not sound like a purchase pitch.

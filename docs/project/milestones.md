@@ -165,7 +165,7 @@ Goal: Implement all MVP features — artwork CRUD, commission form, admin auth, 
 | **Public artwork pricing on shop (not portfolio)** | PROJ-218 | Anagha | Shop cards/detail show price; portfolio does not |
 | **Super admin role + user management** | PROJ-227 | Shiyun | ADMIN vs SUPER_ADMIN; UI PROJ-224 → Anagha |
 | **Payment ADR + Stripe-ready stub** | PROJ-236 | Shiyun | Future Stripe; fees to client |
-| **Client doc: custom admin + commission storage** | PROJ-215 | Owen | `docs/handover/custom-admin-and-commission-storage.md` |
+| **Client doc: custom admin + commission storage** | PROJ-215 | Owen | `docs/client/custom-admin-and-commission-storage.md` |
 
 **Milestone check — end of Sprint 3 (Jul 10):**
 - [ ] Manage Portfolio list + Add/Edit/Delete artwork in admin UI (PROJ-140, PROJ-143, PROJ-146, PROJ-149)

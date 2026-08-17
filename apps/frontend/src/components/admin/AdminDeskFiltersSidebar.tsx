@@ -631,7 +631,7 @@ export default function AdminDeskFiltersSidebar(props: AdminDeskFiltersSidebarPr
       handleCountLabel={`${expanded ? sheetCount : props.resultCount} ${handleNoun}`}
       clearLabel="Clear all"
       onClear={clearSheet}
-      clearDisabled={!sheetActive && !active}
+      hideClear={!sheetActive && !active}
       // Show applies draft filters to the parent in-memory list. No gateway re-fetch.
       applyLabel={`Show ${sheetCount} ${sheetCount === 1 ? nounSingular : nounPlural}`}
       onApply={() => collapseSheet(true)}

@@ -53,7 +53,7 @@ No intentional splits.
 
 **Intentional split:** commission reference photos are a lightweight "show me what you mean" upload during intake, capped low to keep public form submissions small; the artwork catalog gallery is a curated product listing and allows more images. This is deliberate, not a bug.
 
-**Known gap (not fixed in this pass, tracked as follow-up):** the artwork "5 images" limit is FE-only. There's no server-side count guard in `artwork-service`, so a direct API call could upload more than 5 images per artwork. See `agents/cleanup-bug-pass-followups.md`.
+**Known gap (not fixed in this pass):** the artwork "5 images" limit is FE-only. There's no server-side count guard in `artwork-service`, so a direct API call could upload more than 5 images per artwork.
 
 **Stale comment:** `apps/commission-service/src/main/resources/application.properties` has a comment reading `# Reference uploads (up to 5 × 10 MB)` next to the multipart size config — the actual count cap is 3 (`ReferenceImageConstraints.MAX_FILES`). The comment describes multipart headroom, not the enforced count; worth rewording in a future pass to avoid confusion.
 
@@ -76,4 +76,4 @@ Current FE forms (`AccountSettingsView`, `CommissionForm`) only collect `address
 
 **Left as-is (intentional, not a zombie):** `docs/database/schema.md` is a versioned historical snapshot (filename says `v0.1`) documenting the schema as it was at that milestone. Its `city` references are expected there and shouldn't be "fixed" — it's a point-in-time record, not live documentation.
 
-**Known gap:** `docs/api/contract.md`'s `commission_requests` table is stale well beyond just `city` (e.g. `province VARCHAR(100)` vs the actual `VARCHAR(2)` + CA allowlist, and it's missing `addressLine1`/`addressLine2`/`fulfillmentMethod`/`shape`/`width`/`height`/`diameter`/`dimUnit` columns entirely). A full rewrite of that table is out of scope for this pass — tracked in `agents/cleanup-bug-pass-followups.md`.
+**Known gap:** `docs/api/contract.md`'s `commission_requests` table is stale well beyond just `city` (e.g. `province VARCHAR(100)` vs the actual `VARCHAR(2)` + CA allowlist, and it's missing `addressLine1`/`addressLine2`/`fulfillmentMethod`/`shape`/`width`/`height`/`diameter`/`dimUnit` columns entirely). A full rewrite of that table is out of scope for this pass.

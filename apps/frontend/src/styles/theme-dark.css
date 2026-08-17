@@ -17,7 +17,8 @@
     --color-accent-label: var(--color-ochre);
     /* Borders invert to light alpha so dividers still read. */
     --color-border: rgba(255, 255, 255, 0.14);
-    --color-border-strong: rgba(255, 255, 255, 0.32);
+    /* >= 3:1 on dark surfaces for WCAG 1.4.11. */
+    --color-border-strong: rgba(255, 255, 255, 0.38);
     /* Feedback tokens lighten for contrast on dark fills. */
     --color-error: #ff8a80;
     --color-error-bg: #3d1f1f;
@@ -78,7 +79,8 @@
   --home-band-dark: var(--color-surface-alt);
   --color-accent-label: var(--color-ochre);
   --color-border: rgba(255, 255, 255, 0.14);
-  --color-border-strong: rgba(255, 255, 255, 0.32);
+  /* >= 3:1 on dark surfaces for WCAG 1.4.11. */
+  --color-border-strong: rgba(255, 255, 255, 0.38);
   --color-error: #ff8a80;
   --color-error-bg: #3d1f1f;
   --color-success: #8fd4a8;

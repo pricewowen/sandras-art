@@ -65,7 +65,7 @@ const config: Config = {
         'success-bg': 'var(--color-success-bg)',
       },
       fontFamily: {
-        display: ['var(--font-display)', 'Georgia', 'serif'],
+        display: ['var(--font-ui)', 'system-ui', 'sans-serif'],
         sans: ['var(--font-ui)', 'system-ui', 'sans-serif'],
       },
       /* Site type tokens (even px size + even px line-height). */

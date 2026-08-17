@@ -47,7 +47,7 @@ To use a custom/third-party certificate:
 Once the domain is live:
 - Update `README.md` with the production URL
 - Update any GBP (Google Business Profile) or public listings with the custom domain
-- Update handover documents for the client with the final URL
+- Update `docs/client/` and `docs/handover/` with the final URL
 
 ## Verification
 Test the custom domain works:

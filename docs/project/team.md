@@ -91,12 +91,12 @@ sandras-art/
 ├── docs/
 │   ├── api/
 │   ├── architecture/
+│   ├── client/
 │   ├── handover/
 │   ├── database/
 │   ├── design/
 │   ├── ops/
 │   └── project/
-├── agents/
 ```
 
 ---

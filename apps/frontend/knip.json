@@ -3,8 +3,5 @@
   "entry": ["src/app/**/*.{ts,tsx}", "src/proxy.ts"],
   "project": ["src/**/*.{ts,tsx}"],
   "exclude": ["types"],
-  "ignoreDependencies": [
-    "server-only",
-    "jose"
-  ]
+  "ignoreDependencies": ["server-only", "jose"]
 }

@@ -28,8 +28,8 @@ export type AdminClaimState = {
   lockedOut: boolean
   // Unassign for the assignee, or for SUPER_ADMIN on any claimed row.
   canUnassign: boolean
-  // Detail GET allowed for assignee match or SUPER_ADMIN. Unassigned is SUPER_ADMIN-only.
-  // Non-super lockedOut / unassigned viewers redirect to the list instead of a grayed detail page.
+  // Detail GET allowed when the row is unassigned, assigned to the viewer, or the viewer is SUPER_ADMIN.
+  // Non-super lockedOut viewers (claimed by another admin) redirect to the list instead of a grayed detail page.
   canViewDetail: boolean
 }
 
@@ -46,8 +46,9 @@ export function getAdminClaimState(
   const lockedOut = assigned && !isAssignedToEmail(row, viewerEmail)
   // Assignee or SUPER_ADMIN may clear the claim back to the inbox.
   const canUnassign = assigned && (isAssignedToEmail(row, viewerEmail) || canSuperUnassign)
-  // SUPER_ADMIN opens any row; ADMIN only when the row is assigned to them.
-  const canViewDetail = canSuperUnassign || (assigned && !lockedOut)
+  // Unassigned rows are viewable by all admins.
+  // Locked out rows (claimed by another admin) are not viewable by non-super admins.
+  const canViewDetail = canSuperUnassign || !lockedOut
   return { viewerEmail, canSuperUnassign, assigned, lockedOut, canUnassign, canViewDetail }
 }
 

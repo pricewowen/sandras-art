@@ -13,8 +13,8 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
-// Fetches OpenRouter key and desk AI enabled flag from auth-service.
-// Auth-service reads Key Vault plus app_settings, then returns them on an internal endpoint.
+// Fetches OpenRouter key from auth-service.
+// Auth-service reads Key Vault, then returns the key on an internal endpoint.
 // Artwork and commission services call this peer path directly, not through gateway :8082.
 // Cached briefly so AI bursts do not hammer auth-service on every prompt.
 public class AISettingsClient {

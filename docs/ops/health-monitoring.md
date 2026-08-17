@@ -10,15 +10,19 @@ This document covers health monitoring and alerting for the Sandra Armstrong dev
 
 ## Service Health Checks
 
+Health controllers wrap payloads in `ApiResponse`: `{ "success": true, "data": { "status": "UP", "service": "<name>" }, "message": null }`.
+
+Gateway `GET /api/v1/health` proxies to **artwork-service** only. Commission, auth, and order expose `/api/v1/health` on their own ports for direct probes.
+
 #### Local Development
 
-| Service | Health URL | Expected Response |
+| Service | Health URL | Expected `data.service` |
 |---|---|---|
-| API Gateway | http://localhost:8082/api/v1/health | `{"status":"UP"}` |
-| Artwork Service | http://localhost:8080/api/v1/health | `{"status":"UP"}` |
-| Commission Service | http://localhost:8081/api/v1/health | `{"status":"UP"}` |
-| Auth Service | http://localhost:8083/api/v1/health | `{"status":"UP"}` |
-| Order Service | http://localhost:8084/api/v1/health | `{"status":"UP"}` |
+| API Gateway | http://localhost:8082/api/v1/health | `artwork-service` |
+| Artwork Service | http://localhost:8080/api/v1/health | `artwork-service` |
+| Commission Service | http://localhost:8081/api/v1/health | `commission-service` |
+| Auth Service | http://localhost:8083/api/v1/health | `auth-service` |
+| Order Service | http://localhost:8084/api/v1/health | `order-service` |
 
 #### Azure Dev Environment (via Gateway)
 
