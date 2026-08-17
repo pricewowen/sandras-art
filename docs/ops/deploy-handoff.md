@@ -284,7 +284,7 @@ Prod should use strong DB passwords and real Azure Postgres connection strings. 
 | Branching | `docs/ops/branching.md` |
 | Stripe local checklist | `docs/ops/stripe-local.md` |
 | Instagram and Key Vault notes | `docs/ops/instagram-feed.md` |
-| What the product already wires | `agents/implementation-status.md` |
+| What the product already wires | `README.md` |
 | Shared payment lib | `libs/common-payment` |
 | Root Maven reactor | `pom.xml` |
 | BFF frontend App Settings script | `tools/set-bff-frontend-appsettings.ps1` |

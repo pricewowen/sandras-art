@@ -24,12 +24,6 @@ public class AIDescribeResponse {
         this.tags = List.of();
     }
 
-    public AIDescribeResponse(String description, List<String> tags) {
-        this.description = description;
-        this.style = null;
-        this.tags = tags == null ? List.of() : tags;
-    }
-
     public boolean isDraft() { return draft; }
     public String getDescription() { return description; }
     public String getStyle() { return style; }

@@ -21,13 +21,13 @@ sandras-art/
 ├── docs/
 │   ├── api/                   # REST contract, Postman (Shiyun)
 │   ├── architecture/          # C4, ADRs, NFR (Shiyun)
-│   ├── handover/              # Client-facing handoff (Owen)
+│   ├── client/                # Client-facing notes (Owen)
+│   ├── handover/              # Word/Excel handover package (Owen)
 │   ├── database/              # ERD, schema (Jasmeen)
 │   ├── design/                # Site map (Owen; Anagha assistance)
 │   ├── ops/                   # This file, branching, Azure (Nikitha)
 │   ├── postman/               # Gateway collection
 │   └── project/               # Milestones, PM notes (Owen)
-├── agents/                    # AI assistant onboarding (agents/README.md)
 ├── .run/                      # Shared IntelliJ run configurations
 ├── pom.xml                    # Maven aggregator (all backend modules)
 ├── README.md
@@ -63,7 +63,8 @@ Each backend service uses layered packages under `com.sandrasart`: `controller`,
 |------|--------------|---------|
 | `docs/api` | Backend — Shiyun | `contract.md`, Postman collection |
 | `docs/architecture` | Backend — Shiyun | C4, ADRs, NFR |
-| `docs/handover` | PM — Owen | Client-facing feature/payments docs |
+| `docs/client` | PM — Owen | Client-facing feature/payments notes |
+| `docs/handover` | PM — Owen | Word/Excel handover package |
 | `docs/database` | Database — Jasmeen, Nikitha | ERD, `schema.md` |
 | `docs/design` | Frontend — Owen | Site map notes |
 | `docs/ops` | Cloud — Nikitha, Jasmeen | Repo layout, branching, Azure, env |

@@ -27,7 +27,7 @@ Every public page uses the same:
 - **Header** — logo (image), primary nav (**Commission · Shop · Portfolio · About · Contact**), utility **Sign in**
 - **Footer** — Explore links (primary + Sign in), **Privacy Policy** · **Terms of Use**, social link(s), minimal height
 - **Color system** — warm brand tokens (white/cream + umber/ochre) with light and dark pairs — **not** white/black-only; see `ui-ux-practices.md`
-- **Typography** — Lora for display headings; Source Sans 3 for nav, body, and forms; even whole `px` sizes only; no mid-line size changes
+- **Typography** — Source Sans 3 for headings, nav, body, and forms; even whole `px` sizes only; no mid-line size changes
 - **Spacing / a11y** — 2/4/8 scale; ~44px touch targets; visible focus; `prefers-reduced-motion`
 
 ## In scope (built through Sprint 4)

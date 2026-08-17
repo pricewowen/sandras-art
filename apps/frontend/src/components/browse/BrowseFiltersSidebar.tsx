@@ -874,7 +874,7 @@ export default function BrowseFiltersSidebar({
       handleCountLabel={`${handleCount} ${handleCount === 1 ? 'piece' : 'pieces'}`}
       clearLabel="Clear all"
       onClear={clearSheet}
-      clearDisabled={!sheetActive && !active}
+      hideClear={!sheetActive && !active}
       applyLabel={`Show ${sheetCount} ${sheetCount === 1 ? 'piece' : 'pieces'}`}
       onApply={() => collapseSheet(true)}
     />

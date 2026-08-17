@@ -113,8 +113,8 @@ public class OrderService {
         if (SecurityRoles.isSuperAdmin(authentication)) {
             return shopOrderRepository.findAllByOrderByDateCreatedDesc();
         }
-        return shopOrderRepository.findByAssignedAdminEmailIgnoreCaseOrderByDateCreatedDesc(
-                callerEmail(authentication));
+        // ADMIN inbox: unassigned rows plus rows claimed by this admin.
+        return shopOrderRepository.findAdminInbox(callerEmail(authentication));
     }
 
     // Customer history for the email taken from JWT subject.
@@ -183,7 +183,9 @@ public class OrderService {
         }
     }
 
-    // Admin desk detail. SUPER_ADMIN: any row. ADMIN: assignee match only (unassigned → 403).
+    // Admin desk detail.
+    // SUPER_ADMIN: any row.
+    // ADMIN: unassigned rows are visible, claimed rows require assignee match.
     public ShopOrder resolveForAdminView(String key, Authentication authentication) {
         ShopOrder order = resolve(key);
         requireViewAccess(order, authentication);
@@ -264,16 +266,18 @@ public class OrderService {
         order.setAssignedAt(LocalDateTime.now());
     }
 
-    // View hop. SUPER_ADMIN sees all; ADMIN only when assigned to them (unassigned denied).
+    // View hop. SUPER_ADMIN sees all.
+    // ADMIN sees unassigned rows, but for claimed rows must be the assignee.
     private void requireViewAccess(ShopOrder order, Authentication authentication) {
         if (SecurityRoles.isSuperAdmin(authentication)) {
             return;
         }
         String assigned = order.getAssignedAdminEmail();
+        // Unassigned is visible to every admin (claim later via updateStatus / first write).
         if (assigned == null || assigned.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                    "You do not have access to this order");
+            return;
         }
+        // Claimed rows: caller must match assignee.
         String caller = callerEmail(authentication);
         if (!assigned.equalsIgnoreCase(caller)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,

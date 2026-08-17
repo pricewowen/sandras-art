@@ -57,7 +57,8 @@
   --color-accent-label: var(--color-umber);
 
   --color-border: rgba(0, 0, 0, 0.15);
-  --color-border-strong: rgba(0, 0, 0, 0.35);
+  /* >= 3:1 on white for WCAG 1.4.11 (input and control edges). */
+  --color-border-strong: rgba(0, 0, 0, 0.45);
 
   /* Feedback and disabled pairs (fill + text). */
   --color-error: #b3261e;
@@ -67,10 +68,11 @@
   --color-success: #2e6b4a;
   --color-success-bg: #eaf5ee;
   --color-disabled-bg: rgba(0, 0, 0, 0.08);
+  /* Disabled controls only (WCAG 1.4.3 exempt). Do not use on live labels. */
   --color-disabled-text: rgba(0, 0, 0, 0.4);
 
-  /* Desk AI assist: soft yellow fill + stronger gold border (same idea as error soft/fill). */
-  --color-ai: #9a7010;
+  /* Desk AI assist: gold text on cream. Floor is 4.5:1 on --color-ai-bg. */
+  --color-ai: #8b6410;
   --color-ai-bg: #fbf3d0;
   --color-ai-border: var(--color-ai);
   --color-ai-hover-inner: #fffdf5;
@@ -136,12 +138,11 @@
   --line-height-lg: 40px;
   --line-height-xl: 48px;
   --line-height-2xl: 56px;
-  --line-height-tight: 16px;
 
   /*
    * Color rules: warm tokens + light/dark pairs (not white/black-only).
    * No mixing functions. No opacity-muted text. Use explicit muted or disabled tokens.
-   * See .cursor/rules/frontend-typography.mdc and docs/design/ui-ux-practices.md.
+   * See apps/frontend/docs/design/ui-ux-practices.md.
    * Hierarchy via size/weight/spacing or explicit muted tokens (light + dark).
    */
 
@@ -151,14 +152,14 @@
 
 /*
  * Font family tokens live in a layer so unlayered next/font rules on <html> win.
- * app/layout.tsx sets --font-display (Lora) and --font-ui (Source Sans 3) via next/font.
- * These system stacks are IDE/SSR fallbacks only. Do not put 'Lora' or 'Source Sans 3'
- * here. That would skip the preloaded woff2 and trigger Chrome preload warnings.
+ * app/layout.tsx sets --font-ui (Source Sans 3) via next/font. --font-display aliases it.
+ * These system stacks are IDE/SSR fallbacks only. Do not put 'Source Sans 3' here.
+ * That would skip the preloaded woff2 and trigger Chrome preload warnings.
  */
 @layer next-font-fallbacks {
   :root {
-    --font-display: Georgia, serif;
     --font-ui: system-ui, sans-serif;
+    --font-display: var(--font-ui);
   }
 }
 

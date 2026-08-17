@@ -371,7 +371,7 @@
     margin: 0;
     max-width: min(58vw, 28rem);
     overflow: hidden;
-    font-family: var(--font-display), Georgia, serif;
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-title-sm);
     font-weight: 400;
     line-height: var(--line-height-title-sm);

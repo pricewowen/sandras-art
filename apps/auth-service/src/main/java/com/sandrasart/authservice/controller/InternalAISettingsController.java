@@ -22,7 +22,7 @@ import java.util.Map;
 @RequestMapping("/auth/internal/ai-settings")
 public class InternalAISettingsController {
 
-    // Reads Key Vault OpenRouter key and app_settings AI enabled toggle.
+    // Reads Key Vault OpenRouter key. Desk AI is always on when a key is present.
     private final AppSettingService appSettingService;
     // Shared secret from app.internal.shared-secret. Empty means all callers fail closed.
     private final String internalSharedSecret;
@@ -36,7 +36,7 @@ public class InternalAISettingsController {
         this.internalSharedSecret = internalSharedSecret == null ? "" : internalSharedSecret;
     }
 
-    // Returns the real OpenRouter key plus desk AI enabled flag for peer AI clients.
+    // Returns the real OpenRouter key for peer AI clients. Desk AI is always on when a key is present.
     // Wrong or missing X-Internal-Secret becomes 401.
     @GetMapping
     public ResponseEntity<ApiResponse<Map<String, Object>>> getKey(

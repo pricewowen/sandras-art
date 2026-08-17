@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
 
-// Liveness probe for load balancers and docker healthcheck.
+// Liveness probe for load balancers. Docker Compose only healthchecks Postgres, not this service.
 // Open in SecurityConfig so probes need no JWT.
 @RestController
 @RequestMapping("/health")

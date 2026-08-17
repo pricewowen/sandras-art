@@ -168,14 +168,16 @@
     }
   }
 
-  /* Soft opacity pulse while AI assist is working. */
+  /* Soft ring pulse while AI assist is working. Do not fade the label. */
   @keyframes ai-assist-pulse {
     0%,
     100% {
-      opacity: 1;
+      box-shadow: 0 0 0 0 transparent;
     }
     50% {
-      opacity: 0.72;
+      box-shadow:
+        0 0 0 2px var(--color-ai-hover-inner),
+        0 0 0 4px var(--color-ai-hover-outer);
     }
   }
 

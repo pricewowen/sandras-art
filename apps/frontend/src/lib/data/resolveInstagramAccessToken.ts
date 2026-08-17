@@ -8,7 +8,7 @@ import { normalizeServiceBaseUrl } from '@/lib/http/normalizeServiceBaseUrl'
 export async function resolveInstagramAccessToken(): Promise<string | null> {
   // Server-side only. Browser never calls auth-service :8083 directly.
   const authBase = normalizeServiceBaseUrl(
-    process.env.AUTH_SERVICE_URL || process.env.AUTH_SERVICE_BASE_URL,
+    process.env.AUTH_SERVICE_URL,
     'http://localhost:8083',
   )
   // Shared internal secret. Same value auth-service checks on service-to-service hops.

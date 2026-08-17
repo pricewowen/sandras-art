@@ -27,10 +27,11 @@ The RFP asked whether Sandra should manage content through a hosted website-buil
 ## Client-facing write-up
 
 Full Erin/Sandra FAQ and commission-storage recommendation:  
-[`docs/handover/custom-admin-and-commission-storage.md`](../handover/custom-admin-and-commission-storage.md) (PROJ-215).
+[`docs/client/custom-admin-and-commission-storage.md`](../client/custom-admin-and-commission-storage.md) (PROJ-215).
 
 ## Related
 
 - [contract.md](../api/contract.md)
-- [Client docs](../handover/README.md)
+- [Client docs](../client/README.md)
+- [Handover package](../handover/README.md)
 - Business Canvas on [Google Drive](https://drive.google.com/drive/folders/16KGpjecI-UVDobFLTDII5H-uHSSBUa1y?usp=drive_link)

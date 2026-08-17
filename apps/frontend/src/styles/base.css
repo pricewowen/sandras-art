@@ -51,11 +51,11 @@
     }
   }
 
-  /* Display face for page titles only. Body stays Source Sans 3. */
+  /* Headings use the same UI face as body copy. */
   h1,
   h2,
   h3 {
-    font-family: var(--font-display), Georgia, serif;
+    font-family: var(--font-ui), system-ui, sans-serif;
   }
 
   /*

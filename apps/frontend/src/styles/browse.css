@@ -290,16 +290,11 @@
     background: var(--color-surface-warm);
   }
 
-  /* Text-button clear. Matches sidebar clear affordance. */
+  /* Text-button clear. Matches sidebar clear affordance. Hidden when idle. */
   .browse-filter-sheet__clear-link {
     flex-shrink: 0;
     min-height: 44px;
     padding-inline: 2px;
-  }
-
-  .browse-filter-sheet__clear-link:disabled {
-    cursor: not-allowed;
-    color: var(--color-disabled-text);
   }
 
   /* Apply grows to fill remaining footer width. */
@@ -358,7 +353,7 @@
     min-height: 18px;
   }
 
-  /* Filters heading. UI face, not display serif. */
+  /* Filters heading. Same UI face as the rest of the sidebar. */
   .browse-sidebar__title {
     margin: 0;
     font-family: var(--font-ui), system-ui, sans-serif;
@@ -419,11 +414,6 @@
     outline-offset: 2px;
   }
 
-  .browse-sidebar__clear:disabled {
-    cursor: not-allowed;
-    color: var(--color-disabled-text);
-  }
-
   /* Sort select block above facet sections. */
   .browse-sidebar__sort {
     display: flex;
@@ -441,7 +431,7 @@
     width: 100%;
     min-height: 44px;
     padding: 8px 32px 8px 12px;
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-md);
     background-color: var(--color-surface);
     font-family: var(--font-ui), system-ui, sans-serif;
@@ -507,7 +497,7 @@
     width: 100%;
     min-height: 44px;
     padding: 8px 12px;
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-md);
     background: var(--color-surface);
     font-family: var(--font-ui), system-ui, sans-serif;
@@ -533,7 +523,7 @@
   /* Unit select. Extra right padding clears the custom chevron. */
   .browse-sidebar__dim-unit {
     min-height: 44px;
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-md);
     background: var(--color-surface);
     font-family: var(--font-ui), system-ui, sans-serif;
@@ -629,9 +619,9 @@
     cursor: pointer;
   }
 
-  /* Disabled facet when count is zero. */
+  /* Zero-count facet. Subtle (AA) rather than disabled-gray. Input stays disabled. */
   .browse-sidebar__option--empty {
-    color: var(--color-disabled-text);
+    color: var(--color-text-subtle);
     cursor: not-allowed;
   }
 
@@ -656,6 +646,10 @@
     color: var(--color-text);
   }
 
+  .browse-sidebar__option--empty:hover {
+    color: var(--color-text-subtle);
+  }
+
   /* Browse taxonomy filters reuse admin TaxonomyPicker chrome (select-only). */
   .browse-sidebar .taxonomy-picker--browse {
     margin: 0;
@@ -667,7 +661,7 @@
   }
 
   .browse-sidebar .taxonomy-picker__option--empty {
-    color: var(--color-disabled-text);
+    color: var(--color-text-subtle);
     cursor: not-allowed;
   }
 
@@ -720,11 +714,11 @@
     pointer-events: none;
   }
 
-  /* Full soft track. Accent range paints the selected span. */
+  /* Unfilled track uses the 3:1 control edge token. Ochre on white fails 1.4.11. */
   .browse-price-slider__track {
     left: 0;
     right: 0;
-    background: var(--color-accent-soft);
+    background: var(--color-border-strong);
   }
 
   .browse-price-slider__range {
@@ -994,10 +988,10 @@
     margin-top: 8px;
   }
 
-  /* Empty headline. Display face at lg. */
+  /* Empty headline. Same UI face at lg. */
   .browse-empty__title {
     margin: 0;
-    font-family: var(--font-display), Georgia, serif;
+    font-family: var(--font-ui), system-ui, sans-serif;
     font-size: var(--font-size-lg);
     line-height: var(--line-height-lg);
     color: var(--color-text);

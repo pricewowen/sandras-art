@@ -3,7 +3,7 @@
 // Nested layouts only add route-group gates or document titles. They do not replace this shell.
 // Data hop for pages under this tree: RSC or client page, then optional BFF /api/v1, then gateway.
 import type { Metadata } from 'next'
-import { Lora, Source_Sans_3 } from 'next/font/google'
+import { Source_Sans_3 } from 'next/font/google'
 import { Suspense } from 'react'
 import AuthModalRoot from '@/components/auth/AuthModalRoot'
 import Footer from '@/components/layout/Footer'
@@ -21,14 +21,7 @@ import {
 } from '@/lib/seo/siteMetadata'
 import '../globals.css'
 
-/** Site-wide max: two faces only. Lora (display) + Source Sans 3 (UI). Do not add a third. */
-const lora = Lora({
-  subsets: ['latin'],
-  // CSS variable so marketing headlines can opt into display without a third import.
-  variable: '--font-display',
-  // swap avoids invisible text while the webfont loads.
-  display: 'swap',
-})
+/** Site-wide typography uses a single UI font face only. */
 const sourceSans = Source_Sans_3({
   subsets: ['latin'],
   variable: '--font-ui',
@@ -105,7 +98,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     // suppressHydrationWarning avoids theme and extension attribute mismatches on <html> and <body>.
-    <html lang="en" className={`${lora.variable} ${sourceSans.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${sourceSans.variable}`} suppressHydrationWarning>
       <head>
         {/* ThemeScript must stay in <head> so data-theme is set before first paint */}
         <ThemeScript />

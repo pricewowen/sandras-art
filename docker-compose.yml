@@ -1,4 +1,5 @@
-# Sandra Armstrong — Local development databases (one Postgres, three logical DBs).
+# Sandra Armstrong — Local development databases (one Postgres, four logical DBs:
+# artwork_db, commission_db, auth_db, order_db).
 # Run microservices via IntelliJ (.run/) or Maven; see README.
 # Reset after schema split: docker compose down -v && docker compose up -d postgres
 

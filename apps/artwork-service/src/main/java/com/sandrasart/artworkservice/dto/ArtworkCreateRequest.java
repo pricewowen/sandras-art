@@ -20,7 +20,7 @@ public class ArtworkCreateRequest {
     @Size(max = 150)
     private String title;
 
-    // Browse category from the form. Legacy wall-art/table or a Title Case freeform name.
+    // Browse category from the form. Must be wall-art or table.
     @NotBlank(message = "Category is required.")
     @Size(max = 100)
     private String type;

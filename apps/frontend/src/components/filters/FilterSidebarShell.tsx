@@ -34,7 +34,8 @@ interface FilterSidebarShellProps {
   handleCountLabel: string
   clearLabel: string
   onClear: () => void
-  clearDisabled: boolean
+  // True when there is nothing to clear. The footer then hides the Clear control.
+  hideClear: boolean
   applyLabel: string
   onApply: () => void
 }
@@ -60,7 +61,7 @@ export default function FilterSidebarShell({
   handleCountLabel,
   clearLabel,
   onClear,
-  clearDisabled,
+  hideClear,
   applyLabel,
   onApply,
 }: FilterSidebarShellProps) {
@@ -127,14 +128,16 @@ export default function FilterSidebarShell({
               <div className="browse-filter-sheet__scroll">{panel}</div>
               {/* Clear resets draft filters. Apply commits them to the URL and usually collapses. */}
               <div className="browse-filter-sheet__footer">
-                <button
-                  type="button"
-                  className="browse-sidebar__clear browse-filter-sheet__clear-link"
-                  onClick={onClear}
-                  disabled={clearDisabled}
-                >
-                  {clearLabel}
-                </button>
+                {/* Hide Clear when idle so it is not a low-contrast disabled control. */}
+                {!hideClear ? (
+                  <button
+                    type="button"
+                    className="browse-sidebar__clear browse-filter-sheet__clear-link"
+                    onClick={onClear}
+                  >
+                    {clearLabel}
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   className="btn-pill btn-pill--primary browse-filter-sheet__apply"

@@ -37,8 +37,6 @@ Browser API traffic goes through the Next.js same-origin BFF (`/api/v1`); the BF
 | Admin AI assist | OpenRouter via Studio settings (Key Vault) when desk AI is enabled |
 | Email | Gmail SMTP (password reset, commission and order notices) |
 
-See [`agents/implementation-status.md`](agents/implementation-status.md) for the full wired-vs-missing matrix.
-
 ---
 
 ## Team JASON
@@ -86,13 +84,13 @@ sandras-art/
 ├── docs/
 │   ├── api/                   # REST contract, Postman
 │   ├── architecture/          # C4, ADRs
-│   ├── handover/              # Client-facing handoff
+│   ├── client/                # Client-facing notes (Erin/Sandra)
+│   ├── handover/              # Word/Excel handover package
 │   ├── database/              # ERD, schema
 │   ├── design/                # Site map
 │   ├── ops/                   # Repo layout, Azure, branching, env
 │   ├── postman/               # Gateway collection
 │   └── project/               # Milestones, PM
-├── agents/                    # AI assistant onboarding & best practices
 ├── .run/                      # Shared IntelliJ run configurations (see Local Development)
 └── docker-compose.yml         # Local PostgreSQL (4 databases, port 5433)
 ```
