@@ -88,6 +88,7 @@ public class Commission {
     private String description;
 
     // New until offer or decline. Then Awaiting Payment, In Progress, or Closed.
+    // Closed can reopen to New, or Awaiting Payment when an unpaid offer remains.
     @Column(nullable = false, length = 20)
     private String status = "New";
 
@@ -115,7 +116,7 @@ public class Commission {
     @Column(name = "date_created", updatable = false)
     private LocalDateTime dateCreated = LocalDateTime.now();
 
-    // Bumped on offer, decline, claim clear, and paid.
+    // Bumped on offer, decline, reopen, claim clear, and paid.
     @Column(name = "date_updated")
     private LocalDateTime dateUpdated = LocalDateTime.now();
 

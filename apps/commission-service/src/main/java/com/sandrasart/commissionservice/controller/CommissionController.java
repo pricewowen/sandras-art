@@ -2,6 +2,7 @@ package com.sandrasart.commissionservice.controller;
 
 import com.sandrasart.common.ApiResponse;
 import com.sandrasart.commissionservice.dto.CommissionOfferRequest;
+import com.sandrasart.commissionservice.dto.CommissionReopenRequest;
 import com.sandrasart.commissionservice.dto.CommissionRequest;
 import com.sandrasart.commissionservice.dto.CommissionStatusRequest;
 import com.sandrasart.commissionservice.dto.EmailReassignRequest;
@@ -24,7 +25,7 @@ import java.security.MessageDigest;
 import java.util.List;
 import java.util.Map;
 
-// REST entry for commission create, offer, decline, checkout, and admin review.
+// REST entry for commission create, offer, decline, reopen, checkout, and admin review.
 // Public create, guest track, image upload, and webhook stay open in SecurityConfig.
 @RestController
 @RequestMapping("/commissions")
@@ -182,6 +183,18 @@ public class CommissionController {
             @Valid @RequestBody CommissionStatusRequest req,
             Authentication authentication) {
         return ApiResponse.ok(commissionService.updateStatus(id, req, authentication), "Status updated.");
+    }
+
+    // Reopen hop. Closed returns to New, or Awaiting Payment when an unpaid offer remains.
+    @PostMapping("/{id}/reopen")
+    public ApiResponse<Commission> reopen(
+            @PathVariable String id,
+            @Valid @RequestBody(required = false) CommissionReopenRequest req,
+            Authentication authentication) {
+        CommissionReopenRequest body = req != null ? req : new CommissionReopenRequest();
+        return ApiResponse.ok(
+                commissionService.reopen(id, authentication, body.getAdminFirstName(), body.getAdminLastName()),
+                "Request reopened.");
     }
 
     // Release claim so another admin can take the request.

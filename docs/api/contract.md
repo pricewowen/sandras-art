@@ -297,12 +297,13 @@ Free-text tokens AND-match public catalog fields (title, description, material n
 | GET | `/commissions/:id` | ADMIN / SUPER_ADMIN JWT | Get single commission detail | ✅ |
 | POST | `/commissions/:id/offer` | ADMIN / SUPER_ADMIN JWT | Exact CAD offer + message → `Awaiting Payment`; emails customer with pay link | ✅ |
 | PATCH | `/commissions/:id/status` | ADMIN / SUPER_ADMIN JWT | Reject → `Closed` + message; sends status email (`Accept` removed — use offer) | ✅ |
+| POST | `/commissions/:id/reopen` | ADMIN / SUPER_ADMIN JWT | Closed → `New`, or `Awaiting Payment` when an unpaid offer remains; no email | ✅ |
 | POST | `/commissions/:id/checkout` | CUSTOMER / ADMIN / SUPER_ADMIN JWT (owner email) | Pay full `offer_amount`; Stripe Checkout when key set; stub marks paid → `In Progress` | ✅ |
 | POST | `/commissions/payments/webhook` | Public (Stripe signature) | `checkout.session.completed` → `paid_at` + `In Progress` (idempotent) | ✅ |
 
 **Commission statuses:** `New`, `Awaiting Payment`, `In Progress`, `Closed`. Legacy `Accepted` migrated to `In Progress` (Flyway V21).
 
-**Workflow:** Admin **Send offer** (exact CAD) → customer pays full offer → `In Progress`. Decline closes the request. There is no separate `POST /commissions/:id/reply` — admin message text is set via offer or status (decline) only.
+**Workflow:** Admin **Send offer** (exact CAD) → customer pays full offer → `In Progress`. Decline closes the request. Admin **Reopen** undoes Closed back to `New` or `Awaiting Payment` (unpaid offer kept); paid `In Progress` cannot reopen. There is no separate `POST /commissions/:id/reply` — admin message text is set via offer or status (decline) only.
 
 **POST `/commissions` notes:** `phone` is optional. No `city` / `province` / postal fields — fulfillment uses `fulfillmentMethod` plus optional `addressLine1` / `addressLine2` when dropoff.
 

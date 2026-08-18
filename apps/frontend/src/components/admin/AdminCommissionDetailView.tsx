@@ -1,7 +1,8 @@
 'use client'
 
 // Commission detail: accept with a CAD offer and message, or decline with a message only.
-// Calls go through the BFF to sendCommissionOffer or updateCommissionStatus.
+// Closed rows can reopen back to New or Awaiting Payment. Calls go through the BFF
+// to sendCommissionOffer, updateCommissionStatus, or reopenCommission.
 // First successful update claims the request for that viewer; unassign returns it to the inbox.
 // AI draft reply and summarize stay in local preview until Apply then Send reply.
 // Status transitions stay server-enforced.
@@ -34,6 +35,7 @@ import {
   aiCommissionSummary,
   getAuthMe,
   getCommissionById,
+  reopenCommission,
   sendCommissionOffer,
   unassignCommission,
   updateCommissionStatus,
@@ -62,8 +64,8 @@ import { commissionStatusKind, paymentActivityValue } from '@/lib/status'
 import { FieldLimits } from '@/lib/validation/fieldLimits'
 import type { Commission } from '@/types'
 
-// Which confirm dialog is open before offer or decline.
-type ConfirmAction = 'Offer' | 'Reject' | null
+// Which confirm dialog is open before offer, decline, or reopen.
+type ConfirmAction = 'Offer' | 'Reject' | 'Reopen' | null
 // Parent select drives which reply fields are revealed.
 type DecisionChoice = 'accept' | 'decline' | ''
 
@@ -320,6 +322,46 @@ export default function AdminCommissionDetailView() {
       )
     } finally {
       setUnassignBusy(false)
+    }
+  }
+
+  // Reopen hop. Closed returns to New, or Awaiting Payment when an unpaid offer remains.
+  async function onConfirmReopen() {
+    if (!commission) return
+    if (!adminFirstName || !adminLastName) {
+      setActionError('Your profile name is required before updating. Check Account settings.')
+      setConfirmAction(null)
+      return
+    }
+
+    setBusy(true)
+    setActionError('')
+    try {
+      const response = await reopenCommission(requestPublicPath(commission), {
+        firstName: adminFirstName,
+        lastName: adminLastName,
+      })
+      setCommission(response.data)
+      setReply(response.data.adminReply?.trim() ?? '')
+      const amount = response.data.offerAmount
+      setOfferAmount(
+        amount != null && Number.isFinite(Number(amount))
+          ? String(amount)
+          : '',
+      )
+      setDecision('')
+      setEditingOffer(false)
+      setConfirmAction(null)
+    } catch (err) {
+      if (handleAdminUnauthorized(err, router)) {
+        return
+      }
+      setActionError(
+        userFacingError(err, 'Request could not be reopened. Try again.'),
+      )
+      setConfirmAction(null)
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -644,6 +686,19 @@ export default function AdminCommissionDetailView() {
                 >
                   Update offer
                 </Button>
+              ) : kind === 'closed' && !lockedOut ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="compact"
+                  disabled={busy}
+                  onClick={() => {
+                    setActionError('')
+                    setConfirmAction('Reopen')
+                  }}
+                >
+                  Reopen request
+                </Button>
               ) : undefined
             }
             headerExtra={
@@ -702,7 +757,7 @@ export default function AdminCommissionDetailView() {
                   onChange={(e) => onDecisionChange(e.target.value)}
                   placeholder="Choose accept or decline"
                   options={[...DECISION_OPTIONS]}
-                  hint="Accept includes an offer amount. Decline closes the request."
+                  hint="Accept includes an offer amount. Decline closes the request. You can reopen it later."
                   error={fieldErrors.decision}
                 />
 
@@ -797,6 +852,26 @@ export default function AdminCommissionDetailView() {
         <p>
           The customer gets this short decline by email.{' '}
           {requestNumberLabel(commission)} will be closed.
+        </p>
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={confirmAction === 'Reopen'}
+        title="Reopen this request?"
+        confirmLabel="Reopen request"
+        cancelLabel="Keep closed"
+        busy={busy}
+        onCancel={() => {
+          if (!busy) setConfirmAction(null)
+        }}
+        onConfirm={() => {
+          void onConfirmReopen()
+        }}
+      >
+        <p>
+          {Number(commission.offerAmount) > 0
+            ? `${requestNumberLabel(commission)} goes back to Awaiting payment with the same offer. The customer is not emailed.`
+            : `${requestNumberLabel(commission)} goes back to Needs reply. The customer is not emailed. Send a new offer if they need a heads-up.`}
         </p>
       </ConfirmDialog>
     </>
