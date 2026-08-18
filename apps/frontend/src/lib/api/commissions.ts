@@ -203,6 +203,29 @@ export async function updateCommissionStatus(
   return json
 }
 
+// Admin reopen. Closed returns to New, or Awaiting Payment when an unpaid offer remains.
+export async function reopenCommission(
+  id: string | number,
+  admin: { firstName: string; lastName: string },
+): Promise<ApiResponse<Commission>> {
+  const res = await apiFetch(`${BASE}/commissions/${encodeURIComponent(String(id))}/reopen`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      adminFirstName: admin.firstName,
+      adminLastName: admin.lastName,
+    }),
+    cache: 'no-store',
+  })
+  throwIfAuthFailed(res)
+  const json = await readJson<ApiResponse<Commission>>(res)
+  throwIfTimedOut(res, json)
+  if (res.status === 404) throw new Error('That page or item could not be found. Check the link and try again.')
+  throwIfHttpFailed(res, json, 'Request could not be reopened. Try again.')
+  if (!json?.data) throw new Error('Request could not be reopened. Try again.')
+  return json
+}
+
 // Admin sends exact CAD offer. Customer pays full amount before work starts.
 export async function sendCommissionOffer(
   id: string | number,

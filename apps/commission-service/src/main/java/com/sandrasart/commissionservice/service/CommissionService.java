@@ -41,7 +41,7 @@ import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-// Core commission flow: create, offer, decline, claim, checkout, image upload, email notify.
+// Core commission flow: create, offer, decline, reopen, claim, checkout, image upload, email notify.
 @Service
 public class CommissionService {
 
@@ -252,6 +252,30 @@ public class CommissionService {
         // Email hop. Decline message goes to the customer.
         notificationPort.notifyCustomerStatusUpdate(saved);
         return withImages(saved);
+    }
+
+    // Reopen hop. Closed returns to New, or Awaiting Payment when an unpaid offer remains.
+    // Paid In Progress stays locked. No email and no guest token remint.
+    @Transactional
+    public Commission reopen(String key, Authentication authentication, String adminFirstName, String adminLastName) {
+        Commission c = resolve(key);
+        String current = c.getStatus();
+        if (c.getPaidAt() != null || "In Progress".equals(current)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Paid commissions cannot be reopened");
+        }
+        if (!"Closed".equals(current)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Only a Closed request can be reopened");
+        }
+        claimOrRequireAssignee(c, authentication, adminFirstName, adminLastName);
+        if (c.getOfferAmount() != null && c.getOfferAmount().compareTo(BigDecimal.ZERO) > 0) {
+            c.setStatus("Awaiting Payment");
+        } else {
+            c.setStatus("New");
+        }
+        c.setDateUpdated(LocalDateTime.now());
+        return withImages(commissionRepository.save(c));
     }
 
     // Clears staff claim. Assignee or SUPER_ADMIN only.

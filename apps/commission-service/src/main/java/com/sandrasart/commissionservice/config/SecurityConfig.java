@@ -123,6 +123,9 @@ public class SecurityConfig {
                     // Decline hop. Reject only via PATCH status.
                     auth.requestMatchers(HttpMethod.PATCH, "/commissions/{id}/status")
                             .hasAnyRole("ADMIN", "SUPER_ADMIN");
+                    // Reopen hop. Closed returns to New or Awaiting Payment.
+                    auth.requestMatchers(HttpMethod.POST, "/commissions/{id}/reopen")
+                            .hasAnyRole("ADMIN", "SUPER_ADMIN");
                     // Release claim so another admin can take the request.
                     auth.requestMatchers(HttpMethod.POST, "/commissions/{id}/unassign")
                             .hasAnyRole("ADMIN", "SUPER_ADMIN");
